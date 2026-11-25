@@ -11,6 +11,7 @@ export function mountMemoryBatchReview({list,items,scope,current,onComplete}) {
   const dispose=()=>{live=false;ownedDialog?.close();ownedDialog?.remove();ownedDialog=null;lifecycle.abort();};
   for(const event of ['workspace-change','openclank:auth-context-changed','openclank-account-changed','pagehide']){window.addEventListener(event,dispose,{signal:lifecycle.signal});document.addEventListener(event,dispose,{signal:lifecycle.signal});}
   try {const raw=sessionStorage.getItem(key(scope.owner));pending=raw?JSON.parse(raw):null;if(pending&&(!pending.request_key||!pending.preview_sha256||pending.owner!==scope.owner))pending={invalid:true};} catch {pending={invalid:true};}
+  if (!pending && !items.some(item=>item.status==='pending' && /^manualadd_[0-9a-f]{64}$/.test(item.id || ''))) { panel.remove(); dispose(); return; }
   const valid=()=>live&&panel.isConnected&&current()===true;
   const post=async(phase,body)=>{const r=await fetch('/api/memory/candidates/batch/'+phase,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error();return r.json();};
   const check=node('button','Check original status');check.type='button';check.className='memory-toolbar-btn';check.hidden=!pending;check.disabled=!!pending?.invalid;panel.append(check);

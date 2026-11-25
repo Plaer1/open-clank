@@ -481,7 +481,12 @@ fn import_missing_page(tx:&Transaction<'_>,owner:&str,workspace:&str,account:&st
     // Same bounded progress owner as the existing Add inspector; caller must
     // not install another SQLite progress handler around this operation.
     let upper=format!("{prefix}~");
-    let mut stmt=tx.prepare("SELECT event_id,kind,CASE WHEN length(CAST(payload_json AS BLOB))<=8192 THEN payload_json END,source_revision FROM fm_v2_outbox WHERE owner_id=?1 AND event_id>?2 AND event_id<?3 ORDER BY event_id LIMIT 65")?;
+    // An accepted staged decision also has a typed mirror event under the
+    // same change set. Its separate receipt is validated when reading the mirror.
+    let mut stmt=tx.prepare("SELECT event_id,kind,CASE WHEN length(CAST(payload_json AS BLOB))<=8192 THEN payload_json END,source_revision
+        FROM fm_v2_outbox WHERE owner_id=?1 AND event_id>?2 AND event_id<?3
+        AND NOT (kind='candidate_review' AND source_revision=1 AND event_id='outbox_'||change_set_id||'_candidate_review')
+        ORDER BY event_id LIMIT 65")?;
     let mut rows=stmt.query(params![owner,after.unwrap_or(prefix),upper])?;
     let mut items=Vec::new();let mut examined=0usize;let mut last=None;let mut more=false;
     while let Some(row)=rows.next()? {

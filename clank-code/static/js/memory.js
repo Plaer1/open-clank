@@ -39,6 +39,7 @@ let memoryProviderStatus = '';
 let inspectedMemories = [];
 let pairedInspect = null;
 let manualAddInspect = null;
+let importedInspect = null;
 let preextractedInspect = [];
 let memoryInspectGeneration = 0;
 let disposeMemoryBatchReview = null;
@@ -2135,6 +2136,10 @@ function renderMemoryInspect() {
     list.append(empty);
     return;
   }
+  if (tier === 'candidate' && importedInspect?.unavailable) {
+    const notice = document.createElement('p'); notice.textContent = 'Some imported candidates could not be verified.';
+    list.append(notice);
+  }
   if (tier === 'candidate' && pairedInspect?.legacyState === 'unavailable') {
     const notice=document.createElement('p'); notice.textContent='Other candidate records are unavailable.'; list.append(notice);
   }
@@ -2149,6 +2154,9 @@ function renderMemoryInspect() {
   }
   if (tier === 'candidate' && pairedInspect?.partial) {
     const notice=document.createElement('p'); notice.textContent='Assistant interpretation list is partial; more results are available.'; list.append(notice);
+  }
+  if (tier === 'candidate' && !inspectedMemories.length && !preextracted.length && !importedInspect?.unavailable) {
+    const empty = document.createElement('p'); empty.className='memory-empty'; empty.textContent='No candidates match this filter.'; list.append(empty);
   }
   preextracted.forEach(entry => list.append(_preextractedCard(entry)));
   inspectedMemories.forEach(item => {
@@ -2311,6 +2319,29 @@ function renderMemoryInspect() {
     const scope=_pairedScope(), generation=memoryInspectGeneration, workspace=Storage.get(KEYS.WORKSPACE_ID,'') || '';
     disposeMemoryBatchReview=mountMemoryBatchReview({list,items:inspectedMemories,scope,current:()=>generation===memoryInspectGeneration && _pairedCurrent(scope) && (Storage.get(KEYS.WORKSPACE_ID,'') || '')===workspace && (document.getElementById('memory-inspect-tier')?.value || 'raw')==='candidate',onComplete:async()=>{await Promise.all([loadMemoryInspect(),loadMemories()]);}});
   }
+  if (tier === 'candidate' && importedInspect?.cursor) {
+    const page = importedInspect;
+    const more = document.createElement('button'); more.type='button'; more.className='memory-toolbar-btn';
+    more.textContent='Load more imported candidates';
+    more.addEventListener('click', async () => {
+      more.disabled=true;
+      try {
+        const query=new URLSearchParams({tier:'candidate',imported_cursor:page.cursor,
+          manual_original_cursor:'done',manual_terminal_cursor:'done',import_original_cursor:'done',
+          import_terminal_cursor:'done',paired_candidate_cursor:'done',paired_intent_cursor:'done'});
+        if (page.status) query.set('status',page.status);
+        const result=await fetch('/api/memory/inspect?'+query,{credentials:'same-origin'});
+        if (!result.ok) throw Error('More imported candidates are unavailable.');
+        const data=await result.json(); if (importedInspect!==page || !page.current()) return;
+        const merged=new Map(inspectedMemories.map(item=>[item.id,item]));
+        for (const item of data.items || []) if (item.id?.startsWith('importreview_')) merged.set(item.id,item);
+        inspectedMemories=[...merged.values()];
+        Object.assign(page,{cursor:data.imported_cursor,unavailable:page.unavailable || data.imported_unavailable});
+        renderMemoryInspect();
+      } catch (err) { if (page.current()) { showError(err.message); more.disabled=false; } }
+    });
+    list.append(more);
+  }
   if (tier === 'candidate' && (manualAddInspect?.original_cursor || manualAddInspect?.terminal_cursor || manualAddInspect?.import_original_cursor || manualAddInspect?.import_terminal_cursor)) {
     const more=document.createElement('button'); more.type='button'; more.className='memory-toolbar-btn'; more.textContent='Load more original Add reviews';
     more.addEventListener('click',()=>_loadMoreManualAdd(more)); list.append(more);
@@ -2346,7 +2377,7 @@ async function _loadMoreManualAdd(button) {
   if (!current()) return;
   button.disabled=true;
   try {
-    const query=new URLSearchParams({tier:'candidate',manual_original_cursor:page.original_cursor || 'done',manual_terminal_cursor:page.terminal_cursor || 'done',import_original_cursor:page.import_original_cursor || 'done',import_terminal_cursor:page.import_terminal_cursor || 'done',paired_candidate_cursor:'done',paired_intent_cursor:'done'});
+    const query=new URLSearchParams({tier:'candidate',imported_cursor:'done',manual_original_cursor:page.original_cursor || 'done',manual_terminal_cursor:page.terminal_cursor || 'done',import_original_cursor:page.import_original_cursor || 'done',import_terminal_cursor:page.import_terminal_cursor || 'done',paired_candidate_cursor:'done',paired_intent_cursor:'done'});
     if (status) query.set('status',status);
     const response=await fetch(`/api/memory/inspect?${query}`,{credentials:'same-origin'});
     const data=await response.json().catch(()=>({})); if (!current()) return;
@@ -2441,6 +2472,7 @@ export async function loadMemoryInspect({ isCurrent = () => true } = {}) {
   const list = document.getElementById('memory-inspect-list');
   pairedInspect=null;
   manualAddInspect=null;
+  importedInspect=null;
   const pairedScope=_pairedScope(), pairedWorkspace=Storage.get(KEYS.WORKSPACE_ID,'') || '';
   const generation=++memoryInspectGeneration;
   const loadCurrent=()=>generation===memoryInspectGeneration && isCurrent()
@@ -2464,6 +2496,7 @@ export async function loadMemoryInspect({ isCurrent = () => true } = {}) {
     if (!tierResponse.ok) throw new Error('Memory inspection unavailable');
     const tierData=await tierResponse.json();
     if (!loadCurrent()) return;
+    importedInspect=tier==='candidate' ? {cursor:tierData.imported_cursor,unavailable:tierData.imported_unavailable,status,current:loadCurrent} : null;
     inspectedMemories = Array.isArray(tierData.items) ? tierData.items : [];
     pairedInspect = tier === 'candidate' && tierData.paired && typeof tierData.paired === 'object'
       ? (pairedScope ? tierData.paired : {state:'unavailable'}) : null;
@@ -5473,11 +5506,12 @@ function _batchReviewItems(data) {
         ? suggestion.review
         : null;
       const reviewState = String(review?.state || 'awaiting_review');
+      const category = String((reviewState === 'publishing' && review?.proposal?.category) || suggestion?.category || 'fact').trim().toLowerCase();
       items.push({
         batchId,
         suggestionId: (typeof suggestion === 'object' && suggestion?.suggestion_id) || null,
         text: String(reviewState === 'publishing' && typeof review?.proposal?.text === 'string' ? review.proposal.text : text),
-        category: (reviewState === 'publishing' && review?.proposal?.category) || (typeof suggestion === 'object' && suggestion?.category) || 'fact',
+        category: MEMORY_CATEGORIES.includes(category) ? category : 'fact',
         filename: item.filename || 'upload',
         itemId: item.item_id || null,
         questionContext: (reviewState === 'publishing' ? review?.proposal?.question_context : (typeof suggestion === 'object' && suggestion?.question_context)) || null,
@@ -5545,7 +5579,12 @@ async function _submitBatchReview(item, action) {
     },
   );
   if (!response.ok) {
-    throw new Error((await responseError(response, 'Imported-memory review failed')).message);
+    const failure = await responseError(response, 'Imported-memory review failed');
+    if ((response.status === 422 && failure.problem?.code === 'INVALID_REVIEW_CATEGORY')
+        || (response.status === 503 && failure.problem?.code === 'IMPORT_REVIEW_NOT_STARTED')) {
+      item.reviewState = 'awaiting_review';
+    }
+    throw new Error(failure.message);
   }
   const result = await response.json();
   item.review = result?.review?.review || result?.review || item.review;
@@ -5645,23 +5684,30 @@ function _renderBatchReview(data) {
   saveAll.addEventListener('click', async () => {
     saveAll.disabled = true;
     let saved = 0;
+    let staged = 0;
     let failed = 0;
     for (const item of reviewItems) {
       if (!item.active || !item.text || item.snapshotImport || item.reviewState === 'publishing') continue;
       try {
         const result = await _submitBatchReview(item, 'accept');
         if (result.originalNotApplied) { _renderBatchReview(result.batch); showError('The original review was not applied. Review it again.'); return; }
-        saved += 1;
+        if (item.review?.publication?.kind === 'candidate') staged += 1;
+        else saved += 1;
       } catch (error) {
         item.error = error?.message || 'Failed to save memory';
         if (item.reviewState === 'publishing' && item.statusOnly) item.statusOnly();
+        item.showReviewError?.(item.error);
         failed += 1;
       }
     }
     updateTitle();
     saveAll.disabled = false;
-    if (saved) await loadMemories();
-    showToast(failed ? `Saved ${saved}; ${failed} still need attention` : `Saved ${saved} imported memories`);
+    if (saved || staged) await loadMemories();
+    const summary = [];
+    if (saved) summary.push(`Saved ${saved} imported memories`);
+    if (staged) summary.push(`${staged} sent to Candidates for review`);
+    if (failed) summary.push(`${failed} still need attention`);
+    if (summary.length) showToast(summary.join(' · '));
   });
   const back = document.createElement('button');
   back.className = 'memory-item-btn';
@@ -5840,6 +5886,7 @@ function _renderBatchReview(data) {
     const controls = document.createElement('div');
     controls.className = 'memory-suggestion-actions';
     item.statusOnly = () => _batchPublishingControls(card, item, controls, [text,category,about], updateTitle);
+    item.showReviewError = (message) => _appendBatchItemError(card, message);
     const save = document.createElement('button');
     save.className = 'memory-item-btn save';
     save.textContent = 'save';
@@ -5852,7 +5899,8 @@ function _renderBatchReview(data) {
         updateTitle();
         await loadMemories();
         const outcome = result?.review?.review?.state || result?.review?.state;
-        showToast(outcome === 'reused' ? 'Already represented in Memory; kept this source receipt' : 'Saved to memory');
+        if (item.review?.publication?.kind === 'candidate') showToast('Sent to Candidates for review');
+        else showToast(outcome === 'reused' ? 'Already represented in Memory; kept this source receipt' : 'Saved to memory');
       } catch (error) {
         item.error = error?.message || 'Failed to save memory';
         if (item.reviewState === 'publishing') item.statusOnly();

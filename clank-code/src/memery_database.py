@@ -74,21 +74,36 @@ def _guarded_schema_snapshot(path, database_id, device, inode, version=17):
         cookie=db.execute('PRAGMA schema_version').fetchone()[0]
         if row is None or row[0]!=database_id or version not in (17,18) or version!=expected_version or type(cookie) is not int or cookie<0:
             raise ValueError('guarded schema unavailable')
-        schema_hash=hashlib.sha256();schema_hash.update(b'[');used=1;count=0
-        for definition in db.execute("SELECT type,name,tbl_name,CASE WHEN sql IS NULL OR length(CAST(sql AS BLOB))<=16777216 THEN sql END,length(CAST(sql AS BLOB)) FROM sqlite_schema ORDER BY type,name LIMIT 100001"):
-            count+=1
-            if count>100000 or (definition[4] is not None and definition[4]>16*1024*1024):
-                raise ValueError('guarded schema unavailable')
-            encoded=json.dumps(definition[:4],ensure_ascii=False,separators=(',',':'),allow_nan=False).encode('utf-8')
-            used+=len(encoded)+(1 if count>1 else 0)
-            if used+1>16*1024*1024: raise ValueError('guarded schema unavailable')
-            if count>1: schema_hash.update(b',')
-            schema_hash.update(encoded)
-        schema_hash.update(b']');db.commit()
+        fingerprint = _schema_fingerprint(db)
     after=os.stat(path,follow_symlinks=False)
     if os.path.realpath(path)!=path or (after.st_dev,after.st_ino)!=(device,inode):
         raise ValueError('guarded database file changed')
-    return cookie,schema_hash.hexdigest()
+    return cookie, fingerprint
+
+
+def _schema_fingerprint(connection):
+    """Hash the bounded, canonical JSON rows in this read transaction."""
+    digest = hashlib.sha256(b'[')
+    used = 2
+    encode = json.JSONEncoder(ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode
+    rows = connection.execute("""
+        SELECT type, name, tbl_name,
+               CASE WHEN sql IS NULL OR length(CAST(sql AS BLOB)) <= 16777216 THEN sql END,
+               length(CAST(sql AS BLOB))
+        FROM sqlite_schema ORDER BY type, name LIMIT 100001
+    """)
+    for index, row in enumerate(rows):
+        if index >= 100000 or (row[4] is not None and row[4] > 16 * 1024 * 1024):
+            raise ValueError('guarded schema unavailable')
+        encoded = encode(row[:4]).encode('utf-8')
+        used += len(encoded) + bool(index)
+        if used > 16 * 1024 * 1024:
+            raise ValueError('guarded schema unavailable')
+        if index:
+            digest.update(b',')
+        digest.update(encoded)
+    digest.update(b']')
+    return digest.hexdigest()
 
 @dataclass(frozen=True, init=False)
 class GuardedStorePreparation:
@@ -167,6 +182,7 @@ class GuardedStorePreparation:
             document_vector_intent_marker = connection.execute("SELECT value FROM fm_meta WHERE key='openclank.document_vector_build_intent.v1'").fetchone()
             document_vector_batch_marker = connection.execute("SELECT value FROM fm_meta WHERE key='openclank.document_vector_batch.v2'").fetchone()
             document_structure_marker = connection.execute("SELECT value FROM fm_meta WHERE key='openclank.document_structure.v1'").fetchone()
+            fingerprint = _schema_fingerprint(connection) if self.schema_version == 18 else None
         after = os.stat(self.database_path, follow_symlinks=False)
         paired = self.capabilities.get('assistant_interpretation')
         if (os.path.realpath(self.database_path) != self.database_path or (after.st_dev, after.st_ino) != (self.device, self.inode)
@@ -183,10 +199,8 @@ class GuardedStorePreparation:
                 or document_vector_batch_marker != self._document_vector_batch_marker
                 or document_structure_marker != self._document_structure_marker))):
             raise ValueError('guarded database changed')
-        if self.schema_version == 18:
-            observed_cookie, digest = _guarded_schema_snapshot(self.database_path, self.database_id, self.device, self.inode, self.schema_version)
-            if observed_cookie != self.schema_cookie or digest != self._schema_fingerprint:
-                raise ValueError('guarded schema changed')
+        if self.schema_version == 18 and (cookie != self.schema_cookie or fingerprint != self._schema_fingerprint):
+            raise ValueError('guarded schema changed')
 
     def assert_account_chat(self):
         if self.capabilities.get('account_chat') is not True:

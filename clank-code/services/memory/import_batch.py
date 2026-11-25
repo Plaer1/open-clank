@@ -309,6 +309,12 @@ def _markdown_claim(value: Any) -> Optional[dict[str, Any]]:
     return dict(value)
 
 
+def extracted_category(value: Any) -> str:
+    """Keep model-proposed labels within the review form's vocabulary."""
+    category = str(value or "").strip().lower()
+    return category if category in _MEMORY_CATEGORIES else "fact"
+
+
 def _initial_proposal(suggestion: Any) -> dict[str, Any]:
     """Return the immutable extraction proposal used to identify one suggestion."""
 
@@ -375,6 +381,7 @@ def _normalize_suggestions(
     items: list[dict[str, Any]] = []
     for raw in suggestions:
         item = dict(raw) if isinstance(raw, Mapping) else {"text": str(raw or ""), "category": "fact"}
+        item["category"] = extracted_category(item.get("category"))
         # These are store-owned fields. Never accept a model/browser supplied
         # ID, review decision, or proposal hash on an extraction update.
         item.pop("suggestion_id", None)
@@ -905,7 +912,7 @@ class MemoryImportBatchStore:
     def _read_scoped_staged(self, conn, *, owner, batch_id, item_id, payload):
         """Verify account lineage, original batch and exact nofollow file."""
         if not all(hasattr(os,name) for name in ('O_DIRECTORY','O_NOFOLLOW','O_NONBLOCK')):
-            raise ImportBatchError('staged_source_missing','Staged import source is unavailable.')
+            raise ImportBatchError('staged_source_missing','The staged import source could not be verified. Upload the original file again.')
         try:
             still_current=self._scoped_staging_binding(conn,owner=owner,batch_id=batch_id)
             staged_id=payload.get('staged_item_id') or item_id
@@ -951,7 +958,7 @@ class MemoryImportBatchStore:
                 finally: os.close(stage_fd)
             finally: os.close(data_fd)
         except (OSError,ValueError,TypeError,KeyError,sqlite3.Error) as exc:
-            raise ImportBatchError('staged_source_missing','Staged import source is unavailable.') from exc
+            raise ImportBatchError('staged_source_missing','The staged import source could not be verified. Upload the original file again.') from exc
 
     def read_staged(self, owner: str, batch_id: str, item_id: str, *, _knowledge_seal: Any = None) -> bytes:
         self._validate_staged_identity(owner, batch_id, item_id)
@@ -2782,6 +2789,21 @@ class MemoryImportBatchStore:
                 prior = ([review] if type(review) is dict else []) + (history if type(history) is list else [])
                 for old in prior:
                     if type(old) is dict and old.get('review_key_hash') == key_hash and old.get('state') == 'awaiting_review':
+                        # The legacy route releases its fence after confirming that no
+                        # published memory landed. Only that exact proposal may retry.
+                        failure = old.get('last_failure')
+                        if (
+                            'no_effect_original' not in old
+                            and old.get('contract') == REVIEW_CONTRACT
+                            and old.get('actor_id') == owner
+                            and old.get('decision') == action == 'accept'
+                            and old.get('proposal_fingerprint') == fingerprint
+                            and old.get('proposal') == reviewed
+                            and isinstance(failure, Mapping)
+                            and failure.get('code') == 'review_reconciled'
+                            and failure.get('retryable') is True
+                        ):
+                            continue
                         if (not self._closed_no_effect(old,owner=owner,item_id=str(row['job_id']))
                             or old.get('decision') != action or old.get('proposal_fingerprint') != fingerprint):
                             raise ImportBatchError('review_key_conflict','The review decision changed; use a new action.')
@@ -3083,6 +3105,19 @@ class MemoryImportBatchStore:
             raise
         except (sqlite3.Error, ValueError, TypeError) as exc:
             raise ImportBatchError("job_store", "The review failure could not be recorded.", retryable=True) from exc
+
+    def candidate_references(self, *, owner, workspace, status, after, limit):
+        """Find scoped references only. Native review proves each row before display."""
+        if self._original_account_scope is None:
+            raise ImportBatchError("import_unavailable", "Candidate account is unavailable.")
+        with self._connect() as conn:
+            conn.execute("BEGIN")
+            self._assert_import_not_erased(conn, owner)
+            return conn.execute(
+                "SELECT id,status FROM candidates WHERE owner=? AND workspace_id=? "
+                "AND id GLOB 'importreview_*' AND id>? AND (? IS NULL OR status=?) "
+                "ORDER BY id LIMIT ?", (owner, workspace, after or "", status, status, limit)
+            ).fetchall()
 
     def list_pending(
         self,

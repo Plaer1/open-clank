@@ -406,3 +406,18 @@ def test_handler_text_rewrites_interior_first_person():
     # Assistant-self prose is untouched by this handler-only path; ordinary
     # prose without a Handler subject keeps its words.
     assert _handler_text("", []) == ""
+
+
+def test_model_paths_must_match_source_literals():
+    source = "Workspace: `/srv/.workbench/Alpha Kit`. Config: ./legacy.cfg."
+
+    def imported(text):
+        return normalize_import_subject({"text": text}, filename="work.md",
+            source_text=source, assistant_label="Assistant", principal_context=None)
+
+    assert imported("Workspace: `/srv/.workbench/Alpha Kit`.") is not None
+    assert imported("The config is ./legacy.cfg.") is not None
+    assert imported("The config is ./Legacy.cfg.") is None
+    assert imported("Workspace: `/srv/.workshop/Alpha Kit`.") is None
+    assert imported("The config is ./legacy.") is None
+    assert imported("The workspace is active.") is not None

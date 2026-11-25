@@ -20,6 +20,23 @@ from services.memory.import_batch import (
 from services.memory.media_assets import MediaAssetError, MemoryMediaStore, admit_photo
 
 
+def _import_request():
+    from src.openclank.account_request_barrier import AccountRequestBarrier
+
+    return SimpleNamespace(
+        state=SimpleNamespace(current_user="alice"),
+        headers={},
+        app=SimpleNamespace(state=SimpleNamespace(
+            auth_manager=SimpleNamespace(
+                account_id=lambda _: "account-a",
+                username_for_account_id=lambda _: "alice",
+            ),
+            account_request_barrier=AccountRequestBarrier(lambda _: False),
+            capture_original_credential=lambda *_: lambda: True,
+        )),
+    )
+
+
 def _db(path):
     with sqlite3.connect(path) as conn:
         conn.executescript(
@@ -241,12 +258,13 @@ def test_batch_review_preserves_extraction_and_records_decisions(tmp_path, monke
             "outcome": "suggestions",
             "suggestions": [
                 {"text": "Allie drinks tea.", "category": "fact"},
-                {"text": "Discard this transient status.", "category": "fact"},
+                {"text": "Discard this transient status.", "category": "instruction"},
             ],
         },
     )
     initial = store.get(owner="alice", batch_id=created["batch_id"])
     suggestions = initial["items"][0]["result"]["suggestions"]
+    assert suggestions[1]["category"] == "fact"  # unsupported model label remains reviewable
     accept_id, reject_id = [suggestion["suggestion_id"] for suggestion in suggestions]
     assert accept_id != reject_id
     assert all(suggestion["proposal_fingerprint"] for suggestion in suggestions)
@@ -1100,8 +1118,8 @@ def test_batch_route_processes_multiple_json_files_and_replays(tmp_path, monkeyp
         UploadFile(file=io.BytesIO(b'[{"text":"one","category":"fact"}]'), filename="one.json"),
         UploadFile(file=io.BytesIO(b'[{"text":"two","category":"project"}]'), filename="two.json"),
     ]
-    request = SimpleNamespace(state=SimpleNamespace(current_user="alice"))
-    result = __import__("asyncio").run(endpoint(request=request, session="s1", files=files))
+    request = _import_request()
+    result = __import__("asyncio").run(endpoint(request=request, session="s1", action_key=None, files=files))
     assert result["state"] == "awaiting_review"
     assert result["counts"] == {"selected": 2, "completed": 2, "reused": 0, "failed": 0, "pending": 0}
     assert {s["text"] for item in result["items"] for s in item["result"]["suggestions"]} == {"one", "two"}
@@ -1113,8 +1131,9 @@ def test_batch_route_processes_multiple_json_files_and_replays(tmp_path, monkeyp
 
     replay = __import__("asyncio").run(
         endpoint(
-            request=SimpleNamespace(state=SimpleNamespace(current_user="alice")),
+            request=_import_request(),
             session="s1",
+            action_key=None,
             files=[
                 UploadFile(file=io.BytesIO(b'[{"text":"one","category":"fact"}]'), filename="renamed-a.json"),
                 UploadFile(file=io.BytesIO(b'[{"text":"two","category":"project"}]'), filename="renamed-b.json"),
@@ -1153,8 +1172,9 @@ def test_batch_item_failure_never_persists_or_displays_html_provider_body(tmp_pa
         if route.path == "/api/memory/import-batches" and "POST" in route.methods
     )
     result = asyncio.run(endpoint(
-        request=SimpleNamespace(state=SimpleNamespace(current_user="alice")),
+        request=_import_request(),
         session=None,
+        action_key=None,
         files=[UploadFile(file=io.BytesIO(b"plain text"), filename="note.md")],
     ))
     error = result["items"][0]["error"]
@@ -1208,8 +1228,9 @@ def test_failed_batch_retry_rejects_changed_persona_and_reupload_rekeys(tmp_path
     )
 
     first = asyncio.run(batch_endpoint(
-        request=SimpleNamespace(state=SimpleNamespace(current_user="alice")),
+        request=_import_request(),
         session=None,
+        action_key=None,
         files=[UploadFile(file=io.BytesIO(b"a notebook"), filename="note.md")],
     ))
     failed_item_id = first["items"][0]["item_id"]
@@ -1221,7 +1242,7 @@ def test_failed_batch_retry_rejects_changed_persona_and_reupload_rekeys(tmp_path
 
     with pytest.raises(HTTPException) as exc:
         asyncio.run(retry_endpoint(
-            request=SimpleNamespace(state=SimpleNamespace(current_user="alice")),
+            request=_import_request(),
             batch_id=first["batch_id"],
             item_id=failed_item_id,
             session=None,
@@ -1235,8 +1256,9 @@ def test_failed_batch_retry_rejects_changed_persona_and_reupload_rekeys(tmp_path
     assert model_calls == ["Nyx"]
 
     reuploaded = asyncio.run(batch_endpoint(
-        request=SimpleNamespace(state=SimpleNamespace(current_user="alice")),
+        request=_import_request(),
         session=None,
+        action_key=None,
         files=[UploadFile(file=io.BytesIO(b"a notebook"), filename="note.md")],
     ))
     assert reuploaded["batch_id"] != first["batch_id"]
@@ -1290,13 +1312,11 @@ def test_retry_http_failure_terminalizes_replacement_child(tmp_path, monkeypatch
         route.endpoint for route in router.routes
         if route.path == "/api/memory/import-batches/{batch_id}/retry" and "POST" in route.methods
     )
-    request = lambda: SimpleNamespace(
-        state=SimpleNamespace(current_user="alice"),
-        app=SimpleNamespace(state=SimpleNamespace(auth_manager=None)),
-    )
+    request = _import_request
     first = asyncio.run(batch_endpoint(
         request=request(),
         session=None,
+        action_key=None,
         files=[UploadFile(file=io.BytesIO(b"a notebook"), filename="note.md")],
     ))
     original_id = first["items"][0]["item_id"]
@@ -1350,7 +1370,7 @@ def test_single_file_import_never_returns_html_provider_body(tmp_path, monkeypat
         route.endpoint for route in router.routes
         if route.path == "/api/memory/import" and "POST" in route.methods
     )
-    request = SimpleNamespace(state=SimpleNamespace(current_user="alice"))
+    request = _import_request()
     from fastapi import HTTPException
 
     with pytest.raises(HTTPException) as exc:
@@ -1475,6 +1495,8 @@ def test_replayed_publishing_review_without_landed_write_releases_and_republishe
     monkeypatch.setattr(memory_routes, "get_current_user", lambda request: "alice")
     monkeypatch.setattr("routes.prefs_routes._load_for_user", lambda user: {"memory_mode": "automatic"})
 
+    writes = []
+
     class Provider:
         provider_id = "stub"
         _fm_db_path = str(db)
@@ -1483,6 +1505,7 @@ def test_replayed_publishing_review_without_landed_write_releases_and_republishe
             return []
 
         async def remember(self, text, **kwargs):
+            writes.append(text)
             return SimpleNamespace(id="m_reconciled")
 
     router = memory_routes.setup_memory_routes(
@@ -1506,7 +1529,7 @@ def test_replayed_publishing_review_without_landed_write_releases_and_republishe
     # Simulate a crash after prepare: the decision is fenced, nothing landed.
     store.prepare_review_decision(
         owner="alice", batch_id=created["batch_id"], suggestion_id=suggestion_id,
-        action="accept", review_key="already-publishing",
+        action="accept", review_key="already-publishing", actor_id="alice",
         proposal={"text": "A fact.", "category": "fact"},
     )
     request = SimpleNamespace(
@@ -1525,6 +1548,8 @@ def test_replayed_publishing_review_without_landed_write_releases_and_republishe
     request.json = body
     result = asyncio.run(endpoint(request=request, batch_id=created["batch_id"]))
     assert result["ok"] is True
+    assert asyncio.run(endpoint(request=request, batch_id=created["batch_id"]))["ok"] is True
+    assert writes == ["A fact."]
     stored = store.get(owner="alice", batch_id=created["batch_id"])["items"][0]["result"]["suggestions"][0]
     assert stored["review"]["state"] == "accepted"
     assert stored["review"]["publication"]["id"] == "m_reconciled"
@@ -1635,7 +1660,9 @@ def test_photo_admission_normalizes_and_stores_owner_scoped_asset(tmp_path):
     assert admitted.width == 8 and admitted.height == 4
     assert admitted.canonical_sha256
 
-    store = MemoryMediaStore(str(tmp_path / "fm.db"), str(tmp_path))
+    db = tmp_path / "fm.db"
+    _db(db)
+    store = MemoryMediaStore(str(db), str(tmp_path))
     stored = store.put(
         owner="alice",
         source_id="item-photo",
@@ -1735,14 +1762,15 @@ def test_import_batch_list_endpoint_supports_timeout_recovery(tmp_path, monkeypa
         if route.path == "/api/memory/import-batches" and "GET" in route.methods
     )
     created = asyncio.run(post_endpoint(
-        request=SimpleNamespace(state=SimpleNamespace(current_user="alice")),
+        request=_import_request(),
         session=None,
+        action_key=None,
         files=[UploadFile(file=io.BytesIO(b'[{"text":"one","category":"fact"}]'), filename="one.json")],
     ))
     assert created["state"] == "awaiting_review"
 
     listed = asyncio.run(list_endpoint(
-        request=SimpleNamespace(state=SimpleNamespace(current_user="alice")),
+        request=_import_request(),
     ))
     assert listed["contract"] == "openclank.memory-import-batch-list/v1"
     assert [batch["batch_id"] for batch in listed["batches"]] == [created["batch_id"]]
@@ -1851,7 +1879,7 @@ def test_batch_payload_renders_handler_label_and_keeps_raw_text(tmp_path, monkey
         }]},
     )
     payload = asyncio.run(get_endpoint(
-        request=SimpleNamespace(state=SimpleNamespace(current_user="alice")),
+        request=_import_request(),
         batch_id=created["batch_id"],
     ))
     suggestion = payload["items"][0]["result"]["suggestions"][0]
@@ -2144,7 +2172,6 @@ def test_review_second_owner_lookup_disappearing_maps_404_before_publication(tmp
 
 def test_import_receipt_finds_only_its_upload_and_preserves_per_file_problems(tmp_path, monkeypatch):
     from uuid import uuid4
-    from src.openclank.account_request_barrier import AccountRequestBarrier
     db = tmp_path / "fm.db"
     _db(db)
     monkeypatch.setattr("services.memory.import_batch.seal_job_manifest", lambda **_: {})
@@ -2152,10 +2179,6 @@ def test_import_receipt_finds_only_its_upload_and_preserves_per_file_problems(tm
     monkeypatch.setattr(memory_routes, "get_current_user", lambda _: "alice")
     monkeypatch.setattr("src.openclank.modality_facade.managed_route_preflight",
                         lambda **_: {"configured": False, "binding_revision": 1, "eligible_routes": []})
-    app = SimpleNamespace(state=SimpleNamespace(
-        auth_manager=SimpleNamespace(account_id=lambda _: "account-a", username_for_account_id=lambda _: "alice"),
-        account_request_barrier=AccountRequestBarrier(lambda _: False),
-        capture_original_credential=lambda *_: lambda: True))
     router = memory_routes.setup_memory_routes(SimpleNamespace(), SimpleNamespace(),
         memory_provider=SimpleNamespace(_fm_db_path=str(db), provider_id="fixture"))
     submit = next(r.endpoint for r in router.routes if r.path == "/api/memory/import-batches" and "POST" in r.methods)
@@ -2165,7 +2188,7 @@ def test_import_receipt_finds_only_its_upload_and_preserves_per_file_problems(tm
     inputs = [("text.md", b"Sample text"), ("good.png", good_photo.getvalue()),
               ("broken.png", b"This is not a PNG"), ("facts.json", b'["Synthetic fact"]')]
     def upload():
-        return asyncio.run(submit(request=SimpleNamespace(state=SimpleNamespace(), app=app), session=None,
+        return asyncio.run(submit(request=_import_request(), session=None,
             action_key=receipt, files=[UploadFile(file=BytesIO(data), filename=name) for name,data in inputs]))
     first = upload()
     by_name = {row["filename"]:row for row in first["items"]}

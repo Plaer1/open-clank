@@ -197,8 +197,6 @@ class CurrentHostUserSource:
                     or choices.get('incognito') is not False or choices.get('noMemory') is not False):
                 raise ValueError('origin privacy unavailable')
             part = TrustedOriginPart(ref.message_id, ref.part_id, ref.revision, ref.content_hash)
-            if not verify_current(db, self._archive, ref.account_id, ref.chat_id, ref.actor_id, part):
-                raise ValueError('current source unavailable')
             component = source_component_state(db, self._archive, owner=ref.account_id, chat_id=ref.chat_id,
                 message_id=ref.message_id, content_hash=ref.content_hash)
             if component == 'projection_dropped':

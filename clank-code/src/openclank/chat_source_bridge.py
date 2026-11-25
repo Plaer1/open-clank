@@ -1706,7 +1706,7 @@ def digest(body: str) -> str:
 
 
 def available(db) -> bool:
-    inspector = inspect(db.get_bind())
+    inspector = inspect(db.connection())
     if not inspector.has_table('host_source_schema_marker') or not inspector.has_table('host_source_delivery_intent'):
         return False
     columns = {column['name'] for column in inspector.get_columns('chat_messages')}

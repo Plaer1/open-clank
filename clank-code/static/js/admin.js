@@ -333,7 +333,16 @@ async function _loadModelsForUser(username, allowedSet, modelsRestricted, blockA
       _saveModels();
     });
   } catch (e) {
-    listEl.innerHTML = '<span style="opacity:0.4;font-size:11px;">Failed to load models</span>';
+    listEl.textContent = `Failed to load models: ${e.message || e} `;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'admin-btn-sm';
+    retry.textContent = 'Retry';
+    retry.addEventListener('click', () => {
+      retry.disabled = true;
+      _loadModelsForUser(username, allowedSet, modelsRestricted, blockAllModels, privPanel);
+    }, { once: true });
+    listEl.append(retry);
   }
 }
 

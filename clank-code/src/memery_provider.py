@@ -5805,7 +5805,7 @@ class MemeryProvider(MemoryProvider):
                 return {'state':'unknown'}
         if not self._explicit_add_profile_ready(): raise MemoryRequestRejectedError('import review profile unavailable')
         read_ticket={}
-        result=await self._s07_owner_rpc(body['owner'],body['workspace_id'],{'phase':'import_review_status','request':body},asyncio.get_running_loop().time()+1.5,read_ticket=read_ticket)
+        result=await self._s07_owner_rpc(body['owner'],body['workspace_id'],{'phase':'import_review_status','request':body},asyncio.get_running_loop().time()+self._EXPLICIT_ADD_TIMEOUT,read_ticket=read_ticket)
         result=self._import_review_result(result,body,status=True)
         if result['state'] in ('applied','staged','terminal_erased') and type(ticket) is dict:
             await self._clear_import_review_ticket(ticket,identity,read_ticket)
@@ -5827,7 +5827,7 @@ class MemeryProvider(MemoryProvider):
         original_database=(prepared.database_path,prepared.database_id,prepared.device,prepared.inode)
         write_status={}
         try:
-            result=await self._host_candidate_request(body['owner'],body['workspace_id'],{'phase':'import_review_apply','request':body},require_live=True,write_deadline=asyncio.get_running_loop().time()+1.5,before_issue=before_issue,write_status=write_status)
+            result=await self._host_candidate_request(body['owner'],body['workspace_id'],{'phase':'import_review_apply','request':body},require_live=True,write_deadline=asyncio.get_running_loop().time()+self._EXPLICIT_ADD_TIMEOUT,before_issue=before_issue,write_status=write_status)
         except MemoryRequestRejectedError:
             ticket=write_status.get('ticket');future=ticket.get('import_future') if type(ticket) is dict else None
             # The owner records its ticket before its only queue insertion.
@@ -5981,19 +5981,19 @@ class MemeryProvider(MemoryProvider):
     async def _host_explicit_add_review_preview(self, selector):
         body=self._explicit_add_review_selector(selector)
         if not self._explicit_add_profile_ready(): raise MemoryRequestRejectedError('explicit Add profile unavailable')
-        result=await self._s07_owner_rpc(body['owner'],body['workspace_id'],{'phase':'explicit_add_review_preview','request':body},asyncio.get_running_loop().time()+1.5,read_ticket={})
+        result=await self._s07_owner_rpc(body['owner'],body['workspace_id'],{'phase':'explicit_add_review_preview','request':body},asyncio.get_running_loop().time()+self._EXPLICIT_ADD_TIMEOUT,read_ticket={})
         return self._explicit_add_review_preview_result(result,body)
 
     async def _host_import_staged_review_preview(self, selector):
         body=self._explicit_add_review_selector(selector,import_origin=True)
         if not self._explicit_add_profile_ready(): raise MemoryRequestRejectedError('import review profile unavailable')
-        result=await self._s07_owner_rpc(body['owner'],body['workspace_id'],{'phase':'import_staged_review_preview','request':body},asyncio.get_running_loop().time()+1.5,read_ticket={})
+        result=await self._s07_owner_rpc(body['owner'],body['workspace_id'],{'phase':'import_staged_review_preview','request':body},asyncio.get_running_loop().time()+self._EXPLICIT_ADD_TIMEOUT,read_ticket={})
         return self._explicit_add_review_preview_result(result,body)
 
     async def _host_import_staged_review_edit(self, request, *, before_issue):
         body=self._explicit_add_review_request(request,edit=True,import_origin=True);selector=body['selector']
         if body['source']!='memory_import' or not self._explicit_add_profile_ready() or not callable(before_issue): raise MemoryRequestRejectedError('import review profile unavailable')
-        result=await self._host_candidate_request(selector['owner'],selector['workspace_id'],{'phase':'import_staged_review_edit','request':body},require_live=True,write_deadline=asyncio.get_running_loop().time()+1.5,before_issue=before_issue)
+        result=await self._host_candidate_request(selector['owner'],selector['workspace_id'],{'phase':'import_staged_review_edit','request':body},require_live=True,write_deadline=asyncio.get_running_loop().time()+self._EXPLICIT_ADD_TIMEOUT,before_issue=before_issue)
         result=self._explicit_add_review_preview_result(result,selector)
         if (result['expected_revision']!=body['expected_revision']+3 or result['proposal']['category']!=body['category']
                 or result['proposal']['source']!='memory_import'):
@@ -6003,7 +6003,7 @@ class MemeryProvider(MemoryProvider):
     async def _host_explicit_add_review_edit(self, request, *, before_issue):
         body=self._explicit_add_review_request(request,edit=True);selector=body['selector']
         if not self._explicit_add_profile_ready() or not callable(before_issue): raise MemoryRequestRejectedError('explicit Add profile unavailable')
-        result=await self._host_candidate_request(selector['owner'],selector['workspace_id'],{'phase':'explicit_add_review_edit','request':body},require_live=True,write_deadline=asyncio.get_running_loop().time()+1.5,before_issue=before_issue)
+        result=await self._host_candidate_request(selector['owner'],selector['workspace_id'],{'phase':'explicit_add_review_edit','request':body},require_live=True,write_deadline=asyncio.get_running_loop().time()+self._EXPLICIT_ADD_TIMEOUT,before_issue=before_issue)
         result=self._explicit_add_review_preview_result(result,selector)
         if (result['expected_revision']!=body['expected_revision']+3
                 or result['proposal']['category']!=body['category']):
@@ -6016,7 +6016,7 @@ class MemeryProvider(MemoryProvider):
         local=self._explicit_add_review_noop(ticket,body)
         if local is not None:return local
         if not self._explicit_add_profile_ready(): raise MemoryRequestRejectedError('explicit Add profile unavailable')
-        result=await self._s07_owner_rpc(selector['owner'],selector['workspace_id'],{'phase':'import_staged_review_status' if import_origin else 'explicit_add_review_status','request':body},asyncio.get_running_loop().time()+1.5,read_ticket=read_ticket)
+        result=await self._s07_owner_rpc(selector['owner'],selector['workspace_id'],{'phase':'import_staged_review_status' if import_origin else 'explicit_add_review_status','request':body},asyncio.get_running_loop().time()+self._EXPLICIT_ADD_TIMEOUT,read_ticket=read_ticket)
         result=self._explicit_add_review_original_result(result,body,status=True)
         if result['state'] in ('applied','rejected','terminal_erased'):
             await self._clear_explicit_add_review_ticket(body,ticket,read_ticket)
@@ -6136,7 +6136,7 @@ class MemeryProvider(MemoryProvider):
             if local is not None:return local
             raise MemoryRequestRejectedError('explicit Add profile unavailable')
         read_ticket={}
-        result=await self._s07_owner_rpc(body['owner'],body['workspace_id'],{'phase':'import_staged_review_original' if import_origin else 'explicit_add_review_original','request':body},asyncio.get_running_loop().time()+1.5,read_ticket=read_ticket)
+        result=await self._s07_owner_rpc(body['owner'],body['workspace_id'],{'phase':'import_staged_review_original' if import_origin else 'explicit_add_review_original','request':body},asyncio.get_running_loop().time()+self._EXPLICIT_ADD_TIMEOUT,read_ticket=read_ticket)
         if type(result) is dict and result.get('state')=='terminal_erased':
             if set(result)!={'state','candidate_id'} or result['candidate_id']!=body['candidate_id']:raise MemoryRequestRejectedError('explicit Add original changed')
             if local is not None:
@@ -6196,7 +6196,7 @@ class MemeryProvider(MemoryProvider):
                 return self._explicit_add_review_original_result(factual,body,status=True)
         if original!={'state':'absent'}:raise MemoryRequestRejectedError('explicit Add original unavailable')
         write_status={}
-        result=await self._host_candidate_request(selector['owner'],selector['workspace_id'],{'phase':'import_staged_review_apply' if import_origin else 'explicit_add_review_apply','request':body},require_live=True,write_deadline=asyncio.get_running_loop().time()+1.5,before_issue=before_issue,write_status=write_status)
+        result=await self._host_candidate_request(selector['owner'],selector['workspace_id'],{'phase':'import_staged_review_apply' if import_origin else 'explicit_add_review_apply','request':body},require_live=True,write_deadline=asyncio.get_running_loop().time()+self._EXPLICIT_ADD_TIMEOUT,before_issue=before_issue,write_status=write_status)
         result=self._explicit_add_review_original_result(result,body,status=False)
         ticket=write_status.get('ticket')
         if result['state']=='not_applied':

@@ -55,6 +55,7 @@ from services.memory.nuke_coordinator import (
 from services.memory.import_batch import (
     ImportBatchError,
     MemoryImportBatchStore,
+    extracted_category,
     item_identity,
     MAX_BATCH_FILES,
     MAX_BATCH_BYTES,
@@ -1149,6 +1150,7 @@ def setup_memory_routes(
         limit: int = Query(500, ge=1, le=1000),
         paired_candidate_cursor: Optional[str] = Query(None),
         paired_intent_cursor: Optional[str] = Query(None),
+        imported_cursor: Optional[str] = Query(None),
         manual_original_cursor: Optional[str] = Query(None),
         manual_terminal_cursor: Optional[str] = Query(None),
         import_original_cursor: Optional[str] = Query(None),
@@ -1243,10 +1245,25 @@ def setup_memory_routes(
                 result['paired'] = {'state':'unavailable','items':[local] if local else [], 'candidate_cursor':None, 'intent_cursor':None, 'partial':True}
             if paired_context is not None and paired_context['current']() is not True:
                 raise HTTPException(403, 'Candidate review authority changed')
+            if paired_context is not None and imported_cursor != 'done':
+                try:
+                    page = await _inspect_import_candidates(request, paired_context, status, imported_cursor, limit)
+                    result['items'].extend(page['items'])
+                    result['total'] = len(result['items'])
+                    result['imported_cursor'] = page['next_cursor']
+                    result['imported_unavailable'] = page['unavailable']
+                except Exception as exc:
+                    if paired_context['current']() is not True:
+                        raise HTTPException(403, 'Candidate review authority changed')
+                    logger.warning("Import candidate list unavailable (%s)", type(exc).__name__)
+                    result['imported_unavailable'] = True
             try:
                 if paired_context is None: raise ValueError('manual Add authority unavailable')
                 result['manual_add'] = await _inspect_manual_add(paired_context, manual_original_cursor, manual_terminal_cursor, import_original_cursor, import_terminal_cursor)
-            except Exception:
+            except Exception as exc:
+                import traceback
+                frame = traceback.extract_tb(exc.__traceback__)[-1]
+                logger.warning("Original candidate list unavailable (%s in %s:%d)", type(exc).__name__, frame.name, frame.lineno)
                 if paired_context is not None and paired_context['current']() is not True:
                     raise HTTPException(403, 'Candidate review authority changed')
                 result['manual_add'] = {'state':'unavailable','items':_manual_add_local(paired_context) if paired_context else [],
@@ -3343,6 +3360,52 @@ def setup_memory_routes(
         return [{'id':cid,'content':None,'review_kind':'explicit_add_original','status':'unknown',
                  'workspace_id':context['workspace'],'original':original}]
 
+    async def _inspect_import_candidates(request, context, status, cursor, limit):
+        # The generic agent list excludes uploaded proposals. Only the human
+        # review path can hydrate them, after proving their original scope.
+        from src.openclank.memory_policy_projection import policy_coordinator
+        size = min(limit, 20)
+        after = _paired_cursor(context, 'imported_' + (status or 'all'), cursor, decode=True)
+        store = _batch_store(request)
+        owner, workspace = context['owner'], context['workspace']
+        async with context['barrier'].admitted(context['user']):
+            refs = await _owned(store.candidate_references, owner=owner, workspace=workspace,
+                                status=status, after=after, limit=size + 1)
+            more = len(refs) > size
+            rows, unavailable = [], False
+            if refs:
+                coordinator = policy_coordinator()
+                if not coordinator or coordinator.projection is not context['state'].memory_policy_projection:
+                    raise ValueError('candidate policy unavailable')
+                policy = await _owned(coordinator.checked_refs, context['user'], context['account'], workspace)
+                if not await _owned(context['current_live']) or not await memory_provider._host_negotiate_explicit_add(owner=owner, workspace_id=workspace):
+                    raise ValueError('candidate authority unavailable')
+                for ref in refs[:size]:
+                    cid = ref['id']
+                    selector = {'version':1,'owner':owner,'workspace_id':workspace,'account_id':context['account'],
+                                'candidate_id':cid,'policy_projection':policy}
+                    try:
+                        if ref['status'] == 'pending':
+                            preview = await memory_provider._host_import_staged_review_preview(selector)
+                            proposal = preview['proposal']
+                            if preview['candidate_id'] != cid or proposal['source'] != 'memory_import':
+                                raise ValueError('import candidate changed')
+                            rows.append({'id':cid,'status':'pending','content':proposal['text'],
+                                         'kind':proposal['category'],'source':'memory_import','workspace_id':workspace})
+                        else:
+                            decision = await memory_provider._host_import_staged_review_original(selector)
+                            receipt = decision.get('receipt', {})
+                            state = {'applied':'accepted','rejected':'rejected'}.get(receipt.get('state'))
+                            if decision.get('state') == 'found' and state == ref['status'] and receipt['candidate_id'] == cid:
+                                rows.append({'id':cid,'status':state,'review_kind':'explicit_add_original',
+                                             'original':decision['original'],'workspace_id':workspace})
+                    except Exception:
+                        unavailable = True
+                if not await _owned(context['current_live']) or await _owned(coordinator.checked_refs, context['user'], context['account'], workspace) != policy:
+                    raise ValueError('candidate authority changed')
+            return {'items':rows,'unavailable':unavailable,
+                    'next_cursor':_paired_cursor(context,'imported_' + (status or 'all'),refs[size-1]['id']) if more else None}
+
     async def _inspect_manual_add(context, original_cursor, terminal_cursor, import_original_cursor, import_terminal_cursor):
         from src.openclank.memory_policy_projection import policy_coordinator
         local=_manual_add_local(context); rows={item['id']:item for item in local}
@@ -3477,12 +3540,15 @@ def setup_memory_routes(
                         or type(result.get('proposal')) is not dict):
                     raise ValueError('candidate preview unavailable')
                 proposal = result['proposal']
-                if (not all(key in proposal for key in ('text','category','source','question_context'))
-                        or (candidate_id.startswith('importreview_') and proposal['source'] != 'memory_import')):
+                imported = candidate_id.startswith('importreview_')
+                if (not all(key in proposal for key in ('text','category','source'))
+                        or (imported and proposal['source'] != 'memory_import')
+                        or (not imported and 'question_context' not in proposal)):
                     raise ValueError('candidate preview unavailable')
+                # Rust preserves the uploaded proposal. Ordinary imported facts omit optional question context.
                 return {'state':'preview','candidate_id':candidate_id,'expected_revision':result['expected_revision'],
                         'binding_sha256':result['binding_sha256'],
-                        'proposal':{key:proposal[key] for key in ('text','category','source','question_context')}}
+                        'proposal':{key:proposal.get(key) for key in ('text','category','source','question_context')}}
             return result
 
     from routes.memory.knowledge_snapshot import register_knowledge_snapshot
@@ -3565,6 +3631,10 @@ def setup_memory_routes(
                 result = await _manual_add_review(request, candidate_id, 'preview', body)
                 return {'mode':'guarded', 'review_kind':'explicit_add', **result}
             except Exception as exc:
+                import traceback
+                frame = traceback.extract_tb(exc.__traceback__)[-1]
+                logger.warning('Memery candidate preview unavailable (%s in %s:%d)',
+                               type(exc).__name__, frame.name, frame.lineno)
                 raise HTTPException(409, 'Candidate preview unavailable') from exc
         from src.memory_scope import memory_owner
         from src.memery_provider import _HostCandidatePreview
@@ -5823,13 +5893,18 @@ def setup_memory_routes(
                     ))
                 raw_proposal = {
                     "text": original.get("text"),
-                    "category": original.get("category") or "fact",
+                    "category": extracted_category(original.get("category")),
                 }
                 if original.get("question_context") is not None:
                     raw_proposal["question_context"] = original["question_context"]
             proposal = dict(raw_proposal)
             proposal["text"] = str(proposal.get("text") or "").strip()
             proposal["category"] = str(proposal.get("category") or "fact").strip().lower()
+            if proposal["category"] != extracted_category(proposal["category"]):
+                raise HTTPException(422, detail={
+                    "code": "INVALID_REVIEW_CATEGORY", "message": "Choose a listed memory category.",
+                    "retryable": False,
+                })
             if proposal["text"] and "%USER%" not in proposal["text"]:
                 # Review cards display the identity-rendered projection.  When the
                 # stored suggestion is Handler-attributed and token-bearing, map
@@ -5957,24 +6032,36 @@ def setup_memory_routes(
                                     await ack_release(released,local_review)
                                     return {'ok':True,'review':released,
                                         'batch':_render_batch_identity(store.get(owner=user,batch_id=batch_id),_display_label(user))}
-                            refs=await current(False)
-                            prefs=_load_for_user(user) or {}
-                            mode=memory_mode(prefs)
+                            if not await _owned(context['current_live']):
+                                raise ValueError('import review authority changed')
                             if status_only:
                                 prepared=await _owned(store.find_publishing_import_review,owner=user,batch_id=batch_id,
                                     suggestion_id=suggestion_id)
                             else:
                                 prepared=await _owned(store.find_original_import_review,owner=user,batch_id=batch_id,
                                     suggestion_id=suggestion_id,review_key=review_key,proposal=proposal)
-                            if prepared is None:
-                                if memory_provider._host_import_review_new_allowed() is not True:
+                            if prepared is None and not status_only:
+                                if (memory_provider._host_import_review_new_allowed() is not True
+                                    or not await _owned(context['current_write'])):
                                     raise ValueError('import review original custody unavailable')
+                                # As with manual Add, a first explicit write may initialize this account's policy.
+                                await _owned(coordinator.prepare_explicit_account,user,context['account'],context['workspace'])
+                            refs=await current(False)
+                            prefs=_load_for_user(user) or {}
+                            mode=memory_mode(prefs)
+                            if prepared is None:
+                                if status_only:
+                                    raise ValueError('original import review unavailable')
                                 if await current(True) != refs: raise ValueError('import review authority changed')
                                 negotiate=getattr(memory_provider,'_host_negotiate_explicit_add',None)
                                 if (not callable(negotiate) or await negotiate(owner=context['owner'],workspace_id=context['workspace']) is not True
                                     or memory_provider._explicit_add_profile_ready() is not True
                                     or memory_provider._host_import_review_new_allowed() is not True):
-                                    raise ValueError('import review profile unavailable')
+                                    raise HTTPException(503, detail={
+                                        "code": "IMPORT_REVIEW_NOT_STARTED",
+                                        "message": "Memery is unavailable. This suggestion was not submitted. Try Save again when Memery is ready.",
+                                        "retryable": True,
+                                    })
                                 if (await current(True) != refs or memory_mode(_load_for_user(user) or {}) != mode):
                                     raise ValueError('import review authority changed')
                                 allowed,_reason=write_allowed(prefs)
@@ -6089,8 +6176,13 @@ def setup_memory_routes(
                 return task.result()
             except HTTPException:
                 raise
-            except Exception:
-                raise HTTPException(503,'Original import review outcome unavailable; check its status')
+            except Exception as exc:
+                # Preserve the failure site without logging the user's file, proposal or credentials.
+                import traceback
+                frame = traceback.extract_tb(exc.__traceback__)[-1]
+                logger.warning("Memery import review unavailable (%s in %s:%d)",
+                               type(exc).__name__, frame.name, frame.lineno)
+                raise HTTPException(503,'Original import review outcome unavailable; check its status') from exc
 
         prepared = None
         prepared_by_this_request = False

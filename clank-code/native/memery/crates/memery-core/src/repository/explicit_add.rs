@@ -245,7 +245,7 @@ fn publish_typed_core(tx:&Transaction<'_>,p:&TypedPublication<'_>)->Result<Typed
     let kind=match p.category{"identity"=>"persona","preference"=>"instruction","task"=>"episodic","unknown"=>"open_question",_=>"fact"};
     let provenance=p.provenance.clone();
     let rationale=if question {json!({"reason":p.reason,"question_text":p.text,"question_context":context,"provenance":provenance})} else {json!({"reason":p.reason,"provenance":provenance})};
-    let payload=json!({"value":value,"expected_value_type":"string","kind":kind,"status":if question {"open"} else {"active"},"tags":record.tags,"confidence":record.confidence_score,"trust":record.trust_score,"activation":"review_approved","activation_rationale":rationale,"evidence_ids":[evidence_id]});
+    let payload=json!({"value":value,"expected_value_type":"string","kind":kind,"status":if question {"open"} else {"active"},"tags":record.tags,"confidence":record.confidence_score,"trust":record.trust_score,"activation":"review_approved","activation_rationale":rationale,"valid_from":null,"valid_to":null,"evidence_ids":[evidence_id]});
     let actor=RevisionActor{actor_type:"user".into(),actor_id:p.owner.to_owned(),reason:p.reason.into(),source_event_id:Some(source_event_id.clone())};
     let producer=TrustedProducerContext{kind:"automatic".into(),validated_inherited_paths:vec![]};
     let paths=if question {vec!["/value".to_string(),"/activation_rationale".to_string()]} else {vec!["/value".to_string()]};

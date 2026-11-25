@@ -55,6 +55,23 @@ _HANDLER_RELATION_RE = re.compile(
 _FIRST_PERSON_RE = re.compile(r"\b(?:i|me|my|mine|myself)\b", re.IGNORECASE)
 
 
+# File references are case-sensitive evidence. Preserve quoted paths with spaces
+# and ordinary absolute, home-relative, explicitly relative, and Windows paths.
+_PATH_START = r"(?:~?/|\.{1,2}/|[A-Za-z]:[\\/]|\\\\)"
+_FILE_PATH = re.compile(
+    r"(?<![\w:/\\])(?:"
+    rf"""(?P<delimiter>[`'"])(?P<quoted>{_PATH_START}[^\r\n]+?)(?P=delimiter)"""
+    rf"""|(?P<bare>{_PATH_START}[^\s`'"<>|]+))"""
+)
+
+
+def _file_paths(text: str) -> set[str]:
+    return {
+        match["quoted"] or match["bare"].rstrip(".,;:!?)]}")
+        for match in _FILE_PATH.finditer(text)
+    }
+
+
 def _clean(value: Any, *, limit: int = 240) -> str:
     normalized = unicodedata.normalize("NFKC", str(value or ""))
     clean: list[str] = []
@@ -177,6 +194,7 @@ def document_role_prompt(context: Mapping[str, Any]) -> str:
         "- In a mixed MEMORY.md, an unqualified human work routine, physical-care checklist, or requested reminder under a Preferences section describes the Handler unless source text explicitly says otherwise.\n"
         "- Child checklist bullets inherit their resolved parent subject. Preserve joint and named-external subjects instead of collapsing them into assistant-self.\n"
         "- In an imported ordinary document, first-person I/my belongs to the document's author; resolve the author from the filename and content context before choosing subject_role. Handler facts keep %USER% prose; an ambiguous author stays unknown.\n"
+        "- Copy file paths verbatim, including case and punctuation. Never rename a project or expand a path.\n"
         "- For each output object include subject_role from assistant_self|handler|named_external|joint|instruction|unknown and a short source_quote copied exactly from the document.\n"
         "- Handler prose uses %USER% (or %USER%'s), never I/me/my/her/she. Assistant-self prose may use I/me/my.\n"
         "- If subject evidence is ambiguous, use unknown. Never invent an entity ID.\n"
@@ -406,6 +424,9 @@ def normalize_import_subject(
     ):
         # This is the exact failure mode that turned Allie's checklist into
         # Ada's “My ...” memories.  Preserve it in neither review nor storage.
+        return None
+    paths = _file_paths(text)
+    if paths and not paths.issubset(_file_paths(source_text)):
         return None
     item["text"] = text
     if document_role != "generic_document" or had_subject_signal or role != "unknown":
