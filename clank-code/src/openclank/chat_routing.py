@@ -397,16 +397,14 @@ def list_chat_routes(
     for connection in store.list_connections(owner=recipient):
         if not connection.enabled or connection.deleted_at is not None:
             continue
+        eligible = store.permitted_model_route_ids(owner=recipient, connection_id=connection.id, healthy_only=True)
         for route in store.list_model_routes(
             owner=recipient,
             connection_id=connection.id,
         ):
             if not _route_is_chat_capable(route):
                 continue
-            if not store.route_has_permitted_account(
-                owner=recipient,
-                model_route_id=route.id,
-            ):
+            if route.id not in eligible:
                 continue
             if route.connection_id == connection.id:
                 own.append(_describe_owned_route(connection, route))

@@ -1,0 +1,1425 @@
+{
+  "id": "batch-146",
+  "group": "email",
+  "surface": "email",
+  "entry_count": 106,
+  "character_count": 9078,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.collapsed.from.value.matching.emails",
+      "source": ", collapsed from {0} matching emails",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1605"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.0.selected",
+      "source": "0 Selected",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:2341"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.reply.could.not.be.generated",
+      "source": "AI reply could not be generated",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailInbox.js:858"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.reply.generation.failed.check.the.managed.utility.route.in",
+      "source": "AI reply generation failed. Check the managed Utility route in Settings → Providers.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:5372"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.reply.returned.blank.text.after.retrying",
+      "source": "AI reply returned blank text after retrying",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:5427"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.returned.empty.response",
+      "source": "AI returned empty response.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailInbox.js:860"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.check.failed",
+      "source": "Account check failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_helpers.py:346"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.all.mail",
+      "source": "All Mail",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:3314"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.already.exists",
+      "source": "Already exists",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:7513"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.archiving",
+      "source": "Archiving",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:7829"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.attachment.index.value.not.found",
+      "source": "Attachment index {0} not found",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:3350",
+        "routes/email_routes.py:3489",
+        "routes/email_routes.py:3759",
+        "routes/email_routes.py:4253"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.attachment.too.large",
+      "source": "Attachment too large",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4082",
+        "routes/email_routes.py:4095"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cannot.create.reply.sender.address.is.missing.from.this.email",
+      "source": "Cannot create reply: sender address is missing from this email.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailInbox.js:917"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.composer.not.found",
+      "source": "Chat composer not found",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1367"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cleanup.failed",
+      "source": "Cleanup failed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1464"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.content.id.is.not.an.image",
+      "source": "Content-ID is not an image",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:3448"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.deleted.value.email.value",
+      "source": "Deleted {0} email{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1472"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.draft.not.found.or.already.handled",
+      "source": "Draft not found or already handled",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4481",
+        "routes/email_routes.py:4502"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.drafts",
+      "source": "Drafts",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailInbox.js:493"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.earlier.reply",
+      "source": "Earlier reply",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:5850"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.earlier.thread",
+      "source": "Earlier thread",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:5507"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.email.uid.value.not.found",
+      "source": "Email UID {0} not found",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:1884",
+        "routes/email_routes.py:1915",
+        "routes/email_routes.py:3019"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.email.account.authority.unavailable",
+      "source": "Email account authority unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_helpers.py:771"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.email.account.owner.is.required",
+      "source": "Email account owner is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_helpers.py:692",
+        "routes/email_helpers.py:698"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.email.copied",
+      "source": "Email copied",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:752"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.email.not.found",
+      "source": "Email not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:2701",
+        "routes/email_routes.py:3324",
+        "routes/email_routes.py:3342",
+        "routes/email_routes.py:3369",
+        "routes/email_routes.py:3431",
+        "routes/email_routes.py:3482",
+        "routes/email_routes.py:3752",
+        "routes/email_routes.py:3773",
+        "routes/email_routes.py:3790",
+        "routes/email_routes.py:3805",
+        "routes/email_routes.py:3822",
+        "routes/email_routes.py:3837",
+        "routes/email_routes.py:3852",
+        "routes/email_routes.py:4029",
+        "routes/email_routes.py:4045",
+        "routes/email_routes.py:4247"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.email.owner.identity.authority.unavailable",
+      "source": "Email owner identity authority unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_helpers.py:703"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.email.owner.identity.is.unavailable",
+      "source": "Email owner identity is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_helpers.py:705"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.email.settings.saved",
+      "source": "Email settings saved",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:339"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.email.writing.style.extracted",
+      "source": "Email writing style extracted",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:416"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.email.writing.style.saved",
+      "source": "Email writing style saved",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:375"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.empty.image",
+      "source": "Empty image",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:5692"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.empty.response.from.model",
+      "source": "Empty response from model",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:5013",
+        "routes/email_routes.py:5149"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.expected.items",
+      "source": "Expected items",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4182"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.expected.kind.and.id",
+      "source": "Expected kind and id",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4159"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.extract.analyzes.sent.emails.from.the.selected.account.and.saves",
+      "source": "Extract analyzes sent emails from the selected account and saves a writing-style prompt for AI replies.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:208"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.move.to.value.0fae1265",
+      "source": "Failed to move to {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:3943"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.read.docx.value.daf631f7",
+      "source": "Failed to read docx: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:3699"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.read.text.file.value.9a342992",
+      "source": "Failed to read text file: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:3735"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.not.found",
+      "source": "File not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4092",
+        "routes/published_file_routes.py:560",
+        "routes/published_file_routes.py:571",
+        "routes/published_file_routes.py:576",
+        "routes/published_file_routes.py:579",
+        "routes/published_file_routes.py:639",
+        "routes/published_file_routes.py:715",
+        "routes/published_file_routes.py:720",
+        "routes/upload_routes.py:170",
+        "routes/upload_routes.py:180",
+        "routes/upload_routes.py:182",
+        "routes/upload_routes.py:357",
+        "routes/upload_routes.py:438",
+        "routes/upload_routes.py:479",
+        "routes/upload_routes.py:488"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.folder.list.timed.out",
+      "source": "Folder list timed out",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4015"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.folder.not.found.value",
+      "source": "Folder not found: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:1937",
+        "routes/email_routes.py:2608",
+        "routes/email_routes.py:2698"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.found.value.unsubscribe.target.value.from.value.recent.emails.value",
+      "source": "Found {0} unsubscribe target{1} from {2} recent emails{3}. Review before sending unsubscribe.",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1605"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.french",
+      "source": "French",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:8180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.from.value.remember.to.reply.to.this.email",
+      "source": "From: {0} Remember to reply to this email.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailInbox.js:1197"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.google.oauth.client.id.not.set.add.it.to.env",
+      "source": "GOOGLE_OAUTH_CLIENT_ID not set — add it to .env",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:6014"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.german",
+      "source": "German",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:8180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.google.oauth.imap.requires.tls.on.port.993.or.starttls",
+      "source": "Google OAuth IMAP requires TLS on port 993 or STARTTLS on port 143",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:5876"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.google.oauth.imap.requires.imap.gmail.com",
+      "source": "Google OAuth IMAP requires imap.gmail.com",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:5874"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.google.oauth.smtp.requires.tls.on.port.465.or.starttls",
+      "source": "Google OAuth SMTP requires TLS on port 465 or STARTTLS on port 587",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:5924"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.google.oauth.smtp.requires.smtp.gmail.com",
+      "source": "Google OAuth SMTP requires smtp.gmail.com",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:5915"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.file.not.found",
+      "source": "Image file not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4148"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.not.found",
+      "source": "Image not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4142",
+        "routes/email_routes.py:4144"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.inline.image.not.found",
+      "source": "Inline image not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:3452",
+        "routes/email_routes.py:3458"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.attachment.location",
+      "source": "Invalid attachment location",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_helpers.py:466"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.attachment.path",
+      "source": "Invalid attachment path",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:3496"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.filename",
+      "source": "Invalid filename",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:3500"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.query",
+      "source": "Invalid query",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:2866"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.unsubscribe.address",
+      "source": "Invalid unsubscribe address",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:2717"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.japanese",
+      "source": "Japanese",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:8180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.junk.86c7d94c",
+      "source": "Junk",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailInbox.js:490"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.llm.failed.to.generate.style.description",
+      "source": "LLM failed to generate style description",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4922",
+        "routes/email_routes.py:4926"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.llm.request.failed",
+      "source": "LLM request failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:5007",
+        "routes/email_routes.py:5121"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.last.updated.value",
+      "source": "Last updated: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1813"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mail.operation.failed",
+      "source": "Mail operation failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:2336",
+        "routes/email_routes.py:2572",
+        "routes/email_routes.py:2676",
+        "routes/email_routes.py:2749",
+        "routes/email_routes.py:2796",
+        "routes/email_routes.py:2841",
+        "routes/email_routes.py:2995",
+        "routes/email_routes.py:3178",
+        "routes/email_routes.py:3332",
+        "routes/email_routes.py:3359",
+        "routes/email_routes.py:3412",
+        "routes/email_routes.py:3463",
+        "routes/email_routes.py:3742",
+        "routes/email_routes.py:3764",
+        "routes/email_routes.py:3779",
+        "routes/email_routes.py:3796",
+        "routes/email_routes.py:3811",
+        "routes/email_routes.py:3828",
+        "routes/email_routes.py:3843",
+        "routes/email_routes.py:3859",
+        "routes/email_routes.py:3934",
+        "routes/email_routes.py:3949",
+        "routes/email_routes.py:4020",
+        "routes/email_routes.py:4036",
+        "routes/email_routes.py:4051",
+        "routes/email_routes.py:4074",
+        "routes/email_routes.py:4175",
+        "routes/email_routes.py:4227",
+        "routes/email_routes.py:4267",
+        "routes/email_routes.py:4281",
+        "routes/email_routes.py:4395",
+        "routes/email_routes.py:4418",
+        "routes/email_routes.py:4435",
+        "routes/email_routes.py:4461",
+        "routes/email_routes.py:4485",
+        "routes/email_routes.py:4506",
+        "routes/email_routes.py:4554",
+        "routes/email_routes.py:4938",
+        "routes/email_routes.py:5037",
+        "routes/email_routes.py:5168",
+        "routes/email_routes.py:5447"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mail.operation.failed.value",
+      "source": "Mail operation failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:2336"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.marked.value.email.value.as.spam",
+      "source": "Marked {0} email{1} as spam",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1471"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.marking.done",
+      "source": "Marking done",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:7830"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.marking.read",
+      "source": "Marking read",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:7831"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.marking.spam",
+      "source": "Marking spam",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1448"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.marking.unread",
+      "source": "Marking unread",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:7832"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.me",
+      "source": "Me",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:5845"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.missing.image.content.id",
+      "source": "Missing image Content-ID",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:3425"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.missing.uid",
+      "source": "Missing uid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:2691"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.need.imap.host.username.and.password",
+      "source": "Need IMAP host, username, and password",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:5872"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.llm.endpoint.configured.set.a.utility.model.in.settings",
+      "source": "No LLM endpoint configured — set a Utility model in Settings → Providers.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4911"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.older",
+      "source": "Older",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:4667",
+        "static/js/sessions.js:789"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.found.value.usable.sent.emails.need.at.least.3",
+      "source": "Only found {0} usable sent emails, need at least 3",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4876"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.opening.value.timed.out.try.downloading.it.instead",
+      "source": "Opening {0} timed out. Try downloading it instead.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:6395"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.request.unsubscribe",
+      "source": "Request Unsubscribe",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1290"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sent.items",
+      "source": "Sent Items",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:3313"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sent.mail",
+      "source": "Sent Mail",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:3313"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sent.value.unsubscribe.email.value",
+      "source": "Sent {0} unsubscribe email{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1689"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sent.value.failed.value",
+      "source": "Sent {0}, failed {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1689"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.all.emails.from.value.51fad1d2",
+      "source": "Show all emails from {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailInbox.js:631"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.value.emails.942b99d9",
+      "source": "Show {0} emails",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:536"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.signature",
+      "source": "Signature",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:5513"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skip.automated.and.no.reply.senders",
+      "source": "Skip automated and no-reply senders",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:118"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.spanish",
+      "source": "Spanish",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:8180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.swedish",
+      "source": "Swedish",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:8180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.account.value.7e034bf9",
+      "source": "This account · {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:118"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.email.only.has.web.unsubscribe.links.open.manually.for",
+      "source": "This email only has web unsubscribe links; open manually for now",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:2713"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.to.value.sends.value.8fe87a9e",
+      "source": "To: {0} · Sends {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:4630"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.too.many.attachments",
+      "source": "Too many attachments",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4184"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsubscribed",
+      "source": "Unsubscribed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1415"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.attachment.type.value",
+      "source": "Unsupported attachment type: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:3739"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.cleanup.action",
+      "source": "Unsupported cleanup action",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:2759"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.yesterday",
+      "source": "Yesterday",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:4676",
+        "static/js/sessions.js:762"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.request.body",
+      "source": "invalid request body",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:5793"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.just.now",
+      "source": "just now",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1794",
+        "static/js/memory.js",
+        "static/js/memory.js:224"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.name.required.c3f6ed1f",
+      "source": "name required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:5665"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.python.docx.not.installed",
+      "source": "python-docx not installed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:3695"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.score.value.d958cdf2",
+      "source": "score {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1615"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.send.at.must.be.iso8601",
+      "source": "send_at must be ISO8601",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4351"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.send.at.must.be.in.the.future",
+      "source": "send_at must be in the future",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4356"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.send.at.required.iso8601.utc",
+      "source": "send_at required (ISO8601 UTC)",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4339"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

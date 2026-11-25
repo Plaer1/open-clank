@@ -1,0 +1,949 @@
+{
+  "id": "batch-166",
+  "group": "settings",
+  "surface": "settings",
+  "entry_count": 70,
+  "character_count": 7683,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.save.reviewed.retention.rule",
+      "source": "Save reviewed retention rule",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.these.backup.codes.somewhere.safe.each.can.be.used",
+      "source": "Save these backup codes somewhere safe. Each can be used once if you lose your authenticator:",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3490"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.send.email.directly",
+      "source": "Send email directly",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6730"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.settings.save.failed",
+      "source": "Settings save failed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:4140"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.size.limit",
+      "source": "Size limit",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skill.processing",
+      "source": "Skill processing",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:1229"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.status.unlocked",
+      "source": "Status: UNLOCKED",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6406"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.status.locked",
+      "source": "Status: locked",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6406"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.switch.this.channel.on",
+      "source": "Switch this channel on",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:104"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.synthesis.failed",
+      "source": "Synthesis failed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:1979"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.temporary.model.server.credential.lifetimes",
+      "source": "Temporary model-server credential lifetimes",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:4183"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.admin.memory.wipe.is.retired.open.brain.settings.to",
+      "source": "The admin Memory wipe is retired; open Brain settings to preview and confirm an account-owned reset.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/admin_wipe/admin_wipe_routes.py:66"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.attempt.inspector.reports.measured.milestones.and.gaps.for.each",
+      "source": "The attempt inspector reports measured milestones and gaps for each captured provider format. Theme and reduced motion follow Open Clank.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:80"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.the.current.account.could.not.be.verified",
+      "source": "The current account could not be verified.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7908"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.first.run.owner.and.administrators.can.change.these.settings",
+      "source": "The first-run owner and administrators can change these settings for their own accounts.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7333"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.indexing.preference.was.rejected.refresh.and.check.the.whole",
+      "source": "The indexing preference was rejected. Refresh and check the whole-number limits and per-file/total relationship.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js",
+        "static/js/codeIndexSettings.js:101"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.selected.preference.applies.only.to.eligible.operations.while.detail",
+      "source": "The selected preference applies only to eligible operations while Detailed is enabled.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:62"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.there.is.no.value.to.reset",
+      "source": "There is no {0} to reset.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7869"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.these.saved.rules.apply.separately.to.detailed.capture.bodies.and",
+      "source": "These saved rules apply separately to Detailed capture bodies and metadata. Lore file history, saved-chat deletion and semantic-memory retention use their own controls.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:69"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.this.location",
+      "source": "This Location",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7886"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.chat",
+      "source": "This chat",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7477"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.declaration.does.not.have.a.verified.native.effect",
+      "source": "This declaration does not have a verified native effect.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:1051"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.is.a.test.reminder.to.verify.this.endpoint",
+      "source": "This is a test reminder to verify this endpoint.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:3885"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.is.a.test.reminder.to.verify.your.settings.are",
+      "source": "This is a test reminder to verify your settings are working.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:4235"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.is.a.test.reminder",
+      "source": "This is a test reminder.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:4277"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.timezone.local.or.iana.name",
+      "source": "Timezone (local or IANA name)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:68"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.token.key",
+      "source": "Token/key",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5297",
+        "static/js/settings.js:5298"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unavailable.for.this.account",
+      "source": "Unavailable for this account",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:155"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.wipe.kind.value",
+      "source": "Unknown wipe kind: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/admin_wipe/admin_wipe_routes.py:207"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unlock.failed",
+      "source": "Unlock failed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6468"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsaved.changes.preserved.effective.target.refreshed.save.may.require.re",
+      "source": "Unsaved changes preserved · effective target refreshed. Save may require reloading after another edit.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:260"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsaved.settings.next.admitted.turn.after.save",
+      "source": "Unsaved settings · next admitted turn after Save",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:234"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.until.revoked",
+      "source": "Until revoked",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7477"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.the.named.profile.tool.allowlist.legacy.arbitrary.tool.flags",
+      "source": "Use the named profile tool allowlist. Legacy arbitrary tool flags are read-only here.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:1866"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.the.public.agent.permission.and.file.access.controls.named",
+      "source": "Use the public Agent permission and File Access controls. Named profiles cannot replace those permissions.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:2034"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.used.by.configuration.validation.not.a.runtime.preference",
+      "source": "Used by configuration validation, not a runtime preference.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:4139"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.values.come.from.merged.native.configuration.per.field.winning.layers",
+      "source": "Values come from merged native configuration. Per-field winning layers and lock states are not yet available.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:111"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vault.unlocked",
+      "source": "Vault unlocked",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6465"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.version.unavailable",
+      "source": "Version unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:402"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.webhook.reminder.was.not.sent",
+      "source": "Webhook reminder was not sent",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:4265"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wipe.value.failed.value",
+      "source": "Wipe {0} failed: {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/admin_wipe/admin_wipe_routes.py:213"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.and.extensions",
+      "source": "Workspace and extensions",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:3248"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.archived",
+      "source": "Workspace archived",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7489"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.language.server.language.server.initialization.options",
+      "source": "Workspace language server language-server initialization options",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:3979"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.write.memory.when.enabled",
+      "source": "Write memory when enabled",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6734"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.email.address.used.as.the.from.header.on.outgoing",
+      "source": "Your email address. Used as the From: header on outgoing mail and as the display label when Name is blank.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:4418"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.sign.in.expired.sign.in.again.to.see.file",
+      "source": "Your sign-in expired. Sign in again to see file access.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7273"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bw.cli.not.installed.install.nodejs.bitwarden.cli",
+      "source": "bw CLI: NOT installed (install nodejs-bitwarden-cli)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6405"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bw.cli.installed",
+      "source": "bw CLI: installed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6405"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.default.route",
+      "source": "default route",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:143"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.icloud.needs.an.app.specific.password",
+      "source": "iCloud needs an App-Specific Password",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:5979"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.legacy.compatibility",
+      "source": "legacy compatibility",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:2648"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.process.operator",
+      "source": "native process / operator",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:4151",
+        "static/js/nativeSettingsReference.js:4168",
+        "static/js/nativeSettingsReference.js:4185",
+        "static/js/nativeSettingsReference.js:4236",
+        "static/js/nativeSettingsReference.js:4287",
+        "static/js/nativeSettingsReference.js:4304",
+        "static/js/nativeSettingsReference.js:4661",
+        "static/js/nativeSettingsReference.js:4678"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.next.admitted.turn",
+      "source": "next admitted turn",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:211"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.next.scheduler.wake",
+      "source": "next scheduler wake",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:211"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.next.worker.generation",
+      "source": "next worker generation",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:211"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.none.observed",
+      "source": "none observed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:77"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.observed.858b8833",
+      "source": "not observed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6570"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.policy.patch.and.expected.revision.required",
+      "source": "policy patch and expected_revision required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/logging_settings_routes.py:58"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.session.account",
+      "source": "session / account",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:2469",
+        "static/js/nativeSettingsReference.js:2486",
+        "static/js/nativeSettingsReference.js:2503",
+        "static/js/nativeSettingsReference.js:2520",
+        "static/js/nativeSettingsReference.js:2537",
+        "static/js/nativeSettingsReference.js:2554",
+        "static/js/nativeSettingsReference.js:2571",
+        "static/js/nativeSettingsReference.js:2588"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.status.unavailable.af1b1335",
+      "source": "status unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.theme.json",
+      "source": "theme JSON",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:460"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tool.count.unavailable",
+      "source": "tool count unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6568"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.account",
+      "source": "workspace / account",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:111",
+        "static/js/nativeSettingsReference.js:1471",
+        "static/js/nativeSettingsReference.js:1488",
+        "static/js/nativeSettingsReference.js:1556",
+        "static/js/nativeSettingsReference.js:1573",
+        "static/js/nativeSettingsReference.js:1590",
+        "static/js/nativeSettingsReference.js:1607",
+        "static/js/nativeSettingsReference.js:1624"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.operations.in.flight.value.using.an.older.pinned.policy",
+      "source": "{0} operations in flight · {1} using an older pinned policy{2}. Changes apply at the next operation boundary.",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:75"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.managed.agent.connection.health.and.turn.specific.effective.permis.e43d14f0",
+      "source": "{0}. Managed-agent connection health and turn-specific effective permissions are not shown here.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6576",
+        "static/js/settings.js:6577"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.value.a4c04dae",
+      "source": "· Account: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7703"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.available.to.your.agents.value",
+      "source": "· Available to your agents: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7629"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.last.used.value.17238bd5",
+      "source": "· Last used {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6785"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.draining",
+      "source": "· draining",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:75"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

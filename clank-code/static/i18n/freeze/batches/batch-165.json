@@ -1,0 +1,2328 @@
+{
+  "id": "batch-165",
+  "group": "settings",
+  "surface": "settings",
+  "entry_count": 176,
+  "character_count": 17951,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.0.no.limit",
+      "source": "0 = no limit",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:91"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.accept.photos.and.documents",
+      "source": "Accept photos and documents",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:5"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.access.change.unconfirmed",
+      "source": "Access change unconfirmed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:3267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.access.token",
+      "source": "Access token",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.wide.scope",
+      "source": "Account-wide scope",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7474"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.value.34aaa7bc",
+      "source": "Account: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7471"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.media.capture.capability.value.transport.formats.value",
+      "source": "Active media capture capability: {0} · Transport formats: {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:78"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.adaptive.concision",
+      "source": "Adaptive concision",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:186"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.administrator.access.required",
+      "source": "Administrator access required",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:8136"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.age.limit",
+      "source": "Age limit",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.agent.access.off.value",
+      "source": "Agent access off · {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7645"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.agent.value.e6786070",
+      "source": "Agent · {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7630"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.agents.and.permissions",
+      "source": "Agents and permissions",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:1485"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.agents.for.this.account",
+      "source": "Agents for this account",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7296"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.allow.chat.channels.off.by.default.nothing.connects.until.a",
+      "source": "Allow chat channels (Off by default; nothing connects until a channel is switched on and configured)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js:84"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.allow.group",
+      "source": "Allow group",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:128"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.allow.offering.a.recording.of.a.desktop.control.session",
+      "source": "Allow offering a recording of a desktop-control session",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:1732"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.allowed.people.value",
+      "source": "Allowed people: {0}.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js:116"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.already.logged.in.use.unlock",
+      "source": "Already logged in — use Unlock",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6446"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.app.id",
+      "source": "App ID",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.app.secret",
+      "source": "App secret",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.applied.a3e4a569",
+      "source": "Applied",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js:26"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.apply.prune.preview",
+      "source": "Apply prune preview",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.available.only.to.the.recorded.first.run.owner",
+      "source": "Available only to the recorded first-run owner",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:474"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bot.id",
+      "source": "Bot ID",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bot.secret",
+      "source": "Bot secret",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bot.token",
+      "source": "Bot token",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:5"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.browser.tts.not.supported",
+      "source": "Browser TTS not supported",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:1956"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.budget.7aeba4cd",
+      "source": "Budget",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:5090"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.calendar.caldav",
+      "source": "Calendar (CalDAV)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:5105"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.capture.bodies",
+      "source": "Capture bodies",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:69"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.capture.metadata",
+      "source": "Capture metadata",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:69"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.capture.storage.value.value.body.bytes.value.pending.captures",
+      "source": "Capture storage: {0} · {1} body bytes · {2} pending captures",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:76"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.captured.log.retention",
+      "source": "Captured log retention",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:69"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.channel.settings.are.unavailable",
+      "source": "Channel settings are unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:134"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.channel.settings.request.failed",
+      "source": "Channel settings request failed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:48"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.wipe.is.incomplete.background.job.settlement.is.unavailable",
+      "source": "Chat wipe is incomplete: background job settlement is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/admin_wipe/admin_wipe_routes.py:106"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.wipe.is.incomplete.background.job.settlement.is.unavailable.earlier",
+      "source": "Chat wipe is incomplete: background job settlement is unavailable; earlier cleanup may have completed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/admin_wipe/admin_wipe_routes.py:119"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.wipe.is.unavailable.for.guarded.memory.sources",
+      "source": "Chat wipe is unavailable for guarded memory sources",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/admin_wipe/admin_wipe_routes.py:61"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.value",
+      "source": "Chat: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7476"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.clear.expiry",
+      "source": "Clear expiry",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7424"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.compact.webfetch.markdown",
+      "source": "Compact WebFetch Markdown",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:186"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.compact.file.read.lines",
+      "source": "Compact file-read lines",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:186"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.compact.npm.version.lookup",
+      "source": "Compact npm version lookup",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:186"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.compact.progress.redraws",
+      "source": "Compact progress redraws",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:186"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.compact.structured.logs",
+      "source": "Compact structured logs",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:186"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.configure.model.and.provider.options.in.model.management.named.profile",
+      "source": "Configure model and provider options in Model Management. Named profile options are read-only here.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:1950"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.connect.a.provider.in.provider.model.management",
+      "source": "Connect a provider in Provider/Model Management.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:1138"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.connection.failed.not.saved",
+      "source": "Connection failed — not saved",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:5519"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.context.and.memory",
+      "source": "Context and memory",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:2466"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.credential.values.remain.in.the.existing.authentication.and.redaction.fl",
+      "source": "Credential values remain in the existing authentication and redaction flow.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:745"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.default.off",
+      "source": "Default Off",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:194"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.delivered.via",
+      "source": "Delivered via",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:4267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.detailed.provider.logging",
+      "source": "Detailed provider logging",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:60"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.domain.feishu.or.lark",
+      "source": "Domain: feishu or lark",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.draining.active.work.before.applying",
+      "source": "Draining active work before applying",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js",
+        "static/js/codeIndexSettings.js:26"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.effective.logging.and.storage",
+      "source": "Effective logging and storage",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.email.master.password.required",
+      "source": "Email + master password required",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6436"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.email.reminder.was.not.sent",
+      "source": "Email reminder was not sent",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:4258"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.embedded.media.bodies",
+      "source": "Embedded media bodies",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:64"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.endpoint.did.not.report.delivery",
+      "source": "Endpoint did not report delivery",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:3896"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.engine.source.sha.256",
+      "source": "Engine source SHA-256",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:411"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.engine.target",
+      "source": "Engine target",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:410"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.engine.version",
+      "source": "Engine version",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:409"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.enter.6.digit.code.to.verify",
+      "source": "Enter 6-digit code to verify",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:3460"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.enter.a.workspace.name",
+      "source": "Enter a Workspace name.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7675"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.entry",
+      "source": "Entry",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:5108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.expires.value",
+      "source": "Expires {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7481"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.and.editor",
+      "source": "Files and Editor",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7296"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.folder.and.contents",
+      "source": "Folder and contents",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7384"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.full.os.visible.filesystem",
+      "source": "Full OS-visible filesystem",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7504"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.generate.an.app.password.from.yahoo.account.security.requires.2",
+      "source": "Generate an App Password from Yahoo Account Security (requires 2-Step Verification enabled) and paste it as the Password.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:5985"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.git.diff.no.color.substitution",
+      "source": "Git diff no-color substitution",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:186"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.group.delivery.is.unavailable.mention.detection.is.not.established",
+      "source": "Group delivery is unavailable: mention detection is not established.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:119"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.homeserver.url",
+      "source": "Homeserver URL",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.imap.ok",
+      "source": "IMAP ok",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6304"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.include.the.cross.product.memory.index",
+      "source": "Include the cross-product memory index",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:2994"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.indexing.status.unavailable.refresh.to.try.again",
+      "source": "Indexing status unavailable. Refresh to try again.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js",
+        "static/js/codeIndexSettings.js:22"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.info.4b631f69",
+      "source": "Info",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:5083"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.inherited.native.defaults.each.field.shows.when.it.applies",
+      "source": "Inherited native defaults · each field shows when it applies",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:247"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.initial.range",
+      "source": "Initial range",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:68"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.interpretation",
+      "source": "Interpretation",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1229"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.code",
+      "source": "Invalid code",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:3486",
+        "static/login.html:121"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.json.structure.view",
+      "source": "JSON structure view",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:186"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.keep.until.deleted",
+      "source": "Keep until deleted",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lf.separated.records.with.the.same.fields.and.string.log",
+      "source": "LF-separated records with the same fields and string log values",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:212"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.last.successful.write.value",
+      "source": "Last successful write: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:77"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.last.unlock.value",
+      "source": "Last unlock: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6407"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.list.cookbook.tasks.tail.their.tmux.output.debug.a.model",
+      "source": "List cookbook tasks + tail their tmux output (debug a model serve from outside the UI)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6735"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.live.refresh.while.visible",
+      "source": "Live refresh while visible",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:65"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.local.capture.covers.open.clank.operations.only.sanitized.bodies.may",
+      "source": "Local capture covers Open Clank operations only. Sanitized bodies may contain user content; credentials, authentication fields and cookies are excluded. There is no external history import.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:60"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.location.disabled",
+      "source": "Location disabled",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7487"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.location.value",
+      "source": "Location {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7487"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.location.value.22155946",
+      "source": "Location: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7473"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.locations.people.access.and.separate.agent.approvals",
+      "source": "Locations, People access, and separate agent approvals",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:107"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.logged.in",
+      "source": "Logged in",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6446"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.logged.out",
+      "source": "Logged out",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6486"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.logging.in",
+      "source": "Logging in...",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6437"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.logging.out",
+      "source": "Logging out...",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6483"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.logging.request.failed.value",
+      "source": "Logging request failed ({0})",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:21"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.logging.settings.are.busy",
+      "source": "Logging settings are busy",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/logging_settings_routes.py:30"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.logging.settings.deadline.exceeded",
+      "source": "Logging settings deadline exceeded",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/logging_settings_routes.py:44"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.login.failed",
+      "source": "Login failed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6449",
+        "static/login.html:219"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.long.context.cache.read.pricing",
+      "source": "Long-context cache read pricing",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:500"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.long.context.cache.write.pricing",
+      "source": "Long-context cache write pricing",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:517"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lore.history.budgets",
+      "source": "Lore history budgets",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lore.history.usage.and.retention.budgets",
+      "source": "Lore history usage and retention budgets",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:99"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lossy.search.view",
+      "source": "Lossy search view",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:186"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.by.the.native.host.or.terminal.operator.not.ordinary",
+      "source": "Managed by the native host or terminal operator, not ordinary chat preferences.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:4156"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.engine",
+      "source": "Managed engine",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:408"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.master.password.required",
+      "source": "Master password required",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6455"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.max.time.no.limit",
+      "source": "Max time: no limit",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:2521"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memery.recall.and.learning.preferences",
+      "source": "Memery recall and learning preferences",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:98"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.and.recall.controls",
+      "source": "Memory and Recall controls",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.consent.and.optional.content.analysis.remain.separate.from.loggin",
+      "source": "Memory consent and optional content analysis remain separate from logging. Price coverage comes from admitted source schedules; unpriced data stays unpriced.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:70"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.memory.entry.is.unavailable.in.this.host",
+      "source": "Memory entry is unavailable in this host",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:70"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.access.is.restricted.for.this.account.d98aa66c",
+      "source": "Model access is restricted for this account.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:1137"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.for.this.channel",
+      "source": "Model for this channel",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:59"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.aware.maximum.context.budget",
+      "source": "Model-aware maximum context budget",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:2569"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.models.and.providers",
+      "source": "Models and providers",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:6"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.models.unavailable",
+      "source": "Models unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:70"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.name.this.value.agent.so.you.can.tell.it.apart.114b90ac",
+      "source": "Name this {0} agent so you can tell it apart from other ones (e.g. \"{1} — laptop\").",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6792",
+        "static/js/settings.js:6793"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.profiles.accept.only.the.listed.fields.unknown.extension.fields",
+      "source": "Named profiles accept only the listed fields. Unknown extension fields are read-only here.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:2066"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.mcp.source.provenance.read.only",
+      "source": "Native MCP source provenance (read-only)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:4047"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.top.p.sampling",
+      "source": "Native agent top-p sampling",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:1826"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.hard.quotas.readback.pending",
+      "source": "Native hard quotas: readback pending.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js",
+        "static/js/codeIndexSettings.js:68"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.instruction.paths.and.urls.require.the.files.authority.before",
+      "source": "Native instruction paths and URLs require the Files authority before reading. Manage workspace instructions through the workspace Hexes owner.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:3425"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.native.next.prompt.prediction.separate.from.the.browser.composer",
+      "source": "Native next-prompt prediction (separate from the browser composer)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:4523"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.plugin.source.provenance.read.only",
+      "source": "Native plugin source provenance (read-only)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:4030"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.repeated.work.distillation.policy",
+      "source": "Native repeated-work distillation policy",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:3181"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.configured",
+      "source": "Not configured",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js",
+        "static/js/channelSettings.js:26"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.on.archive.read.coverage.value.value.usage.measurement.coverage.is",
+      "source": "On archive read coverage: {0}{1}. Usage measurement coverage is reported separately in Usage and each attempt.",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:74"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.on.records.ordinary.activity.and.usage.where.permitted.detailed.adds",
+      "source": "On records ordinary activity and usage where permitted. Detailed adds optional local provider capture and starts off.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:32"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.on.value.detailed.value.transport.value.policy.revision.value",
+      "source": "On {0} · Detailed {1} · transport {2} · policy revision {3}",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.on.ordinary.activity.and.usage",
+      "source": "On · Ordinary activity and usage",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:59"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.one.use",
+      "source": "One use",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7477"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.an.administrator.can.change.this.app.wide.preference",
+      "source": "Only an administrator can change this app-wide preference.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js",
+        "static/js/codeIndexSettings.js:99"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.operation.approval",
+      "source": "Operation approval",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7774"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.optional.bounded.json.base64.data.url.capture.only.while.detailed",
+      "source": "Optional bounded JSON base64/data URL capture only while Detailed is enabled. No external URL fetch or multipart/raw capture.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:64"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.optional.content.trends",
+      "source": "Optional content Trends",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.origin.value.transport.value.destination.value.6b1a3373",
+      "source": "Origin: {0} · Transport: {1} · Destination: {2}.",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6576",
+        "static/js/settings.js:6577"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.permission.rule.order.read.only",
+      "source": "Original permission rule order (read-only)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:2178"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pending.application",
+      "source": "Pending application",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js",
+        "static/js/codeIndexSettings.js:26"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.per.file.bytes.must.not.exceed.total.source.bytes",
+      "source": "Per-file bytes must not exceed total source bytes.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js",
+        "static/js/codeIndexSettings.js:87"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pick.a.known.provider.to.auto.fill.the.imap.and",
+      "source": "Pick a known provider to auto-fill the IMAP and SMTP host/port. Choose Custom to type your own.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:4416",
+        "static/js/settings.js:5912"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preview.retention",
+      "source": "Preview retention",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.previous.save.may.have.completed.refresh.and.review.your.choices",
+      "source": "Previous save may have completed. Refresh and review your choices.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:1289"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.prices.and.cost.coverage",
+      "source": "Prices and cost coverage",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.privacy.and.capture.availability.can.suppress.individual.records.detaile",
+      "source": "Privacy and capture availability can suppress individual records. Detailed adds local provider transport detail under the same operation policy.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:59"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.provider.accounts",
+      "source": "Provider accounts",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.publisher.feed.unavailable",
+      "source": "Publisher feed unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:413"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.push.caps",
+      "source": "Push caps",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js",
+        "static/js/nativeAgentSettings.js:15"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.python.manager.generation.value.value.value.discovery.value.last.call",
+      "source": "Python manager · generation {0} · {1} · {2} · discovery {3} · last call {4} at {5} (generation {6}) · {7}",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6574"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.python.manager.no.observation.yet",
+      "source": "Python manager: no observation yet",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6574"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.calendar.events.when.enabled",
+      "source": "Read calendar events when enabled",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6731"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.documents.when.a.document.api.is.enabled",
+      "source": "Read documents when a document API is enabled",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6726"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.email.when.an.email.api.is.enabled",
+      "source": "Read email when an email API is enabled",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6728"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.memory.when.enabled",
+      "source": "Read memory when enabled",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6733"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.notes.and.checklists",
+      "source": "Read notes and checklists",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6724"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.your.sessions.and.bounded.progress",
+      "source": "Read your sessions and bounded progress",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:6722"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.related.controls",
+      "source": "Related controls",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:70"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.release.discovery",
+      "source": "Release discovery",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:412"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reload.settings",
+      "source": "Reload settings",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:11"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remote.c93f6536",
+      "source": "Remote",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:5104"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.request.and.response.body.preferences.may.already.be.selected.while",
+      "source": "Request and response body preferences may already be selected while Detailed is off. Enabling Detailed makes those selected preferences effective for eligible new operations; review them below.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:60"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.requested.filesystem.and.network.access.are.not.declared.here.configured.16b82883",
+      "source": "Requested filesystem and network access are not declared here. Configured tool switches do not establish current-turn permission. Authentication configuration: {0}. Server configuration has no represented expiry; operation grants are managed separately.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6576",
+        "static/js/settings.js:6577"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.reset.workspace.permissions",
+      "source": "Reset workspace permissions",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7424"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.workspace",
+      "source": "Restore Workspace",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7423"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retained.legacy.10.000.file.value",
+      "source": "Retained legacy 10,000-file value.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js",
+        "static/js/codeIndexSettings.js:25"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.runtime.and.sharing",
+      "source": "Runtime and sharing",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js",
+        "static/js/nativeSettingsReference.js:4131"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.same.as.imap",
+      "source": "Same as IMAP",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:4525",
+        "static/js/settings.js:4553",
+        "static/js/settings.js:6162",
+        "static/js/settings.js:6217"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sanitized.request.text.and.structure",
+      "source": "Sanitized request text and structure",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:62"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sanitized.response.text.and.events",
+      "source": "Sanitized response text and events",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:62"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.display.preferences",
+      "source": "Save display preferences",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js",
+        "static/js/loggingSettings.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.expiry",
+      "source": "Save expiry",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7424"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.name",
+      "source": "Save name",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js",
+        "static/js/settings.js:7422"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

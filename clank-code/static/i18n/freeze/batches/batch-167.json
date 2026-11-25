@@ -1,0 +1,2398 @@
+{
+  "id": "batch-167",
+  "group": "tasks",
+  "surface": "tasks",
+  "entry_count": 188,
+  "character_count": 15802,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.value.repeats.1cd046ae",
+      "source": "+{0} repeats",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2673"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.1.day.before",
+      "source": "1 day before",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2821"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.1.hour.before",
+      "source": "1 hour before",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2821"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.10.minutes.before",
+      "source": "10 minutes before",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2821"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.15.minutes.before",
+      "source": "15 minutes before",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2821"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.2.hours.before",
+      "source": "2 hours before",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2821"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.30.minutes.before",
+      "source": "30 minutes before",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2821"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.5.minutes.before",
+      "source": "5 minutes before",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2821"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.not.found",
+      "source": "Account not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:846",
+        "routes/calendar_routes.py:872",
+        "routes/email_helpers.py:334",
+        "routes/email_helpers.py:337",
+        "routes/email_routes.py:5723",
+        "routes/email_routes.py:5759",
+        "routes/email_routes.py:5811",
+        "routes/email_routes.py:5993"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.or.chat.changed",
+      "source": "Account or chat changed.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:3221"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.or.workspace.authority.is.unavailable",
+      "source": "Account or workspace authority is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:627"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.action.value.requires.admin.privileges",
+      "source": "Action '{0}' requires admin privileges",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1536",
+        "routes/task/task_routes.py:738"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.action.name.is.required.for.action.tasks",
+      "source": "Action name is required for action tasks",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:769"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.click.to.pause",
+      "source": "Active - click to pause",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:839"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.effort",
+      "source": "Active effort",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2321"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.actor.id.value",
+      "source": "Actor ID: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:77"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.actor.value.in.value",
+      "source": "Actor {0} in {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:188"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.additional.steps.exceed.this.views.observation.limit",
+      "source": "Additional steps exceed this view’s observation limit.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:193"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.answer.accepted.task.wait.bookkeeping.is.unavailable",
+      "source": "Answer accepted; task wait bookkeeping is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1033"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.apr",
+      "source": "Apr",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:543"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.april",
+      "source": "April",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/utils.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.aug",
+      "source": "Aug",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:543"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.august",
+      "source": "August",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/utils.js:11"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auth.failed.check.username.password",
+      "source": "Auth failed — check username/password",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:964"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.authenticated.task.owner.is.required",
+      "source": "Authenticated task owner is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:352"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.billed.cost",
+      "source": "Billed cost",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2323",
+        "static/js/usageMetrics.js",
+        "static/js/usageMetrics.js:5"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.built.in.task",
+      "source": "Built-in task",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:842"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.built.in.task.edited.from.its.default",
+      "source": "Built-in task — edited from its default",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:842"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cache.cannot.be.cleared.because.its.account.provenance.is.unavailable",
+      "source": "Cache cannot be cleared because its account provenance is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1049"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cache.clearing.is.unavailable",
+      "source": "Cache clearing is unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2778"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.calendar.not.found",
+      "source": "Calendar not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:1109",
+        "routes/calendar_routes.py:81",
+        "routes/calendar_routes.py:88"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cannot.chain.to.another.user.s.task",
+      "source": "Cannot chain to another user's task",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:855"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chained.task.not.found",
+      "source": "Chained task not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:751",
+        "routes/task/task_routes.py:853"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.commitments",
+      "source": "Chat commitments",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:6"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.executions",
+      "source": "Chat executions",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:6"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.connection.timed.out",
+      "source": "Connection timed out",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:975"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.commitments",
+      "source": "Copal commitments",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:13"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cost.coverage",
+      "source": "Cost coverage",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2326"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.extract.json",
+      "source": "Could not extract JSON",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:1597"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.set.up.default.routines.f84a9753",
+      "source": "Could not set up default routines",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:61"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cron.expression.is.required.for.cron.schedule",
+      "source": "Cron expression is required for cron schedule",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:777"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cron.value",
+      "source": "Cron: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:348"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.current.chat.loaded.observations",
+      "source": "Current chat · loaded observations",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:49"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.daily.at.value",
+      "source": "Daily at {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:357"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.dec",
+      "source": "Dec",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:543"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.december",
+      "source": "December",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/utils.js:11"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.default.no.persona",
+      "source": "Default (no persona)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1191"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.deleted.value.failed.value",
+      "source": "Deleted {0}, failed {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:718"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.direct.peer.executions",
+      "source": "Direct peer executions",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.download.value.ics.0c93a065",
+      "source": "Download {0}.ics",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2554"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.event.name.is.required.for.event.triggered.tasks",
+      "source": "Event name is required for event-triggered tasks",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:785"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.event.not.found",
+      "source": "Event not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:95",
+        "routes/calendar_routes.py:98"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.event.value.every.value.occurrences",
+      "source": "Event: {0} · every {1} occurrences",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:344"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.every.value.value.value",
+      "source": "Every {0} {1}{2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:344"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.feb",
+      "source": "Feb",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:543"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.february",
+      "source": "February",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/utils.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.policy.is.unavailable",
+      "source": "Files policy is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:652"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.forbidden.user.can.t.access.that.url",
+      "source": "Forbidden — user can't access that URL",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:966"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.headless.agent.tasks.require.a.managed.model.selection.not.a",
+      "source": "Headless Agent tasks require a managed model selection, not a raw endpoint URL",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:433"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.ics.file.value",
+      "source": "Invalid ICS file: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:1312"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.json.value",
+      "source": "Invalid JSON: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:1601",
+        "routes/chat_routes.py:1369"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.cron.expression",
+      "source": "Invalid cron expression",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1132",
+        "routes/task/task_routes.py:783"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.observation.page",
+      "source": "Invalid observation page",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:218"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.or.unsafe.task.workspace",
+      "source": "Invalid or unsafe task workspace",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:490"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.recurring.occurrence.uid",
+      "source": "Invalid recurring occurrence uid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:1223"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.scheduled.date.format",
+      "source": "Invalid scheduled_date format",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1152",
+        "routes/task/task_routes.py:808"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.source.identity",
+      "source": "Invalid source identity",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:225"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.workspace",
+      "source": "Invalid workspace",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:631"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.jan",
+      "source": "Jan",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:543"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.january",
+      "source": "January",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/utils.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.jul",
+      "source": "Jul",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:543"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.july",
+      "source": "July",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/utils.js:11"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.jun",
+      "source": "Jun",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:543"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.june",
+      "source": "June",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/utils.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.llm.call.failed.value",
+      "source": "LLM call failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:1591"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.last.9b08e4db",
+      "source": "Last:",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:928"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.launch.workspace.unverified",
+      "source": "Launch workspace unverified",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:69"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mar",
+      "source": "Mar",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:543"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.march",
+      "source": "March",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/utils.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.may",
+      "source": "May",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:543"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.missing.url.username.or.password",
+      "source": "Missing URL, username, or password",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:910"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.did.not.produce.a.start.time",
+      "source": "Model did not produce a start time",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:1639"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.9e1279af",
+      "source": "Model:",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:927"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.monthly.on.day.value.at.value",
+      "source": "Monthly on day {0} at {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:365"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.monthly.on.value.value.at.value",
+      "source": "Monthly on {0}{1} at {2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:365"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.moved",
+      "source": "Moved",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2470"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.moved.event",
+      "source": "Moved event",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:1474"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.observation.scope.changed",
+      "source": "Native observation scope changed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:220"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.pages.cover.the.root.session.memory.jobs.are.a",
+      "source": "Native pages cover the root session; memory jobs are a source-linked subset.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:56"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.next.69a52c6d",
+      "source": "Next:",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:884"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.a.built.in.task",
+      "source": "Not a built-in task",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1262"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.found",
+      "source": "Not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1514"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.found.check.the.url.path",
+      "source": "Not found — check the URL path",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:968"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.loaded",
+      "source": "Not loaded",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:53"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.nov",
+      "source": "Nov",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:543"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.november",
+      "source": "November",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/utils.js:11"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.oct",
+      "source": "Oct",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:543"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.october",
+      "source": "October",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/utils.js:11"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.once.on.value.at.value",
+      "source": "Once on {0} at {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:352"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.an.administrator.can.grant.a.task.workspace",
+      "source": "Only an administrator can grant a task workspace",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:486"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.source.linked.capture.and.review.jobs.are.shown",
+      "source": "Only source-linked capture and review jobs are shown",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.other.memory.jobs",
+      "source": "Other memory jobs",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:15"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.partial.coverage.of.admitted.stats.measurements",
+      "source": "Partial coverage of admitted Stats measurements.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2291"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.password.is.required",
+      "source": "Password is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:821"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.paused.click.to.resume",
+      "source": "Paused - click to resume",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:837"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.prompt.is.required.for.llm.research.tasks",
+      "source": "Prompt is required for LLM/research tasks",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:767"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recorded.launch.workspace.matches.this.selection",
+      "source": "Recorded launch workspace matches this selection",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:69"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.redirects.are.not.followed.for.caldav.safety.use.the.final",
+      "source": "Redirects are not followed for CalDAV safety; use the final URL",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:970"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.referenced.upload.is.no.longer.available.value",
+      "source": "Referenced upload is no longer available: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:708",
+        "routes/document/document_routes.py:106",
+        "routes/history/history_routes.py:566",
+        "routes/note/note_routes.py:732",
+        "routes/session_routes.py:1500"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.related.execution.not.observed",
+      "source": "Related execution not observed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.related.task.not.verified",
+      "source": "Related task not verified",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rename.unavailable.original.owner.is.unknown",
+      "source": "Rename unavailable: original owner is unknown",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:82"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reported.input.tokens",
+      "source": "Reported input tokens",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2322"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reported.output.tokens",
+      "source": "Reported output tokens",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2322"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resized.event",
+      "source": "Resized event",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:1532"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.routine.executions",
+      "source": "Routine executions",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.routine.waits",
+      "source": "Routine waits",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.routines",
+      "source": "Routines",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.runs.value",
+      "source": "Runs: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:882"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.schedule.estimate",
+      "source": "Schedule estimate",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2324"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.schedule.has.no.available.future.occurrence",
+      "source": "Schedule has no available future occurrence",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1241"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.schedule.is.required.for.schedule.triggered.tasks",
+      "source": "Schedule is required for schedule-triggered tasks",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:775"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scheduled.tasks.must.use.fail.on.interaction",
+      "source": "Scheduled tasks must use fail_on_interaction",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:533"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sep",
+      "source": "Sep",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:543"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.september",
+      "source": "September",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/utils.js:11"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.session.mismatch",
+      "source": "Session mismatch",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1017"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.session.launched.workflows",
+      "source": "Session-launched workflows",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.settings.integrations.2fbdfa11",
+      "source": "Settings › Integrations",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:1681"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.started.value.min.ago.value",
+      "source": "Started {0} min ago ({1})",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/reminders.js:41"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.started.value.min.ago.value.value",
+      "source": "Started {0} min ago ({1}{2})",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/reminders.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.starting.now.value",
+      "source": "Starting now ({0})",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/reminders.js:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.starting.now.value.value",
+      "source": "Starting now ({0}{1})",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/reminders.js:34"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.starts.in.value.h.value",
+      "source": "Starts in {0} h ({1})",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/reminders.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.starts.in.value.hour.value.value.value",
+      "source": "Starts in {0} hour{1} ({2}{3})",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/reminders.js:37"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.starts.in.value.min.value",
+      "source": "Starts in {0} min ({1})",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/reminders.js:35"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.starts.in.value.min.value.value",
+      "source": "Starts in {0} min ({1}{2})",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/reminders.js:33"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.account.changed",
+      "source": "Task account changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1081",
+        "routes/task/task_routes.py:1439",
+        "routes/task/task_routes.py:763",
+        "routes/task/task_routes.py:823"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.account.unavailable",
+      "source": "Task account unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:364"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.cannot.chain.to.itself",
+      "source": "Task cannot chain to itself",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:745"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.changed.calendar.cascade.may.already.have.completed",
+      "source": "Task changed; calendar cascade may already have completed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1196"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.is.already.running",
+      "source": "Task is already running",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1307",
+        "static/js/tasks.js:154"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.is.already.running.or.changed",
+      "source": "Task is already running or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1540"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.needs.your.answer",
+      "source": "Task needs your answer",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:3260",
+        "static/js/tasks.js:3261"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.outcome.is.unknown.stop.cannot.confirm.settlement",
+      "source": "Task outcome is unknown; stop cannot confirm settlement",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1323"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.request.unavailable",
+      "source": "Task request unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:3209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.run.not.found",
+      "source": "Task run not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1427",
+        "routes/task/task_routes.py:1441"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.stop.unavailable.or.changed.outcome.may.be.unknown",
+      "source": "Task stop unavailable or changed; outcome may be unknown",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1329"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.value.value",
+      "source": "Task {0}: {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:3309"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.value",
+      "source": "Task: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2585"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.live.task.request.is.unavailable.or.ambiguous",
+      "source": "The live task request is unavailable or ambiguous.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:3213"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.recorded.measurements.overlap.without.a.proven.accounting.boundary",
+      "source": "The recorded measurements overlap without a proven accounting boundary.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2290"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.recorded.task.chat.and.workspace.could.not.be.joined",
+      "source": "The recorded task, chat and workspace could not be joined for this run.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2287"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.task.request.is.unavailable",
+      "source": "The task request is unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:3231"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.run.exceeds.the.bounded.usage.view",
+      "source": "This run exceeds the bounded usage view.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2289"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.task.has.no.clearable.cache",
+      "source": "This task has no clearable cache",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1048"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.trigger.count.is.required.for.event.triggered.tasks",
+      "source": "Trigger count is required for event-triggered tasks",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:787"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.trigger.every.n.sessions.or.messages",
+      "source": "Trigger every N sessions or messages",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1038"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unavailable.value.054e7972",
+      "source": "Unavailable ({0})",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:214"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.task.tools.value",
+      "source": "Unknown task tools: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:509"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.upcoming",
+      "source": "Upcoming",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:909"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.usage.requires.a.current.signed.in.account",
+      "source": "Usage requires a current signed-in account.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2348"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.view.workflow.steps",
+      "source": "View workflow steps",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:71"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wait.request.already.consumed.or.cancelled",
+      "source": "Wait request already consumed or cancelled",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1015"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wait.request.is.stale.invalid.or.already.answered",
+      "source": "Wait request is stale, invalid, or already answered",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1035"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wait.request.not.found",
+      "source": "Wait request not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1011"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wall.elapsed",
+      "source": "Wall elapsed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2321"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.was.scheduled.for.value",
+      "source": "Was scheduled for {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/reminders.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.was.scheduled.for.value.value",
+      "source": "Was scheduled for {0}{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar/reminders.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.webhook.task.account.unavailable",
+      "source": "Webhook task account unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:1519",
+        "routes/task/task_routes.py:1530",
+        "routes/task/task_routes.py:1543"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.weekly.on.value.at.value",
+      "source": "Weekly on {0} at {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:360"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workflow.steps",
+      "source": "Workflow steps",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:165"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.authority.is.unavailable",
+      "source": "Workspace authority is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:635",
+        "routes/task/task_routes.py:643",
+        "routes/task/task_routes.py:673"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.built.in.value.4f751637",
+      "source": "built-in{0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:842"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.duplicate.peer.actor",
+      "source": "duplicate peer actor",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:288"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.flight.to.athens.sunday.6.30am",
+      "source": "flight to Athens Sunday 6:30am",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:711"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.in.a.moment",
+      "source": "in a moment",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:394"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.peer",
+      "source": "invalid peer",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:284"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.peer.actor",
+      "source": "invalid peer actor",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:287"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.workflow",
+      "source": "invalid workflow",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:260"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.max.tool.calls.must.be.between.1.and.1000",
+      "source": "max_tool_calls must be between 1 and 1000",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/task/task_routes.py:541"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.peer.scope.changed",
+      "source": "peer scope changed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:281"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.peer.unavailable",
+      "source": "peer unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:274"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.text.is.required",
+      "source": "text is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/calendar_routes.py:1529",
+        "routes/memory/memory_routes.py:6919",
+        "routes/skills_routes.py:2284"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.event",
+      "source": "this event",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:448"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workflow.scope.changed",
+      "source": "workflow scope changed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:258"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workflow.unavailable",
+      "source": "workflow unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:253"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.unavailable.their.absence.here.does.not.mean.they.are",
+      "source": "{0}: unavailable. Their absence here does not mean they are empty or complete.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:119"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.d.value.value.failed.value",
+      "source": "{0}d {1}/{2} — failed: {3}",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1877"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

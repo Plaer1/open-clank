@@ -1,265 +1,35 @@
 {
   "id": "batch-048",
-  "group": "memory",
-  "surface": "memory",
-  "entry_count": 19,
-  "character_count": 1934,
-  "complexity": "mixed",
-  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "group": "docs.openclank-docs-journal",
+  "surface": "docs",
+  "entry_count": 2,
+  "character_count": 2008,
+  "complexity": "prose",
+  "instruction": "-quiet, but with all required info. Preserve section order and levels, code examples, link and embed targets, and locked product names. Translate visible labels when supported.",
   "entries": [
     {
-      "key": "ui.unassociated.question",
-      "source": "unassociated question",
+      "key": "docs.openclank-docs-journal.title",
+      "source": "Journal",
       "placeholders": [],
-      "kind": "js-string",
+      "kind": "structured-label",
       "status": "live",
       "locations": [
-        "static/js/memory.js:3509"
+        "src/openclank/official_docs_content.py"
       ],
-      "context": "",
+      "context": "manual title",
       "complexity": "label"
     },
     {
-      "key": "ui.unavailable.2c9c1f79",
-      "source": "Unavailable",
+      "key": "docs.openclank-docs-journal.body",
+      "source": "# Journal\n\nYour journal is a workspace for pages, pictures and sources you want to find again. **Copal → Journal** opens it in Editor. The name at the top of **Editor’s file sidebar (Explorer)** is the journal you’re in. Rename it *Field Notes* and that is what the sidebar shows.\n\n![In the sidebar, Copal contains Journal, its Manage journals menu, and Editor. Tools contains Instruction Manual. Editor's activity rail contains Text, Wiki, and Graph.](/static/docs/media/manual-editor-journal-navigation/preview.webp)\n\n*Navigation diagram. Journal opens the configured default. If Journal is hidden, open Settings → Appearance → Copal navigation → Manage journals.*\n\n## Write a journal page\n\nThe starter journal opens on **Welcome to your journal**, which you can edit. Choose **New journal page** in Editor’s sidebar to add a page of your own. Type `[[Field observations]]` in another page to link to one named *Field observations*. Open the linked page in Wiki to see which pages point back, or follow the links in [[Graph]]. [[Wiki Recipes]] shows how to embed just one section.\n\n## Manage Journals\n\nUse the menu beside **Journal** in Copal, or open **Settings → Appearance → Copal navigation → Manage journals**. **Add Journal…** registers an eligible account folder. **Open** switches to it for this session; **Make default** chooses where the sidebar shortcut takes you next time. **Remove** unregisters a journal and leaves its files in place.\n\n**File → Close Journal** in Editor releases the workspace and keeps open tabs. If you hid the Journal shortcut, restore it in **Copal navigation**.\n\nConverting an older journal? **Review Journal conversion…** previews conflicts. Applying the conversion makes the chosen folder the only registered journal and the default. Keep the operation ID so **Check Journal conversion…** can confirm the outcome before you retry.\n",
       "placeholders": [],
-      "kind": "js-string",
+      "kind": "structured-prose",
       "status": "live",
       "locations": [
-        "static/js/memory.js:2211"
+        "src/openclank/official_docs_content.py"
       ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.unknown.mcp.error",
-      "source": "unknown MCP error",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "src/memery_provider.py:434"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.unknown.vector.generation",
-      "source": "unknown vector generation",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "src/memery_rag.py:1185"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.unpinned.rag.only",
-      "source": "Unpinned — RAG only",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/memory.js:2919"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.upload.bb73aaaf",
-      "source": "upload",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "static/js/memory.js:3278",
-        "static/js/memory.js:3361",
-        "static/js/slashCommands.js:3563"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.all.e6e5adc9",
-      "source": "{0}: all",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/memory.js:2255"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.already.existed",
-      "source": "; {0} already existed",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/memory.js:391"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.imported.suggestion.value.waiting.for.review.value",
-      "source": "{0} imported suggestion{1} waiting for review{2}",
-      "placeholders": [
-        "0",
-        "1",
-        "2"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/memory.js:3236"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.is.now.the.memory.model.retrying.import",
-      "source": "{0} is now the Memory model. Retrying import…",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/memory.js:3098"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.profile.question.value.added.value",
-      "source": "{0} profile question{1} added{2}.",
-      "placeholders": [
-        "0",
-        "1",
-        "2"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/memory.js:391"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.profile.question.value.ready.value.need.attention",
-      "source": "{0} profile question{1} ready; {2} need attention.",
-      "placeholders": [
-        "0",
-        "1",
-        "2"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/memory.js:385"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.trust.value.seen.value",
-      "source": "{0} · trust {1} · seen {2}",
-      "placeholders": [
-        "0",
-        "1",
-        "2"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/memory.js:1889"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.via.value",
-      "source": "(via {0})",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/util/memoryTrust.js:90"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.what.name.should.i.use.for.my.handler",
-      "source": "What name should I use for my Handler?",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/memory.js:339"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.which.side.should.my.handler.prefer.for.mobile.controls.left",
-      "source": "Which side should my Handler prefer for mobile controls: left, right, or system default?",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/memory.js:352"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.chat.memory.consolidation.interval.in.days",
-      "source": "Chat memory consolidation interval in days (1–365; blank uses the default)",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/index.html:659"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.sets.how.often.memery.automatically.consolidates.chat.records",
-      "source": "Sets how often Memery automatically consolidates chat records.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/memory.js:508"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.chat.memory.consolidation.interval.saved",
-      "source": "Chat memory consolidation interval saved.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/memory.js:518"
-      ],
-      "context": "",
-      "complexity": "label"
+      "context": "manual body",
+      "complexity": "prose"
     }
   ]
 }

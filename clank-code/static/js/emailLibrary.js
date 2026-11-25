@@ -7,7 +7,7 @@ import { uiIcon } from './uiIcons.js';
 
 import spinnerModule from './spinner.js';
 import { styledConfirm, showToast, emptyStateIcon } from './ui.js';
-import { folderDisplayName, sortedFolders } from './emailInbox.js?v=20260722emailfastindex1';
+import { isSentMailbox, populateFolderSelect, setFolderLabel } from './emailInbox.js?v=20260722emailfastindex1';
 import settingsModule from './settings.js';
 import * as Modals from './modalManager.js';
 import { topPortalZ } from './toolWindowZOrder.js';
@@ -861,7 +861,7 @@ function _syncEmailReadState(uid, isRead = true) {
     }
 
     if (!titleRow || titleRow.querySelector('.email-card-unread-dot, [data-unread-dot]')) return;
-    const isSentFolder = /sent/i.test(state._libFolder || '');
+    const isSentFolder = isSentMailbox(state._libFolder || '');
     if (isSentFolder) return;
     const senderName = match ? (match.from_name || match.from_address || '') : '';
     const dot = document.createElement('span');
@@ -3261,28 +3261,7 @@ async function _loadFolders({ resetMissing = false, live = false } = {}) {
       _syncUnreadWindowGlow();
       _syncReminderClearButton();
     }
-    sel.innerHTML = '';
-    const { priority, others } = sortedFolders(data.folders);
-    for (const f of priority) {
-      const opt = document.createElement('option');
-      opt.value = f;
-      opt.textContent = folderDisplayName(f);
-      if (f === state._libFolder) opt.selected = true;
-      sel.appendChild(opt);
-    }
-    if (priority.length > 0 && others.length > 0) {
-      const sep = document.createElement('option');
-      sep.disabled = true;
-      sep.textContent = '─────────';
-      sel.appendChild(sep);
-    }
-    for (const f of others) {
-      const opt = document.createElement('option');
-      opt.value = f;
-      opt.textContent = folderDisplayName(f);
-      if (f === state._libFolder) opt.selected = true;
-      sel.appendChild(opt);
-    }
+    populateFolderSelect(sel, data.folders, state._libFolder);
     // Scheduled (special virtual folder)
     const sep2 = document.createElement('option');
     sep2.disabled = true;
@@ -3443,7 +3422,7 @@ function _formatEmailSuggestionDate(em) {
   const opts = d.getFullYear() === now.getFullYear()
     ? { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }
     : { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' };
-  return d.toLocaleDateString(undefined, opts);
+  return d.toLocaleDateString(document.documentElement.lang || undefined, opts);
 }
 
 // Filter / attachment suggestions surfaced inside the same chip-bar
@@ -4618,7 +4597,7 @@ async function _loadScheduled(grid, sp) {
     card.className = 'doclib-card memory-item';
 
     const sendDate = new Date(it.send_at);
-    const dateStr = sendDate.toLocaleString([], {
+    const dateStr = sendDate.toLocaleString(document.documentElement.lang || undefined, {
       month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
     });
 
@@ -4674,7 +4653,7 @@ function _emailDateBucketLabel(value) {
   const diff = Math.round((today - day) / 86400000);
   if (diff === 0) return 'Today';
   if (diff === 1) return 'Yesterday';
-  if (diff > 1 && diff < 7) return d.toLocaleDateString([], { weekday: 'long' });
+  if (diff > 1 && diff < 7) return d.toLocaleDateString(document.documentElement.lang || undefined, { weekday: 'long' });
   if (diff >= 365) {
     const years = Math.floor(diff / 365);
     return `${years} ${years === 1 ? 'year' : 'years'} ago`;
@@ -4682,7 +4661,7 @@ function _emailDateBucketLabel(value) {
   if (diff >= 180) return '6 months ago';
   if (diff >= 30) return `${Math.floor(diff / 30) * 30} days ago`;
   const sameYear = d.getFullYear() === now.getFullYear();
-  return d.toLocaleDateString([], sameYear ? { month: 'long', day: 'numeric' } : { month: 'long', day: 'numeric', year: 'numeric' });
+  return d.toLocaleDateString(document.documentElement.lang || undefined, sameYear ? { month: 'long', day: 'numeric' } : { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
 function _createEmailDateHeader(label) {
@@ -4843,7 +4822,7 @@ function _createCard(em) {
   // real folder while the visible folder selector still says INBOX, so use the
   // email's folder first.
   const cardFolder = em.folder || state._libFolder || 'INBOX';
-  const isSentFolderEarly = /sent/i.test(cardFolder);
+  const isSentFolderEarly = isSentMailbox(cardFolder);
   let senderName;
   let senderAddress;
   if (isSentFolderEarly) {
@@ -4867,7 +4846,7 @@ function _createCard(em) {
       const dateOpts = sameYear
         ? { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }
         : { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' };
-      dateStr = d.toLocaleString([], dateOpts);
+      dateStr = d.toLocaleString(document.documentElement.lang || undefined, dateOpts);
     } catch (_) {}
   }
 
@@ -4922,7 +4901,7 @@ function _createCard(em) {
   }
 
   // Done check + unread dot stay next to the subject on the left.
-  const isSentFolder = /sent/i.test(cardFolder);
+  const isSentFolder = isSentMailbox(cardFolder);
   if (!isSentFolder) {
     const doneCheck = document.createElement('span');
     doneCheck.className = 'email-card-done' + (em.is_answered ? ' active' : '');
@@ -5012,13 +4991,13 @@ function _createCard(em) {
   meta.className = 'memory-item-meta';
   meta.style.cssText = 'font-size:10px;opacity:0.7;margin-top:2px;';
   const showFolderChip = !!(_libSearchHadResults && cardFolder);
-  const prettyFolder = folderDisplayName(cardFolder);
   const sentChip = isSentFolderEarly ? '<span class="email-sent-chip" title="Sent email">Sent</span>' : '';
   const folderChip = showFolderChip && !isSentFolderEarly
-    ? `<span class="email-folder-chip" title="${_esc(cardFolder)}">${_esc(prettyFolder)}</span>`
+    ? '<span class="email-folder-chip"></span>'
     : '';
   const senderPrefix = isSentFolderEarly ? 'to ' : '';
   meta.innerHTML = `${sentChip}${folderChip}<span class="email-meta-sender" data-email="${_esc(senderAddress || '')}" data-name="${_esc(senderName || '')}"><span style="opacity:0.55">${senderPrefix}</span><span style="color:${color};font-weight:600">${_esc(senderName)}</span></span><span class="email-meta-sep"> · </span><span class="email-meta-date">${_esc(dateStr)}</span>`;
+  if (folderChip) setFolderLabel(meta.querySelector('.email-folder-chip'), cardFolder);
   content.appendChild(meta);
 
   card.appendChild(content);
@@ -5237,7 +5216,7 @@ async function _toggleCardPreview(card, em) {
       if (data.date) {
         const d = new Date(data.date);
         if (!isNaN(d.getTime())) {
-          dateDisplay = d.toLocaleString([], {
+          dateDisplay = d.toLocaleString(document.documentElement.lang || undefined, {
             month: 'short', day: 'numeric', year: 'numeric',
             hour: '2-digit', minute: '2-digit',
           });
@@ -5446,7 +5425,7 @@ function _setBubblesDisabled(v) {
 function _renderEmailBody(data) {
   const plain = (typeof data?.body === 'string' && data.body.length) ? data.body : '';
   const folder = String(data?.folder || '').toLowerCase();
-  const isSentFolder = folder.includes('sent');
+  const isSentFolder = isSentMailbox(folder);
   const fromAddr = String(data?.from_address || '').toLowerCase().trim();
   const isMine = !!fromAddr && _meEmailAddrs().has(fromAddr);
 
@@ -7639,7 +7618,7 @@ function _cardEmailActions(em, card, folder, valid) {
     ..._emailReminderActions(em, valid),
   ];
 
-  if (!/sent/i.test(folder)) {
+  if (!isSentMailbox(folder)) {
     // Source of truth = the visible "active" class on the card's done
     // check, so the menu label and the actual toggle behaviour can't
     // disagree with what the user sees.
@@ -8203,9 +8182,9 @@ function _emailReminderActions(em, valid = () => true) {
   const nextWeek = new Date(now); nextWeek.setDate(now.getDate()+daysUntilMon); nextWeek.setHours(8,0,0,0);
 
   const presets = [
-    { id: 'later-today', label: 'Later today', sub: laterToday.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }), date: laterToday },
-    { id: 'tomorrow', label: 'Tomorrow', sub: tomorrow.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }), date: tomorrow },
-    { id: 'next-week', label: 'Next week', sub: nextWeek.toLocaleDateString([], { weekday:'short' }) + ' ' + nextWeek.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }), date: nextWeek },
+    { id: 'later-today', label: 'Later today', sub: laterToday.toLocaleTimeString(document.documentElement.lang || undefined, { hour:'numeric', minute:'2-digit' }), date: laterToday },
+    { id: 'tomorrow', label: 'Tomorrow', sub: tomorrow.toLocaleTimeString(document.documentElement.lang || undefined, { hour:'numeric', minute:'2-digit' }), date: tomorrow },
+    { id: 'next-week', label: 'Next week', sub: nextWeek.toLocaleDateString(document.documentElement.lang || undefined, { weekday:'short' }) + ' ' + nextWeek.toLocaleTimeString(document.documentElement.lang || undefined, { hour:'numeric', minute:'2-digit' }), date: nextWeek },
   ];
   const menu = 'Remind to reply';
   return [
@@ -8331,7 +8310,7 @@ async function _createEmailReplyReminder(em, dueDate, customText = '') {
     if (!res.ok) throw new Error('Failed');
     const { showToast } = await import('./ui.js');
     if (dueDate) {
-      const fmt = dueDate.toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+      const fmt = dueDate.toLocaleString(document.documentElement.lang || undefined, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
       showToast(`Todo reminder set for ${fmt}`);
     } else {
       showToast('Reply note saved');

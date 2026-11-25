@@ -2,224 +2,21 @@
   "id": "batch-004",
   "group": "chat",
   "surface": "chat",
-  "entry_count": 29,
-  "character_count": 1900,
+  "entry_count": 193,
+  "character_count": 17994,
   "complexity": "mixed",
   "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "ui.use.the.button.in.the.model.picker.to.add.a",
-      "source": "- Use the `+` button in the model picker to add a model endpoint",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:1342",
-        "static/js/chat.js:1353"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.used",
-      "source": "used",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/chatRenderer.js:1954"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.context.used.click.for.details",
-      "source": "{0}% context used — click for details",
+      "key": "ui.value.unavailable",
+      "source": "{0} unavailable",
       "placeholders": [
         "0"
       ],
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1994"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.lines.721c004f",
-      "source": "({0} lines)",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:2225"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.m",
-      "source": "{0}m",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:4262"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.m.value.s",
-      "source": "{0}m {1}s",
-      "placeholders": [
-        "0",
-        "1"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:3169",
-        "static/js/chat.js:542"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.requests.queued",
-      "source": "{0} requests queued",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:997"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.s",
-      "source": "{0}s",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:3169",
-        "static/js/chat.js:4262",
-        "static/js/chat.js:542",
-        "static/js/chatRenderer.js:1901",
-        "static/js/chatRenderer.js:1945",
-        "static/js/chatRenderer.js:1946",
-        "static/js/markdown.js:345"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.s.b5c7a5e2",
-      "source": "{7}s",
-      "placeholders": [
-        "7"
-      ],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/chatRenderer.js:1944"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.tok.s",
-      "source": "{0} tok/s",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/chatRenderer.js:1897"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.tokens",
-      "source": "{5} tokens",
-      "placeholders": [
-        "5"
-      ],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/chatRenderer.js:1942"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.tokens.edfea080",
-      "source": "{7} tokens",
-      "placeholders": [
-        "7"
-      ],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/chatRenderer.js:2027"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.tokens.value",
-      "source": "{1} tokens{2}",
-      "placeholders": [
-        "1",
-        "2"
-      ],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/chatRenderer.js:1940"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.tokens.value.46cd4e3c",
-      "source": "{3} tokens{4}",
-      "placeholders": [
-        "3",
-        "4"
-      ],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/chatRenderer.js:1941"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.total",
-      "source": "{3} total",
-      "placeholders": [
-        "3"
-      ],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/chatRenderer.js:2022"
+        "static/js/chatCapturedResource.js:51"
       ],
       "context": "",
       "complexity": "label"
@@ -233,7 +30,7 @@
       "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2021"
+        "static/js/chatRenderer.js:2404"
       ],
       "context": "",
       "complexity": "label"
@@ -247,8 +44,8 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2738",
-        "static/js/chat.js:5520"
+        "static/js/chat.js:3587",
+        "static/js/chat.js:6563"
       ],
       "context": "",
       "complexity": "label"
@@ -260,7 +57,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:167"
+        "static/js/chatRenderer.js:225"
       ],
       "context": "",
       "complexity": "label"
@@ -272,9 +69,9 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2342",
-        "static/js/chat.js:2639",
-        "static/js/chat.js:3066",
+        "static/js/chat.js:3189",
+        "static/js/chat.js:3488",
+        "static/js/chat.js:3914",
         "static/js/markdown.js:350"
       ],
       "context": "",
@@ -287,9 +84,9 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2966",
-        "static/js/chat.js:2987",
-        "static/js/chatRenderer.js:180"
+        "static/js/chat.js:3811",
+        "static/js/chat.js:3832",
+        "static/js/chatRenderer.js:238"
       ],
       "context": "",
       "complexity": "label"
@@ -301,7 +98,7 @@
       "kind": "js-string-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:307"
+        "static/js/chatRenderer.js:374"
       ],
       "context": "",
       "complexity": "label"
@@ -313,7 +110,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1808"
+        "static/js/chat.js:2609"
       ],
       "context": "",
       "complexity": "label"
@@ -325,19 +122,24 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:953"
+        "static/js/chatRenderer.js:1020"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.window",
-      "source": "Window",
-      "placeholders": [],
-      "kind": "js-template-html-text",
+      "key": "ui.workspace.value",
+      "source": "Workspace: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2027"
+        "static/js/chatWorkspacePanel.js:127",
+        "static/js/files.js:1379",
+        "static/js/files.js:5738",
+        "static/js/historySettings.js:257"
       ],
       "context": "",
       "complexity": "label"
@@ -349,9 +151,9 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2056",
-        "static/js/chat.js:2057",
-        "static/js/chat.js:515"
+        "static/js/chat.js:2889",
+        "static/js/chat.js:2890",
+        "static/js/chat.js:551"
       ],
       "context": "",
       "complexity": "label"
@@ -363,7 +165,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:501"
+        "static/js/chat.js:537"
       ],
       "context": "",
       "complexity": "label"
@@ -377,9 +179,9 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2750",
-        "static/js/chat.js:5532",
-        "static/js/compare/stream.js:279"
+        "static/js/chat.js:3599",
+        "static/js/chat.js:6575",
+        "static/js/compare/stream.js:283"
       ],
       "context": "",
       "complexity": "label"
@@ -391,7 +193,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatStream.js:180"
+        "static/js/chatStream.js:253"
       ],
       "context": "",
       "complexity": "label"
@@ -403,13 +205,2242 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chat.js:926",
-        "static/js/chatRenderer.js:2811",
+        "static/js/chatRenderer.js:3540",
         "static/js/compare/index.js:633",
         "static/js/compare/index.js:853",
         "static/js/compare/panes.js:93",
         "static/js/search-chat.js:113",
-        "static/js/sessions.js:744"
+        "static/js/sessions.js:616"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.accessibility",
+      "source": "Accessibility",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2966"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.answer.saved.delivery.is.unavailable.retry.the.saved.answer.later",
+      "source": "Answer saved; delivery is unavailable. Retry the saved answer later.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2589"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.apply.selection",
+      "source": "Apply selection",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:112"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.attachment.upload.did.not.finish.your.draft.and.files.are",
+      "source": "Attachment upload did not finish. Your draft and files are still available to retry.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1694"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.changed.the.message.was.not.sent",
+      "source": "Chat changed; the message was not sent.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:2009",
+        "static/js/chat.js:2018"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.composer.unavailable",
+      "source": "Chat composer unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:6313"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.or.draft.changed.the.command.was.not.sent",
+      "source": "Chat or draft changed; the command was not sent.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1996"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.memory",
+      "source": "Choose a memory",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1718"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.provider.connection.and.model.before.changing.this.chat",
+      "source": "Choose a provider connection and model before changing this chat's selection",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:1012"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.provider.connection.and.model.before.sending",
+      "source": "Choose a provider connection and model before sending.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:2089"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.thinking.preference.could.not.be.saved",
+      "source": "Thinking preference could not be saved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1284"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.saved.answer.has.an.unknown.delivery.outcome.retry.the",
+      "source": "A saved answer has an unknown delivery outcome. Retry the same answer to check it.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2769"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a11y",
+      "source": "a11y",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2966"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.acknowledged.native.source.snapshot.partial",
+      "source": "Acknowledged native-source snapshot · partial",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:93"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.actor.value",
+      "source": "· actor {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.selected.text",
+      "source": "Add selected text",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1818"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.workspace.file.to.chat.draft",
+      "source": "Add workspace file to chat draft",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:183"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.workspace.source",
+      "source": "Add workspace source",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:221"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.additional.fields.are.present.their.effects.are.unknown",
+      "source": "Additional fields are present; their effects are unknown.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3086"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.additional.request.fields",
+      "source": "Additional request fields",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3084"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.admitted.memories.are.unavailable",
+      "source": "Admitted memories are unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1722"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.admitted.memory",
+      "source": "Admitted memory",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1704"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.answer.saved.waiting.for.the.actor.to.reach.a.safe",
+      "source": "Answer saved; waiting for the actor to reach a safe delivery point.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2590"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.assistant.value.value",
+      "source": "Assistant {0} · {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:26"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.attempt.value.transform.value.value",
+      "source": "Attempt {0}, transform {1} · {2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:32"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auto",
+      "source": "auto:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:3864",
+        "static/js/chat.js:5469"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.available",
+      "source": "available",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:26",
+        "static/js/copal/documentNeighbors.js:58",
+        "static/js/historyView.js:1445"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cancelled.a1bf92ef",
+      "source": "Cancelled",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3866"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.context.whole.history.estimate",
+      "source": "Chat Context · whole-history estimate",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.creation.outcome.unknown.value.remains.your.choice",
+      "source": "Chat creation outcome unknown; {0} remains your choice.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:154"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.window",
+      "source": "Chat window",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:293"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.work",
+      "source": "Chat work",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContinuityPanel.js:81",
+        "static/js/chatWorkspacePanel.js:166"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.workspace.position",
+      "source": "chat workspace position",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:249"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.workspace.row.chat.workspace.link",
+      "source": "chat-workspace-row chat-workspace-link",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:196",
+        "static/js/chatWorkspacePanel.js:276",
+        "static/js/chatWorkspacePanel.js:347"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.check.paired.rating",
+      "source": "Check paired rating",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1866"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.check.saved.chat",
+      "source": "Check saved chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5130"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.check.submission",
+      "source": "Check submission",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1708"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.checking.saved.answer.delivery",
+      "source": "Checking saved answer delivery…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2714"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.checking.saved.html",
+      "source": "Checking saved HTML…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatHtmlPreview.js:28"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.1.to.5.stars.or.clear.rating",
+      "source": "Choose 1 to 5 stars or Clear rating.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1886"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.native.text.part",
+      "source": "Choose a native text part",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1809"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.rating",
+      "source": "Choose a rating",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1843"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.valid.answer.for.every.question",
+      "source": "Choose a valid answer for every question",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:3275"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.writable.host.folder",
+      "source": "Choose a writable Host folder.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:111",
+        "static/js/copal/notesFeature.js:6184",
+        "static/js/copal/notesFeature.js:6232",
+        "static/js/copal/notesFeature.js:8709",
+        "static/js/copal/notesFeature.js:9005",
+        "static/js/files.js:625"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.outcome",
+      "source": "Choose an outcome",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1706"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.unchanged.file.in.the.current.workspace",
+      "source": "Choose an unchanged file in the current workspace.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:237"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.clear.rating",
+      "source": "Clear rating",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1849"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.click.a.turn.to.enable.sound",
+      "source": "Click a turn to enable sound",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatTurnRail.js:53"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.close.chat",
+      "source": "Close chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:180",
+        "static/js/chatWorkspace.js:329",
+        "static/js/chatWorkspace.js:330"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.complete.supported.chat.text.is.unavailable.no.complete.rating.can",
+      "source": "Complete supported chat text is unavailable; no complete rating can be made.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1839"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.complete.supported.committed.text.currentness.is.an.optimistic.observati",
+      "source": "Complete supported committed text; currentness is an optimistic observation.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1769"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.context.selection",
+      "source": "Context selection",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:107"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.conversation.turns",
+      "source": "Conversation turns",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatTurnRail.js:22"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.open.the.handbook.article",
+      "source": "Could not open the handbook article.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1097"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.save.queue.preference",
+      "source": "Could not save queue preference.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1203"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.save.your.input.is.preserved.retry.to.check",
+      "source": "Could not save. Your input is preserved; retry to check the same request.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1916"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.current.chat",
+      "source": "Current chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContinuityPanel.js:81"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.current.rating.value.stars",
+      "source": "Current rating: {0} stars.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1699"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.current.value.value.a.response.already.in.progress.keeps.its",
+      "source": "Current: {0}.{1} A response already in progress keeps its style.",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:154"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.delivered.by.recall.tool",
+      "source": "delivered by recall tool",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1719"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.delivered.in.turn.context",
+      "source": "delivered in turn context",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1719"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.delivered.to.the.queue.model.use.unverified",
+      "source": "Delivered to the queue (model use unverified)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3864"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.delivery.needs.attention",
+      "source": "Delivery needs attention",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3865"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.desktop.control",
+      "source": "Desktop control",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2917"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.desktop.input",
+      "source": "Desktop input",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2966"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.dock.chat",
+      "source": "Dock chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:160",
+        "static/js/chatWorkspace.js:308"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.dock.chat.back.into.the.workspace",
+      "source": "Dock chat back into the workspace",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:309"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.durable.follow.ups.require.a.signed.in.saved.chat",
+      "source": "Durable follow-ups require a signed-in, saved chat.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1669"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.earlier.native.ratings",
+      "source": "Earlier native ratings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1797"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.earlier.text.selections",
+      "source": "Earlier text selections",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1802"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.editor.source.is.unavailable.or.changed",
+      "source": "Editor source is unavailable or changed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatHtmlPreview.js:51"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.editor.unavailable",
+      "source": "Editor unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatCapturedResource.js:12"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.effect.details.unavailable",
+      "source": "Effect details unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3094"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.effects.and.recovery.coverage.are.unknown.approval.scope.depends.on",
+      "source": "Effects and recovery coverage are unknown. Approval scope depends on the choice below.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3096"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.effects.not.determined",
+      "source": "Effects not determined",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3101"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.execution.value",
+      "source": "· execution {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.explain.55cbfd1b",
+      "source": "Explain",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3307"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.dropdown.item.chat.workspace.action",
+      "source": "export-dropdown-item chat-workspace-action",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:129"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.dropdown.item.response.style.menu",
+      "source": "export-dropdown-item response-style-menu",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:148"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.eye",
+      "source": "eye",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:374",
+        "static/js/document.js:5002",
+        "static/js/imps.js:3346",
+        "static/js/imps.js:3858",
+        "static/js/workbenchMenu.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.folder.history",
+      "source": "Folder History…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:312"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.follow.up.input",
+      "source": "Follow-up input",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3858"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.follow.up.saved.for.retry.value",
+      "source": "Follow-up saved for retry: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1714"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.follow.up.was.not.accepted.value",
+      "source": "Follow-up was not accepted ({0})",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1540"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.fork.before.this.message",
+      "source": "Fork before this message",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2164"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.git.workbench",
+      "source": "Git workbench…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:316",
+        "static/js/codeEditor.js:2511"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.host.message.rating.unavailable.choose.native.text.if.available",
+      "source": "Host message rating unavailable; choose native text if available.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1698"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.html.preview.opened",
+      "source": "HTML preview opened.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatHtmlPreview.js:47"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.model.view.value.value.value.bytes.provider.delivery.unknown",
+      "source": "Image model view: {0} × {1}, {2} bytes · provider delivery unknown",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:51"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.request.handed.to.transport.provider.delivery.unknown",
+      "source": "Image request handed to transport · provider delivery unknown",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.inspect.again",
+      "source": "Inspect again",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:61"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.inspect.provider.frames",
+      "source": "Inspect provider frames",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:10",
+        "static/js/chatContextInspector.js:5"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.instruction.manual",
+      "source": "Instruction Manual ·",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1083"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.live.request.hints",
+      "source": "Live request hints",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContinuityPanel.js:89"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.live.requests.partial",
+      "source": "Live requests (partial)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContinuityPanel.js:35"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.load.the.memories.that.reached.this.turn.to.inspect.or",
+      "source": "Load the memories that reached this turn to inspect or rate them.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1702"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.rating",
+      "source": "Loading rating…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1692"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.saved.chat.text",
+      "source": "Loading saved chat text…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1765"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.message.or.rating.changed.your.input.is.preserved.close.and",
+      "source": "Message or rating changed. Your input is preserved; close and reopen to review the current revision.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1906"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.message.rating",
+      "source": "Message rating",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1691"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.message.was.not.submitted.value",
+      "source": "Message was not submitted: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1715"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.minimize.chat",
+      "source": "Minimize chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:318",
+        "static/js/chatWorkspace.js:319"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.context",
+      "source": "Model context",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:169"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.context.is.unavailable",
+      "source": "Model context is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:178"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.source.evidence.unavailable",
+      "source": "Native-source evidence unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:80",
+        "static/js/chatContextInspector.js:90"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.source.transport.evidence",
+      "source": "Native-source transport evidence",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:68"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.text.part",
+      "source": "Native text part",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1808"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.text.part.unavailable",
+      "source": "Native text part unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1811"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.new.chat.value",
+      "source": "New chat: {0}.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:155"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.next.prompt.suggestion.uses.value.thinking.value.up.to.value",
+      "source": "Next-prompt suggestion uses {0}; thinking {1}; up to {2} output tokens; billed cost unknown.",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:867"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.admitted.memories.are.available",
+      "source": "No admitted memories are available.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1721"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.first.output.received.yet",
+      "source": "No first output received yet",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:2204"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.model.selected.for.this.chat.open.the.model.picker",
+      "source": "No model selected for this chat. Open the model picker and choose one before sending.",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:1603"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.recorded.changes.in.this.folder",
+      "source": "No recorded changes in this folder.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:348"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.sources.in.the.draft.or.loaded.messages",
+      "source": "No sources in the draft or loaded messages.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:204"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.suggestion.was.produced",
+      "source": "No suggestion was produced.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:876"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.observed.workers.value.partial",
+      "source": "Observed workers: {0} (partial)",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3243"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.declared.static.resources.are.included.runtime.dependencies.may.be",
+      "source": "Only declared static resources are included; runtime dependencies may be missing.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatHtmlPreview.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.a.current.chat.to.prepare.a.standalone.share",
+      "source": "Open a current chat to prepare a standalone share.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:92"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.a.current.chat.to.share",
+      "source": "Open a current chat to share.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.could.not.complete.the.send.http.value",
+      "source": "Open Clank could not complete the send (HTTP {0}).",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:2745"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.file.result.v1",
+      "source": "open-clank.file-result/v1",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatCapturedResource.js:20"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.in.imps",
+      "source": "Open in Imps",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1514",
+        "static/js/chatRenderer.js:1515"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.saved.file",
+      "source": "Open saved file",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatCapturedResource.js:22",
+        "static/js/chatRenderer.js:30",
+        "static/js/historyView.js:1213"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.saved.result",
+      "source": "Open saved result",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:60"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.the.instruction.manual",
+      "source": "Open the Instruction Manual ·",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1084"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.workspace.in.files",
+      "source": "Open workspace in Files",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:154"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.opening.the.saved.transcript.for.this.chat",
+      "source": "Opening the saved transcript for this chat…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5134"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.operation.value",
+      "source": "· operation {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.outcome.unknown",
+      "source": "Outcome unknown",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3866",
+        "static/js/tasks.js:2694"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.outcome.unknown.check.the.original.receipt.without.resending",
+      "source": "Outcome unknown; check the original receipt without resending.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1916"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.partial.acknowledged.snapshot.current.source.state.and.omitted.sources.a",
+      "source": "Partial acknowledged snapshot; current source state and omitted sources are unknown.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:102"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.play.516626bf",
+      "source": "play",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1130",
+        "static/js/cookbookRunning.js:2435",
+        "static/js/cookbookRunning.js:2436",
+        "static/js/document.js:5006",
+        "static/js/tasks.js:1134",
+        "static/js/tasks.js:911"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pop.out.chat",
+      "source": "Pop out chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:159"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pre.dispatch.source.list.delivery.evidence.is.separate",
+      "source": "Pre-dispatch source list; delivery evidence is separate",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preparing.turn",
+      "source": "Preparing turn",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:2645"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preview.ready.for.value.apply.to.confirm",
+      "source": "Preview ready for {0}; apply to confirm.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:130"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preview.saved.html",
+      "source": "Preview saved HTML",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatHtmlPreview.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preview.unavailable.or.another.preview.is.active",
+      "source": "Preview unavailable or another preview is active.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatHtmlPreview.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.previously.rated.value.stars",
+      "source": "Previously rated {0} stars",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1855"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.private.copy.destination",
+      "source": "Private copy destination",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:110"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.frame.evidence.is.unavailable.retry",
+      "source": "Provider-frame evidence is unavailable; retry.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:22",
+        "static/js/chatContextInspector.js:63"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.question",
+      "source": "question",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContinuityPanel.js:37"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.question.from.this.chat.s.history",
+      "source": "Question from this chat’s history.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2753"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rate.this.message",
+      "source": "Rate this message",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1660",
+        "static/js/chatRenderer.js:1661"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rated",
+      "source": "rated",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1699"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rating",
+      "source": "Rating",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1842"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rating.1.to.5.stars.in.half.star.steps",
+      "source": "Rating (1 to 5 stars, in half-star steps)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1841"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rating.cleared",
+      "source": "Rating cleared.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1915"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rating.outcome.remains.unknown",
+      "source": "Rating outcome remains unknown.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1874",
+        "static/js/chatRenderer.js:1875"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rating.recorded.current.source.state.is.value",
+      "source": "Rating recorded; current source state is {0}.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1874"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rating.target",
+      "source": "Rating target",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1736"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.an.application.window",
+      "source": "Read an application window",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2917"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reading.recorded.changes",
+      "source": "Reading recorded changes…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:156"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reading.worker.observations",
+      "source": "Reading worker observations…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:157"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recall.feedback",
+      "source": "Recall feedback",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1701"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recall.feedback.recorded",
+      "source": "Recall feedback recorded.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1728"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recall.outcome",
+      "source": "Recall outcome",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1705"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.receipt.unavailable",
+      "source": "receipt unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:26"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconnect.to.original",
+      "source": "Reconnect to original",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5093"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recorded.changes.are.unavailable",
+      "source": "Recorded changes are unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:339"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.refresh.status",
+      "source": "Refresh status",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1387"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reject",
+      "source": "reject",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2922",
+        "static/js/chatRenderer.js:2923",
+        "static/js/memory.js:1603",
+        "static/js/memory.js:1939",
+        "static/js/memory.js:1964",
+        "static/js/memory.js:2059",
+        "static/js/memory.js:2073"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reopen.chat",
+      "source": "Reopen chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:72",
+        "static/js/chatWorkspace.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.repair.the.endpoint.credentials.in.settings.model.management",
+      "source": "Repair the endpoint credentials in Settings → Model Management.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:3232"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.replacement.send.failed",
+      "source": "Replacement send failed:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:6072"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.representation.changed.select.again",
+      "source": "Representation changed; select again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1779"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.request.card.unavailable",
+      "source": "Request card unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContinuityPanel.js:41",
+        "static/js/chatContinuityPanel.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reset.chat.position",
+      "source": "Reset chat position",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:161"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.response.style",
+      "source": "Response style",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:149"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.response.style.unavailable",
+      "source": "Response style unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:154",
+        "static/js/slashCommands.js:4896"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.response.style.unavailable.your.choice.was.not.saved",
+      "source": "Response style unavailable; your choice was not saved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:155"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.only.removes.this.selection.erased.or.hard.compacted.content",
+      "source": "Restore only removes this selection; erased or hard-compacted content is not restored.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:113"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.saved.answer",
+      "source": "Retry saved answer",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2707"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.return.to.chat",
+      "source": "Return to chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContinuityPanel.js:86"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.revision.value.8c62c102",
+      "source": "· revision {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rewrite.saved.but.variant.history.could.not.be.saved",
+      "source": "Rewrite saved, but variant history could not be saved:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:7090"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.outcome.unknown.value.is.retained.as.your.choice.check",
+      "source": "Save outcome unknown; {0} is retained as your choice. Check before choosing again.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:155"
       ],
       "context": "",
       "complexity": "label"

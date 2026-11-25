@@ -47,7 +47,7 @@ PRODUCT_NAMES = (
     "OpenClank",
     "Copal",
     "Clanker",
-    "Menmery",
+    "Memery",
     "Lore",
     "TreeHouse",
     "Imps",
@@ -535,12 +535,13 @@ def write_freeze(
         "schema": 1,
         "product_names": list(PRODUCT_NAMES),
         "brands": read_json(I18N / "brands.json", {}).get("brands", []),
+        "feature_names": read_json(I18N / "brands.json", {}).get("feature_names", []),
         "stable_tokens": read_json(I18N / "brands.json", {}).get("stable_tokens", []),
         "rules": [
             "Never translate the product names listed in this glossary.",
             "Keep locked brand and protocol tokens exactly as in the English source.",
             "Prefer real software terminology people meet in localized interfaces over textbook literalism.",
-            "One voice: concise UI labels; complete sentences for errors and help.",
+            "Use the everyday wording people expect in their language. Name the action on buttons. In errors, say what happened and what the person can do. Keep product humor where it makes sense and preserve exact consequences for deletion, sharing and permissions.",
             "User documents, chat bodies, editor source and code snippets are never rewritten by UI translation.",
         ],
     }

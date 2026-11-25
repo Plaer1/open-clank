@@ -1,0 +1,2388 @@
+{
+  "id": "batch-174",
+  "group": "ui-misc",
+  "surface": "ui-misc",
+  "entry_count": 185,
+  "character_count": 17962,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.stage.file",
+      "source": "Stage file",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:433"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.stage.selected.changes",
+      "source": "Stage selected changes",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:433"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.staged",
+      "source": "Staged",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:446"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.stamping",
+      "source": "Stamping",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:594"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.starting.audio",
+      "source": "Starting audio…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js",
+        "static/js/copal/clankshop.js:123"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.state.unavailable",
+      "source": "State unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/buddyDiagnostics.js",
+        "static/js/buddyDiagnostics.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.state.metric",
+      "source": "State/metric",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.structure.graph",
+      "source": "Structure graph",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:3149"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.synthesis",
+      "source": "Synthesis",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/compare/stream.js:79",
+        "static/js/settings.js:1229"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tablet.768.1024",
+      "source": "Tablet · 768 × 1024",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/browser/previewViewport.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tags.experimental.one.label.per.line",
+      "source": "Tags — Experimental (one label per line)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/generalHexLibrary.js:265"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.take.over.for.sign.in",
+      "source": "Take over for sign-in",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/browser/connectionPanel.js:58"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.taller.tracks",
+      "source": "Taller tracks",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:1020"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.target.commit",
+      "source": "Target commit",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:290"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.target.except.scope.one.pattern.per.line",
+      "source": "Target except scope (one pattern per line)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/generalHexLibrary.js:296"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.target.in.scope.one.path.pattern.per.line",
+      "source": "Target in scope (one path pattern per line)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/generalHexLibrary.js:295"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.rows.value",
+      "source": "Task rows · {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/buddyDiagnostics.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.source.unavailable",
+      "source": "Task source unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/buddyDiagnostics.js",
+        "static/js/buddyDiagnostics.js:58"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.tags.experimental",
+      "source": "Task tags — Experimental",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/generalHexLibrary.js:79"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.totals.unavailable",
+      "source": "Task totals unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/buddyDiagnostics.js",
+        "static/js/buddyDiagnostics.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.technical",
+      "source": "Technical",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/compare/icons.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.technical.details",
+      "source": "Technical details",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/brand/open-clank/installer/setup.js:159"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tempo",
+      "source": "Tempo",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:751"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.terms.of.use",
+      "source": "Terms of use",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/brand/open-clank/installer/setup.js:101",
+        "static/brand/open-clank/installer/setup.js:74",
+        "static/brand/open-clank/installer/setup.js:79",
+        "static/brand/open-clank/installer/setup.js:88"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.test.notification.earned.achievements.also.appear.in.the.app",
+      "source": "Test notification. Earned achievements also appear in the app.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/achievementClient.js:117"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.text.editor",
+      "source": "Text editor",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/buddyExplain.js",
+        "static/js/buddyExplain.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.thank.you.to.the.contributors.behind.odysseus.copal.mimo.code",
+      "source": "Thank you to the contributors behind Odysseus, Copal, MiMo Code, opencode, Lore and the tools, fonts and artwork that make Open Clank possible.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/brand/open-clank/installer/setup.js:84"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.the.app.signature.does.not.match.this.release",
+      "source": "The app signature does not match this release.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "native/OpenClankSetup.swift:91"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.bundled.download.failed.verification",
+      "source": "The bundled download failed verification.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "native/OpenClankSetup.swift:50"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.bundled.download.is.incomplete",
+      "source": "The bundled download is incomplete.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "native/OpenClankSetup.swift:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.bundled.terms.and.acknowledgments.could.not.be.loaded.reopen",
+      "source": "The bundled terms and acknowledgments could not be loaded. Reopen Setup from a complete download.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/brand/open-clank/installer/mac.js:63"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.catalog.or.release.could.not.be.read.retry.or",
+      "source": "The catalog or release could not be read. Retry, or choose another source.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/skillMarketplace.js",
+        "static/js/skillMarketplace.js:82"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.documentation.is.unavailable.try.again",
+      "source": "The documentation is unavailable. Try again.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/app.js:1938",
+        "static/js/settings.js",
+        "static/js/settings.js:430"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.host.session.selector.could.not.open.this.conversation",
+      "source": "The host session selector could not open this conversation.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageEntry.js",
+        "static/js/usageEntry.js:38"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.host.session.selector.is.unavailable",
+      "source": "The host session selector is unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageEntry.js",
+        "static/js/usageEntry.js:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.account.or.selection.changed",
+      "source": "The original account or selection changed.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/skillMarketplace.js",
+        "static/js/skillMarketplace.js:93"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.account.or.source.changed",
+      "source": "The original account or source changed.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/sessionTransfer.js:34"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.workspace.contract.remains.intact",
+      "source": "The original workspace contract remains intact.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/generalHexLibrary.js:269"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.payload.does.not.contain.the.expected.open.clank.version",
+      "source": "The payload does not contain the expected Open Clank version.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "native/OpenClankSetup.swift:86"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.preview.stopped.before.the.final.copy",
+      "source": "The preview stopped before the final copy.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/brand/open-clank/installer/preview.js:38"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.robo.eye.shows.separate.input.and.output.signals.beside",
+      "source": "The robo-eye shows separate input and output signals beside the housing. Tool arrivals briefly light the housing. A signal is unavailable when the loaded snapshots cannot support a rate.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/contextualHelp.js:38"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.the.saved.conversation.handle.is.invalid",
+      "source": "The saved conversation handle is invalid.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageEntry.js",
+        "static/js/usageEntry.js:26"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.selected.folder.changed",
+      "source": "The selected folder changed.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/skillMarketplace.js",
+        "static/js/skillMarketplace.js:116"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.selected.snapshot.changed",
+      "source": "The selected snapshot changed.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/sessionTransfer.js:92"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.selected.source.changed",
+      "source": "The selected source changed.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/sessionTransfer.js:34"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.selected.source.is.unavailable",
+      "source": "The selected source is unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/sessionTransfer.js:24"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.selected.workspace.contains.the.compiler.qualified.import.candidate.",
+      "source": "The selected workspace contains the compiler-qualified import candidate. Runtime loading remains unverified.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:2590"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.these.are.offsets.on.this.captured.dispatch.clock.not.durations",
+      "source": "These are offsets on this captured dispatch clock, not durations to add together. They do not measure local preparation, whole-root time or child/tool work. Missing timing is unknown.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeLogs.js:525"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.third.party.skill.open.clank.has.not.audited.this.release",
+      "source": "Third-party skill. Open Clank has not audited this release.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/skillMarketplace.js",
+        "static/js/skillMarketplace.js:37"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.account.cannot.complete.that.marketplace.request",
+      "source": "This account cannot complete that marketplace request.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/skillMarketplace.js",
+        "static/js/skillMarketplace.js:81"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.contract.has.no.hex.rules",
+      "source": "This contract has no Hex rules.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/generalHexLibrary.js:194"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.function.is.outside.the.available.lexical.flow.profile",
+      "source": "This function is outside the available lexical-flow profile.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:1311"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.is.separate.from.any.selected.saved.conversation.it.reads",
+      "source": "This is separate from any selected saved conversation. It reads existing live state only.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeLogs.js:101"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.is.the.sanitized.snapshot.shown.below.redaction.is.imperfect",
+      "source": "This is the sanitized snapshot shown below. Redaction is imperfect; inspect sensitive content. Source deletion or edits after preview do not change these reviewed bytes. Coverage may be partial or truncated as indicated in the artifact.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeLogs.js:179"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.this.package.contains.no.importable.skills",
+      "source": "This package contains no importable skills.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/skillMarketplace.js",
+        "static/js/skillMarketplace.js:152"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.page.would.exceed.100.items.or.1.mib.or",
+      "source": "This page would exceed 100 items or 1 MiB, or conflict with selected order.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/sessionTransfer.js:95"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.release.exceeds.the.draft.limits.choose.another.package",
+      "source": "This release exceeds the draft limits. Choose another package.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/skillMarketplace.js",
+        "static/js/skillMarketplace.js:152"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.release.is.blocked.by.its.registry",
+      "source": "This release is blocked by its registry.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/skillMarketplace.js",
+        "static/js/skillMarketplace.js:151"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.saved.conversation.has.no.openable.host.session",
+      "source": "This saved conversation has no openable host Session.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageEntry.js",
+        "static/js/usageEntry.js:34"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.snapshot.schema.is.unsupported",
+      "source": "This snapshot schema is unsupported.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/sessionTransfer.js:65"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.workspace.contract.is.unavailable",
+      "source": "This workspace contract is unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/generalHexLibrary.js:192"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.thread.page.is.invalid",
+      "source": "Thread page is invalid.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/sessionTransfer.js:88"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.time.signature",
+      "source": "Time signature",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js",
+        "static/js/copal/clankshop.js:751"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.time.unavailable",
+      "source": "Time unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/buddyDiagnostics.js",
+        "static/js/buddyDiagnostics.js:31",
+        "static/js/historyFolderModel.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.toggle.research.and.send.to.re.run",
+      "source": "Toggle Research and send to re-run",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/sessions.js:3317"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.toggle.maximize",
+      "source": "Toggle maximize",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/brand/open-clank/installer/mac.js:15"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.toggle.simulated.activity",
+      "source": "Toggle simulated activity",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js",
+        "static/js/copal/clankshop.js:1337"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.token.attribution",
+      "source": "Token attribution",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageMetrics.js",
+        "static/js/usageMetrics.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.token.usage.unavailable",
+      "source": "Token usage unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js",
+        "static/js/statsUsage.js:260"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tokens.input.output",
+      "source": "Tokens (input + output)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageMetrics.js",
+        "static/js/usageMetrics.js:5"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tokens.over.time",
+      "source": "Tokens over time",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageMetrics.js",
+        "static/js/usageMetrics.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tokens.value.3071b3ff",
+      "source": "Tokens {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:260"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tool.builder",
+      "source": "Tool Builder",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/app.js:1864"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tool.calls.s",
+      "source": "Tool calls / s",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js",
+        "static/js/copal/clankshop.js:771"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tool.sounds",
+      "source": "Tool sounds",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js",
+        "static/js/copal/clankshop.js:22"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tool.time",
+      "source": "Tool time",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageTranscript.js",
+        "static/js/usageTranscript.js:75"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tool.usage",
+      "source": "Tool usage",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageOverview.js",
+        "static/js/usageOverview.js:12"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tools.timing",
+      "source": "Tools / timing",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageTranscript.js",
+        "static/js/usageTranscript.js:75"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.top.sessions.unavailable.owner.checked.projection.has.no.rows",
+      "source": "Top Sessions unavailable: owner-checked projection has no rows.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:285"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.total.tool.calls",
+      "source": "Total tool calls",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js",
+        "static/js/copal/clankshop.js:751"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.trace.from.selection",
+      "source": "Trace from selection",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:291"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tree.value.commit.value.ref.value.cleanup.value",
+      "source": "Tree: {0}; commit: {1}; ref: {2}; cleanup: {3}.",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:167"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tree.value.commit.value.ref.value.cleanup.value.commit.id",
+      "source": "Tree: {0}; commit: {1}; ref: {2}; cleanup: {3}; commit ID: {4}.",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:167"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.treemap",
+      "source": "Treemap",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageMetrics.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.trend.analysis.reads.message.content.only.after.explicit.opt.in",
+      "source": "Trend analysis reads message content only after explicit opt-in. Terms are sent in a transient request body and are not saved.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:184"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.unavailable.retry",
+      "source": "Unavailable · Retry",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js",
+        "static/js/statsUsage.js:193"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.undo.owned.worktree",
+      "source": "Undo owned worktree",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:433"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unpriced",
+      "source": "Unpriced",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:285"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unpriced.operations",
+      "source": "Unpriced operations",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageMetrics.js",
+        "static/js/usageMetrics.js:5"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unstage.file",
+      "source": "Unstage file",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:433"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unstage.selected.changes",
+      "source": "Unstage selected changes",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:433"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.update.open.clank",
+      "source": "Update Open Clank",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/brand/open-clank/installer/setup.js:152"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.usage.unavailable.a92aa4ce",
+      "source": "Usage unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js",
+        "static/js/statsUsage.js",
+        "static/js/statsUsage.js:245"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.fork.user.message.id.for.native.history.or.fork",
+      "source": "Use /fork [user-message ID] for Native history or /fork [message count] for a transcript copy.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:971"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.a.github.tree.url.pinned.to.a.commit",
+      "source": "Use a GitHub tree URL pinned to a commit.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/skillMarketplace.js",
+        "static/js/skillMarketplace.js:106"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.normal.mode",
+      "source": "Use normal mode",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/generalHexLibrary.js:233"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.selected.in.feedback",
+      "source": "Use selected in feedback…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/browser/widgetState.js:58"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.uses.the.chats.durable.input.for.this.worker.and.execution",
+      "source": "Uses the chat’s durable input for this worker and execution.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/agentRunInspector.js:311"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.view.components",
+      "source": "View components",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/skillMarketplace.js",
+        "static/js/skillMarketplace.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.view.settings.c94bbc6b",
+      "source": "View settings…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js",
+        "static/js/copal/clankshop.js:1469"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.view.values",
+      "source": "View values",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageCharts.js",
+        "static/js/usageCharts.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.visual",
+      "source": "Visual",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/compare/icons.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.visual.report.9c05e45b",
+      "source": "Visual Report",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:1050"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.visual.explain",
+      "source": "Visual explain",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/compare/icons.js:47"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.waiting.for.input",
+      "source": "Waiting for input",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/buddyDiagnostics.js",
+        "static/js/buddyDiagnostics.js:6"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.web.tasks",
+      "source": "Web tasks",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/compare/icons.js:58"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.welcome.ca4f9dcf",
+      "source": "Welcome",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/brand/open-clank/installer/setup.js:46",
+        "static/js/chat.js:4538"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wiki.reader.and.editor",
+      "source": "Wiki reader and editor",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/buddyExplain.js",
+        "static/js/buddyExplain.js:56"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.winter",
+      "source": "Winter",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/interactiveBuddy.js:440"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.work.observation.is.unavailable.for.this.chat",
+      "source": "Work observation is unavailable for this chat.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/buddyDiagnostics.js",
+        "static/js/buddyDiagnostics.js:45"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.work.observation.is.unavailable.this.inspector.uses.your.existing.clanks",
+      "source": "Work observation is unavailable. This inspector uses your existing Clankshop Live states choice.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/buddyDiagnostics.js",
+        "static/js/buddyDiagnostics.js:162"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.worker.details",
+      "source": "Worker details",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:559"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.worker.value.generation.value",
+      "source": "Worker: {0} · generation {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeLogs.js:377"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.working.directory",
+      "source": "Working directory",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/operationExplanation.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.breakdown",
+      "source": "Workspace breakdown",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageOverview.js",
+        "static/js/usageOverview.js:11"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.changed.preview.the.selected.snapshot.again",
+      "source": "Workspace changed. Preview the selected snapshot again.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/sessionTransfer.js:59"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.contract",
+      "source": "Workspace contract",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/generalHexLibrary.js:190"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.mode.unavailable",
+      "source": "Workspace mode unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/generalHexLibrary.js:239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.mode.value",
+      "source": "Workspace mode: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/generalHexLibrary.js:202"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.tags.experimental",
+      "source": "Workspace tags — Experimental",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/generalHexLibrary.js:78"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.value.contract.value",
+      "source": "Workspace: {0} · contract {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/generalHexLibrary.js:182"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.worktree.fad0554c",
+      "source": "Worktree",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:265"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.worktrees",
+      "source": "Worktrees",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:136"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.writing.report.value.sources.bbd86cda",
+      "source": "Writing report -- {0} sources",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/research/jobs.js:259"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.you.have.edited.this.built.in.capability",
+      "source": "You have edited this built-in capability",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/skills.js:503"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.general.bin.is.empty.save.an.instruction.import.a",
+      "source": "Your General bin is empty. Save an instruction, import a reviewed file, or promote a selected Workspace Hex.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/generalHexLibrary.js:161"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.workspace.contract.and.your.general.instructions.saves.take.effect",
+      "source": "Your Workspace contract and your General instructions. Saves take effect at the next turn or operation boundary.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/generalHexLibrary.js:47"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.model",
+      "source": "a model",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/compare/probe.js:63"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.absence.recorded.at.page.load",
+      "source": "absence recorded at page load",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/historyView.js:564"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.average.display.day",
+      "source": "average / display day",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageMetrics.js",
+        "static/js/usageMetrics.js:5"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.before.line.value",
+      "source": "before line {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:243"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.binary",
+      "source": "binary",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/historyView.js:579"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.binary.or.non.utf.8",
+      "source": "binary or non-UTF-8",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/historyView.js:580"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.branch.unavailable",
+      "source": "branch unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:145"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.by.actor",
+      "source": "by actor",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js",
+        "static/js/statsUsage.js:168"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.by.size",
+      "source": "by size",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js",
+        "static/js/statsUsage.js:168"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.confirmed",
+      "source": "confirmed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:191"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.detached",
+      "source": "detached",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:145"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.e.g.compare.rust.and.go.for.building.a.high",
+      "source": "e.g. Compare Rust and Go for building a high-throughput web API in 2026",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:16"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.e.g.fact.check.whether.honey.actually.never.spoils",
+      "source": "e.g. Fact-check whether honey actually never spoils",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:17"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.e.g.side.effects.and.benefits.of.long.term.creatine",
+      "source": "e.g. Side effects and benefits of long-term creatine supplementation",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:22"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lines.value.value.1d4b1ad5",
+      "source": "lines {0}–{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:243"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.issued",
+      "source": "not issued",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:191"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.one.side.of.the.image.is.longer.than.the.allowed",
+      "source": "one side of the image is longer than the allowed limit",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/mediaInputNotice.js:6"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.over.comparison.limit",
+      "source": "over comparison limit",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/historyView.js:577"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.package.cee579c7",
+      "source": "package.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/skillMarketplace.js:128"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.packages",
+      "source": "packages.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/skillMarketplace.js:128"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.prunable",
+      "source": "prunable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:145"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.refused",
+      "source": "refused",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:191"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reset.due",
+      "source": "reset due",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js",
+        "static/js/statsUsage.js:116"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resets.in.value.h",
+      "source": "resets in {0}h",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:118"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resets.in.value.m",
+      "source": "resets in {0}m",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:117"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.session.ranking.unavailable",
+      "source": "session ranking unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js",
+        "static/js/statsUsage.js:314"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.settled.45807bf2",
+      "source": "settled",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:191"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shortcut",
+      "source": "shortcut",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/brand/open-clank/installer/preview.js:12"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.identity",
+      "source": "source identity",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js",
+        "static/js/statsUsage.js:179"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.status.only",
+      "source": "status only",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:191"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.file.contents.do.not.match.its.declared.type",
+      "source": "the file contents do not match its declared type",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/mediaInputNotice.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.file.is.larger.than.the.allowed.size",
+      "source": "the file is larger than the allowed size",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/mediaInputNotice.js:4"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.image.has.too.many.pixels.to.decode.safely",
+      "source": "the image has too many pixels to decode safely",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/mediaInputNotice.js:5"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.image.header.could.not.be.read",
+      "source": "the image header could not be read",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/mediaInputNotice.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.selected.model.does.not.accept.images",
+      "source": "the selected model does not accept images",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/mediaInputNotice.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.image.format.is.not.one.the.model.input.policy",
+      "source": "this image format is not one the model input policy accepts",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/mediaInputNotice.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.to.download.quantizations.like",
+      "source": "to download. Quantizations like",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:2872"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.version.unavailable.8d8a1176",
+      "source": "version unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js",
+        "static/js/statsUsage.js:180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.written.or.present",
+      "source": "written or present",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:191"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.sources.d0dd7758",
+      "source": "{0} -- {1} sources",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:1041"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.affected.value.value.covered",
+      "source": "{0} affected · {1}/{2} covered",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:179"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.available.package",
+      "source": "{0} available package.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/skillMarketplace.js:128"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.available.packages",
+      "source": "{0} available packages.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/skillMarketplace.js:128"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.occurrences.ac3f5c34",
+      "source": "{0} occurrences",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:188"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.outgoing.path.value.from.value.value",
+      "source": "{0} outgoing path{1} from {2} · {3}",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:1278"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.percent.used.a6f13298",
+      "source": "{0} percent used",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:250"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.records.across.value.saved.windows.value.distinct.changesets.parti",
+      "source": "{0} records across {1} saved windows. {2} distinct changesets. Partial coverage.",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/historyChangeSets.js:35"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.tokens.at.value.f754ef06",
+      "source": "{0} tokens at {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:145"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.tools.value.skills.value.aggregate.observed.call.ms.e0ba4ab6",
+      "source": "{0} tools · {1} skills · {2} aggregate observed call ms",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:166"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.trend.242eead9",
+      "source": "{0} trend",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:179"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.unfiled.chats.hit.group.again",
+      "source": "{0} unfiled chats — hit Group again",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/app.js:1465"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.usage.6f9de4cf",
+      "source": "{0} usage",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:285"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.line.value",
+      "source": "{0} · Line {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:3137"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.right.left.value.value.value",
+      "source": "{0} · right − left {1} {2}{3}",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/usageMetrics.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.bytes.sha.256.value",
+      "source": "{0} · {1} bytes · SHA-256 {2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:183"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.bytes.sha.256.value.value",
+      "source": "{0} · {1} bytes · SHA-256 {2} {3}",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:162"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.observed.calls.value.terminal.value.failures.value.cancelled.996abbff",
+      "source": "{0} · {1} observed calls · {2} terminal · {3} failures · {4} cancelled",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:167"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.body.value.value",
+      "source": "{0} · {1} · body {2} {3}",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:179"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

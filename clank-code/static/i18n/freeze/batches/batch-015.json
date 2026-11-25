@@ -1,2412 +1,1887 @@
 {
   "id": "batch-015",
-  "group": "cookbook",
-  "surface": "cookbook",
-  "entry_count": 188,
-  "character_count": 17966,
+  "group": "compatibility",
+  "surface": "compatibility",
+  "entry_count": 175,
+  "character_count": 17931,
   "complexity": "mixed",
   "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "ui.model.latest",
-      "source": "Model (latest)",
+      "key": "ui.start.and.control.durable.workspace.contained.shell.sessions.scoped.to",
+      "source": "Start and control durable, workspace-contained shell sessions scoped to this owner/chat/workspace. Use list, poll, tail, write, wait, or terminate with a session id; tail is cursor-based and bounded.",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1284",
-        "static/js/cookbook-hwfit.js:1383",
-        "static/js/cookbook-hwfit.js:1385"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.model.message.content",
-      "source": "model {{ message['content'] }}",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:169"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.model.not.downloaded.yet.starting.download.run.again.to.serve",
-      "source": "Model not downloaded yet — starting download. Run again to serve once it finishes.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1696"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.model.not.found.in.cache.switch.to.the.serve.tab",
-      "source": "Model not found in cache — switch to the Serve tab manually",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:4027"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.model.oldest",
-      "source": "Model (oldest)",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1383"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.model.path.or.id.not.found",
-      "source": "Model path or ID not found.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:481"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.model.type",
-      "source": "Model type",
-      "placeholders": [],
-      "kind": "js-string-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:3104"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.model.uses.attention.features.unsupported.in.this.vllm.version",
-      "source": "Model uses attention features unsupported in this vLLM version.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:767"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.moe",
-      "source": "MoE",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1401"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.moe.env.vars.value",
-      "source": "MoE Env Vars{0}",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1720"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.more.launch.actions",
-      "source": "More launch actions",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1821"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.mtp.spec.value",
-      "source": "MTP Spec{1}",
-      "placeholders": [
-        "1"
-      ],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1774"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.mtp.speculative.decoding.is.supported.on.a.few.model.families",
-      "source": "MTP / speculative decoding is supported on a few model families only — turn it on when the model card explicitly recommends it. On supported models it can boost inference throughput up to ~3×; on unsupported models it will either be ignored or fail to launch.",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1715"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "prose"
     },
     {
-      "key": "ui.n.a",
-      "source": "N/A ?",
+      "key": "ui.start.here.understand.what.openclank.is.how.it.starts.and",
+      "source": "Start here. Understand what OpenClank is, how it starts, and where things live.",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:1145"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.name.optional",
-      "source": "Name (optional)",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:2939"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.name.this.config.so.you.can.recall.it.later",
-      "source": "Name this config so you can recall it later.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:2490"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.nccl.p2p.disable.1",
-      "source": "NCCL_P2P_DISABLE=1",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1643"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.negative.value",
-      "source": "Negative{0}",
+      "key": "ui.starting.value.sign.in",
+      "source": "Starting {0} sign-in...",
       "placeholders": [
         "0"
       ],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1659"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.network.connection.failed.server.may.be.unreachable.or.huggingface.is",
-      "source": "Network connection failed. Server may be unreachable or HuggingFace is down.",
+      "key": "ui.starts.as.a.live.table.over.this.copal.workspace.configure",
+      "source": "Starts as a live table over this Copal workspace. Configure columns, filters, sorts, groups, formulas, and summaries after creation.",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:760"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.cached.adapters.found",
-      "source": "No cached adapters found",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:803"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.cached.model.scan.yet",
-      "source": "No cached model scan yet",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:4193"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.cached.models.found",
-      "source": "No cached models found",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:4044",
-        "static/js/cookbookServe.js:4046"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.cached.models.found.value",
-      "source": "No cached models found{host_str}.",
-      "placeholders": [
-        "host_str"
-      ],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "src/tools/cookbook.py:1699"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.cached.scan.yet",
-      "source": "No cached scan yet",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:711"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.complete.model.folders.were.found.on.this.server",
-      "source": "No complete model folders were found on this server.",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:4046"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.cookbook.servers.configured.downloads.serves.default.to.localhost",
-      "source": "No cookbook servers configured. Downloads/serves default to localhost.",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "src/tools/cookbook.py:1405"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.download.log.available",
-      "source": "No download log available.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:3188",
-        "static/js/cookbookRunning.js:3196"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.downloads.in.progress",
-      "source": "No downloads in progress.",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "src/tools/cookbook.py:1165"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.exit.code",
-      "source": "no exit code",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:2367"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.finished.tasks.on.value",
-      "source": "No finished tasks on {0}.",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:2264"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.finished.tasks.on.value.value.still.running.stop.them",
-      "source": "No finished tasks on {0} — {1} still running. Stop them first to clear.",
-      "placeholders": [
-        "0",
-        "1"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:2263"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.gguf.quants.found",
-      "source": "No GGUF quants found",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:2419"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.gguf.source.is.configured.for.value.pick.a.model",
-      "source": "No GGUF source is configured for {0}. Pick a model with a GGUF source, or paste the GGUF repo in Download.",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookDownload.js:109"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.gpu",
-      "source": "No GPU",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1125"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.gpu.detected",
-      "source": "no GPU detected",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:2108"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.gpu.detected.41378847",
-      "source": "No GPU detected",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:3576"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.gpu.detected.on.value.value.needs.a.visible.cuda",
-      "source": "No GPU detected on {0}. {1} needs a visible CUDA/ROCm accelerator to start — launching now will most likely crash early. Launch anyway?",
-      "placeholders": [
-        "0",
-        "1"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:3575"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "prose"
     },
     {
-      "key": "ui.no.gpu.memory.left.for.kv.cache.after.loading.model",
-      "source": "No GPU memory left for KV cache after loading model.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:286"
+      "key": "ui.starttls.value.79206276",
+      "source": "STARTTLS{15}",
+      "placeholders": [
+        "15"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.no.gpu.memory.probe.available",
-      "source": "No GPU memory probe available",
+      "key": "ui.statement",
+      "source": "statement",
       "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "routes/cookbook_routes.py:3351"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.no.gpu.memory.probe.data.available",
-      "source": "No GPU memory probe data available",
+      "key": "ui.status.all",
+      "source": "Status: all",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:3010"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.no.gpu.on.local.target",
-      "source": "No GPU on local target",
+      "key": "ui.streak",
+      "source": "Streak",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:3692"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.no.gpu.processes.reported.vram.may.be.held.by.a",
-      "source": "No GPU processes reported. VRAM may be held by a zombie or another tenant.",
+      "key": "ui.stream",
+      "source": "stream",
       "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:2851"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.no.gpu.processes.to.clear",
-      "source": "No GPU processes to clear",
+      "key": "ui.stream.error.d54c6b0e",
+      "source": "[Stream error]",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:3044"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.no.gpus.visible.check.your.gpu.selection.or.driver",
-      "source": "No GPUs visible. Check your GPU selection or driver.",
+      "key": "ui.stream.parser.failed.to.advance.stream",
+      "source": "Stream parser failed to advance stream.",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:410"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.no.log.content.available.yet",
-      "source": "No log content available yet",
+      "key": "ui.style.display.inline.block.width.13px.height.13px.border.radius",
+      "source": "style=\"display:inline-block;width:13px;height:13px;border-radius:50%;",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:2710",
-        "static/js/cookbookRunning.js:2960"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.no.matching.files.were.downloaded.the.model.repo.or.filename",
-      "source": "No matching files were downloaded. The model repo or filename/quant pattern may be wrong (for example a ':Q4_K_M' tag that does not exist in the repo). Check the repo and the include/quant pattern.",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "routes/cookbook_routes.py:4604"
+      "key": "ui.su.fd.ms.p.p.iu.v.r.w4ou0m.o",
+      "source": "SU$fd)_,mS(p#p'iU*v%R(w4OU0m+O.n7gQ5^0xQ7V3`Q9d7YR:s9em!tQ!r!v!y!z'`'l'm'n-e-u1o5{5}Q't!uS(f#g2US-s'k'wQ/s*]Q0R*jQ3U-vQ4f/tQ4r0TQ4s0UQ4x0^Q7r4`S7}4t4vS8R4y4{Q9r7sQ9v7yQ9{8OQ:Q8TS:{9w9xS;g:|;PS;s;h;iS;{;t;uS",
+      "placeholders": [
+        "5"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "prose"
     },
     {
-      "key": "ui.no.matching.models",
-      "source": "No matching models",
+      "key": "ui.su.p",
+      "source": "SU+P%]",
       "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1170",
-        "static/js/modelPicker.js:812"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.no.mmap.value",
-      "source": "No mmap{1}",
-      "placeholders": [
-        "1"
-      ],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1772"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.model.info.on.this.task",
-      "source": "No model info on this task",
+      "key": "ui.sub.agent",
+      "source": "Sub-agent",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:1609",
-        "static/js/cookbookRunning.js:2491"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.no.models",
-      "source": "No models",
+      "key": "ui.suggested.action.relaunch.with.odysseus.venv.cuda.library.path.fix",
+      "source": "Suggested action: relaunch with Odysseus’ venv CUDA library path fix. If the venv does not contain the matching NVIDIA runtime libs, run Repair sglang-kernel.",
       "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:2788"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.models.4d0713a1",
-      "source": "no models",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:626"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.models.fit.the.hardware.probe.may.have.under.reported",
-      "source": "No models fit — the hardware probe may have under-reported. Try Rescan.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1345"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.models.fit.your.hardware",
-      "source": "No models fit your hardware",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1346"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.models.found.for.query.query.r",
-      "source": "No models found for query: {query!r}",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "src/tools/cookbook.py:1217"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.models.match.these.filters.try.clearing.the.search.use",
-      "source": "No models match these filters — try clearing the search, use-case, quant, or engine.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1344"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.output",
-      "source": "(no output)",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookDownload.js:446",
-        "static/js/tasks.js:2580"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.packages.found",
-      "source": "No packages found",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:1128"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.payload",
-      "source": "No payload",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:690"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.saved.configs.yet",
-      "source": "No saved configs yet",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:2533"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.saved.launch.configs.for.value.yet.click.save.to",
-      "source": "No saved launch configs for {0} yet — click Save to add one",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1477",
-        "static/js/cookbookServe.js:2469"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.trending.models.found",
-      "source": "No trending models found",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:2705"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.not.enough.cpu.ram.or.swap.space",
-      "source": "Not enough CPU RAM or swap space.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:387"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.not.now",
-      "source": "Not now",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:3920"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.nothing.running.on.value",
-      "source": "Nothing running on {0}",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:2306"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.nvfp4",
-      "source": "NVFP4",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:3150"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.ollama",
-      "source": "ollama",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:719",
-        "static/js/cookbookServe.js:1968"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.ollama.4d75d43c",
-      "source": "Ollama",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:3128",
-        "static/js/cookbook.js:500"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.ollama.534284cc",
-      "source": "ollama ↗",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:2797"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.ollama.is.not.installed.on.this.server.run.curl.fssl",
-      "source": "Ollama is not installed on this server. Run: curl -fsSL https://ollama.com/install.sh | sh",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:667"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.oom.during.warmup.lower.gpu.memory.or.max.sequences",
-      "source": "OOM during warmup. Lower GPU memory or max sequences.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:295"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.clank.app",
-      "source": "Open Clank app",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:1392"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.clank.cookbook.hardware.diagnostics",
-      "source": "Open Clank Cookbook hardware diagnostics",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1033"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.dependencies",
-      "source": "Open Dependencies",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:361",
-        "static/js/cookbook-diagnosis.js:522",
-        "static/js/cookbook-diagnosis.js:538",
-        "static/js/cookbook-diagnosis.js:545",
-        "static/js/cookbook-diagnosis.js:555",
-        "static/js/cookbook-diagnosis.js:564",
-        "static/js/cookbook-diagnosis.js:574",
-        "static/js/cookbook-diagnosis.js:662",
-        "static/js/cookbook-diagnosis.js:684",
-        "static/js/cookbook-diagnosis.js:694",
-        "static/js/cookbook-diagnosis.js:702",
-        "static/js/cookbook-diagnosis.js:710",
-        "static/js/cookbook-diagnosis.js:729",
-        "static/js/cookbook-diagnosis.js:736"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.in.launch",
-      "source": "Open in Launch",
-      "placeholders": [],
-      "kind": "js-string-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:2420"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.the.serve.config.panel.pre.filled.with.this.task",
-      "source": "Open the Serve config panel pre-filled with this task — pick a different backend, change GPUs, edit env vars or the raw cmd, then Launch.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:2651"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "prose"
     },
     {
-      "key": "ui.open.tmux.dependency",
-      "source": "Open tmux dependency",
+      "key": "ui.surface",
+      "source": "surface",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:270"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.optional.packages.that.extend.open.clank.capabilities",
-      "source": "Optional packages that extend Open Clank capabilities.",
+      "key": "ui.svg.width.14.height.14.viewbox.0.0.24.24.3ac9a8e3",
+      "source": "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"",
       "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:3234"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.org.lora.or.repo.file.safetensors",
-      "source": "org/lora or repo:file.safetensors",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1673"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.org.model.name.qwen2.5.14b.or.hf.url",
-      "source": "org/model-name, qwen2.5:14b, or HF URL",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:3054"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.original.total.model.parameters.not.quantized.storage.size",
-      "source": "Original total model parameters, not quantized storage size.",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1426"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.other.generic.value.install",
-      "source": "Other (generic {0} install)",
+      "key": "ui.switch.mimo.to.value",
+      "source": "Switch MiMo to {0}",
       "placeholders": [
         "0"
       ],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:1274"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.param",
-      "source": "Param",
+      "key": "ui.t.d.w.y.z.c.t.z.x.y0o0t1r1k9t9",
+      "source": "t!|%d&W)y){*Z*|,c-t-z/X/y0O0T1R1k9T9_9a9f:U:V:W:X:Y:Z:[:]:^:`:a:b:c:d:e:f:g:h:i:j:k:l:m:n:o:u:v:w;S;e;j;k;n;u;v;z;|;}=O=P!x?[,Y-`:q:s;i",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1286"
-      ],
-      "context": "",
-      "complexity": "label"
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
     },
     {
-      "key": "ui.params.dc124689",
-      "source": "Params",
+      "key": "ui.t.osoz.z.v.p.p.q.x.q.j",
+      "source": "t['OSOz&[z{&v{!P&[!P!Q'x!Q![#?j![!c&[!c!i#?j!i#T&[#T#Z#?j#Z;'S&[;'S;=`*s",
       "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:3120"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.partial",
-      "source": "partial",
+      "key": "ui.t.v.b.c.x.y.v.y.g.f",
+      "source": "T#v$b$c$x${)y*V*Y*g+f+i,S,V.f/d/m/y/{1f1i1q3c4^4j4o5[5_6S7W7v8Q8[8q9b9y:P:`:r;Q;[;d;k",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1501"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.path.adapter.safetensors.or.org.repo",
-      "source": "/path/adapter.safetensors or org/repo",
+      "key": "ui.t.z.u.v.p",
+      "source": "^T)z$u){V+P%]",
       "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1660"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.personal.access.token.for.downloading.gated.and.private.models",
-      "source": "Personal access token for downloading gated and private models.",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:3249"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.pick.a.gguf.quant.first.open.clank.will.not.download",
-      "source": "Pick a GGUF quant first. Open Clank will not download the whole GGUF repo without an include pattern.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:2511"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.pick.the.gguf.quant.then.press.download.again",
-      "source": "Pick the GGUF quant, then press Download again.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:2514"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.pip",
-      "source": "Pip",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:1287"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.pip.install.did.not.finish.with.a.success.marker.check",
-      "source": "Pip install did not finish with a success marker. Check the output for the underlying error.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:3125"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.pip.install.llama.cpp.python.server",
-      "source": "pip install \"llama-cpp-python[server]\"",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:711"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.pip.install.u.sglang.all",
-      "source": "pip install -U 'sglang[all]'",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1809",
-        "static/js/cookbook-hwfit.js:1823"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.pkill.f.vllm",
-      "source": "pkill -f vllm",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:404",
-        "static/js/cookbook-diagnosis.js:851"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.port",
-      "source": "port",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:405"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.port.fe035157",
-      "source": "Port",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:2942"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.port.is.already.in.use.another.server.may.be.running",
-      "source": "Port is already in use. Another server may be running.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:402"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.port.value.in.use",
-      "source": "Port {0} in use",
+      "key": "ui.tab.actions.for.value",
+      "source": "Tab actions for {0}",
       "placeholders": [
         "0"
       ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1725",
-        "static/js/cookbookServe.js:3371"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.port.value.on.value.is.already.in.use.by.value",
-      "source": "Port {0} on {1} is already in use by {2}. Launching {3} now will fail with \"Address already in use\". Stop the existing process first, OR change the --port in the command above, OR launch anyway and watch it crash.",
+      "key": "ui.table",
+      "source": "table",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.table.41ca7edf",
+      "source": "table:",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tabs",
+      "source": "tabs",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tag.all",
+      "source": "Tag All",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tag.value",
+      "source": "tag:{0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tag.value.of.value.untagged.photo.value.in.value",
+      "source": "Tag {0} of {1} untagged photo{2} in {3}?",
       "placeholders": [
         "0",
         "1",
         "2",
         "3"
       ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:3621"
-      ],
-      "context": "",
-      "complexity": "prose"
-    },
-    {
-      "key": "ui.port.value.taken",
-      "source": "Port {0} taken",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:3623"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.powershell.command.value",
-      "source": "powershell -Command \"{0}\"",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:1063"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.prefix.radix.cache.value",
-      "source": "Prefix / Radix Cache{1}",
-      "placeholders": [
-        "1"
-      ],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1698"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.preset.bca78876",
-      "source": "Preset",
+      "key": "ui.tag1.tag2.695f2428",
+      "source": "#tag1 #tag2",
       "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1479",
-        "static/js/settings.js:4413"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.preset.name",
-      "source": "Preset name:",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookDownload.js:313"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.preset.saved",
-      "source": "Preset saved",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookDownload.js:319"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.probe.gpu.memory.and.running.gpu.processes",
-      "source": "Probe GPU memory and running GPU processes",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1813"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.probe.gpus",
-      "source": "Probe GPUs",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1813"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.probe.scope.value",
-      "source": "probe_scope={0}",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1034"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.provider.registered.value.value",
-      "source": "Provider registered: {0}:{1}",
+      "key": "ui.tagged.value.photo.value",
+      "source": "Tagged {0} photo{1}",
       "placeholders": [
         "0",
         "1"
       ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:2673"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.python.m.pip.install.u.diffusers.torch.torchvision.accelerate.scipy",
-      "source": "python -m pip install -U \"diffusers[torch]\" torchvision accelerate scipy python-multipart",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-deps-recipes.js:124"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.python.m.pip.install.u.fastapi.uvicorn.python.multipart.mlx",
-      "source": "python -m pip install -U fastapi uvicorn python-multipart mlx mlx-vlm \"transformers>=4.57.0,<6.0\" huggingface_hub safetensors numpy pillow tqdm sentencepiece hf_transfer",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-deps-recipes.js:82"
-      ],
-      "context": "",
-      "complexity": "prose"
-    },
-    {
-      "key": "ui.python.m.pip.install.u.fastapi.uvicorn.python.multipart.pillow",
-      "source": "python -m pip install -U fastapi uvicorn python-multipart pillow huggingface_hub",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-deps-recipes.js:108",
-        "static/js/cookbook-deps-recipes.js:92"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.python.m.pip.install.u.git.https.github.com.huggingface",
-      "source": "python -m pip install -U git+https://github.com/huggingface/diffusers.git torchvision accelerate scipy python-multipart",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-deps-recipes.js:132"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.python.m.pip.install.u.git.https.github.com.xocialize",
-      "source": "python -m pip install -U git+https://github.com/xocialize/boogu-image-mlx.git fastapi uvicorn python-multipart pillow",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-deps-recipes.js:74"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.python.traceback.detected.check.the.captured.output.below.for.the",
-      "source": "Python traceback detected — check the captured output below for the underlying error.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:863"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.python3",
-      "source": "python3",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:648",
-        "static/js/cookbook-diagnosis.js:659",
-        "static/js/cookbook-diagnosis.js:746",
-        "static/js/cookbook-diagnosis.js:771",
-        "static/js/cookbook-diagnosis.js:793",
-        "static/js/cookbook-diagnosis.js:812",
-        "static/js/cookbook-diagnosis.js:817"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.python3.m.pip.install.diffusers.torch.torchvision.accelerate.scipy.pytho",
-      "source": "python3 -m pip install \"diffusers[torch]\" torchvision accelerate scipy python-multipart",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:737"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.python3.m.pip.install.sglang.all",
-      "source": "python3 -m pip install \"sglang[all]\"",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:546"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.q2",
-      "source": "Q2",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:3149"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.q3",
-      "source": "Q3",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:3149"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.q4.awq",
-      "source": "Q4 / AWQ",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:3147"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.q5",
-      "source": "Q5",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:3148"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.q6",
-      "source": "Q6",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:3148"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.q8.95eb6658",
-      "source": "Q8",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:3147"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.quant.9bf3d0bc",
-      "source": "Quant",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1287",
-        "static/js/cookbook.js:3146"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.queued.efcc7714",
-      "source": "queued",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookDownload.js:567",
-        "static/js/cookbookRunning.js:2421",
-        "static/js/cookbookRunning.js:2635",
-        "static/js/cookbookRunning.js:2641"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.queued.value.waiting.for.current.download",
-      "source": "Queued {0} — waiting for current download",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookDownload.js:616"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.ram",
-      "source": "ram",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1139"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.ram.ac698b84",
-      "source": "RAM",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:275",
-        "static/js/cookbook.js:3162"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.ram.value.value.gb",
-      "source": "ram={0} / {1} GB",
-      "placeholders": [
-        "0",
-        "1"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1041"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reachable",
-      "source": "Reachable",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:2242",
-        "static/js/cookbookRunning.js:3823",
-        "static/js/cookbookRunning.js:3824"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reachable.value.ms.use.dependencies.to.check.tmux.hf.setup",
-      "source": "Reachable · {0} ms · use Dependencies to check tmux/HF setup",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:2363"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reasoning.parser.value.value",
-      "source": "Reasoning Parser{2}{3}",
-      "placeholders": [
-        "2",
-        "3"
-      ],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1696"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.rebuild",
-      "source": "Rebuild",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:1809",
-        "static/js/cookbook.js:1816",
-        "static/js/cookbook.js:1857"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.rebuild.llama.cpp.engine",
-      "source": "Rebuild llama.cpp engine",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:1785"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reconnect.4804f693",
-      "source": "reconnect",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:2642"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reconnect.tmux",
-      "source": "Reconnect tmux",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:2642",
-        "static/js/cookbookRunning.js:3157"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reduce.ctx.to.value",
-      "source": "Reduce ctx to {0}",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:3498"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.refresh.cached.models.on.selected.server",
-      "source": "Refresh cached models on selected server",
-      "placeholders": [],
-      "kind": "js-string-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:3202"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.refresh.failed",
-      "source": "Refresh failed:",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:1964"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.refresh.selected.server.hardware.and.cached.models",
-      "source": "Refresh selected server hardware and cached models",
-      "placeholders": [],
-      "kind": "js-string-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:3114"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.refreshed.selected.server",
-      "source": "Refreshed selected server",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:1961"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.refreshing",
-      "source": "refreshing…",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:559"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.register.failed.value",
-      "source": "Register failed: {0}",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:2677"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.register.provider",
-      "source": "Register provider",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:2664"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reinstall",
-      "source": "Reinstall",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:1187",
-        "static/js/cookbook.js:1189"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reinstall.value.on.value.runs.pip.install.force.reinstall.no",
-      "source": "Reinstall {0} on {1}? Runs \"pip install --force-reinstall --no-deps {2}\" as a tmux task. Watch progress in the Running tab.",
+      "key": "ui.tagged.value.photo.value.value",
+      "source": "Tagged {0} photo{1} “{2}”",
       "placeholders": [
         "0",
         "1",
         "2"
       ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:2234"
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.target.blank.rel.noopener",
+      "source": "\" target=\"_blank\" rel=\"noopener\">",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.d5d06f16",
+      "source": "+ Task",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.td",
+      "source": "td",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.template.property.collision.value.no.text.was.inserted.resolve.the",
+      "source": "Template property collision: {0}. No text was inserted; resolve the destination values first.",
+      "placeholders": [
+        "0"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.terminal.logs",
+      "source": "Terminal Logs",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.test.canceled",
+      "source": "Test canceled",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.test.failed",
+      "source": "Test failed:",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.text.align.center.opacity.0.5.font.size.11px",
+      "source": "text-align:center;opacity:0.5;font-size:11px;",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.text.align.center.opacity.0.5.font.size.11px.margin",
+      "source": "text-align:center;opacity:0.5;font-size:11px;margin-top:6px;",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.text.align.center.padding.12px.opacity.0.4",
+      "source": "text-align:center;padding:12px;opacity:0.4;",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.text.align.center.padding.6px.opacity.0.5.cursor.pointer",
+      "source": "text-align:center;padding:6px;opacity:0.5;cursor:pointer;font-size:0.82em;",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.textarea",
+      "source": "textarea",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.textarea.27358113",
+      "source": "TEXTAREA",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.th",
+      "source": "th",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.file.changed.on.disk.reload.to.update.this.buffer",
+      "source": "The file changed on disk. Reload to update this buffer.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.file.changed.on.disk.your.local.edits.remain.unsaved",
+      "source": "The file changed on disk; your local edits remain unsaved.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.regular.expression.given.to.matchdecorator.should.have.its.g",
+      "source": "The regular expression given to MatchDecorator should have its 'g' flag set",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.value.of.a.property",
+      "source": "The value of a property (",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.there.is.no.active.chat.to.reset",
+      "source": "There is no active chat to reset.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.there.is.no.active.workspace.to.reset",
+      "source": "There is no active workspace to reset.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.thinking.header.left.span",
+      "source": ".thinking-header-left span",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.account.value",
+      "source": "This account · {6}",
+      "placeholders": [
+        "6"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.folder.cannot.be.used.as.a.workspace",
+      "source": "This folder cannot be used as a workspace",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.folder.does.not.have.agent.access",
+      "source": "This folder does not have Agent access",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.help",
+      "source": "This help",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.is.the.user.directed.app.visibility.ceiling.owner.admin",
+      "source": "This is the user-directed app visibility ceiling. Owner/admin accounts follow the OS account’s filesystem access; non-admin accounts see only administrator-assigned Locations. The editor opens at home or an assigned Location by default. Agent tools remain separate and may be narrower.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "prose"
     },
     {
-      "key": "ui.reinstall.vllm.pulls.matching.torch",
-      "source": "Reinstall vLLM (pulls matching torch)",
+      "key": "ui.this.is.your.document.editor",
+      "source": "This is your document editor.",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:808"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.reinstalling.llama.cpp.python.with.cuda.wheels.on.value.1",
-      "source": "Reinstalling llama-cpp-python with CUDA wheels on {0} (~1-3 min)…",
+      "key": "ui.this.meme.is.preserved.but.cannot.be.decoded",
+      "source": "This meme is preserved but cannot be decoded",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.node.type.doesn.t.define.a.deserialize.function",
+      "source": "This node type doesn't define a deserialize function",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.table.has.formatting.issues.showing.raw.source",
+      "source": "⚠ This table has formatting issues — showing raw source",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.target",
+      "source": "this target",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.workspace",
+      "source": "This workspace",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tidied.value.removed.value.value",
+      "source": "Tidied: {0} removed ({1} → {2})",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tidy.failed.check.console",
+      "source": "Tidy failed — check console",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.timeline.canonical.copal.planning.records",
+      "source": "Timeline · canonical Copal planning records",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.to.qqpo7.zo.vqqo.izooqoan.nan.no.rqqoan.nooqoan.jan",
+      "source": "tO$.qQPO7+&zO$.vQQO'#IZOOQOAN@nAN@nO$/RQQOAN@nOOQOAN@jAN@jO$/YQPOAN@jO$/_QQO",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.to.tag",
+      "source": "to tag",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.to1xqdo.5",
+      "source": "tO1XQdO,5",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.toast.error",
+      "source": ".toast.error",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.toggle.bookmark",
+      "source": "Toggle bookmark",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.toggle.multi.select",
+      "source": "Toggle multi-select",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.toggle.notes.sidebar",
+      "source": "Toggle notes sidebar",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.toggle.which.odysseus.tools.this.agent.can.use.new.agents",
+      "source": "Toggle which Odysseus tools this agent can use. New agents start with chat only.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.token.end.out.of.bounds",
+      "source": "Token end out of bounds",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tool.call.limit",
+      "source": "Tool call limit",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tool.call.parser.hermes",
+      "source": "--tool-call-parser hermes",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tools.for.value",
+      "source": "Tools for {2}",
+      "placeholders": [
+        "2"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.top.6px.left.value.px.border.right.none.border.bottom",
+      "source": "top:-6px;left:{0}px;border-right:none;border-bottom:none",
       "placeholders": [
         "0"
       ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:1558"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.remote",
-      "source": "remote",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook.js:1539",
-        "static/js/cookbook.js:1599"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.remove.item.force.value.erroraction.silentlycontinue",
-      "source": "Remove-Item -Force {0} -ErrorAction SilentlyContinue",
+      "key": "ui.top.value.px",
+      "source": "top:{0}px",
       "placeholders": [
         "0"
       ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:3826"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.remove.item.recurse.force.value.erroraction.silentlycontinue",
-      "source": "Remove-Item -Recurse -Force {0} -ErrorAction SilentlyContinue",
+      "key": "ui.top.value.px.height.value.px",
+      "source": "top:{0}px;height:{1}px;",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tour.btn.arrow.hover.opacity.1",
+      "source": ".tour-btn-arrow:hover{opacity:1}",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tour.gallery",
+      "source": "/tour-gallery",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tqao.5.xo.vqao.5.uo.vqao.5.wo.sqdo",
+      "source": "tQaO,5:xO'/vQaO,5;uO'/vQaO,5;wO'@sQdO,5",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tr",
+      "source": "tr",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.trace.failed",
+      "source": "Trace failed.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.track.color.value",
+      "source": "--track-color:{0}",
       "placeholders": [
         "0"
       ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:3828"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.remove.this.chip",
-      "source": "Remove this chip",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1076",
-        "static/js/cookbook-hwfit.js:1120"
+      "key": "ui.track.depth.value.track.indent.value.px",
+      "source": "--track-depth:{0};--track-indent:{1}px",
+      "placeholders": [
+        "0",
+        "1"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.remove.this.row",
-      "source": "Remove this row",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:2728"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.remove.value",
-      "source": "Remove \"{0}\"?",
+      "key": "ui.transclusion.cycle.value",
+      "source": "Transclusion cycle: {0}",
       "placeholders": [
         "0"
       ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:2622",
-        "static/js/cookbook-hwfit.js:2624",
-        "static/js/settings.js:4327"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.repair.kernel.package",
-      "source": "Repair kernel package",
+      "key": "ui.transpose",
+      "source": "transpose",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:657"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.repair.sglang.kernel.42faf4fa",
-      "source": "Repair sglang-kernel",
+      "key": "ui.transpose.fa257429",
+      "source": "Transpose",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:535"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.request.access.on.hf",
-      "source": "Request access on HF",
+      "key": "ui.treehouse",
+      "source": "TreeHouse",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:425"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.request.access.to.base.model",
-      "source": "Request access to base model",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:441",
-        "static/js/cookbook-diagnosis.js:467"
+      "key": "ui.treehouse.imported.value.documents",
+      "source": "TreeHouse imported {0} documents",
+      "placeholders": [
+        "0"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.rescan",
-      "source": "Rescan",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:1008"
+      "key": "ui.treehouse.saved.revision.value",
+      "source": "TreeHouse saved · revision {0}",
+      "placeholders": [
+        "0"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.rescan.e8d68bea",
-      "source": "RESCAN",
+      "key": "ui.trust.unreviewed",
+      "source": "trust:unreviewed",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:2231"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.restart.b134bd55",
-      "source": "Restart",
+      "key": "ui.try",
+      "source": "try",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:2644"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.restarted",
-      "source": "restarted",
+      "key": "ui.trying.to.update.state.with.a.transaction.that.doesn.t",
+      "source": "Trying to update state with a transaction that doesn't start from the previous state.",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:3395"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.restarting",
-      "source": "restarting...",
+      "key": "ui.tsv",
+      "source": "tsv",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:1475"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.resume.download",
-      "source": "Resume download",
+      "key": "ui.txt",
+      "source": "txt",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookServe.js:1250",
-        "static/js/cookbookServe.js:3920"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.708269ae",
-      "source": "retry",
+      "key": "ui.type.a.tag.and.press.enter.to.add.it",
+      "source": "Type a tag and press Enter to add it",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:39",
-        "static/js/cookbookRunning.js:2644",
-        "static/js/cookbookServe.js:1250",
-        "static/js/cookbookServe.js:1268",
-        "static/js/editor/explorerTree.js:571",
-        "static/js/editor/explorerTree.js:617"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.ba143d8d",
-      "source": "↻ Retry",
+      "key": "ui.type.kv.p",
+      "source": "--type_[kv])(?P",
       "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-hwfit.js:538"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.download",
-      "source": "Retry download",
+      "key": "ui.type.setup.then.choose.local.models.or.api",
+      "source": "Type /setup, then choose Local models or API.",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbookRunning.js:3185",
-        "static/js/cookbookRunning.js:3193"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.mem.0.80",
-      "source": "Retry mem 0.80",
+      "key": "ui.ul",
+      "source": "ul",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:307",
-        "static/js/cookbook-diagnosis.js:331"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.mem.0.82",
-      "source": "Retry mem 0.82",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:308"
+      "key": "ui.unable.to.load.language.resource.value",
+      "source": "Unable to load language resource: {0}",
+      "placeholders": [
+        "0"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.on.port.8001",
-      "source": "retry on port 8001",
+      "key": "ui.undefined.state",
+      "source": "Undefined state",
       "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "routes/cookbook_helpers.py:1289",
-        "routes/cookbook_routes.py:496"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.context.2048",
-      "source": "Retry with context 2048",
+      "key": "ui.unfold",
+      "source": "unfold",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:289"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.context.2048.afda4561",
-      "source": "retry with context 2048",
+      "key": "ui.unfold.line",
+      "source": "Unfold line",
       "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "routes/cookbook_helpers.py:1233",
-        "routes/cookbook_routes.py:450"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.context.4096",
-      "source": "Retry with context 4096",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:342",
-        "static/js/cookbook-diagnosis.js:613"
+      "key": "ui.unknown.action.value.use.list.add.directory.remove.directory",
+      "source": "Unknown action '{action}'. Use: list, add_directory, remove_directory",
+      "placeholders": [
+        "action"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.context.4096.06ccbff2",
-      "source": "retry with context 4096",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "routes/cookbook_helpers.py:1240",
-        "routes/cookbook_helpers.py:1258",
-        "routes/cookbook_routes.py:457",
-        "routes/cookbook_routes.py:475"
+      "key": "ui.unknown.command.value.did.you.mean.value",
+      "source": "Unknown command \"/{0}\". Did you mean: {1}?",
+      "placeholders": [
+        "0",
+        "1"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.context.8192",
-      "source": "retry with context 8192",
+      "key": "ui.unknown.d4bdf564",
+      "source": "(unknown)",
       "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "routes/cookbook_helpers.py:1257",
-        "routes/cookbook_routes.py:474"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.enforce.eager",
-      "source": "Retry with --enforce-eager",
+      "key": "ui.unknown.file.action",
+      "source": "Unknown file action",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:343",
-        "static/js/cookbook-diagnosis.js:612"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.enforce.eager.3bc85842",
-      "source": "retry with --enforce-eager",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "routes/cookbook_helpers.py:1242",
-        "routes/cookbook_routes.py:459"
+      "key": "ui.unknown.highlighting.tag.value",
+      "source": "Unknown highlighting tag {0}",
+      "placeholders": [
+        "0"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.gpu.mem.0.80",
-      "source": "Retry with GPU mem 0.80",
+      "key": "ui.unknown.mcp.error",
+      "source": "unknown MCP error",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:297",
-        "static/js/cookbook-diagnosis.js:341"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.gpu.mem.0.95",
-      "source": "Retry with GPU mem 0.95",
+      "key": "ui.unknown.mimo.provider",
+      "source": "Unknown MiMo provider",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:288"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.gpu.memory.utilization.0.80",
-      "source": "retry with GPU memory utilization 0.80",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "routes/cookbook_helpers.py:1241",
-        "routes/cookbook_routes.py:458"
+      "key": "ui.unknown.panel.value.valid.documents.gallery.email.sessions.notes.memorie",
+      "source": "Unknown panel '{panel}'. Valid: documents, gallery, email, sessions, notes, memories, skills, settings, cookbook.",
+      "placeholders": [
+        "panel"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.gpu.memory.utilization.0.95",
-      "source": "retry with GPU memory utilization 0.95",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "routes/cookbook_helpers.py:1232",
-        "routes/cookbook_routes.py:449"
+      "key": "ui.unknown.subcommand.try.value.help",
+      "source": "Unknown subcommand. Try /{0} --help",
+      "placeholders": [
+        "0"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.hermes.tool.parser",
-      "source": "retry with Hermes tool parser",
+      "key": "ui.unpin.before.closing",
+      "source": "Unpin before closing",
       "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "routes/cookbook_helpers.py:1264",
-        "routes/cookbook_routes.py:481"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.more.gpus.tp.8",
-      "source": "Retry with more GPUs (TP=8)",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:290"
+      "key": "ui.unrecognized.extension.value.in.extension.set.value.this.sometimes.happe",
+      "source": "Unrecognized extension value in extension set ({0}). This sometimes happens because multiple instances of @codemirror/state are loaded, breaking instanceof checks.",
+      "placeholders": [
+        "0"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.unrecognized.modifier.name",
+      "source": "Unrecognized modifier name:",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.swap.1",
-      "source": "Retry with swap 1",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:382"
+      "key": "ui.unrecognized.record.size.value",
+      "source": "Unrecognized record size: {0}",
+      "placeholders": [
+        "0"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.tensor.parallel.size.1",
-      "source": "retry with tensor parallel size 1",
+      "key": "ui.unsubscribe.review",
+      "source": "Unsubscribe review",
       "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "routes/cookbook_helpers.py:1249",
-        "routes/cookbook_routes.py:466"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.tensor.parallel.size.2",
-      "source": "retry with tensor parallel size 2",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "routes/cookbook_helpers.py:1250",
-        "routes/cookbook_routes.py:467"
+      "key": "ui.unsupported.selector.value",
+      "source": "Unsupported selector: {0}",
+      "placeholders": [
+        "0"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.tp.1",
-      "source": "Retry with TP=1",
+      "key": "ui.untitled.document.0654a04f",
+      "source": "Untitled Document",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:372"
-      ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     },
     {
-      "key": "ui.retry.with.tp.2",
-      "source": "Retry with TP=2",
+      "key": "ui.untitled.meme",
+      "source": "Untitled meme",
       "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/cookbook-diagnosis.js:339",
-        "static/js/cookbook-diagnosis.js:352",
-        "static/js/cookbook-diagnosis.js:373"
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.untitled.photo.press.enter.to.save",
+      "source": "Untitled photo (press Enter to save)",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.untitled.template",
+      "source": "Untitled template",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.uo.dxquo",
+      "source": "uO+DxQUO",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.uo.iqbo.cxo.tquo.gco.yquo.e.o.jquo.5",
+      "source": "UO#?iQbO'#CxO#?tQUO'#GcO#?yQUO'#E^O#@jQUO,5;kO#ARQUO'#LUO#AZQUO,5;rOKnQUO'#HfOBXQUO'#HgO#A`QUO'#KxO!6qQUO'#HjO#BWQUO'#CuO!0wQVO,5",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.uooq.e",
+      "source": "uOOQ[-E",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.uos.fox7xoy7xo.ao.o.o.q8oo.r.o.t7.o",
+      "source": "uOs#fOx7xOy7xO}aO!O^O!Q8OO!R}O!T7}O!V7yO!W7yO!Z8QO!d:QO!z]O#X`O#dhO#fbO#gcO#sdO$[7|O$d7{O$e7|O$hqO%T8PO%U!OO%W}O%X}O%`|O'WYO'u{O~O!z%dO~O]$aO~O!pXO#sdO'WYO~O]%rOs%rO#s%nO'WYO~O!j%wO'Q%wO'TRO~O'Q%zO~PhO!o%{O~PhO!r%}O~P",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.upgrade.the.vllm.environment.that.provides.the.selected.vllm.cli",
+      "source": "Upgrade the vLLM environment that provides the selected vllm CLI, or use a compatible checkpoint. Do not assume Odysseus owns PATH/system/source/Docker installs.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.upload",
+      "source": "Upload",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.upload.album",
+      "source": "Upload album",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.upload.error",
+      "source": "Upload error:",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.upload.file",
+      "source": "Upload file",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.upload.here",
+      "source": "Upload here",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.upload.photos.or.videos",
+      "source": "Upload photos or videos",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.browser.login.or.an.api.key.connected.models.appear",
+      "source": "Use browser login or an API key. Connected models appear under Added Models → API.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.help.to.see.all.available.commands",
+      "source": "- Use `/help` to see all available commands",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.open.clank.s.accessible.context.menu.for.editing.links",
+      "source": "Use Open Clank's accessible context menu for editing, links and Copal objects in every supported browser.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.readable.line.width",
+      "source": "Use readable line width",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.the.button.in.the.model.picker.to.add.a",
+      "source": "- Use the `+` button in the model picker to add a model endpoint",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.the.utility.model.to.write.reminder.messages",
+      "source": "Use the utility model to write reminder messages",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.value.as.workspace",
+      "source": "Use {0} as workspace",
+      "placeholders": [
+        "0"
       ],
-      "context": "",
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.username.value.067dcfea",
+      "source": "Username{20}",
+      "placeholders": [
+        "20"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.username.value.201f238b",
+      "source": "Username{12}",
+      "placeholders": [
+        "12"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.uses.the.fuller.reply.context",
+      "source": "Uses the fuller reply context",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.using.the.selected.channel.only",
+      "source": "Using the selected channel only",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.v.l.d.w.y.z.c.t.z.x",
+      "source": "v?^?_#l?}!|%d&W)y){*Z*|,c-t-z/X/y0O0T1R1k9T9_9a9f:U:V:W:X:Y:Z:[:]:^:`:a:b:c:d:e:f:g:h:i:j:k:l:m:n:o:u:v:w;S;e;j;k;n;u;v;z;|;}=O=P!x@O,Y-`:q:s;i",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.v.r.tb.x.e.k.u.u.v.w",
+      "source": "v?^?_R#tb-x!}[#e#k#u$U$V$W$X$Y$Z$v$w%X%Z%]%a%s%|&O&U&_&`&a&b&c&d&e&f&g&h&i&j&k&l&m&n&v&w&|'`'b'c(e(x)v)x)z*O*U*h*j+a+d,n,q-W-Y-[-e-f-g-w.Y/O/[/v0Q0Z0f1g1j1m1z2S2`2o2p2v3Z4]4^4d4e4f4g4h4i4j4l4m4n4o4p4q4r4s4t4u4v4w4x4y4z4{4|4}5P5Q5T5U5W5X5Y5]5^5`5t6e6f6g6h6i6j6k6m6n6o6p6q6r6s6t6u6v6w6x6y6z6{6|6}7O7Q7R7U7V7X7Y7Z7^7_7a7m7q8i8j8k8l8m8n8p8q8r8t8u8v8w8x8y8z8{8|8}9O9P9Q9R9S9U9V9Y9[9]9d9e9g9i9j9k9l9m9n9q9r9t9w:p:x:y:z:{:|:};Q;R;T;U;V;W;X;Y;Z;[;];^;_;`;a;b;c;d;f;g;l;m;p;r;s;w;y;{",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.v.t2u0s2wr.or.o.r.z.e.u.u.v",
+      "source": "v?^?_T2U0s2WR&^#OR&]#O!r#Z[#e#u$U$V$W$X$Z$s$w%X%Z%]&`&a&b&c&d&e&f&g'`'b'c(e)v)x*O*j+d-Y.Y0f1z2`2p2v3Z9U9V!Y4U3o4d4e4f4g4i4j4l4m4n4o4p4q4r4s4{4|4}5P5Q5T5U5W5X5Y5]5^5`!^6X4^6e6f6g6h6j6k6m6n6o6p6q6r6s6t6|6}7O7Q7R7U7V7X7Y7Z7^7_7a7l7m#b8[#k%a%s%|&O&v&w&|(x*U+a,n,q-W-e-g/[4]5t7q8i8j8k8l8n8o8p8t8u8v8w8x8y8z8{9Y9[9]9d9g9i9l9n9q9r9t9w:p;R",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.v.v.cdvbr.i.j.wp.z.boy.zyz.czr",
+      "source": "v$?V_!^(CdvBr$i&j(Wp(Z!bOY%ZYZ&cZr%Zrs&}sw%Zwx(rx!^%Z!^!_*g!_#O%Z#O#P&c#P#o%Z#o#p*g#p;'S%Z;'S;=`+a",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.2139d78e",
+      "source": "Value:",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.already.existed",
+      "source": "; {0} already existed",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.assigned.location.value.agent.access.is.a.separate.narrower",
+      "source": "{0} assigned Location{1}. Agent access is a separate, narrower policy.",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.available",
+      "source": "{0} available",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.characters",
+      "source": "{0} characters",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.compatibility.assignment.value.policy.generation.value",
+      "source": "{0} compatibility assignment{1} · policy generation {2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.compatibility.root.value",
+      "source": "{0} compatibility root{1}.",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.day.value",
+      "source": "{0} day{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.document.value",
+      "source": "{0} document{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.documents.canonical.redb",
+      "source": "{0} documents · canonical Redb",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.duplicates",
+      "source": "({0} duplicates)",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.durable.agent.permission.value.human.sharing.is.separate",
+      "source": "{0} durable agent permission{1}; human sharing is separate.",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.editor.value",
+      "source": "{0} Editor {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.failed.388d9b5a",
+      "source": "({0} failed)",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.failed.6ec796ba",
+      "source": "— {0} failed",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.failed.value",
+      "source": "{0} failed: {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.grant.value",
+      "source": "{0} grant{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.headings",
+      "source": "{0} headings",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.hidden.inline.images",
+      "source": "{0} hidden inline images",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.is.unavailable",
+      "source": "{0} is unavailable",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.kb.8e2c4cc1",
+      "source": "{6} KB",
+      "placeholders": [
+        "6"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
       "complexity": "label"
     }
   ]

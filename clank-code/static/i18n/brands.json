@@ -65,5 +65,22 @@
     "Markdown",
     "CSV",
     "ZIP"
+  ],
+  "feature_names": [
+    "Clanker Tasks",
+    "Meatbag Tasks",
+    "Clanker Dark",
+    "Clanker Light",
+    "Clanker Emoji Drift",
+    "Clanker Emoji Rain",
+    "Clanker Gem Drift",
+    "Clanker LCARS",
+    "Clanker LCARS Status Sweep",
+    "Clanker Matrix Rain",
+    "Clanker Signal Routes",
+    "Clankshop Drift",
+    "Clankshop Idle",
+    "Clankshop Workshop",
+    "Giblets"
   ]
 }

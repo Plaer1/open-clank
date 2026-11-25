@@ -2,8 +2,8 @@
   "id": "batch-002",
   "group": "award",
   "surface": "award",
-  "entry_count": 74,
-  "character_count": 6633,
+  "entry_count": 78,
+  "character_count": 7001,
   "complexity": "mixed",
   "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
@@ -14,7 +14,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:202"
+        "src/openclank/treehouse_achievements.py:201"
       ],
       "context": "summary",
       "complexity": "label"
@@ -26,7 +26,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:202"
+        "src/openclank/treehouse_achievements.py:201"
       ],
       "context": "title",
       "complexity": "label"
@@ -38,7 +38,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:196"
+        "src/openclank/treehouse_achievements.py:195"
       ],
       "context": "summary",
       "complexity": "label"
@@ -50,7 +50,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:196"
+        "src/openclank/treehouse_achievements.py:195"
       ],
       "context": "title",
       "complexity": "label"
@@ -62,7 +62,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:194"
+        "src/openclank/treehouse_achievements.py:193"
       ],
       "context": "summary",
       "complexity": "label"
@@ -74,7 +74,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:194"
+        "src/openclank/treehouse_achievements.py:193"
       ],
       "context": "title",
       "complexity": "label"
@@ -86,7 +86,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:182"
+        "src/openclank/treehouse_achievements.py:181"
       ],
       "context": "summary",
       "complexity": "label"
@@ -98,7 +98,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:182"
+        "src/openclank/treehouse_achievements.py:181"
       ],
       "context": "title",
       "complexity": "label"
@@ -110,7 +110,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:220"
+        "src/openclank/treehouse_achievements.py:219"
       ],
       "context": "summary",
       "complexity": "label"
@@ -122,31 +122,31 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:220"
+        "src/openclank/treehouse_achievements.py:219"
       ],
       "context": "title",
       "complexity": "label"
     },
     {
       "key": "award.oc.first-light.summary",
-      "source": "Mount the shell for this account.",
+      "source": "Use Open Clank for the first time.",
       "placeholders": [],
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:164"
+        "src/openclank/treehouse_achievements.py:163"
       ],
       "context": "summary",
       "complexity": "label"
     },
     {
       "key": "award.oc.first-light.title",
-      "source": "First Light",
+      "source": "open your clanker",
       "placeholders": [],
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:164"
+        "src/openclank/treehouse_achievements.py:163"
       ],
       "context": "title",
       "complexity": "label"
@@ -158,7 +158,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:224"
+        "src/openclank/treehouse_achievements.py:227"
       ],
       "context": "summary",
       "complexity": "label"
@@ -170,7 +170,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:224"
+        "src/openclank/treehouse_achievements.py:227"
       ],
       "context": "title",
       "complexity": "label"
@@ -182,7 +182,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:176"
+        "src/openclank/treehouse_achievements.py:175"
       ],
       "context": "summary",
       "complexity": "label"
@@ -194,7 +194,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:176"
+        "src/openclank/treehouse_achievements.py:175"
       ],
       "context": "title",
       "complexity": "label"
@@ -206,7 +206,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:236"
+        "src/openclank/treehouse_achievements.py:239"
       ],
       "context": "summary",
       "complexity": "label"
@@ -218,7 +218,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:236"
+        "src/openclank/treehouse_achievements.py:239"
       ],
       "context": "title",
       "complexity": "label"
@@ -230,7 +230,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:212"
+        "src/openclank/treehouse_achievements.py:211"
       ],
       "context": "summary",
       "complexity": "label"
@@ -242,7 +242,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:212"
+        "src/openclank/treehouse_achievements.py:211"
       ],
       "context": "title",
       "complexity": "label"
@@ -254,7 +254,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:204"
+        "src/openclank/treehouse_achievements.py:203"
       ],
       "context": "summary",
       "complexity": "label"
@@ -266,7 +266,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:204"
+        "src/openclank/treehouse_achievements.py:203"
       ],
       "context": "title",
       "complexity": "label"
@@ -278,7 +278,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:166"
+        "src/openclank/treehouse_achievements.py:165"
       ],
       "context": "summary",
       "complexity": "label"
@@ -290,7 +290,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:166"
+        "src/openclank/treehouse_achievements.py:165"
       ],
       "context": "title",
       "complexity": "label"
@@ -302,7 +302,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:234"
+        "src/openclank/treehouse_achievements.py:237"
       ],
       "context": "summary",
       "complexity": "label"
@@ -314,7 +314,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:234"
+        "src/openclank/treehouse_achievements.py:237"
       ],
       "context": "title",
       "complexity": "label"
@@ -326,7 +326,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:230"
+        "src/openclank/treehouse_achievements.py:233"
       ],
       "context": "summary",
       "complexity": "label"
@@ -338,7 +338,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:230"
+        "src/openclank/treehouse_achievements.py:233"
       ],
       "context": "title",
       "complexity": "label"
@@ -350,7 +350,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:228"
+        "src/openclank/treehouse_achievements.py:231"
       ],
       "context": "summary",
       "complexity": "label"
@@ -362,7 +362,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:228"
+        "src/openclank/treehouse_achievements.py:231"
       ],
       "context": "title",
       "complexity": "label"
@@ -374,7 +374,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:184"
+        "src/openclank/treehouse_achievements.py:183"
       ],
       "context": "summary",
       "complexity": "label"
@@ -386,7 +386,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:184"
+        "src/openclank/treehouse_achievements.py:183"
       ],
       "context": "title",
       "complexity": "label"
@@ -398,7 +398,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:168"
+        "src/openclank/treehouse_achievements.py:167"
       ],
       "context": "summary",
       "complexity": "label"
@@ -410,7 +410,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:168"
+        "src/openclank/treehouse_achievements.py:167"
       ],
       "context": "title",
       "complexity": "label"
@@ -422,7 +422,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:210"
+        "src/openclank/treehouse_achievements.py:209"
       ],
       "context": "summary",
       "complexity": "label"
@@ -434,7 +434,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:210"
+        "src/openclank/treehouse_achievements.py:209"
       ],
       "context": "title",
       "complexity": "label"
@@ -446,7 +446,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:200"
+        "src/openclank/treehouse_achievements.py:199"
       ],
       "context": "summary",
       "complexity": "label"
@@ -458,7 +458,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:200"
+        "src/openclank/treehouse_achievements.py:199"
       ],
       "context": "title",
       "complexity": "label"
@@ -470,7 +470,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:170"
+        "src/openclank/treehouse_achievements.py:169"
       ],
       "context": "summary",
       "complexity": "label"
@@ -482,7 +482,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:170"
+        "src/openclank/treehouse_achievements.py:169"
       ],
       "context": "title",
       "complexity": "label"
@@ -494,7 +494,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:214"
+        "src/openclank/treehouse_achievements.py:213"
       ],
       "context": "summary",
       "complexity": "label"
@@ -506,7 +506,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:214"
+        "src/openclank/treehouse_achievements.py:213"
       ],
       "context": "title",
       "complexity": "label"
@@ -518,7 +518,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:208"
+        "src/openclank/treehouse_achievements.py:207"
       ],
       "context": "summary",
       "complexity": "label"
@@ -530,7 +530,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:208"
+        "src/openclank/treehouse_achievements.py:207"
       ],
       "context": "title",
       "complexity": "label"
@@ -542,7 +542,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:192"
+        "src/openclank/treehouse_achievements.py:191"
       ],
       "context": "summary",
       "complexity": "label"
@@ -554,7 +554,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:192"
+        "src/openclank/treehouse_achievements.py:191"
       ],
       "context": "title",
       "complexity": "label"
@@ -566,7 +566,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:226"
+        "src/openclank/treehouse_achievements.py:229"
       ],
       "context": "summary",
       "complexity": "label"
@@ -578,7 +578,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:226"
+        "src/openclank/treehouse_achievements.py:229"
       ],
       "context": "title",
       "complexity": "label"
@@ -590,19 +590,19 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:172"
+        "src/openclank/treehouse_achievements.py:171"
       ],
       "context": "summary",
       "complexity": "label"
     },
     {
       "key": "award.oc.selective-menmery.title",
-      "source": "Selective Menmery",
+      "source": "Selective Memery",
       "placeholders": [],
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:172"
+        "src/openclank/treehouse_achievements.py:171"
       ],
       "context": "title",
       "complexity": "label"
@@ -614,7 +614,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:222"
+        "src/openclank/treehouse_achievements.py:221"
       ],
       "context": "summary",
       "complexity": "label"
@@ -626,7 +626,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:222"
+        "src/openclank/treehouse_achievements.py:221"
       ],
       "context": "title",
       "complexity": "label"
@@ -638,7 +638,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:178"
+        "src/openclank/treehouse_achievements.py:177"
       ],
       "context": "summary",
       "complexity": "label"
@@ -650,7 +650,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:178"
+        "src/openclank/treehouse_achievements.py:177"
       ],
       "context": "title",
       "complexity": "label"
@@ -662,7 +662,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:206"
+        "src/openclank/treehouse_achievements.py:205"
       ],
       "context": "summary",
       "complexity": "label"
@@ -674,7 +674,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:206"
+        "src/openclank/treehouse_achievements.py:205"
       ],
       "context": "title",
       "complexity": "label"
@@ -686,7 +686,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:188"
+        "src/openclank/treehouse_achievements.py:187"
       ],
       "context": "summary",
       "complexity": "label"
@@ -698,7 +698,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:188"
+        "src/openclank/treehouse_achievements.py:187"
       ],
       "context": "title",
       "complexity": "label"
@@ -710,7 +710,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:198"
+        "src/openclank/treehouse_achievements.py:197"
       ],
       "context": "summary",
       "complexity": "label"
@@ -722,7 +722,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:198"
+        "src/openclank/treehouse_achievements.py:197"
       ],
       "context": "title",
       "complexity": "label"
@@ -734,7 +734,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:174"
+        "src/openclank/treehouse_achievements.py:173"
       ],
       "context": "summary",
       "complexity": "label"
@@ -746,7 +746,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:174"
+        "src/openclank/treehouse_achievements.py:173"
       ],
       "context": "title",
       "complexity": "label"
@@ -758,7 +758,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:218"
+        "src/openclank/treehouse_achievements.py:217"
       ],
       "context": "summary",
       "complexity": "label"
@@ -770,7 +770,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:218"
+        "src/openclank/treehouse_achievements.py:217"
       ],
       "context": "title",
       "complexity": "label"
@@ -782,7 +782,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:190"
+        "src/openclank/treehouse_achievements.py:189"
       ],
       "context": "summary",
       "complexity": "label"
@@ -794,7 +794,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:190"
+        "src/openclank/treehouse_achievements.py:189"
       ],
       "context": "title",
       "complexity": "label"
@@ -806,7 +806,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:180"
+        "src/openclank/treehouse_achievements.py:179"
       ],
       "context": "summary",
       "complexity": "label"
@@ -818,7 +818,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:180"
+        "src/openclank/treehouse_achievements.py:179"
       ],
       "context": "title",
       "complexity": "label"
@@ -830,7 +830,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:216"
+        "src/openclank/treehouse_achievements.py:215"
       ],
       "context": "summary",
       "complexity": "label"
@@ -842,7 +842,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:216"
+        "src/openclank/treehouse_achievements.py:215"
       ],
       "context": "title",
       "complexity": "label"
@@ -854,7 +854,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:232"
+        "src/openclank/treehouse_achievements.py:235"
       ],
       "context": "summary",
       "complexity": "label"
@@ -866,7 +866,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:232"
+        "src/openclank/treehouse_achievements.py:235"
       ],
       "context": "title",
       "complexity": "label"
@@ -878,7 +878,7 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:186"
+        "src/openclank/treehouse_achievements.py:185"
       ],
       "context": "summary",
       "complexity": "label"
@@ -890,7 +890,55 @@
       "kind": "structured-label",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_achievements.py:186"
+        "src/openclank/treehouse_achievements.py:185"
+      ],
+      "context": "title",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.clankshop-play.summary",
+      "source": "Deliberately view a Clankshop game presentation.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:225"
+      ],
+      "context": "summary",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.clankshop-play.title",
+      "source": "A Different View",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:225"
+      ],
+      "context": "title",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.clankshop-visit.summary",
+      "source": "Visit the visible Clankshop.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:223"
+      ],
+      "context": "summary",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.clankshop-visit.title",
+      "source": "A Visit to Clankshop",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:223"
       ],
       "context": "title",
       "complexity": "label"

@@ -24,6 +24,38 @@ import {
   sharedSecondaryLabel,
 } from './modelLabels.js';
 
+const desktopWelcomeTips = [
+  ['welcome.tip.search', 'Tip: Press Ctrl+K to search across all your conversations.'],
+  ['welcome.tip.sidebar', 'Tip: Press Ctrl+B to quickly toggle the sidebar.'],
+  ['welcome.tip.swapSidebar', 'Tip: Shift-click the sidebar toggle to swap it to the other side.'],
+  ['welcome.tip.dropFiles', 'Tip: Drag and drop files onto the chat to attach them.'],
+  ['ui.tip.right.click.a.session.to.see.its.actions', 'Tip: Right-click a session to see its actions.'],
+];
+const mobileWelcomeTips = [
+  ['ui.tip.long.press.a.session.to.see.its.actions', 'Tip: Long-press a session to see its actions.'],
+  ['welcome.tip.nobody', 'Tip: Tap the eye icon for Nobody mode — no history saved.'],
+  ['welcome.tip.agentTools', 'Tip: Switch to Agent mode when you want tools.'],
+  ['welcome.tip.attach', 'Tip: Attach images or files using the + button next to the input.'],
+];
+let configuredWelcomeTip;
+
+function updateWelcomeTip(hasModels) {
+  const element = document.getElementById('welcome-tip');
+  if (!element) return;
+  let tip = ['ui.type.setup.to.add.a.subscription.account.api.provider.or', 'Type /setup to add a subscription account, API provider, or local model.'];
+  if (hasModels) {
+    if (!configuredWelcomeTip) {
+      const tips = window.innerWidth <= 768 ? mobileWelcomeTips : desktopWelcomeTips;
+      configuredWelcomeTip = tips[Math.floor(Math.random() * tips.length)];
+    }
+    tip = configuredWelcomeTip;
+  }
+  const [key, source] = tip;
+  if (element.dataset.i18nKey === key) return;
+  element.dataset.i18nKey = key;
+  element.textContent = source;
+}
+
 let API_BASE = '';
 let _cachedItems = []; // cached /api/models items for model-switch dropdown
 let _lastFetchTime = 0;
@@ -641,31 +673,13 @@ export async function refreshModels(force = false, opts = {}) {
       box.appendChild(noModels);
       // No endpoints yet: keep the welcome screen focused on first setup.
       const welcomeSub = document.getElementById('welcome-sub');
-      if (welcomeSub) welcomeSub.innerHTML = 'Type <span class="setup-trigger-link" style="color:var(--accent,var(--red));font-weight:600;cursor:pointer;text-decoration:underline;" title="Click to launch setup">/setup</span> to get started.';
-      const welcomeTip = document.getElementById('welcome-tip');
-      if (welcomeTip) welcomeTip.textContent = 'Type /setup to add a subscription account, API provider, or local model.';
+      if (welcomeSub) welcomeSub.innerHTML = '<span class="setup-trigger-link" style="color:var(--accent,var(--red));font-weight:600;cursor:pointer;text-decoration:underline;" title="Click to launch setup">Type /setup to get started.</span>';
+      updateWelcomeTip(false);
     } else {
       // Configured installs should feel ready, not stuck in onboarding.
       const welcomeSub = document.getElementById('welcome-sub');
       if (welcomeSub) welcomeSub.textContent = 'Yours for the clanking.';
-      const welcomeTip = document.getElementById('welcome-tip');
-      if (welcomeTip) {
-        const tips = window.innerWidth <= 768
-          ? [
-              'Tip: Long-press a session to see its actions.',
-              'Tip: Tap the eye icon for Nobody mode - no history saved.',
-              'Tip: Switch to Agent mode when you want tools.',
-              'Tip: Attach images or files using the + button next to the input.',
-            ]
-          : [
-              'Tip: Press Ctrl+K to search across all your conversations.',
-              'Tip: Press Ctrl+B to quickly toggle the sidebar.',
-              'Tip: Shift-click the sidebar toggle to swap it to the other side.',
-              'Tip: Drag and drop files onto the chat to attach them.',
-              'Tip: Right-click a session to see its actions.',
-            ];
-        welcomeTip.textContent = tips[Math.floor(Math.random() * tips.length)];
-      }
+      updateWelcomeTip(true);
     }
   } catch (e) {
     console.error(e);

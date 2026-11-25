@@ -1694,6 +1694,10 @@ function initializeEventListeners() {
   const toolMemoryBtn = el('tool-memory-btn');
   if (toolMemoryBtn && memoryModal) {
     toolMemoryBtn.addEventListener('click', () => {
+      if (toolMemoryBtn.dataset.preferencesOnly === 'true') {
+        settingsModule.open('memery');
+        return;
+      }
       memoryModal.classList.remove('hidden');
       if (memoryModule && memoryModule.loadMemories) memoryModule.loadMemories();
     });
@@ -2092,8 +2096,9 @@ function initializeEventListeners() {
     // genuinely taller than the room above the button.
     function positionMenu() {
       const r = plusBtn.getBoundingClientRect();
-      menu.style.left = r.left + 'px';
-      menu.style.right = 'auto';
+      const rtl = document.documentElement.dir === 'rtl';
+      menu.style.left = rtl ? 'auto' : r.left + 'px';
+      menu.style.right = rtl ? document.documentElement.clientWidth - r.right + 'px' : 'auto';
       menu.style.bottom = 'auto';
       menu.style.maxHeight = '';      // reset so we can measure the natural height
       menu.style.overflowY = '';
@@ -2628,7 +2633,7 @@ function initializeEventListeners() {
     'tool-compare':        '#tool-compare-btn',
     'tool-cookbook':       '#tool-cookbook-btn',
     'tool-research':       '#tool-research-btn',
-    'tool-memory':         '#tool-memory-btn',
+    'tool-memory':         '#tool-memory-btn, #rail-memory',
     'tool-tasks':          '#tool-tasks-btn',
     'tool-usage':          '#tool-usage-btn',
     'tool-theme':          '#tool-theme-btn',

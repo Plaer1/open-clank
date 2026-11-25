@@ -103,8 +103,9 @@ window.__odysseusAuthContextPromise = (async () => {
       hideOn('#overflow-doc-btn, #tool-doc-btn', privs.can_use_documents);
       // Research — sidebar tool + the in-input deep-research toggle.
       hideOn('#tool-research-btn, #research-toggle-btn', privs.can_use_research);
-      // Memory & skills (rail/tool button only — UI/API entry).
-      hideOn('#tool-memory-btn', privs.can_manage_memory);
+      // Personal Memery settings remain accessible when record management is restricted.
+      const memoryTool = document.getElementById('tool-memory-btn');
+      if (memoryTool) memoryTool.dataset.preferencesOnly = String(privs.can_manage_memory === false);
       // Agent is the only composer lane; disable its submit controls when the
       // account lacks Agent authority. The backend independently returns 403.
       if (privs.can_use_agent === false) {

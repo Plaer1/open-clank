@@ -1211,7 +1211,8 @@ function _appendReportButton(container, sessionId) {
       if (window.uiModule && uiModule.showError) {
         uiModule.showError('Could not start follow-up chat: ' + e.message);
       } else {
-        alert('Could not start follow-up chat: ' + e.message);
+        const message = 'Could not start follow-up chat: {0}';
+        alert((window.openClankI18n?.t(message) ?? message).replace('{0}', () => e.message));
       }
     }
   });
@@ -3062,13 +3063,27 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
   card.appendChild(title);
 
   const d = control ? {} : (pq.detail || {});
-  const exactDetails = exactOperationDetails(d);
-  const detailText = control ? control.summary : exactDetails.length ? exactDetails.join('\n') : (Object.keys(d).length ? JSON.stringify(d) : '');
-  if (detailText) {
+  const exactDetails = exactOperationDetails(d, (label, value) => {
+    const line = document.createElement('div');
+    const name = document.createElement('span');
+    name.textContent = label;
+    const literal = document.createElement('bdi');
+    literal.dataset.userContent = '';
+    literal.textContent = value;
+    line.append(name, ': ', literal);
+    return line;
+  });
+  const rawDetails = !control && !exactDetails.length && Object.keys(d).length ? JSON.stringify(d) : '';
+  if (control?.summary || exactDetails.length || rawDetails) {
     const detail = document.createElement('div');
     detail.className = 'permission-detail';
     detail.style.cssText = 'font-size:12px;opacity:0.75;word-break:break-all;white-space:pre-wrap;margin:2px 0 8px;font-family:inherit;';
-    detail.textContent = detailText;
+    if (control) detail.textContent = control.summary;
+    else if (exactDetails.length) detail.append(...exactDetails);
+    else {
+      detail.dataset.userContent = '';
+      detail.textContent = rawDetails;
+    }
     card.appendChild(detail);
   }
   if (control) {

@@ -95,6 +95,8 @@ def admit_photo(content: bytes, filename: str, declared_media_type: Optional[str
             # applied above; private metadata never enters canonical storage.
             image.save(output, **save_kwargs)
             canonical = output.getvalue()
+    except MediaAssetError:
+        raise
     except UnidentifiedImageError as exc:
         raise MediaAssetError("photo_decode_failed", "The photo could not be decoded.") from exc
     except (SyntaxError, TypeError, ValueError) as exc:

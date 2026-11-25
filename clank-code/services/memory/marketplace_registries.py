@@ -9,7 +9,10 @@ import stat
 import zipfile
 from urllib.parse import quote, urlencode
 
-from .marketplace_importer import _encoded, _json, draft_name, safe_path
+from .marketplace_importer import (
+    MAX_BUNDLE_BYTES, MAX_BUNDLE_DEPTH, MAX_BUNDLE_FILE_BYTES, MAX_BUNDLE_FILES,
+    _encoded, _json, draft_name, safe_path,
+)
 from .marketplace_source import _drained, github_reader
 from .skill_importer import _get_checked
 
@@ -217,12 +220,34 @@ def _zcode_components(archive, members, name, version):
 
 
 def _bundle_file(path, raw, files):
-    if len(raw) > 400000 or len(files) >= 64 or len(path.split("/")) > 5:
+    if len(raw) > MAX_BUNDLE_FILE_BYTES or len(files) >= MAX_BUNDLE_FILES or len(path.split("/")) > MAX_BUNDLE_DEPTH:
         raise ValueError("Marketplace skill exceeds its review bounds")
     text = raw.decode("utf-8")
     if "\x00" in text:
         raise ValueError("Marketplace skill contains a binary companion")
     files[path] = text
+
+
+def _archive_skill_choices(members, roots):
+    """Advertise only bundles whose ZIP metadata fits the existing draft limits."""
+    available, unavailable = [], []
+    for root in roots:
+        prefix = root + "/" if root else ""
+        entries = [(path[len(prefix):], entry.file_size) for path, entry in members.items() if path.startswith(prefix)]
+        reason = None
+        if len(entries) > MAX_BUNDLE_FILES:
+            reason = f"Contains {len(entries):,} files (limit {MAX_BUNDLE_FILES:,})."
+        elif any(size > MAX_BUNDLE_FILE_BYTES for _, size in entries):
+            reason = f"A file exceeds the {MAX_BUNDLE_FILE_BYTES:,}-byte draft limit."
+        elif sum(size for _, size in entries) > MAX_BUNDLE_BYTES:
+            reason = f"The bundle exceeds the {MAX_BUNDLE_BYTES:,}-byte draft limit."
+        elif any(len(path.split("/")) > MAX_BUNDLE_DEPTH for path, _ in entries):
+            reason = f"A file path exceeds the {MAX_BUNDLE_DEPTH}-level draft limit."
+        if reason:
+            unavailable.append({"path": root, "reason": reason})
+        else:
+            available.append(root)
+    return available, unavailable
 
 
 def _bundle_zip(archive, members, root):
@@ -234,10 +259,10 @@ def _bundle_zip(archive, members, root):
             continue
         path = filename[len(prefix):]
         total += entry.file_size
-        if total > 2_000_000 or entry.file_size > 400000:
+        if total > MAX_BUNDLE_BYTES or entry.file_size > MAX_BUNDLE_FILE_BYTES:
             raise ValueError("Marketplace skill exceeds its review bounds")
         with archive.open(entry) as stream:
-            _bundle_file(path, stream.read(400001), files)
+            _bundle_file(path, stream.read(MAX_BUNDLE_FILE_BYTES + 1), files)
     return files
 
 
@@ -247,7 +272,7 @@ async def _bundle_github(reader):
 
     async def visit(directory, level):
         nonlocal total
-        if level > 4:
+        if level >= MAX_BUNDLE_DEPTH:
             raise ValueError("Marketplace skill exceeds its review bounds")
         for row in await reader.list(directory):
             path = safe_path("/".join(filter(None, (directory, row["name"]))))
@@ -256,7 +281,7 @@ async def _bundle_github(reader):
                 continue
             raw = await reader.read(path)
             total += len(raw)
-            if total > 2_000_000:
+            if total > MAX_BUNDLE_BYTES:
                 raise ValueError("Marketplace skill exceeds its review bounds")
             _bundle_file(path, raw, files)
 
@@ -312,6 +337,7 @@ async def inspect_registry(source, action, plugin_name, skill_path, current):
     unsupported = []
     files = None
     license_value = None
+    unavailable = []
     if actual == "zcode":
         version = selected["version"]
         artifact = await _fetch(selected["url"], current, max_bytes=_ARCHIVE_LIMIT, accept="application/zip")
@@ -323,6 +349,8 @@ async def inspect_registry(source, action, plugin_name, skill_path, current):
         archive, members = _archive_files(artifact)
         with archive:
             roots, license_value = _zcode_components(archive, members, selected["name"], version)
+            if action == "components":
+                roots, unavailable = _archive_skill_choices(members, roots)
             if action in {"preview", "import"} and skill_path in roots:
                 files = _bundle_zip(archive, members, skill_path)
         publisher_type = selected["publisher_type"]
@@ -353,6 +381,8 @@ async def inspect_registry(source, action, plugin_name, skill_path, current):
         archive, members = _archive_files(artifact)
         with archive:
             roots = [""] if "SKILL.md" in members else []
+            if action == "components":
+                roots, unavailable = _archive_skill_choices(members, roots)
             if action in {"preview", "import"} and skill_path in roots:
                 files = _bundle_zip(archive, members, "")
     else:
@@ -377,8 +407,8 @@ async def inspect_registry(source, action, plugin_name, skill_path, current):
     evidence = {"publisher": pin["publisher"], "registry": pin["registry"], "discovery": registry,
                 "version": version, "review": report}
     if action == "components":
-        return selector, {"version": 1, "plugin_name": plugin_name, "skills": roots,
-                          "unsupported": unsupported, **evidence}, None
+        return selector, {**evidence, "version": 1, "plugin_version": version, "plugin_name": plugin_name,
+                          "skills": roots, "unsupported": unsupported, "unavailable_skills": unavailable}, None
     if not files or "SKILL.md" not in files:
         raise ValueError("Marketplace skill unavailable")
     descriptors = [{"path": path, "size": len(files[path].encode()), "sha256": _digest(files[path].encode())}

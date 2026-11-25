@@ -15,7 +15,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from core.database import SessionLocal, CrewMember, ScheduledTask
-from src.auth_helpers import get_current_user
+from src.auth_helpers import allowed_model_ids, get_current_user
 from core.auth import RESERVED_USERNAMES
 from src.openclank.chat_routing import (
     ChatRouteUnavailable,
@@ -92,14 +92,9 @@ def _crew_to_dict(c: CrewMember) -> dict:
 def _enforce_model_privileges(request: Request, owner: str, route) -> None:
     """Apply the same model allow-list used by session creation/switching."""
 
-    app_state = getattr(getattr(request, "app", None), "state", None)
-    auth_manager = getattr(app_state, "auth_manager", None)
-    get_privileges = getattr(auth_manager, "get_privileges", None)
-    privileges = get_privileges(owner) if callable(get_privileges) and owner else {}
-    allowed = set((privileges or {}).get("allowed_models") or [])
-    restricted = bool((privileges or {}).get("allowed_models_restricted")) or bool(allowed)
-    if (privileges or {}).get("block_all_models") or (
-        restricted
+    allowed = allowed_model_ids(request, owner)
+    if (
+        allowed is not None
         and route.provider_model_id not in allowed
         and route.model_route_id not in allowed
     ):

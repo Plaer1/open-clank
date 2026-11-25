@@ -1,0 +1,108 @@
+{
+  "id": "batch-150",
+  "group": "html-shell",
+  "surface": "html-shell",
+  "entry_count": 8,
+  "character_count": 737,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.browse.marketplace",
+      "source": "Browse marketplace",
+      "placeholders": [],
+      "kind": "html-text",
+      "status": "live",
+      "locations": [
+        "static/index.html:207"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.snapshot",
+      "source": "Choose snapshot…",
+      "placeholders": [],
+      "kind": "html-text",
+      "status": "live",
+      "locations": [
+        "static/index.html:219"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.close.setup",
+      "source": "Close setup",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "scripts/appimage/index.html:26",
+        "static/brand/open-clank/installer/mac.js:15"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.snapshot.5d04cf7f",
+      "source": "Import snapshot",
+      "placeholders": [],
+      "kind": "html-text",
+      "status": "live",
+      "locations": [
+        "static/index.html:206"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.paste.a.github.or.skills.sh.link.to.a.folder",
+      "source": "Paste a GitHub or skills.sh link to a folder containing SKILL.md.",
+      "placeholders": [],
+      "kind": "html-text",
+      "status": "live",
+      "locations": [
+        "static/index.html:211"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.review.an.open.clank.snapshot.or.external.skill.md.before",
+      "source": "Review an Open Clank snapshot or external SKILL.md before creating a draft.",
+      "placeholders": [],
+      "kind": "html-text",
+      "status": "live",
+      "locations": [
+        "static/index.html:218"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.collapsible.reasoning.bars",
+      "source": "Show collapsible reasoning bars",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/index.html:2314"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.write.a.skill",
+      "source": "Write a skill",
+      "placeholders": [],
+      "kind": "html-text",
+      "status": "live",
+      "locations": [
+        "static/index.html:204"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

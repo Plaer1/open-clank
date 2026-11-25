@@ -73,7 +73,7 @@ def collect(payload, *, compiled_engine=False):
             if target in docs:
                 docs[name] = docs[target]
     if compiled_engine:
-        # The Windows portable ships a sealed engine instead of its source tree.
+        # Compiled distributions ship a sealed engine instead of its source tree.
         # Use the same admitted source directories as the engine build.
         sys.path.insert(0, str(ROOT))
         from src.openclank.engine_build import _source_directory_excluded, _source_file_excluded
@@ -191,10 +191,11 @@ def windows_notices(directory, docs):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--windows", action="store_true", help="write indexed RichEdit documents")
+    parser.add_argument("--compiled-engine", action="store_true", help="include notices from the compiled MiMo engine inputs")
     parser.add_argument("payload", type=Path)
     parser.add_argument("out", type=Path)
     args = parser.parse_args()
-    docs = collect(args.payload, compiled_engine=args.windows)
+    docs = collect(args.payload, compiled_engine=args.windows or args.compiled_engine)
     if args.windows:
         windows_notices(args.out, docs)
     elif args.out.suffix == ".js":

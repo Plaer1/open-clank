@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from core.middleware import INTERNAL_TOOL_USER
-from src.auth_helpers import effective_user, require_authenticated_request
+from src.auth_helpers import allowed_model_ids, effective_user, require_authenticated_request
 from src.constants import DEEP_RESEARCH_DIR
 from src.openclank.chat_routing import (
     ChatRouteUnavailable,
@@ -530,13 +530,9 @@ def setup_research_routes(research_handler, session_manager=None) -> APIRouter:
             selected_grant_id = selected_route.provider_grant_id
             privilege_route_id = selected_route.model_route_id
 
-        auth_manager = getattr(request.app.state, "auth_manager", None)
-        get_privileges = getattr(auth_manager, "get_privileges", None)
-        privileges = get_privileges(user) if get_privileges and user else {}
-        allowed = set((privileges or {}).get("allowed_models") or [])
-        restricted = bool((privileges or {}).get("allowed_models_restricted")) or bool(allowed)
-        if (privileges or {}).get("block_all_models") or (
-            restricted
+        allowed = allowed_model_ids(request, user)
+        if (
+            allowed is not None
             and model_label not in allowed
             and privilege_route_id not in allowed
         ):

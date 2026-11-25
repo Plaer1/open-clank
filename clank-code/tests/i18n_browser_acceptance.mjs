@@ -188,10 +188,34 @@ try {
     };
   })()`);
   const japanese = await readSettings();
-  const released = ["en", "ja", "zh-Hans", "zh-Hant", "ru", "hi", "es", "es-419"];
+  const released = ["en", "ja", "zh-Hans", "zh-Hant", "ru", "hi", "es", "es-419", "ar", "ko"];
   assert.deepEqual([...japanese.options].sort(), [...released].sort());
   assert.equal(japanese.selected, 'ja');
   assert.match(japanese.label, /言語/);
+  const countTemplates = await evaluate(`(async () => {
+    const ui = window.openClankI18n;
+    const translations = await fetch('/static/i18n/ja.json').then(response => response.json());
+    const key = 'ui.stop.value.running.task.value.on.value';
+    const results = [1, 2].map(count => {
+      const suffix = count === 1 ? '' : 's';
+      const host = 'hosts-s';
+      const expected = translations[key].replaceAll('{0}', String(count)).replaceAll('{1}', '').replaceAll('{2}', host);
+      return [ui.t('Stop ' + count + ' running task' + suffix + ' on ' + host + '?'),
+        ui.key(key, [count, suffix, host]), expected];
+    });
+    const resultKey = 'ui.value.result.value.value';
+    for (const count of [1, 2]) {
+      const suffix = count === 1 ? '' : 's';
+      const tail = ' · status-s';
+      const expected = translations[resultKey].replaceAll('{0}', String(count)).replaceAll('{1}', '').replaceAll('{2}', tail);
+      results.push([ui.t(count + ' result' + suffix + tail), ui.key(resultKey, [count, suffix, tail]), expected]);
+    }
+    return results;
+  })()`);
+  for (const [rendered, keyed, expected] of countTemplates) {
+    assert.equal(rendered, expected);
+    assert.equal(keyed, expected);
+  }
   assert.equal(japanese.lang, 'ja');
   assert.equal(japanese.dir, 'ltr');
   for (const next of [...released.filter(id => id !== 'ja'), 'ja']) {
@@ -203,8 +227,113 @@ try {
     await waitFor(`document.documentElement.lang === ${JSON.stringify(next)}`, 'Settings language switch');
     const settings = await readSettings();
     assert.equal(settings.selected, next);
+    assert.equal(settings.dir, next === 'ar' ? 'rtl' : 'ltr');
     if (next !== 'en') assert.notEqual(settings.label, 'Interface language');
   }
+
+  const switched = await evaluate(`(async () => {
+    const ui = window.openClankI18n;
+    await ui.setLocale('en');
+    const settings = new DOMParser().parseFromString(await fetch('/static/index.html').then(r => r.text()), 'text/html');
+    const shell = document.createElement('section');
+    shell.id = 'switch-fixture';
+    const title = settings.querySelector('#settings-modal h4');
+    const chat = settings.querySelector('#sidebar-new-chat-btn');
+    shell.append(title, chat);
+    document.body.append(shell);
+    const labels = () => [shell.querySelector('h4').textContent.trim(), shell.querySelector('.grow').textContent.trim(), shell.querySelector('[title]').title];
+    const expected = () => ['Settings','New Chat','New chat'].map(s => ui.t(s));
+    const checks = [];
+    await ui.setLocale('ar');
+    checks.push([labels(), expected()]);
+    // Window chrome and settings rows may be recreated from displayed markup.
+    shell.replaceChildren(...[...shell.children].map(e => e.cloneNode(true)));
+    const draft = document.createElement('div');
+    draft.dataset.userContent = '';
+    draft.textContent = ui.t('Settings');
+    shell.append(draft);
+    const originalDraft = draft.textContent;
+    const card = document.createElement('section');
+    shell.append(card);
+    const reference = await import('/static/js/nativeSettingsReferenceUI.js');
+    reference.mountNativeSettingsReference({card, openSettings: () => {}});
+    await ui.setLocale('ru');
+    const panel = shell.querySelector('[data-native-settings-reference]');
+    checks.push([[panel.querySelector('summary').textContent, panel.querySelector('input').placeholder],
+      [ui.t('Native settings reference'), ui.t('Search paths, features or destinations')]]);
+    checks.push([[panel.querySelector('[role=status]').textContent.includes(ui.t('matching paths'))], [true]]);
+    checks.push([labels(), expected()]);
+    // Uncatalogued words, prose and names are not English duration templates.
+    for (const untouched of ['Frostworks', 'Basilisk and aardvark', '2 files.png', 'They found a locked result', 'Tip: Drag two different things to attach them.']) {
+      checks.push([[ui.t(untouched)], [untouched]]);
+    }
+    checks.push([[ui.t('12s')], [ui.key('ui.value.s', [12])]]);
+    const dateSource = '{0}: {1} to {2}';
+    const englishCatalog = await fetch('/static/i18n/en.json').then(r => r.json());
+    const dateKey = Object.keys(englishCatalog).find(k => englishCatalog[k] === dateSource);
+    checks.push([[ui.t('My task: 2026-11-05 to 2026-12-01')], [ui.key(dateKey, ['My task', '2026-11-05', '2026-12-01'])]]);
+    // Application code can append canonical new English UI during a switch.
+    const keyed = document.createElement('span');
+    keyed.dataset.i18nKey = 'ui.save';
+    keyed.textContent = 'Static fallback';
+    shell.append(keyed);
+    const appended = document.createElement('button');
+    appended.textContent = 'Save';
+    shell.append(appended);
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    checks.push([[appended.textContent, keyed.textContent, draft.textContent], [ui.t('Save'), ui.key('ui.save'), originalDraft]]);
+    keyed.dataset.i18nKey = 'ui.cancel';
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    checks.push([[keyed.textContent], [ui.key('ui.cancel')]]);
+    await ui.setLocale('en');
+    checks.push([labels(), expected()]);
+    checks.push([[keyed.textContent], ['Cancel']]);
+    // Force an older catalog request to resolve after the latest selection.
+    const originalFetch = window.fetch;
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    window.fetch = async (...args) => {
+      if (String(args[0]).endsWith('/ar.json')) await gate;
+      return originalFetch(...args);
+    };
+    try {
+      const pendingArabic = ui.setLocale('ar');
+      await ui.setLocale('ru');
+      release();
+      await pendingArabic;
+      checks.push([[ui.locale, document.documentElement.dir, localStorage.getItem('openclank.locale')], ['ru','ltr','ru']]);
+    } finally {
+      release();
+      window.fetch = originalFetch;
+    }
+    shell.remove();
+    await ui.setLocale('ja');
+    return checks;
+  })()`);
+  for (const [observed, expected] of switched) assert.deepEqual(observed, expected, 'recreated shell labels follow live locale');
+
+
+  const sharedLanguages = await evaluate(`(async () => {
+    const ui = window.openClankI18n;
+    const frame = document.createElement('iframe');
+    frame.hidden = true;
+    frame.src = '/static/treehouse-course-overview.html';
+    const loaded = new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
+    document.body.append(frame);
+    await loaded;
+    const peer = frame.contentWindow;
+    await peer.openClankI18n.ready;
+    const peerChanged = () => new Promise(resolve => peer.document.addEventListener('openclank:languagechange', resolve, {once:true}));
+    const mainChanged = () => new Promise(resolve => document.addEventListener('openclank:languagechange', resolve, {once:true}));
+    await Promise.all([peerChanged(), ui.setLocale('ar')]);
+    const results = [peer.document.documentElement.lang, peer.document.documentElement.dir];
+    await Promise.all([mainChanged(), peer.openClankI18n.setLocale('ru')]);
+    results.push(document.documentElement.lang, document.documentElement.dir);
+    frame.remove();
+    await ui.setLocale('ja');
+    return results;
+  })()`);
+  assert.deepEqual(sharedLanguages, ['ar','rtl','ru','ltr'], 'language is shared across open app windows');
 
   const contentSafety = await evaluate(`(async () => {
     const english = await fetch('/static/i18n/en.json').then(response => response.json());
@@ -232,6 +361,7 @@ try {
 
   for (const [requested, expected, endonym] of [
     ['zh-Hant-TW', 'zh-Hant', '繁體中文'], ['es-MX', 'es-419', 'español latinoamericano'],
+    ['ko-KR', 'ko', '한국어'],
   ]) {
     await navigate('__lang=' + requested + '&__fresh=1');
     assert.ok(await evaluate(`document.querySelector('.i18n-offer p')?.textContent.includes(${JSON.stringify(endonym)})`));
@@ -239,16 +369,57 @@ try {
     await waitFor(`document.documentElement.lang === ${JSON.stringify(expected)}`, 'accepted regional language');
     assert.ok(await evaluate(`document.querySelector('#i18n-language-status')?.textContent.includes(${JSON.stringify(endonym)})`));
   }
-  await navigate('__lang=ko-KR&__fresh=1');
+  await navigate('__lang=vi-VN&__fresh=1');
   assert.equal(await evaluate("window.openClankI18n.locale"), 'en');
   assert.equal(await evaluate("Boolean(document.querySelector('.i18n-offer'))"), false);
-  await evaluate("localStorage.setItem('openclank.locale', 'ko')");
-  await navigate('__lang=ko-KR');
+  await evaluate("localStorage.setItem('openclank.locale', 'vi')");
+  await navigate('__lang=vi-VN');
   assert.equal(await evaluate("window.openClankI18n.locale"), 'en');
   assert.equal(await evaluate("document.documentElement.lang"), 'en');
   assert.equal(await evaluate("Boolean(document.querySelector('.i18n-offer'))"), false);
 
-  console.log(JSON.stringify({ offer, japanese, contentSafety }, null, 2));
+  await command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  const placement = await evaluate(`(async () => {
+    const source = await fetch('/static/index.html').then(r => r.text());
+    const app = new DOMParser().parseFromString(source, 'text/html');
+    const select = css => app.querySelector(css);
+    document.body.replaceChildren(...['#hamburger-btn', '#sidebar', '#icon-rail', '#chat-container', '#settings-modal'].map(select));
+    document.body.className = 'theme-clanker-dark';
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = '/static/style.css';
+    await new Promise(resolve => { css.onload = resolve; document.head.append(css); });
+    const storage = await import('/static/js/storage.js');
+    localStorage.removeItem(storage.KEYS.SIDEBAR_SIDE);
+    const { initSidebarLayout } = await import('/static/js/sidebar-layout.js');
+    initSidebarLayout(storage, {});
+    const modal = document.querySelector('#settings-modal');
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+    const left = selector => document.querySelector(selector).getBoundingClientRect().left;
+    const snapshot = () => ({
+      sidebarRight: left('#sidebar') > left('#chat-container'),
+      settingsRight: left('.settings-sidebar') > left('.settings-panels'),
+      composer: getComputedStyle(document.querySelector('#message')).direction,
+      pickerAtLeft: getComputedStyle(document.querySelector('.chat-input-top > .model-picker-wrap')).left === '0px',
+      saved: storage.get(storage.KEYS.SIDEBAR_SIDE),
+      taskLabel: document.querySelector('#tool-tasks-btn .grow').textContent,
+    });
+    const results = [];
+    for (const locale of ['en', 'ar', 'en', 'ar']) {
+      await window.openClankI18n.setLocale(locale);
+      results.push(snapshot());
+    }
+    document.querySelector('#hamburger-btn').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+    await window.openClankI18n.setLocale('en');
+    await window.openClankI18n.setLocale('ar');
+    results.push(snapshot());
+    return results;
+  })()`);
+  const ltr = {sidebarRight:false, settingsRight:false, composer:'ltr', pickerAtLeft:false, saved:null, taskLabel:'Clanker Tasks'};
+  const rtl = {sidebarRight:true, settingsRight:true, composer:'rtl', pickerAtLeft:true, saved:null, taskLabel:'Clanker Tasks'};
+  assert.deepEqual(placement, [ltr, rtl, ltr, rtl, {...rtl, sidebarRight:false, saved:'left'}]);
+  console.log(JSON.stringify({ offer, japanese, contentSafety, placement }, null, 2));
 } finally {
   try { socket?.close(); } catch {}
   chromium.kill('SIGTERM');

@@ -8,7 +8,7 @@ import copy
 
 from typing import Iterable, Optional
 from fastapi import APIRouter, HTTPException, Request
-from src.auth_helpers import get_current_user
+from src.auth_helpers import allowed_model_ids, get_current_user
 from src.constants import USER_PREFS_FILE
 
 PREFS_FILE = USER_PREFS_FILE
@@ -444,24 +444,11 @@ def setup_prefs_routes():
             raise HTTPException(401, "Memory policy requires an authenticated owner")
         return provider_owner_for(owner)
 
-    def _policy_allowed_models(request: Request, owner: str):
-        # Match the existing normalized /api/models visibility projection.
-        auth = getattr(getattr(request.app, "state", None), "auth_manager", None)
-        get_privileges = getattr(auth, "get_privileges", None)
-        if not callable(get_privileges):
-            return None
-        privileges = get_privileges(owner) or {}
-        if privileges.get("block_all_models"):
-            return frozenset()
-        raw = privileges.get("allowed_models")
-        allowed = frozenset(str(item) for item in raw) if isinstance(raw, list) else frozenset()
-        return allowed if privileges.get("allowed_models_restricted") or allowed else None
-
     def _public_memory_policy(request: Request, value):
         from src.openclank.memory_policy import public_policy_response
         try:
             owner = _policy_owner(request)
-            return public_policy_response(owner, value, allowed_models=_policy_allowed_models(request, owner))
+            return public_policy_response(owner, value, allowed_models=allowed_model_ids(request, owner))
         except Exception:
             # A generic preference read must never expose unprojected route IDs.
             return None
@@ -629,7 +616,7 @@ def setup_prefs_routes():
                 from src.openclank.memory_policy import _fingerprint
                 snapshot['capabilities']['consumers']['rank_learning']=False
                 snapshot['fingerprint']=_fingerprint({key:value for key,value in snapshot.items() if key!='fingerprint'})
-            return public_policy_response(owner, {**snapshot, "proposed_defaults":defaults()}, allowed_models=_policy_allowed_models(request, owner))
+            return public_policy_response(owner, {**snapshot, "proposed_defaults":defaults()}, allowed_models=allowed_model_ids(request, owner))
         except MemoryPolicyError as exc:
             raise HTTPException(409, {"code":exc.code, "message":str(exc)}) from exc
 
@@ -640,7 +627,7 @@ def setup_prefs_routes():
         if type(body) is not dict or set(body) != {"expected_revision", "policy"}:
             raise HTTPException(422, "Expected revision and complete policy are required")
         try:
-            return public_policy_response(owner, STORE.accept(owner, body["policy"], expected_revision=body["expected_revision"]), allowed_models=_policy_allowed_models(request, owner))
+            return public_policy_response(owner, STORE.accept(owner, body["policy"], expected_revision=body["expected_revision"]), allowed_models=allowed_model_ids(request, owner))
         except MemoryPolicyError as exc:
             raise HTTPException(409 if exc.code == "revision_conflict" else 422, {"code":exc.code, "message":str(exc)}) from exc
 
@@ -653,7 +640,7 @@ def setup_prefs_routes():
         if type(body["expected_owner"]) is not str or body["expected_owner"] != owner:
             raise HTTPException(409, "Authenticated account changed; refresh settings")
         try:
-            return public_policy_response(owner, STORE.set_ratings(owner, body["ratings"], expected_revision=body["expected_revision"]), allowed_models=_policy_allowed_models(request, owner))
+            return public_policy_response(owner, STORE.set_ratings(owner, body["ratings"], expected_revision=body["expected_revision"]), allowed_models=allowed_model_ids(request, owner))
         except MemoryPolicyError as exc:
             raise HTTPException(409 if exc.code == "revision_conflict" else 422, {"code":exc.code, "message":str(exc)}) from exc
 
@@ -666,7 +653,7 @@ def setup_prefs_routes():
         if type(body["expected_owner"]) is not str or body["expected_owner"] != owner:
             raise HTTPException(409, "Authenticated account changed; refresh settings")
         try:
-            allowed = _policy_allowed_models(request, owner)
+            allowed = allowed_model_ids(request, owner)
             selection = normalize_public_assignment(owner, body["selection"], allowed_models=allowed)
             return public_policy_response(owner, STORE.set_work_kind(owner, work_kind, selection, expected_revision=body["expected_revision"]), allowed_models=allowed)
         except MemoryPolicyError as exc:

@@ -2100,12 +2100,12 @@ export function createNotesFeature({
     }
   }
 
-  function showJournal(binder, homeDocumentId) {
+  function showJournal(binder, homeDocumentId, homeHead) {
     const workspace = ensureWorkspace();
     if (!workspace || binder.accountId !== state.accountId || binder.workspace !== state.workspace) return false;
     dismissManualWorkspace(workspace,{redraw:false});
     closeFolderWorkspace(workspace,{redraw:false});
-    workspace.left.binderContext = binder;
+    workspace.left.binderContext = {...binder, homeDocumentId};
     workspace.left.folderWorkspaceExplicit = true;
     workspace.left.open = true;
     workspace.left.tab = 'files';
@@ -2115,6 +2115,7 @@ export function createNotesFeature({
       if (!workspaceDocuments().some(doc => doc.id === homeDocumentId)) throw new Error('The Journal welcome page could not be loaded.');
       const existing = workspaceLeaves(workspace).find(leaf => leaf.docId === homeDocumentId);
       open(homeDocumentId, existing ? {leafId:existing.id} : {reuse:true, mode:'reading'});
+      refreshJournalHead(homeDocumentId, homeHead);
     }
     persist(true);
     render();
@@ -3099,7 +3100,20 @@ export function createNotesFeature({
     for (const id of owner.noteHostNotices?.keys() || []) if (!workspaceFiles.has(id)) owner.noteHostNotices.delete(id);
   }
 
-  async function reloadDocument(docId) {
+  function canRefreshJournal(docId) {
+    const current = context(), buffer = current?.noteBuffers?.get(docId);
+    return Boolean(current) && !current.noteDrafts?.has(docId) && !buffer?.state().dirty && !buffer?.running
+      && !buffer?.drainPromise && !buffer?.recoveryError && !buffer?.uncertainSave && !editorCompositionActive(current, docId);
+  }
+
+  function refreshJournalHead(id, head) {
+    const doc = workspaceDocuments().find(item => item.id === id);
+    if (head && doc && doc.head !== head && canRefreshJournal(id)) {
+      return reloadDocument(id, { onlyClean:true });
+    }
+  }
+
+  async function reloadDocument(docId, { onlyClean = false } = {}) {
     const current = context(), scope = currentScope(current);
     const doc = workspaceDocuments().find(item => item.id === docId);
     if (!doc || editorCompositionActive(current,docId)) {
@@ -3108,7 +3122,8 @@ export function createNotesFeature({
     }
     const active=()=>context() === current && scope === currentScope(current) && !editorCompositionActive(current,docId) &&
       workspaceDocuments().some(candidate=>candidate === doc);
-    if (!await resolveDirtyDocuments([docId], { force:true, title:'Reload saved document' }) || !active()) return false;
+    if (onlyClean ? !canRefreshJournal(docId) : !await resolveDirtyDocuments([docId], { force:true, title:'Reload saved document' })) return false;
+    if (!active()) return false;
     const revision = transitionRevision(current, docId);
     try {
       let envelope, providerRevision, fresh = null, handle = null;
@@ -6206,7 +6221,7 @@ export function createNotesFeature({
         const { references, truncated } = extractDocumentReferences(text);
         return truncated ? null : JSON.stringify(references.map(({ target, embed }) => JSON.stringify([target, embed])).sort());
       };
-      const canonicalReferences = referenceKeys(source);
+      const canonicalReferences = referenceKeys(translation.canonical ?? source);
       if (canonicalReferences !== null && canonicalReferences === referenceKeys(translation.text)
           && headings.length === canonicalHeadings.length
           && headings.every(({ level }, index) => level === canonicalHeadings[index].level)) {
@@ -8511,10 +8526,23 @@ export function createNotesFeature({
     persistActiveContext();
     bindKeys(workspace, doc);
     if (!current.noteLanguageHandler) {
-      current.noteLanguageHandler = () => {
+      current.noteLanguageHandler = event => {
         if (state.view !== presentationId || context() !== current || !current.noteWorkspace || !current.window.body.isConnected) return;
         const openIds = new Set(workspaceLeaves(current.noteWorkspace).map(item => item.docId));
         if (state.docs.some(item => openIds.has(item.id) && officialTranslationId(item))) render();
+        const left = current.noteWorkspace.left, binder = left.binderContext;
+        if (binder?.descriptor?.id !== 'default-journal' || !openIds.has(binder.homeDocumentId)) return;
+        const language = event.detail?.locale;
+        const applicable = () => context() === current && left.binderContext === binder
+          && window.openClankI18n?.locale === language && canRefreshJournal(binder.homeDocumentId);
+        // Serialize switches: an earlier request cannot finish after the newest one.
+        current.journalLanguageSync = Promise.resolve(current.journalLanguageSync).then(async () => {
+          if (!applicable()) return;
+          const result = await filesFacadeClient.resolveBinder(binder.descriptor.id, binder.catalogRevision, binder.descriptor, {openHome:true});
+          if (applicable() && result.homeDocumentId === binder.homeDocumentId) {
+            await refreshJournalHead(result.homeDocumentId, result.homeHead);
+          }
+        }).catch(error => current.window?.setStatus(error.message, true));
       };
       document.addEventListener('openclank:languagechange', current.noteLanguageHandler);
     }

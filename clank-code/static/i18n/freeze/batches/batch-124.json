@@ -1,0 +1,3140 @@
+{
+  "id": "batch-124",
+  "group": "ui-misc",
+  "surface": "ui-misc",
+  "entry_count": 235,
+  "character_count": 17965,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.unpublish.active.r.value",
+      "source": "Unpublish active r{0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/skills.js:802"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unresolved",
+      "source": "unresolved",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/markdownRenderer.js:198"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsaved.2ab06e25",
+      "source": "Unsaved",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:485",
+        "static/js/copal/planning.js:735",
+        "static/js/copal/planning.js:789",
+        "static/js/copal/planning.js:793",
+        "static/js/copal/planning.js:797",
+        "static/js/copal/planning.js:806",
+        "static/js/copal/planning.js:833"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unscheduled",
+      "source": "Unscheduled",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:1438",
+        "static/js/copal/planning.js:554"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unscheduled.f42a238e",
+      "source": "unscheduled",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:1133",
+        "static/js/copal/planning.js:209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsorted.8413e722",
+      "source": "Unsorted",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/sessions.js:1128"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unstar.before.deleting",
+      "source": "Unstar before deleting",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/keyboard-shortcuts.js:199"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.fb52c13a",
+      "source": "Unsupported",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/markdownResources.js:261",
+        "static/js/statsUsage.js:242"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.until.b310f4d4",
+      "source": "until",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:636"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.untitled.event",
+      "source": "Untitled event",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:447"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.update.failed",
+      "source": "Update failed:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/skills.js:1326"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.update.toast",
+      "source": "UPDATE_TOAST",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/hooks/use-toast.ts:23"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.uploading.d921a79a",
+      "source": "Uploading…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/rag.js:119"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.uptime.565201b4",
+      "source": "/uptime",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:5288"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.url.shortener",
+      "source": "URL shortener",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/compare/icons.js:54"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.usage.1d2866cc",
+      "source": "/usage",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:5238"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.in.chat",
+      "source": "Use in Chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:588"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.session.default.85274460",
+      "source": "(use session default)",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/assistant.js:241"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.this.folder",
+      "source": "Use this folder",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/workspace.js:433",
+        "static/js/workspace.js:486"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.value",
+      "source": "Use {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:791",
+        "static/js/copal/planning.js:795",
+        "static/js/memory.js:5253",
+        "static/js/slashCommands.js:5629"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user",
+      "source": "User",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/app.js:507",
+        "static/index.html:1810",
+        "static/index.html:927",
+        "static/js/documentLibrary.js:145",
+        "static/js/filesShare.js:178",
+        "static/js/settings.js:3357",
+        "static/js/statsUsage.js:173",
+        "static/js/usageTranscript.js:45"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.12dea96f",
+      "source": "user",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/app.js:3728",
+        "static/js/chat.js:2272",
+        "static/js/chatRenderer.js:3540",
+        "static/js/chatRenderer.js:3541",
+        "static/js/documentLibrary.js:145",
+        "static/js/group.js:832",
+        "static/js/group.js:916",
+        "static/js/group.js:943",
+        "static/js/search-chat.js:113",
+        "static/js/sessionTransfer.js:56",
+        "static/js/sessions.js:616",
+        "static/js/slashCommands.js:199",
+        "static/js/slashCommands.js:5583",
+        "static/js/slashCommands.js:754",
+        "static/js/tasks.js:2601",
+        "static/js/usageTranscript.js:45"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.uses.value",
+      "source": "uses:{0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:1529"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.utility.89189507",
+      "source": "Utility",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:5118",
+        "static/js/slashCommands.js:5210",
+        "static/js/slashCommands.js:5219",
+        "static/js/slashCommands.js:5227",
+        "static/js/slashCommands.js:5235",
+        "static/js/slashCommands.js:5242",
+        "static/js/slashCommands.js:5249",
+        "static/js/slashCommands.js:5257",
+        "static/js/slashCommands.js:5265",
+        "static/js/slashCommands.js:5289",
+        "static/js/slashCommands.js:5290"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.utility.model.configured.in.settings",
+      "source": "utility model configured in Settings",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:4013"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.validate.save",
+      "source": "Validate & save",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:3545"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.block",
+      "source": "{0} block",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/markdownRenderer.js:271"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.body",
+      "source": "{0}:body",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:1238",
+        "static/js/copal/windows.js:108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.by.value",
+      "source": "{0} by {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:1076"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.chat",
+      "source": "{0} Chat",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/presets.js:161",
+        "static/js/presets.js:164"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.connection.value",
+      "source": "{0} connection{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:1797"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.copy.base",
+      "source": "{0} copy.base",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:3487"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.creating",
+      "source": "{0} Creating…",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:1257"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.delete",
+      "source": "{11} Delete",
+      "placeholders": [
+        "11"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:1054"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.discuss",
+      "source": "{8} Discuss",
+      "placeholders": [
+        "8"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:1051"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.done.1803297c",
+      "source": "{0} done",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:1514"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.edit",
+      "source": "{4} Edit",
+      "placeholders": [
+        "4"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:951"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.edit.f7aa4f8e",
+      "source": "{5} Edit",
+      "placeholders": [
+        "5"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:1102"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.failed.97843127",
+      "source": "{0} Failed",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:1246"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.http.value",
+      "source": "{0} (HTTP {1})",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/util/httpError.js:103"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.http.value.server.returned.an.html.error.page",
+      "source": "{0} (HTTP {1}; server returned an HTML error page)",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/util/httpError.js:77"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.is.no.longer.in.the.managed.provider.catalog",
+      "source": "{0} is no longer in the managed provider catalog",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/compare/probe.js:64"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.l.value.value",
+      "source": "{0}:L{1} {2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/hooks/useResolvedTracks.ts:58"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.memes.value.assets",
+      "source": "{0} memes · {1} assets",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:1389"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.mode.value",
+      "source": "{0} mode — {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/interaction-mode.js:82"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.model.value.verified",
+      "source": "{0} model{1} verified",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/compare/probe.js:71"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.models.failed",
+      "source": "{0} models failed",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/compare/selector.js:1290"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.ms",
+      "source": "{0}ms",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/compare/selector.js:1050"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.msg.value",
+      "source": "· {0} msg{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/app.js:376"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.msg.value.ca5499c9",
+      "source": "{3} msg{4}",
+      "placeholders": [
+        "3",
+        "4"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/sessions.js:2947"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.new.heading",
+      "source": "{0} New heading",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/MindMapView.tsx:443"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.no.results",
+      "source": "{0} no results",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:1031"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.page",
+      "source": "{0}/page",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:3917",
+        "static/js/copal/notesFeature.js:7599"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.priority.value",
+      "source": ", {0}, priority {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:3834"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.px",
+      "source": "{0}px",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:1020",
+        "static/js/documentLibrary.js:2278",
+        "static/js/editor/wire-topbar.js:111",
+        "static/js/editor/wire-topbar.js:112",
+        "static/js/imps.js:3319",
+        "static/js/interaction-mode.js:50",
+        "static/js/interaction-mode.js:60",
+        "static/js/interaction-mode.js:62",
+        "static/js/interaction-mode.js:63",
+        "static/js/providerControl.js:269",
+        "static/js/providerControl.js:270",
+        "static/js/providerControl.js:271"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.px.day",
+      "source": "{0}px/day",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:1018"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.research",
+      "source": "{0} research",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/sessions.js:3281"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.retry",
+      "source": "{4} Retry",
+      "placeholders": [
+        "4"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:1101"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.rounds",
+      "source": "{0} rounds",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:940"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.section.value",
+      "source": "{0} section: {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:1078"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.selected.value",
+      "source": "{0} selected {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/skills.js:1653"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.server.returned.an.html.error.page",
+      "source": "{0} (server returned an HTML error page)",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/util/httpError.js:78"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.session.s.archived",
+      "source": "{0} session(s) archived",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/sessions.js:1410"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.session.s.deleted",
+      "source": "{0} session(s) deleted",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/sessions.js:1431"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.session.value.deleted",
+      "source": "{0} session{1} deleted",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/sessions.js:2845"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.session.value.restored",
+      "source": "{0} session{1} restored",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/sessions.js:2823"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.shared.track.value.value",
+      "source": "{0} shared track {1}{2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:565"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.source.value.value",
+      "source": "### {0} Source: {1} {2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:1199"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.start.a1e12c91",
+      "source": "{3} Start",
+      "placeholders": [
+        "3"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:950"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.start.all.value",
+      "source": "{0} Start All ({1})",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:755"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.start.b96ac8f4",
+      "source": "{0} Start",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:756"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.tracks.c9035e49",
+      "source": "🔗 {0} tracks",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:505"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.u.bc732c67",
+      "source": "· {14}u",
+      "placeholders": [
+        "14"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/skills.js:732"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.events.value.lanes",
+      "source": "{0}, {1} events, {2} lanes",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:1119"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.mode.selected",
+      "source": "{0}{1} mode selected",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:5621"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.sources",
+      "source": "{3} -- {4} sources",
+      "placeholders": [
+        "3",
+        "4"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:1045"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.stages",
+      "source": "{0}/{1} stages",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:507"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.to.value",
+      "source": "{0}: {1} to {2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:920"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.to.value.68869fba",
+      "source": "{0}, {1} to {2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:1133",
+        "static/js/copal/planning.js:209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.value.overlapping.lanes",
+      "source": "{0} {1}: {2} overlapping lanes",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:1118"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.visible.value",
+      "source": "{0} visible {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/skills.js:1654"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.visual.report",
+      "source": "{7} Visual Report",
+      "placeholders": [
+        "7"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:1050"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vault",
+      "source": "vault",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:1331"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.verifying.model",
+      "source": "verifying model",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/researchSynapse.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vet.car.ride",
+      "source": "vet, car-ride",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:577"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.video",
+      "source": "video",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:5451",
+        "static/js/copal/notesFeature.js:7632",
+        "static/js/copal/treehouse.js:662",
+        "static/js/copal/treehouseAuthoring.js:25",
+        "static/js/editor/videoReview.js:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.view.limited.to.value",
+      "source": "· view limited to {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:3706"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.view.name",
+      "source": "View name",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:3582",
+        "static/js/copal.js:4272",
+        "static/js/copal.js:4276",
+        "static/js/copal/planning.js:1377"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.view.type",
+      "source": "View type",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:3583",
+        "static/js/copal.js:4273",
+        "static/js/copal.js:4276"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.view.value.47018099",
+      "source": "View {2}",
+      "placeholders": [
+        "2"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/markdown.js:461"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.visibilitychange",
+      "source": "visibilitychange",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:1189"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.visual.html.report",
+      "source": "visual HTML report",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:4222"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.visual.report",
+      "source": "Visual report",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/research/panel.js:1050"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vote",
+      "source": "vote",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/compare/scoreboard.js:152"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vote.64f87291",
+      "source": "Vote",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/compare/vote.js:61",
+        "static/js/compare/vote.js:62"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.votes.yet.run.a.comparison.and.vote",
+      "source": "votes yet. Run a comparison and vote!",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/compare/scoreboard.js:124"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.waiting.for.model",
+      "source": "Waiting for Model",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/compare/index.js:864"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wake.up.neo",
+      "source": "Wake up, Neo...",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:4702"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.want.to.keep.going.into",
+      "source": "Want to keep going into",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:4016"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.waves.726f517f",
+      "source": "Waves",
+      "placeholders": [],
+      "kind": "jsx-text",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/TimelineView.tsx:275"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.web.a8323a2a",
+      "source": "Web",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/compare/stream.js:293"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.web.search",
+      "source": "Web search",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/app.js:1756",
+        "static/index.html:1059"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.web.search.28281bde",
+      "source": "web search",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:2378"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.web.search.sends.query.with.web.enabled",
+      "source": "Web search (sends query with web enabled)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:5212"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.websearch",
+      "source": "websearch",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:5209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.week.s",
+      "source": "week(s)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:635"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.weekend",
+      "source": "weekend",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:1091"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.weekly.c803e426",
+      "source": "weekly",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:635",
+        "static/js/tasks.js:1281"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.welcome.to.clanker.tasks",
+      "source": "Welcome to Clanker Tasks.",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:4009"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.welcome.to.cookbook",
+      "source": "Welcome to Cookbook!",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:2867"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.welcome.to.deep.research",
+      "source": "Welcome to Deep Research!",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:4214"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.welcome.to.settings",
+      "source": "Welcome to Settings.",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:3346"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.welcome.to.theme",
+      "source": "Welcome to Theme.",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:3123"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.when.ready.it.will.probe.the.models.before.beginning",
+      "source": "when ready — it will probe the models before beginning.",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:2622"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.width",
+      "source": "width",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/staticFunctionOverlay.js:26",
+        "static/js/copal/treehouseProgression.js:138",
+        "static/js/copal/treehouseProgression.js:186",
+        "static/js/document.js:5810",
+        "static/js/uiIcons.js:212"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wiki",
+      "source": "Wiki",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/contextualHelp.js:17",
+        "static/js/copal.js:2078",
+        "static/js/copal.js:52",
+        "static/js/copal/notesFeature.js:9148",
+        "static/js/copal/wikiWorkspace.js:55"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wiki.d5ea4e40",
+      "source": "wiki",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:1296",
+        "static/js/copal.js:3387",
+        "static/js/copal.js:4788",
+        "static/js/copal.js:4792",
+        "static/js/copal/notesFeature.js:6131",
+        "static/js/copal/notesFeature.js:6544",
+        "static/js/copal/notesFeature.js:8613",
+        "static/js/copal/notesFeature.js:9148"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wiki.exported.as.wiki.memes",
+      "source": "Wiki exported as wiki.memes",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:1319"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wiki.memes.import.complete",
+      "source": "Wiki .memes import complete",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:1379"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wiki.memes.restore.complete",
+      "source": "Wiki .memes restore complete",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:1379"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.win",
+      "source": "Win%",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/compare/scoreboard.js:130"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.window",
+      "source": "Window",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/annotatorTargets.js:26",
+        "static/js/chatRenderer.js:2410",
+        "static/js/workbenchCommands.js:12",
+        "static/js/workbenchCommands.js:137",
+        "static/js/workbenchCommands.js:147",
+        "static/js/workbenchCommands.js:15",
+        "static/js/workbenchCommands.js:154"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.winner.b2475002",
+      "source": "Winner!",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/compare/vote.js:184"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wisdom",
+      "source": "/wisdom",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:5287"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.working.13b7bfca",
+      "source": "Working…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/traceOverlay.js:49",
+        "static/js/imps.js:917",
+        "static/js/memory.js:910",
+        "static/js/nativeLogs.js:204"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.cleared.1346fb67",
+      "source": "Workspace cleared",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/workspace.js:302"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.could.not.be.cleared",
+      "source": "Workspace could not be cleared",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/workspace.js:305"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.resolution.failed.value",
+      "source": "workspace resolution failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/workspace.js:275"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.value.file.tools.are.confined.here.shell.commands.start",
+      "source": "Workspace: {0} File tools are confined here; shell commands start here but are not sandboxed and can reach outside it. Click to clear.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/workspace.js:161"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.write.file",
+      "source": "Write File",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/compare/stream.js:339",
+        "static/js/compare/stream.js:399"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.writing.report",
+      "source": "writing report",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/researchSynapse.js:15"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ws",
+      "source": "ws",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:4956"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.yolo",
+      "source": "Yolo",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/permission-mode.js:6"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.you.can.just.describe.the.task.in.plain.chat.language",
+      "source": "You can just describe the task in plain chat language. Example: “weekday mornings summarize unread email”.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:4028"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.base.value.latest.value",
+      "source": "Your base: {0} · latest: {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:689"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.detected.hardware.appears.here.you.can.also.manually.edit",
+      "source": "Your detected hardware appears here. You can also manually edit it to see what would fit on other setups.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:2878"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.hard.working.sidekick.runs.background.tasks.compaction.cleanup.auto",
+      "source": "— your hard-working sidekick. Runs background tasks (compaction, cleanup, auto-naming, summarization) so your chat model doesn't burn cycles on chores.",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:3358"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.your.unsaved.version",
+      "source": "Your unsaved version",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:691"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.code.graph",
+      "source": "Code Graph",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:4859",
+        "static/js/copal/codeGraphWorkbench.js:245",
+        "static/js/copal/codeMapWorkbench.js:229"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.delete.preset.f307af85",
+      "source": "Delete preset",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/group.js:399"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reviewed.metadata",
+      "source": "Reviewed metadata",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/skills.js:2038",
+        "static/js/skills.js:476"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.see.source",
+      "source": "See source",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/custom-context-menu.js:1009",
+        "static/js/custom-context-menu.js:980"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.make.editable.copy",
+      "source": "Make editable copy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:1333",
+        "static/js/copal/notesFeature.js:4092",
+        "static/js/copal/notesFeature.js:5858",
+        "static/js/copal/notesFeature.js:6552",
+        "static/js/copal/wikiWorkspace.js:67"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.captured.documentation.region.is.available",
+      "source": "No captured documentation region is available.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/custom-context-menu.js:1009"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.check.selected.spelling.locally",
+      "source": "Check selected spelling locally",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/custom-context-menu.js:299"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.spelling",
+      "source": "Retry spelling",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/custom-context-menu.js:1015",
+        "static/js/custom-context-menu.js:300"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.spelling",
+      "source": "Spelling",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/custom-context-menu.js:748",
+        "static/js/custom-context-menu.js:749"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.cursor.above",
+      "source": "Add cursor above",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/custom-context-menu.js:1010"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.cursor.below",
+      "source": "Add cursor below",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/custom-context-menu.js:1011"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.keep.primary.selection",
+      "source": "Keep primary selection",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/custom-context-menu.js:1012"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.check.spelling.locally",
+      "source": "Check spelling locally",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/custom-context-menu.js:1013"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.view.mode",
+      "source": "View mode",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:1322"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sort.bec69036",
+      "source": "Sort",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:4228",
+        "static/js/copal/sheetView.js:17",
+        "static/js/copal/tableModel.js:1498",
+        "static/js/copal/tableModel.js:1499"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.task",
+      "source": "Open task",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/achievementClient.js:53",
+        "static/js/copal/planning.js:1459",
+        "static/js/copal/treehouseLearner.js:140"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.inspect.code.node",
+      "source": "Inspect code node",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:1951"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rename.view",
+      "source": "Rename view",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:4266",
+        "static/js/copal/sheetView.js:239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.duplicate.view",
+      "source": "Duplicate view",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/sheetView.js:240"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.edit.cell",
+      "source": "Edit cell",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:3742",
+        "static/js/copal/sheetView.js:198"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.clear.cell",
+      "source": "Clear cell",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/sheetView.js:199"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copy.cell",
+      "source": "Copy cell",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:3743",
+        "static/js/copal/sheetView.js:201"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.source.note",
+      "source": "Open source note",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:3744",
+        "static/js/copal/sheetView.js:202"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.code.folder.to.explore",
+      "source": "Choose a code folder to explore.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:130"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.folder",
+      "source": "Choose a folder",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:1901"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.folder.to.display.its.code.graph",
+      "source": "Choose a folder to display its code graph.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:1924"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.code.folder.path",
+      "source": "Code folder path",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:317"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.code.map.unavailable.retry.or.inspect.details",
+      "source": "Code map unavailable. Retry or inspect details.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:106"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.current.graph",
+      "source": "Export current graph",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:2067"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.current.graph.2188651b",
+      "source": "Export current graph…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:2109"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.folders.and.files",
+      "source": "Folders and files",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:276"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.folders.files",
+      "source": "Folders & files",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:287"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.graph.details",
+      "source": "Graph details",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:212"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.graph.settings",
+      "source": "Graph settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:1481",
+        "static/js/copal/codeMapWorkbench.js:225"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.graph.table",
+      "source": "Graph table",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:261"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.code",
+      "source": "Search code…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:200"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.a.folder.file.or.relationship",
+      "source": "Select a folder, file or relationship",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:1839",
+        "static/js/copal/codeMapWorkbench.js:289"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.file",
+      "source": "Select file",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:998"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.structure.preview.while.indexing",
+      "source": "Structure preview while indexing.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:1662"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.applying.e578c274",
+      "source": "Applying…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/sheetView.js:134",
+        "static/js/memoryUpdateBatch.js:76"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.achievement.earned",
+      "source": "Achievement earned",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/achievementClient.js:50",
+        "static/js/copal/treehouseStatsView.js:15"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.audio.settings",
+      "source": "Audio settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:1394"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.clankshop.controls.and.activity",
+      "source": "Clankshop controls and activity",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:1435"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.clankshop.milestones.value",
+      "source": "Clankshop milestones · {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:611"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.close.details",
+      "source": "Close details",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/agentRunInspector.js:176",
+        "static/js/taskWorkload.js:154"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.open.that.chat",
+      "source": "Could not open that chat.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:1348",
+        "static/js/copal/clankshop.js:1356"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.enable.audio",
+      "source": "Enable audio",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:122",
+        "static/js/copal/clankshop.js:1336"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mute.audio",
+      "source": "Mute audio",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:122"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.achievements",
+      "source": "Open achievements",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:1425"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pick.a.chat.and.type.a.message.first",
+      "source": "Pick a chat and type a message first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:1299"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.return.to.live.view",
+      "source": "Return to live view",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:602"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.profile.card",
+      "source": "Save profile card",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:1401"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.showing.value.workers.from.the.loaded.pages",
+      "source": "Showing {0} workers from the loaded pages.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:523"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.chat.message.box.is.not.available",
+      "source": "The chat message box is not available.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:1302"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.2.2.value.value.cells.no.resampling.value.fps.destination",
+      "source": "2×2 · {0}×{1} cells · no resampling · {2} fps Destination: {3} / {4}",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/mediaJobFlow.js:58"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.2022.00a0",
+      "source": "\\2022\\00a0",
+      "placeholders": [],
+      "kind": "css-content",
+      "status": "live",
+      "locations": [
+        "static/style.css:41191"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.7.24.activity.heatmap",
+      "source": "7×24 activity heatmap",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.chat",
+      "source": "a chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:1083"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.fork.request.is.already.running.in.this.chat",
+      "source": "A fork request is already running in this chat.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/slashCommands.js:5461"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.large.removal.needs.review.before.indexing",
+      "source": "A large removal needs review before indexing.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:102"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.linked.source.exceeds.the.dependency.scan.limit",
+      "source": "A linked source exceeds the dependency scan limit.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/browser/inlineDependencies.js:19"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.restore.is.in.progress.for.the.selected.file",
+      "source": "A restore is in progress for the selected file.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historyView.js:108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.restore.is.in.progress.for.the.selected.file.wait",
+      "source": "A restore is in progress for the selected file. Wait for it to finish before changing History targets.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historyView.js:201"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.schematic.grid",
+      "source": "a schematic grid",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:2053"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.track.or.event.may.already.be.saved.closing.leaves",
+      "source": "A track or event may already be saved. Closing leaves those records in Timeline and ends this retry form.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planning.js:470"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.worker.reported.an.error",
+      "source": "A worker reported an error",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/interactiveBuddy.js:13"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.absent.e92452c8",
+      "source": "Absent",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:143"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.accent.50f8438e",
+      "source": "accent",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/workbenchMenu.js:71"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.authorization.changed.choose.an.authorized.code.folder.after.sig",
+      "source": "Account authorization changed. Choose an authorized code folder after signing in.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:100"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.or.reconciliation.unavailable.your.selector.is.retained.retry.wh",
+      "source": "Account or reconciliation unavailable. Your selector is retained; retry when available.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/sessionTransfer.js:16"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.or.workspace.changed",
+      "source": "Account or workspace changed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/browser/widgetStateOwner.js:16",
+        "static/js/browser/widgetStateOwner.js:18"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.unavailable",
+      "source": "Account unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/storageInventory.js:31"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.value.value.percent.used",
+      "source": "Account {2}, {3} percent used",
+      "placeholders": [
+        "2",
+        "3"
+      ],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:134"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.achievement",
+      "source": "Achievement",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/achievementClient.js:49"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.across.recorded.origin",
+      "source": "Across recorded origin",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historyView.js:1277"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.action.fd1303fb",
+      "source": "· action",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historyView.js:1183"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.days",
+      "source": "Active days",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.file.value",
+      "source": "Active file: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:397"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.activity.and.usage.cover.loaded.root.sessions.only",
+      "source": "Activity and usage cover loaded root sessions only.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:614"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.activity.by.display.day",
+      "source": "Activity by display day",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/usageOverview.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.activity.by.time.bucket",
+      "source": "Activity by time bucket",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.activity.is.unavailable.for.this.scope",
+      "source": "Activity is unavailable for this scope.",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:151"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.activity.messages.over.time",
+      "source": "Activity messages over time",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:157"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.activity.presentation",
+      "source": "Activity presentation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:1319"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.activity.sessions",
+      "source": "Activity sessions",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.activity.timeline",
+      "source": "Activity timeline",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.activity.timeline.resolution",
+      "source": "Activity timeline resolution",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:287"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.actor",
+      "source": "Actor",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historyView.js:1183"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.actor.accounting.unavailable",
+      "source": "Actor accounting unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/agentRunInspector.js:184",
+        "static/js/agentRunInspector.js:185"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.actor.lifecycle.timing",
+      "source": "Actor lifecycle timing",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.actor.value.group.fragment",
+      "source": "Actor {0} · group fragment",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/historyView.js:1267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.actor.value.recorded.action",
+      "source": "Actor {0} · recorded action",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/historyView.js:1267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.actor.value.revision.value",
+      "source": "Actor: {5} · revision {6}",
+      "placeholders": [
+        "5",
+        "6"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:645"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.actors",
+      "source": "Actors",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/statsUsage.js:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.adapter.actions",
+      "source": "Adapter actions",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/browser/connectionPanel.js:153"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.an.optional.tangent.space.normal.map",
+      "source": "Add an optional tangent-space normal map?",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/mediaJobFlow.js:134"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.files.to.history",
+      "source": "Add files to History",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/checkpointFlow.js:17"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

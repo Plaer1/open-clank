@@ -1,5 +1,5 @@
 const STORAGE_KEY = 'openclank.locale';
-const ATTRIBUTES = ['title', 'placeholder', 'aria-label', 'aria-description', 'alt'];
+const ATTRIBUTES = ['title', 'placeholder', 'aria-label', 'aria-description', 'aria-valuetext', 'alt'];
 const USER_CONTENT_SELECTOR = [
   '[data-user-content]', '.msg .body', '.document-content', '.document-title', '.note-editor', '.note-content-preview', '.note-title',
   '.memory-item-content', '.session-title', '.email-reader-body', '.email-subject', '.email-sender',
@@ -53,12 +53,10 @@ let english = {};
 let catalog = {};
 let locale = 'en';
 let observer;
-let applying = false;
+let localeRequest = 0;
 let translationQueued = false;
 const pendingTranslationRoots = new Set();
-const originals = new WeakMap();
 const rendered = new WeakMap();
-const originalAttrs = new WeakMap();
 const renderedAttrs = new WeakMap();
 let templates = [];
 const nativeDialogs = {
@@ -76,28 +74,112 @@ const fetchJson = async name => {
 const normalize = value => String(value ?? '').replace(/[\t\n ]+/g, ' ').trim();
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// A rendered string no longer exposes which interpolation was empty. Only
+// accept branches recorded at its renderer. Generic slots retain their data.
+function slotFormPattern(form, captureValues = false) {
+  if (form === '#') return '[0-9][0-9,.]*';
+  if (form === '@') return '[A-Za-z0-9_./:@-]+';
+  if (form === '*') return '[^\\s·][^·]*?';
+  return form.split(/(\{\d+\})/u).map(piece => {
+    if (!/^\{\d+\}$/u.test(piece)) return escapeRegex(piece);
+    return captureValues ? '([^·]+?)' : '[^·]+?';
+  }).join('');
+}
+
+function localizeSlotForm(value, variants) {
+  if (!value) return value;
+  for (const { regex, key } of variants) {
+    const match = regex.exec(value);
+    if (!match) continue;
+    return value.match(/^\s*/u)[0] + catalogMessage(key, match.slice(1)) + value.match(/\s*$/u)[0];
+  }
+  return value;
+}
+
 function rebuildIndex() {
   const exact = new Map();
   templates = [];
   window.__openClankI18nExact = exact;
   if (locale === 'en') return;
+  const formKeys = new Map();
+  for (const slots of Object.values(registry.template_slot_forms || {})) {
+    for (const variants of Object.values(slots)) {
+      for (const form of variants) formKeys.set(normalize(form), null);
+    }
+  }
   for (const [key, source] of Object.entries(english)) {
-    if (key.startsWith('docs.')) continue;
+    if (formKeys.has(source)) formKeys.set(source, key);
+  }
+  for (const [key, source] of Object.entries(english)) {
+    if (key.startsWith('docs.') || key.startsWith('theme.preset.') || key.startsWith('welcome.tip.')) continue;
     const target = catalog[key] ?? source;
     exact.set(normalize(source), target);
     if (/\{\d+\}/.test(source)) {
+      const normalized = normalize(source);
       const names = [];
-      const pattern = escapeRegex(normalize(source)).replace(/\\\{(\d+)\\\}/g, (_, name) => {
+      const suffixes = registry.plural_suffix_slots?.[key] || [];
+      const forms = registry.template_slot_forms?.[key] || {};
+      const localizedForms = {};
+
+      const parts = normalized.split(/(\{\d+\})/u);
+      const literals = parts.filter((_, index) => index % 2 === 0);
+      const literalLength = literals.join('').length;
+      const anchor = literals.reduce((a, b) => a.length >= b.length ? a : b);
+      // A naked interpolation or fragments of a computed verb cannot identify
+      // a message from visible text. Its renderer can use the catalog key.
+      if (!/[a-z0-9]/i.test(anchor) || normalized === '{0}{1}d {2}') continue;
+      // Copal planning emits ISO dates. Ordinary prose containing ": ... to ..."
+      // must never be treated as a calendar announcement.
+      const dateRange = /^\{0\}[:,] \{1\} to \{2\}$/u.test(normalized);
+      const unit = /^\{\d+\}(?:ms|s|m|h|d|G|px|px\/day)$/u.test(normalized);
+      const pattern = parts.map((part, index) => {
+        if (index % 2 === 0) {
+          const literal = escapeRegex(part);
+          const nextName = parts[index + 1]?.slice(1, -1);
+          // Normalization trims trailing space and folds adjacent spaces when
+          // an optional field between two words is absent.
+          return forms[nextName]?.includes('') && literal.endsWith(' ') ? literal + '??' : literal;
+        }
+        const name = part.slice(1, -1);
         names.push(name);
-        return '(.+?)';
-      });
-      const literalLength = normalize(source).replace(/\{\d+\}/g, '').length;
-      const anchor = normalize(source).split(/\{\d+\}/).reduce((a, b) => a.length >= b.length ? a : b);
-      templates.push({ literalLength, anchor, regex: new RegExp(`^${pattern}$`, 'u'), names, target });
+        const variants = forms[name];
+        if (variants) {
+          const messages = [];
+          // Prefer the longer receipt when its shorter form could absorb a
+          // final field (for example a Git cleanup followed by a commit ID).
+          for (const form of [...variants].sort((a, b) => b.length - a.length)) {
+            if (!/[a-z]/iu.test(form) || suffixes.includes(Number(name))) continue;
+            const formKey = formKeys.get(normalize(form));
+            if (formKey) messages.push({ key: formKey, regex: new RegExp(`^${slotFormPattern(form, true)}$`, 'u') });
+          }
+          if (messages.length) localizedForms[name] = messages;
+          const ordered = variants.includes('*') && variants.includes('') ? ['', '*'] : variants;
+          return '(' + ordered.map(form => slotFormPattern(form)).join('|') + ')';
+        }
+        if (suffixes.includes(Number(name))) return '(s?)';
+        if (unit) return '([+-]?\\d+(?:[.,]\\d+)?)';
+        if (dateRange && name !== '0') {
+          return name === '1' ? '(\\d{4}-\\d{2}-\\d{2}|unscheduled)' : '(\\d{4}-\\d{2}-\\d{2}|open end)';
+        }
+        const left = parts[index - 1];
+        const right = parts[index + 1];
+        const nextSlot = parts[index + 2];
+        if (nextSlot && suffixes.includes(Number(nextSlot.slice(1, -1))) && /^ [a-z ]+$/iu.test(right)) {
+          return '([\\d,]+)';
+        }
+        if (!left && index > 1 && suffixes.includes(Number(parts[index - 2].slice(1, -1)))) {
+          return '(\\s.*?)?';
+        }
+        // Adjacent fixed letters delimit words. "Frostworks" is neither a
+        // duration ending in s nor a word beginning with a catalog prefix.
+        const start = /[a-z]$/iu.test(left) ? '(?!\\p{L})' : '';
+        const end = /^[a-z]/iu.test(right) ? '(?<!\\p{L})' : '';
+        return start + '(.+?)' + end;
+      }).join('');
+      templates.push({ literalLength, anchor, regex: new RegExp(`^${pattern}$`, 'u'), names, key, localizedForms });
     }
   }
-  // A broad pattern such as "{0}{1}d {2}" also matches ordinary sentences.
-  // Prefer the template with the most fixed text, independent of catalog order.
+  // Prefer the most specific matching message, independent of catalog order.
   templates.sort((a, b) => b.literalLength - a.literalLength);
 }
 
@@ -111,8 +193,11 @@ function translateValue(value) {
     const match = normalized.match(template.regex);
     if (!match) continue;
     const values = {};
-    template.names.forEach((name, index) => { values[name] = match[index + 1]; });
-    return template.target.replace(/\{(\d+)\}/g, (_, name) => values[name] ?? `{${name}}`);
+    template.names.forEach((name, index) => {
+      const raw = match[index + 1] ?? '';
+      values[name] = template.localizedForms[name] ? localizeSlotForm(raw, template.localizedForms[name]) : raw;
+    });
+    return catalogMessage(template.key, values);
   }
   return value;
 }
@@ -122,15 +207,23 @@ function officialArticleTranslation(articleId, field, canonical) {
   const key = `docs.${articleId}.${field}`;
   const source = english[key];
   const translated = catalog[key];
-  if (typeof source !== 'string' || typeof translated !== 'string' || !translated.trim() || source === translated) return null;
+  if (typeof source !== 'string' || typeof translated !== 'string' || !translated.trim() || typeof canonical !== 'string') return null;
+  const installedSource = canonical;
   const lang = registry.locales[locale].html_lang || registry.locales[locale].catalog || locale;
   const dir = registry.locales[locale].dir;
-  if (canonical === source) return { text:translated, lang, dir };
+  // Beta 3 shipped these repository links before the source tree moved.
+  // Normalize only those Markdown destinations; all other body bytes must match.
+  if (field === 'body' && typeof canonical === 'string') {
+    canonical = canonical.replace(/(\]\(https:\/\/github\.com\/Plaer1\/open-clank\/blob\/main\/)(docs\/|licenses\/|ACKNOWLEDGMENTS\.md\))/g, '$1clank-code/$2')
+      .replace(/(\]\(https:\/\/github\.com\/Plaer1\/open-clank\/blob\/main\/)(SECURITY|CONTRIBUTING)(\.md)(?=[#)])/g, '$1.github/$2$3');
+  }
+  if (source === translated && !(locale === 'en' && installedSource !== canonical)) return null;
+  if (canonical === source) return { text:translated, lang, dir, canonical };
   // The locale catalog has the author body. Provisioning appends media after
   // extraction, so keep that exact suffix from the installed article.
   const body = source.trimEnd();
   if (field === 'body' && canonical.startsWith(`${body}\n\n## Demonstration media\n\n`)) {
-    return { text:translated.trimEnd() + canonical.slice(body.length), lang, dir };
+    return { text:translated.trimEnd() + canonical.slice(body.length), lang, dir, canonical };
   }
   return null;
 }
@@ -140,58 +233,94 @@ function shouldSkip(node) {
   return !parent || parent.closest(SKIP_SELECTOR);
 }
 
+// Settings and window chrome may clone already-localized markup. Keep the
+// rendered/original pair on that markup so replacement nodes can still switch
+// languages. A changed value is fresh app text; never reverse-guess its source.
+function localizeSlot(element, slot, current, keepSpacing = false) {
+  const marker = `data-oc-i18n-${slot}`;
+  const saved = element.getAttribute(marker);
+  let source = current;
+  if (saved) {
+    try {
+      const pair = JSON.parse(saved);
+      if (Array.isArray(pair) && typeof pair[0] === 'string' && pair[1] === current) source = pair[0];
+    } catch { /* Unrecognized markup starts with the current value. */ }
+  }
+  let result = translateValue(source);
+  if (keepSpacing && result !== source) {
+    result = source.match(/^\s*/u)[0] + result + source.match(/\s*$/u)[0];
+  }
+  if (result === source) {
+    if (saved) element.removeAttribute(marker);
+  } else {
+    const next = JSON.stringify([source, result]);
+    if (saved !== next) element.setAttribute(marker, next);
+  }
+  return result;
+}
+
 function translateText(node) {
-  if (shouldSkip(node) || node.parentElement?.closest('textarea') || !normalize(node.nodeValue)) return;
-  const current = node.nodeValue;
-  const last = rendered.get(node);
-  if (!originals.has(node) || current !== last) originals.set(node, current);
-  const source = originals.get(node);
-  const translatedValue = locale === 'en' ? source : translateValue(source);
-  const leading = source.match(/^\s*/u)?.[0] || '';
-  const trailing = source.match(/\s*$/u)?.[0] || '';
-  const translated = locale === 'en' || translatedValue === source
-    ? translatedValue
-    : `${leading}${translatedValue}${trailing}`;
-  if (translated !== current) node.nodeValue = translated;
-  rendered.set(node, translated);
+  if (shouldSkip(node) || node.parentElement?.closest('textarea')) return;
+  const parent = node.parentElement;
+  const key = parent.getAttribute('data-i18n-key');
+  if (key && parent.childNodes.length === 1) {
+    if (Object.hasOwn(english, key)) {
+      const result = catalogMessage(key);
+      if (result !== node.nodeValue) {
+        rendered.set(node, result);
+        node.nodeValue = result;
+      }
+    }
+    return;
+  }
+  if (!normalize(node.nodeValue)) return;
+  let index = 0;
+  for (let sibling = node.previousSibling; sibling; sibling = sibling.previousSibling) {
+    if (sibling.nodeType === Node.TEXT_NODE) index++;
+  }
+  const result = localizeSlot(node.parentElement, `text-${index}`, node.nodeValue, true);
+  if (result !== node.nodeValue) {
+    rendered.set(node, result);
+    node.nodeValue = result;
+  }
 }
 
 function translateElement(element) {
   if (shouldSkip(element)) return;
-  const originalsForElement = originalAttrs.get(element) || {};
-  const renderedForElement = renderedAttrs.get(element) || {};
-  for (const attribute of ATTRIBUTES) {
+  const key = element.getAttribute('data-i18n-key');
+  if (key && !element.hasChildNodes() && Object.hasOwn(english, key)) {
+    element.textContent = catalogMessage(key);
+  }
+  const attributes = element.localName === 'optgroup' ? [...ATTRIBUTES, 'label'] : ATTRIBUTES;
+  for (const attribute of attributes) {
     if (!element.hasAttribute(attribute)) continue;
     const current = element.getAttribute(attribute);
-    if (!(attribute in originalsForElement) || current !== renderedForElement[attribute]) originalsForElement[attribute] = current;
-    const source = originalsForElement[attribute];
-    const translated = locale === 'en' ? source : translateValue(source);
-    if (translated !== current) element.setAttribute(attribute, translated);
-    renderedForElement[attribute] = translated;
+    const result = localizeSlot(element, `attr-${attribute}`, current);
+    if (result === current) continue;
+    const ownWrites = renderedAttrs.get(element) || {};
+    ownWrites[attribute] = result;
+    renderedAttrs.set(element, ownWrites);
+    element.setAttribute(attribute, result);
   }
-  originalAttrs.set(element, originalsForElement);
-  renderedAttrs.set(element, renderedForElement);
 }
 
 function translateTree(root = document.documentElement) {
   if (root.nodeType === Node.ELEMENT_NODE && root !== document.documentElement && shouldSkip(root)) return;
-  applying = true;
-  try {
-    if (root.nodeType === Node.TEXT_NODE) translateText(root);
-    if (root.nodeType === Node.ELEMENT_NODE) translateElement(root);
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      if (walker.currentNode.nodeType === Node.TEXT_NODE) translateText(walker.currentNode);
-      else translateElement(walker.currentNode);
-    }
-    if (root.nodeType === Node.ELEMENT_NODE) {
-      if (root.matches(USER_CONTENT_SELECTOR) && !root.hasAttribute('dir')) root.setAttribute('dir', 'auto');
-      root.querySelectorAll(USER_CONTENT_SELECTOR).forEach(element => {
-        if (!element.hasAttribute('dir')) element.setAttribute('dir', 'auto');
-      });
-    }
-  } finally {
-    queueMicrotask(() => { applying = false; });
+  if (root.nodeType === Node.TEXT_NODE) {
+    translateText(root);
+    return;
+  }
+  if (root.nodeType === Node.ELEMENT_NODE) translateElement(root);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    if (walker.currentNode.nodeType === Node.TEXT_NODE) translateText(walker.currentNode);
+    else translateElement(walker.currentNode);
+  }
+  if (root.nodeType === Node.ELEMENT_NODE) {
+    if (root.matches(USER_CONTENT_SELECTOR) && !root.hasAttribute('dir')) root.setAttribute('dir', 'auto');
+    root.querySelectorAll(USER_CONTENT_SELECTOR).forEach(element => {
+      if (!element.hasAttribute('dir')) element.setAttribute('dir', 'auto');
+    });
   }
 }
 
@@ -234,7 +363,15 @@ async function setLocale(next, { persist = true } = {}) {
   if (!Object.hasOwn(registry.locales, next)) next = 'en';
   const descriptor = registry.locales[next];
   const catalogName = descriptor.catalog || next;
-  const nextCatalog = catalogName === 'en' ? english : await fetchJson(catalogName);
+  const request = ++localeRequest;
+  let nextCatalog;
+  try {
+    nextCatalog = catalogName === 'en' ? english : await fetchJson(catalogName);
+  } catch (error) {
+    if (request !== localeRequest) return locale;
+    throw error;
+  }
+  if (request !== localeRequest) return locale;
   locale = next;
   catalog = nextCatalog;
   rebuildIndex();
@@ -344,26 +481,44 @@ async function init() {
       });
     }
   });
+  window.addEventListener('storage', event => {
+    if (event.storageArea !== localStorage || (event.key !== STORAGE_KEY && event.key !== null)) return;
+    const next = localStorage.getItem(STORAGE_KEY) || 'en';
+    setLocale(next, { persist: false }).catch(error => console.error('[i18n]', error));
+  });
   const saved = localStorage.getItem(STORAGE_KEY);
   await setLocale(saved && registry.locales[saved] ? saved : 'en', { persist: false });
   window.alert = message => nativeDialogs.alert(translateValue(message));
   window.confirm = message => nativeDialogs.confirm(translateValue(message));
   window.prompt = (message, defaultValue) => nativeDialogs.prompt(translateValue(message), defaultValue);
   observer = new MutationObserver(records => {
-    if (applying) return;
     for (const record of records) {
-      if (record.type === 'characterData' || record.type === 'attributes') queueTranslation(record.target);
-      else record.addedNodes.forEach(queueTranslation);
+      if (record.type === 'characterData') {
+        if (rendered.get(record.target) !== record.target.nodeValue) queueTranslation(record.target);
+      } else if (record.type === 'attributes') {
+        const attr = record.attributeName;
+        if (attr === 'data-i18n-key') queueTranslation(record.target);
+        else if (renderedAttrs.get(record.target)?.[attr] !== record.target.getAttribute(attr)) translateElement(record.target);
+      } else {
+        record.addedNodes.forEach(queueTranslation);
+      }
     }
   });
-  observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRIBUTES });
+  observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: [...ATTRIBUTES, 'label', 'data-i18n-key'] });
   if (!saved) offerLocale(browserLocale());
 }
 
 const ready = init().catch(error => console.error('[i18n]', error));
-const interpolate = (value, parameters = {}) => String(value).replace(/\{([A-Za-z_][A-Za-z0-9_]*|\d+)\}/g, (placeholder, name) => (
-  Object.hasOwn(parameters, name) ? String(parameters[name]) : placeholder
-));
+function catalogMessage(key, parameters = {}) {
+  const target = catalog[key] ?? english[key] ?? key;
+  const suffixes = target === english[key] ? [] : registry?.plural_suffix_slots?.[key] || [];
+  return String(target).replace(/\{([A-Za-z_][A-Za-z0-9_]*|\d+)\}/g, (placeholder, name) => {
+    // Translated count phrases own their grammar. Only consume English
+    // inflections proven by the source expression, never data supplied by users.
+    if (suffixes.includes(Number(name))) return '';
+    return Object.hasOwn(parameters, name) ? String(parameters[name]) : placeholder;
+  });
+}
 window.openClankI18n = {
   ready,
   get locale() { return locale; },
@@ -371,7 +526,7 @@ window.openClankI18n = {
   setLocale,
   officialArticleTranslation,
   t(value) { return translateValue(value); },
-  key(key, parameters) { return interpolate(catalog[key] ?? english[key] ?? key, parameters); },
+  key: catalogMessage,
   plural(count, forms) { const category = new Intl.PluralRules(locale).select(count); return forms[category] ?? forms.other; },
   formatNumber(value, options) { return new Intl.NumberFormat(locale, options).format(value); },
   formatDate(value, options) { return new Intl.DateTimeFormat(locale, options).format(value); },

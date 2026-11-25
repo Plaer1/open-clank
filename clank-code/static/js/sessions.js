@@ -750,7 +750,7 @@ function createSessionItem(s) {
   return div;
 }
 
-function _dateBucketLabel(value) {
+function _dateBucketLabel(value, locale) {
   if (!value) return 'Older';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return 'Older';
@@ -760,15 +760,18 @@ function _dateBucketLabel(value) {
   const diff = Math.round((today - day) / 86400000);
   if (diff === 0) return 'Today';
   if (diff === 1) return 'Yesterday';
-  if (diff > 1 && diff < 7) return d.toLocaleDateString([], { weekday: 'long' });
+  if (diff > 1 && diff < 7) return d.toLocaleDateString(locale, { weekday: 'long' });
   if (diff >= 365) {
     const years = Math.floor(diff / 365);
-    return `${years} ${years === 1 ? 'year' : 'years'} ago`;
+    return locale ? new Intl.RelativeTimeFormat(locale).format(-years, 'year') : `${years} ${years === 1 ? 'year' : 'years'} ago`;
   }
-  if (diff >= 180) return '6 months ago';
-  if (diff >= 30) return `${Math.floor(diff / 30) * 30} days ago`;
+  if (diff >= 180) return locale ? new Intl.RelativeTimeFormat(locale).format(-6, 'month') : '6 months ago';
+  if (diff >= 30) {
+    const days = Math.floor(diff / 30) * 30;
+    return locale ? new Intl.RelativeTimeFormat(locale).format(-days, 'day') : `${days} days ago`;
+  }
   const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString([], sameYear ? { month: 'long', day: 'numeric' } : { month: 'long', day: 'numeric', year: 'numeric' });
+  return d.toLocaleDateString(locale, sameYear ? { month: 'long', day: 'numeric' } : { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
 function _sessionBucketDate(s) {
@@ -801,10 +804,10 @@ function _toggleDateSection(kind, label) {
   renderSessionList();
 }
 
-function _createDateSectionHeader(label, kind = 'session') {
+function _createDateSectionHeader(label, kind = 'session', display = label) {
   const el = document.createElement('div');
   el.className = `date-section-header ${kind}-date-section-header`;
-  el.textContent = label;
+  el.textContent = display;
   const collapsed = _isDateSectionCollapsed(kind, label);
   if (collapsed) el.classList.add('collapsed');
   el.dataset.dateSectionKind = kind;
@@ -812,7 +815,7 @@ function _createDateSectionHeader(label, kind = 'session') {
   el.tabIndex = 0;
   el.setAttribute('role', 'button');
   el.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-  el.title = collapsed ? `Show ${label}` : `Hide ${label}`;
+  el.title = collapsed ? `Show ${display}` : `Hide ${display}`;
   el.addEventListener('click', (e) => {
     e.stopPropagation();
     _toggleDateSection(kind, label);
@@ -832,7 +835,8 @@ function _appendSessionItemsWithDateHeaders(frag, items) {
   for (const s of items) {
     const label = _dateBucketLabel(_sessionBucketDate(s));
     if (label !== lastLabel) {
-      frag.appendChild(_createDateSectionHeader(label, 'session'));
+      const display = _dateBucketLabel(_sessionBucketDate(s), document.documentElement.lang || 'en');
+      frag.appendChild(_createDateSectionHeader(label, 'session', display));
       collapsed = _isDateSectionCollapsed('session', label);
       lastLabel = label;
     }
@@ -849,6 +853,11 @@ function _appendFavoriteSessionItems(frag, items) {
     frag.appendChild(createSessionItem(s));
   }
 }
+
+document.addEventListener('openclank:languagechange', () => {
+  renderSessionList();
+  if (document.getElementById('archive-modal')) _arcRefreshUI();
+});
 
 let _renderRAF = null;
 export function renderSessionList() {
@@ -2727,12 +2736,15 @@ function _arcRelativeTime(iso) {
   if (!iso) return '';
   const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(diff / 60000);
-  if (mins < 60) return `${mins}m ago`;
+  const locale = document.documentElement.lang || 'en';
+  if (!Number.isFinite(mins)) return '';
+  const format = new Intl.RelativeTimeFormat(locale, {style: 'short'});
+  if (mins < 60) return format.format(-mins, 'minute');
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
+  if (hrs < 24) return format.format(-hrs, 'hour');
   const days = Math.floor(hrs / 24);
-  if (days < 30) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString();
+  if (days < 30) return format.format(-days, 'day');
+  return new Date(iso).toLocaleDateString(locale);
 }
 
 // ── Actions (pure side-effects, no DOM creation) ──

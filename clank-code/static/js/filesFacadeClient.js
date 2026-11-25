@@ -736,9 +736,9 @@ export class FilesFacadeClient {
   }
 
   binders({ signal = null } = {}) { return this._request('/binders', {signal}); }
-  resolveBinder(binderId, catalogRevision, descriptor, {signal = null, openHome = false} = {}) {
+  resolveBinder(binderId, catalogRevision, descriptor, {signal = null, openHome = false, refreshHome = true} = {}) {
     if (typeof binderId!=='string' || !binderId || !Number.isSafeInteger(catalogRevision) || !descriptor || descriptor.id!==binderId || !Number.isSafeInteger(descriptor.revision)) throw new TypeError('Binder identity is invalid');
-    return this._request('/binders/resolve',{method:'POST',signal,body:{open_home:openHome,binder_id:binderId,expected_catalog_revision:catalogRevision,expected_descriptor_revision:descriptor.revision,expected_descriptor:descriptor}});
+    return this._request('/binders/resolve',{method:'POST',signal,body:{...(openHome ? {locale:globalThis.openClankI18n?.locale, refresh_home:refreshHome} : {}),open_home:openHome,binder_id:binderId,expected_catalog_revision:catalogRevision,expected_descriptor_revision:descriptor.revision,expected_descriptor:descriptor}});
   }
   previewBinder({sourceRef, untouchedRef, accountId, catalogRevision, binderId, displayName}, {signal = null} = {}) {
     return this._request('/binders/preview', {method:'POST', signal, body:{source_ref:sourceRef, untouched_ref:untouchedRef, expected_account_id:accountId, expected_catalog_revision:catalogRevision, binder_id:binderId, display_name:displayName}});

@@ -1,83 +1,245 @@
 {
   "id": "batch-071",
-  "group": "treehouse.lesson.house-making",
-  "surface": "treehouse",
-  "entry_count": 6,
-  "character_count": 933,
-  "complexity": "prose",
-  "instruction": "Complex prose batch: keep meaning, tone and product voice; prefer natural software language over literal wording.",
+  "group": "files",
+  "surface": "files",
+  "entry_count": 17,
+  "character_count": 1721,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "treehouse.lesson.house-making.scoped-exports.practice.expectedEvidence",
-      "source": "The export completes and its manifest validates against the selected scope.",
-      "placeholders": [],
-      "kind": "structured-label",
+      "key": "ui.value.of.value.completed.the.files.selection.or.access.changed.a98ca169",
+      "source": "{0} of {1} completed; the Files selection or access changed before refresh.",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:1074"
+        "static/js/files.js:6132"
       ],
-      "context": "practice",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-making.scoped-exports.practice.seed",
-      "source": "Export only the disposable practice project and read its manifest.",
-      "placeholders": [],
-      "kind": "structured-label",
+      "key": "ui.value.of.value.files.queued.value.remaining",
+      "source": "{0} of {1} files queued · {2} remaining",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:1072"
+        "static/js/files.js:3286"
       ],
-      "context": "practice",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-making.scoped-exports.practice.title",
-      "source": "Scoped practice export",
-      "placeholders": [],
-      "kind": "structured-label",
+      "key": "ui.value.pending.reconciliation",
+      "source": "· {0} pending reconciliation",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:1071"
+        "static/js/files.js:3362"
       ],
-      "context": "practice",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-making.scoped-exports.result",
-      "source": "An export limited to what you chose, with a manifest that proves it.",
-      "placeholders": [],
-      "kind": "structured-label",
+      "key": "ui.value.png",
+      "source": "{0}.png",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:1045"
+        "static/js/files.js:4195"
       ],
-      "context": "result",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-making.scoped-exports.title",
-      "source": "Scoped exports and checking their manifests",
-      "placeholders": [],
-      "kind": "structured-label",
+      "key": "ui.value.rejected",
+      "source": "· {0} rejected",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:1045"
+        "static/js/files.js:3362"
       ],
-      "context": "title",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-making.scoped-exports.whyThisHelps",
-      "source": "Exports are how work leaves the house. A manifest is the packing list — check it and you know what the recipient received.",
-      "placeholders": [],
-      "kind": "structured-prose",
+      "key": "ui.value.remaining.drop.them.separately",
+      "source": "· {0} remaining (drop them separately)",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:1045"
+        "static/js/files.js:3362"
       ],
-      "context": "whyThisHelps",
-      "complexity": "prose"
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.remaining.transfers.were.stopped",
+      "source": "{0} Remaining transfers were stopped.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:6369"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.selection.was.preserved.for.reconciliation",
+      "source": "{0} Selection was preserved for reconciliation.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:3015",
+        "static/js/files.js:3056"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.skipped.value",
+      "source": "· {0} skipped ({1})",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:3362"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.transfer.item.value.reconciled",
+      "source": "{0} transfer item{1} reconciled.",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:3067"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.items.selected",
+      "source": "{0}{1} items selected",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:6567",
+        "static/js/files.js:7444"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.video.playback.unavailable.or.codec.unsupported.original.download.remain",
+      "source": "Video playback unavailable or codec unsupported; original download remains available.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:4220"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wait.for.folder.navigation.to.finish.before.choosing.new",
+      "source": "Wait for folder navigation to finish before choosing New.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1813"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.widget.state.copy",
+      "source": "widget state copy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2086"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.actions",
+      "source": "Workspace actions",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1441"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.writable.files.folders",
+      "source": "Writable Files folders",
+      "placeholders": [],
+      "kind": "js-string-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1981"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.write.e1d0c6c1",
+      "source": "write",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8045"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

@@ -275,7 +275,7 @@ def native_notices(crates, destination):
     write_json(destination / "inventory.json", {"packages": records, "standard_license_texts": standard})
 
 
-def build(output: Path, use_existing_engine: bool):
+def build(output: Path, use_existing_engine: bool, *, app_only: bool = False, cargo_target_dir: Path | None = None):
     if sys.platform != "darwin" or platform.machine() != "arm64":
         raise RuntimeError("Native arm64 macOS build host required")
     output = output.resolve()
@@ -296,7 +296,7 @@ def build(output: Path, use_existing_engine: bool):
     # Shared source/resource allowlist; no ambient data or compiler outputs.
     from scripts.windows_portable_build import stage_data
     stage_data(data)
-    (data / "native").mkdir()
+    (data / "native").mkdir(exist_ok=True)
     for name in ("DesktopMetadata.swift", "DesktopOCR.swift", "macos_host_apps.swift", "OpenClankApp.swift"):
         shutil.copyfile(ROOT / "native" / name, data / "native" / name)
     frozen = work / "frozen"
@@ -341,7 +341,7 @@ def build(output: Path, use_existing_engine: bool):
     crates = [("packages/odysseus-files/Cargo.toml", HELPERS[:2]),
               ("packages/openclank-history/Cargo.toml", HISTORY_HELPERS),
               ("native/memery/Cargo.toml", (HELPERS[3], HELPERS[4]))]
-    cargo_output = work / "cargo"
+    cargo_output = cargo_target_dir.resolve() if cargo_target_dir else work / "cargo"
     for manifest, names in crates:
         command = ["cargo", "+1.99.0", "build", "--locked", "--release", "--jobs", "2", "--target", "aarch64-apple-darwin",
                    "--target-dir", cargo_output, "--manifest-path", ROOT / manifest]
@@ -418,8 +418,14 @@ def build(output: Path, use_existing_engine: bool):
     run(private, "-I", "-c", "import sys;assert sys.dont_write_bytecode;import mcp,fastapi,sqlalchemy,grpc,cryptography,psycopg2;from src.runtime_paths import get_app_root;print('private-runtime-imports-passed')")
     verify_bundle(contents)
     cli = resources / "runtime/openclank"
-    run(cli, "--version")
-    run(cli, "engine", "verify", "--json")
+    validation_home = work / "validation-home"
+    validation_home.mkdir(mode=0o700)
+    validation_env = {"HOME": str(validation_home), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"}
+    run(cli, "--version", env=validation_env)
+    run(cli, "engine", "verify", "--json", env=validation_env)
+    if app_only:
+        print(f"Verified sealed native arm64 application at {app}")
+        return
     stage = work / "dmg"
     stage.mkdir()
     shutil.copytree(app, stage / app.name, symlinks=True)
@@ -438,6 +444,8 @@ def main():
     build_parser = sub.add_parser("build")
     build_parser.add_argument("--output", type=Path, default=ROOT / "dist/macos-arm64")
     build_parser.add_argument("--use-existing-verified-engine", action="store_true")
+    build_parser.add_argument("--app-only", action="store_true", help="Build and verify the app payload for the themed installer")
+    build_parser.add_argument("--cargo-target-dir", type=Path, help="Reuse Cargo's checked dependency and compilation cache")
     verify_parser = sub.add_parser("verify")
     verify_parser.add_argument("--app", type=Path, required=True)
     notice_parser = sub.add_parser("python-notices", help="extract pinned standalone distribution notices")
@@ -445,7 +453,7 @@ def main():
     notice_parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "build":
-        build(args.output, args.use_existing_verified_engine)
+        build(args.output, args.use_existing_verified_engine, app_only=args.app_only, cargo_target_dir=args.cargo_target_dir)
     elif args.command == "verify":
         verify_bundle(args.app / "Contents")
         print("Mac bundle content verified")

@@ -1,35 +1,2862 @@
 {
   "id": "batch-089",
-  "group": "docs.openclank-docs-compare-cookbook",
-  "surface": "docs",
-  "entry_count": 2,
-  "character_count": 1513,
-  "complexity": "prose",
-  "instruction": "-quiet, but with all required info. Preserve section order and levels, code examples, link and embed targets, and locked product names. Translate visible labels when supported.",
+  "group": "settings",
+  "surface": "settings",
+  "entry_count": 221,
+  "character_count": 17953,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "docs.openclank-docs-compare-cookbook.title",
-      "source": "Compare and Cookbook",
+      "key": "ui.failed.to.load.memory.model.settings",
+      "source": "Failed to load memory model settings",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/settings.js:1416"
       ],
-      "context": "manual title",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "docs.openclank-docs-compare-cookbook.body",
-      "source": "# Compare and Cookbook\n\n## Compare connected answers\n\nOpen **Compare** from the sidebar or rail. Select at least two available models and send the same prompt to both. Read the answered cards and check their provider and model labels before choosing a preference. If one card fails, inspect its route before rerunning. Each model uses its own request and quota. See [[Usage and Stats]].\n\n## Serve a local model\n\n1. Open **Cookbook** and choose the host that will serve the model. **What Fits?** estimates memory and shows suggested engines and formats.\n2. Choose an artifact in **Download → Scan / Download**, or enter the repository under **Direct Download**. Check its destination and follow progress in **Running**.\n3. Open the downloaded model in **Launch**. Review the engine, model and port before starting the server. Wait for readiness in **Running** and check the endpoint.\n4. Select the model in Chat if it is connected. Otherwise, add its reachable address under **Settings → Add Provider → Local**, then check **Model Management**. See [[Accounts and Models]].\n\nFor a failed launch or download, open the task output in **Running**. Resolve the reported dependency, artifact, host or port issue before retrying. Use **Running** to see whether a saved preset’s server is live. See [[Limits and Platform Support]] for host requirements.\n",
+      "key": "ui.failed.to.load.models",
+      "source": "Failed to load models",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "mixed",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/admin.js:336",
+        "static/js/compare/index.js:1375",
+        "static/js/compare/selector.js:1350"
       ],
-      "context": "manual body",
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.models.for.image.settings",
+      "source": "Failed to load models for image settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1582"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.models.for.vision.settings",
+      "source": "Failed to load models for vision settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1808"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.reminder.settings",
+      "source": "Failed to load reminder settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4138"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.research.search.settings",
+      "source": "Failed to load research search settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2619"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.research.settings",
+      "source": "Failed to load research settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2503"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.search.settings",
+      "source": "Failed to load search settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.server",
+      "source": "Failed to load server",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6650"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.settings",
+      "source": "Failed to load settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1589"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.stt.settings",
+      "source": "Failed to load STT settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2064"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.teacher.model.settings",
+      "source": "Failed to load teacher model settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1513"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.tokens",
+      "source": "Failed to load tokens",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1281"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.tools.730e1584",
+      "source": "Failed to load tools",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:691",
+        "static/js/admin.js:803",
+        "static/js/settings.js:6648"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.tts.settings",
+      "source": "Failed to load TTS settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1894"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.users",
+      "source": "Failed to load users",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:248"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.utility.model.settings",
+      "source": "Failed to load utility model settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1188"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.vault.status",
+      "source": "Failed to load vault status",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6421"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.vision.settings",
+      "source": "Failed to load vision settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1815"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.load.webhooks",
+      "source": "Failed to load webhooks",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1377"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.open.email.settings.page",
+      "source": "Failed to open Email settings page",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4313"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.parse.logs.data",
+      "source": "Failed to parse logs data",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1714"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.refresh.reminder.channels",
+      "source": "Failed to refresh reminder channels",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4048"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.rename.user",
+      "source": "Failed to rename user",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:183",
+        "static/js/admin.js:192"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.save.reminder.settings",
+      "source": "Failed to save reminder settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4154"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.update.privilege",
+      "source": "Failed to update privilege",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:154"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.value",
+      "source": "Failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1471",
+        "static/js/admin.js:731",
+        "static/js/settings.js:6556",
+        "static/js/settings.js:6612"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.value.945eb533",
+      "source": "Failed ({0})",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6714"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.fastmail",
+      "source": "Fastmail",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:447",
+        "static/js/settings.js:4413",
+        "static/js/settings.js:5891"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.favorite.session",
+      "source": "Favorite session",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2959"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.features.fc338f87",
+      "source": "Features",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:80"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.root",
+      "source": "Files root",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:314"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.focus.chat.input",
+      "source": "Focus chat input",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2965"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.for.43eef9a6",
+      "source": "for",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1675",
+        "static/js/settings.js:1691",
+        "static/js/settings.js:1729",
+        "static/js/settings.js:1746",
+        "static/js/theme.js:2136"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.for.gmail.icloud.and.yahoo.paste.your.app.password.not",
+      "source": "For Gmail, iCloud, and Yahoo: paste your App Password (NOT your normal account password). For Migadu and Fastmail, your mailbox password usually works. Outlook / Office 365 generally requires OAuth and will not work with this password form.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5944"
+      ],
+      "context": "",
       "complexity": "prose"
+    },
+    {
+      "key": "ui.gallery",
+      "source": "Gallery",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1405",
+        "static/js/document.js:3513",
+        "static/js/editor/build/controls.js:329"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.gallery.images",
+      "source": "gallery images",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1544"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.generate.app.password",
+      "source": "Generate App Password",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6060"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.get.your.api.key.from",
+      "source": "Get your API key from",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2099"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.global.limit.must.be.greater.than.zero",
+      "source": "Global limit must be greater than zero.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:412"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.gmail",
+      "source": "Gmail",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4408",
+        "static/js/settings.js:5886"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.gmail.needs.an.app.password",
+      "source": "Gmail needs an App Password",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5983"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.google.759730a9",
+      "source": "google",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4431",
+        "static/js/settings.js:4432",
+        "static/js/settings.js:5937",
+        "static/js/settings.js:5938"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.google.account.connected.email.is.ready",
+      "source": "✓ Google account connected — email is ready",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:8101"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.google.api.key",
+      "source": "Google API key",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2146"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.google.drive.uses.browser.based.oauth.on.first.run.no",
+      "source": "Google Drive uses browser-based OAuth on first run. No env vars needed — just click Add and authorize when prompted.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:468"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.google.oauth.failed.value",
+      "source": "Google OAuth failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:8102"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.google.oauth2.required.for.workspace.edu.accounts",
+      "source": "Google OAuth2 — required for Workspace / .edu accounts",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4430",
+        "static/js/settings.js:5936"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.google.results.via.api.2.500.free.queries.at",
+      "source": "Google results via API. 2,500 free queries at",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2103"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.google.workspace.edu",
+      "source": "Google Workspace / .edu",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4409",
+        "static/js/settings.js:5887"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.header.31341c6f",
+      "source": "Header",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5324"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.hello.this.is.a.test.of.text.to.speech",
+      "source": "Hello, this is a test of text to speech.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1952"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.hide.the.settings.cog.you.can.re.open.this.panel",
+      "source": "Hide the Settings cog? You can re-open this panel any time by typing /settings in the chat input.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2725",
+        "static/js/settings.js:2728"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.history.capture.paused.value.ordinary.saves.continue",
+      "source": "History capture paused: {0}. Ordinary saves continue.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:455",
+        "static/js/historySettings.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.history.capture.value",
+      "source": "History capture {0}.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:455",
+        "static/js/historySettings.js:74"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.history.settings.could.not.be.saved",
+      "source": "History settings could not be saved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:431"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.history.settings.rejected.value",
+      "source": "History settings rejected ({0})",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:52"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.history.settings.saved",
+      "source": "History settings saved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:428"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.history.settings.unavailable.value",
+      "source": "History settings unavailable ({0})",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:41"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.history.storage",
+      "source": "History storage",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:64"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.host.value.1c020459",
+      "source": "Host{11}",
+      "placeholders": [
+        "11"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4435",
+        "static/js/settings.js:5941"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.host.value.e72c86d7",
+      "source": "Host{21}",
+      "placeholders": [
+        "21"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4441"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.how.do.i.get.these",
+      "source": "How do I get these?",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:922"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.http.77b5f8e3",
+      "source": "http",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6680"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.http.basic.auth.user.pass",
+      "source": "= HTTP basic auth (user:pass).",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5324"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.generation.eef91184",
+      "source": "Image generation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.imap.receiving",
+      "source": "IMAP (Receiving)",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4434"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.data",
+      "source": "Import Data",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1532"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.failed",
+      "source": "Import failed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1529",
+        "static/js/document.js:9668",
+        "static/js/memory.js:5251",
+        "static/js/memory.js:5920",
+        "static/js/memory.js:5964",
+        "static/js/memory.js:6008",
+        "static/js/memory.js:6182",
+        "static/js/settings.js:5731"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.failed.3d4acf61",
+      "source": "Import failed:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1531",
+        "static/js/chat.js:2395",
+        "static/js/document.js:9688",
+        "static/js/memory.js:6178",
+        "static/js/skills.js:2169"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.failed.server.returned.value",
+      "source": "Import failed: server returned {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1524"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.successful",
+      "source": "Import successful.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1527"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.importing",
+      "source": "Importing...",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1508",
+        "static/js/calendar.js:2690"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.in.app.browser.notification",
+      "source": "In-app browser notification",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3795",
+        "static/js/settings.js:3871"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.inbox.08a5564a",
+      "source": "inbox",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5940",
+        "static/js/slashCommands.js:5132"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.indexing",
+      "source": "Indexing...",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1132"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.integration",
+      "source": "Integration",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3795",
+        "static/js/settings.js:3871"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.keep.location",
+      "source": "Keep Location",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7608"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.keep.permissions",
+      "source": "Keep permissions",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7818"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.last.used.value",
+      "source": "Last used: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.last.value.value",
+      "source": "Last: {5} {6}",
+      "placeholders": [
+        "5",
+        "6"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1348"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.leave.blank.to.keep.current",
+      "source": "Leave blank to keep current",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4897"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.leave.blank.to.keep.current.44879bed",
+      "source": "(leave blank to keep current)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5875"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.leave.blank.to.keep.existing",
+      "source": "Leave blank to keep existing",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5473"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.limit.866924ea",
+      "source": "Limit:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2670",
+        "static/js/settings.js:2683"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.limits",
+      "source": "Limits",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:89"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.models",
+      "source": "Loading models...",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:115"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.tools",
+      "source": "Loading tools...",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:771"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lock",
+      "source": "Lock",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6389"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.log.out",
+      "source": "Log out",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6491"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.log.out.of.bitwarden.cli.you.ll.need.to.re",
+      "source": "Log out of Bitwarden CLI? You'll need to re-enter your master password to log back in.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6491"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.login.4e5a2893",
+      "source": "Login",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6387",
+        "static/js/settings.js:6394"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.make.admin",
+      "source": "Make admin",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:220",
+        "static/js/admin.js:65"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.make.default",
+      "source": "Make Default",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4359"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.master.password",
+      "source": "Master Password",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6383"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mcp",
+      "source": "MCP",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5000"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mcp.c3ecbf70",
+      "source": "mcp",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mcp.tool.server",
+      "source": "MCP Tool Server",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.read.58e243df",
+      "source": "Memory read",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1171"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.skills",
+      "source": "Memory & skills",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:37"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.write.9216b747",
+      "source": "Memory write",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1172",
+        "static/js/settings.js:6743"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.migadu",
+      "source": "Migadu",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:446",
+        "static/js/settings.js:4410",
+        "static/js/settings.js:5888"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.min.value.characters",
+      "source": "Min {0} characters",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3391"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.s.allowed",
+      "source": "model(s) allowed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:312"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.move.endpoint.down",
+      "source": "Move endpoint down",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3847"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.move.endpoint.up",
+      "source": "Move endpoint up",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3844"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ms.bd868a44",
+      "source": "ms)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2438",
+        "static/js/settings.js:2441"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ms.top",
+      "source": "ms · top:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2445"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.my.service",
+      "source": "My Service",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5321"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.name.and.prompt.are.required",
+      "source": "Name and prompt are required",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:997"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.name.is.required",
+      "source": "Name is required",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1388",
+        "static/js/admin.js:994"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.name.required",
+      "source": "Name required",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4937",
+        "static/js/settings.js:5425"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.name.this.value.agent.so.you.can.tell.it.apart",
+      "source": "Name this {2} agent so you can tell it apart from other ones (e.g. \"{3} — laptop\").",
+      "placeholders": [
+        "2",
+        "3"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6806"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.name.value",
+      "source": "Name{3}",
+      "placeholders": [
+        "3"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4426"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.name.value.bc91b1dc",
+      "source": "Name{5}",
+      "placeholders": [
+        "5"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5932"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.need.at.least.a.name.or.email",
+      "source": "Need at least a Name or Email",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4572",
+        "static/js/settings.js:6334"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.needs.auth",
+      "source": "needs auth",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5147"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.needs.authorization",
+      "source": "Needs authorization",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:705",
+        "static/js/settings.js:6584"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.network.error.7eb7b1a1",
+      "source": "network error",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6561"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.network.error.b6c76067",
+      "source": "Network error:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5513"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.never.used.984ec5ee",
+      "source": "Never used",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.new.account",
+      "source": "New Account",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4422"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.new.password.min.value",
+      "source": "New password (min {0})",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3376"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.new.persona.save.stores.it.under.saved",
+      "source": "New persona — Save stores it under Saved",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1058"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.new.session",
+      "source": "New session",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2958"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.new.username",
+      "source": "New username",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:169"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.api.key.needed.but.rate.limited.heavy.use.can",
+      "source": "No API key needed, but rate-limited — heavy use can return empty results. Configure a fallback below.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2098"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.api.tokens",
+      "source": "No API tokens",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1201"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.contacts.yet",
+      "source": "No contacts yet.",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5758",
+        "static/js/settings.js:5779"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.directories.indexed",
+      "source": "No directories indexed",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1044"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.email.accounts.configured",
+      "source": "No email accounts configured",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4368"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.files.indexed",
+      "source": "No files indexed",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1061"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.integrations.configured",
+      "source": "No integrations configured",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3817",
+        "static/js/settings.js:3957",
+        "static/js/settings.js:4859",
+        "static/js/settings.js:5197"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.key",
+      "source": "(no key)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2604"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.logs.found.matching.current.filters",
+      "source": "No logs found matching current filters.",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1639"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.mcp.manager",
+      "source": "No MCP manager",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/agent_tools/admin_tools.py:351"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.mcp.manager.available",
+      "source": "No MCP manager available",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/agent_tools/admin_tools.py:222"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.mcp.servers.configured.a6d3302a",
+      "source": "No MCP servers configured",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:701"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.models.allowed",
+      "source": "No models allowed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:113",
+        "static/js/admin.js:307"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.models.available",
+      "source": "No models available",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:273",
+        "static/js/compare/selector.js:1325",
+        "static/js/models.js:638"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.reason.provided",
+      "source": "No reason provided",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:613"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.results.returned",
+      "source": "⚠ No results returned (",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2441"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.tools",
+      "source": "No tools",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:775"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.tools.found",
+      "source": "No tools found",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:566"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.users.found",
+      "source": "No users found",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.webhooks.configured",
+      "source": "No webhooks configured",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1334"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.connected.click.below.to.authorize",
+      "source": "Not connected — click below to authorize",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4431",
+        "static/js/settings.js:5937"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.detected",
+      "source": "(not detected)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1580"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.npx",
+      "source": "npx",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:423",
+        "static/js/admin.js:441",
+        "static/js/admin.js:457",
+        "static/js/admin.js:459",
+        "static/js/admin.js:467",
+        "static/js/admin.js:469",
+        "static/js/admin.js:471",
+        "static/js/admin.js:473",
+        "static/js/admin.js:475",
+        "static/js/admin.js:477",
+        "static/js/admin.js:479",
+        "static/js/admin.js:481",
+        "static/js/admin.js:483",
+        "static/js/admin.js:484",
+        "static/js/admin.js:486",
+        "static/js/settings.js:6660"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ntfy",
+      "source": "ntfy",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3790",
+        "static/js/settings.js:3795",
+        "static/js/settings.js:3871",
+        "static/js/settings.js:3968"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ntfy.add.in.integrations.first",
+      "source": "ntfy (add in Integrations first)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3735",
+        "static/js/settings.js:3968"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.admins.can.hide.settings",
+      "source": "Only admins can hide Settings.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2712"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.required.for.login.unlock",
+      "source": "Only required for Login / Unlock",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6383"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.and.manage.copal.views",
+      "source": "Open and manage Copal views",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:535"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.calendar",
+      "source": "Open Calendar",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2966"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.api",
+      "source": "Open Clank API",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:553"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.effective.tool.policy",
+      "source": "Open Clank effective tool policy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:98"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.services.and.approved.agent.integrations",
+      "source": "Open Clank services and approved agent integrations",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:87"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clanker.tasks",
+      "source": "Open Clanker Tasks",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2973",
+        "static/js/slashCommands.js:5148"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.compare",
+      "source": "Open Compare",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2967",
+        "static/js/slashCommands.js:5183"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.deep.research",
+      "source": "Open Deep Research",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2969",
+        "static/js/slashCommands.js:5176"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.library",
+      "source": "Open Library",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2970",
+        "static/js/slashCommands.js:5162"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.memory",
+      "source": "Open Memory",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2971"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.theme",
+      "source": "Open Theme",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2974"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.tools",
+      "source": "Open Tools",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2982"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.optional.label.for.this.account.e.g.work.or.personal",
+      "source": "Optional label for this account (e.g. “Work” or “Personal”). Leave blank to use the email address.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4426",
+        "static/js/settings.js:5932"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.optional.leave.blank.for.read.only",
+      "source": "— optional, leave blank for read-only",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4440",
+        "static/js/settings.js:5946"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.optional.leave.blank.to.use.email",
+      "source": "(optional — leave blank to use email)",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4426",
+        "static/js/settings.js:5932"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.optional.webhook.payload.template",
+      "source": "Optional webhook payload template",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3833"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.os.default.voice",
+      "source": "OS default voice",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1923"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.outlook.office.365",
+      "source": "Outlook / Office 365",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4412",
+        "static/js/settings.js:5890"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.outlook.office.365.needs.oauth",
+      "source": "Outlook / Office 365 needs OAuth",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4473",
+        "static/js/settings.js:5998"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.output.1029d676",
+      "source": "output",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js:47",
+        "static/js/copal/planning.js:1018",
+        "static/js/copal/planning.js:1020",
+        "static/js/theme.js:2127",
+        "static/js/theme.js:2130",
+        "static/js/theme.js:920"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.owner.value",
+      "source": "Owner: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1208"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.password",
+      "source": "Password",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5473",
+        "static/js/settings.js:5582",
+        "static/login.html:35"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.password.min.value",
+      "source": "Password (min {0})",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:384"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.password.must.be.at.least.value.characters",
+      "source": "Password must be at least {0} characters",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:394"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.password.set.to.empty",
+      "source": "Password set to empty",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3402"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.password.updated",
+      "source": "Password updated",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3402"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.password.value",
+      "source": "Password{17}",
+      "placeholders": [
+        "17"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4438"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.password.value.f888d5a6",
+      "source": "Password{30}",
+      "placeholders": [
+        "30"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4446"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.passwords.don.t.match",
+      "source": "Passwords don't match",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3392"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.persona.deleted",
+      "source": "Persona deleted",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1068"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.phone.optional",
+      "source": "Phone (optional)",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5608"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.phone1.phone2",
+      "source": "phone1, phone2",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5804"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pick.a.provider.first",
+      "source": "Pick a provider first",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2408"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pick.an.endpoint.model",
+      "source": "Pick an endpoint + model",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1527"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.play.stop.tts",
+      "source": "Play/stop TTS",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2962"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.playback.failed",
+      "source": "Playback failed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1986"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.port.value.8e64ce95",
+      "source": "Port{23}",
+      "placeholders": [
+        "23"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4442"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.port.value.ab443a57",
+      "source": "Port{13}",
+      "placeholders": [
+        "13"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4436"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preparing.authorization",
+      "source": "Preparing authorization…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6706"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preset.bca78876",
+      "source": "Preset",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5310"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.press.a.key",
+      "source": "press a key",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3121"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.press.keys",
+      "source": "Press keys...",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3112"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preview.failed",
+      "source": "Preview failed:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1991"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.private.self.hosted.instance.leave.url.empty.to.use.the",
+      "source": "Private, self-hosted instance. Leave URL empty to use the SEARXNG_INSTANCE env var.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2097"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.proton.bridge",
+      "source": "Proton Bridge",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:448"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.value",
+      "source": "Provider{1}",
+      "placeholders": [
+        "1"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4424",
+        "static/js/settings.js:5920"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.qr.code",
+      "source": "QR Code",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3467"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quickstart.mdash.simply.paste.directly.in.your.terminal",
+      "source": "Quickstart &mdash; simply paste directly in your terminal.",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6821"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rag.knowledge.base",
+      "source": "RAG Knowledge Base",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1404"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.microsoft.note",
+      "source": "Read Microsoft note",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6001"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.really.delete.all.value.across.all.accounts.value",
+      "source": "Really delete all {0} across all accounts?{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1559"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconnect",
+      "source": "Reconnect",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:716",
+        "static/js/settings.js:6600"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconnect.with.google",
+      "source": "Reconnect with Google",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4432",
+        "static/js/settings.js:5938"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconnected.value.tools",
+      "source": "Reconnected ({0} tools)",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:731"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconnecting",
+      "source": "Reconnecting...",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:727",
+        "static/js/settings.js:6608"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.registers.this.device.with.your.vaultwarden.account.once.per.account",
+      "source": "registers this device with your Vaultwarden account (once per account).",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6394"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reload.index",
+      "source": "Reload Index",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1150"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reloading",
+      "source": "Reloading...",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1143"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reminders.appear.as.browser.notifications.inside.open.clank",
+      "source": "Reminders appear as browser notifications inside Open Clank.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4038"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reminders.are.emailed.and.shown.as.a.browser.notification",
+      "source": "Reminders are emailed and shown as a browser notification.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4039"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reminders.are.posted.to.the.selected.integration.and.shown.as",
+      "source": "Reminders are POSTed to the selected integration AND shown as a browser notification. Use {{title}} and {{message}} in the payload template.",
+      "placeholders": [
+        "message",
+        "title"
+      ],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4041"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.reminders.are.pushed.via.ntfy.and.shown.as.a.browser",
+      "source": "Reminders are pushed via ntfy AND shown as a browser notification.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:4040"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remove",
+      "source": "Remove",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1046",
+        "static/js/admin.js:1049",
+        "static/js/admin.js:203",
+        "static/js/admin.js:67",
+        "static/js/contextualHelp.js:259",
+        "static/js/cookbook-hwfit.js:1077",
+        "static/js/cookbook-hwfit.js:1121",
+        "static/js/cookbook-hwfit.js:2623",
+        "static/js/cookbook-hwfit.js:2685",
+        "static/js/cookbook-hwfit.js:2722",
+        "static/js/cookbook.js:3025",
+        "static/js/cookbookRunning.js:2691",
+        "static/js/copal/codeGraphWorkbench.js:410",
+        "static/js/copal/graphSettings.js:241",
+        "static/js/copal/journalManager.js:191",
+        "static/js/copal/journalManager.js:325",
+        "static/js/copal/planning.js:565",
+        "static/js/copal/treehouseAssessment.js:40",
+        "static/js/document.js:3672",
+        "static/js/editor/ai-inpaint.js:310",
+        "static/js/editor/build/controls.js:199",
+        "static/js/editor/designHandoff.js:24",
+        "static/js/emailLibrary.js:3646",
+        "static/js/emailLibrary.js:3652",
+        "static/js/group.js:93",
+        "static/js/historySettings.js:275",
+        "static/js/notes.js:2993",
+        "static/js/notes.js:3256",
+        "static/js/notes.js:3576",
+        "static/js/providerControl.js:2073",
+        "static/js/providerControl.js:2077",
+        "static/js/rag.js:91",
+        "static/js/research/panel.js:952",
+        "static/js/settings.js:3841",
+        "static/js/settings.js:5183",
+        "static/js/settings.js:5224"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remove.directory.value.from.rag",
+      "source": "Remove directory \"{0}\" from RAG?",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1049"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remove.fallback",
+      "source": "Remove fallback",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2359"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remove.location",
+      "source": "Remove Location",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7605",
+        "static/js/settings.js:7608"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remove.location.121a5638",
+      "source": "Remove Location?",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7608"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remove.user.value",
+      "source": "Remove user \"{0}\"?",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:203"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

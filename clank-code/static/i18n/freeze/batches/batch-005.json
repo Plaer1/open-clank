@@ -1,1732 +1,1576 @@
 {
   "id": "batch-005",
-  "group": "compatibility",
-  "surface": "compatibility",
-  "entry_count": 169,
-  "character_count": 17957,
+  "group": "chat",
+  "surface": "chat",
+  "entry_count": 121,
+  "character_count": 11973,
   "complexity": "mixed",
   "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "ui.0.0.enabled",
-      "source": "0/0 enabled",
+      "key": "ui.save.rating",
+      "source": "Save rating",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1865"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.2em.5em",
-      "source": ".2em .5em",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.a.document.must.have.at.least.one.line",
-      "source": "A document must have at least one line",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.a.hands.on.course.teaching.you.to.understand.operate.troubleshoot",
-      "source": "A hands-on course teaching you to understand, operate, troubleshoot, and safely extend OpenClank and Copal. Every lesson maps to the actual current app.",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "prose"
-    },
-    {
-      "key": "ui.a.selection.needs.at.least.one.range",
-      "source": "A selection needs at least one range",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.abc",
-      "source": "'abc'",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.abc.def.ghi.jkl.mno.pqr.stu",
-      "source": "abc def ghi jkl mno pqr stu",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.absolute",
-      "source": "absolute",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.add.a.model.to.try.if.the.one.above.fails",
-      "source": "Add a model to try if the one above fails",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.add.a.model.to.try.if.the.utility.model.fails",
-      "source": "Add a model to try if the utility model fails",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.add.a.vision.model.to.try.if.the.one.above",
-      "source": "Add a vision model to try if the one above fails",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.add.all.allow.alter.and.any.apply.as.asc.authorize",
-      "source": "add all allow alter and any apply as asc authorize batch begin by clustering columnfamily compact consistency count create custom delete desc distinct drop each_quorum exists filtering from grant if in index insert into key keyspace keyspaces level limit local_one local_quorum modify nan norecursive nosuperuser not of on one order password permission permissions primary quorum rename revoke schema select set storage superuser table three to token truncate ttl two type unlogged update use user users using values where with writetime infinity NaN",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "prose"
-    },
-    {
-      "key": "ui.add.an.ai.endpoint.from.settings.in.the.sidebar.or",
-      "source": "Add an AI endpoint from Settings in the sidebar, or paste an endpoint/API key into the chat.",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.add.another.person",
-      "source": "Add another person…",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.add.context.optional",
-      "source": "Add context (optional)",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.add.endpoint.failed.value",
-      "source": "Add endpoint failed: {0}",
+      "key": "ui.saved.answer.is.still.unresolved.value",
+      "source": "Saved answer is still unresolved: {0}",
       "placeholders": [
         "0"
       ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2716"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.add.local.or.api.model.endpoints",
-      "source": "Add local or API model endpoints",
+      "key": "ui.saved.chat.text.is.unavailable.for.rating",
+      "source": "Saved chat text is unavailable for rating.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1839"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.add.to.model.picker",
-      "source": "Add to model picker",
+      "key": "ui.saved.file.unavailable",
+      "source": "Saved file unavailable.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatCapturedResource.js:10",
+        "static/js/chatCapturedResource.js:13",
+        "static/js/chatCapturedResource.js:4",
+        "static/js/chatCapturedResource.js:6",
+        "static/js/chatRenderer.js:35",
+        "static/js/chatRenderer.js:36",
+        "static/js/chatRenderer.js:39",
+        "static/js/historyView.js:1216",
+        "static/js/historyView.js:1218"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.added.b68734c2",
-      "source": "Added",
+      "key": "ui.saved.file.value",
+      "source": "saved file {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatCapturedResource.js:49"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.files.unavailable",
+      "source": "Saved files unavailable",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatCapturedResource.js:31",
+        "static/js/chatCapturedResource.js:61"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.added.endpoint.offline.will.retry.on.next.load",
-      "source": "Added (endpoint offline — will retry on next load)",
+      "key": "ui.saved.for.a.safe.boundary",
+      "source": "Saved for a safe boundary",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3864"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.added.endpoint.reachable.no.models.found",
-      "source": "Added — endpoint reachable, no models found",
+      "key": "ui.saved.html.is.unavailable",
+      "source": "Saved HTML is unavailable.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatHtmlPreview.js:31",
+        "static/js/chatHtmlPreview.js:33",
+        "static/js/chatHtmlPreview.js:48"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.added.found.value.model.value",
-      "source": "Added — found {0} model{1}",
+      "key": "ui.saved.result.unavailable",
+      "source": "Saved result unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.to.queue.delivery.unverified",
+      "source": "Saved to queue; delivery unverified",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3863"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.value.a.response.already.in.progress.keeps.its.style",
+      "source": "Saved: {0}. A response already in progress keeps its style.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:155"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.value.stars",
+      "source": "Saved {0} stars.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1915"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.a.nonempty.complete.text.range",
+      "source": "Select a nonempty complete text range.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1784",
+        "static/js/chatRenderer.js:1831"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.or.update.value",
+      "source": "Select or update {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1780"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.raw.chat.text",
+      "source": "Select raw chat text",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1737"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.raw.native.text",
+      "source": "Select raw native text",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1737"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.raw.text.in.each.consecutive.message.then.add.each",
+      "source": "Select raw text in each consecutive message, then add each selection in order. Source line endings are preserved. Separately managed history is excluded.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1815"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.select.the.exact.memory.revision",
+      "source": "Select the exact memory revision.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1721"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selection.applied.inspect.again.for.current.evidence",
+      "source": "Selection applied. Inspect again for current evidence.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:128"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selection.changed.preview.again",
+      "source": "Selection changed; preview again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:129"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selection.unavailable.or.not.consecutive.close.and.reselect",
+      "source": "Selection unavailable or not consecutive; close and reselect.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1838"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selection.unavailable.or.not.consecutive.reselect",
+      "source": "Selection unavailable or not consecutive; reselect.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1790"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selection.unavailable.stale.or.outcome.unknown.inspect.again",
+      "source": "Selection unavailable, stale, or outcome unknown. Inspect again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:133"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.send.now",
+      "source": "Send now",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3901"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.set",
+      "source": "set",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1890",
+        "static/js/chatRenderer.js:1895"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.memories.sent.to.this.turn",
+      "source": "Show memories sent to this turn",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1703"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.permission.request",
+      "source": "Show permission request",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContinuityPanel.js:37"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.question",
+      "source": "Show question",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContinuityPanel.js:37"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.saved.files",
+      "source": "Show saved files",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatCapturedResource.js:22"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.side.question.answer",
+      "source": "Side question answer",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContinuityPanel.js:88"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.some.memories.are.unavailable.the.listed.revisions.can.be.selected",
+      "source": "Some memories are unavailable; the listed revisions can be selected.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1721"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.bundle.downloaded.static.dependency.coverage.is.partial",
+      "source": "Source bundle downloaded; static dependency coverage is partial.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatHtmlPreview.js:52"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.bundle.is.unavailable.or.changed",
+      "source": "Source bundle is unavailable or changed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatHtmlPreview.js:52"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.or.rating.changed.check.the.original.receipt",
+      "source": "Source or rating changed; check the original receipt.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1906"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sources.value.retained.value.omitted",
+      "source": "Sources: {0} retained, {1} omitted",
       "placeholders": [
         "0",
         "1"
       ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:44"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.added.models.8e711380",
-      "source": "Added Models →",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.added.offline.will.retry.on.next.load",
-      "source": "Added (offline — will retry on next load)",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.added.ollama.is.running.no.models.pulled.yet",
-      "source": "Added — Ollama is running, no models pulled yet",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.adding.48a693c4",
-      "source": "Adding",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.adding.6fc85544",
-      "source": ">Adding...",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.additional.endpoints",
-      "source": "Additional endpoints",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.adm.epapicanceltestbtn",
-      "source": "adm-epApiCancelTestBtn",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.adm.eplocalmoremenu.adm.epapimoremenu",
-      "source": "#adm-epLocalMoreMenu, #adm-epApiMoreMenu",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.admin.tab.data.tab",
-      "source": ".admin-tab[data-tab=\"",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.agent.guard.value",
-      "source": "[Agent guard: {0}]",
+      "key": "ui.sources.value.shown.in.chat",
+      "source": "Sources · {0} shown in chat",
       "placeholders": [
         "0"
       ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:200"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.agent.solve.this",
-      "source": "Agent: solve this",
+      "key": "ui.standalone.text.review.is.unavailable",
+      "source": "Standalone text review is unavailable.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:166"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.ai.edit",
-      "source": "AI Edit",
+      "key": "ui.stop.acknowledgement.is.unavailable.check.the.original.run",
+      "source": "Stop acknowledgement is unavailable. Check the original run.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5121"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.ai.is.planning.your.goal",
-      "source": "AI is planning your goal…",
+      "key": "ui.stop.could.not.be.confirmed.check.desktop.control.status",
+      "source": "Stop could not be confirmed. Check desktop control status.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2997"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.align.items.center.gap.8px.margin.top.6px",
-      "source": "align-items:center;gap:8px;margin-top:6px;",
+      "key": "ui.stop.desktop.control.on.this.host",
+      "source": "Stop desktop control on this host",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2986"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.align.value",
-      "source": "Align {0}",
+      "key": "ui.stop.ends.desktop.control.on.this.host",
+      "source": "Stop ends desktop control on this host.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2972"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.stop.original",
+      "source": "Stop original",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5096"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.stop.unavailable",
+      "source": "Stop unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2993"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.style.changed.elsewhere.value.was.not.saved.choose.again",
+      "source": "Style changed elsewhere; {0} was not saved. Choose again.",
       "placeholders": [
         "0"
       ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.all.eight.categories.above.in.one.go.same.effect.as",
-      "source": "All eight categories above, in one go. Same effect as wiping each one in sequence.",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.all.senders",
-      "source": "All senders",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.already.added",
-      "source": "Already added",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.already.registered.as.value",
-      "source": "Already registered as \"{0}\"",
-      "placeholders": [
-        "0"
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:155"
       ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.any.workspace",
-      "source": "any workspace",
+      "key": "ui.submission.outcome.is.unknown.check.it.without.resubmitting",
+      "source": "Submission outcome is unknown; check it without resubmitting.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1729",
+        "static/js/chatRenderer.js:1730",
+        "static/js/chatRenderer.js:1734"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.ao.8zqpo.5.wo",
-      "source": "aO!8ZQPO,5:WO",
+      "key": "ui.submit.feedback",
+      "source": "Submit feedback",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1707"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.aooqo.e.s.e.sooq.u7.x7.xo.qdo7.xooq",
-      "source": "aOOQO-E;s-E;sOOQ#u7+(x7+(xO!$[QdO7+(xOOQ#u7+(}7+(}O#JfQ`O7+(}O#JkQ`O7+(}OOQ#u7+(z7+(zO!.]Q`O7+(zO!1TQ`O7+(zO!1QQ`O7+(zO$)cQ`O,5",
+      "key": "ui.success",
+      "source": "success",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5724",
+        "static/js/chat.js:5783",
+        "static/js/cookbookDownload.js:332",
+        "static/js/cookbookRunning.js:2435",
+        "static/js/cookbookRunning.js:2854",
+        "static/js/cookbookServe.js:2473",
+        "static/js/cookbookServe.js:3646",
+        "static/js/copal/treehouseAssessment.js:24",
+        "static/js/copal/treehouseAssessment.js:29",
+        "static/js/copal/treehouseTopicWeb.js:21",
+        "static/js/copal/treehouseTopicWeb.js:376",
+        "static/js/emailLibrary.js:1554",
+        "static/js/emailLibrary.js:1576",
+        "static/js/emailLibrary.js:1975",
+        "static/js/emailLibrary.js:2418",
+        "static/js/emailLibrary.js:4930",
+        "static/js/research/panel.js:1242",
+        "static/js/skills.js:789",
+        "static/js/skills.js:793",
+        "static/js/tasks.js:3019"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.supported.chat.text.is.unavailable",
+      "source": "Supported chat text is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:177"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.system.prompt.buddy",
+      "source": "System prompt · Buddy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3305"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.account.chat.route.or.draft.changed.while.waiting.the",
+      "source": "The account, chat, route, or draft changed while waiting. The message was not sent.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1931"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.account.or.chat.changed.while.preparing.the.message.the",
+      "source": "The account or chat changed while preparing the message. The message was not sent.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1903"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.files.picker.is.unavailable",
+      "source": "The Files picker is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:181",
+        "static/js/chatWorkspacePanel.js:253"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.host.acknowledged.stop.reconnect.to.check.the.original.outcome",
+      "source": "The Host acknowledged Stop. Reconnect to check the original outcome.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5118"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.host.could.not.confirm.stop.for.the.original.run",
+      "source": "The Host could not confirm Stop for the original run.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5119"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.host.did.not.acknowledge.startup.within.60.seconds.admission",
+      "source": "The Host did not acknowledge startup within 60 seconds. Admission is unknown.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:4786"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.run.is.unavailable.its.last.outcome.could.not",
+      "source": "The original run is unavailable. Its last outcome could not be verified.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5103"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.question.card.is.unavailable",
+      "source": "The question card is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatStream.js:73",
+        "static/js/chatStream.js:75"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.result.changed.or.is.unavailable",
+      "source": "The result changed or is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.save.was.recorded.but.current.source.status.is.stale",
+      "source": "The save was recorded, but current source status is stale or unknown. Your input is preserved; check the original receipt.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1911"
+      ],
+      "context": "",
       "complexity": "prose"
     },
     {
-      "key": "ui.api.key.is.required.for.cloud.providers",
-      "source": "API key is required for cloud providers",
+      "key": "ui.the.saved.answer.could.not.be.delivered.retry.the.same",
+      "source": "The saved answer could not be delivered. Retry the same answer when the actor is available.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2766"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.applying.change.set.to.a.document.with.the.wrong.length",
-      "source": "Applying change set to a document with the wrong length",
+      "key": "ui.the.workspace.folder.could.not.be.opened",
+      "source": "The workspace folder could not be opened.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:152"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.approve.the.request",
-      "source": "approve the request",
+      "key": "ui.thinking.effort",
+      "source": "Thinking effort",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1239"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.archived.f7763e2d",
-      "source": "[archived]",
+      "key": "ui.thinking.preference.could.not.be.saved.retry.the.preference.save",
+      "source": "Thinking preference could not be saved. Retry the preference save before sending.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1930"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.article",
-      "source": "article",
+      "key": "ui.this.assessment.is.already.recorded",
+      "source": "This assessment is already recorded.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1724"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.ask.odysseus.in.chat",
-      "source": "ask Odysseus in chat",
+      "key": "ui.this.committed.message",
+      "source": "This committed message.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1764"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.authorization.expired",
-      "source": "Authorization expired.",
+      "key": "ui.this.handbook.article.is.unavailable",
+      "source": "This handbook article is unavailable.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1095"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.authorization.failed",
-      "source": "Authorization failed (",
+      "key": "ui.this.question.is.stale.and.cannot.accept.an.answer",
+      "source": "This question is stale and cannot accept an answer.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2762"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.authorize.odysseus",
-      "source": "Authorize — Odysseus",
+      "key": "ui.this.rating.refers.to.an.earlier.message.revision",
+      "source": "This rating refers to an earlier message revision.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1698"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.authorize.on.github",
-      "source": "Authorize on GitHub",
+      "key": "ui.tooltip",
+      "source": "tooltip",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatTurnRail.js:31"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.authorize.with.openai",
-      "source": "Authorize with OpenAI",
+      "key": "ui.turn.368e8081",
+      "source": "Turn",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatTurnRail.js:137"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.auto.100",
-      "source": "auto 100%",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.auto.extract.memories",
-      "source": "Auto-extract memories",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.auto.register.endpoint.error.value.use.register.endpoint.to.retry",
-      "source": "Auto-register endpoint error: {0}. Use ⋮ → Register endpoint to retry.",
+      "key": "ui.turn.value",
+      "source": "· turn {0}",
       "placeholders": [
         "0"
       ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:39"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.auto.register.endpoint.failed.value.use.register.endpoint.to.retry",
-      "source": "Auto-register endpoint failed ({0}). Use ⋮ → Register endpoint to retry.",
+      "key": "ui.unable.to.open.the.image.editor",
+      "source": "Unable to open the image editor",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatStream.js:207"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unable.to.send",
+      "source": "Unable to send:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:4911"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unrated",
+      "source": "Unrated.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1699"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unrated.27130fd8",
+      "source": "unrated",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1798",
+        "static/js/chatRenderer.js:1803"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsaved.choice.value",
+      "source": "Unsaved choice: {0}.",
       "placeholders": [
         "0"
       ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:154",
+        "static/js/slashCommands.js:4896"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.autofocus",
-      "source": "autofocus",
+      "key": "ui.up",
+      "source": "up",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1084",
+        "static/js/copal/planning.js:590",
+        "static/js/copal/treehouse.js:839",
+        "static/js/copal/treehouse.js:945",
+        "static/js/imps.js:472",
+        "static/js/sessions.js:1752",
+        "static/js/workbenchMenu.js:44"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.automatically.extract.memories.from.conversations",
-      "source": "Automatically extract memories from conversations.",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.available.9636bdbd",
-      "source": "available.",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.backdrop.filter.blur.18px.saturate.150",
-      "source": "backdrop-filter:blur(18px) saturate(150%)",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.backdrop.filter.blur.2px",
-      "source": "backdrop-filter:blur(2px);",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.background.ffffff",
-      "source": "background:#ffffff",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.background.none.border.none.color.6b7280.cursor.pointer.padding.2px",
-      "source": "background:none;border:none;color:#6b7280;cursor:pointer;padding:2px 6px;border-radius:4px;transition:color .15s;line-height:1;display:inline-flex;align-items:center;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "prose"
-    },
-    {
-      "key": "ui.background.none.border.none.color.var.color.error.cursor.pointer",
-      "source": "background:none;border:none;color:var(--color-error);cursor:pointer;padding:2px 4px;font-size:12px;flex-shrink:0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.background.none.border.none.color.var.fg.muted.cursor.pointer",
-      "source": "background:none;border:none;color:var(--fg-muted);cursor:pointer;font-size:15px;line-height:1;padding:0 2px;flex-shrink:0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "prose"
-    },
-    {
-      "key": "ui.background.none.border.none.color.var.fg.text.align.left",
-      "source": "background:none;border:none;color:var(--fg);text-align:left;padding:8px 12px;border-radius:6px;cursor:pointer;font:inherit;font-size:12px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "prose"
-    },
-    {
-      "key": "ui.background.none.border.none.padding.0.margin.0.color.var",
-      "source": "background:none;border:none;padding:0;margin:0;color:var(--accent,var(--red));font:inherit;text-decoration:underline;cursor:pointer;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "prose"
-    },
-    {
-      "key": "ui.background.none.border.none.width.100",
-      "source": "background:none;border:none;width:100%;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.background.var.bg.111",
-      "source": "background:var(--bg,#111)",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.background.var.panel.1e1e1e.border.radius.12px.padding.16px.max",
-      "source": "background:var(--panel,#1e1e1e);border-radius:12px;padding:16px;max-width:500px;max-height:70vh;overflow-y:auto;width:90%;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "prose"
-    },
-    {
-      "key": "ui.block.decorations.may.not.be.specified.via.plugins",
-      "source": "Block decorations may not be specified via plugins",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.bookmark.a.note.from.its.actions.menu",
-      "source": "Bookmark a note from its actions menu.",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.border.1px.solid.currentcolor.font.size.9px.line.height.11px",
-      "source": "border:1px solid currentColor;font-size:9px;line-height:11px;text-align:center;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.border.1px.solid.var.border.333",
-      "source": "border:1px solid var(--border,#333)",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.border.2px.solid.var.accent",
-      "source": "border:2px solid var(--accent)",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.border.radius.12px",
-      "source": "border-radius:12px",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.border.radius.4px",
-      "source": "border-radius:4px",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.border.radius.4px.background.000.max.width.100",
-      "source": "border-radius:4px;background:#000;max-width:100%;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.border.radius.7px",
-      "source": "border-radius:7px",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.bottom",
-      "source": "bottom",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.bottom.6px.left.value.px.border.left.none.border.top",
-      "source": "bottom:-6px;left:{0}px;border-left:none;border-top:none",
+      "key": "ui.use.suggestion.value",
+      "source": "Use suggestion: {0}",
       "placeholders": [
         "0"
       ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:878"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.box.sizing.border.box",
-      "source": "box-sizing:border-box",
+      "key": "ui.validate.selection",
+      "source": "Validate selection",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1789",
+        "static/js/chatRenderer.js:1837"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.br",
-      "source": "br",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.built.in.knowledge.value.words.read.only",
-      "source": "Built-in knowledge · {0} words · read only",
+      "key": "ui.value.choose.an.available.connection.and.model.in.the.picker",
+      "source": "{0} Choose an available connection and model in the picker.",
       "placeholders": [
         "0"
       ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:2753"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.button",
-      "source": "button",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.bwsmqoy",
-      "source": "bWSMQOY#",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.c.d.bq.d.l.z.l.m.es.m",
-      "source": "_#c#d#Bq#d#l%Z#l#m#Es#m#o%Z#o#p*g#p;'S%Z;'S;=`+a",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.c.o.z.o.p.g.p.s.z.s",
-      "source": "_#c#o%Z#o#p*g#p;'S%Z;'S;=`+a",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.c.s.o.s",
-      "source": "c!|;'S(o;'S;=`)]",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.calls.to.editorview.setstate.are.not.allowed.while.an.update",
-      "source": "Calls to EditorView.setState are not allowed while an update is in progress",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.calls.to.editorview.update.are.not.allowed.while.an.update",
-      "source": "Calls to EditorView.update are not allowed while an update is in progress",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.can.not.derive.from.a.modified.tag",
-      "source": "Can not derive from a modified tag",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.can.t.add.per.node.props.to.node.types",
-      "source": "Can't add per-node props to node types",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.can.t.compute.a.static.facet",
-      "source": "Can't compute a static facet",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.can.t.move.stoppedat.forward",
-      "source": "Can't move stoppedAt forward",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.can.t.store.a.per.node.prop.on.a.node",
-      "source": "Can't store a per-node prop on a node type",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.cancelled.by.user",
-      "source": "[Cancelled by user]",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.case",
-      "source": "case",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.catalog.access.forbidden",
-      "source": "catalog access forbidden",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.catalog.authentication.failed",
-      "source": "catalog authentication failed",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.catalog.listing.unsupported",
-      "source": "catalog listing unsupported",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.catalog.needs.credentials",
-      "source": "catalog needs credentials",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.catalog.response.incompatible",
-      "source": "catalog response incompatible",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.catalog.returned.no.models",
-      "source": "catalog returned no models",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.catalog.unavailable",
-      "source": "catalog unavailable",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.cfxf.pp6cgr.rp.up.uppgr.e.h.lgrgrpp.op.rppgr",
-      "source": "cFxF{PP6cGR! RP! UP! UPPGR! e! h! lGRGRPP! oP! rPPGR!)u!0q!0qGR!0uP!0u!0u!0u!2PP!;g!",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.check.odysseus.copal.treehouse.state.json",
-      "source": "Check ~/.odysseus/.copal/treehouse-state.json",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.choose.a.registered.image.endpoint",
-      "source": "Choose a registered image endpoint",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.choose.a.registered.model.endpoint",
-      "source": "Choose a registered model endpoint",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.choose.which.side.each.panel.lives.on.and.whether.it",
-      "source": "Choose which side each panel lives on and whether it is visible. Files and Search are always on the left.",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.clanker.lcars",
-      "source": "Clanker LCARS",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.clears.memory.json.the.memory.table.and.the.vector.store",
-      "source": "Clears `memory.json`, the Memory table, and the vector store. Skills not affected.",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.close.ai.edit",
-      "source": "Close AI edit",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.close.notes.sidebar",
-      "source": "Close Notes sidebar",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.close.sender.panel",
-      "source": "Close sender panel",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.code",
-      "source": "code",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.code.ca567dda",
-      "source": "Code:",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.code.editor.tab.title.code.editor.tab.dot",
-      "source": ".code-editor-tab-title .code-editor-tab-dot",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.color.ff9800.font.size.0.8em.margin.top.8px.display",
-      "source": "color:#ff9800;font-size:0.8em;margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.color.value.8ffe8e51",
-      "source": "color:{0}",
+      "key": "ui.value.execute",
+      "source": "{0} Execute",
       "placeholders": [
         "0"
       ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1129"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.color.var.accent.var.red.font.size.11px",
-      "source": "color:var(--accent, var(--red));font-size:11px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "key": "ui.value.frames.retained.value.omitted",
+      "source": "{0} frames retained, {1} omitted",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:26"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.color.var.accent.var.red.opacity.0.85.flex.shrink",
-      "source": "color:var(--accent, var(--red));opacity:0.85;flex-shrink:0;display:inline-flex;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "key": "ui.value.pending.follow.up.value",
+      "source": "{0} pending follow-up{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1398"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.color.var.accent.var.red.text.decoration.underline",
-      "source": "color:var(--accent,var(--red));text-decoration:underline;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "key": "ui.value.raw.canonical.text",
+      "source": "{0} raw canonical text",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1817"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.color.var.accent.var.red.text.decoration.underline.font.weight",
-      "source": "color:var(--accent, var(--red));text-decoration:underline;font-weight:600;margin-left:4px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "key": "ui.value.raw.text",
+      "source": "{0} raw text",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1778"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.color.var.color.error.font.style.italic.padding.4px.0",
-      "source": "color: var(--color-error); font-style: italic; padding: 4px 0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "key": "ui.value.reached.its.wait.limit.the.connection.closed",
+      "source": "{0} reached its wait limit. The connection closed.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:4787"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.color.var.color.error.font.style.italic.padding.4px.0.faf9c384",
-      "source": "color:var(--color-error);font-style:italic;padding:4px 0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "key": "ui.value.representation",
+      "source": "{0} representation",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1776"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.color.var.color.muted.font.size.11px.flex.shrink.0",
-      "source": "color:var(--color-muted);font-size:11px;flex-shrink:0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "key": "ui.value.selection.s.validate.before.saving",
+      "source": "{0} selection(s); validate before saving.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1785",
+        "static/js/chatRenderer.js:1834"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.color.var.color.muted.font.size.12px.padding.4px.0",
-      "source": "color:var(--color-muted);font-size:12px;padding:4px 0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "key": "ui.value.stars",
+      "source": "{0} stars",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1798",
+        "static/js/chatRenderer.js:1803",
+        "static/js/chatRenderer.js:1846"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.color.var.fg.eee",
-      "source": "color:var(--fg,#eee)",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.command",
-      "source": "command",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.config.merge.conflict.for.field",
-      "source": "Config merge conflict for field",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.configure.ssh.servers.install.odysseus.keys.choose.model.directories.and",
-      "source": "Configure SSH servers, install Odysseus keys, choose model directories, and set the default server. Local is this machine.",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "prose"
-    },
-    {
-      "key": "ui.connect.a.cloud.provider.openai.anthropic.deepseek.openrouter.etc",
-      "source": "Connect a cloud provider (OpenAI, Anthropic, DeepSeek, OpenRouter, etc.).",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.connect.a.provider",
-      "source": "Connect a provider",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.connect.providers",
-      "source": "Connect providers",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.connected",
-      "source": "Connected -",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.connected.value.value.model.value.available",
-      "source": "Connected - {0} {1} model{2} available.",
+      "key": "ui.value.value.value.usable.window.value.token.count.unavailable.source",
+      "source": "{0} · {1}/{2} · usable window {3} · token count unavailable · source mapping unknown",
       "placeholders": [
         "0",
         "1",
-        "2"
+        "2",
+        "3"
       ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:36"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.const",
-      "source": "const",
+      "key": "ui.view.all",
+      "source": "View all",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:168",
+        "static/js/chatWorkspacePanel.js:202"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.cookbook.api.model.serve.failed",
-      "source": "[cookbook] /api/model/serve failed",
+      "key": "ui.waiting.12625ba3",
+      "source": "waiting",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:14",
+        "static/js/tasks.js:2694"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.cookbook.modal.cookbook.tab.active",
-      "source": "#cookbook-modal .cookbook-tab.active",
+      "key": "ui.waiting.33d30632",
+      "source": "Waiting",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:14"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.cookbook.modal.cookbook.tab.data.backend.settings",
-      "source": "#cookbook-modal .cookbook-tab[data-backend=\"Settings\"]",
+      "key": "ui.waiting.for.a.safe.boundary",
+      "source": "Waiting for a safe boundary",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3865"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.cookbook.renderrecipes.failed",
-      "source": "[cookbook] renderRecipes failed",
+      "key": "ui.waiting.for.the.host.to.acknowledge.stop",
+      "source": "Waiting for the Host to acknowledge Stop…",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5110"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.cookbook.renderrunningtab.failed",
-      "source": "[cookbook] renderRunningTab failed",
+      "key": "ui.why.optional",
+      "source": "Why? (optional)",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1862"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.cookbook.tab.active",
-      "source": ".cookbook-tab.active",
+      "key": "ui.widget.state.is.unavailable",
+      "source": "Widget state is unavailable.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatHtmlPreview.js:53"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.cookbook.tab.data.backend",
-      "source": ".cookbook-tab[data-backend=\"",
+      "key": "ui.worker.observations.are.unavailable",
+      "source": "Worker observations are unavailable.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:355"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.cookbook.tab.data.backend.dependencies",
-      "source": ".cookbook-tab[data-backend=\"Dependencies\"]",
+      "key": "ui.workspace.files.are.unavailable",
+      "source": "Workspace Files are unavailable.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:349"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.cookbook.tab.data.backend.running",
-      "source": ".cookbook-tab[data-backend=\"Running\"]",
+      "key": "ui.x.model.request.options",
+      "source": "X-Model-Request-Options",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:2767"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.cookbook.tab.data.backend.search",
-      "source": ".cookbook-tab[data-backend=\"Search\"]",
+      "key": "ui.your.answer.is.saved.and.waiting.for.the.actor.to",
+      "source": "Your answer is saved and waiting for the actor to reach a safe delivery point.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2757"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.cookbook.tab.data.backend.serve",
-      "source": ".cookbook-tab[data-backend=\"Serve\"]",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.cookbook.tab.data.backend.settings",
-      "source": ".cookbook-tab[data-backend=\"Settings\"]",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.cookbook.task.title.memory.item.title",
-      "source": ".cookbook-task-title, .memory-item-title",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.cooow.e9x.e9xooqs1g.1g.ooqs.e9.e9.o.6.q",
-      "source": "cOOOW-E9x-E9xOOQS1G/|1G/|OOQS-E9{-E9{O!6[Q#xO1G2zO!6{QtO1G2zO'vQdO,5",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.cooqo.e.u.e.uooqs",
-      "source": "cOOQO-E;u-E;uOOQS",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.copal.dialog.copal.notes.settings",
-      "source": "copal-dialog copal-notes-settings",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.copal.left.width.value.px",
-      "source": "--copal-left-width:{0}px",
+      "key": "ui.turn.0",
+      "source": "Turn {0}",
       "placeholders": [
         "0"
       ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.copal.left.width.value.px.copal.right.width.value.px",
-      "source": "--copal-left-width:{0}px;--copal-right-width:{1}px",
-      "placeholders": [
-        "0",
-        "1"
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatTurnRail.js:137"
       ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.copal.notes",
-      "source": "Journal pages",
+      "key": "ui.chat.status",
+      "source": "Chat status",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.copal.notes.1f3ce475",
-      "source": "Journal pages",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.copied.434cfa1a",
-      "source": "✓ Copied",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.copilot",
-      "source": "copilot",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.copy.url",
-      "source": "Copy URL",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.couldn.t.open.value",
-      "source": "Couldn't open {0}",
-      "placeholders": [
-        "0"
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:191",
+        "static/index.html:1296",
+        "static/index.html:1297"
       ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.current.open.clank.memery.mimo.provider.and.integration.state",
-      "source": "Current Open Clank, Memery, MiMo, provider, and integration state.",
+      "key": "ui.artifacts",
+      "source": "Artifacts",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:185",
+        "static/js/chatWorkspacePanel.js:340",
+        "static/js/chatWorkspacePanel.js:357",
+        "static/js/chatWorkspacePanel.js:361",
+        "static/js/chatWorkspacePanel.js:367"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.cursor.pointer",
-      "source": "cursor:pointer;",
+      "key": "ui.subagents",
+      "source": "Subagents",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:186"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.cursor.pointer.display.flex.align.items.center.justify.content.center",
-      "source": "cursor:pointer;display:flex;align-items:center;justify-content:center;overflow:hidden;",
+      "key": "ui.no.outputs.in.the.loaded.messages",
+      "source": "No outputs in the loaded messages.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:359"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.cursor.pointer.font.size.16px.flex.shrink.0.opacity.0",
-      "source": "cursor:pointer;font-size:16px;flex-shrink:0;opacity:0.4;transition:opacity 0.1s;user-select:none;",
+      "key": "ui.no.subagents.yet",
+      "source": "No subagents yet.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:471"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.tasks.yet",
+      "source": "No tasks yet.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:337"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.observations.unavailable",
+      "source": "Task observations unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:337"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.root.session",
+      "source": "Root session",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:392"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.panel.partial",
+      "source": "Partial",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:322",
+        "static/js/chatWorkspacePanel.js:331",
+        "static/js/chatWorkspacePanel.js:393",
+        "static/js/chatWorkspacePanel.js:482"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.workers.observed",
+      "source": "No workers observed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:394"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.attachment",
+      "source": "Attachment",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:251",
+        "static/index.html:1346"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.attachment",
+      "source": "Chat attachment",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:255"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.chat.draft.changed.reopen.the.picker",
+      "source": "The chat draft changed. Reopen the picker.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:286",
+        "static/js/chatWorkspacePanel.js:294",
+        "static/js/chatWorkspacePanel.js:304"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.file.revision.is.unavailable",
+      "source": "The file revision is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:287"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.revision.is.already.attached",
+      "source": "This revision is already attached.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:289"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.selected.file.changed.or.is.unavailable",
+      "source": "The selected file changed or is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:302"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.draft.attachment.limit.was.reached",
+      "source": "The draft attachment limit was reached.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:307"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.panel.paused",
+      "source": "Paused",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:15"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.panel.blocked",
+      "source": "Blocked",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:16"
+      ],
+      "context": "",
       "complexity": "label"
     }
   ]

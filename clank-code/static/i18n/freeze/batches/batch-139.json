@@ -1,0 +1,1576 @@
+{
+  "id": "batch-139",
+  "group": "auth",
+  "surface": "auth",
+  "entry_count": 122,
+  "character_count": 13769,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.2fa.code",
+      "source": "2FA Code",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/login.html:232"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.2fa.is.already.enabled",
+      "source": "2FA is already enabled",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1568"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.aborted.account.lifecycle.operations.cannot.be.resumed",
+      "source": "Aborted account lifecycle operations cannot be resumed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5192"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.access.transition.could.not.be.confirmed.check.the.current.mode",
+      "source": "Access transition could not be confirmed. Check the current mode before retrying.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1529"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.access.transition.is.unavailable",
+      "source": "Access transition is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1500"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.compensation.completed.retry.the.operation",
+      "source": "Account compensation completed; retry the operation",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3946",
+        "routes/auth_routes.py:3955"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.creation.failed",
+      "source": "Account creation failed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/login.html:167"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.deletion.cannot.quiesce.active.requests",
+      "source": "Account deletion cannot quiesce active requests",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3216"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.deletion.cannot.quiesce.background.writers",
+      "source": "Account deletion cannot quiesce background writers",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3252"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.deletion.could.not.drain.active.requests",
+      "source": "Account deletion could not drain active requests",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3233"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.deletion.could.not.quiesce.background.writers",
+      "source": "Account deletion could not quiesce background writers",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.deletion.lifecycle.authority.is.unavailable",
+      "source": "Account deletion lifecycle authority is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3285"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.deletion.operation.identity.does.not.match",
+      "source": "Account deletion operation identity does not match",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3097"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.deletion.operation.not.found",
+      "source": "Account deletion operation not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3071"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.deletion.operation.target.does.not.match",
+      "source": "Account deletion operation target does not match",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3073"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.deletion.preflight.failed.value",
+      "source": "Account deletion preflight failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3437"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.deletion.subject.changed.during.compensation",
+      "source": "Account deletion subject changed during compensation",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3937"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.identity.changed.retry",
+      "source": "Account identity changed; retry",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5443"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.identity.is.unavailable.retry",
+      "source": "Account identity is unavailable; retry",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5392"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.identity.no.longer.maps.to.rename.source.or.target",
+      "source": "Account identity no longer maps to rename source or target",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:2189"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.lifecycle.operation.not.found",
+      "source": "Account lifecycle operation not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5170",
+        "routes/auth_routes.py:5188"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.lifecycle.operations.are.unavailable",
+      "source": "Account lifecycle operations are unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5155",
+        "routes/auth_routes.py:5166",
+        "routes/auth_routes.py:5184"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.memory.source.phase.unavailable",
+      "source": "Account memory source phase unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:2148",
+        "routes/auth_routes.py:3992"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.memory.source.transition.is.unavailable",
+      "source": "Account memory source transition is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:2166"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.rename.cannot.quiesce.active.requests",
+      "source": "Account rename cannot quiesce active requests",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1835"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.rename.cannot.quiesce.background.writers",
+      "source": "Account rename cannot quiesce background writers",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1871"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.rename.convergence.failed.in.value",
+      "source": "Account rename convergence failed in {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1812"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.rename.could.not.drain.active.requests",
+      "source": "Account rename could not drain active requests",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1852"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.rename.could.not.quiesce.background.writers",
+      "source": "Account rename could not quiesce background writers",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1886"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.rename.lifecycle.authority.is.unavailable",
+      "source": "Account rename lifecycle authority is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1908"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.rename.operation.not.found",
+      "source": "Account rename operation not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1684"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.rename.operation.target.does.not.match",
+      "source": "Account rename operation target does not match",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1690"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.rename.preflight.failed.value",
+      "source": "Account rename preflight failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:2061",
+        "routes/auth_routes.py:2106"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.rename.remains.pending.recovery",
+      "source": "Account rename remains pending recovery",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:2527"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.rename.verification.failed",
+      "source": "Account rename verification failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:2951"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.admin.only",
+      "source": "Admin only",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1621",
+        "routes/auth_routes.py:1628",
+        "routes/auth_routes.py:1647",
+        "routes/auth_routes.py:1663",
+        "routes/auth_routes.py:2995",
+        "routes/auth_routes.py:3000",
+        "routes/auth_routes.py:3022",
+        "routes/auth_routes.py:3031",
+        "routes/auth_routes.py:3040",
+        "routes/auth_routes.py:5152",
+        "routes/auth_routes.py:5162",
+        "routes/auth_routes.py:5180",
+        "routes/auth_routes.py:5226",
+        "routes/auth_routes.py:5310",
+        "routes/auth_routes.py:5351",
+        "routes/auth_routes.py:5496",
+        "routes/auth_routes.py:5512",
+        "routes/auth_routes.py:5522",
+        "routes/auth_routes.py:5534",
+        "routes/auth_routes.py:5545",
+        "routes/note/note_routes.py:989",
+        "routes/shell_routes.py:67",
+        "routes/shell_routes.py:69"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.already.configured",
+      "source": "Already configured",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1391",
+        "routes/auth_routes.py:1401"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.already.have.an.account",
+      "source": "Already have an account?",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/login.html:56"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.browser.session.required",
+      "source": "Browser session required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1486",
+        "routes/file_policy_routes.py:221"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cannot.delete.user",
+      "source": "Cannot delete user",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4681"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cannot.delete.your.own.account",
+      "source": "Cannot delete your own account",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3056"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cannot.demote.the.last.admin",
+      "source": "Cannot demote the last admin",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3002"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cannot.prove.the.agent.owner.move.was.unapplied",
+      "source": "Cannot prove the Agent owner move was unapplied",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3944"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cannot.rename.user",
+      "source": "Cannot rename user",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:2217"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.database.bridge.is.unavailable",
+      "source": "Copal database bridge is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1160"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.owner.migration.failed",
+      "source": "Copal owner migration failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1211"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.create.account",
+      "source": "Create Account",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/login.html:54"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.create.admin.account",
+      "source": "Create Admin Account",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/login.html:48"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.current.password.is.incorrect",
+      "source": "Current password is incorrect",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1553"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.durable.self.renames.require.another.administrator.to.avoid.recovery.loc",
+      "source": "Durable self-renames require another administrator to avoid recovery lockout",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1700"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.enter.6.digit.code",
+      "source": "Enter 6-digit code",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/login.html:232"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.rename.filesystem.access.state.value.ddf8124f",
+      "source": "Failed to rename filesystem access state: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:2847"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.rename.normalized.user.state.value",
+      "source": "Failed to rename normalized user state: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:2867"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.rename.user.open.clank.agent.state.value.6a0d060d",
+      "source": "Failed to rename user Open Clank agent state: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:2819"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.finish.or.cancel.the.user.s.active.research.before.deleting",
+      "source": "Finish or cancel the user's active research before deleting the account",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.first.time.setup.create.your.admin.account",
+      "source": "First-time setup — create your admin account",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/login.html:45"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.full.access.is.unavailable.for.this.account",
+      "source": "Full access is unavailable for this account",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1493"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.guarded.memory.account.lifecycle.is.unavailable",
+      "source": "Guarded memory account lifecycle is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1675",
+        "routes/auth_routes.py:3064"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.hide.password",
+      "source": "Hide password",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/login.html:262"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.history.credential.rotation.unavailable",
+      "source": "History credential rotation unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1363"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.incomplete.model.in.value",
+      "source": "Incomplete model in {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:268"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.indexing.scheduler.readback.and.revision.are.read.only",
+      "source": "Indexing scheduler readback and revision are read-only",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5315"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.integration.not.found",
+      "source": "Integration not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5526",
+        "routes/auth_routes.py:5537",
+        "routes/auth_routes.py:5548"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.2fa.code",
+      "source": "Invalid 2FA code",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1447"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.code.try.again",
+      "source": "Invalid code — try again",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1591"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.credentials",
+      "source": "Invalid credentials",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1440",
+        "routes/auth_routes.py:1451"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.memory.graph.settings",
+      "source": "Invalid memory graph settings",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5356"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.password",
+      "source": "Invalid password",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1605"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.policy.is.temporarily.unavailable",
+      "source": "Memory policy is temporarily unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1653",
+        "routes/prefs_routes.py:787"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.access.is.restricted.for.this.account",
+      "source": "Model access is restricted for this account",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:249"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.passwords.do.not.match",
+      "source": "Passwords do not match",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/login.html:137"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.registration.is.disabled.ask.an.admin.for.an.account",
+      "source": "Registration is disabled. Ask an admin for an account.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1418"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reminder.endpoint.value.references.an.inaccessible.email.account",
+      "source": "Reminder endpoint {0} references an inaccessible email account",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:322"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reminder.endpoint.value.references.an.unavailable.integration",
+      "source": "Reminder endpoint {0} references an unavailable integration",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:329"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reminder.endpoint.value.references.an.unavailable.ntfy.integration",
+      "source": "Reminder endpoint {0} references an unavailable ntfy integration",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:339"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retained.memory.account.lifecycle.is.unavailable",
+      "source": "Retained memory account lifecycle is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:981"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retained.memory.account.manifest.unavailable",
+      "source": "Retained memory account manifest unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:2111",
+        "routes/auth_routes.py:2300",
+        "routes/auth_routes.py:3444"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retained.memory.original.status.unavailable",
+      "source": "Retained memory original status unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:3480"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retained.memory.owner.transition.unavailable",
+      "source": "Retained memory owner transition unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:2337"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.session.is.unavailable",
+      "source": "Session is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5261"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.settings.account.or.administrator.authority.changed",
+      "source": "Settings account or administrator authority changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5466"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.settings.must.be.an.object",
+      "source": "Settings must be an object",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5313"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.settings.or.account.changed.retry",
+      "source": "Settings or account changed; retry",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5463"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.settings.update.did.not.complete.some.values.may.have.changed",
+      "source": "Settings update did not complete; some values may have changed. Review current settings before taking further action.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5481"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.active.account.changed",
+      "source": "The active account changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1489",
+        "routes/auth_routes.py:1495",
+        "routes/auth_routes.py:1504",
+        "routes/auth_routes.py:1523",
+        "routes/file_policy_routes.py:223",
+        "routes/file_policy_routes.py:330"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.too.many.requests.try.again.later",
+      "source": "Too many requests — try again later",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1389",
+        "routes/auth_routes.py:1414",
+        "routes/auth_routes.py:1436"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.two.factor.authentication.code",
+      "source": "Two-factor authentication code",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/login.html:232"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.account.lifecycle.operation",
+      "source": "Unsupported account lifecycle operation",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5212"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.copal.purge.failed",
+      "source": "User deleted; Copal purge failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4853"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.memory.media.purge.failed",
+      "source": "User deleted; Memory media purge failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4889"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.open.clank.agent.state.purge.failed.value",
+      "source": "User deleted; Open Clank agent state purge failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5013"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.active.research.purge.failed",
+      "source": "User deleted; active research purge failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4873"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.canonical.file.policy.purge.failed.value",
+      "source": "User deleted; canonical file-policy purge failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5043"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.filesystem.access.state.purge.failed.value",
+      "source": "User deleted; filesystem access state purge failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5031"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.import.staging.purge.failed",
+      "source": "User deleted; import staging purge failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4915"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.lifecycle.verification.failed",
+      "source": "User deleted; lifecycle verification failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5131"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.personal.rag.purge.failed",
+      "source": "User deleted; personal RAG purge failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4837"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.retained.memory.purge.remains.pending",
+      "source": "User deleted; retained memory purge remains pending",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4970"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.tombstoned.sql.state.purge.failed",
+      "source": "User deleted; tombstoned SQL-state purge failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4725"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.tombstoned.skills.purge.failed",
+      "source": "User deleted; tombstoned Skills purge failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4779"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.tombstoned.ancillary.state.purge.failed",
+      "source": "User deleted; tombstoned ancillary-state purge failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4756"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.tombstoned.file.state.purge.failed",
+      "source": "User deleted; tombstoned file-state purge failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4740"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.tombstoned.memory.purge.failed.value",
+      "source": "User deleted; tombstoned memory purge failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4979"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.tombstoned.normalized.state.purge.failed.for.value.value",
+      "source": "User deleted; tombstoned normalized-state purge failed for {0}: {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4996"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.tombstoned.preference.purge.failed",
+      "source": "User deleted; tombstoned preference purge failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4710"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.tombstoned.shell.audit.purge.failed",
+      "source": "User deleted; tombstoned shell audit purge failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4806"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.deleted.upload.purge.failed",
+      "source": "User deleted; upload purge failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:4822"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.not.found",
+      "source": "User not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1703",
+        "routes/auth_routes.py:2998",
+        "routes/auth_routes.py:3080"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.user.not.found.or.is.admin",
+      "source": "User not found or is admin",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1655"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.username.already.taken",
+      "source": "Username already taken",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1428",
+        "routes/auth_routes.py:1638",
+        "routes/auth_routes.py:1705"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.username.is.required",
+      "source": "Username is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1395",
+        "routes/auth_routes.py:1422",
+        "routes/auth_routes.py:1632"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.username.is.reserved",
+      "source": "Username is reserved",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1397",
+        "routes/auth_routes.py:1424",
+        "routes/auth_routes.py:1634",
+        "routes/auth_routes.py:1694"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.username.is.reserved.by.an.unfinished.account.lifecycle.operation",
+      "source": "Username is reserved by an unfinished account lifecycle operation",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:1382"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.verify.dda6ac27",
+      "source": "Verify",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/login.html:237"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.whole.override.reset.cannot.be.combined.with.field.resets",
+      "source": "Whole override reset cannot be combined with field resets",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5418"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.and.value.must.be.selected.together",
+      "source": "{0} and {1} must be selected together",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:238"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.entries.must.be.objects",
+      "source": "{0} entries must be objects",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:264"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.is.not.an.available.normalized.model.route",
+      "source": "{0} is not an available normalized model route",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:170",
+        "routes/auth_routes.py:175",
+        "routes/auth_routes.py:228"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.is.unavailable.to.this.owner",
+      "source": "{0} is unavailable to this owner",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5332"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.must.be.a.list",
+      "source": "{0} must be a list",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:261"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.must.be.an.integer",
+      "source": "{0} must be an integer",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:5372"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.must.select.a.stable.model.route",
+      "source": "{0} must select a stable model route",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:153"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

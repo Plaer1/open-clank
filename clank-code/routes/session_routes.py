@@ -14,7 +14,7 @@ from core.session_manager import SessionManager
 from core.models import ChatMessage
 from src.request_models import SessionResponse
 from core.database import Session as DbSession, SessionLocal, Document, FilesImageResource, utcnow_naive
-from src.auth_helpers import effective_user, owner_filter
+from src.auth_helpers import allowed_model_ids, effective_user, owner_filter
 from src.generated_images import gallery_owner_key
 from src.session_image_cleanup import retire_session_image_refs, session_image_refs
 from src.session_actions import is_session_recently_active
@@ -434,13 +434,9 @@ def setup_session_routes(
             endpoint_id = selected_route.public_endpoint_id
             model_to_use = selected_route.provider_model_id
 
-        auth_manager = getattr(request.app.state, "auth_manager", None)
-        get_privileges = getattr(auth_manager, "get_privileges", None)
-        privileges = get_privileges(user) if get_privileges and user else {}
-        allowed = set((privileges or {}).get("allowed_models") or [])
-        restricted = bool((privileges or {}).get("allowed_models_restricted")) or bool(allowed)
-        if (privileges or {}).get("block_all_models") or (
-            restricted
+        allowed = allowed_model_ids(request, user)
+        if (
+            allowed is not None
             and model_to_use not in allowed
             and (
                 selected_route is None
@@ -699,13 +695,9 @@ def setup_session_routes(
             endpoint_url = MANAGED_ENGINE_PUBLIC_URL
             endpoint_id = selected_route.public_endpoint_id
             model = selected_route.provider_model_id
-            auth_manager = getattr(request.app.state, "auth_manager", None)
-            get_privileges = getattr(auth_manager, "get_privileges", None)
-            privileges = get_privileges(user) if get_privileges and user else {}
-            allowed = set((privileges or {}).get("allowed_models") or [])
-            restricted = bool((privileges or {}).get("allowed_models_restricted")) or bool(allowed)
-            if (privileges or {}).get("block_all_models") or (
-                restricted
+            allowed = allowed_model_ids(request, user)
+            if (
+                allowed is not None
                 and model not in allowed
                 and selected_route.model_route_id not in allowed
             ):

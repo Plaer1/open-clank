@@ -24,6 +24,10 @@ def _db(path):
     with sqlite3.connect(path) as conn:
         conn.executescript(
             """
+            PRAGMA user_version=16;
+            CREATE TABLE fm_meta (key TEXT PRIMARY KEY, value TEXT);
+            INSERT INTO fm_meta VALUES ('database_id', 'test-import-store');
+            CREATE TABLE fm_v2_outbox (owner_id TEXT, event_id TEXT, PRIMARY KEY(owner_id,event_id));
             CREATE TABLE fm_v2_jobs (
                 owner_id TEXT NOT NULL,
                 job_id TEXT NOT NULL,
@@ -2136,3 +2140,68 @@ def test_review_second_owner_lookup_disappearing_maps_404_before_publication(tmp
         asyncio.run(endpoint(request=request, batch_id="owned-batch"))
     assert caught.value.status_code == 404
     assert gets == [("alice", "owned-batch"), ("alice", "owned-batch")]
+
+
+def test_import_receipt_finds_only_its_upload_and_preserves_per_file_problems(tmp_path, monkeypatch):
+    from uuid import uuid4
+    from src.openclank.account_request_barrier import AccountRequestBarrier
+    db = tmp_path / "fm.db"
+    _db(db)
+    monkeypatch.setattr("services.memory.import_batch.seal_job_manifest", lambda **_: {})
+    monkeypatch.setattr("src.auth_helpers.require_privilege", lambda *_: "alice")
+    monkeypatch.setattr(memory_routes, "get_current_user", lambda _: "alice")
+    monkeypatch.setattr("src.openclank.modality_facade.managed_route_preflight",
+                        lambda **_: {"configured": False, "binding_revision": 1, "eligible_routes": []})
+    app = SimpleNamespace(state=SimpleNamespace(
+        auth_manager=SimpleNamespace(account_id=lambda _: "account-a", username_for_account_id=lambda _: "alice"),
+        account_request_barrier=AccountRequestBarrier(lambda _: False),
+        capture_original_credential=lambda *_: lambda: True))
+    router = memory_routes.setup_memory_routes(SimpleNamespace(), SimpleNamespace(),
+        memory_provider=SimpleNamespace(_fm_db_path=str(db), provider_id="fixture"))
+    submit = next(r.endpoint for r in router.routes if r.path == "/api/memory/import-batches" and "POST" in r.methods)
+    receipt = str(uuid4())
+    good_photo = BytesIO()
+    Image.new("RGB", (4,4)).save(good_photo, format="PNG")
+    inputs = [("text.md", b"Sample text"), ("good.png", good_photo.getvalue()),
+              ("broken.png", b"This is not a PNG"), ("facts.json", b'["Synthetic fact"]')]
+    def upload():
+        return asyncio.run(submit(request=SimpleNamespace(state=SimpleNamespace(), app=app), session=None,
+            action_key=receipt, files=[UploadFile(file=BytesIO(data), filename=name) for name,data in inputs]))
+    first = upload()
+    by_name = {row["filename"]:row for row in first["items"]}
+    assert by_name["text.md"]["error"]["code"] == "MEMORY_ROUTE_UNCONFIGURED"
+    assert by_name["good.png"]["error"]["code"] == "MEMORY_PHOTO_ROUTE_UNCONFIGURED"
+    assert by_name["broken.png"]["error"]["code"] == "photo_decode_failed"
+    assert not by_name["broken.png"]["error"]["retryable"]
+    assert by_name["facts.json"]["state"] == "awaiting_review"
+    store = MemoryImportBatchStore(str(db), str(tmp_path))
+    assert [x["batch_id"] for x in store.list_pending(owner="alice",action_key=receipt)] == [first["batch_id"]]
+    assert store.list_pending(owner="alice",action_key=str(uuid4())) == []
+    assert store.list_pending(owner="bob",action_key=receipt) == []
+
+    async def text_completion(**_):
+        return '[{"text":"Sample text","category":"fact"}]'
+
+    async def photo_completion(**_):
+        return SimpleNamespace(state="complete", output={"text": '{"associated_text":"A tiny black square","suggestions":[]}'})
+
+    monkeypatch.setattr("src.openclank.modality_facade.managed_route_preflight",
+                        lambda **_: {"configured": True, "binding_revision": 1, "eligible_routes": []})
+    monkeypatch.setattr(memory_routes, "complete_text", text_completion)
+    monkeypatch.setattr("src.openclank.modality_facade.describe_memory_photo", photo_completion)
+    receipt = str(uuid4())
+    inputs = inputs[:2]
+    processed = {row["filename"]: row for row in upload()["items"]}
+    assert processed["text.md"]["result"]["suggestions"][0]["text"] == "Sample text"
+    assert processed["good.png"]["result"]["associated_text"] == "A tiny black square"
+
+    async def quota_exceeded(**_):
+        return SimpleNamespace(state="failed", output={"errorCode": "provider_quota"},
+                               committed=False, commit_reason=None)
+
+    monkeypatch.setattr("src.openclank.modality_facade.describe_memory_photo", quota_exceeded)
+    receipt = str(uuid4())
+    inputs = inputs[1:]
+    rejected = upload()["items"][0]
+    assert rejected["error"]["code"] == "MEMORY_PROVIDER_QUOTA_EXHAUSTED"
+    assert rejected["error"]["retryable"] is True

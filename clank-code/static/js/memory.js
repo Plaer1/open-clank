@@ -952,6 +952,10 @@ function _memoryNukeImplications(value) {
   }).filter(Boolean);
 }
 
+function memoryUiText(text) {
+  return window.openClankI18n?.t(text) ?? text;
+}
+
 function _memoryNukeLabel(component) {
   return MEMORY_NUKE_COMPONENTS[component]
     || String(component || '').replaceAll('_', ' ').replace(/^./, char => char.toUpperCase());
@@ -970,8 +974,25 @@ function _memoryNukeSelective(detail, completed = false) {
     && unitCount(value.retained_raw, 'raw_record') && unitCount(value.retained_recovery, 'recovery_unit')
     && unitCount(value.retained_quarantine, 'quarantine_record') && unitCount(value.retained_jobs, 'job_record')
     && /^[a-f0-9]{64}$/.test(value.partition_sha256 || '');
-  if (!valid) return 'Candidate classification unavailable.';
-  return `Unreviewed or rejected candidates ${completed ? 'removed' : 'selected for removal'}: ${value.erasable_candidates}; approved candidates retained as memory dependencies: ${value.retained_approved_candidates}. Retained raw records: ${value.retained_raw.count}; recovery units: ${value.retained_recovery.count}; quarantine records: ${value.retained_quarantine.count}; whole job payloads: ${value.retained_jobs.count}. Retained raw records, quarantine records, recovery units, and job payloads may contain unreviewed text.`;
+  if (!valid) return memoryUiText('Candidate classification unavailable.');
+  return [
+    completed
+      ? memoryUiText(`Unreviewed or rejected candidates removed: ${value.erasable_candidates}`)
+      : memoryUiText(`Unreviewed or rejected candidates selected for removal: ${value.erasable_candidates}`),
+    memoryUiText(`Approved candidates kept because memories depend on them: ${value.retained_approved_candidates}`),
+    memoryUiText(`Raw records kept: ${value.retained_raw.count}`),
+    memoryUiText(`Recovery units kept: ${value.retained_recovery.count}`),
+    memoryUiText(`Quarantine records kept: ${value.retained_quarantine.count}`),
+    memoryUiText(`Whole job payloads kept: ${value.retained_jobs.count}`),
+    memoryUiText('These records and job payloads may contain unreviewed text.'),
+  ].join(' · ');
+}
+
+function _memoryNukeCountLabel(count, selectiveIngest) {
+  if (count === null) return '';
+  return selectiveIngest
+    ? memoryUiText(`Database records counted: ${count}`)
+    : memoryUiText(`Entries counted: ${count}`);
 }
 
 function _memoryNukeConfirmationMessage(preview, requested) {
@@ -981,25 +1002,27 @@ function _memoryNukeConfirmationMessage(preview, requested) {
     : {};
   const included = [...new Set((expanded.length ? expanded : requested).filter(Boolean))];
   const selective=Object.hasOwn(components.ingest || {}, 'selective');
-  const lines = ['The following account data is selected for reset:'];
+  const lines = [memoryUiText('The following account data is selected for reset:')];
   for (const component of included) {
     const count = _memoryNukeCount(components[component]);
-    lines.push(`• ${_memoryNukeLabel(component)}${count === null ? '' : selective && component === 'ingest' ? ` — ${count} inventoried database ${count === 1 ? 'record' : 'records'}` : ` — ${count} inventoried ${count === 1 ? 'entry' : 'entries'}`}`);
+    const countLabel = _memoryNukeCountLabel(count, selective && component === 'ingest');
+    lines.push(`• ${memoryUiText(_memoryNukeLabel(component))}${countLabel ? ' — ' + countLabel : ''}`);
     if (component === 'ingest') { const detail=_memoryNukeSelective(components[component]); if (detail) lines.push(`  ${detail}`); }
   }
   const added = included.filter(component => !requested.includes(component));
   if (added.length) {
-    lines.push('', `Required additions: ${added.map(_memoryNukeLabel).join(', ')}`);
+    const labels = added.map(component => memoryUiText(_memoryNukeLabel(component)));
+    lines.push('', memoryUiText(`Required additions: ${labels.join(', ')}`));
   }
   const implications = _memoryNukeImplications(preview.implications).filter(item => !selective || item !== 'Selected live memory data is permanently cleared for this account.');
   if (implications.length) {
-    lines.push('', 'What this means:');
-    for (const implication of implications.slice(0, 6)) lines.push(`• ${implication}`);
-    if (implications.length > 6) lines.push(`• ${implications.length - 6} more implications`);
+    lines.push('', memoryUiText('What this means:'));
+    for (const implication of implications.slice(0, 6)) lines.push(`• ${memoryUiText(implication)}`);
+    if (implications.length > 6) lines.push(`• ${memoryUiText(`Other effects: ${implications.length - 6}`)}`);
   }
-  lines.push('', selective
+  lines.push('', memoryUiText(selective
     ? 'Selected live ingest will be removed. Old restore operations that would revive erased ingest are blocked. Existing exports, backups, and source files remain. Other users and built-in or shared skills are not touched.'
-    : 'Selected live data will be removed. Content-free original, reset, and replay-denial facts remain. Existing exports, backups, and source files remain. Other users and built-in or shared skills are not touched.');
+    : 'Selected live data will be removed. Content-free original, reset, and replay-denial facts remain. Existing exports, backups, and source files remain. Other users and built-in or shared skills are not touched.'));
   return lines.join('\n');
 }
 
@@ -1057,16 +1080,20 @@ function _memoryNukeResultSummary(result) {
     const count = _memoryNukeCount(detail);
     const state = _boundedMemoryNukeText(detail.state, 60);
     const error = _boundedMemoryNukeText(detail.error, 180);
-    const known = detail.count_unavailable === true && Number.isFinite(Number(detail.count))
-      ? ` (known ${Math.max(0, Number(detail.count))}; total unavailable)` : '';
-    const selective=_memoryNukeSelective(detail, result.complete === true && detail.state === 'complete');
-    parts.push(`${_memoryNukeLabel(component)}${count === null ? known : selective && component === 'ingest' ? ` ${count} inventoried database ${count === 1 ? 'record' : 'records'}` : ` ${count} inventoried ${count === 1 ? 'entry' : 'entries'}`}${state ? ` (${state})` : ''}${error ? ` — ${error}` : ''}${selective ? ` · ${selective}` : ''}`);
+    const selective = _memoryNukeSelective(detail, result.complete === true && detail.state === 'complete');
+    const countLabel = count === null && Number.isFinite(Number(detail.count))
+      ? memoryUiText(`Known count: ${Math.max(0, Number(detail.count))} (total unavailable)`)
+      : _memoryNukeCountLabel(count, selective && component === 'ingest');
+    parts.push([
+      memoryUiText(_memoryNukeLabel(component)), countLabel, state && memoryUiText(state),
+      error && memoryUiText(error), selective,
+    ].filter(Boolean).join(' · '));
   }
   const serverMessage = _boundedMemoryNukeText(result.message, 400);
-  const retained = hasSelective ? '' : ' Content-free original, reset, and replay-denial facts remain.';
-  if (serverMessage && parts.length) return `${serverMessage} ${parts.join(' · ')}${retained}`;
-  if (serverMessage) return `${serverMessage}${retained}`;
-  if (parts.length) return `${parts.join(' · ')}${retained}`;
+  if (serverMessage || parts.length) {
+    const retained = hasSelective ? '' : memoryUiText('Content-free original, reset, and replay-denial facts remain.');
+    return [serverMessage && memoryUiText(serverMessage), ...parts, retained].filter(Boolean).join(' · ');
+  }
   return result.complete ? 'Selected Brain data was deleted.' : 'Brain reset finished only partially.';
 }
 
@@ -2763,6 +2790,7 @@ function getFilteredMemories() {
 
 // ---- Graph tab (T4: canvas-first) ----
 
+let editorGraph = null;
 const graphState = {
   nodes: [],
   edges: [],
@@ -2785,6 +2813,55 @@ const graphState = {
   pending: new Set(),
   workbench: null,
 };
+
+// The Editor owns presentation. Memery owns scoped reads, evidence and cancellation.
+export function mountEditorMemoryGraph(host, paint) {
+  const panel = document.querySelector('[data-memory-panel="graph"]');
+  if (!panel) throw new Error('Memery graph controls are unavailable.');
+  const original = [...panel.childNodes];
+  host.append(...original);
+  const canvas = host.querySelector('#memory-graph-canvas');
+  let traceFrom = null;
+  const trace = _graphControl('Trace from selected item', () => {
+    traceFrom = graphState.selected;
+    trace.textContent = 'Select the destination item';
+  });
+  host.prepend(trace);
+  const binding = editorGraph = {
+    paint() {
+      const links = graphState.edges.filter(edge => !graphState.tagFilter || graphState.tagFilter === edge.tag);
+      trace.disabled = !graphState.selected;
+      paint(graphState.nodes, links, graphState.selected, canvas.dataset.graphState);
+    },
+    select(id) {
+      if (traceFrom && id && id !== traceFrom) {
+        void _traceBetween(traceFrom, id);
+        traceFrom = null;
+        trace.textContent = 'Trace from selected item';
+      } else _graphSelectNode(id);
+    },
+    expand(id) { if (id) void _expandNode(id, canvas); },
+    dispose() {
+      if (editorGraph !== binding) return;
+      disposeMemoryGraph();
+      editorGraph = null;
+      graphState.workbench?.panel.remove();
+      graphState.workbench?.controls.remove();
+      graphState.workbench?.results.remove();
+      graphState.workbench = null;
+      graphState.canvas = null;
+      trace.remove();
+      for (const el of host.querySelectorAll('#memory-graph-detail, #memory-graph-counts, #memory-graph-tags')) el.replaceChildren();
+      const search = host.querySelector('#memory-graph-search');
+      if (search) search.value = '';
+      panel.append(...original);
+    },
+  };
+  const tagFilter = graphState.nextTagFilter;
+  graphState.nextTagFilter = null;
+  void loadMemoryGraph({ tagFilter });
+  return binding;
+}
 
 function _graphContext() {
   return JSON.stringify({
@@ -2879,6 +2956,7 @@ function _graphFailure(ticket, error, message) {
   if (!_graphTicketCurrent(ticket)) return;
   if (ticket.op === 'expand' && ticket.interactionRevision !== graphState.detailRevision) return;
   ticket.canvas.dataset.graphState = error?.name === 'AbortError' ? 'cancelled' : 'error';
+  editorGraph?.paint();
   const detail = document.getElementById('memory-graph-detail');
   if (detail) detail.textContent = error?.name === 'AbortError' ? 'Graph request cancelled.' : message;
 }
@@ -2934,6 +3012,7 @@ function _resetGraphViewport() {
 }
 
 function _relayoutGraph(canvas) {
+  if (editorGraph) { editorGraph.paint(); return; }
   graphState.positions = forceLayout(graphState.nodes, graphState.edges, {
     width: canvas.width, height: canvas.height,
   });
@@ -2955,6 +3034,7 @@ const _NODE_KIND_COLORS = {
 };
 
 function _drawGraph(canvas) {
+  if (editorGraph) { editorGraph.paint(); return; }
   const ctx = canvas.getContext('2d');
   const colors = _graphColors();
   ctx.save();
@@ -2965,11 +3045,12 @@ function _drawGraph(canvas) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '600 13px sans-serif';
-    ctx.fillText(canvas.dataset.graphState === 'loading' ? 'Loading graph…' : 'No saved memories here yet', canvas.width / 2, canvas.height / 2 - 10);
+    ctx.direction = document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr';
+    ctx.fillText(memoryUiText(canvas.dataset.graphState === 'loading' ? 'Loading graph…' : 'No saved memories here yet'), canvas.width / 2, canvas.height / 2 - 10);
     ctx.globalAlpha = 0.55;
     ctx.font = '11px sans-serif';
     ctx.fillText(
-      'Save or approve a memory and it will appear here.',
+      memoryUiText('Save or approve a memory and it will appear here.'),
       canvas.width / 2,
       canvas.height / 2 + 14,
     );
@@ -3042,6 +3123,10 @@ function _wireGraphCanvas(canvas) {
   graphState.wiring = new AbortController();
   const listen = (element, type, handler, options = {}) => element.addEventListener(type, handler,
     { ...options, signal: graphState.wiring.signal });
+
+  listen(document, 'openclank:languagechange', () => {
+    if (!editorGraph && _graphMounted(canvas) && !graphState.nodes.length) _drawGraph(canvas);
+  });
 
   let dragging = false;
   let lastX = 0;
@@ -3244,8 +3329,9 @@ function _wireGraphWorkbench(canvas) {
   const adaptiveLabel = _graphElement('label', '', adaptive, _graphElement('span', 'Stop when evidence stabilizes'));
   const reconstruct = _graphControl('Reconstruct', () => void _reconstructMemoryGraph(search.value, intent.value, community.value, adaptive.checked));
   const modes = new Map();
-  const view = graphState.workbench = {canvas, controls, panel, results, modes, mode:'graph', page:0, search, community, reconstruct};
+  const view = graphState.workbench = {canvas, controls, panel, results, modes, mode:editorGraph ? 'claims' : 'graph', page:0, search, community, reconstruct};
   for (const [id, title] of [['graph', 'Graph'], ['table', 'Table'], ['claims', 'Claims & support']]) {
+    if (editorGraph) continue;
     const button = _graphControl(title, () => {
       if (graphState.workbench !== view) return;
       view.mode = id;
@@ -3460,7 +3546,7 @@ function _renderGraphDetail(nodeId) {
   if (!detail) return;
   if (!nodeId) {
     const message = graphState.nodes.length
-      ? 'Click a node to explore. Click again to expand its neighborhood. Shift-click a second node to trace the paths between them.'
+      ? (editorGraph ? 'Select an item to inspect it. Open it to expand, or trace a path to another item.' : 'Click a node to explore. Click again to expand its neighborhood. Shift-click a second node to trace the paths between them.')
       : 'No saved memories are available in this scope yet.';
     detail.innerHTML = `<span class="admin-toggle-sub" style="margin:0">${message}</span>`;
     return;
@@ -3496,7 +3582,7 @@ function _renderGraphDetail(nodeId) {
   if (!edges.length) {
     const hint = document.createElement('div');
     hint.style.opacity = '0.6';
-    hint.textContent = 'No edges loaded — click again to expand.';
+    hint.textContent = editorGraph ? 'Open this item to load its connections.' : 'No edges loaded — click again to expand.';
     detail.appendChild(hint);
   }
 }
@@ -5239,9 +5325,10 @@ function _showMemoryRouteProblem(problem, file, detail, intent) {
 // processing server-side. These helpers rediscover unresolved batches via
 // the owner-scoped list endpoint so review is never stranded.
 
-async function _fetchPendingImportBatches() {
+async function _fetchPendingImportBatches(actionKey) {
   try {
-    const response = await fetch('/api/memory/import-batches', { credentials: 'same-origin' });
+    const query = actionKey ? '?'+new URLSearchParams({action_key:actionKey}) : '';
+    const response = await fetch('/api/memory/import-batches'+query, { credentials: 'same-origin' });
     if (!response.ok) return [];
     const data = await response.json();
     return Array.isArray(data?.batches) ? data.batches : [];
@@ -5288,23 +5375,16 @@ async function _openImportBatchReview(batchId, isCurrent = () => true) {
   return true;
 }
 
-async function _recoverImportBatchAfterTimeout(isCurrent = () => true) {
+async function _recoverImportBatchAfterTimeout(actionKey, isCurrent) {
   if (!isCurrent()) return false;
-  showToast('Import is still processing — watching for it to finish…');
-  const deadline = Date.now() + 240000;
-  while (Date.now() < deadline && isCurrent()) {
-    const batches = await _fetchPendingImportBatches();
+  showToast('The upload response was interrupted. Checking this import…');
+  // The server creates the durable batch before extraction begins. Only an
+  // exact action-key match may resume after a lost response.
+  for (let attempt = 0; attempt < 3 && isCurrent(); attempt++) {
+    const [batch] = await _fetchPendingImportBatches(actionKey);
     if (!isCurrent()) return false;
-    // Only recover a batch the server touched recently; a stale pending
-    // batch from an earlier session is resumed via the notice, not here.
-    const latest = batches.find((batch) => {
-      const updated = Date.parse(String(batch?.updated_at || ''));
-      return batch?.batch_id && Number.isFinite(updated) && Date.now() - updated < 15 * 60 * 1000;
-    });
-    if (latest) {
-      return _openImportBatchReview(latest.batch_id, isCurrent);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 3000));
+    if (batch?.batch_id) return _openImportBatchReview(batch.batch_id, isCurrent);
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1000));
   }
   return false;
 }
@@ -5415,7 +5495,7 @@ function _batchReviewItems(data) {
 
 function _batchPhotoItems(data) {
   return (Array.isArray(data?.items) ? data.items : [])
-    .filter((item) => item?.result?.media?.asset_id)
+    .filter((item) => item?.result?.media?.asset_id && !item.superseded_by)
     .map((item) => ({
       assetId: String(item.result.media.asset_id),
       filename: String(item.result.media.filename || item.filename || 'photo'),
@@ -5517,12 +5597,13 @@ function _batchPublishingControls(card, item, controls, fields, updateTitle) {
 
 function _batchFailedItems(data) {
   return (Array.isArray(data?.items) ? data.items : [])
-    .filter((item) => item?.state === 'failed_terminal')
+    .filter((item) => item?.state === 'failed_terminal' && !item.superseded_by)
     .map((item) => ({
       batchId: String(data?.batch_id || ''),
       itemId: String(item?.item_id || ''),
       filename: String(item?.filename || 'upload'),
       retryable: item?.error?.retryable !== false && !item?.superseded_by,
+      needsModel: ['MEMORY_ROUTE_UNCONFIGURED','MEMORY_PHOTO_ROUTE_UNCONFIGURED','MEMORY_PROVIDER_AUTH_REQUIRED','MEMORY_PROVIDER_QUOTA_EXHAUSTED','MEMORY_MODEL_UNAVAILABLE'].includes(item?.error?.code),
       error: item?.error && typeof item.error === 'object'
         ? String(item.error.message || 'This file could not be imported.')
         : 'This file could not be imported.',
@@ -5535,22 +5616,16 @@ function _renderBatchReview(data) {
   const modal = document.getElementById('memory-modal');
   const memList = document.getElementById('memory-list');
   if (!body || !modal) return;
+  const scope = _pairedScope();
   const reviewItems = _batchReviewItems(data);
+  const photos = _batchPhotoItems(data);
   const failedItems = _batchFailedItems(data);
+  modal.querySelector('[data-memory-tab="browse"]')?.click();
   const markdownItems = (Array.isArray(data?.items) ? data.items : [])
     .filter((item) => item?.result?.markdown_bundle?.state === 'unverified' && !item?.superseded_by);
   body.innerHTML = '';
   body.classList.remove('hidden');
   if (memList) memList.classList.add('hidden');
-  if (reviewItems.length === 0 && failedItems.length === 0 && markdownItems.length === 0) {
-    const empty = document.createElement('div');
-    empty.className = 'memory-empty';
-    empty.textContent = 'No useful information found in the selected files.';
-    body.appendChild(empty);
-    modal.classList.remove('hidden');
-    return;
-  }
-
   const header = document.createElement('div');
   header.className = 'memory-suggestions-header';
   const title = document.createElement('span');
@@ -5596,9 +5671,13 @@ function _renderBatchReview(data) {
     body.innerHTML = '';
     if (memList) memList.classList.remove('hidden');
   });
-  actions.append(saveAll, back);
+  if (reviewItems.some(item => item.active && !item.snapshotImport)) actions.append(saveAll);
+  actions.append(back);
   header.append(title, actions);
   body.appendChild(header);
+  if (!reviewItems.length && !failedItems.length && !markdownItems.length) {
+    title.textContent = photos.length ? 'Imported photos' : 'No suggested memories in these files.';
+  }
 
   for (const item of markdownItems) {
     const bundle = item.result.markdown_bundle;
@@ -5615,7 +5694,7 @@ function _renderBatchReview(data) {
   // EC-D05: photo imports carry the admitted asset in item.result.media —
   // render each photo with a per-photo download button hitting the S00
   // single-asset endpoint (thumbnails stream from the same owner-scoped URL).
-  for (const photo of _batchPhotoItems(data)) {
+  for (const photo of photos) {
     const card = document.createElement('div');
     card.className = 'memory-suggestion-item memory-photo-item';
     const thumb = document.createElement('img');
@@ -5820,13 +5899,23 @@ function _renderBatchReview(data) {
     content.append(source, reason);
     card.appendChild(content);
     body.appendChild(card);
-    if (!item.retryable) continue;
     const controls = document.createElement('div');
     controls.className = 'memory-suggestion-actions';
+    card.appendChild(controls);
+    if (item.needsModel) {
+      const setup = document.createElement('button');
+      setup.type = 'button';
+      setup.className = 'memory-item-btn';
+      setup.textContent = 'Choose Memery model…';
+      setup.addEventListener('click', async () => (await import('./settings.js')).open('ai'));
+      controls.append(setup);
+    }
+    if (!item.retryable) continue;
     const retry = document.createElement('button');
     retry.className = 'memory-item-btn save';
     retry.textContent = 'retry file';
     retry.addEventListener('click', async () => {
+      if (!_pairedCurrent(scope)) return;
       retry.disabled = true;
       try {
         const form = new FormData();
@@ -5837,21 +5926,29 @@ function _renderBatchReview(data) {
           { method: 'POST', credentials: 'same-origin', body: form },
         );
         if (!response.ok) throw new Error((await responseError(response, 'Import retry failed')).message);
-        _renderBatchReview(await response.json());
+        const updated = await response.json();
+        if (_pairedCurrent(scope)) _renderBatchReview(updated);
       } catch (error) {
+        if (!_pairedCurrent(scope)) return;
         _appendBatchItemError(card, error?.message || 'Import retry failed');
         retry.disabled = false;
       }
     });
     controls.appendChild(retry);
-    card.appendChild(controls);
   }
   modal.classList.remove('hidden');
 }
 
+function clearFileImportProblem() {
+  document.getElementById('memory-file-import-problem')?.remove();
+}
+window.addEventListener('openclank:auth-context-changed', clearFileImportProblem);
+document.addEventListener('openclank:auth-context-changed', clearFileImportProblem);
+
 async function handleImportFiles(files, originalIntent = null) {
   const selected = Array.from(files || []).filter(Boolean);
   if (!selected.length) return;
+  clearFileImportProblem();
   // Every interactive import uses the durable batch/review authority, even
   // for one text file. The legacy route remains an API compatibility shim,
   // but its client-side /add flow cannot preserve server-owned provenance or
@@ -5914,6 +6011,7 @@ async function handleImportFiles(files, originalIntent = null) {
       }
       const error = new Error(failure.message);
       error.problem = failure.problem;
+      error.status = response.status;
       throw error;
     }
     pendingMemoryImportFiles = [];
@@ -5932,9 +6030,19 @@ async function handleImportFiles(files, originalIntent = null) {
       // keeps processing server-side; recover it instead of lying "failed".
       // Structured server rejections (413/400 problems) never created a
       // batch, so only unstructured failures are worth recovering.
-      const recovered = error?.problem ? false : await _recoverImportBatchAfterTimeout(isCurrent);
+      const interrupted = !error?.problem && (error instanceof TypeError || [502,504].includes(error?.status));
+      const recovered = interrupted && await _recoverImportBatchAfterTimeout(intent.actionKey, isCurrent);
       if (!isCurrent()) return;
-      if (!recovered) showError(contextualErrorMessage('Import failed', error?.message));
+      if (!recovered) {
+        const message = contextualErrorMessage('Import failed', error?.message);
+        const status = document.createElement('p');
+        status.id = 'memory-file-import-problem';
+        status.className = 'memory-import-error';
+        status.setAttribute('role', 'alert');
+        status.textContent = message;
+        importBtn?.closest('.memory-transfer-actions')?.after(status);
+        showError(message);
+      }
     }
   } finally {
     if (spin) spin.destroy();
@@ -6365,6 +6473,13 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.memory-tab[data-memory-tab]').forEach(tab => {
     tab.addEventListener('click', () => {
       const target = tab.dataset.memoryTab;
+      if (target === 'graph') {
+        void import('./copal.js').then(async ({ default: copal }) => {
+          await copal.open('graph', true, { mode:'memery' });
+          document.getElementById('memory-modal')?.classList.add('hidden');
+        }).catch(error => console.error('Could not open Memery graph', error));
+        return;
+      }
       document.querySelectorAll('.memory-tab').forEach(t => t.classList.toggle('active', t === tab));
       document.querySelectorAll('.memory-tab-panel[data-memory-panel]').forEach(p => {
         p.classList.toggle('hidden', p.dataset.memoryPanel !== target);
@@ -6374,11 +6489,6 @@ document.addEventListener('DOMContentLoaded', () => {
         import('./skills.js').then(m => { if (m.loadSkills) m.loadSkills(true); else if (m.default?.loadSkills) m.default.loadSkills(true); });
       }
       if (target === 'inspect') loadMemoryInspect();
-      if (target === 'graph') {
-        const tagFilter = graphState.nextTagFilter;
-        graphState.nextTagFilter = null;
-        loadMemoryGraph({ tagFilter });
-      }
       if (target === 'digest') loadDigestPreview();
       if (target === 'explorer') import('./memoryExplorer.js').then(m => m.loadExplorer(document.getElementById('memory-explorer-root'), null, {
         getScope: _pairedScope, getSession: () => sessionModule?.getCurrentSessionId?.() || null,

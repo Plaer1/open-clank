@@ -48,7 +48,7 @@ Image mode is in alpha. Open a file to edit its layers, paint on the canvas, or 
 
 ## Get started
 
-1. Download Beta 3 for [Windows x64](https://github.com/Plaer1/open-clank/releases/download/v1.0.3-beta.3/Open-Clank-1.0.3-windows-x64-Setup.exe) or Linux x86_64 ([AppImage](https://github.com/Plaer1/open-clank/releases/download/v1.0.3-beta.3/Open-Clank-Beta-3-Setup-x86_64.AppImage) or [manual tarball](https://github.com/Plaer1/open-clank/releases/download/v1.0.3-beta.3/Open-Clank-Beta-3-linux-x86_64.tar.gz)). The Beta 3 macOS installer is pending. See the [setup guide](clank-code/docs/setup.md).
+1. Download Beta 3 for [Windows x64](https://github.com/Plaer1/open-clank/releases/download/v1.0.3-beta.3/Open-Clank-1.0.3-windows-x64-Setup.exe) or Linux x86_64 ([AppImage](https://github.com/Plaer1/open-clank/releases/download/v1.0.3-beta.3/Open-Clank-Beta-3-Setup-x86_64.AppImage) or [manual tarball](https://github.com/Plaer1/open-clank/releases/download/v1.0.3-beta.3/Open-Clank-Beta-3-linux-x86_64.tar.gz)). [Download the Apple Silicon Mac installer](https://github.com/Plaer1/open-clank/releases/download/v1.0.3-beta.3/Open-Clank-1.0.3-macos-arm64-Setup.zip). See the [setup guide](clank-code/docs/setup.md).
 2. Open the local address printed by the launcher and create the first administrator account. In **Settings → Provider/Model Management**, add a local model server, API provider, or supported subscription. Usage and billing depend on the provider.
 3. Start a chat and choose a working folder, or open **Copal → Journal** to write your first page. **Tools → Instruction Manual** opens the illustrated guides in Editor.
 

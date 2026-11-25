@@ -23,6 +23,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from src.openclank.copal_errors import CopalBridgeError
+from src.openclank.journal_welcome import journal_welcome
 from src.openclank.copal_commit_lock import copal_commit_lock
 from src.openclank.copal_guarded import GuardedCommitCoordinator
 from src.openclank.media_ownership import (
@@ -1882,21 +1883,12 @@ class LooseCopalRepository:
             if not home:
                 # Use the ordinary document creation path and save its ID in the same manifest commit.
                 # An existing personal file with the proposed title keeps its name.
-                name = "Welcome to your journal.md"
+                name, body = journal_welcome(args.get("locale"))
+                stem = Path(name).stem
                 number = 1
                 while (vault / name).exists() or (vault / name).is_symlink():
                     number += 1
-                    name = f"Welcome to your journal ({number}).md"
-                body = """# Your journal
-
-Keep pages, pictures and sources here. Link related pages so you can find your way back.
-
-Choose **New journal page** in Editor’s file sidebar (Explorer). Link a page by typing its name in double brackets. Its backlinks show which other pages refer to it.
-
-[[OpenClank/Journal|Using your journal]] · [[OpenClank/Editor|Writing and saving]] · [[OpenClank/Markdown Formatting Demo|Formatting examples]] · [[OpenClank/Graph|See your links on a map]]
-
-[Obsidian’s guide to links](https://obsidian.md/help/links) · [Andrej Karpathy’s LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)
-"""
+                    name = f"{stem} ({number}).md"
                 created = self._call_locked("create", {
                     "owner": args["owner"], "workspace_id": "default", "kind": "markdown",
                     "corpus": "notes", "name": name, "content": body,
@@ -1904,7 +1896,19 @@ Choose **New journal page** in Editor’s file sidebar (Explorer). Link a page b
                 home = created["doc"]["id"]
                 manifest = self._load(vault)
             record = manifest["documents"].get(home)
-            return {"documentId": home if record and not record.get("trashed") else None}
+            if record and not record.get("trashed") and args.get("locale") and args.get("refresh_home", True):
+                _, body = journal_welcome(args["locale"])
+                legacy_name, legacy_body = journal_welcome("en")
+                seed_name = manifest.get("journalSeedName", legacy_name)
+                seed_head = manifest.get("journalSeedHead", self._fingerprint(legacy_body))
+                next_head = self._fingerprint(body)
+                # Only upgrade the pristine starter. Retain its path and ID on
+                # language changes so incoming personal wiki links still resolve.
+                if (record["name"] == seed_name and record.get("head") == seed_head and next_head != seed_head
+                        and self._record_doc(vault, record, include_body=True)["head"] == seed_head):
+                    manifest["journalSeedHead"] = next_head
+                    self._write_record(vault, manifest, record, body, operation="localize_journal_home")
+            return {"documentId": home, "head": record["head"]} if record and not record.get("trashed") else {"documentId": None, "head": None}
         if operation == "task_index_get":
             ids = args.get("ids")
             if ids is not None and not isinstance(ids, list):
@@ -2183,6 +2187,8 @@ Choose **New journal page** in Editor’s file sidebar (Explorer). Link a page b
             documents[document_id] = record
             if journal_home:
                 manifest["journalHome"] = document_id
+                manifest["journalSeedName"] = name
+                manifest["journalSeedHead"] = record["head"]
             self._atomic_write(vault / name, content)
             try:
                 record["mtime_ns"] = (vault / name).stat().st_mtime_ns

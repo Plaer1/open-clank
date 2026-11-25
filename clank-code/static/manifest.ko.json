@@ -1,7 +1,7 @@
 {
   "name": "Open Clank",
   "short_name": "Open Clank",
-  "description": "메모리, 문서 및 도구를 갖춘 자체 호스팅 AI 챗봇",
+  "description": "기억, 문서, 도구를 함께 쓰는 자체 호스팅 AI 채팅",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

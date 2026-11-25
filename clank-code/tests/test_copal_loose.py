@@ -407,3 +407,41 @@ async def test_v2_put_rejects_media_root_symlink(tmp_path):
             "media_owner_document_id": created["doc"]["id"], "media_layout_version": 2,
         })
     assert list(outside.iterdir()) == []
+
+
+@pytest.mark.asyncio
+async def test_journal_home_localizes_only_the_untouched_seed(tmp_path):
+    from src.openclank.journal_welcome import journal_welcome
+
+    bridge = LooseCopalBridge(tmp_path)
+    await bridge.start()
+    scope = {"owner": "reader", "workspace_id": "default"}
+    legacy = await bridge.call("open_default_journal", scope)
+    home = {**scope, "id": legacy["documentId"]}
+    original = await bridge.call("get", home)
+    assert original["text"] == journal_welcome("en")[1]
+    vault = bridge._vault("reader", "default")
+    manifest = bridge._load(vault)
+    manifest.pop("journalSeedHead")
+    manifest.pop("journalSeedName")
+    bridge._save(vault, manifest)
+    assert await bridge.call("open_default_journal", {**scope, "locale": "ar", "refresh_home": False}) == legacy
+    switched = await bridge.call("open_default_journal", {**scope, "locale": "ar"})
+    assert switched["documentId"] == legacy["documentId"] and switched["head"] != legacy["head"]
+    arabic = await bridge.call("get", home)
+    assert arabic["text"] == journal_welcome("ar")[1]
+    assert arabic["name"] == original["name"]
+
+    await bridge.call("write", {**home, "base": arabic["head"], "content": "My notes"})
+    await bridge.call("open_default_journal", {**scope, "locale": "ja"})
+    assert (await bridge.call("get", home))["text"] == "My notes"
+
+    second = {"owner": "second-reader", "workspace_id": "default"}
+    page = await bridge.call("open_default_journal", {**second, "locale": "ko"})
+    identity = {**second, "id": page["documentId"]}
+    korean = await bridge.call("get", identity)
+    assert (korean["name"], korean["text"]) == journal_welcome("ko")
+    await bridge.call("rename", {**identity, "name": "My welcome.md"})
+    await bridge.call("open_default_journal", {**second, "locale": "en"})
+    personal = await bridge.call("get", identity)
+    assert personal["name"] == "My welcome.md" and personal["text"] == korean["text"]

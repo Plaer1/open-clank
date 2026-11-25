@@ -1,0 +1,179 @@
+{
+  "id": "batch-111",
+  "group": "treehouse.lesson.house-documents",
+  "surface": "treehouse",
+  "entry_count": 14,
+  "character_count": 2767,
+  "complexity": "prose",
+  "instruction": "Complex prose batch: keep meaning, tone and product voice; prefer natural software language over literal wording.",
+  "entries": [
+    {
+      "key": "treehouse.lesson.house-documents.typed-tables.practice.seed",
+      "source": "| Date | Item | Amount |\n| --- | --- | --- |\n| 2026-09-01 | Supplies | 12.50 |\n| 2026-09-08 | Filing | 40.00 |\n\nTotal formula column: sum(Amount)",
+      "placeholders": [],
+      "kind": "structured-prose",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_field_guide.py:588"
+      ],
+      "context": "practice",
+      "complexity": "prose"
+    },
+    {
+      "key": "treehouse.lesson.house-documents.typed-tables.practice.title",
+      "source": "Typed practice table",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_field_guide.py:587"
+      ],
+      "context": "practice",
+      "complexity": "label"
+    },
+    {
+      "key": "treehouse.lesson.house-documents.typed-tables.result",
+      "source": "A table whose date and currency columns compute a real total.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_field_guide.py:560"
+      ],
+      "context": "result",
+      "complexity": "label"
+    },
+    {
+      "key": "treehouse.lesson.house-documents.typed-tables.title",
+      "source": "Typed dates, money and formulas in readable tables",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_field_guide.py:560"
+      ],
+      "context": "title",
+      "complexity": "label"
+    },
+    {
+      "key": "treehouse.lesson.house-documents.typed-tables.whyThisHelps",
+      "source": "A table that computes is a small model of your numbers. When the total is a formula rather than a typed-in figure, it stays true when the rows change.",
+      "placeholders": [],
+      "kind": "structured-prose",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_field_guide.py:560"
+      ],
+      "context": "whyThisHelps",
+      "complexity": "prose"
+    },
+    {
+      "key": "treehouse.lesson.house-documents.wiki-within.body",
+      "source": "Open the [Wiki](clank://wiki) and create a Wiki-type page. Write a short chunk and link it to another readable document. Reopen the link, then check the backlink on the target.\n\n**Observable result:** the Wiki page commits its Markdown chunk and a valid link/backlink pair with another document.",
+      "placeholders": [],
+      "kind": "structured-prose",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_field_guide.py:595"
+      ],
+      "context": "body",
+      "complexity": "prose"
+    },
+    {
+      "key": "treehouse.lesson.house-documents.wiki-within.explanation",
+      "source": "[Wiki](clank://wiki) has its own page-authoring applet and uses the shared Editor document core. Choose New page, then use Rich formatting or explicit Source view. Wiki pages hold Markdown chunks and link to other documents; the link is real, and the backlink shows up on the target.",
+      "placeholders": [],
+      "kind": "structured-prose",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_field_guide.py:595"
+      ],
+      "context": "explanation",
+      "complexity": "prose"
+    },
+    {
+      "key": "treehouse.lesson.house-documents.wiki-within.practice.cleanup",
+      "source": "Delete this practice page and remove its link when finished.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_field_guide.py:624"
+      ],
+      "context": "practice",
+      "complexity": "label"
+    },
+    {
+      "key": "treehouse.lesson.house-documents.wiki-within.practice.expectedEvidence",
+      "source": "The Wiki page saves its chunk and a resolving link/backlink to the note.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_field_guide.py:625"
+      ],
+      "context": "practice",
+      "complexity": "label"
+    },
+    {
+      "key": "treehouse.lesson.house-documents.wiki-within.practice.seed",
+      "source": "A short Wiki chunk that links to one existing note.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_field_guide.py:623"
+      ],
+      "context": "practice",
+      "complexity": "label"
+    },
+    {
+      "key": "treehouse.lesson.house-documents.wiki-within.practice.title",
+      "source": "Linked practice notebook page",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_field_guide.py:622"
+      ],
+      "context": "practice",
+      "complexity": "label"
+    },
+    {
+      "key": "treehouse.lesson.house-documents.wiki-within.result",
+      "source": "A Wiki page linked to a note, with shared identity and drafts across Wiki and Editor.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_field_guide.py:595"
+      ],
+      "context": "result",
+      "complexity": "label"
+    },
+    {
+      "key": "treehouse.lesson.house-documents.wiki-within.title",
+      "source": "Wiki pages and the shared Editor core",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_field_guide.py:595"
+      ],
+      "context": "title",
+      "complexity": "label"
+    },
+    {
+      "key": "treehouse.lesson.house-documents.wiki-within.whyThisHelps",
+      "source": "Wiki and Editor share the canonical document buffer, saves, history and attachments. Open in Editor or Open in Wiki changes presentation without copying the page or losing its unsaved draft.",
+      "placeholders": [],
+      "kind": "structured-prose",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_field_guide.py:595"
+      ],
+      "context": "whyThisHelps",
+      "complexity": "prose"
+    }
+  ]
+}

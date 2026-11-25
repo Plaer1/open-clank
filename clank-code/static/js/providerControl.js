@@ -1936,7 +1936,7 @@ function renderAccount(connection, account, index, accounts) {
   const identity = Object.values(account.identity || {}).filter(Boolean).join(' · ');
   const heading = element('div', { class: 'provider-control-account-heading' });
   heading.append(
-    element('strong', {}, `${accounts.length > 1 ? `${index + 1}. ` : ''}${account.label}`),
+    element('strong', { 'data-i18n-skip': '' }, `${accounts.length > 1 ? `${index + 1}. ` : ''}${account.label}`),
     element('span', { class: 'admin-badge' }, authLabel(account.auth_method)),
     accountHealthBadge(account),
   );
@@ -2873,7 +2873,7 @@ function renderCrossModelPolicy(model, connection) {
           && c.billing_lane === connection.billing_lane));
       const select = element('select', { class: 'settings-input', 'aria-label': 'Alternative model' });
       select.append(element('option', { value: '' }, 'Off'));
-      for (const candidate of choices) select.append(element('option', { value: candidate.id }, candidate.display_name || candidate.model_id));
+      for (const candidate of choices) select.append(element('option', { value: candidate.id, 'data-i18n-skip': '' }, candidate.display_name || candidate.model_id));
       const old = saved.policy;
       if (old && (!Array.isArray(old.alternatives) || old.alternatives.length > 1)) {
         status.textContent = 'This saved policy cannot be edited here.'; return;
@@ -3022,7 +3022,7 @@ function renderModels(connection) {
         element('span', { class: 'provider-control-model-copy' }, ''),
       );
       item.children[1].append(
-        element('strong', {}, modelName),
+        element('strong', { 'data-i18n-skip': model.display_name || model.model_id ? '' : false }, modelName),
         element('span', { class: 'admin-toggle-sub' }, [providerModelId, readiness].filter(Boolean).join(' · ')),
       );
       if (evidence.length) item.children[1].append(element('span', { class: 'admin-toggle-sub' }, evidence.join(' · ')));
@@ -3369,7 +3369,7 @@ function renderReceivedShareConnection(share) {
         element('span', { class: 'provider-control-model-copy' }, ''),
       );
       row.children[1].append(
-        element('strong', {}, modelName),
+        element('strong', { 'data-i18n-skip': model.display_name || model.model_id ? '' : false }, modelName),
         element('span', { class: 'admin-toggle-sub' }, [providerModelId, 'Available'].filter(Boolean).join(' · ')),
       );
       contents.append(row);

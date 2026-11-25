@@ -1,179 +1,2273 @@
 {
   "id": "batch-069",
-  "group": "treehouse.lesson.house-documents",
-  "surface": "treehouse",
-  "entry_count": 14,
-  "character_count": 2757,
-  "complexity": "prose",
-  "instruction": "Complex prose batch: keep meaning, tone and product voice; prefer natural software language over literal wording.",
+  "group": "files",
+  "surface": "files",
+  "entry_count": 183,
+  "character_count": 17924,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "treehouse.lesson.house-documents.typed-tables.practice.seed",
-      "source": "| Date | Item | Amount |\n| --- | --- | --- |\n| 2026-09-01 | Supplies | 12.50 |\n| 2026-09-08 | Filing | 40.00 |\n\nTotal formula column: sum(Amount)",
+      "key": "ui.choose.a.valid.expiry.in.hours",
+      "source": "Choose a valid expiry in hours.",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:574"
+        "static/js/filesShare.js:15"
       ],
-      "context": "practice",
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.writable.host.root",
+      "source": "Choose a writable Host root.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2991",
+        "static/js/files.js:5790"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.authorized.destination.folder.before.transferring.the.selectio",
+      "source": "Choose an authorized destination folder before transferring the selection.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:6105"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.authorized.destination.folder.for.this.transfer",
+      "source": "Choose an authorized destination folder for this transfer.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:6288"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.authorized.host.folder",
+      "source": "Choose an authorized Host folder.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5898",
+        "static/js/files.js:8136",
+        "static/js/gitWorkbench.js:68"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.authorized.root.for.this.move",
+      "source": "Choose an authorized root for this move",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2998"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.authorized.root.for.this.rename",
+      "source": "Choose an authorized root for this rename",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5789"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.authorized.writable.files.folder.before.importing.the.value",
+      "source": "Choose an authorized writable Files folder before importing the {0}.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2051"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.authorized.writable.folder.before.creating.an.item",
+      "source": "Choose an authorized writable folder before creating an item.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1816"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.authorized.writable.folder.for.this.backup",
+      "source": "Choose an authorized writable folder for this backup.",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1981"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.authorized.writable.folder.for.this.value",
+      "source": "Choose an authorized writable folder for this {0}.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1983"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.installed.application.for.this.file",
+      "source": "Choose an installed application for this file.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5403"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.unpinned.host.folder",
+      "source": "Choose an unpinned Host folder.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8144"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.another.writable.destination.folder",
+      "source": "Choose another writable destination folder.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8083"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.collision.policy",
+      "source": "Choose collision policy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2087"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.either.copy.or.move.not.both",
+      "source": "Choose either Copy or Move, not both.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesSelectionModel.js:260"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.elf.pe.mach.o.or.sqlite",
+      "source": "Choose ELF, PE, Mach-O or SQLite.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7945",
+        "static/js/files.js:7948"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.files.destination",
+      "source": "Choose Files destination",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1981"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.one.current.downloadable.host.file",
+      "source": "Choose one current downloadable Host file.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:53"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.one.current.host.file",
+      "source": "Choose one current Host file.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:170"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.one.snapshot",
+      "source": "Choose one snapshot",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4701"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.png.frame.value",
+      "source": "Choose PNG frame {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5628"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.the.authorized.history.root",
+      "source": "Choose the authorized History root",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5897"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.the.folder.that.will.own.the.moved.document.s",
+      "source": "Choose the folder that will own the moved document's media",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2998"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.the.selected.folder.for.cleanup",
+      "source": "Choose the selected folder for cleanup",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:624"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.the.value.png",
+      "source": "Choose the {0} PNG",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5644"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.the.workflow.input.for.this.profile",
+      "source": "Choose the workflow input for this profile",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5654"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.this.folder.again.from.the.authorized.files.roots",
+      "source": "Choose this folder again from the authorized Files roots.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:4787"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.clear.library.document.selection",
+      "source": "Clear Library document selection",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5502"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.clone.to.current.session",
+      "source": "Clone to current session",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5392"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.close.image.picker",
+      "source": "Close image picker",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesImageBrowser.js:34"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.close.split",
+      "source": "Close split",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8150"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.committed",
+      "source": "committed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:4209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.confirm.break.all.links",
+      "source": "Confirm break all links",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:160"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.confirm.to.revoke.every.link.for.this.publication",
+      "source": "Confirm to revoke every link for this publication.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:160"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copy.or.cut.files.from.the.same.provider.into.a",
+      "source": "Copy or cut files from the same provider into a writable folder.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8055"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copy.to.canvas",
+      "source": "copy to Canvas",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2694"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copy.unavailable.select.the.link.to.copy.it",
+      "source": "Copy unavailable; select the link to copy it.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.create.a.library.document",
+      "source": "Create a Library document",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7216"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.create.a.page.in.this.collection.include.a.folder.in",
+      "source": "Create a page in this collection. Include a folder in its name to group pages.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1820"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.create.in.value",
+      "source": "Create in {0}?",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1967"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.create.link",
+      "source": "Create link",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:64",
+        "static/js/filesShare.js:96"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.create.media",
+      "source": "Create media…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8095"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.create.new.link",
+      "source": "Create new link",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:136"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.create.sprite.sheet",
+      "source": "Create sprite sheet…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8096"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.created.file.value.open.it.from.documents.in.editor",
+      "source": "Created file: {0}. Open it from Documents in Editor.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1864"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.created.library.document",
+      "source": "Created Library document",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5323"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.created.value.value",
+      "source": "Created {0}: {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1940"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.creating.link",
+      "source": "Creating link…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:106",
+        "static/js/filesShare.js:152",
+        "static/js/filesShare.js:76"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.creating.private.live.target",
+      "source": "Creating private live target…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:219"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.creation.outcome.is.not.yet.confirmed.do.not.submit.it",
+      "source": "Creation outcome is not yet confirmed; do not submit it again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1923"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.current.access",
+      "source": "Current access",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:176",
+        "static/js/filesShare.js:178"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.customize.files.explorer",
+      "source": "Customize Files Explorer",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:203"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.download.link",
+      "source": "Download link",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.downloads.a862c2b2",
+      "source": "Downloads",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:88"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.drag.a4e2dc76",
+      "source": "drag",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2798"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.drag.supports.at.most.value.selected.items.use.the.context",
+      "source": "Drag supports at most {0} selected items; use the context command for a larger batch.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2643"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.edit.attachment",
+      "source": "Edit attachment",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/fileHandler.js:306"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.editor.recording.review.unavailable",
+      "source": "Editor recording review unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:4224"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.elf",
+      "source": "ELF",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7945"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.elf.inspection.unavailable",
+      "source": "ELF inspection unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7953"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.enter.a.host.path.and.select.capabilities.files.and.editor",
+      "source": "Enter a host path and select capabilities. Files and Editor browsing requires Browse / download.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/fileLocationWizard.js:169"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.expiry.in.hours",
+      "source": "Expiry in hours",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:134",
+        "static/js/filesShare.js:135",
+        "static/js/filesShare.js:61",
+        "static/js/filesShare.js:63",
+        "static/js/filesShare.js:94",
+        "static/js/filesShare.js:95"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.fail.on.conflict",
+      "source": "Fail on conflict",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2087"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.favorites.could.not.be.refreshed",
+      "source": "Favorites could not be refreshed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7412"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.feedback.targets.unavailable",
+      "source": "Feedback targets unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:203"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.access.changed.during.the.transfer",
+      "source": "File access changed during the transfer.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2876"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.access.changed.while.refreshing.the.transfer.result",
+      "source": "File access changed while refreshing the transfer result.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:3030",
+        "static/js/files.js:3064"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.access.or.selection.changed.while.refreshing.the.transfer.result",
+      "source": "File access or selection changed while refreshing the transfer result.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:6396"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.access.or.window.changed.the.transfer.receipt.was.retained",
+      "source": "File access or window changed; the transfer receipt was retained for reconciliation.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:3043"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.access.or.window.changed.while.refreshing.imported.files",
+      "source": "File access or window changed while refreshing imported files.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:3354"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.access.window.or.selection.changed.the.transfer.receipt.was",
+      "source": "File access, window, or selection changed; the transfer receipt was retained for reconciliation.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:3051"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.access.window.or.selection.changed.while.the.transfer.was",
+      "source": "File access, window, or selection changed while the transfer was running; reconcile the receipt before continuing.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:3010"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.and.view.actions",
+      "source": "File and view actions",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7341"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.creation.was.not.committed",
+      "source": "File creation was not committed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1923"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.access.changed.after.creation.reopen.the.collection.to.confirm",
+      "source": "Files access changed after creation; reopen the collection to confirm the new note.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1860"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.access.changed.before.the.creation.result.could.be.confirmed",
+      "source": "Files access changed before the creation result could be confirmed here; do not submit it again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1913"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.access.changed.while.loading.import.folders",
+      "source": "Files access changed while loading import folders.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2041"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.access.or.destination.changed.start.the.import.again",
+      "source": "Files access or destination changed; start the import again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2076",
+        "static/js/files.js:2091"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.content",
+      "source": "Files content",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7351"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.create.value",
+      "source": "files-create-{0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1835",
+        "static/js/files.js:1947"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.folder",
+      "source": "Files folder",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2047"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.roots.unavailable",
+      "source": "Files roots unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5012"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.selection.changed",
+      "source": "Files selection changed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7987",
+        "static/js/files.js:7994"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.transfer.could.not.be.checked",
+      "source": "Files transfer could not be checked.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:3039"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.finish.cleanup",
+      "source": "Finish cleanup",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:599"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.finish.cleanup.for.the.completed.move",
+      "source": "Finish cleanup for the completed move",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:599"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.focus",
+      "source": "focus",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesSelectionModel.js:198"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.folder.import.readable.files",
+      "source": "Folder · import readable files",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2721"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.folder.is.available.in.files.and.editor",
+      "source": "Folder is available in Files and Editor.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:6629"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.for.a.folder.grant.agents.also.need.access.through.files",
+      "source": "For a folder grant, Agents also need access through Files and Editor. A workspace or chat can narrow Agent access.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/fileLocationWizard.js:118"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.gallery.collections",
+      "source": "Gallery collections",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:186"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.history.could.not.open.for.this.resource",
+      "source": "History could not open for this resource.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5681"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.history.for.this.folder",
+      "source": "History for this folder",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.history.is.available.only.for.a.registered.host.file",
+      "source": "History is available only for a registered Host file.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5674"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.host.and.library",
+      "source": "Host and library",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7127"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.if.a.file.with.this.name.already.exists.import.the",
+      "source": "If a file with this name already exists, import the {0} with a unique name?",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2086"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.collision.policy.is.invalid",
+      "source": "import collision policy is invalid",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesFacadeClient.js:845"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.file.is.required",
+      "source": "import file is required",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesFacadeClient.js:836"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.library.documents.1260dd8e",
+      "source": "Import Library documents",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7222"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.request.is.invalid",
+      "source": "import request is invalid",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesFacadeClient.js:844"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.importing.value.of.value",
+      "source": "Importing {0} of {1}…",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:3301"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.imports.stopped.because.file.access.changed",
+      "source": "Imports stopped because file access changed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:3282",
+        "static/js/files.js:3346"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.inspect.metadata",
+      "source": "Inspect metadata",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7945"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.installed.applications",
+      "source": "Installed applications",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5404"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.inviting.user",
+      "source": "Inviting user…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:223"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.items",
+      "source": "items",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesSelectionModel.js:166"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.keep.both",
+      "source": "Keep Both",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:670"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.library.collections",
+      "source": "Library collections",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7165"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.library.document.could.not.be.created",
+      "source": "Library document could not be created",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5326"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.library.documents.research.and.downloads",
+      "source": "Library · documents, research and downloads",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:186"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.library.import.failed",
+      "source": "Library import failed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7244"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.link.copied",
+      "source": "Link copied.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.link.created.copy.it.now.this.link.is.shown.once",
+      "source": "Link created. Copy it now; this link is shown once.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:109",
+        "static/js/filesShare.js:155",
+        "static/js/filesShare.js:83"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.link.unavailable",
+      "source": "Link unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:156"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.load.more.favorites",
+      "source": "Load more Favorites",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1368"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.more.items",
+      "source": "Loading more items…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:4898"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.location.registered",
+      "source": "Location registered.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:6629",
+        "static/js/settings.js:8046"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.locations",
+      "source": "Locations",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7154"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mach.o",
+      "source": "Mach-O",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7945"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.macho",
+      "source": "macho",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7945"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.blender.four.headings.prepare",
+      "source": "/media/blender/four-headings/prepare",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesFacadeClient.js:282"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.cf08c088",
+      "source": "media.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8075"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.jobs",
+      "source": "Media jobs…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8095"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.jobs.unavailable",
+      "source": "Media jobs unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5589"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.workflow.unavailable",
+      "source": "Media workflow unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5668"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.move.completed.cleanup.could.not.be.confirmed",
+      "source": "Move completed; cleanup could not be confirmed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:646"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.move.completed.cleanup.is.complete",
+      "source": "Move completed; cleanup is complete.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:609",
+        "static/js/files.js:639"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.move.completed.cleanup.is.pending",
+      "source": "Move completed; cleanup is pending.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:650"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.move.completed.cleanup.is.still.pending",
+      "source": "Move completed; cleanup is still pending.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:643"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.move.the.file.and.its.media.back.to.where.they",
+      "source": "Move the file and its media back to where they were",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:561"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.move.undone",
+      "source": "Move undone.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:570"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.moved.to.trash.680e4453",
+      "source": "Moved to trash.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5819"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.name.the.new.png.copy",
+      "source": "Name the new PNG copy.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:4195"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.navigation",
+      "source": "navigation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2269",
+        "static/js/files.js:6980"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.new.file.ccaf85ee",
+      "source": "New File",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1839"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.new.folder.d8eddd70",
+      "source": "New Folder",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1839"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.new.value.failed",
+      "source": "New {0} failed",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1950"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.active.links",
+      "source": "no active links",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:145"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.agent.grant",
+      "source": "No Agent grant",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/fileLocationWizard.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.authorized.path.or.clipboard.is.available",
+      "source": "No authorized path or clipboard is available.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7889"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.authorized.writable.folder.is.available",
+      "source": "No authorized writable folder is available.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1969"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.default.application.is.registered.for.this.file.choose.an",
+      "source": "No default application is registered for this file. Choose an installed app instead.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5750"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.host.folders.are.shared.with.you.use.add.folder",
+      "source": "No Host folders are shared with you. Use Add folder to choose one.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.host.folders.are.shared.with.your.account.ask.a",
+      "source": "No Host folders are shared with your account. Ask a manager to share a folder.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1268"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.images.or.folders.here",
+      "source": "No images or folders here",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesImageBrowser.js:17"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.installed.app.can.open.this.file",
+      "source": "No installed app can open this file.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5745"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.locations.available",
+      "source": "No locations available",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:897"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.matches.found.in.the.searched.locations",
+      "source": "No matches found in the searched locations.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:3634"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.next.folder",
+      "source": "No next folder.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8132"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.personal.files.and.editor.grant",
+      "source": "No personal Files and Editor grant",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/fileLocationWizard.js:38"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.preview.is.available",
+      "source": "No preview is available.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7969"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.previous.folder",
+      "source": "No previous folder.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8131"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.published.downloads",
+      "source": "No published downloads.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:146"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.nothing.was.imported.value",
+      "source": "Nothing was imported ({0}).",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2485"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.a.chat.before.reviewing.a.media.workflow",
+      "source": "Open a chat before reviewing a media workflow.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:5593"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.a.chat.before.using.this.action",
+      "source": "Open a chat before using this action.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8081",
+        "static/js/files.js:8101"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.a.current.chat.first",
+      "source": "Open a current chat first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:91",
+        "static/js/slashCommands.js:4864"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.a.host.folder.to.see.its.history",
+      "source": "Open a Host folder to see its History.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7270"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.a.managed.chat.for.this.repository",
+      "source": "Open a managed chat for this repository.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8139"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.a.writable.folder.in.this.provider.first",
+      "source": "Open a writable folder in this provider first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8082"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.an.authorized.folder.before.searching",
+      "source": "Open an authorized folder before searching.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:3591"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.in",
+      "source": "· Open in",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:968"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.in.browser",
+      "source": "Open in Browser",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7973"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.in.canvas",
+      "source": "Open in Canvas",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8103"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.the.authorized.containing.folder.value.in.code.graph.this",
+      "source": "Open the authorized containing folder “{0}” in Code Graph? This does not change chat workspace or enable automatic context.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7766"
+      ],
+      "context": "",
       "complexity": "prose"
     },
     {
-      "key": "treehouse.lesson.house-documents.typed-tables.practice.title",
-      "source": "Typed practice table",
+      "key": "ui.open.the.selected.files.containing.folder.to.duplicate.them",
+      "source": "Open the selected files’ containing folder to duplicate them.",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:573"
+        "static/js/files.js:6109",
+        "static/js/files.js:8084"
       ],
-      "context": "practice",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-documents.typed-tables.result",
-      "source": "A table whose date and currency columns compute a real total.",
-      "placeholders": [],
-      "kind": "structured-label",
+      "key": "ui.open.value.in.editor",
+      "source": "Open {0} in Editor?",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:546"
+        "static/js/files.js:1936"
       ],
-      "context": "result",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-documents.typed-tables.title",
-      "source": "Typed dates, money and formulas in readable tables",
+      "key": "ui.open.with.default.app",
+      "source": "Open with default app",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:546"
+        "static/js/files.js:5375"
       ],
-      "context": "title",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-documents.typed-tables.whyThisHelps",
-      "source": "A table that computes is a small model of your numbers. When the total is a formula rather than a typed-in figure, it stays true when the rows change.",
+      "key": "ui.open.with.installed.app",
+      "source": "Open with installed app…",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:546"
+        "static/js/files.js:5376"
       ],
-      "context": "whyThisHelps",
-      "complexity": "prose"
-    },
-    {
-      "key": "treehouse.lesson.house-documents.wiki-within.body",
-      "source": "Open the [Wiki library](clank://wiki) and create a Wiki-type page. Write a short chunk and link it to another readable document. Reopen the link, then check the backlink on the target.\n\n**Observable result:** the Wiki page commits its Markdown chunk and a valid link/backlink pair with another document.",
-      "placeholders": [],
-      "kind": "structured-prose",
-      "status": "live",
-      "locations": [
-        "src/openclank/treehouse_field_guide.py:581"
-      ],
-      "context": "body",
-      "complexity": "prose"
-    },
-    {
-      "key": "treehouse.lesson.house-documents.wiki-within.explanation",
-      "source": "A Wiki page is a document type, not a separate application. Create one from the [Wiki library](clank://wiki) and it opens in the same Editor as everything else. Wiki pages hold Markdown chunks and link to other documents; the link is real, and the backlink shows up on the target.",
-      "placeholders": [],
-      "kind": "structured-prose",
-      "status": "live",
-      "locations": [
-        "src/openclank/treehouse_field_guide.py:581"
-      ],
-      "context": "explanation",
-      "complexity": "prose"
-    },
-    {
-      "key": "treehouse.lesson.house-documents.wiki-within.practice.cleanup",
-      "source": "Delete this practice page and remove its link when finished.",
-      "placeholders": [],
-      "kind": "structured-label",
-      "status": "live",
-      "locations": [
-        "src/openclank/treehouse_field_guide.py:610"
-      ],
-      "context": "practice",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-documents.wiki-within.practice.expectedEvidence",
-      "source": "The Wiki page saves its chunk and a resolving link/backlink to the note.",
+      "key": "ui.open.with.installed.app.0ea18c22",
+      "source": "Open with installed app",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:611"
+        "static/js/files.js:5400",
+        "static/js/files.js:5402"
       ],
-      "context": "practice",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-documents.wiki-within.practice.seed",
-      "source": "A short Wiki chunk that links to one existing note.",
-      "placeholders": [],
-      "kind": "structured-label",
+      "key": "ui.opened.value.with.value",
+      "source": "Opened {0} with {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:609"
+        "static/js/files.js:5752"
       ],
-      "context": "practice",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-documents.wiki-within.practice.title",
-      "source": "Linked practice notebook page",
+      "key": "ui.package.material.maps",
+      "source": "Package material maps…",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:608"
+        "static/js/files.js:8096"
       ],
-      "context": "practice",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-documents.wiki-within.result",
-      "source": "A Wiki-type page linked to a note, both opened and edited in one Editor.",
+      "key": "ui.parent.folder.unavailable",
+      "source": "Parent folder unavailable",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:581"
+        "static/js/files.js:5075"
       ],
-      "context": "result",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-documents.wiki-within.title",
-      "source": "Wiki pages and Markdown chunks in the same Editor",
+      "key": "ui.partial.search",
+      "source": "Partial search",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:581"
+        "static/js/files.js:4673"
       ],
-      "context": "title",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-documents.wiki-within.whyThisHelps",
-      "source": "One editor means one set of habits: the same shortcuts, the same links, the same search. The Wiki library is a filtered shelf of page types — the writing model does not change.",
+      "key": "ui.pe",
+      "source": "pe",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:581"
+        "static/js/files.js:7945"
       ],
-      "context": "whyThisHelps",
-      "complexity": "prose"
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pe.3ddbb551",
+      "source": "PE",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7945"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pick.from.files",
+      "source": "Pick from Files",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/filesImageBrowser.js:17"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.png.copy.saved.original.retained",
+      "source": "PNG copy saved; original retained.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:4209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.png.copy.status.value.operation.value",
+      "source": "PNG copy status: {0}. Operation {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:4209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.png.copy.unavailable",
+      "source": "PNG copy unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:4210",
+        "static/js/files.js:4213"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.png.frame.copy",
+      "source": "PNG frame copy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2086"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pointercancel",
+      "source": "pointercancel",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:2631"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

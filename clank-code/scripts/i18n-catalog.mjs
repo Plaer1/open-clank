@@ -80,11 +80,35 @@ const BRANDS = Object.freeze([
   'FastAPI', 'Next.js', 'React', 'Radix', 'CodeMirror',
 ]);
 
+// Feature names are labels people also see in navigation and documentation.
+const FEATURE_NAMES = Object.freeze([
+  'Clanker Tasks', 'Meatbag Tasks', 'Clanker Dark', 'Clanker Light',
+  'Clanker Emoji Drift', 'Clanker Emoji Rain', 'Clanker Gem Drift',
+  'Clanker LCARS', 'Clanker LCARS Status Sweep', 'Clanker Matrix Rain',
+  'Clanker Signal Routes', 'Clankshop Drift', 'Clankshop Idle', 'Clankshop Workshop', 'Giblets',
+]);
+
+// Exact catalog labels for named providers. Longer descriptions can use local grammar.
+const PROVIDER_LABELS = new Set([
+  'Brave', 'Brave Search', 'DeepSeek', 'DuckDuckGo', 'Fireworks AI', 'Google Gemini',
+  'Google PSE', 'Groq', 'Kagi Search', 'Mistral', 'NVIDIA', 'Ollama Cloud', 'OpenClaw',
+  'OpenCode Go', 'OpenCode Zen', 'OpenRouter', 'Perplexity', 'SearXNG', 'Serper',
+  'Serper.dev', 'Tavily', 'Together AI', 'xAI Grok', 'Z.AI (Zhipu)',
+]);
+
 const STABLE_TOKENS = Object.freeze([
   'API', 'JSON', 'HTML', 'CSS', 'JavaScript', 'TypeScript', 'Python', 'Rust',
   'OAuth', 'MCP', 'URL', 'HTTP', 'HTTPS', 'PDF', 'PWA', 'TOTP', 'CalDAV',
   'IMAP', 'SMTP', 'WebSocket', 'SSE', 'SQL', 'Markdown', 'CSV', 'ZIP',
 ]);
+
+// A product name is a lock only when it is the complete source token.
+const LOCKED_TOKENS = [...BRANDS, ...STABLE_TOKENS].sort((a, b) => b.length - a.length);
+const TRANSLATION_LOCKS = [...FEATURE_NAMES, ...LOCKED_TOKENS].sort((a, b) => b.length - a.length);
+const LOCK_PATTERNS = new Map(TRANSLATION_LOCKS.map(token => {
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return [token, new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`)];
+}));
 
 const JS_EXCLUDES = [
   /\/static\/lib\//,
@@ -214,9 +238,14 @@ function hashText(value) {
 }
 
 function makeCollector(existingEnglish = {}) {
-  const bySource = new Map(Object.entries(existingEnglish).map(([key, source]) => [source, key]));
+  // A preset such as “Light” has its own keyed translation. Unrelated
+  // controls with the same English text must retain their generic UI key.
+  const bySource = new Map(Object.entries(existingEnglish)
+    .filter(([key]) => !key.startsWith('theme.preset.') && !key.startsWith('welcome.tip.'))
+    .map(([key, source]) => [source, key]));
   const byKey = new Map(Object.entries(existingEnglish));
   const entries = new Map();
+  const pluralSuffixSlots = {};
 
   function keyFor(source) {
     if (bySource.has(source)) return bySource.get(source);
@@ -233,10 +262,12 @@ function makeCollector(existingEnglish = {}) {
     return key;
   }
 
-  function add(raw, file, line, kind = 'literal') {
+  function add(raw, file, line, kind = 'literal', suffixes = [], explicitKey = null) {
     const source = normalizeSource(raw);
-    if (!looksUserFacing(source)) return;
-    const key = keyFor(source);
+    if (!source || (!explicitKey && kind !== 'server-error' && !looksUserFacing(source))) return;
+    const key = explicitKey ?? keyFor(source);
+    const usedSuffixes = suffixes.filter(index => source.includes(`{${index}}`));
+    if (usedSuffixes.length) pluralSuffixSlots[key] = usedSuffixes;
     const record = entries.get(key) || { key, source, kind, locations: [] };
     const location = `${relative(file)}:${line || 1}`;
     if (!record.locations.includes(location)) record.locations.push(location);
@@ -244,21 +275,26 @@ function makeCollector(existingEnglish = {}) {
     entries.set(key, record);
   }
 
-  return { add, entries };
+  return { add, entries, pluralSuffixSlots };
 }
 
-function extractHtmlText(raw, file, baseLine, collector, kind = 'html') {
+function extractHtmlText(raw, file, baseLine, collector, kind = 'html', suffixes = []) {
   const withoutComments = raw
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
     .replace(/<(?:code|pre)\b[\s\S]*?<\/(?:code|pre)>/gi, ' ');
 
-  const attrPattern = /\b(?:placeholder|title|aria-label|aria-description|alt)\s*=\s*(["'])([\s\S]*?)\1/gi;
+  const attrPattern = /\b(?:placeholder|title|aria-label|aria-description|aria-valuetext|alt)\s*=\s*(["'])([\s\S]*?)\1/gi;
   let match;
   while ((match = attrPattern.exec(withoutComments))) {
     const line = baseLine + withoutComments.slice(0, match.index).split('\n').length - 1;
-    collector.add(match[2], file, line, `${kind}-attribute`);
+    collector.add(match[2], file, line, `${kind}-attribute`, suffixes);
+  }
+
+  for (const group of withoutComments.matchAll(/<optgroup\b[^>]*?\slabel\s*=\s*(["'])(.*?)\1/gi)) {
+    const line = baseLine + withoutComments.slice(0, group.index).split('\n').length - 1;
+    collector.add(group[2], file, line, `${kind}-attribute`, suffixes);
   }
 
   const textPattern = />([^<>]+)</g;
@@ -271,7 +307,7 @@ function extractHtmlText(raw, file, baseLine, collector, kind = 'html') {
       .replace(/&quot;/gi, '"')
       .replace(/&#39;/gi, "'");
     const line = baseLine + withoutComments.slice(0, match.index).split('\n').length - 1;
-    collector.add(text, file, line, `${kind}-text`);
+    collector.add(text, file, line, `${kind}-text`, suffixes);
   }
 }
 
@@ -298,7 +334,7 @@ function skipStringPath(astPath) {
 const UI_PROPERTIES = new Set([
   'text', 'textContent', 'innerText', 'innerHTML', 'label', 'title', 'tooltip',
   'placeholder', 'description', 'message', 'help', 'hint', 'caption', 'heading',
-  'aria-label', 'ariaLabel', 'aria-description', 'ariaDescription', 'alt',
+  'aria-label', 'ariaLabel', 'aria-description', 'ariaDescription', 'aria-valuetext', 'ariaValueText', 'alt',
   'emptyText', 'errorText', 'loadingText', 'confirmText', 'cancelText',
 ]);
 
@@ -315,7 +351,29 @@ function memberName(node) {
   return '';
 }
 
-function isUiContext(astPath) {
+function isUiContext(astPath, file) {
+  // The status panel builds its DOM with local helpers. Only the label
+  // argument is UI copy; adjacent arguments hold tags, classes and callbacks.
+  if (path.basename(file) === 'chatWorkspacePanel.js') {
+    const call = astPath.findParent(p => p.isCallExpression() || p.isNewExpression());
+    if (call) {
+      const name = memberName(call.node.callee);
+      const slot = { node: 1, section: 0, action: 0, headingCount: 1, Error: 0 }[name];
+      const label = call.get('arguments')[slot];
+      if (label && (label === astPath || astPath.findParent(p => p === label) && label.isConditionalExpression())) return true;
+    }
+  }
+  // Menu and select definitions often use [id, label] rows. Extract the
+  // display column named in the loop binding and keep the option ID opaque.
+  const row = astPath.parentPath;
+  const table = row?.parentPath;
+  const loop = table?.parentPath;
+  if (row?.isArrayExpression() && table?.isArrayExpression() && loop?.isForOfStatement()
+      && loop.node.right === table.node) {
+    const binding = loop.node.left?.declarations?.[0]?.id;
+    const column = row.node.elements.indexOf(astPath.node);
+    if (binding?.type === 'ArrayPattern' && /^(label|title|description|caption|text)$/.test(binding.elements[column]?.name)) return true;
+  }
   let current = astPath;
   for (let depth = 0; current?.parentPath && depth < 6; depth += 1, current = current.parentPath) {
     const parent = current.parentPath.node;
@@ -376,18 +434,40 @@ function extractJavaScript(file, collector) {
       if (skipStringPath(astPath)) return;
       const value = astPath.node.value;
       const line = astPath.node.loc?.start.line || 1;
+      const property = astPath.parentPath;
+      if (relative(file) === 'static/js/models.js' && property.isArrayExpression() &&
+          property.node.elements[1] === astPath.node && property.node.elements[0]?.value?.startsWith('welcome.tip.')) {
+        collector.add(value, file, line, 'welcome-tip', [], property.node.elements[0].value);
+        return;
+      }
+      if (relative(file) === 'static/js/theme.js' && property.isObjectProperty() &&
+          property.node.value === astPath.node && property.parentPath.parentPath.isVariableDeclarator() &&
+          property.parentPath.parentPath.node.id.name === 'THEME_LABELS') {
+        const id = memberName(property.node.key);
+        collector.add(value, file, line, 'theme-preset', [], `theme.preset.${id}`);
+        return;
+      }
       if (/<[a-z][\s\S]*>/i.test(value)) {
         extractHtmlText(value, file, line, collector, 'js-string-html');
-      } else if (isUiContext(astPath) || isLikelyStandaloneMessage(normalizeSource(value))) {
+      } else if (isUiContext(astPath, file) || isLikelyStandaloneMessage(normalizeSource(value))) {
         collector.add(value, file, line, 'js-string');
       }
     },
     TemplateLiteral(astPath) {
       if (astPath.parent?.type === 'TaggedTemplateExpression') return;
       const source = templateSource(astPath.node);
+      // Only classify literal English noun inflections, never arbitrary user
+      // data that happens to contain the letter s.
+      const suffixes = astPath.node.expressions.flatMap((expr, index) => {
+        if (expr.type !== 'ConditionalExpression' || !/[A-Za-z]$/u.test(astPath.node.quasis[index].value.raw)) return [];
+        const { consequent, alternate } = expr;
+        if (consequent.type !== 'StringLiteral' || alternate.type !== 'StringLiteral') return [];
+        const endings = [consequent.value, alternate.value];
+        return endings.includes('s') && endings.includes('') ? [index] : [];
+      });
       const line = astPath.node.loc?.start.line || 1;
-      if (/<[a-z][\s\S]*>/i.test(source)) extractHtmlText(source, file, line, collector, 'js-template-html');
-      else if (isUiContext(astPath) || isLikelyStandaloneMessage(normalizeSource(source))) collector.add(source, file, line, 'js-template');
+      if (/<[a-z][\s\S]*>/i.test(source)) extractHtmlText(source, file, line, collector, 'js-template-html', suffixes);
+      else if (isUiContext(astPath, file) || isLikelyStandaloneMessage(normalizeSource(source))) collector.add(source, file, line, 'js-template', suffixes);
     },
     JSXText(astPath) {
       collector.add(astPath.node.value, file, astPath.node.loc?.start.line, 'jsx-text');
@@ -498,10 +578,16 @@ function sourceFiles() {
   return [...new Set([...staticJs, ...copal, ...copalUi])].sort();
 }
 
-function extract() {
+function extract({ audit = false } = {}) {
   const englishFile = path.join(I18N_DIR, 'en.json');
   const existingEnglish = readJson(englishFile, {});
   const collector = makeCollector(existingEnglish);
+  const serverErrors = JSON.parse(execFileSync('python3', [path.join(ROOT, 'scripts', 'i18n_server_errors.py')], {
+    encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
+  }));
+  for (const { source, file, line } of serverErrors) {
+    collector.add(source, path.join(ROOT, file), line, 'server-error');
+  }
 
   for (const name of HTML_FILES) {
     const file = path.join(ROOT, name);
@@ -557,6 +643,11 @@ function extract() {
   const liveRecords = [...collector.entries.values()]
     .map(record => ({ ...record, status: 'live', locations: record.locations.sort() }))
     .sort((a, b) => a.key.localeCompare(b.key));
+  if (audit) {
+    const missing = liveRecords.filter(record => existingEnglish[record.key] !== record.source);
+    process.stdout.write(JSON.stringify(missing, null, 2) + "\n");
+    return;
+  }
   // A source census is allowed to lose a render site while a compatibility
   // key is still present in shipped catalogs. Keep that key and make the
   // reason explicit in the ledger instead of silently deleting translations.
@@ -598,10 +689,16 @@ function extract() {
     },
     entries: records,
   };
+  // Hand-reviewed renderer branches also cover messages emitted by app-specific
+  // helpers. A census can rediscover their text without recovering its grammar.
+  const retainedSlotRules = rules => Object.fromEntries(Object.entries(rules || {})
+    .filter(([key]) => Object.hasOwn(english, key) && existingEnglish[key] === english[key]));
   const registry = {
     version: 2,
     default_locale: 'en',
     released_locales: existingRegistry.released_locales || ['en'],
+    plural_suffix_slots: { ...retainedSlotRules(existingRegistry.plural_suffix_slots), ...collector.pluralSuffixSlots },
+    template_slot_forms: retainedSlotRules(existingRegistry.template_slot_forms),
     locales: Object.fromEntries(Object.entries(LOCALES).map(([id, item]) => {
       const meta = {
         name: item.name,
@@ -643,7 +740,7 @@ function extract() {
   }
   writeJson(path.join(I18N_DIR, 'ledger.json'), ledger);
   writeJson(path.join(I18N_DIR, 'registry.json'), registry);
-  writeJson(path.join(I18N_DIR, 'brands.json'), { brands: BRANDS, stable_tokens: STABLE_TOKENS });
+  writeJson(path.join(I18N_DIR, 'brands.json'), { brands: BRANDS, feature_names: FEATURE_NAMES, stable_tokens: STABLE_TOKENS });
   if (!fs.existsSync(path.join(I18N_DIR, 'allowlist.json'))) {
     writeJson(path.join(I18N_DIR, 'allowlist.json'), {
       exact: [],
@@ -655,6 +752,18 @@ function extract() {
   }
 
   process.stdout.write(`extracted=${records.length} hash=${ledger.source_hash}\n`);
+}
+
+// Some imported messages are machine identifiers. Localizing a selector or a
+// complete resource URL changes what the example points to.
+function literalIdentifier(value) {
+  return /^(?:https?:\/\/|clank:\/\/)\S+$/u.test(value)
+    || /^(?:[.#][\w-]+)*\[(?:data|aria)-[\w-]+(?:="[^"]*")?\]$/u.test(value);
+}
+
+// Complete shell examples in the catalogs must stay copyable in every released language.
+function shellExample(value) {
+  return /^(?:curl (?:-|https?:)|(?:uv )?pip install |python3? -(?:m pip install|c) |powershell -Command |docker (?:compose exec|pull) |sudo dnf install |export [A-Z][A-Z0-9_]*=)/u.test(value);
 }
 
 function placeholderSet(value) {
@@ -836,6 +945,8 @@ function importDonor(donor) {
     version: 2,
     default_locale: currentRegistry.default_locale || 'en',
     released_locales: currentRegistry.released_locales || ['en'],
+    plural_suffix_slots: currentRegistry.plural_suffix_slots || {},
+    template_slot_forms: currentRegistry.template_slot_forms || {},
     locales,
     aliases: currentRegistry.aliases || {},
     do_not_auto_map: currentRegistry.do_not_auto_map || [],
@@ -894,7 +1005,7 @@ function validate() {
   const englishKeys = Object.keys(english).sort();
   const errors = [];
   const warnings = [];
-  const untranslatedAllowed = new Set([...BRANDS, ...STABLE_TOKENS, 'English']);
+  const untranslatedAllowed = new Set([...BRANDS, ...FEATURE_NAMES, ...STABLE_TOKENS, ...PROVIDER_LABELS, 'English']);
 
   const validatedCatalogFiles = new Set();
   for (const [locale, meta] of Object.entries(LOCALES)) {
@@ -935,13 +1046,26 @@ function validate() {
       }
       if (BIDI_CONTROLS.test(target)) errors.push(`${locale}:${key}: forbidden bidi control`);
       if (containsTranslatedHtml(source, target)) errors.push(`${locale}:${key}: HTML is forbidden`);
+      if (existingRegistry.released_locales?.includes(catalogName) && shellExample(source) && target !== source) {
+        errors.push(`${locale}:${key}: changed shell example`);
+      }
+      if (key === 'theme.preset.organs' && target !== 'Giblets') errors.push(`${locale}:${key}: preserve the Giblets theme name`);
+      if (literalIdentifier(source) && target !== source) errors.push(`${locale}:${key}: changed literal identifier`);
       if (JSON.stringify(placeholderSet(source)) !== JSON.stringify(placeholderSet(target))) {
         errors.push(`${locale}:${key}: placeholder mismatch ${JSON.stringify(placeholderSet(source))} != ${JSON.stringify(placeholderSet(target))}`);
       }
-      for (const token of [...BRANDS, ...STABLE_TOKENS]) {
-        if (source.includes(token) && !target.includes(token)) errors.push(`${locale}:${key}: changed locked token ${token}`);
+      for (const token of LOCKED_TOKENS) {
+        if (LOCK_PATTERNS.get(token).test(source) && !target.includes(token)) errors.push(`${locale}:${key}: changed locked token ${token}`);
       }
-      if (locale !== 'en' && target === source && !untranslatedAllowed.has(source) && /[A-Za-z]{3}/.test(source)) {
+      if (existingRegistry.released_locales?.includes(catalogName)) {
+        if (PROVIDER_LABELS.has(source) && target !== source) errors.push(`${locale}:${key}: changed provider label ${source}`);
+        for (const name of FEATURE_NAMES) {
+          if (source.includes(name) && target.split(name).length < source.split(name).length) {
+            errors.push(`${locale}:${key}: preserve the full feature name ${name}`);
+          }
+        }
+      }
+      if (locale !== 'en' && target === source && !literalIdentifier(source) && !untranslatedAllowed.has(source) && /[A-Za-z]{3}/.test(source)) {
         warnings.push(`${locale}:${key}: unchanged English: ${source}`);
       }
     }
@@ -981,8 +1105,8 @@ async function ollamaTranslate(locale, entries, attempt = 1) {
   const replacements = [];
   const input = Object.fromEntries(entries
     .map(([key, source]) => [key, protectForMachineTranslation(source, replacements, index => `🔒${index}🔒`)]));
-  const relevantLocks = [...BRANDS, ...STABLE_TOKENS]
-    .filter(token => entries.some(([, source]) => source.includes(token)));
+  const relevantLocks = TRANSLATION_LOCKS
+    .filter(token => entries.some(([, source]) => LOCK_PATTERNS.get(token).test(source)));
   const prompt = [
     `Translate this JSON object from English to ${meta.target} for the Open Clank software UI.`,
     'Return exactly one valid JSON object with identical keys and string values. No markdown or commentary.',
@@ -1066,13 +1190,18 @@ const GOOGLE_CODES = {
 };
 
 function protectForMachineTranslation(value, replacements, tokenFor = index => `ZXQLOCK${index}QXZ`) {
+  if (literalIdentifier(value)) {
+    const token = tokenFor(replacements.length);
+    replacements.push([token, value]);
+    return token;
+  }
   let protectedValue = value;
-  const locks = [...BRANDS, ...STABLE_TOKENS].sort((a, b) => b.length - a.length);
-  for (const lock of locks) {
-    if (!protectedValue.includes(lock)) continue;
+  for (const lock of TRANSLATION_LOCKS) {
+    const pattern = LOCK_PATTERNS.get(lock);
+    if (!pattern.test(protectedValue)) continue;
     const token = tokenFor(replacements.length);
     replacements.push([token, lock]);
-    protectedValue = protectedValue.split(lock).join(token);
+    protectedValue = protectedValue.replace(new RegExp(pattern.source, 'g'), token);
   }
   protectedValue = protectedValue.replace(PLACEHOLDER, placeholder => {
     const token = tokenFor(replacements.length);
@@ -1140,9 +1269,10 @@ function containsTranslatedHtml(source, target) {
 }
 
 function translationIsStructurallyValid(source, target) {
+  if (literalIdentifier(source)) return target === source;
   if (typeof target !== 'string' || !target.trim() || BIDI_CONTROLS.test(target) || containsTranslatedHtml(source, target)) return false;
   if (JSON.stringify(placeholderSet(source)) !== JSON.stringify(placeholderSet(target))) return false;
-  return [...BRANDS, ...STABLE_TOKENS].every(token => !source.includes(token) || target.includes(token));
+  return TRANSLATION_LOCKS.every(token => !LOCK_PATTERNS.get(token).test(source) || target.includes(token));
 }
 
 async function repairLocaleGoogle(locale) {
@@ -1182,7 +1312,8 @@ function generateLocalizedManifests() {
 
 async function main() {
   const [command = 'validate', locale] = process.argv.slice(2);
-  if (command === 'extract') extract();
+  if (command === 'audit') extract({ audit: true });
+  else if (command === 'extract') extract();
   else if (command === 'import-donor') importDonor(locale);
   else if (command === 'validate') validate();
   else if (command === 'translate') await translateLocale(locale);
@@ -1202,7 +1333,7 @@ async function main() {
     const extra = process.argv.slice(3);
     execFileSync('python3', [script, ...extra], { stdio: 'inherit', cwd: ROOT });
   } else {
-    throw new Error('usage: node scripts/i18n-catalog.mjs extract|import-donor DONOR|validate|freeze|structured-extract|translate LOCALE|translate-all|translate-google LOCALE|translate-google-all|repair-google-all|manifests');
+    throw new Error('usage: node scripts/i18n-catalog.mjs audit|extract|import-donor DONOR|validate|freeze|structured-extract|translate LOCALE|translate-all|translate-google LOCALE|translate-google-all|repair-google-all|manifests');
   }
 }
 

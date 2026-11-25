@@ -31,12 +31,12 @@ def provider_store():
 
 def _request(owner: str = "alice", *, privileges: dict | None = None):
     return SimpleNamespace(
-        state=SimpleNamespace(current_user=owner, api_token=False),
+        state=SimpleNamespace(current_user=owner, authenticated=True, api_token=False),
         app=SimpleNamespace(
             state=SimpleNamespace(
                 auth_manager=SimpleNamespace(
-                    is_configured=True,
-                    get_privileges=lambda _owner: privileges or {},
+                    is_configured=True, users={owner: {}},
+                    get_privileges=lambda _owner: {"block_all_models": False} if privileges is None else privileges,
                     is_admin=lambda _owner: False,
                 ),
             ),
@@ -315,3 +315,22 @@ def test_non_chat_routes_never_become_the_chat_default(provider_store):
         "endpoint_url": MANAGED_ENGINE_PUBLIC_URL,
         "model": "mimo-chat",
     }
+
+def test_first_personal_model_bootstraps_chat_and_utility_inheritance(provider_store):
+    from src.openclank.operation_router import ManagedOperationRouter
+
+    first = _add_route(provider_store, owner="alice", connection_id="pcn_xiaomi",
+                       model_route_id="pmr_flash", model_id="mimo-flash")
+    request = _request(privileges={"block_all_models": True})
+    request.app.state.auth_manager.inherits_model_access = lambda owner: owner == "alice"
+    assert _default_chat(provider_store, request)["model"] == first.provider_model_id
+    bindings = provider_store.get_route_bindings_for_purpose(owner="alice", purpose="chat")
+    assert [row.model_route_id for row in bindings] == [first.id]
+    router = ManagedOperationRouter(session_factory=provider_store._session_factory)
+    assert router.route_preflight(owner="alice", purpose="memory", operation="chat.complete")["configured"]
+
+    _add_route(provider_store, owner="alice", connection_id="pcn_second",
+               model_route_id="pmr_second", model_id="newer-model")
+    assert _default_chat(provider_store, request)["model"] == first.provider_model_id
+    assert _default_chat(provider_store, _request(privileges={"block_all_models": True}))["model"] == ""
+    assert _default_chat(provider_store, _request(privileges={}))["model"] == ""

@@ -12,7 +12,7 @@ import logging
 
 from core.database import Comparison, SessionLocal
 from core.session_manager import SessionManager
-from src.auth_helpers import get_current_user
+from src.auth_helpers import allowed_model_ids, get_current_user
 from src.openclank.chat_routing import (
     MANAGED_ENGINE_PUBLIC_URL,
     ChatRouteUnavailable,
@@ -99,13 +99,9 @@ def setup_compare_routes(session_manager: SessionManager):
             except ChatRouteUnavailable as exc:
                 raise HTTPException(400, str(exc)) from exc
 
-            auth_manager = getattr(request.app.state, "auth_manager", None)
-            get_privileges = getattr(auth_manager, "get_privileges", None)
-            privileges = get_privileges(user) if get_privileges and user else {}
-            allowed = set((privileges or {}).get("allowed_models") or [])
-            restricted = bool((privileges or {}).get("allowed_models_restricted")) or bool(allowed)
-            if (privileges or {}).get("block_all_models") or (
-                restricted
+            allowed = allowed_model_ids(request, user)
+            if (
+                allowed is not None
                 and route.provider_model_id not in allowed
                 and route.model_route_id not in allowed
             ):

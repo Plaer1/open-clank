@@ -25,6 +25,7 @@ cp "$app/open-clank.png" "$app/usr/share/icons/hicolor/512x512/apps/open-clank.p
 ui="$app/ui/static/brand/open-clank/installer"
 mkdir -p "$app/ui/static/icons"
 cp "$app/open-clank.png" "$app/ui/static/icons/open-clank-appimage-eye.png"
+python3 "$root/scripts/installer_languages.py" "$ui/languages.js"
 python3 "$root/scripts/installer_notices.py" "$archive" "$ui/notices.js"
 cp "$root/scripts/appimage/applet.css" "$root/scripts/appimage/index.html" "$root/static/brand/open-clank/installer/setup.js" "$root/static/brand/open-clank/installer/theme.css" "$ui/"
 for file in open-clank-pyramid-eye.svg open-clank-wordmark-wide.svg; do cp "$root/static/brand/open-clank/SVG/$file" "$ui/../SVG/"; done

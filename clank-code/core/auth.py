@@ -622,6 +622,15 @@ class AuthManager:
             return {}
         return _effective_privileges(users[key], config.get("first_run_owner"))
 
+    def inherits_model_access(self, username: str) -> bool:
+        config = self._config
+        users = config.get("users", {})
+        key = normalize_known_username(users, username)
+        if key is None:
+            return False
+        saved = _saved_privileges(users[key])
+        return not {"block_all_models", "allowed_models", "allowed_models_restricted"}.intersection(saved)
+
     def inherits_memory_management(self, username: str) -> bool:
         config = self._config
         users = config.get("users", {})

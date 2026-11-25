@@ -338,7 +338,27 @@ function createPresentation(owner) {
       if (preferences.position) position(preferences.position.x,preferences.position.y);
       raise();
     },
-    setLook(look) { root.dataset.look = look; },
+    setLook(look) {
+      if (root.dataset.look === look) return;
+      root.dataset.look = look;
+      play.querySelector('.buddy-snow')?.remove();
+      if (look !== 'winter') return;
+      const snow = node('span', 'buddy-snow');
+      snow.setAttribute('aria-hidden', 'true');
+      for (let lane = 0; lane < 8; lane++) {
+        const flake = node('span', 'buddy-snowflake');
+        flake.style.left = (lane * 10 + Math.random() * 4) + 'px';
+        flake.style.width = (8 + Math.random() * 3) + 'px';
+        flake.style.setProperty('--fall', (3 + Math.random() * 2) + 's');
+        flake.style.setProperty('--phase', (-lane * .67) + 's');
+        // Independent samples interpolated by CSS ease-in-out give smooth value noise.
+        for (const stop of ['a', 'b', 'c', 'd']) {
+          flake.style.setProperty('--wind-' + stop, (Math.random() * 16 - 8) + 'px');
+        }
+        snow.append(flake);
+      }
+      play.prepend(snow);
+    },
     remove() {
       lifetime.abort();
       busy.disconnect();

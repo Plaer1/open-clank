@@ -1,3 +1,4 @@
+import { uiMessage } from '../util/uiMessage.js';
 // compare/index.js — orchestrator module (public API)
 /**
  * Model A/B Comparison module.
@@ -75,7 +76,7 @@ function isCompareActive() {
 }
 
 function _compareModeLabel() {
-  return ({ search: ' search providers', agent: ' agents', research: ' research models' }[state._compareMode] || ' models');
+  return ({ search: 'Comparing search providers', agent: 'Comparing agents', research: 'Comparing research models' }[state._compareMode] || 'Comparing models');
 }
 
 function _setToolbarMode() {
@@ -297,7 +298,17 @@ async function _buildCompareUI() {
   const headerLabel = document.createElement('span');
   headerLabel.className = 'compare-header-label';
   headerLabel.style.cssText = 'font-size:10px;font-weight:400;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;';
-  headerLabel.textContent = 'Comparing' + _compareModeLabel() + (state._blindMode ? ' (blind)' : '') + ' · ' + state._timeout + 's timeout';
+  const modeLabel = document.createElement('span');
+  modeLabel.textContent = _compareModeLabel();
+  headerLabel.append(modeLabel);
+  if (state._blindMode) {
+    const blind = document.createElement('span');
+    blind.textContent = '(blind)';
+    headerLabel.append(' ', blind);
+  }
+  const timeout = document.createElement('span');
+  timeout.textContent = state._timeout + 's timeout';
+  headerLabel.append(' · ', timeout);
   // Left side: the Compare tool icon (two side-by-side panes, matching the
   // rail/sidebar icon) + the label. Other tool headers carry their icon; this
   // one was missing it.
@@ -978,17 +989,17 @@ function _buildComparisonMarkdown() {
   if (!grid) return null;
   const panes = grid.querySelectorAll('.compare-pane');
   if (!panes.length) return null;
-  const prompt = state._lastPrompt || '(no prompt yet — run a comparison first)';
+  const prompt = state._lastPrompt || uiMessage('No prompt.');
   const expected = state._expectedAnswer || '';
   const date = new Date().toISOString().slice(0, 19).replace('T', ' ');
-  let md = '# Compare\n\n';
-  md += '**When:** ' + date + '\n';
-  md += '**Type:** ' + (state._compareMode || 'agent') + (state._blindMode ? ' (blind)' : '') + '\n';
-  md += '**Prompt:**\n\n```\n' + prompt + '\n```\n\n';
-  if (expected) md += '**Expected answer:** `' + expected + '`\n\n';
+  let md = '# ' + uiMessage('Compare') + '\n\n';
+  md += '**' + uiMessage('Date:') + '** ' + date + '\n';
+  md += '**' + uiMessage('Type:') + '** ' + uiMessage(state._compareMode || 'agent') + (state._blindMode ? ' ' + uiMessage('(blind)') : '') + '\n';
+  md += '**' + uiMessage('Prompt') + ':**\n\n```\n' + prompt + '\n```\n\n';
+  if (expected) md += '**' + uiMessage('Expected:') + '** `' + expected + '`\n\n';
   panes.forEach((pane, i) => {
     const m = state._selectedModels[i];
-    const name = m ? (m.name || m.model) + (m.endpointName ? ' (' + m.endpointName + ')' : '') : 'Model ' + (i + 1);
+    const name = m ? (m.name || m.model) + (m.endpointName ? ' (' + m.endpointName + ')' : '') : uiMessage('Model {0}', i + 1);
     const body = pane.querySelector('.compare-text-content, .msg-body, .body');
     const text = body ? (body.innerText || body.textContent || '').trim() : '';
     const metrics = state._paneMetrics[i];
@@ -997,12 +1008,12 @@ function _buildComparisonMarkdown() {
     md += '## ' + name + gradeMark + '\n\n';
     if (metrics) {
       const bits = [];
-      if (metrics.output_tokens != null) bits.push(metrics.output_tokens + ' tokens');
-      if (metrics.tokens_per_second != null) bits.push(metrics.tokens_per_second + ' tok/s');
+      if (metrics.output_tokens != null) bits.push(uiMessage('Tokens') + ': ' + metrics.output_tokens);
+      if (metrics.tokens_per_second != null) bits.push(uiMessage('{0} tok/s', metrics.tokens_per_second));
       if (metrics.response_time != null) bits.push(metrics.response_time + 's');
       if (bits.length) md += '_' + bits.join(' · ') + '_\n\n';
     }
-    md += text ? text + '\n\n' : '_(no response)_\n\n';
+    md += text ? text + '\n\n' : '_' + uiMessage('No response') + '_\n\n';
     md += '---\n\n';
   });
   return md;
@@ -1084,7 +1095,7 @@ function _exportPrint() {
   if (!w) return;
   try { w.opener = null; } catch (_) {}
   const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const html = '<!doctype html><meta charset="utf-8"><title>Compare export</title>' +
+  const html = '<!doctype html><meta charset="utf-8"><title>' + escape(uiMessage('Compare export')) + '</title>' +
     '<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:780px;margin:32px auto;padding:0 24px;line-height:1.55;color:#222}' +
     'pre{background:#f5f5f5;border-radius:6px;padding:10px;white-space:pre-wrap}' +
     'h1{margin-top:0}h2{border-bottom:1px solid #ddd;padding-bottom:4px;margin-top:32px}' +
@@ -1092,66 +1103,9 @@ function _exportPrint() {
     '</style><body><pre style="background:none;padding:0">' + escape(md) + '</pre>' +
     '<script>window.onload=()=>setTimeout(()=>window.print(),100)<\/script>';
   w.document.write(html);
+  w.document.documentElement.lang = document.documentElement.lang;
+  w.document.documentElement.dir = document.documentElement.dir;
   w.document.close();
-}
-
-async function _exportComparison(btn) {
-  const grid = document.querySelector('.compare-grid');
-  if (!grid) return;
-  const panes = grid.querySelectorAll('.compare-pane');
-  if (!panes.length) return;
-
-  const prompt = state._lastPrompt || '(no prompt yet — run a comparison first)';
-  const expected = state._expectedAnswer || '';
-  const date = new Date().toISOString().slice(0, 19).replace('T', ' ');
-
-  let md = '# Compare\n\n';
-  md += '**When:** ' + date + '\n';
-  md += '**Type:** ' + (state._compareMode || 'agent') + (state._blindMode ? ' (blind)' : '') + '\n';
-  md += '**Prompt:**\n\n```\n' + prompt + '\n```\n\n';
-  if (expected) md += '**Expected answer:** `' + expected + '`\n\n';
-
-  panes.forEach((pane, i) => {
-    const m = state._selectedModels[i];
-    const name = m ? (m.name || m.model) + (m.endpointName ? ' (' + m.endpointName + ')' : '') : 'Model ' + (i + 1);
-    const body = pane.querySelector('.compare-text-content, .msg-body, .body');
-    const text = body ? (body.innerText || body.textContent || '').trim() : '';
-    const metrics = state._paneMetrics[i];
-    const grade = pane.querySelector('.pane-grade-badge');
-    const gradeMark = grade ? (grade.classList.contains('pass') ? ' ✓' : ' ✗') : '';
-
-    md += '## ' + name + gradeMark + '\n\n';
-    if (metrics) {
-      const bits = [];
-      if (metrics.output_tokens != null) bits.push(metrics.output_tokens + ' tokens');
-      if (metrics.tokens_per_second != null) bits.push(metrics.tokens_per_second + ' tok/s');
-      if (metrics.response_time != null) bits.push(metrics.response_time + 's');
-      if (bits.length) md += '_' + bits.join(' · ') + '_\n\n';
-    }
-    md += text ? text + '\n\n' : '_(no response)_\n\n';
-    md += '---\n\n';
-  });
-
-  // Copy to clipboard
-  const origLabel = btn ? btn.innerHTML : '';
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(md);
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = md; document.body.appendChild(ta);
-      ta.select(); document.execCommand('copy'); ta.remove();
-    }
-    if (btn) {
-      btn.innerHTML = '<span style="font-size:11px;">Copied!</span>';
-      setTimeout(() => { btn.innerHTML = origLabel; }, 1500);
-    }
-  } catch (e) {
-    if (btn) {
-      btn.innerHTML = '<span style="font-size:11px;color:var(--color-error);">Failed</span>';
-      setTimeout(() => { btn.innerHTML = origLabel; }, 2000);
-    }
-  }
 }
 
 /**

@@ -957,12 +957,21 @@ function initMcpForm() {
   // Preset catalog
   const presetSel = el('adm-mcpPreset');
   if (presetSel) {
-    MCP_PRESETS.forEach((p, i) => {
-      const opt = document.createElement('option');
-      opt.value = i;
-      opt.textContent = p.name + (Object.keys(p.env).length ? '  (requires keys)' : '');
-      presetSel.appendChild(opt);
+    const presetOptions = MCP_PRESETS.map((_, i) => {
+      const option = document.createElement('option');
+      option.value = i;
+      option.setAttribute('data-i18n-skip', '');
+      presetSel.appendChild(option);
+      return option;
     });
+    function updatePresetLabels() {
+      const hint = window.openClankI18n?.t('(requires keys)') ?? '(requires keys)';
+      MCP_PRESETS.forEach((preset, i) => {
+        presetOptions[i].textContent = Object.keys(preset.env).length ? `${preset.name}  ${hint}` : preset.name;
+      });
+    }
+    updatePresetLabels();
+    document.addEventListener('openclank:languagechange', updatePresetLabels);
     presetSel.addEventListener('change', () => {
       if (presetSel.value === '') return;
       const p = MCP_PRESETS[parseInt(presetSel.value)];

@@ -1,7 +1,295 @@
 {
   "version": 2,
   "default_locale": "en",
-  "released_locales": ["en", "ja", "zh-Hans", "zh-Hant", "ru", "hi", "es", "es-419"],
+  "released_locales": [
+    "en",
+    "ja",
+    "zh-Hans",
+    "zh-Hant",
+    "ru",
+    "hi",
+    "es",
+    "es-419",
+    "ar",
+    "ko"
+  ],
+  "plural_suffix_slots": {
+    "ui.add.gpu.value.value": [
+      0
+    ],
+    "ui.added.value.file.value.to.attach": [
+      1
+    ],
+    "ui.added.value.file.value.to.chat": [
+      1
+    ],
+    "ui.artwork.updated.value.icon.value": [
+      1
+    ],
+    "ui.broke.value.link.value": [
+      1
+    ],
+    "ui.cleaned.value.empty.throwaway.chat.value": [
+      1
+    ],
+    "ui.clear.value.finished.task.value.on.value": [
+      1
+    ],
+    "ui.delete.value.archived.item.value.permanently": [
+      1
+    ],
+    "ui.delete.value.document.value": [
+      1
+    ],
+    "ui.delete.value.note.value": [
+      1
+    ],
+    "ui.delete.value.past.reminder.value": [
+      1
+    ],
+    "ui.delete.value.research.report.value.permanently": [
+      1
+    ],
+    "ui.delete.value.reviewed.email.value": [
+      1
+    ],
+    "ui.delete.value.selected.email.value": [
+      1
+    ],
+    "ui.delete.value.task.value.this.cannot.be.undone": [
+      1
+    ],
+    "ui.deleted.value.reminder.email.value": [
+      1
+    ],
+    "ui.done.mark.all.value.of.these.email.value.as.spam": [
+      1
+    ],
+    "ui.exported.value.document.value": [
+      1
+    ],
+    "ui.failed.to.archive.value.of.value.chat.value": [
+      2
+    ],
+    "ui.failed.to.delete.value.of.value.chat.value": [
+      2
+    ],
+    "ui.failed.to.update.value.email.value": [
+      1
+    ],
+    "ui.imported.value.file.value": [
+      1
+    ],
+    "ui.imported.value.suggestions.value.remaining.value.file.value.need.attenti": [
+      3
+    ],
+    "ui.injected.into.chat.context.value.time.value": [
+      1
+    ],
+    "ui.loaded.available.provider.data.value.section.value.still.retrying": [
+      1
+    ],
+    "ui.move.value.selected.document.value.to.trash": [
+      1
+    ],
+    "ui.moved.value.document.value.to.trash": [
+      1
+    ],
+    "ui.reset.class.progress.for.value.visible.course.value.for.value": [
+      1
+    ],
+    "ui.reset.value.agent.permission.value.value": [
+      1
+    ],
+    "ui.reset.your.current.work.submissions.and.resume.in.value.shared": [
+      1
+    ],
+    "ui.send.unsubscribe.emails.for.value.target.value": [
+      1
+    ],
+    "ui.show.value.more.model.value": [
+      1
+    ],
+    "ui.stop.value.running.task.value.on.value": [
+      1
+    ],
+    "ui.stopped.value.task.value.on.value": [
+      1
+    ],
+    "ui.unsupported.url.filter.value.ignored.value": [
+      0
+    ],
+    "ui.value.approved.evidence.submission.value.learning.points.also.include.tr": [
+      1
+    ],
+    "ui.value.chat.model.value": [
+      1
+    ],
+    "ui.value.completed.task.value.hidden": [
+      1
+    ],
+    "ui.value.connection.value": [
+      1
+    ],
+    "ui.value.cursor.value": [
+      1
+    ],
+    "ui.value.document.usage.value": [
+      1
+    ],
+    "ui.value.earned.milestone.value.expand.to.explore": [
+      1
+    ],
+    "ui.value.event.value.today": [
+      1
+    ],
+    "ui.value.file.value.import": [
+      1
+    ],
+    "ui.value.gpu.value": [
+      3
+    ],
+    "ui.value.hidden.inline.image.value": [
+      1
+    ],
+    "ui.value.import.file.value.need.attention.value": [
+      1
+    ],
+    "ui.value.imported.suggestion.value.waiting.for.review.value": [
+      1
+    ],
+    "ui.value.item.value.ready.to.value": [
+      1
+    ],
+    "ui.value.item.value.value": [
+      1
+    ],
+    "ui.value.item.value.value.ce864cc4": [
+      1
+    ],
+    "ui.value.item.value.value.d": [
+      1
+    ],
+    "ui.value.live.result.value": [
+      1
+    ],
+    "ui.value.model.value": [
+      1
+    ],
+    "ui.value.model.value.already.serving.on.value.value.value.stop.002186d9": [
+      1
+    ],
+    "ui.value.model.value.shared.with.you": [
+      1
+    ],
+    "ui.value.model.value.verified": [
+      1
+    ],
+    "ui.value.module.value.value": [
+      1
+    ],
+    "ui.value.msg.value": [
+      1
+    ],
+    "ui.value.msg.value.ca5499c9": [
+      4
+    ],
+    "ui.value.pending.comment.edit.value.review.before.saving": [
+      1
+    ],
+    "ui.value.pending.follow.up.value": [
+      1
+    ],
+    "ui.value.provider.value": [
+      1
+    ],
+    "ui.value.provider.value.available": [
+      1
+    ],
+    "ui.value.qualified.edits.across.value.loaded.activity.page.value.value": [
+      2
+    ],
+    "ui.value.result.value": [
+      1
+    ],
+    "ui.value.result.value.for.value": [
+      1
+    ],
+    "ui.value.result.value.value": [
+      1
+    ],
+    "ui.value.row.value.conflict.with.a.newer.saved.version.review": [
+      1
+    ],
+    "ui.value.row.value.failed.retry.only.the.failed.rows.or": [
+      1
+    ],
+    "ui.value.saved.evidence.reference.value.value": [
+      1
+    ],
+    "ui.value.saved.launch.config.value.for.value.click.to.load": [
+      1
+    ],
+    "ui.value.selection.range.value": [
+      1
+    ],
+    "ui.value.session.value.deleted": [
+      1
+    ],
+    "ui.value.session.value.restored": [
+      1
+    ],
+    "ui.value.source.value": [
+      1
+    ],
+    "ui.value.task.value": [
+      1
+    ],
+    "ui.value.transfer.item.value.reconciled": [
+      1
+    ],
+    "ui.value.will.revoke.value.agent.permission.value.shared.locations.and.37264d06": [
+      2
+    ],
+    "ui.value.file.value.value.of.value.document.value": [
+      1,
+      4
+    ],
+    "ui.value.file.value.value.document.value": [
+      1,
+      3
+    ],
+    "ui.value.value.result.value.from.value.documents.value": [
+      2
+    ],
+    "ui.value.model.value.on.port.value.value.stop.it.first": [
+      1
+    ],
+    "ui.value.item.value.value.to.value": [
+      1
+    ],
+    "ui.value.value.model.route.value.eligible": [
+      2
+    ],
+    "ui.marked.value.email.value.as.spam": [
+      1
+    ],
+    "ui.deleted.value.email.value": [
+      1
+    ],
+    "ui.found.value.unsubscribe.target.value.from.value.recent.emails.value": [
+      1
+    ],
+    "ui.sent.value.unsubscribe.email.value": [
+      1
+    ],
+    "ui.value.outgoing.path.value.from.value.value": [
+      1
+    ],
+    "ui.gpu.value.value.more.process.value": [
+      2
+    ]
+  },
   "locales": {
     "en": {
       "name": "English",
@@ -381,5 +669,298 @@
     "zh-TW": "zh-Hant",
     "zht": "zh-Hant"
   },
-  "do_not_auto_map": []
+  "do_not_auto_map": [],
+  "template_slot_forms": {
+    "ui.value.value.tokens.value": {
+      "0": [
+        "#"
+      ],
+      "1": [
+        "#"
+      ],
+      "2": [
+        "*",
+        ""
+      ]
+    },
+    "ui.value.value.result.value.from.value.documents.value": {
+      "0": [
+        "Partial results: ",
+        ""
+      ],
+      "1": [
+        "#"
+      ],
+      "3": [
+        "#"
+      ],
+      "4": [
+        " · view limited to {0}",
+        ""
+      ]
+    },
+    "ui.gpu.value.value.more.process.value": {
+      "2": [
+        "es",
+        ""
+      ]
+    },
+    "ui.value.value.items.value.selected.value": {
+      "0": [
+        "#"
+      ],
+      "1": [
+        "+",
+        ""
+      ],
+      "2": [
+        "#"
+      ],
+      "3": [
+        " · {0}",
+        ""
+      ]
+    },
+    "ui.value.imported.value.value.value.value.value": {
+      "0": [
+        "#"
+      ],
+      "1": [
+        " · {0} rejected",
+        ""
+      ],
+      "2": [
+        " · {0} skipped ({1})",
+        ""
+      ],
+      "3": [
+        " · {0} pending reconciliation",
+        ""
+      ],
+      "4": [
+        " · recovery copy unavailable",
+        ""
+      ],
+      "5": [
+        " · {0} remaining (drop them separately)",
+        ""
+      ]
+    },
+    "ui.value.value.of.value.value": {
+      "0": [
+        "Cloned",
+        "Deleted"
+      ],
+      "1": [
+        "#"
+      ],
+      "2": [
+        "#"
+      ],
+      "3": [
+        " · {0} failed",
+        ""
+      ]
+    },
+    "ui.value.value.of.value.value.bd38fea5": {
+      "1": [
+        "#"
+      ],
+      "2": [
+        "#"
+      ],
+      "3": [
+        " · {0} failed",
+        ""
+      ]
+    },
+    "ui.showing.value.value.nodes.value.value.edges.value": {
+      "4": [
+        " ({0} mounted)",
+        ""
+      ]
+    },
+    "ui.export.reports.value.value.omitted.items": {
+      "0": [
+        "#"
+      ],
+      "1": [
+        "+",
+        ""
+      ]
+    },
+    "ui.on.archive.read.coverage.value.value.usage.measurement.coverage.is": {
+      "1": [
+        " · {0}",
+        ""
+      ]
+    },
+    "ui.value.operations.in.flight.value.using.an.older.pinned.policy": {
+      "2": [
+        " · draining",
+        ""
+      ]
+    },
+    "ui.conversation.index.value.value.value.value": {
+      "1": [
+        " · model {0}",
+        ""
+      ],
+      "2": [
+        " · latest generation {0}",
+        ""
+      ],
+      "3": [
+        " · {0}",
+        ""
+      ]
+    },
+    "ui.compared.value.recent.sessions.value.similar.value": {
+      "2": [
+        " · recent window only",
+        ""
+      ]
+    },
+    "ui.limit.value.value": {
+      "1": [
+        " · Remaining {0}",
+        ""
+      ]
+    },
+    "ui.reset.value.value": {
+      "1": [
+        " ({0})",
+        ""
+      ]
+    },
+    "ui.value.right.left.value.value.value.ratio.value.value": {
+      "2": [
+        "*",
+        ""
+      ],
+      "3": [
+        " per session",
+        ""
+      ],
+      "5": [
+        " · bounded partial coverage",
+        ""
+      ]
+    },
+    "ui.value.right.left.value.value.value": {
+      "2": [
+        "*",
+        ""
+      ],
+      "3": [
+        " / session",
+        ""
+      ]
+    },
+    "ui.found.value.unsubscribe.target.value.from.value.recent.emails.value": {
+      "3": [
+        ", collapsed from {0} matching emails",
+        ""
+      ]
+    },
+    "ui.operation.value.value.value.value.value": {
+      "1": [
+        " Custody: {0}.",
+        ""
+      ],
+      "2": [
+        " Reviewed branch: {0}.",
+        ""
+      ],
+      "3": [
+        "Check status before taking another action.",
+        ""
+      ],
+      "4": [
+        " Outcome: {0}; cleanup: {1}.",
+        " Remote: {0}; cleanup: {1}.",
+        " Transfer: {0}; ref: {1}; cleanup: {2}.",
+        " Ref: {0}; cleanup: {1}.",
+        " Host retirement: {0}; native retirement: {1}; removal: {2}; child: {3}; branch: {4}.",
+        " Tree: {0}; commit: {1}; ref: {2}; cleanup: {3}.",
+        " Tree: {0}; commit: {1}; ref: {2}; cleanup: {3}; commit ID: {4}.",
+        " Object: {0}; candidate retained: {1}.",
+        ""
+      ]
+    },
+    "ui.session.value.value.value.value.value": {
+      "0": [
+        "@"
+      ],
+      "1": [
+        " · actor {0}",
+        ""
+      ],
+      "2": [
+        " · execution {0}",
+        ""
+      ],
+      "3": [
+        " · operation {0}",
+        ""
+      ],
+      "4": [
+        " · turn {0}",
+        ""
+      ]
+    },
+    "ui.dispatch.value.body.value.value.message.value.part.value.source": {
+      "2": [
+        "{0} · ",
+        ""
+      ]
+    },
+    "ui.value.value.value.source.files.value.assets.value.value": {
+      "0": [
+        "{0} · ",
+        ""
+      ],
+      "1": [
+        "#"
+      ],
+      "2": [
+        "observed",
+        "indexed"
+      ],
+      "4": [
+        " · {0} indexed declarations · {1} observed references",
+        ""
+      ],
+      "5": [
+        "Structure preview while indexing.",
+        "Index inventory reported complete.",
+        "Index inventory is partial."
+      ]
+    },
+    "ui.value.value.value.source.files.value.assets.value": {
+      "1": [
+        " · {0}",
+        ""
+      ],
+      "2": [
+        "#"
+      ],
+      "3": [
+        "#"
+      ],
+      "4": [
+        " · structure only; not evidence",
+        ""
+      ]
+    },
+    "ui.value.value.points.value.value": {
+      "1": [
+        "#"
+      ],
+      "3": [
+        " · due {0}",
+        ""
+      ]
+    }
+  }
 }

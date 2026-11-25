@@ -1,0 +1,758 @@
+{
+  "id": "batch-145",
+  "group": "editor",
+  "surface": "editor",
+  "entry_count": 61,
+  "character_count": 7015,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.additional.charts.omitted.from.this.view",
+      "source": "Additional charts omitted from this view.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookView.js:162"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.additional.ranges.omitted.from.this.view",
+      "source": "Additional ranges omitted from this view.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookView.js:153"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.alt.click.desktop.or.double.tap.mobile.somewhere.on.the",
+      "source": "Alt-click (desktop) or double-tap (mobile) somewhere on the canvas to set the sample source. Then drag elsewhere to clone those pixels onto the active layer. The source point moves with your brush so the offset stays constant. Size / Opacity / Flow / Softness come from the Brush panel.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/build/controls.js:14"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.alt.click.first.to.set.a.clone.source",
+      "source": "Alt-click first to set a clone source",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/tools/clone.js:62"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.annotate.selection",
+      "source": "Annotate selection…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/videoReview.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.background.remove.needs.the",
+      "source": "Background Remove needs the",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/build/controls.js:14"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.canvas.encode.failed",
+      "source": "Canvas encode failed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imageSessionPersistence.js:253"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chart.unavailable.no.finite.values",
+      "source": "Chart unavailable: no finite values",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookModel.js:146"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chart.unavailable.range.exceeds.200.cells",
+      "source": "Chart unavailable: range exceeds 200 cells",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookModel.js:137"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chart.value",
+      "source": "Chart {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookView.js:157"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.check.save.trim",
+      "source": "Check / save trim",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/videoReview.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.check.current.revision",
+      "source": "Check current revision",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/artProjectDialog.js:23"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.check.export.status",
+      "source": "Check export status",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/videoReview.js:41"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.check.frame.save.status",
+      "source": "Check frame save status",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/videoReview.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.save.draft",
+      "source": "Could not save draft",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/editor_draft_routes.py:151"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.update.draft",
+      "source": "Could not update draft",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/editor_draft_routes.py:183"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.double.tap.first.to.set.a.clone.source",
+      "source": "Double-tap first to set a clone source",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/tools/clone.js:61"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.draft.recovery.no.longer.matches.the.original.request",
+      "source": "Draft recovery no longer matches the original request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/editor_draft_routes.py:147"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.editor.drafts.require.a.user.session",
+      "source": "Editor drafts require a user session",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/editor_draft_routes.py:55"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.exit.presentation",
+      "source": "Exit presentation",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/slideView.js:79"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.explain.selection",
+      "source": "Explain selection…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/videoReview.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.feedback.on.source.element",
+      "source": "Feedback on source element…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/htmlVisualPanel.js:17"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.fill.the.empty.transparent.areas.of.the.canvas.with.ai",
+      "source": "Fill the empty (transparent) areas of the canvas with AI-generated content that blends with the existing image. Ignores your brush mask.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/build/controls.js:14"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.formulas.can.reference.another.sheet.by.its.display.name.for",
+      "source": "Formulas can reference another sheet by its display name, for example Inputs!A1 or 'Sales Data'!A1:B3. Names are case-sensitive; missing or duplicate names show #REF!. If a sheet is renamed or removed, update its formulas.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookView.js:71"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.mapping.source.elements",
+      "source": "Mapping source elements…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/htmlVisualPanel.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mapping.unavailable.continue.in.source.mode",
+      "source": "Mapping unavailable. Continue in source mode.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/htmlVisualPanel.js:25"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mark.end",
+      "source": "Mark end",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/videoReview.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mark.start",
+      "source": "Mark start",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/videoReview.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.next.rows",
+      "source": "Next rows",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookView.js:74"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.a.previously.saved.project.file",
+      "source": "Open a previously-saved project file",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/build/topbar.js:14"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.previous.rows",
+      "source": "Previous rows",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookView.js:74"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.properties.value.value",
+      "source": "Properties: {0} {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/visualSourcePanel.js:16"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.range.value",
+      "source": "Range {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookView.js:150"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.only.copy.choices.are.not.implementation.approval",
+      "source": "Read-only copy. Choices are not implementation approval.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/deliverableFeedback.js:129"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.render.parser.recognized.comments.when.safe",
+      "source": "Render parser-recognized comments when safe",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/codeEditor.js:2104"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.replace.reference",
+      "source": "Replace reference…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/artProjectDialog.js:23"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reset.layout.and.sizes",
+      "source": "Reset layout and sizes",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/explorerLayout.js:123"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reveal.source",
+      "source": "Reveal source",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/htmlVisualPanel.js:16"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.review.the.flattened.image.to.redact.anything.return.to.the",
+      "source": "Review the flattened image. To redact anything, return to the image and edit it before sharing.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/standaloneImageShare.js:32"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.review.the.human.authored.skill.draft.before.saving",
+      "source": "Review the human-authored skill draft before saving.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/videoReview.js:52"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rows.value.value",
+      "source": "Rows {0}–{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookView.js:76"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.displayed.frame",
+      "source": "Save displayed frame…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/videoReview.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.share.reviewed.copy",
+      "source": "Share reviewed copy",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/standaloneImageShare.js:153"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.editing.is.limited.to.existing.text.objects",
+      "source": "Shared editing is limited to existing text objects.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/slideView.js:89"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.workbook.edit.existing.cell.values.or.formulas.source.and",
+      "source": "Shared workbook: edit existing cell values or formulas. Source and structural changes cannot be saved here.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookView.js:70"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.showing.value.of.value.cells.open.in.editor.for.the",
+      "source": "Showing {0} of {1} cells; open in Editor for the rest.",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookEmbed.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.slide.edit.unavailable",
+      "source": "Slide edit unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/slideView.js:49"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.slide.source.unavailable.value",
+      "source": "Slide source unavailable: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/slideView.js:68"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.changed.close.and.reopen.html.source.properties",
+      "source": "Source changed. Close and reopen HTML source Properties.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/htmlVisualPanel.js:6"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.static.source.outline.this.is.not.a.live.dom.selection",
+      "source": "Static source outline; this is not a live DOM selection. Values are specified inline styles; the saved preview and runtime cascade may differ.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/htmlVisualPanel.js:12"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.supported.source.shapes.only.role.colors.use.their.declared.fallback",
+      "source": "Supported source shapes only. Role colors use their declared fallback in this preview; they are not the current theme. Edits change the original source and can be undone.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/visualSourcePanel.js:12"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.teach.from.selection",
+      "source": "Teach from selection…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/videoReview.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.these.are.categories.inside.files.separate.from.the.navigation.tabs",
+      "source": "These are categories inside Files, separate from the navigation tabs. Hiding a category only changes this surface; resources stay available in their own applets. Chats remain outside Editor.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/explorerLayout.js:94"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.trim.selected.range",
+      "source": "Trim selected range…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/videoReview.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.compatible.standard",
+      "source": "Use compatible standard…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/designHandoff.js:20"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.in.feedback",
+      "source": "Use in feedback",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/designHandoff.js:20"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.installed.standard",
+      "source": "Use installed standard",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/designHandoff.js:20"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.saved.appearance",
+      "source": "Use saved appearance…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/designHandoff.js:20"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.visual.properties.unavailable.use.source.mode",
+      "source": "Visual Properties unavailable. Use source mode.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/visualSourcePanel.js:28"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.write.or.paste.the.text.you.want.to.share.edit",
+      "source": "Write or paste the text you want to share. Edit or redact it, then preview the exact plain-text download.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/standaloneTextShare.js:16"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.package.on.this.server.click.to.install.it.from.cookbook",
+      "source": "package on this server. Click to install it from Cookbook → Dependencies.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/editor/build/controls.js:14"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

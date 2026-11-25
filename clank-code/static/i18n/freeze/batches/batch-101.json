@@ -1,35 +1,2389 @@
 {
   "id": "batch-101",
-  "group": "docs.openclank-docs-index",
-  "surface": "docs",
-  "entry_count": 2,
-  "character_count": 1851,
-  "complexity": "prose",
-  "instruction": "-quiet, but with all required info. Preserve section order and levels, code examples, link and embed targets, and locked product names. Translate visible labels when supported.",
+  "group": "treehouse",
+  "surface": "treehouse",
+  "entry_count": 193,
+  "character_count": 17918,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "docs.openclank-docs-index.title",
-      "source": "Manual Index",
+      "key": "ui.complete.this.mission.in.its.practice.workspace.then.choose.check",
+      "source": "Complete this mission in its practice workspace, then choose Check saved evidence. The server verifies saved proof before this objective is complete.",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/copal/treehouseLearner.js:248"
       ],
-      "context": "manual title",
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.completed.a.course",
+      "source": "Completed a course",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseStatsView.js:15"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "docs.openclank-docs-index.body",
-      "source": "# Manual Index\n\n## Get started\n- [[Home|What is Open Clank?]]\n- [[Setup and First Run]]\n- [[Accounts and Models|Connect a provider and choose a model]]\n- [[Getting Work Done|From a request to a deliverable]]\n- [[App Windows and Navigation|Find and arrange applets]]\n- [[Buddy|Ask Buddy about a control]]\n\n## Work with your agent\n- [[Chat and Workspaces|Give a chat project files and steer a run]]\n- [[Agent Settings and Compaction|Manage context and model defaults]]\n- [[Memory and Lore|Keep memories and recover earlier work]]\n- [[Compare and Cookbook|Compare answers and run local models]]\n- [[Usage and Stats|Inspect usage]]\n- [[Clankshop|Watch worker activity]]\n\n## Research and learn\n- [[Search and Media|Find sources and media]]\n- [[Journal|Keep a linked journal]]\n- [[Wiki Recipes|Link and embed pages]]\n- [[Markdown Formatting Demo|See Markdown examples]]\n- [[Graph|Explore page links and code relationships]]\n- [[TreeHouse|Follow a course or build one]]\n\n## Create and review files\n- [[Editor|Work in the Editor]]\n- [[Source Editing|Edit code and rich comments]]\n- [[Files and Imps|Browse files and edit images]]\n- [[Desktop Capture and Host Opening|Capture the screen and open host files]]\n- [[Deliverables|Review workbooks, slides and recordings]]\n\n## Organize and schedule\n- [[Tasks and Continuations|Assign work and schedule agent runs]]\n- [[Calendar and Email|Manage calendars, Timeline and email]]\n\n## Configure and troubleshoot\n- [[Settings and Themes|Change settings and appearance]]\n- [[Workspace Hexes|Set workspace rules]]\n- [[Recovery|Recover after an interruption]]\n- [[Limits and Platform Support|Check platform support]]\n- [[Credits and Included Components|Look up components and credits]]\n",
+      "key": "ui.completed.a.learning.activity",
+      "source": "Completed a learning activity",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/copal/treehouseStatsView.js:15"
       ],
-      "context": "manual body",
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.completion.according.to.the.course.requirements",
+      "source": "Completion according to the course requirements",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningExtensions.js:44"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.completion.criteria",
+      "source": "Completion criteria",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:85"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.completion.evidence",
+      "source": "Completion evidence",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:55"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.completion.records",
+      "source": "Completion records",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningExtensions.js:93"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.completion.reward.points",
+      "source": "Completion reward points",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:78"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.concealed",
+      "source": "concealed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.conditional.probability",
+      "source": "Conditional probability",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:100"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.confirm.observed.success.and.include.evidence",
+      "source": "Confirm observed success and include evidence",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_assessment.py:71"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.connected.lessons",
+      "source": "Connected lessons",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:289"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.connections.and.practice.prerequisites",
+      "source": "Connections and practice prerequisites",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:194"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.content.box.adds.padding.border",
+      "source": "content-box adds padding/border",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:94"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.content.width",
+      "source": "Content width",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:94"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.contents",
+      "source": "Contents",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:110"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.btn.th.shared.path.node",
+      "source": "copal-btn th-shared-path-node",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:183"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.card.th.global.availability",
+      "source": "copal-card th-global-availability",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:207"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.card.th.library.course",
+      "source": "copal-card th-library-course",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningExtensions.js:78"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.card.th.shared.path.detail",
+      "source": "copal-card th-shared-path-detail",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:192"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.dialog.th.author.dialog",
+      "source": "copal-dialog th-author-dialog",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:10",
+        "static/js/copal/treehouseAuthoring.js:42",
+        "static/js/copal/treehouseAuthoring.js:52"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.dialog.th.content.dialog",
+      "source": "copal-dialog th-content-dialog",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:28"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.dialog.th.files.modal",
+      "source": "copal-dialog th-files-modal",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:42",
+        "static/js/copal/treehouseAuthoring.js:18"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.dialog.th.progression.dialog",
+      "source": "copal-dialog th-progression-dialog",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:49"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.markdown.th.assessment.prompt",
+      "source": "copal-markdown th-assessment-prompt",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:20"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.search.th.course.search",
+      "source": "copal-search th-course-search",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:92"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.treehouse.lesson.hint.copal.treehouse.lesson.hint.value",
+      "source": "copal-treehouse-lesson-hint copal-treehouse-lesson-hint-{0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:903"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copy.draft",
+      "source": "Copy draft",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:447",
+        "static/js/copal/treehouseAssessment.js:109",
+        "static/js/copal/treehouseAuthoring.js:36",
+        "static/js/nativeLogs.js:359"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copy.previous.answer",
+      "source": "Copy previous answer",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:387"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copy.resource",
+      "source": "Copy resource",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:344"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.correct",
+      "source": "Correct.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:68"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.correct.answer.index.zero.based",
+      "source": "Correct answer index (zero based)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:123"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cost.budget",
+      "source": "Cost ≤ budget",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:118"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.open.value",
+      "source": "Could not open {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:918"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.index",
+      "source": "Course index",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:133"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.type",
+      "source": "Course type",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:89"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.value",
+      "source": "Course · {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:82"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.courses.completed",
+      "source": "courses completed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:81"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.create.a.1",
+      "source": "Create a = [1].",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:225"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.create.a.learning.path",
+      "source": "Create a learning path",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.create.mission",
+      "source": "Create mission",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:127",
+        "static/js/copal/treehouseProgression.js:78"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.create.podcast.for.value",
+      "source": "Create podcast for {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:117"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.create.tutorial.or.quest",
+      "source": "Create Tutorial or Quest",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:50"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.css.pixels",
+      "source": "CSS pixels",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:94"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.current.illustrative.state",
+      "source": "Current illustrative state",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:280"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.current.requirements.and.evidence.match.this.record",
+      "source": "Current requirements and evidence match this record.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningExtensions.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.curriculum.outline",
+      "source": "Curriculum outline",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:53"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.curriculum.revision.value.completion.rule.value.progress.generation.valu",
+      "source": "Curriculum revision {0} · completion rule {1} · progress generation {2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningExtensions.js:48"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.custom.native.activity",
+      "source": "Custom native activity",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:25"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.customize.your.collection.artwork",
+      "source": "Customize your collection artwork",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:32"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.date.unavailable",
+      "source": "Date unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseStatsView.js:16"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.declared.delivery.result",
+      "source": "Declared delivery result",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:174"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.declared.width",
+      "source": "Declared width",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:94"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.default.artwork.restored",
+      "source": "Default artwork restored",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:43"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.delete.mission",
+      "source": "Delete mission",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:162"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.deliberate.learner.work.quest.only",
+      "source": "Deliberate learner work (Quest only)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:27"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.dfs.stack",
+      "source": "DFS stack",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:82"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.dfs.tree.depth.need.not.be.shortest",
+      "source": "DFS tree depth need not be shortest.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:82"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.discard.previous.answer",
+      "source": "Discard previous answer",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:388"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.discover.accessible.podcasts",
+      "source": "Discover accessible podcasts…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:106"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.discovery.is.an.inventory.not.proof.that.a.route.works",
+      "source": "Discovery is an inventory, not proof that a route works. This asset executes no native command.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:191"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.disk",
+      "source": "Disk",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:196"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.does.not.match.the.authored.expected.json",
+      "source": "Does not match the authored expected JSON.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:58"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.does.not.match.this.declared.axis.compare.the.shown.labels",
+      "source": "does not match this declared axis; compare the shown labels",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:179"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.dominated",
+      "source": "dominated",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:118"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.download.checked.file",
+      "source": "Download checked file",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:337"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.download.mascot.kit",
+      "source": "Download mascot kit",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:34"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.download.resource",
+      "source": "Download resource",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:345"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.download.submitted.file.value",
+      "source": "Download submitted file · {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:79"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.downloads.use.the.saved.source.revision.if.the.file.changed",
+      "source": "Downloads use the saved source revision. If the file changed or access expired, the submitted receipt remains in history; ask the learner to prepare a new attempt.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:81"
+      ],
+      "context": "",
       "complexity": "prose"
+    },
+    {
+      "key": "ui.draft.copied.your.form.is.unchanged",
+      "source": "Draft copied. Your form is unchanged.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:447",
+        "static/js/copal/treehouseAssessment.js:109",
+        "static/js/copal/treehouseAuthoring.js:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.draft.saved",
+      "source": "Draft saved",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:203",
+        "static/js/copal/treehouseTopicWeb.js:408"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.drop.a.files.resource.on.a.lesson.attachment.target",
+      "source": "Drop a Files resource on a lesson attachment target.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:1271"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.drop.one.readable.files.resource.here.to.attach.it.to",
+      "source": "Drop one readable Files resource here to attach it to this lesson",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:941"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.drop.one.readable.files.resource.on.this.lesson.to.attach",
+      "source": "Drop one readable Files resource on this lesson to attach it.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:941"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.due.value",
+      "source": "· Due {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:53"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.each.milestone.follows.its.own.completion.criteria",
+      "source": "Each milestone follows its own completion criteria.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:12"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.each.side.border",
+      "source": "Each side border",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:94"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.each.side.padding",
+      "source": "Each side padding",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:94"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.earned",
+      "source": "earned",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:29",
+        "static/js/copal/treehouseAchievementGallery.js:54",
+        "static/js/copal/treehouseAchievementGallery.js:73",
+        "static/js/copal/treehouseAchievementGallery.js:76"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.earned.257f305b",
+      "source": "Earned",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:54",
+        "static/js/copal/treehouseProgression.js:152"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.earned.458d7b5a",
+      "source": "✓ Earned",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.earned.awards",
+      "source": "earned awards",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:586"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.earned.through.your.activity.in.open.clank",
+      "source": "Earned through your activity in Open Clank.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:54"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.earned.value.0b47d4e4",
+      "source": "Earned {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:54"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.edit.assessment",
+      "source": "Edit assessment",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:93"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.edit.badge",
+      "source": "Edit badge",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:152"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.edit.badge.value",
+      "source": "Edit badge · {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:85"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.edit.chapter",
+      "source": "Edit chapter",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:54"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.edit.mission",
+      "source": "Edit mission",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:162"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.edit.mission.value",
+      "source": "Edit mission · {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:78"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.edit.skill.value",
+      "source": "Edit skill · {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.editor.buffer",
+      "source": "Editor buffer",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:196"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.elective.quest",
+      "source": "Elective Quest",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningExtensions.js:78",
+        "static/js/copal/treehouseProgression.js:183",
+        "static/js/copal/treehouseTopicWeb.js:244"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.elective.self.report",
+      "source": "Elective · self-report",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:369"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.embed.in.lesson",
+      "source": "Embed in lesson",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:17"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.en",
+      "source": "en",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:124",
+        "static/js/copal/treehouseRichLearning.js:89"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.episodes.inherit.course.access.and.current.files.permissions.publication",
+      "source": "Episodes inherit course access and current Files permissions. Publication makes episodes discoverable to course recipients.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:107"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.equal.illustrative.workers.run.concurrently.under.this.simplifying.assum",
+      "source": "Equal illustrative workers run concurrently under this simplifying assumption. Faster elapsed time does not imply fewer aggregate tokens; overlap/scheduling and omitted receipts change the result.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:187"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.equilibrium",
+      "source": "Equilibrium",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:166"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.evidence.reference.details",
+      "source": "Evidence reference details",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:56"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.evidence.references",
+      "source": "Evidence references",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:120"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.evidence.reviewed",
+      "source": "Evidence reviewed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseStatsView.js:15"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.executable",
+      "source": "Executable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.exercise.materials",
+      "source": "Exercise materials",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:198"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.exit.reachable",
+      "source": "exit reachable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:160"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.expectation.value.renormalize.only.outcomes.permitted.by.the.condition",
+      "source": "Expectation = {0}. Renormalize only outcomes permitted by the condition.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:100"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.expected.base",
+      "source": "Expected base",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:196"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.expected.json.output.optional",
+      "source": "Expected JSON output (optional)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:122"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.explore.a.tutorial.at.your.own.pace.or.take.on",
+      "source": "Explore a Tutorial at your own pace, or take on a Quest and put your skills to work.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:80"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.explore.freely.your.quest.finishes.when.its.required.work.meets",
+      "source": "Explore freely. Your Quest finishes when its required work meets the criteria below.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:251"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.explore.next",
+      "source": "Explore next",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:21"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.explore.quests",
+      "source": "Explore Quests",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:233"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.explore.quests.and.complete.their.required.work",
+      "source": "Explore Quests and complete their required work.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:231"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.explore.the.lessons.then.continue.to.the.next.step",
+      "source": "Explore the lessons, then continue to the next step.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:104"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.evidence.json",
+      "source": "Export evidence JSON",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningExtensions.js:52"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.format.must.be.html.or.json",
+      "source": "Export format must be html or json",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/treehouse_learning_extensions_routes.py:181"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.package",
+      "source": "Export package",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:60"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.readable.html",
+      "source": "Export readable HTML",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningExtensions.js:51"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.exported.value.to.files",
+      "source": "Exported {0} to Files",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:732"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.feedback.and.hint",
+      "source": "Feedback and hint",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:410"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.evidence",
+      "source": "File evidence",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:79"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.find.your.next.path",
+      "source": "Find your next path…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:92"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.finish.tutorial",
+      "source": "Finish Tutorial",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:223"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.focusable",
+      "source": "focusable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:134"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.follow.prerequisites.practice.in.a.quest.and.share.evidence.of",
+      "source": "Follow prerequisites, practice in a Quest, and share evidence of what you can do.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:126"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.foundation.fdde6afa",
+      "source": "Foundation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:147"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.foundation.skill.available.from.the.start",
+      "source": "Foundation skill · available from the start.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:103"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.frontier",
+      "source": "frontier",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:118"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.grow.your.capabilities",
+      "source": "GROW YOUR CAPABILITIES",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:126"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.guard",
+      "source": "Guard",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:117"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.heavy",
+      "source": "Heavy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:117"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.hi.exclusive",
+      "source": "hi exclusive",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:89"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.hidden.achievement",
+      "source": "Hidden achievement",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:112"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.i.achieved.the.stated.outcome",
+      "source": "I achieved the stated outcome",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:25",
+        "static/js/copal/treehouseTopicWeb.js:379"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ids.value.value.tokens.from.value.codepoints",
+      "source": "IDs [{0}]; {1} tokens from {2} codepoints.",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.illustrative.offline.practice.your.response.is.submitted.separately",
+      "source": "Illustrative offline practice. Your response is submitted separately.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:268"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.achievement.artwork.pack",
+      "source": "Import achievement artwork pack",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.artwork.pack",
+      "source": "Import artwork pack",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:43"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.package",
+      "source": "Import package",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:60"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.information.available.to.this.request",
+      "source": "Information available to this request",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:183"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.input.value.step.value.value.step.to.inspect.each.longest",
+      "source": "Input {0}; step {1}/{2}. Step to inspect each longest match.",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.interactive.practice",
+      "source": "Interactive practice",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:285"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.interactive.practice.is.unavailable.the.written.lesson.remains.available",
+      "source": "Interactive practice is unavailable. The written lesson remains available.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:285"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.isolated.javascript.practice",
+      "source": "Isolated JavaScript practice",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:38"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.issued.to",
+      "source": "Issued to",
+      "placeholders": [],
+      "kind": "server-html-text",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_learning_extensions.py:209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.issued.to.value",
+      "source": "Issued to {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningExtensions.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.javascript.function.body",
+      "source": "JavaScript function body",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:122"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.javascript.only.browser.practice.with.a.2.second.deadline.return",
+      "source": "JavaScript only; browser practice with a 2 second deadline. Return JSON. Results are not trusted grades.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:122"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.javascript.only.return.a.json.serializable.value.runs.in.your",
+      "source": "JavaScript only. Return a JSON serializable value. Runs in your browser for at most 2 seconds; no network or host commands. Memory cannot be hard capped. Practice results do not award mastery.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:53"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.javascript.practice.source",
+      "source": "JavaScript practice source",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:52"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.join.this.path.to.save.your.progress.and.work",
+      "source": "Join this path to save your progress and work.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:219"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.keep.exploring.the.house.its.name.artwork.and.requirements.are",
+      "source": "Keep exploring the House. Its name, artwork and requirements are revealed when you earn it.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:54"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lead.return.context",
+      "source": "Lead return context",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:187"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learn.b048378e",
+      "source": "Learn",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:564"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learn.practice",
+      "source": "Learn & practice",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learn.something.make.something",
+      "source": "Learn something. Make something.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:560"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learn.the.foundations.and.complete.the.required.missions",
+      "source": "Learn the foundations and complete the required missions.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:104"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learner.access.cannot.attach.a.source.to.this.lesson",
+      "source": "Learner access cannot attach a source to this lesson.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:1273",
+        "static/js/copal/treehouse.js:1283"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learner.preview",
+      "source": "Learner preview",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:52"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learner.preview.recorded.publish.this.revision.to.finish.your.class",
+      "source": "Learner preview recorded. Publish this revision to finish your Class.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:976"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learner.preview.value",
+      "source": "Learner preview · {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:52"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.activity",
+      "source": "learning activity",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:585"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.activity.4eeab873",
+      "source": "Learning activity",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseStatsView.js:16"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.badges",
+      "source": "Learning badges",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:152"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.could.not.be.reopened",
+      "source": "Learning could not be reopened.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningExtensions.js:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.could.not.be.saved.reload.and.try.again",
+      "source": "Learning could not be saved. Reload and try again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningExtensions.js:16"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.diagnostics",
+      "source": "Learning diagnostics",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:1238"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.history.collection.has.not.started.for.this.workspace.your",
+      "source": "Learning history collection has not started for this workspace. Your current course progress is still shown above.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseStatsView.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.hub",
+      "source": "Learning hub",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:129"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.location",
+      "source": "Learning location",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:237"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.milestones",
+      "source": "Learning milestones",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:129"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.overview",
+      "source": "Learning overview",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:81"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.path.display",
+      "source": "Learning path display",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.paths",
+      "source": "learning paths",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:182"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.points",
+      "source": "learning points",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:81"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.points.include.lesson.activity.no.reviewed.skill.evidence.has",
+      "source": "Learning points include lesson activity. No reviewed skill evidence has been approved yet.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:101"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.progress.reset",
+      "source": "Learning progress reset",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseStatsView.js:15"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.legacy.course",
+      "source": "Legacy course",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:51"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lesson.link.is.unavailable",
+      "source": "Lesson link is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:278"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lesson.source.attachment.failed.retry.from.the.receipt",
+      "source": "Lesson source attachment failed; retry from the receipt.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:303"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.level.0.2.0.6u.strength.surround.changes.context.never",
+      "source": "level=(0.2+0.6u)×strength. Surround changes context, never the stored patch value. This computes a toy grayscale value; no shader is executed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:170"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.link.to.source",
+      "source": "Link to source",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:17"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.linked.file.with.entry.and.loader.metadata",
+      "source": "Linked file with entry and loader metadata",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.listitem",
+      "source": "listitem",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:73",
+        "static/js/copal/wikiWorkspace.js:37"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lo.638e8f01",
+      "source": "lo",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:89"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.load.earlier.activity",
+      "source": "Load earlier activity",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseStatsView.js:20"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.load.process",
+      "source": "Load → process",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.course.record",
+      "source": "Loading course record…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningExtensions.js:105"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.learning",
+      "source": "Loading learning…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningExtensions.js:71"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.learning.paths",
+      "source": "Loading learning paths…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:170"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.lesson",
+      "source": "Loading lesson…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:860",
+        "static/js/copal/treehouseLearner.js:186",
+        "static/js/copal/treehouseTopicWeb.js:239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.optional.practice",
+      "source": "Loading optional practice…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:240"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

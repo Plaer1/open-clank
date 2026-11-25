@@ -1,0 +1,2189 @@
+{
+  "id": "batch-147",
+  "group": "files",
+  "surface": "files",
+  "entry_count": 172,
+  "character_count": 17936,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.a.browser.session.is.required.for.media.preview",
+      "source": "A browser session is required for media preview",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/odysseus_files_routes.py:285"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.selected.copal.scope.could.not.be.read",
+      "source": "A selected Copal scope could not be read",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3700",
+        "routes/files_facade_routes.py:3810"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.was.not.found",
+      "source": "Account was not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:587",
+        "routes/file_policy_routes.py:710",
+        "routes/file_policy_routes.py:730"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.administrator.permission.required",
+      "source": "Administrator permission required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/odysseus_files_routes.py:291"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.agent.access.must.stay.inside.current.people.location.access",
+      "source": "Agent access must stay inside current People/Location access",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:319"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.agent.access.was.not.found",
+      "source": "Agent access was not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:657"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.agent.root.capabilities.exceed.assigned.user.visible.roots",
+      "source": "Agent root capabilities exceed assigned user-visible roots",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/odysseus_files_routes.py:1087"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.agent.root.must.stay.inside.assigned.user.visible.roots",
+      "source": "Agent root must stay inside assigned user-visible roots",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/odysseus_files_routes.py:1067"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.agents.may.use.this.location",
+      "source": "Agents may use this location",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/fileLocationWizard.js:115"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.an.interactive.named.user.is.required",
+      "source": "An interactive named user is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:1035"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.analysis.authority.unavailable",
+      "source": "Analysis authority unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4772",
+        "routes/files_facade_routes.py:4834",
+        "routes/files_facade_routes.py:4864"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.analysis.candidates.are.unavailable",
+      "source": "Analysis candidates are unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4816"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.analysis.dossier.authority.unavailable",
+      "source": "Analysis dossier authority unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4925",
+        "routes/files_facade_routes.py:4947"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.analysis.dossier.is.unavailable.or.stale",
+      "source": "Analysis dossier is unavailable or stale",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4958"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.analysis.dossier.is.unavailable.or.unverifiable",
+      "source": "Analysis dossier is unavailable or unverifiable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4915"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.analysis.function.is.unavailable.or.ambiguous",
+      "source": "Analysis function is unavailable or ambiguous",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4902"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.analysis.ingest.is.unavailable.or.stale",
+      "source": "Analysis ingest is unavailable or stale",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4876"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.analysis.ingest.is.unavailable.or.unverifiable",
+      "source": "Analysis ingest is unavailable or unverifiable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4889"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.analysis.observation.is.unavailable.or.stale",
+      "source": "Analysis observation is unavailable or stale",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4611"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.analysis.observation.was.refused.before.dispatch",
+      "source": "Analysis observation was refused before dispatch",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4609"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.analysis.preview.is.unavailable.or.stale",
+      "source": "Analysis preview is unavailable or stale",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4590"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.analysis.project.authority.is.unavailable",
+      "source": "Analysis project authority is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:1051"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.analysis.project.initialization.is.unavailable",
+      "source": "Analysis project initialization is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4577"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.analysis.workspace.is.unavailable",
+      "source": "Analysis workspace is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:1066"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.anyone.with.link",
+      "source": "Anyone with link",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:133",
+        "static/js/filesShare.js:60",
+        "static/js/filesShare.js:93"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.attachment.upload.unavailable.or.invalid",
+      "source": "Attachment upload unavailable or invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4120"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.audio.readiness.changed",
+      "source": "Audio readiness changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2692"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.audio.readiness.unavailable",
+      "source": "Audio readiness unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2686"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.audio.selection.unavailable",
+      "source": "Audio selection unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2748"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.audio.selection.unavailable.or.changed.check.original.status",
+      "source": "Audio selection unavailable or changed; check original status.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2760"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.authenticated.account.changed",
+      "source": "Authenticated account changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3606",
+        "routes/files_facade_routes.py:3626",
+        "routes/files_facade_routes.py:3659",
+        "routes/files_facade_routes.py:3716",
+        "routes/files_facade_routes.py:3855",
+        "routes/history/history_routes.py:3945",
+        "routes/prefs_routes.py:706"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.binder.catalog.or.account.changed",
+      "source": "Binder catalog or account changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3656",
+        "routes/files_facade_routes.py:3852"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.binder.changed.or.is.unavailable",
+      "source": "Binder changed or is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3622"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.blender.jobs.unavailable",
+      "source": "Blender jobs unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:1481",
+        "routes/files_facade_routes.py:2611",
+        "routes/files_facade_routes.py:2627",
+        "routes/files_facade_routes.py:2660"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.blender.preparation.unavailable.or.changed",
+      "source": "Blender preparation unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2637"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.blender.preparation.unavailable.or.changed.check.the.configured.executab",
+      "source": "Blender preparation unavailable or changed; check the configured executable, version, Files access and local image dependencies.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2622"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.browse.this.location.in.files.and.editor.for.my.account",
+      "source": "Browse this location in Files and Editor for my account",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/fileLocationWizard.js:114"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.browsing.the.folder.requires.read.access",
+      "source": "Browsing the folder requires read access",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:344"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.snapshot.unavailable.or.changed",
+      "source": "Chat snapshot unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/published_file_routes.py:502"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.was.not.found",
+      "source": "Chat was not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:549"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.checkpoint.comparison.unavailable.4df5b47a",
+      "source": "Checkpoint comparison unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3228",
+        "routes/files_facade_routes.py:3242"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.checkpoint.restore.unavailable",
+      "source": "Checkpoint restore unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3162",
+        "routes/files_facade_routes.py:3165",
+        "routes/files_facade_routes.py:3213",
+        "routes/files_facade_routes.py:3220"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.checkpoint.restore.unavailable.or.stale",
+      "source": "Checkpoint restore unavailable or stale",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3187",
+        "routes/files_facade_routes.py:3202"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.clanker.home",
+      "source": "Clanker home",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:7280"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cloned",
+      "source": "Cloned",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:6072"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.code.graph.navigation.is.app.only",
+      "source": "Code Graph navigation is app-only",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:5101"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.code.graph.scope.is.unavailable",
+      "source": "Code Graph scope is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:5138"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.code.index.owner.is.unavailable",
+      "source": "Code index owner is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:575"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.code.index.request.was.rejected.refresh.workspace.access.erased.indexes",
+      "source": "Code index request was rejected. Refresh Workspace access; erased indexes need explicit re-admission.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:572"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.completed.analysis.result.is.unavailable",
+      "source": "Completed analysis result is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:5039"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.consumed.approvals.cannot.be.reused",
+      "source": "Consumed approvals cannot be reused",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:892"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.conversion.receipt.unavailable",
+      "source": "Conversion receipt unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3824"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.elf.dossier.is.unavailable.or.stale",
+      "source": "ELF dossier is unavailable or stale",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4937"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.elf.inspection.was.refused.before.dispatch",
+      "source": "ELF inspection was refused before dispatch",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4936"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.editor.where.supported",
+      "source": "Editor (where supported)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:175"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.encoded.image.exceeds.the.files.write.limit",
+      "source": "Encoded image exceeds the Files write limit",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4501"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.fal.jobs.unavailable",
+      "source": "Fal jobs unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:1718",
+        "routes/files_facade_routes.py:1818"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.feedback.targets.unavailable.or.changed",
+      "source": "Feedback targets unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/published_file_routes.py:319"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.access.changed.refresh.and.try.again",
+      "source": "File access changed. Refresh and try again.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:925",
+        "routes/odysseus_files_routes.py:331",
+        "routes/workspace_routes.py:251",
+        "routes/workspace_routes.py:91"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.access.changed.select.the.resource.again",
+      "source": "File access changed; select the resource again",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:5106"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.mutation.authority.is.unavailable",
+      "source": "Files mutation authority is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/odysseus_files_routes.py:362",
+        "routes/odysseus_files_routes.py:422"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.place.is.unavailable",
+      "source": "Files place is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3483"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.function.export.is.unavailable",
+      "source": "Function export is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4827"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.function.export.is.unavailable.or.stale",
+      "source": "Function export is unavailable or stale",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4845"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.gallery.image.authority.changed",
+      "source": "Gallery image authority changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3596"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.host.locations",
+      "source": "Host locations",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:1271",
+        "static/js/files.js:7280"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.host.path.is.not.canonical",
+      "source": "Host path is not canonical",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/odysseus_files_routes.py:372"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.hunyuan.authority.changed",
+      "source": "Hunyuan authority changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2493"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.hunyuan.preparation.unavailable.or.changed",
+      "source": "Hunyuan preparation unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2506"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.hunyuan.session.unavailable",
+      "source": "Hunyuan session unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2496"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.project.recovery.unavailable",
+      "source": "Image project recovery unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2873",
+        "routes/image_project_routes.py:327"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.upload.timed.out",
+      "source": "Image upload timed out",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4517"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.hunyuan.request",
+      "source": "Invalid Hunyuan request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2489",
+        "routes/files_facade_routes.py:2492"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.trellis.request",
+      "source": "Invalid TRELLIS request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2560",
+        "routes/files_facade_routes.py:2563"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.analysis.request",
+      "source": "Invalid analysis request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:314"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.material.bake.request",
+      "source": "Invalid material bake request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2586"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.material.parameters",
+      "source": "Invalid material parameters",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2258"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.material.request",
+      "source": "Invalid material request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:1339",
+        "routes/files_facade_routes.py:2238",
+        "routes/files_facade_routes.py:2257",
+        "routes/files_facade_routes.py:2538"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.media.operation",
+      "source": "Invalid media operation",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2396"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.media.request",
+      "source": "Invalid media request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2273",
+        "routes/files_facade_routes.py:2912",
+        "routes/files_facade_routes.py:2989"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.or.oversized.raster.image",
+      "source": "Invalid or oversized raster image",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4513"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.rig.request",
+      "source": "Invalid rig request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2515"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.shared.text.request",
+      "source": "Invalid shared text request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:336"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.latex.jobs.unavailable",
+      "source": "LaTeX jobs unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:1390",
+        "routes/files_facade_routes.py:2832"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.latex.preparation.unavailable.or.changed",
+      "source": "LaTeX preparation unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2841"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.live.current.file",
+      "source": "Live (current file)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:59"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.manage.shared.downloads",
+      "source": "Manage shared downloads",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:96"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.material.authority.changed",
+      "source": "Material authority changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2240",
+        "routes/files_facade_routes.py:2539",
+        "routes/files_facade_routes.py:2588"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.material.authority.unavailable",
+      "source": "Material authority unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:1313",
+        "routes/files_facade_routes.py:1315"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.material.bake.unavailable.or.changed",
+      "source": "Material bake unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2606"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.material.bundle.unavailable",
+      "source": "Material bundle unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:1274"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.material.job.unavailable",
+      "source": "Material job unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2261"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.material.preparation.unavailable.or.changed",
+      "source": "Material preparation unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2250",
+        "routes/files_facade_routes.py:2552"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.material.request.too.large",
+      "source": "Material request too large",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:1331"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.material.session.unavailable",
+      "source": "Material session unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2242",
+        "routes/files_facade_routes.py:2542",
+        "routes/files_facade_routes.py:2590"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.authority.changed",
+      "source": "Media authority changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2274",
+        "routes/files_facade_routes.py:2913",
+        "routes/files_facade_routes.py:2990",
+        "routes/files_facade_routes.py:3032"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.job.list.unavailable",
+      "source": "Media job list unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2023"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.job.unavailable",
+      "source": "Media job unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2883",
+        "routes/files_facade_routes.py:2918",
+        "routes/files_facade_routes.py:2964",
+        "routes/files_facade_routes.py:2977",
+        "routes/files_facade_routes.py:2995"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.job.unavailable.or.changed",
+      "source": "Media job unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2003"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.jobs.unavailable.75664132",
+      "source": "Media jobs unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:1114",
+        "routes/files_facade_routes.py:2008",
+        "routes/files_facade_routes.py:2027",
+        "routes/files_facade_routes.py:2033",
+        "routes/files_facade_routes.py:2226",
+        "routes/files_facade_routes.py:2276",
+        "routes/files_facade_routes.py:2401",
+        "routes/files_facade_routes.py:2404",
+        "routes/files_facade_routes.py:2914",
+        "routes/files_facade_routes.py:2960",
+        "routes/files_facade_routes.py:2973",
+        "routes/files_facade_routes.py:3027",
+        "routes/provider_v1_routes.py:1398"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.model.changed",
+      "source": "Media model changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2332"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.outcome.unavailable.check.original.status",
+      "source": "Media outcome unavailable; check original status",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2939",
+        "routes/files_facade_routes.py:3035"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.preparation.unavailable.or.changed",
+      "source": "Media preparation unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2414"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.profile.changed",
+      "source": "Media profile changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2303",
+        "routes/files_facade_routes.py:2319",
+        "routes/files_facade_routes.py:2357",
+        "routes/files_facade_routes.py:2375",
+        "routes/files_facade_routes.py:2384"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.profile.unavailable",
+      "source": "Media profile unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2314",
+        "routes/files_facade_routes.py:2364",
+        "routes/files_facade_routes.py:2366",
+        "routes/files_facade_routes.py:2379"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.profile.unavailable.or.changed",
+      "source": "Media profile unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2342",
+        "routes/files_facade_routes.py:2352",
+        "routes/files_facade_routes.py:2391"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.profiles.unavailable.or.changed",
+      "source": "Media profiles unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2219",
+        "routes/files_facade_routes.py:2228"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.recipe.unavailable.or.changed",
+      "source": "Media recipe unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2047"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.review.changed",
+      "source": "Media review changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2330"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.session.unavailable",
+      "source": "Media session unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2286",
+        "routes/files_facade_routes.py:2306",
+        "routes/files_facade_routes.py:2360"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.status.unavailable",
+      "source": "Media status unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3010",
+        "routes/files_facade_routes.py:3015",
+        "routes/files_facade_routes.py:3025",
+        "routes/files_facade_routes.py:3029"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.meshy.jobs.unavailable",
+      "source": "Meshy jobs unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:1626",
+        "routes/files_facade_routes.py:2453",
+        "routes/files_facade_routes.py:2470",
+        "routes/provider_v1_routes.py:1392"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.meshy.preparation.unavailable.or.changed",
+      "source": "Meshy preparation unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2465"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.meshy.refine.preparation.unavailable.or.changed",
+      "source": "Meshy refine preparation unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2481"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.human.account.required",
+      "source": "Named human account required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3580"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.human.account.unavailable",
+      "source": "Named human account unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3588",
+        "routes/files_facade_routes.py:3592"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.user.required",
+      "source": "Named user required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4709"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.one.file.no.parent.listing",
+      "source": "One file; no parent listing",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/fileLocationWizard.js:76"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.an.administrator.can.change.people.access",
+      "source": "Only an administrator can change People access",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:582",
+        "routes/file_policy_routes.py:695"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.an.administrator.can.inspect.host.location.presets",
+      "source": "Only an administrator can inspect host Location presets",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:244"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.an.administrator.can.register.a.host.location",
+      "source": "Only an administrator can register a host location",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:327"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.an.administrator.can.remove.a.host.location",
+      "source": "Only an administrator can remove a host location",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:422"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.the.signed.in.owner.or.an.administrator.can.change",
+      "source": "Only the signed-in owner or an administrator can change full filesystem access",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:228"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.operation.approval.was.not.found",
+      "source": "Operation approval was not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:884"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.recording.result.unavailable.choose.the.file.in.files",
+      "source": "Original recording result unavailable; choose the file in Files.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2818"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.owner.only",
+      "source": "Owner only",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:133",
+        "static/js/filesShare.js:60",
+        "static/js/filesShare.js:93"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.png.remains.committed.image.project.binding.outcome.may.require.reconcil",
+      "source": "PNG remains committed; image project binding outcome may require reconciliation",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2903",
+        "routes/files_facade_routes.py:2904"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.partial.recording.recovery.unavailable",
+      "source": "Partial recording recovery unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2948"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.partial.recording.recovery.unavailable.or.unknown",
+      "source": "Partial recording recovery unavailable or unknown",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2956"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.people.access.was.not.found",
+      "source": "People access was not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:701"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preview.revision.is.invalid",
+      "source": "Preview revision is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:5347",
+        "routes/files_facade_routes.py:5351",
+        "routes/files_facade_routes.py:5354"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.project.animation.submission.is.unavailable.check.the.original.job.statu",
+      "source": "Project animation submission is unavailable; check the original job status",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2920"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.publication.unavailable.or.changed",
+      "source": "Publication unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/published_file_routes.py:304",
+        "routes/published_file_routes.py:663",
+        "routes/published_file_routes.py:708"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.publication.unavailable.changed.or.outcome.unknown",
+      "source": "Publication unavailable, changed, or outcome unknown",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/published_file_routes.py:554"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recording.jobs.unavailable",
+      "source": "Recording jobs unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:1415"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recording.preparation.unavailable.or.changed",
+      "source": "Recording preparation unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2782"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recording.request.authority.changed.check.original.status",
+      "source": "Recording request authority changed; check original status.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2936"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recording.result.unavailable",
+      "source": "Recording result unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2793"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recording.stop.unavailable.or.changed",
+      "source": "Recording stop unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2828"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recording.unavailable",
+      "source": "Recording unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2746",
+        "routes/files_facade_routes.py:2764",
+        "routes/files_facade_routes.py:2769",
+        "routes/files_facade_routes.py:2824",
+        "routes/files_facade_routes.py:2932",
+        "routes/files_facade_routes.py:2946",
+        "routes/files_facade_routes.py:2954"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recovery.handle.unavailable",
+      "source": "Recovery handle unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/odysseus_files_routes.py:440"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.registration.unavailable",
+      "source": "Registration unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3305",
+        "routes/files_facade_routes.py:3316"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rename.and.move.require.one.non.empty.name",
+      "source": "Rename and move require one non-empty name",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4159"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resource.is.not.available.in.that.code.graph.scope",
+      "source": "Resource is not available in that Code Graph scope",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:5140"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resource.role.unavailable",
+      "source": "Resource role unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/published_file_routes.py:391"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resource.role.unavailable.or.changed",
+      "source": "Resource role unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/published_file_routes.py:351"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resource.roles.unavailable.or.changed",
+      "source": "Resource roles unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/published_file_routes.py:375"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.accepts.one.trash.entry",
+      "source": "Restore accepts one trash entry",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4169"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.the.location.before.enabling.this.approval",
+      "source": "Restore the Location before enabling this approval",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/file_policy_routes.py:896"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rig.authority.changed",
+      "source": "Rig authority changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2516"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rig.inspection.unavailable",
+      "source": "Rig inspection unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2656"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rig.preparation.unavailable.or.changed",
+      "source": "Rig preparation unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2529",
+        "routes/files_facade_routes.py:2670"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rig.session.unavailable",
+      "source": "Rig session unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2519"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selected.export.unavailable",
+      "source": "Selected export unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3249"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selected.export.unavailable.or.changed",
+      "source": "Selected export unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:3266"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.session.unavailable",
+      "source": "Session unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:2875",
+        "routes/files_facade_routes.py:2881",
+        "routes/image_project_routes.py:304",
+        "routes/logging_routes.py:365",
+        "routes/logging_routes.py:416",
+        "routes/orchestration_routes.py:589",
+        "routes/orchestration_routes.py:667",
+        "routes/published_file_routes.py:126",
+        "routes/published_file_routes.py:84",
+        "services/logging/projection.py:831"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.edit.unavailable.or.changed",
+      "source": "Shared edit unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4407"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.feedback.setup.unavailable",
+      "source": "Shared feedback setup unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4323"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.feedback.unavailable.or.changed",
+      "source": "Shared feedback unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4340",
+        "routes/files_facade_routes.py:4371"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.files.unavailable.799a551e",
+      "source": "Shared files unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/published_file_routes.py:416"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.files.unavailable.or.changed",
+      "source": "Shared files unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/published_file_routes.py:479"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.image.unavailable.or.changed",
+      "source": "Shared image unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4389"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.slides.edit.unavailable.or.changed",
+      "source": "Shared slides edit unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4471"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.slides.status.unavailable.or.changed",
+      "source": "Shared slides status unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4479"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.slides.unavailable.or.changed",
+      "source": "Shared slides unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4461"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.status.unavailable.or.changed",
+      "source": "Shared status unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4415"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.text.unavailable",
+      "source": "Shared text unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4218",
+        "routes/files_facade_routes.py:4221",
+        "routes/files_facade_routes.py:4223",
+        "routes/files_facade_routes.py:4225",
+        "routes/files_facade_routes.py:4226"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.text.unavailable.or.changed",
+      "source": "Shared text unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4259",
+        "routes/files_facade_routes.py:4397"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.workbook.edit.unavailable.or.changed",
+      "source": "Shared workbook edit unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4439"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.workbook.status.unavailable.or.changed",
+      "source": "Shared workbook status unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4447"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.workbook.unavailable.or.changed",
+      "source": "Shared workbook unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/files_facade_routes.py:4429"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.snapshot.fixed.copy",
+      "source": "Snapshot (fixed copy)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/filesShare.js:59"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

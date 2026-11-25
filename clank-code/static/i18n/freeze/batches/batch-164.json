@@ -1,0 +1,1797 @@
+{
+  "id": "batch-164",
+  "group": "server",
+  "surface": "server",
+  "entry_count": 144,
+  "character_count": 14901,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.invalid.timezone.15d15f29",
+      "source": "invalid timezone",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/activity.py:191"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.utilization.fraction",
+      "source": "invalid utilization fraction",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota.py:105"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.job.observation.unavailable",
+      "source": "job observation unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:864",
+        "routes/orchestration_routes.py:866"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.journal.page.is.preserved.read.only.until.its.stored.schema",
+      "source": "journal page is preserved read-only until its stored schema can be decoded",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:1129"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.limit.must.be.between.1.and.1000",
+      "source": "limit must be between 1 and 1000",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:2809"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.markdown.is.required",
+      "source": "markdown is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/skills_routes.py:2894"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.job.observation.unavailable",
+      "source": "memory job observation unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:986"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.trust.auto.must.be.a.boolean",
+      "source": "memory_trust_auto must be a boolean",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/prefs_routes.py:818"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.trust.auto.kinds.must.map.known.kinds.to.booleans",
+      "source": "memory_trust_auto_kinds must map known kinds to booleans",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/prefs_routes.py:833"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.message.owner.does.not.match.scope",
+      "source": "message owner does not match scope",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/trends.py:114"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.message.owner.is.required",
+      "source": "message owner is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/trends.py:112"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.message.scan.exceeds.bound",
+      "source": "message scan exceeds bound",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/trends.py:107"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.messages.must.be.mappings",
+      "source": "messages must be mappings",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/trends.py:109"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.missing.public.identity.catalog.for.value",
+      "source": "missing public identity catalog for {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/privacy.py:141"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mobile.control.side.must.be.left.right.or.system",
+      "source": "mobile_control_side must be left, right, or system",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/prefs_routes.py:840"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.cached.endpoint.unavailable",
+      "source": "model cached endpoint unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:760"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.not.in.catalog",
+      "source": "model not in catalog",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/hwfit_routes.py:376"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.required",
+      "source": "model required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:857"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.serve.endpoint.unavailable",
+      "source": "model serve endpoint unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:688",
+        "routes/codex_routes.py:838"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.msg.id.and.content.are.required",
+      "source": "msg_id and content are required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1268"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.multiple.active.schedules.match.one.event",
+      "source": "multiple active schedules match one event",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/pricing.py:206"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.observation.time.must.be.datetime",
+      "source": "observation time must be datetime",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota.py:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.openai.subscription.quota.is.unavailable",
+      "source": "openai subscription quota is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota_adapters.py:117"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.owner.and.identity.value.are.required",
+      "source": "owner and identity value are required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/privacy.py:56"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.owner.is.required",
+      "source": "owner is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/activity.py:184",
+        "services/stats/privacy.py:46",
+        "services/stats/privacy.py:82",
+        "services/stats/quality.py:78",
+        "services/stats/trends.py:97"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.owner.project.not.found",
+      "source": "owner project not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/general_hex_exchange_routes.py:341"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.owner.scope.is.required",
+      "source": "owner scope is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/query.py:151"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.page.must.be.1.and.page.size.must.be.1",
+      "source": "page must be >=1 and page_size must be 1..100",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/query.py:423"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.percentile.must.be.between.0.and.1",
+      "source": "percentile must be between 0 and 1",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/query.py:315"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.percentile.values.must.be.finite.and.nonnegative",
+      "source": "percentile values must be finite and nonnegative",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/query.py:325"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.percentile.values.must.be.numeric",
+      "source": "percentile values must be numeric",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/query.py:323"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.permission.mode.must.be.manual.yolo.or.auto",
+      "source": "permission_mode must be manual, yolo, or auto",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/prefs_routes.py:814"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.policy.must.be.an.object",
+      "source": "policy must be an object",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3940"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preimage.belongs.to.a.different.image.resource",
+      "source": "preimage belongs to a different image resource",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/image_project_routes.py:653"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preview.id.required",
+      "source": "preview_id required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/logging_routes.py:356"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.price.schedule.cap.reached",
+      "source": "price schedule cap reached",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/stats_routes.py:428",
+        "routes/stats_routes.py:452"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.price.schedules.are.immutable",
+      "source": "price schedules are immutable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/pricing.py:136"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.prior.period.requires.a.bounded.range",
+      "source": "prior period requires a bounded range",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/query.py:343"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.property.key.requires.category.properties",
+      "source": "property_key requires category=properties",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:2359"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provenance.must.be.a.json.object",
+      "source": "provenance must be a JSON object",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/general_hex_routes.py:48"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provide.either.a.version.selection.or.a.source.receipt",
+      "source": "provide either a version selection or a source receipt",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:2551"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quality.event.scan.exceeds.bound",
+      "source": "quality event scan exceeds bound",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quality.py:84"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.query.is.required",
+      "source": "query is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/search/search_routes.py:192",
+        "routes/search/search_routes.py:67",
+        "routes/skills_routes.py:3011"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quota.account.is.not.an.owner.scoped.live.account",
+      "source": "quota account is not an owner-scoped live account",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota.py:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quota.observation.is.malformed",
+      "source": "quota observation is malformed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota_adapters.py:71"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quota.operation.binding.is.ambiguous",
+      "source": "quota operation binding is ambiguous",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota_adapters.py:218"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quota.operation.binding.is.not.canonical",
+      "source": "quota operation binding is not canonical",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota.py:94",
+        "services/stats/quota_adapters.py:234"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quota.operation.binding.is.not.committed",
+      "source": "quota operation binding is not committed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota_adapters.py:221"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quota.payload.contains.unsupported.sensitive.fields",
+      "source": "quota payload contains unsupported sensitive fields",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota_adapters.py:119",
+        "services/stats/quota_adapters.py:131"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quota.provider.does.not.match.the.canonical.account",
+      "source": "quota provider does not match the canonical account",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota.py:81"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quota.terminal.envelope.is.malformed",
+      "source": "quota terminal envelope is malformed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota_adapters.py:58"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quota.values.must.be.bounded.nonnegative.integers",
+      "source": "quota values must be bounded nonnegative integers",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota.py:104"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quota.value.must.include.timezone",
+      "source": "quota {0} must include timezone",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota_adapters.py:37",
+        "services/stats/quota_adapters.py:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quota.thresholds.must.contain.percentages.from.1.to.100",
+      "source": "quota_thresholds must contain percentages from 1 to 100",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/alerts.py:57"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.range.exceeds.366.days",
+      "source": "range exceeds 366 days",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/query.py:181"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rate.denominator.must.be.a.positive.integer",
+      "source": "rate denominator must be a positive integer",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/pricing.py:124"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rate.numerator.must.be.a.nonnegative.integer",
+      "source": "rate numerator must be a nonnegative integer",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/pricing.py:122"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.deadline.exceeded",
+      "source": "read deadline exceeded",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/search/service.py:501",
+        "services/search/service.py:532"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.refresh.seconds.must.be.an.integer",
+      "source": "refresh_seconds must be an integer",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/alerts.py:44"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reload.skills.must.be.boolean",
+      "source": "reload_skills must be boolean",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1106"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remaining.exceeds.limit",
+      "source": "remaining exceeds limit",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota.py:107"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.requestid.is.already.bound.to.different.client.content",
+      "source": "requestID is already bound to different client content",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:1593"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.requestid.must.identify.the.original.human.rebuild.request",
+      "source": "requestID must identify the original human rebuild request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1178"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.requested.account.is.unavailable",
+      "source": "requested account is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/stats_routes.py:649"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.requested.session.is.unavailable",
+      "source": "requested session is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/stats_routes.py:641"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resolution.must.be.day.week.or.month",
+      "source": "resolution must be day, week, or month",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/activity.py:193",
+        "services/stats/activity.py:60",
+        "services/stats/trends.py:73",
+        "services/stats/trends.py:99"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resource.id.and.version.ref.must.be.provided.together",
+      "source": "resource_id and version_ref must be provided together",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:2549"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.destination.belongs.to.another.account",
+      "source": "restore destination belongs to another account",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:2629"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.destination.must.be.the.selected.files.resource",
+      "source": "restore destination must be the selected Files resource",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:2660"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.request.belongs.to.another.account",
+      "source": "restore request belongs to another account",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:2626"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.requires.a.selected.version.or.source.receipt.and.a",
+      "source": "restore requires a selected version or source receipt and a registered destination",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:2559"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.source.changed.from.the.selected.history.version",
+      "source": "restore source changed from the selected History version",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:2664"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.source.identifiers.are.required",
+      "source": "restore source identifiers are required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:2633",
+        "routes/history/history_routes.py:2672"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.id.is.required",
+      "source": "restore_id is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:2567",
+        "routes/history/history_routes.py:2631"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retrieval.date.must.be.datetime",
+      "source": "retrieval date must be datetime",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/pricing.py:132"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.schedule.identity.category.is.invalid",
+      "source": "schedule identity/category is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/pricing.py:109"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.schedule.provenance.is.required",
+      "source": "schedule provenance is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/pricing.py:115"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.schedule.requires.an.exact.model.or.route.selector",
+      "source": "schedule requires an exact model or route selector",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/pricing.py:117"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scope.must.be.an.object",
+      "source": "scope must be an object",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3967"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scopes.must.be.an.array",
+      "source": "scopes must be an array",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3959"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.session.handle.payload.is.invalid",
+      "source": "session handle payload is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/stats_routes.py:597",
+        "routes/stats_routes.py:600"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.session.handle.unavailable",
+      "source": "session handle unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/stats_routes.py:481"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.session.is.unavailable.e5b13d03",
+      "source": "session is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/stats_routes.py:611"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.session.id.must.be.an.opaque.identity.handle",
+      "source": "session_id must be an opaque identity handle",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/stats_routes.py:331",
+        "routes/stats_routes.py:635"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.session.manager.not.configured",
+      "source": "session_manager not configured",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/research/research_routes.py:634"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ssh.port.requires.host",
+      "source": "ssh_port requires host",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/hwfit_routes.py:25"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.state.write.failed.value",
+      "source": "state write failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:889"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.stats.event.timeline.is.unavailable",
+      "source": "stats event timeline is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota.py:394"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.not.found.ce3ab096",
+      "source": "task not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:626"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.temperature.max.tokens.must.be.numeric",
+      "source": "temperature/max_tokens must be numeric",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1399"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.term.groups.must.be.text",
+      "source": "term groups must be text",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/trends.py:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.term.is.too.long",
+      "source": "term is too long",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/trends.py:41"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.terminal.capacity.contains.unsupported.fields",
+      "source": "terminal capacity contains unsupported fields",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota_adapters.py:166"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.terminal.capacity.has.invalid.adapter.revision",
+      "source": "terminal capacity has invalid adapter revision",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota_adapters.py:164"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.text.must.be.a.string",
+      "source": "text must be a string",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/upload_routes.py:496"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.reviewed.destination.fingerprint.from.restore.preview.is.required",
+      "source": "the reviewed destination fingerprint from restore preview is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:2569"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.timezone.must.be.a.valid.iana.zone",
+      "source": "timezone must be a valid IANA zone",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/query.py:155"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tmux.session.value.not.found.on.value",
+      "source": "tmux session {0} not found on {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:866"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tmux.session.required.a.za.z0.9.only",
+      "source": "tmux_session required, [a-zA-Z0-9_-]+ only",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:855"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tokens.must.contain.at.most.100.alert.tokens",
+      "source": "tokens must contain at most 100 alert tokens",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/stats_preferences_routes.py:125"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.too.many.term.groups",
+      "source": "too many term groups",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/trends.py:32"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tool.filter.is.invalid",
+      "source": "tool_filter is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:2811"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.top.n.limit.must.be.1.20",
+      "source": "top-n limit must be 1..20",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/query.py:275"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.trend.point.cap.exceeded",
+      "source": "trend point cap exceeded",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/trends.py:126"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.trusted.hex.owner.identity.is.required",
+      "source": "trusted Hex owner identity is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/general_hex_routes.py:13"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.trusted.stats.owner.scope.is.required",
+      "source": "trusted Stats owner scope is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/stats_activity_routes.py:25",
+        "routes/stats_analysis_routes.py:148",
+        "routes/stats_preferences_routes.py:30",
+        "routes/stats_routes.py:113"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.two.comparison.handles.are.required",
+      "source": "two comparison handles are required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/stats_routes.py:496"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.optional.capability",
+      "source": "unknown optional capability",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quality.py:33"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.or.out.of.scope.stats.identity.handle",
+      "source": "unknown or out-of-scope Stats identity handle",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/privacy.py:122"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.or.out.of.scope.identity.filter",
+      "source": "unknown or out-of-scope identity filter",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/query.py:415"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.chart.grouping",
+      "source": "unsupported chart grouping",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/stats_routes.py:374"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.chart.metric",
+      "source": "unsupported chart metric",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/presentation.py:140"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.comparison.dimension",
+      "source": "unsupported comparison dimension",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/stats_routes.py:488"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.comparison.filter",
+      "source": "unsupported comparison filter",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/stats_routes.py:494"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.comparison.metric.or.normalization",
+      "source": "unsupported comparison metric or normalization",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/stats_routes.py:492"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.fields",
+      "source": "unsupported fields",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/general_hex_exchange_routes.py:39",
+        "routes/general_hex_routes.py:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.identity.dimension.value",
+      "source": "unsupported identity dimension: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/privacy.py:52",
+        "services/stats/privacy.py:79"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.period",
+      "source": "unsupported period",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/query.py:176"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.quota.error.class",
+      "source": "unsupported quota error class",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota_adapters.py:145"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.quota.source",
+      "source": "unsupported quota source",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota.py:53"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.quota.window.kind",
+      "source": "unsupported quota window kind",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota.py:102"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.rate.unit",
+      "source": "unsupported rate unit",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/pricing.py:120"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.resolution",
+      "source": "unsupported resolution",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/query.py:157"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.search.freshness",
+      "source": "unsupported search freshness",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/search/search_routes.py:179",
+        "routes/search/search_routes.py:78"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.search.intent",
+      "source": "unsupported search intent",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/search/search_routes.py:177",
+        "routes/search/search_routes.py:76"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.search.mode",
+      "source": "unsupported search mode",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/search/search_routes.py:175",
+        "routes/search/search_routes.py:74"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.url.is.required.for.http.transport",
+      "source": "url is required for HTTP transport",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/mcp/mcp_routes.py:212"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.url.is.required.for.sse.transport",
+      "source": "url is required for SSE transport",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/mcp/mcp_routes.py:210"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.verify.requires.the.current.goal.id.and.revision",
+      "source": "verify requires the current goal ID and revision",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1361"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.winner.must.be.left.right.or.tie",
+      "source": "winner must be 'left', 'right', or 'tie'",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/compare/compare_routes.py:198"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.history.settings.belong.to.their.owner",
+      "source": "workspace history settings belong to their owner",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3970"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.history.settings.require.a.workspace.id",
+      "source": "workspace history settings require a workspace id",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3977"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.is.not.assigned.to.this.account",
+      "source": "workspace is not assigned to this account",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3975"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.id.and.expected.contract.hash.are.required",
+      "source": "workspace_id and expected_contract_hash are required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/general_hex_exchange_routes.py:324"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.id.is.required",
+      "source": "workspace_id is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/general_hex_exchange_routes.py:114",
+        "routes/general_hex_exchange_routes.py:169"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.yt.dlp.failed.value",
+      "source": "yt-dlp failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/youtube/youtube_handler.py:457"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.yt.dlp.not.installed",
+      "source": "yt-dlp not installed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/youtube/youtube_handler.py:486"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.must.be.a.boolean",
+      "source": "{0} must be a boolean",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/prefs_routes.py:811",
+        "services/stats/alerts.py:48"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.must.be.an.opaque.identity.handle",
+      "source": "{0} must be an opaque identity handle",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/stats_routes.py:47"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.provider.owner.scoped.facade.active",
+      "source": "{0} provider; owner-scoped facade active",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/diagnostics_routes.py:134"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.quota.metric.is.malformed",
+      "source": "{0} quota metric is malformed",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota_adapters.py:91"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.quota.metric.is.unavailable",
+      "source": "{0} quota metric is unavailable",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota_adapters.py:88"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.quota.remaining.is.invalid",
+      "source": "{0} quota remaining is invalid",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota_adapters.py:101"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.quota.value.is.invalid",
+      "source": "{0} quota {1} is invalid",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/stats/quota_adapters.py:96"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

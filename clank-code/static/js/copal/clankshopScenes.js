@@ -46,19 +46,22 @@ const bays = [
   ['Repair', 'm5 24 13-13m-4-7 4 7 7 3 7-7M7 21l5 5'],
 ];
 
+// Station artwork and its actors share a two-column floor plan.
+export function stationOrigin(index, service = false) {
+  return { x: 16 + (index % 2) * 232,
+    y: (service ? 734 : 112) + Math.floor(index / 2) * (service ? 150 : 302) };
+}
+
 export function factoryBackdrop() {
-  return `<rect width="960" height="640" rx="20" fill="${well}"/>
-  <path d="M2 69 68 4h824l66 65v513l-55 56H56L2 582Z" fill="${panel}" stroke="${edge}" stroke-width="3"/>
-  <path d="M23 62 64 22h832l41 40v37H23Z" fill="${raised}" stroke="${ink}" stroke-width="4"/>
-  <path d="M26 98h908M32 45h126M802 45h126" stroke="${gold}" stroke-width="4"/>
-  <text x="480" y="65" text-anchor="middle" fill="${paper}" font-size="27" font-weight="800" letter-spacing="4">CLANK WORKS</text>
-  ${bolts([[41,76],[919,76],[24,626],[936,626]])}
-  <path d="M22 113h916v34H22z" fill="${well}" stroke="${ink}" stroke-width="4"/>
-  ${Array.from({length:47},(_,i) => `<path d="M${24+i*20} 118v23" stroke="${edge}" stroke-width="5"/>`).join('')}
-  <path d="M24 145h912m-834-23 8 8-8 8m228-16 8 8-8 8m228-16 8 8-8 8m228-16 8 8-8 8" stroke="${gold}" stroke-width="3" fill="none"/>
+  return `<rect width="480" height="1036" rx="20" fill="${well}" stroke="${edge}" stroke-width="4"/>
+  <path d="M12 44 44 12h392l32 32v33H12Z" fill="${raised}" stroke="${ink}" stroke-width="4"/>
+  <text x="240" y="57" text-anchor="middle" fill="${paper}" font-size="27" font-weight="800" letter-spacing="4">CLANK WORKS</text>
+  ${bolts([[28,56],[452,56]])}
+  <path d="M16 88h448v12H16z" fill="${panel}"/>
+  <path d="M20 94h440" stroke="${gold}" stroke-width="3" stroke-dasharray="9 8"/>
   ${stages.map((name,i) => {
-    const x = 24 + i*232;
-    return `<g transform="translate(${x} 150)">
+    const {x,y} = stationOrigin(i);
+    return `<g transform="translate(${x} ${y})">
       <path d="M0 12 12 0h192l12 12v264l-14 14H14L0 276Z" fill="${base}" stroke="${edge}" stroke-width="3"/>
       <path d="M0 24h216m-200 69h184M9 185h198m-198 82h198" fill="none" stroke="${edge}" stroke-width="2" opacity=".55"/>
       <text x="13" y="18" fill="${paper}" font-size="13" font-weight="800" letter-spacing="1.5">${name.toUpperCase()}</text>
@@ -66,9 +69,9 @@ export function factoryBackdrop() {
       ${bolts([[201,13],[204,275],[12,275]])}
     </g>`;
   }).join('')}
-  <path d="M23 449h914v18H23z" fill="${raised}" stroke="${ink}" stroke-width="3"/>
-  <path d="M31 458h898" stroke="${sky}" stroke-width="2" stroke-dasharray="12 7"/>
-  ${bays.map(([label,glyph],i) => `<g transform="translate(${24+i*232} 478)">
+  <path d="M16 713h448v12H16z" fill="${raised}" stroke="${ink}" stroke-width="3"/>
+  <path d="M19 719h442" stroke="${sky}" stroke-width="2" stroke-dasharray="12 7"/>
+  ${bays.map(([label,glyph],i) => `<g transform="translate(${stationOrigin(i,true).x} ${stationOrigin(i,true).y})">
     <path d="M2 15 16 1h183l16 14v113l-14 14H14L2 128Z" fill="${well}" stroke="${edge}" stroke-width="3"/>
     <path d="M13 28h189M15 126h185" stroke="${edge}" stroke-width="2"/>
     <path d="${glyph}" transform="translate(177 7) scale(.62)" fill="none" stroke="${i===1 ? gold : sky}" stroke-linecap="round" stroke-width="3"/>

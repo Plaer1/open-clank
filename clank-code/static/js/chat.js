@@ -5599,7 +5599,7 @@ import {
       if (box) {
         var errHolder = document.createElement('div');
         errHolder.className = 'msg msg-ai';
-        errHolder.innerHTML = '<div class="body"><i style="color: var(--color-error);">[Background stream encountered an error]</i></div>';
+        errHolder.innerHTML = '<div class="stream-error" role="status"><i style="color: var(--color-error);">[Background stream encountered an error]</i></div>';
         box.appendChild(errHolder);
       }
       return;

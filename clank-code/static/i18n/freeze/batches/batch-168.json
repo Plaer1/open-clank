@@ -1,0 +1,164 @@
+{
+  "id": "batch-168",
+  "group": "themes",
+  "surface": "themes",
+  "entry_count": 12,
+  "character_count": 1169,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.cannot.overwrite.a.built.in.theme",
+      "source": "Cannot overwrite a built-in theme.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:2711"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.emoji.artwork.deletion.unavailable",
+      "source": "Emoji artwork deletion unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/theme_emoji_routes.py:164"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.emoji.image.not.found",
+      "source": "Emoji image not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/theme_emoji_routes.py:351"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.emoji.update.change.unavailable",
+      "source": "Emoji update change unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/theme_emoji_routes.py:209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.emoji.update.state.unavailable",
+      "source": "Emoji update state unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/theme_emoji_routes.py:174"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.emoji.update.unavailable",
+      "source": "Emoji update unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/theme_emoji_routes.py:232"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.emoji.updates.unavailable",
+      "source": "Emoji updates unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/theme_emoji_routes.py:127",
+        "routes/theme_emoji_routes.py:199",
+        "routes/theme_emoji_routes.py:218"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.local.theme.consent.changed",
+      "source": "Local theme consent changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/theme_emoji_routes.py:145",
+        "routes/theme_emoji_routes.py:155",
+        "routes/theme_emoji_routes.py:222",
+        "routes/theme_emoji_routes.py:239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.local.theme.selection.is.unavailable",
+      "source": "Local theme selection is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/theme_emoji_routes.py:115"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.local.theme.state.is.unavailable",
+      "source": "Local theme state is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/theme_emoji_routes.py:103"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ready.value.value.failed.value",
+      "source": "Ready {0} / {1}; failed {2}.",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1011"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.artwork.is.in.use.or.deletion.requires.review",
+      "source": "Shared artwork is in use or deletion requires review",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/theme_emoji_routes.py:190"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

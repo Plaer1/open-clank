@@ -1,45 +1,2411 @@
 {
   "id": "batch-027",
-  "group": "docs.openclank-docs-getting-work-done",
+  "group": "docs",
   "surface": "docs",
-  "entry_count": 3,
-  "character_count": 2570,
-  "complexity": "prose",
-  "instruction": "-quiet, but with all required info. Preserve section order and levels, code examples, link and embed targets, and locked product names. Translate visible labels when supported.",
+  "entry_count": 192,
+  "character_count": 17976,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "docs.openclank-docs-getting-work-done.body",
-      "source": "# Getting Work Done\n\nSuppose an agent drew the wrong part of a reference image. Instead of describing “the thing in the corner,” open the saved image in [[Editor]], select the region and choose **File → Feedback on image region…**. The original chat receives a draft with the file revision and the region. Add the correction, review the recipient and send. [[Deliverables]] shows the same workflow for a chart, slide or moment in a recording.\n\nWorking on source? Give [[Chat and Workspaces|the chat a working folder]]. Open saved changes in [[Graph]] to follow a call back to its definition. If the next step belongs to you, keep it in [[Tasks and Continuations|Meatbag Tasks]]; if it should run later, schedule a Clanker Task.\n",
+      "key": "ui.customize.explorer.87ae8606",
+      "source": "Customize Explorer…",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/copal/notesFeature.js:5468",
+        "static/js/settings.js:2867"
       ],
-      "context": "manual body",
-      "complexity": "prose"
-    },
-    {
-      "key": "docs.openclank-docs-getting-work-done.title",
-      "source": "Getting Work Done",
-      "placeholders": [],
-      "kind": "structured-label",
-      "status": "live",
-      "locations": [
-        "src/openclank/official_docs_content.py"
-      ],
-      "context": "manual title",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "docs.openclank-docs-getting-work-done.body.compat-d63669914d75",
-      "source": "# Getting Work Done\n\nOpen Clank is a chat-first workspace. You talk with your assistant in the\ncenter, and the Copal suite — Editor, Files, Graph, Timeline, TreeHouse and\nTasks — holds the durable material you produce together.\n\n## A normal session\n\n1. Start or resume a chat. Every conversation keeps its own transcript and its\n   own task list.\n2. Ask for something concrete. The assistant can read and write your Copal\n   documents, run tools, and reference what it did later.\n3. Capture the durable parts. Notes, tables, images and tasks live in Copal\n   rather than only in the transcript.\n\nOpen [Editor](clank://editor) to see the documents, or [Chat](clank://chat) to\nreturn to the conversation.\n\n## Where things live\n\n| You want to | Go to |\n| --- | --- |\n| Write or read long-form documents | [Editor](clank://editor) |\n| Organize linked knowledge pages | [Wiki library](clank://wiki) |\n| Manage files and images | [Files](clank://files) |\n| See how documents connect | [Graph](clank://graph) |\n| Track follow-through | [Tasks](clank://tasks) |\n| Change appearance or behavior | [Settings](clank://settings) |\n\n## Two kinds of content\n\n**Personal** notes, copies and annotations belong to you. Rename them, edit\nthem, delete them — the assistant will not overwrite them just because a name\nlooks familiar.\n\n**Official** pages like this handbook are read-only and shared by every\naccount on this installation. They live in the `OpenClank/` folder and update\nwith the product.\n\nWhen you want to change an official page, make an editable copy. Your copy is\nyours from then on.",
+      "key": "ui.database",
+      "source": "database",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "previous manual wording and translations retained outside the live guide",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4822"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.design.asset",
+      "source": "Design asset",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8702"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.design.handoff.source.revision.will.be.verified",
+      "source": "Design handoff · source revision will be verified",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8727"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.detected.language",
+      "source": "Detected language",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7714"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.discard",
+      "source": "Discard",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8960",
+        "static/js/copal/treehouseAuthoring.js:29"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.discard.draft",
+      "source": "Discard draft",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:2627"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.discard.retained.result",
+      "source": "Discard retained result",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8960"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.discard.this.retained.result.value",
+      "source": "Discard this retained result?{0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8960"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.disk.revision.value",
+      "source": "Disk revision {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:2887",
+        "static/js/copal/notesFeature.js:7753"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.disk.text.at.the.observed.revision",
+      "source": "Disk text at the observed revision",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:2889"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.document.tags",
+      "source": "Document tags",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8145"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.document.value.5c0073eb",
+      "source": "document-{0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentSave.js:23",
+        "static/js/copal/notesFeature.js:2501"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.dossier.id",
+      "source": "Dossier ID",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:256"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.download.apply.or.explicitly.discard.the.in.memory.image.result",
+      "source": "Download, apply, or explicitly discard the in-memory image result before closing.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3067"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.download.original",
+      "source": "Download original",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8005"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.download.preserved.source",
+      "source": "Download preserved source",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8005"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.download.retained.result",
+      "source": "Download retained result",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8959"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.drafting",
+      "source": "Drafting...",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/document.js:4326"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.editor.action.could.not.be.completed",
+      "source": "Editor action could not be completed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5438"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.editor.file.actions",
+      "source": "Editor File actions",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5433"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.editor.file.menu",
+      "source": "Editor File menu",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5413"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.editor.menu.could.not.be.loaded",
+      "source": "Editor menu could not be loaded.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9157"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.editor.rename.value",
+      "source": "editor-rename-{0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5301"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.editor.sidebar.panels.ff0f1e98",
+      "source": "Editor sidebar panels",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8208"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.enter.a.complete.web.address",
+      "source": "Enter a complete web address.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:84"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.enter.link.text",
+      "source": "Enter link text.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:75"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.enter.note.numbers.separated.by.commas",
+      "source": "Enter note numbers separated by commas.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6175"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.existing.adopted.asset",
+      "source": "Existing adopted asset",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:107"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.existing.adopted.media",
+      "source": "Existing adopted media",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:105"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.expand.all.collections",
+      "source": "Expand all collections",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5494"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.explain.the.selected.recording.position.or.range.no.video.frames",
+      "source": "Explain the selected recording position or range. No video frames or transcript were supplied; state when the available tools cannot inspect them.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6253"
+      ],
+      "context": "",
       "complexity": "prose"
+    },
+    {
+      "key": "ui.explorer.folder.navigation",
+      "source": "Explorer folder navigation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4922"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.feedback",
+      "source": "Export feedback",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6187"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.functions",
+      "source": "Export functions",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.layered.project",
+      "source": "Export layered project…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9023"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.native.memes",
+      "source": "Export native .memes",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4387",
+        "static/js/copal/notesFeature.js:5431"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.native.memes.37971113",
+      "source": "Export native .memes…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8938"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.outcome.is.unavailable.or.unknown.do.not.replay.retain",
+      "source": "Export outcome is unavailable or unknown. Do not replay; retain the original target for review.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:366"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.pdf.to.files",
+      "source": "Export PDF to Files…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8847",
+        "static/js/copal/notesFeature.js:8879"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.pending.check.original.status",
+      "source": "Export pending; check original status.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6196"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.receipt.unavailable.do.not.replay",
+      "source": "Export receipt unavailable. Do not replay.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:366"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.revision.unavailable",
+      "source": "Export revision unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:365"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.value.selected.feedback.item.s.value.to.value.times",
+      "source": "Export {0} selected feedback item(s){1} to {2}? Times are unverified playback hints.",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6189"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.fastfile",
+      "source": "fastfile",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6271",
+        "static/js/copal/notesFeature.js:6276"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.feedback.is.unavailable",
+      "source": "Feedback is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6170",
+        "static/js/editor/videoReview.js:49",
+        "static/js/planFeedback.js:197"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.fetching.page.value.of.value",
+      "source": "Fetching page {0} of {1}…",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:211"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.could.not.be.opened",
+      "source": "Files could not be opened",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/document.js:224"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.home.could.not.be.opened",
+      "source": "Files home could not be opened.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4941"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.import.is.pending.or.unknown.use.export.pdf.again",
+      "source": "Files import is pending or unknown. Use Export PDF again to check its original receipt.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8873",
+        "static/js/copal/notesFeature.js:8910"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.places.and.folders",
+      "source": "Files places and folders",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4943"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.rejected.the.pdf.import",
+      "source": "Files rejected the PDF import.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8875",
+        "static/js/copal/notesFeature.js:8912"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.finish.or.cancel.the.image.import.before.closing",
+      "source": "Finish or cancel the image import before closing.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3063"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.finish.the.existing.skills.draft.first",
+      "source": "Finish the existing Skills draft first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6208"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.folder.listing.failed",
+      "source": "Folder listing failed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:828"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.folder.revision.unavailable",
+      "source": "Folder revision unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8710"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.frame.copy.was.not.saved",
+      "source": "Frame copy was not saved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6246"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.frame.save.cancelled",
+      "source": "Frame save cancelled.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6246"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.frame.save.outcome.unknown.do.not.resubmit",
+      "source": "Frame save outcome unknown; do not resubmit.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6245"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.frame.save.pending.check.its.status",
+      "source": "Frame save pending; check its status.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6244"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.frame.save.remains.pending",
+      "source": "Frame save remains pending.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.framing.only.module.and.payload.not.validated",
+      "source": "Framing only; module and payload not validated",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6276"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.function.export.id",
+      "source": "Function export ID",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:259"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.function.provider.virtual.address",
+      "source": "Function (provider virtual address)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:258"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.generate.code.wiki.0d73dcd8",
+      "source": "Generate code wiki",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:123"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.header.declarations.payload.not.verified",
+      "source": "Header declarations; payload not verified",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6276"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.heuristic.candidates.payload.not.verified",
+      "source": "Heuristic candidates; payload not verified",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6276"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.hide.details",
+      "source": "Hide details",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:894"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.hide.open.clank.tutorial.folder",
+      "source": "Hide Open Clank tutorial folder",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4663"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.highlight",
+      "source": "highlight",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/document.js:5027"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.host.resource.saving.is.unavailable",
+      "source": "Host resource saving is unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1230"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.html.source.properties",
+      "source": "HTML source Properties",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9053",
+        "static/js/editor/htmlVisualPanel.js:12"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.human.analysis.note",
+      "source": "Human analysis note",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:60"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.human.observation",
+      "source": "Human observation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:66"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.close.could.not.be.completed.review.its.edits.and",
+      "source": "Image close could not be completed. Review its edits and recovery status before closing again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3074"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.draft",
+      "source": "Image draft",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1094"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.drafts",
+      "source": "Image drafts",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1058"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.project",
+      "source": "Image project",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1105"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.recovery.is.unavailable.the.saved.recovery.details.are.preserved",
+      "source": "Image recovery is unavailable. The saved recovery details are preserved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6322"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.region.bounding.rectangle",
+      "source": "Image region · bounding rectangle",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6096"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.view.identity.conflict",
+      "source": "Image view identity conflict.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6348"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.evidence.unavailable",
+      "source": "Import evidence unavailable",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/code_wiki.py:150"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.image.project",
+      "source": "Import image project…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5422",
+        "static/js/copal/notesFeature.js:8931"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.native.memes",
+      "source": "Import native .memes",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4384",
+        "static/js/copal/notesFeature.js:5430"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.native.memes.8a027cd5",
+      "source": "Import native .memes…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8937"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.imported.markdown.needs.explicit.workspace.conversion",
+      "source": "Imported Markdown needs explicit workspace conversion",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7994"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.include.recording",
+      "source": "Include recording",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.include.the.original.recording.in.the.zip.playback.times.remain",
+      "source": "Include the original recording in the ZIP? Playback times remain unverified.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.inspection.unavailable",
+      "source": "Inspection unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6277",
+        "static/js/files.js:7964"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.its.original.bytes.are.preserved.download.the.source.and.use",
+      "source": "Its original bytes are preserved. Download the source and use the explicit workspace conversion tools before editing.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8001"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.iwi.preview",
+      "source": "IWI preview",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6284",
+        "static/js/copal/notesFeature.js:6304"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.journal.4954ccf5",
+      "source": "journal",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6132"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.journal.explorer",
+      "source": "Journal explorer",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5404"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.keep.draft",
+      "source": "Keep draft",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:75"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.language.mode.for.value",
+      "source": "Language mode for {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7693"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.later",
+      "source": "Later",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:2627",
+        "static/js/files.js:1936",
+        "static/js/mediaJobFlow.js:259"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.legacy.drafts.open.as.editable.copies.the.original.draft.remains",
+      "source": "Legacy drafts open as editable copies; the original draft remains unchanged.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1056"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.link.target",
+      "source": "Link target",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:69"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.link.text",
+      "source": "Link text",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:64"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.links.and.relations",
+      "source": "Links and relations",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiWorkspace.js:77"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.list.48045430",
+      "source": "☑ List",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:133"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.list.83a4f908",
+      "source": "• List",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:132"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ln.value.col.value",
+      "source": "Ln {0}, Col {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7740"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.load.connections",
+      "source": "Load connections",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentNeighbors.js:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.editor",
+      "source": "Loading editor…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7445"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.read.only.preview",
+      "source": "Loading read-only preview…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6295"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.markdown.source.inspector",
+      "source": "Markdown source inspector",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6020"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.menuitem",
+      "source": "menuitem",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5435",
+        "static/js/copal/notesFeature.js:5446",
+        "static/js/custom-context-menu.js:578",
+        "static/js/custom-context-menu.js:627",
+        "static/js/workbenchMenu.js:244",
+        "static/js/workbenchMenu.js:306"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.menuitemradio",
+      "source": "menuitemradio",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5491",
+        "static/js/copal/notesFeature.js:5492",
+        "static/js/custom-context-menu.js:578"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.more.connections",
+      "source": "More connections",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentNeighbors.js:61"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.more.explorer.actions",
+      "source": "More Explorer actions",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5443",
+        "static/js/copal/notesFeature.js:5444"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.move.to.group.value",
+      "source": "Move to group {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5655",
+        "static/js/copal/notesFeature.js:5762",
+        "static/js/copal/notesFeature.js:5863",
+        "static/js/copal/notesFeature.js:5907"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.name.the.new.zip",
+      "source": "Name the new ZIP.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6187"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native",
+      "source": "native",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5245"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.new.image",
+      "source": "New image…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4353",
+        "static/js/copal/notesFeature.js:4510",
+        "static/js/copal/notesFeature.js:5420"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.new.page",
+      "source": "New page",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiWorkspace.js:55"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.new.value",
+      "source": "New {0}…",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3725"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.newer",
+      "source": "newer",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7996"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.adopted.assets.in.this.workspace.yet.upload.a.file",
+      "source": "No adopted assets in this workspace yet. Upload a file, paste media, or drag an authorized item from Files.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.closed.tabs.are.available.in.this.editor.and.workspace",
+      "source": "No closed tabs are available in this Editor and workspace. All entries were kept.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4471"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.editable.image.is.open",
+      "source": "No editable image is open.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9022",
+        "static/js/copal/notesFeature.js:9023"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.exact.step.receipt.is.available.the.outcome.remains.unknown",
+      "source": "No exact step receipt is available. The outcome remains unknown; no new attempt was started.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:171"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.files.here.yet",
+      "source": "No files here yet.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4813"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.folder.workspace.is.open",
+      "source": "No folder workspace is open.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8941"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.frame.save.is.pending",
+      "source": "No frame save is pending.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.image.copy.is.awaiting.reconciliation",
+      "source": "No image copy is awaiting reconciliation.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8977"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.matching.pages",
+      "source": "No matching pages.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiWorkspace.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.matching.recorded.feedback.is.available",
+      "source": "No matching recorded feedback is available.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6174"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.native.properties",
+      "source": "No native properties.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7983"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.next.document",
+      "source": "No next document.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9079"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.omissions.were.recorded",
+      "source": "No omissions were recorded.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:165"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.owned.files.workspace.is.available",
+      "source": "No owned Files workspace is available.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:250",
+        "static/js/analysisNoteFlow.js:385",
+        "static/js/analysisNoteFlow.js:58",
+        "static/js/backupPreferenceTransfer.js:18",
+        "static/js/sessionTransfer.js:37"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.pages.in.this.collection",
+      "source": "No pages in this collection.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiWorkspace.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.previous.document",
+      "source": "No previous document.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9078"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.running.actor.is.available",
+      "source": "No running actor is available.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8694",
+        "static/js/editor/feedbackScope.js:33"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.valid.pending.snapshot.save.is.available",
+      "source": "No valid pending snapshot save is available.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:403"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.notes.tx.value.value",
+      "source": "notes-tx-{0}-{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:2557"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.nothing.to.add.every.planned.page.is.already.in.the",
+      "source": "Nothing to add; every planned page is already in the document or stale.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:197"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.nothing.to.append.the.document.already.has.these.sections",
+      "source": "Nothing to append; the document already has these sections.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:220"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.observed.intervals.unavailable.or.unknown.is.not.absence.value",
+      "source": "Observed intervals; unavailable or unknown is not absence. {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:391"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.a.saved.host.files.resource.first",
+      "source": "Open a saved Host Files resource first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8682"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.a.text.file.and.an.authorized.writable.host.folder",
+      "source": "Open a text file and an authorized writable Host folder.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3696"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.an.authorized.host.folder.in.editor.to.create.this",
+      "source": "Open an authorized Host folder in Editor to create this file.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3724"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.an.authorized.writable.host.folder.in.editor",
+      "source": "Open an authorized writable Host folder in Editor.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3738"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.an.editable.host.svg.source.first",
+      "source": "Open an editable Host SVG source first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9048"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.an.editable.page.in.rich.or.source.view.first",
+      "source": "Open an editable page in Rich or Source view first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:11"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.an.editor.document.first",
+      "source": "Open an Editor document first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8611"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.an.editor.tab.group.first",
+      "source": "Open an editor tab group first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9114"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.below",
+      "source": "Open below",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4739",
+        "static/js/custom-context-menu.js:19",
+        "static/js/files.js:7879"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.buffer.override",
+      "source": "open buffer override",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7713"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.dossier",
+      "source": "Open dossier",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.explorer.first",
+      "source": "Open Explorer first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9097"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.explorer.to.customize.its.sections",
+      "source": "Open Explorer to customize its sections.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5356"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.file.2efd54ae",
+      "source": "Open file…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8922"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.file.a1c25ea8",
+      "source": "Open File",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5417",
+        "static/js/copal/resourcePicker.js:344"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.folder.027760ff",
+      "source": "Open Folder",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4354",
+        "static/js/copal/notesFeature.js:5424",
+        "static/js/copal/resourcePicker.js:344"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.image.draft",
+      "source": "Open image draft",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1056"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.image.draft.618bc39c",
+      "source": "Open image draft…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5421",
+        "static/js/copal/notesFeature.js:8930"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.right",
+      "source": "Open right",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4738",
+        "static/js/custom-context-menu.js:18",
+        "static/js/files.js:7879"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.the.original.chat.and.saved.source.first",
+      "source": "Open the original chat and saved source first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8789",
+        "static/js/copal/notesFeature.js:9065"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.the.original.chat.feedback.panel.first",
+      "source": "Open the original chat feedback panel first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6099",
+        "static/js/copal/notesFeature.js:8782",
+        "static/js/copal/notesFeature.js:9066"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.the.original.task.and.saved.source.first",
+      "source": "Open the original task and saved source first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8690"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.the.original.task.feedback.panel.and.finish.its.current",
+      "source": "Open the original task feedback panel and finish its current draft first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6255"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.the.original.task.feedback.panel.and.finish.its.existing",
+      "source": "Open the original task feedback panel and finish its existing draft first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8729"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.the.svg.source.in.the.editor.first",
+      "source": "Open the SVG source in the Editor first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9041"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.this.resource.in.its.source.applet",
+      "source": "Open this resource in its source applet.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1910"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.value.value.aaae3976",
+      "source": "Open {0}{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5626"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.account.or.files.scope.changed",
+      "source": "Original account or Files scope changed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6157",
+        "static/js/copal/notesFeature.js:6239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.export.outcome.is.unknown.check.status",
+      "source": "Original export outcome is unknown; check status.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6193",
+        "static/js/copal/notesFeature.js:6194"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.export.status.is.unavailable",
+      "source": "Original export status is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6155"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.file.unavailable.edits.kept",
+      "source": "Original file unavailable · edits kept",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7753"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.frame.save.outcome.is.unknown.do.not.resubmit",
+      "source": "Original frame save outcome is unknown; do not resubmit.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.recording.view.changed",
+      "source": "Original recording view changed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6216",
+        "static/js/copal/notesFeature.js:6217",
+        "static/js/copal/notesFeature.js:6218"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.shared.status.remains.unknown",
+      "source": "Original shared status remains unknown.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3287"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.shared.status.unavailable",
+      "source": "Original shared status unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3284"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.trim.status.is.unavailable",
+      "source": "Original trim status is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6214"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.outgoing.links",
+      "source": "Outgoing links",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentNeighbors.js:37"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.output.folder",
+      "source": "Output folder",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8711"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.owned.workspace",
+      "source": "Owned workspace",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:255",
+        "static/js/analysisNoteFlow.js:387",
+        "static/js/analysisNoteFlow.js:63",
+        "static/js/backupPreferenceTransfer.js:20",
+        "static/js/sessionTransfer.js:41"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.page.collection",
+      "source": "Page collection",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiWorkspace.js:48"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.page.failed.value.nothing.was.written",
+      "source": "Page failed: {0}. Nothing was written.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:215"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.page.fb06270f",
+      "source": "Page",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:69",
+        "static/js/historyView.js:1173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.page.formatting",
+      "source": "Page formatting",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:126"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.page.properties",
+      "source": "Page properties",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiWorkspace.js:77"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pdf.import.cancelled",
+      "source": "PDF import cancelled.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8875",
+        "static/js/copal/notesFeature.js:8912"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pdf.saved.in.files",
+      "source": "PDF saved in Files.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8873",
+        "static/js/copal/notesFeature.js:8910"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pdf.unavailable.value",
+      "source": "PDF unavailable: {0}.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8875",
+        "static/js/copal/notesFeature.js:8912"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.plan.ready.preview.it.against.the.open.document.before.writing",
+      "source": "Plan ready. Preview it against the open document before writing.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:170"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.plan.settings.changed.plan.again",
+      "source": "Plan settings changed. Plan again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:143"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.planning.from.the.code.graph",
+      "source": "Planning from the code Graph…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:152"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.playback.position.is.an.unverified.hint.original.recording.is.unchanged",
+      "source": "Playback position is an unverified hint; original recording is unchanged.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6257"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preparing.the.attachment",
+      "source": "Preparing the attachment…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6763"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

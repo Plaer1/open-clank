@@ -1,35 +1,1948 @@
 {
   "id": "batch-093",
-  "group": "docs.openclank-docs-journal",
-  "surface": "docs",
-  "entry_count": 2,
-  "character_count": 2012,
-  "complexity": "prose",
-  "instruction": "-quiet, but with all required info. Preserve section order and levels, code examples, link and embed targets, and locked product names. Translate visible labels when supported.",
+  "group": "settings",
+  "surface": "settings",
+  "entry_count": 157,
+  "character_count": 18000,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "docs.openclank-docs-journal.title",
-      "source": "Journal",
+      "key": "ui.no.registered.workspaces",
+      "source": "No registered Workspaces.",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/settings.js:7741"
       ],
-      "context": "manual title",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "docs.openclank-docs-journal.body",
-      "source": "# Journal\n\nYour journal is a workspace for pages, pictures and sources you want to find again. **Copal → Journal** opens it in Editor. The name at the top of **Editor’s file sidebar (Explorer)** is the journal you’re in. Rename it *Field Notes* and that is what the sidebar shows.\n\n![In the sidebar, Copal contains Journal, its Manage journals menu, and Editor. Tools contains Instruction Manual. Editor's activity rail contains Explorer, Wiki, and Graph.](/static/docs/media/manual-editor-journal-navigation/preview.webp)\n\n*Navigation diagram. Journal opens the configured default. If Journal is hidden, open Settings → Appearance → Copal navigation → Manage journals.*\n\n## Write a journal page\n\nThe starter journal opens on **Welcome to your journal**, which you can edit. Choose **New journal page** in Editor’s sidebar to add a page of your own. Type `[[Field observations]]` in another page to link to one named *Field observations*. Open the linked page in Wiki to see which pages point back, or follow the links in [[Graph]]. [[Wiki Recipes]] shows how to embed just one section.\n\n## Manage Journals\n\nUse the menu beside **Journal** in Copal, or open **Settings → Appearance → Copal navigation → Manage journals**. **Add Journal…** registers an eligible account folder. **Open** switches to it for this session; **Make default** chooses where the sidebar shortcut takes you next time. **Remove** unregisters a journal and leaves its files in place.\n\n**File → Close Journal** in Editor releases the workspace and keeps open tabs. If you hid the Journal shortcut, restore it in **Copal navigation**.\n\nConverting an older journal? **Review Journal conversion…** previews conflicts. Applying the conversion makes the chosen folder the only registered journal and the default. Keep the operation ID so **Check Journal conversion…** can confirm the outcome before you retry.\n",
+      "key": "ui.no.saved.operation.approvals",
+      "source": "No saved operation approvals.",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/settings.js:7803"
       ],
-      "context": "manual body",
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.none.3c6b183d",
+      "source": "(none)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:217"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.reported",
+      "source": "not reported",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6595"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.off.by.default.an.application.window.s.element.tree.can",
+      "source": "Off by default. An application window's element tree can reveal names, text you typed and other content visible in that window, such as messages, document text or account details. Secret-looking values are hidden, but that filter is not a guarantee. You approve every read.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1677"
+      ],
+      "context": "",
       "complexity": "prose"
+    },
+    {
+      "key": "ui.off.by.default.on.supported.linux.desktops.a.new.control",
+      "source": "Off by default. On supported Linux desktops, a new control session can offer its already shared screen for recording. Each recording requires confirmation and a Files destination; no recording starts automatically.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1731"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.off.by.default.the.system.asks.you.to.share.the",
+      "source": "Off by default. The system asks you to share the screen each time, and you approve every single click, key press and typed text. Linux Wayland only.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1667"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.off.by.default.while.off.a.second.agent.is.refused",
+      "source": "Off by default. While off, a second agent is refused for an application or screen another agent is already using. Turning it on allows interleaved actions on the same window.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1748"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.off.by.default.writes.one.plain.line.per.action.time",
+      "source": "Off by default. Writes one plain line per action: time, action, application, element type and result. It never contains typed text, screenshots or clipboard content. Nothing is written while this is off.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1693"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.off.uses.your.existing.folder.grants.on.grants.access.within",
+      "source": "Off uses your existing folder grants. On grants access within the host OS account’s permissions.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7341"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.achievement.collection",
+      "source": "Open achievement collection",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:309"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.capture.storage.and.display.preferences",
+      "source": "Open Clank capture, storage and display preferences",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:86"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.handbook.and.documentation",
+      "source": "Open Clank handbook and documentation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:95"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.control",
+      "source": "Open control",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReferenceUI.js:47"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.email.settings.504b5e1d",
+      "source": "Open Email settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:452"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.logs.and.export",
+      "source": "Open logs and export",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:71"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.memory.consolidation",
+      "source": "Open Memory consolidation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:222"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.related.settings",
+      "source": "Open related settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReferenceUI.js:47"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.opening.documentation",
+      "source": "Opening documentation…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:413"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ordered.allow.ask.or.deny.rule.for.a.matching.path",
+      "source": "Ordered allow, ask or deny rule for a matching path or command pattern",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2110",
+        "static/js/nativeSettingsReference.js:2144"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ordered.native.tool.authorization.rules",
+      "source": "Ordered native tool authorization rules",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1690"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.origin.value.transport.value.destination.value",
+      "source": "Origin: {4} · Transport: {5} · Destination: {6}.",
+      "placeholders": [
+        "4",
+        "5",
+        "6"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6594"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.owner.eligibility.is.loading",
+      "source": "Owner eligibility is loading",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:460"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.parallel.candidate.count.increases.inference.work",
+      "source": "Parallel candidate count; increases inference work",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4557"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.password.value.04b56c32",
+      "source": "Password{23}",
+      "placeholders": [
+        "23"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5952"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.password.value.2b716f90",
+      "source": "Password{14}",
+      "placeholders": [
+        "14"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5944"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.port.value",
+      "source": "Port{12}",
+      "placeholders": [
+        "12"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5942"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.port.value.469e3640",
+      "source": "Port{19}",
+      "placeholders": [
+        "19"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5948"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.premium.search.api.generate.a.token.at",
+      "source": "Premium search API. Generate a token at",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2100"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preview.the.rows.affected.before.saving.an.age.or.size",
+      "source": "Preview the rows affected before saving an age or size rule.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:51"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.allowed.model.names",
+      "source": "Provider allowed model names",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:874"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.credential.environment.variable.names",
+      "source": "Provider credential environment variable names",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:823"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.display.name",
+      "source": "Provider display name",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:806"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.enterprise.account.url",
+      "source": "Provider enterprise account url",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:959"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.excluded.model.names",
+      "source": "Provider excluded model names",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:891"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.identifier",
+      "source": "Provider identifier",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:840"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.attachment.support",
+      "source": "Provider model attachment support",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:262"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.disabled.state",
+      "source": "Provider model disabled state",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:772"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.display.name",
+      "source": "Provider model display name",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:211"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.experimental",
+      "source": "Provider model experimental",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:653"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.identifier",
+      "source": "Provider model identifier",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:194"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.interleaved.reasoning",
+      "source": "Provider model interleaved reasoning",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:330"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.limit",
+      "source": "Provider model limit",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:534"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.modalities",
+      "source": "Provider model modalities",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:602"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.model.family",
+      "source": "Provider model model family",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:228"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.prompt.cache.lifetime",
+      "source": "Provider model prompt cache lifetime",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:687"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.provider",
+      "source": "Provider model provider",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:704"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.provider.adapter.package",
+      "source": "Provider model provider adapter package",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1367"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.provider.api.endpoint",
+      "source": "Provider model provider api endpoint",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1384"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.provider.or.extension.options",
+      "source": "Provider model provider or extension options",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:721"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.reasoning.field.name",
+      "source": "Provider model reasoning field name",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:347"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.reasoning.support",
+      "source": "Provider model reasoning support",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:279"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.release.date",
+      "source": "Provider model release date",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:245"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.status",
+      "source": "Provider model status",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:670"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.temperature.support",
+      "source": "Provider model temperature support",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:296"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.model.tool.call.support",
+      "source": "Provider model tool call support",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:313"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.provider.adapter.package",
+      "source": "Provider provider adapter package",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:857"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.provider.api.credential",
+      "source": "Provider provider api credential",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:925"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.provider.api.endpoint",
+      "source": "Provider provider api endpoint",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:789"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.provider.base.url",
+      "source": "Provider provider base url",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:942"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.provider.or.extension.options",
+      "source": "Provider provider or extension options",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:908"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.provider.prompt.cache.keys",
+      "source": "Provider provider prompt cache keys",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:976"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.request.timeout",
+      "source": "Provider request timeout",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:993"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.response.header.timeout",
+      "source": "Provider response-header timeout",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1010"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.retry",
+      "source": "Provider retry",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1044"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.show.only.configured.provider.models",
+      "source": "Provider show only configured provider models",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1078"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.streaming.chunk.timeout",
+      "source": "Provider streaming-chunk timeout",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1027"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.prune.older.tool.context",
+      "source": "Prune older tool context",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2501"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.question.behavior",
+      "source": "Question behavior",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:172"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rating.settings.are.unavailable",
+      "source": "Rating settings are unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1366"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rating.settings.saved",
+      "source": "Rating settings saved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1378"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rating.storage.is.unavailable.for.this.profile",
+      "source": "Rating storage is unavailable for this profile.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1365"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.revision",
+      "source": "Read revision",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:135"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.the.local.app.version.managed.engine.verification.and.release",
+      "source": "Read the local app version, managed engine verification and release availability",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:463"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reading.android.sdk.files",
+      "source": "Reading Android SDK files…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1647"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reading.indexing.status",
+      "source": "Reading indexing status…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js:91"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reading.installation.details",
+      "source": "Reading installation details…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:383"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recent.context.token.budget.to.preserve",
+      "source": "Recent context token budget to preserve",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2535"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recent.turns.retained.during.compaction",
+      "source": "Recent turns retained during compaction",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2518"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconcile.native.memory.when.searching",
+      "source": "Reconcile native memory when searching",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2926"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.record",
+      "source": "Record",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:121"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reload.saved.settings",
+      "source": "Reload saved settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:106"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reload.to.review.the.latest.saved.policy",
+      "source": "Reload to review the latest saved policy.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remote.mcp.connection.type",
+      "source": "Remote MCP connection type",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3741"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remote.mcp.enabled.state",
+      "source": "Remote MCP enabled state",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3775"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remote.mcp.mcp.sampling.permission.deny.ask.or.allow",
+      "source": "Remote MCP mcp sampling permission (deny, ask or allow)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4081"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remote.mcp.oauth",
+      "source": "Remote MCP oauth",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3809"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remote.mcp.oauth.callback.uri",
+      "source": "Remote MCP oauth callback uri",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3724"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remote.mcp.oauth.client.credential",
+      "source": "Remote MCP oauth client credential",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3690"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remote.mcp.oauth.client.identifier",
+      "source": "Remote MCP oauth client identifier",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3673"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remote.mcp.oauth.scopes",
+      "source": "Remote MCP oauth scopes",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3707"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remote.mcp.request.timeout",
+      "source": "Remote MCP request timeout",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3826"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remote.mcp.service.url",
+      "source": "Remote MCP service url",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3758"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remove.group",
+      "source": "Remove group",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js:123"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remove.value.this.revokes.its.people.access.agent.access.and.46861b9f",
+      "source": "Remove “{0}”? This revokes its People access, agent access, and operation approvals, and archives its Workspaces. Files on disk are not deleted.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7607"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.removed.location.revoked.value.access.records.and.archived.value.workspa",
+      "source": "Removed Location; revoked {0} access records and archived {1} Workspaces.",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7612"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.repeated.browser.snapshot.text",
+      "source": "Repeated Browser snapshot text",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:186"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.requested.filesystem.and.network.access.are.not.declared.here.configured",
+      "source": "Requested filesystem and network access are not declared here. Configured tool switches do not establish current-turn permission. Authentication configuration: {7}. Server configuration has no represented expiry; operation grants are managed separately.",
+      "placeholders": [
+        "7"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6595"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.reset.only",
+      "source": "Reset only:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:31"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reset.value.agent.permission.value.value",
+      "source": "Reset {0} agent permission{1}{2}.",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7825"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reset.your.account.wide.achievement.progress.and.unlocks.this.clears",
+      "source": "Reset your account-wide achievement progress and unlocks? This clears achievement receipts and pending unlock notifications. Your courses, source activity history, and other accounts are preserved. Achievements can be earned again through new activity.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:317"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.resource.limits.apply.after.active.indexing.drains.file.count.and",
+      "source": "Resource limits apply after active indexing drains. File-count and source-byte limits change the producer identity; the storage-only generation disk limit does not. Existing source and published generations are preserved. Per-file bytes cannot exceed total source bytes. The generation disk limit bounds derived index storage; it does not reserve free disk space.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js:66"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.restore.location",
+      "source": "Restore Location?",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7593"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.location.2f239a3c",
+      "source": "Restore Location",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7593"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.the.location.before.restoring.this.workspace",
+      "source": "Restore the Location before restoring this Workspace.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7732"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.value.this.restores.the.location.s.registration.previous.people",
+      "source": "Restore “{0}”? This restores the Location’s registration. Previous People access, agent access, and operation approvals stay revoked.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7592"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.retained",
+      "source": "retained",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:144"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.access.change",
+      "source": "Retry access change",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3232"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.history",
+      "source": "Retry History",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retrying.history.service",
+      "source": "Retrying History service…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:336"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.review.candidates.before.adding.them.to.saved.knowledge",
+      "source": "Review candidates before adding them to saved knowledge.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:189"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.revision.unavailable",
+      "source": "Revision unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:147"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.consolidation.when.starting.a.native.chat",
+      "source": "Run consolidation when starting a native chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3147"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.distillation.when.starting.a.native.chat",
+      "source": "Run distillation when starting a native chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3198"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.runtime.feature.flags",
+      "source": "Runtime feature flags",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:172"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.same.as.imap.value.ce70c3f2",
+      "source": "Same as IMAP{21}",
+      "placeholders": [
+        "21"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5950"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.outcome.is.unverified.use.retry.to.read.the.saved",
+      "source": "Save outcome is unverified. Use Retry to read the saved settings.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7377"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.account.overrides.each.field.shows.when.it.applies",
+      "source": "Saved account overrides · each field shows when it applies",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:247"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.automatic.processing.remains.inactive",
+      "source": "Saved. Automatic processing remains inactive.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1327"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.automatic.request.is.off",
+      "source": "Saved automatic request is Off",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:217"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.automatic.request.is.on",
+      "source": "Saved automatic request is On",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:217"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.but.not.indexed",
+      "source": "saved but not indexed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1113",
+        "static/js/rag.js:142"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.enabled.value.per.turn.status.not.reported.unsupported.controls",
+      "source": "Saved enabled: {0} · Per-turn status: not reported · Unsupported controls: {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:157"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.general.defaults.and.the.current.workspace.contract",
+      "source": "saved General defaults and the current Workspace contract",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:89"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.hidden.type.to.replace",
+      "source": "Saved (hidden); type to replace",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js:93"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.legacy.value.only.retries.use.failure.class.and.context",
+      "source": "Saved legacy value only; retries use failure class and context progress (CLASS_PROGRESS_RETRY_OWNER).",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:16"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.model.unavailable.choose.a.current.model.or.unset.it",
+      "source": "Saved model unavailable. Choose a current model or unset it.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1302"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.other.unsaved.choices.are.preserved",
+      "source": "Saved. Other unsaved choices are preserved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1327"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.policy.pending.a.new.worker.generation",
+      "source": "· saved policy pending a new worker generation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:142"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.requested.threads.value.value.native.value.effective.value.active",
+      "source": "Saved/requested threads: {0}. {1}. Native: {2}. Effective: {3}; active: {4}; queued: {5}. Revision: {6}; native revision: {7}; effective revision: {8}. Drain pending: {9}. Resource limits requested: {10}. Effective: {11}.{12}",
+      "placeholders": [
+        "0",
+        "1",
+        "10",
+        "11",
+        "12",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js:26"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.saved.selection.unavailable.refresh.required",
+      "source": "Saved selection unavailable — refresh required",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1264",
+        "static/js/settings.js:1268"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.settings.are.unavailable",
+      "source": "Saved settings are unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saving.indexing.preference",
+      "source": "Saving indexing preference…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js:91"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saving.settings",
+      "source": "Saving settings…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:275"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.engine.c482a063",
+      "source": "search engine",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:449"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.native.configuration.paths.and.their.open.clank.destinations.refe",
+      "source": "Search native configuration paths and their Open Clank destinations. Reference entries do not change configuration.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReferenceUI.js:27"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.paths.features.or.destinations",
+      "source": "Search paths, features or destinations",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReferenceUI.js:29"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.provider.71f6f464",
+      "source": "search provider",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:449"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.result.lines.to.retain",
+      "source": "Search result lines to retain",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:186"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.security.value.c72a3362",
+      "source": "Security{20}",
+      "placeholders": [
+        "20"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:5949"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.an.authorized.workspace.first",
+      "source": "Select an authorized workspace first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:504",
+        "static/js/settings.js:8007"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selected.chat",
+      "source": "selected chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:141"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sessions.read",
+      "source": "Sessions read",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1160",
+        "static/js/settings.js:6731"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sessions.write",
+      "source": "Sessions write",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/admin.js:1161",
+        "static/js/settings.js:6732"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.set.desktopaccessibilitytoggle",
+      "source": "set-desktopAccessibilityToggle",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1675"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.set.desktopactionlogtoggle",
+      "source": "set-desktopActionLogToggle",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1691"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.set.desktopcontrolhint",
+      "source": "set-desktopControlHint",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1619"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.set.desktopmultiagenttoggle",
+      "source": "set-desktopMultiAgentToggle",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1746"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.set.the.first.run.owner.s.optional.account.access",
+      "source": "Set the first-run owner’s optional account access",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:459"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.settings.changed.refresh.and.review.your.choice",
+      "source": "Settings changed. Refresh and review your choice.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1319",
+        "static/js/settings.js:1322"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.settings.changed.refresh.and.review.your.choices",
+      "source": "Settings changed. Refresh and review your choices.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1376"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.a.shorter.search.result.to.the.model.the.full",
+      "source": "Show a shorter search result to the model; the full original remains in History",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:212"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.action.log",
+      "source": "Show action log",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1696"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.json.structure.with.keys.retained.and.scalar.values.omitted",
+      "source": "Show JSON structure with keys retained and scalar values omitted; the full original remains in History",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:212"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.or.hide.your.interactive.buddy.in.open.clank",
+      "source": "Show or hide your interactive buddy in Open Clank",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:454"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.the.floating.feedback.button",
+      "source": "Show the floating feedback button",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:457"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shown",
+      "source": "shown",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReferenceUI.js:37"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

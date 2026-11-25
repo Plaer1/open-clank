@@ -196,12 +196,17 @@ export function initSidebarLayout(Storage, opts) {
   _syncRailSideFn = _syncRailSideCore;
   window.syncRailSide = syncRailSide;
 
-  // Restore sidebar side preference
-  if (Storage.get(Storage.KEYS.SIDEBAR_SIDE) === 'right') {
-    document.getElementById('sidebar').classList.add('right-side');
+  function applyControlPlacement() {
+    const saved = _legacySidebarSide();
+    const readingStart = document.documentElement.dir === 'rtl' ? 'right' : 'left';
+    const desktopSide = saved === 'left' || saved === 'right' ? saved : readingStart;
+    _setSidebarSide(isMobileViewport() ? _resolvedMobileControlSide() : desktopSide);
+    syncRailSide();
   }
   _applyStoredSidebarMode();
-  syncRailSide();
+  applyControlPlacement();
+  document.addEventListener('openclank:languagechange', applyControlPlacement);
+  window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT}px)`).addEventListener('change', applyControlPlacement);
   void _loadMobileControlSide();
 
   // Header-only new-chat aliases. #sidebar-new-chat-btn is wired in app.js
@@ -260,6 +265,11 @@ export function initSidebarLayout(Storage, opts) {
       _userToggledSidebar = true;
       const isSidebarVisible = !sidebar.classList.contains('hidden');
 
+      if (e.shiftKey && !isMobileViewport()) {
+        _setSidebarSide(sidebar.classList.contains('right-side') ? 'left' : 'right', { persist: true });
+        syncRailSide();
+        return;
+      }
       if (isMobileViewport()) {
         // Mobile: full sidebar ↔ hidden — simple toggle, no mini rail
         const backdrop = document.getElementById('sidebar-backdrop');

@@ -1,194 +1,45 @@
 {
   "id": "batch-041",
-  "group": "graph",
-  "surface": "graph",
-  "entry_count": 14,
-  "character_count": 906,
-  "complexity": "mixed",
-  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "group": "docs.openclank-docs-editor",
+  "surface": "docs",
+  "entry_count": 3,
+  "character_count": 4030,
+  "complexity": "prose",
+  "instruction": "-quiet, but with all required info. Preserve section order and levels, code examples, link and embed targets, and locked product names. Translate visible labels when supported.",
   "entries": [
     {
-      "key": "ui.edges",
-      "source": "edges",
+      "key": "docs.openclank-docs-editor.body",
+      "source": "# Editor\n\nKeep a source file, its reference image and your notes open in the same Editor. An image tab brings its own canvas, layers and history. Text tabs bring back your writing tools. Use **Text**, **Wiki** and **Graph** on Editor’s left rail to return to your files, read linked pages or follow their connections.\n\n## Explore the workspace\n\n**Explorer** is Editor’s file sidebar. With no folder selected it shows the places you can browse. Open a file to focus its workspace, or use **File → Open folder…** to pin a particular folder. Opening another tab keeps that folder in view. **Close Folder** returns to available places. The [[Journal]] shortcut opens your own writing workspace; the Instruction Manual opens its read-only examples.\n\n## Source comments\n\nIn supported source files, native comments render Markdown, including images. Click a comment to edit the prose in place. Open its context menu and choose **See source** to edit the raw comment. Leaving the inset updates the draft. **Save** writes the change to the source file. See [[Source Editing]] for syntax selection and conflicts when another program edits the same file.\n\n## Open and arrange work\n\nSplit a tab right or below from its menu to keep the reference beside the work. While **Text** is active, select its button to hide or reopen Explorer. **Details** follows the active document.\n\n## Save, Undo and close\n\nEditor and Wiki share a page’s draft and Undo history. If the disk copy changes while your draft is dirty, compare the revisions before reloading. See [[Recovery]] for an uncertain save.\n\n## Media and source reveal\n\n[[OpenClank/Files and Imps#Image projects in Editor|Keep an image’s layers]], [[Deliverables|review a recording or export a deck]], or select a rendered example in [[Markdown Formatting Demo]] to see its underlying Markdown.\n",
       "placeholders": [],
-      "kind": "jsx-text",
+      "kind": "structured-prose",
       "status": "live",
       "locations": [
-        "packages/Copal/src/components/views/VaultGraphView.tsx:35"
+        "src/openclank/official_docs_content.py"
       ],
-      "context": "",
-      "complexity": "label"
+      "context": "manual body",
+      "complexity": "prose"
     },
     {
-      "key": "ui.edges.dffa33ca",
-      "source": "Edges",
+      "key": "docs.openclank-docs-editor.title",
+      "source": "Editor",
       "placeholders": [],
-      "kind": "jsx-text",
+      "kind": "structured-label",
       "status": "live",
       "locations": [
-        "packages/Copal/src/components/views/VaultGraphView.tsx:80"
+        "src/openclank/official_docs_content.py"
       ],
-      "context": "",
+      "context": "manual title",
       "complexity": "label"
     },
     {
-      "key": "ui.failed.to.parse.bw.output",
-      "source": "Failed to parse bw output",
+      "key": "docs.openclank-docs-editor.body.compat-76063038a95d",
+      "source": "# Editor\n\nEditor is the shared document workspace. Markdown pages, Wiki pages, typed\nnotes, Bases, Canvas, tables and media all open here as typed leaves with\ntabs and splits.\n\n## Pages and tabs\n\nOpen a document from the file tree or a link. Use tabs for parallel reading,\nand splits for side-by-side work. Navigation intent is honored: a normal click\nopens in the current tab, Command/Control-click opens a new tab, and the\ncontext menu offers split right or split below.\n\nLinks between documents navigate the tab you are in. Explicit new-tab\nnavigation stays explicit — nothing hijacks your current view.\n\n## Wiki pages\n\nWiki is a page type inside Editor, not a separate application. The Wiki\nlibrary lists your knowledge pages and can create, export and import them as\n`.memes` files. Opening a page gives you the article view with links,\nbacklinks and details — the same tabs, splits and save ownership as any other\ndocument.\n\nWikilinks look like `[[Some Page]]`. Existing targets open on click; missing\ntargets are shown as broken links you can create. Backlinks on a page list\nevery page that points at it.\n\nSee the [Wiki library](clank://wiki) or open [Editor](clank://editor).\n\n## Templates\n\nTemplates live in a folder you choose in\n[Settings](clank://settings). Inserting a template copies its assets and\nlinks into the current document and keeps resource identity, so attachments\nstay attached.\n\n## Source comments\n\nRich source comments attach a comment to a range of the document source. They\ntravel with the document and survive edits outside the range. Comments are\npart of the document record, not a separate overlay store.\n\n## Media and attachments\n\nImages, audio, video and PDFs can be attached to a document or referenced by\npath. Embedded media renders inline in the Markdown view. Attached files are\nowned by the document and move with it.\n\nThe [[Markdown Formatting Demo]] shows every formatting element this renderer\nsupports, with its raw source one click away.",
       "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "src/tools/vault.py:117",
-        "src/tools/vault.py:69"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.gravity.1.anchor.today",
-      "source": "Gravity ∝ 1 / |anchor − today|",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/GalaxyView.tsx:524"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.loading.vault.graph",
-      "source": "Loading vault graph...",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/VaultGraphView.tsx:43"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.vault.items.match.value",
-      "source": "No vault items match '{query}'.",
-      "placeholders": [
-        "query"
-      ],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "src/tools/vault.py:72"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.nodes",
-      "source": "nodes ·",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/VaultGraphView.tsx:35"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.sources",
-      "source": "Sources",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/VaultGraphView.tsx:89",
-        "static/js/documentLibrary.js:2106"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.start.fuzzy",
-      "source": "Start: ? (fuzzy)",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/GalaxyView.tsx:547",
-        "packages/Copal/src/components/views/TimelineView.tsx:780"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.start.value",
-      "source": "Start: {0}",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/GalaxyView.tsx:548",
-        "packages/Copal/src/components/views/TimelineView.tsx:781"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.today.24345a14",
-      "source": "Today",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/GalaxyView.tsx:371",
-        "packages/Copal/src/components/views/TimelineView.tsx:250",
-        "static/js/calendar.js:1693",
-        "static/js/calendar.js:912",
-        "static/js/document.js:1359",
-        "static/js/document.js:1737",
-        "static/js/document.js:880"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.vault.graph",
-      "source": "Vault graph",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/VaultGraphView.tsx:33"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.vault.index.request.failed",
-      "source": "vault index request failed",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/hooks/useVaultIndex.ts:38"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.code.graph",
-      "source": "Code Graph",
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal.js:4543",
-        "static/js/copal/codeMapWorkbench.js:221"
-      ],
-      "placeholders": [],
-      "context": "Editor Graph menu and source graph title",
-      "complexity": "label"
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "previous manual wording and translations retained outside the live guide",
+      "complexity": "prose"
     }
   ]
 }

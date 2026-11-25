@@ -3178,6 +3178,7 @@ class ProviderStore:
         owner: str,
         connection_id: str,
         allowed_account_ids: Optional[Iterable[str]] = None,
+        healthy_only: bool = False,
     ) -> set[str]:
         """Return route IDs eligible for at least one live account."""
 
@@ -3234,7 +3235,24 @@ class ProviderStore:
                             ProviderModelRoute.deleted_at.is_(None),
                         ).all()
                     }
-            return {str(row[0]) for row in rows}
+            if not healthy_only or not rows:
+                return {str(row[0]) for row in rows}
+            now = _utc(self._clock())
+            unavailable_accounts = {
+                row.account_id for row in db.query(ProviderAccountHealth).filter(
+                    ProviderAccountHealth.account_id.in_(account_ids)
+                ) if not self._health_available(row.state, row.cooldown_until, quota_reset_at=row.quota_reset_at, now=now)
+            }
+            unavailable_models = {
+                (row.account_id, row.model_route_id) for row in db.query(ProviderAccountModelHealth).filter(
+                    ProviderAccountModelHealth.account_id.in_(account_ids)
+                ) if not self._health_available(row.state, row.cooldown_until, quota_reset_at=row.quota_reset_at, now=now, model_scope=True)
+            }
+            entitlements = db.query(ProviderAccountEntitlement.account_id, ProviderAccountEntitlement.model_route_id).filter(
+                ProviderAccountEntitlement.account_id.in_(account_ids), ProviderAccountEntitlement.eligible.is_(True)
+            )
+            return {route_id for account_id, route_id in entitlements
+                    if account_id not in unavailable_accounts and (account_id, route_id) not in unavailable_models}
 
     def route_has_permitted_account(
         self,

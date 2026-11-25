@@ -24,8 +24,10 @@ import { configureCopalStorage, copalStorageKey } from './copal/storage.js';
 import { filesFacadeClient } from './filesFacadeClient.js';
 import { prepareDocumentSave, commitDocumentSave, sameSaveScope } from './copal/documentSave.js';
 import { cloneEnvelope, normalizeResourceHandle, sameResourceKey, snapshotEnvelope } from './copal/resourceModel.js';
-import { documentLinkBatches, documentGraph, galaxyGraph, graphStorageKey, normalizeGraphState, headingEntries, headingTree, renameHeading, changeHeadingLevel, deleteHeadingSection, reparentHeadingSection, moveHeadingSection as moveGraphHeadingSection, GRAPH_MODES, structureEntries, structureTree, deriveFacets, matchesFilters, filterDocuments, reconcileFilters, officialDocsRoot, isOfficialDocument, mergeFacets, documentGraphLabelMetrics } from './copal/graphModel.js';
+import { documentLinkBatches, documentGraph, galaxyGraph, graphStorageKey, normalizeGraphState, headingEntries, headingTree, renameHeading, changeHeadingLevel, deleteHeadingSection, reparentHeadingSection, moveHeadingSection as moveGraphHeadingSection, GRAPH_MODES, structureEntries, structureTree, deriveFacets, matchesFilters, filterDocuments, reconcileFilters, officialDocsRoot, isOfficialDocument, mergeFacets } from './copal/graphModel.js';
 import { createFacetCatalog } from './copal/graphFacetCatalog.js';
+import { mountDocumentMap } from './copal/documentMapScene.js';
+import { structureProjection } from './copal/structureMap.js';
 import { documentNeighborhood, relationPanel } from './copal/documentNeighbors.js';
 import { mountGraphFilters } from './copal/graphFilterControls.js';
 import { canHandleInput } from './copal/inputContext.js';
@@ -355,7 +357,7 @@ function loadDocuments(render = true, watchedDocuments = null) {
 
 function updateDocumentViewStatus(view) {
   const mode = view === 'graph' ? getGraphView().mode : null;
-  if (mode === 'code') return;
+  if (mode === 'code' || mode === 'memery') return;
   const planning = view === 'timeline' || mode === 'galaxy';
   const failure = planning ? state.planningLoadError : state.documentLoadError;
   if (failure) {
@@ -514,7 +516,7 @@ async function open(view = 'notes', push = true, { mode = null, doc = null, focu
   const usesPlanning = view === 'timeline' || graphMode === 'galaxy';
   const needsSource = usesPlanning ? !state.planningLoaded || state.planningLoadError
     : !state.documentsLoaded || state.documentLoadError;
-  if (graphMode !== 'code' && (needsSource || state.sourceRefreshPending)) {
+  if (!['code','memery'].includes(graphMode) && (needsSource || state.sourceRefreshPending)) {
     context.window.setStatus('Loading…');
     let pending = pendingDocumentLoad || loadDocuments(false);
     await pending;
@@ -1487,7 +1489,9 @@ function graphSettingsPanel(context) {
 function mountFamilySettings(context, view) {
   const panel = graphSettingsPanel(context);
   const mode = view.mode;
-  if (context.settingsView === view && context.settingsMode === mode) return;
+  const presentation = mode !== 'code' ? view.settings.presentation : 'common';
+  if (context.settingsView === view && context.settingsMode === mode && context.settingsPresentation === presentation) return;
+  context.settingsPresentation = presentation;
   context.disposeFamilySettings?.();
   panel.replaceChildren();
   context.settingsView = view;
@@ -1495,7 +1499,7 @@ function mountFamilySettings(context, view) {
   if (mode === 'code') return;
   const current = () => context.window.visible && view === getGraphView() && mode === view.mode;
   context.disposeFamilySettings = mountGraphSettings(panel,{
-    family:mode, mode:'common', read:()=>view.settings, isCurrent:current,
+    family:mode, mode:presentation, read:()=>view.settings, isCurrent:current,
     write:value=>{if(current()){view.settings=value;persistGraphView(view);}},
     onChange:()=>{if(current())renderView('graph');},
   });
@@ -1641,28 +1645,26 @@ function graphSvg(nodes, edges, onOpen, mode = getGraphView().mode, facets = nul
     includeOfficial:reconciled.includeOfficial === true,
     selectedNodeId:modeState.selection?.nodeId || null,
   };
-  const graphSettings=resolveGraphSettings(view.settings,'common');
-  const MIN_VIEW=100000/graphSettings.documentZoomMax, MAX_VIEW=100000/graphSettings.documentZoomMin;
-  const clampWidth = width => Math.max(MIN_VIEW, Math.min(MAX_VIEW, width));
-  const clampHeight = height => Math.max(MIN_VIEW*0.65, Math.min(MAX_VIEW*0.65, height));
-  const vb = { ...modeState.camera };
-  const width = clampWidth(vb.w), height = clampHeight(vb.h * width / vb.w);
-  vb.x += (vb.w-width)/2;
-  vb.y += (vb.h-height)/2;
-  vb.w=width;
-  vb.h=height;
-  const initialCamera = { ...vb }, cameraViewId = crypto.randomUUID();
-  const cameraScope = saveScope();
-  const cameraOwner = achievementOwner();
-  const cameraOptions = { accountId:cameraOwner, workspaceId:cameraScope.workspace };
-  const cameraScopeCurrent = () => sameSaveScope(cameraScope, saveScope());
-  let cameraStart = null;
-  const cameraFacts = camera => ({ accepted:true, populatedView:nodes.length > 0, viewId:cameraViewId,
-    scale:1000 / camera.w, panX:-camera.x * 1000 / camera.w, panY:-camera.y * 650 / camera.h });
+  const presentation=view.settings.presentation;
+  const graphSettings=resolveGraphSettings(view.settings,presentation);
+  const cameraOwner=achievementOwner(),cameraViewId=crypto.randomUUID(),cameraScope=saveScope();
+  let cameraTimer=null,initialCamera=null,destroyed=false;
+  const checkpointCamera=()=>{
+    cameraTimer=null;
+    if(!sameSaveScope(cameraScope,saveScope()))return;
+    persistGraphView(view);
+    const final=modeState.networkCameras[presentation],first=initialCamera;
+    initialCamera=null;
+    if(!final||!first||!root.isConnected||cameraOwner!==achievementOwner())return;
+    const facts=p=>({accepted:true,populatedView:nodes.length>0,viewId:cameraViewId,scale:p.scale,panX:-p.cx*p.scale,panY:-p.cy*p.scale});
+    const options={accountId:cameraOwner,workspaceId:cameraScope.workspace};
+    void recordPresentation('graph.camera.gesture',{...facts(first),start:true},options).then(()=>{
+      if(sameSaveScope(cameraScope,saveScope())&&cameraOwner===achievementOwner())return recordPresentation('graph.camera.gesture',facts(final),options);
+    }).catch(()=>{});
+  };
   const MAX_MOUNTED=mode==='galaxy'?graphSettings.galaxyItems:graphSettings.documentItems;
   const MAX_EDGES=mode==='galaxy'?graphSettings.galaxyEdges:graphSettings.documentEdges;
   const nodesById = new Map(nodes.map((node) => [node.id, node]));
-  modeState.camera = { ...vb };
   const persist = () => {
     modeState.filters = {
       search:graphState.searchQuery,
@@ -1678,94 +1680,12 @@ function graphSvg(nodes, edges, onOpen, mode = getGraphView().mode, facets = nul
     else if (!graphState.selectedNodeId) modeState.selection = null;
     persistGraphView(view);
   };
-  const svgEl = svg('svg', { class: 'copal-graph', viewBox: `${vb.x} ${vb.y} ${vb.w} ${vb.h}`, role: 'group', 'aria-label': `Graph showing ${nodes.length} nodes and ${edges.length} edges` });
-  let cameraFrame = 0, cameraFrameCancel = null, destroyed = false;
-  let cameraDirty = false, cameraWasVisible = false, cameraCheckpointTimer = null;
-  let renderedWidth = vb.w, renderedHeight = vb.h;
-  const checkpointCamera = () => {
-    clearTimeout(cameraCheckpointTimer);
-    cameraCheckpointTimer = null;
-    if (!cameraDirty || !cameraScopeCurrent()) return;
-    cameraDirty = false;
-    persistGraphView(view);
-    const report = cameraWasVisible && cameraOwner === achievementOwner();
-    cameraWasVisible = false;
-    if (!report) return;
-    // Capture the final facts now, so the asynchronous start receipt can't
-    // observe a later gesture or substitute the next workspace.
-    const final = cameraFacts(vb);
-    cameraStart ||= recordPresentation('graph.camera.gesture', { ...cameraFacts(initialCamera), start:true }, cameraOptions);
-    void cameraStart.then(() => {
-      if (cameraScopeCurrent() && cameraOwner === achievementOwner()) {
-        return recordPresentation('graph.camera.gesture', final, cameraOptions);
-      }
-    }).catch(() => {});
-  };
-  const scheduleCameraCheckpoint = () => {
-    if (!cameraDirty) return;
-    clearTimeout(cameraCheckpointTimer);
-    cameraCheckpointTimer = setTimeout(() => {
-      cameraCheckpointTimer = null;
-      if (!dragging && !pinch) checkpointCamera();
-    }, 180);
-  };
-  const applyCamera = () => {
-    if (destroyed || !isCurrent() || !cameraScopeCurrent()) return;
-    const last = modeState.camera;
-    if (last.x === vb.x && last.y === vb.y && last.w === vb.w && last.h === vb.h) return;
-    Object.assign(last, vb);
-    if (!cameraDirty) {
-      cameraWasVisible = Boolean(cameraOwner && cameraOwner === cameraScope.accountId && nodes.length
-        && document.visibilityState === 'visible' && root.getClientRects().length);
-    }
-    cameraDirty = true;
-    if (!dragging && !pinch) scheduleCameraCheckpoint();
-    if (cameraFrame) return;
-    const useRaf = typeof globalThis.requestAnimationFrame === 'function';
-    const frame = useRaf ? globalThis.requestAnimationFrame.bind(globalThis) : (callback) => setTimeout(callback, 0);
-    cameraFrameCancel = useRaf ? globalThis.cancelAnimationFrame?.bind(globalThis) : clearTimeout;
-    cameraFrame = frame(() => {
-      cameraFrame = 0;
-      cameraFrameCancel = null;
-      if (destroyed || !isCurrent()) return;
-      svgEl.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
-      const sizeChanged = vb.w !== renderedWidth || vb.h !== renderedHeight;
-      if (sizeChanged) {
-        renderedWidth = vb.w;
-        renderedHeight = vb.h;
-        syncGraphLabels();
-        updateZoomBounds();
-      }
-    });
-  };
-
-  // B1: compute edge sets for highlight
-  const nodeIds = new Set(nodes.map((n) => n.id));
   const adjacentEdges = new Map();
   for (const edge of edges) {
     if (!adjacentEdges.has(edge.from)) adjacentEdges.set(edge.from, []);
     if (!adjacentEdges.has(edge.to)) adjacentEdges.set(edge.to, []);
     adjacentEdges.get(edge.from).push(edge);
     adjacentEdges.get(edge.to).push(edge);
-  }
-
-  // Layout positions
-  const positions = new Map();
-
-  let edgeEls = [];
-  let nodeEls = [];
-  let arrivalFrame = 0;
-  function syncGraphLabels() {
-    if (destroyed || !root.isConnected) return;
-    const metrics = documentGraphLabelMetrics(svgEl.getScreenCTM());
-    if (!metrics) return;
-    for (const { el, node } of nodeEls) {
-      const label = el.querySelector('.copal-graph-label'), pos = positions.get(node.id);
-      if (!label || !pos) continue;
-      label.style.fontSize = `${metrics.fontSize}px`;
-      label.setAttribute('x', pos.x + (node.hub ? 22 : 15) + metrics.gap);
-      label.setAttribute('y', pos.y + metrics.baseline);
-    }
   }
 
   // Inspector panel (B3)
@@ -1886,191 +1806,36 @@ function graphSvg(nodes, edges, onOpen, mode = getGraphView().mode, facets = nul
 
   function clearInspector() { journalInspector.controls = null; inspector.querySelector('.copal-graph-evidence')?.disposeEvidence(); inspector.textContent = ''; }
 
-  // B4: select/deselect node
-  let selectedEl = null;
-  function selectNode(nodeEl, node) {
-    if (selectedEl) { selectedEl.classList.remove('selected'); selectedEl.setAttribute('aria-pressed','false'); }
-    selectedEl = nodeEl;
-    nodeEl.classList.add('selected');
-    nodeEl.setAttribute('aria-pressed','true');
-    graphState.selectedNodeId = node.id;
+  const viewport = h('div',{class:'copal-document-map code-map-viewport'});
+  const controls = h('div',{class:'copal-graph-controls'});
+  const selectItem = node => {
+    graphState.selectedNodeId = node?.id ?? null;
+    if (node?.doc) view.source = graphSourceEnvelope(node.doc);
     if (itemBrowser.open) renderItemPage(true);
-    if (node.doc) view.source = graphSourceEnvelope(node.doc);
+    if (node) updateInspector(node); else clearInspector();
     persist();
-    updateInspector(node);
-    // highlight adjacent edges
-    for (const ee of edgeEls) ee.el.classList.toggle('edge-highlight', ee.edge.from === node.id || ee.edge.to === node.id);
-  }
-  function deselectNode() {
-    if (selectedEl) { selectedEl.classList.remove('selected'); selectedEl.setAttribute('aria-pressed','false'); }
-    selectedEl = null;
-    graphState.selectedNodeId = null;
-    if (itemBrowser.open) renderItemPage(false);
-    persist();
-    clearInspector();
-    for (const ee of edgeEls) ee.el.classList.remove('edge-highlight');
-  }
-
-  // Mount only a bounded window, rebuilding it when search/filter/selection
-  // changes. This keeps a large corpus discoverable without creating 5,001
-  // SVG subtrees, and always makes the selected match reachable.
-  function mountGraph(visibleIds, onProgress) {
-    if (arrivalFrame) cancelAnimationFrame(arrivalFrame);
-    arrivalFrame=0;
-    const selected = graphState.selectedNodeId;
-    const mountedIds = [];
-    for (const id of visibleIds) {
-      if (mountedIds.length >= MAX_MOUNTED) break;
-      mountedIds.push(id);
-    }
-    if (selected && visibleIds.has(selected) && !mountedIds.includes(selected)) {
-      mountedIds[mountedIds.length-1] = selected;
-    }
-    const mounted = new Set(mountedIds);
-    positions.clear();
-    const columns = Math.max(1, Math.ceil(Math.sqrt(mountedIds.length)));
-    const rows = Math.max(1, Math.ceil(mountedIds.length / columns));
-    mountedIds.forEach((id, index) => positions.set(id, {
-      x: 80 + ((index % columns) + 0.5) * (840 / columns),
-      y: 55 + (Math.floor(index / columns) + 0.5) * (540 / rows),
-    }));
-    if (selectedEl) selectedEl = null;
-    svgEl.replaceChildren();
-    edgeEls = [];
-    nodeEls = [];
-    const edgeLayer = svg('g',{'aria-hidden':'true'});
-    svgEl.append(edgeLayer);
-    const drawnConnections=new Map(), edgesByEndpoint=new Map(), admitted=new Set();
-    let admittedEdges=0;
-    for (const edge of edges) {
-      if (admittedEdges>=MAX_EDGES) break;
-      if (!mounted.has(edge.from) || !mounted.has(edge.to)) continue;
-      if ((drawnConnections.get(edge.from)||0)>=graphSettings.documentConnections ||
-          (drawnConnections.get(edge.to)||0)>=graphSettings.documentConnections) continue;
-      admittedEdges++;
-      for (const id of new Set([edge.from,edge.to])) {
-        drawnConnections.set(id,(drawnConnections.get(id)||0)+1);
-        if (!edgesByEndpoint.has(id)) edgesByEndpoint.set(id,[]);
-        edgesByEndpoint.get(id).push(edge);
-      }
-    }
-    function appendNode(id) {
-      const node = nodesById.get(id);
-      const pos = positions.get(node.id);
-      const group = svg('g', { class: `copal-graph-node${visibleIds.has(node.id) ? '' : ' dimmed'}`, 'data-graph-id':node.id, tabindex:'0', role:'button', 'aria-pressed':String(graphState.selectedNodeId===id), 'aria-label':`${node.label} (${node.kind || 'note'})` });
-      const color = kindColor(node.kind || 'note');
-      group.append(svg('circle', { cx: pos.x, cy: pos.y, r: node.hub ? 22 : 15, class: `kind-${node.kind || 'note'}${node.hub ? ' hub' : ''}`, fill: color, stroke: color }));
-      const label = svg('text', { x: pos.x + (node.hub ? 26 : 20), y: pos.y + 4, class: 'copal-graph-label' });
-      label.textContent = String(node.label || '').slice(0, 40);
-      group.append(label);
-      if (node.id === graphState.selectedNodeId) { group.classList.add('selected'); selectedEl = group; }
-      nodeEls.push({ el: group, node });
-      if (node.doc || node.task || node.track) {
-        const command = { id:'open-graph-node', label:node.track ? 'Edit track' : node.task ? 'Open event' : 'Open in Editor', dialog:!!(node.track || node.task) };
-        const nodeCurrent = request => group.isConnected && isCurrent() && request.adapterContext?.node === node;
-        registerAdapter(group, {
-          editingCommands:false,
-          capture:() => ({ node }),
-          isCurrent:nodeCurrent,
-          commands:() => [command],
-          execute:(id, request) => id === command.id && nodeCurrent(request) ? onOpen(node, group) : false,
-        });
-      }
-      group.addEventListener('click', () => selectNode(group, node));
-      group.addEventListener('dblclick', (event) => { event.preventDefault(); selectNode(group, node); onOpen(node); });
-      group.addEventListener('keydown', (event) => {
-        if (!canHandleInput(event)) return;
-        if (event.key === ' ') { event.preventDefault(); selectNode(group,node); }
-        if (event.key === 'Enter') { event.preventDefault(); selectNode(group, node); onOpen(node); }
-        if (event.key === 'ArrowRight' || event.key === 'ArrowDown' || event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-          event.preventDefault(); event.stopPropagation();
-          const available = nodeEls;
-          const currentIdx = available.findIndex((item) => item.node.id === node.id);
-          const nextIdx = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? (currentIdx + 1) % available.length : (currentIdx - 1 + available.length) % available.length;
-          const next = available[nextIdx];
-          if (next) { next.el.focus(); selectNode(next.el, next.node); }
-        }
-      });
-      svgEl.append(group);
-      admitted.add(id);
-      for (const edge of edgesByEndpoint.get(id)||[]) {
-        if (!admitted.has(edge.from) || !admitted.has(edge.to)) continue;
-        const from=positions.get(edge.from), to=positions.get(edge.to);
-        const line=svg('line',{x1:from.x,y1:from.y,x2:to.x,y2:to.y,class:`copal-graph-edge edge-${edge.type||'link'}`,'data-from':edge.from,'data-to':edge.to});
-        line.classList.toggle('edge-highlight',edge.from===graphState.selectedNodeId || edge.to===graphState.selectedNodeId);
-        edgeEls.push({el:line,edge});
-        edgeLayer.append(line);
-      }
-    }
-    // Construct large pages in bounded frames. The selected node is available
-    // immediately, including when its natural slot is on the last batch.
-    const inView=[], outside=[];
-    for (const id of mountedIds) {
-      if (id===selected) continue;
-      const point=positions.get(id);
-      const inside=point.x>=vb.x && point.x<=vb.x+vb.w && point.y>=vb.y && point.y<=vb.y+vb.h;
-      (inside?inView:outside).push(id);
-    }
-    const order=mounted.has(selected)?[selected,...inView,...outside]:[...inView,...outside];
-    let offset=0;
-    function appendBatch() {
-      arrivalFrame=0;
-      const end=Math.min(order.length,offset+64);
-      while (offset<end) appendNode(order[offset++]);
-      if (offset<order.length) arrivalFrame=requestAnimationFrame(() => {
-        if (!destroyed && isCurrent()) { appendBatch(); syncGraphLabels(); }
-      });
-      onProgress();
-    }
-    appendBatch();
-    syncGraphLabels();
-  }
-  svgEl.addEventListener('click', (e) => { if (e.target === svgEl || e.target.tagName === 'line') deselectNode(); });
-
-  // Zoom controls. Zoom keeps the pointer anchor fixed so wheel/pinch feels
-  // natural, while the buttons remain secondary helpers.
-  const zoomAroundCenter = (factor) => {
-    const width = clampWidth(vb.w * factor);
-    const height = clampHeight(vb.h * width / vb.w);
-    vb.x += (vb.w - width) / 2; vb.y += (vb.h - height) / 2; vb.w = width; vb.h = height; applyCamera();
   };
-  // Zoom around a screen point so the world coordinate under the pointer stays
-  // put. Used by wheel and pinch gestures.
-  const zoomAroundPoint = (factor, clientX, clientY) => {
-    const transform = svgEl.getScreenCTM();
-    if (!transform) { zoomAroundCenter(factor); return; }
-    const inverse = transform.inverse();
-    const anchor = new DOMPoint(clientX, clientY).matrixTransform(inverse);
-    const width = clampWidth(vb.w * factor);
-    const height = clampHeight(vb.h * width / vb.w);
-    // Keep the anchor's relative position inside the viewBox stable.
-    const ratioX = (anchor.x - vb.x) / vb.w;
-    const ratioY = (anchor.y - vb.y) / vb.h;
-    vb.w = width; vb.h = height;
-    vb.x = anchor.x - ratioX * width;
-    vb.y = anchor.y - ratioY * height;
-    applyCamera();
-  };
-  const zoomIn = h('button', { class:'copal-graph-ctrl', icon:'add', text:'Zoom in', title:'Zoom in', 'aria-label':'Zoom in', onclick:() => { if (vb.w > MIN_VIEW) zoomAroundCenter(0.8); } });
-  const zoomOut = h('button', { class:'copal-graph-ctrl', icon:'remove', text:'Zoom out', title:'Zoom out', 'aria-label':'Zoom out', onclick:() => { if (vb.w < MAX_VIEW) zoomAroundCenter(1.25); } });
-  const reset = h('button', { class:'copal-graph-ctrl', icon:'restore', text:'Reset view', title:'Reset view', 'aria-label':'Reset view', onclick:() => { Object.assign(vb, { x:0, y:0, w:1000, h:650 }); applyCamera(); } });
-  // Fit frames the mounted graph content in the viewport without relying on
-  // button zoom as the primary navigation mechanism.
-  const fit = h('button', { class:'copal-graph-ctrl', icon:'expand', text:'Fit', title:'Fit graph', 'aria-label':'Fit graph to view', onclick:() => {
-    const points = [...positions.values()].filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
-    if (!points.length) { Object.assign(vb, { x:0, y:0, w:1000, h:650 }); applyCamera(); return; }
-    const minX = Math.min(...points.map((point) => point.x)) - 80;
-    const maxX = Math.max(...points.map((point) => point.x)) + 80;
-    const minY = Math.min(...points.map((point) => point.y)) - 60;
-    const maxY = Math.max(...points.map((point) => point.y)) + 60;
-    const width = clampWidth(maxX-minX);
-    const height = clampHeight(maxY-minY);
-    Object.assign(vb, { x:minX, y:minY, w:width, h:height });
-    applyCamera();
-  } });
-  const updateZoomBounds = () => { zoomIn.disabled = vb.w <= MIN_VIEW; zoomOut.disabled = vb.w >= MAX_VIEW; };
+  const scene = mountDocumentMap(viewport,{
+    nodes,settings:graphSettings,presentation:view.settings.presentation, controls,
+    select:selectItem, open:onOpen, family:mode,viewState:modeState,
+    savedCamera:modeState.networkCameras?.[presentation],
+    onCamera:(before,after)=>{
+      if(destroyed||!isCurrent())return;
+      modeState.networkCameras ||= {};
+      if(after){initialCamera ||= before;modeState.networkCameras[presentation]=after;}
+      else {initialCamera=null;delete modeState.networkCameras[presentation];}
+      clearTimeout(cameraTimer);cameraTimer=setTimeout(checkpointCamera,220);
+    },
+    canvasLabel:mode==='galaxy'?'Galaxy graph':'Journal & Wiki graph',
+    journalName:mode==='galaxy'?'Galaxy':'Journal & Wiki',
+    onPresentation:value=>{
+      view.settings.presentation=value;
+      view.settings.presentationPreference='explicit';
+      persistGraphView(view);
+      renderGraph();
+    },
+  });
 
-  // B1: Legend with actual node/edge types
   const presentKinds = new Set(nodes.map((n) => n.kind || 'note'));
   const presentEdgeTypes = new Set(edges.map((e) => e.type || 'link'));
   const legendItems = [];
@@ -2082,15 +1847,12 @@ function graphSvg(nodes, edges, onOpen, mode = getGraphView().mode, facets = nul
   }
   const edgeOrder = [...presentEdgeTypes];
   const edgeLabels = { link:'Links', embed:'Embeds', relation:'Relations', primary:'Primary track', shared:'Shared track' };
-  const edgeDash = { link: '', embed: '6 3', relation: '2 3' };
   for (const type of edgeOrder) {
     if (!presentEdgeTypes.has(type)) continue;
     legendItems.push(h('span', { class:'copal-graph-legend-item' }, svg('line', { x1:0, y1:6, x2:18, y2:6, class:`copal-graph-edge edge-${type}` }), h('span', { text:edgeLabels[type] || type })));
   }
   const legend = h('div', { class: 'copal-graph-legend' }, ...legendItems);
-  const controls = h('div', { class: 'copal-graph-controls' }, zoomIn, zoomOut, fit, reset,
-    h('details', { class:'copal-graph-legend-disclosure' }, h('summary', { text:'Legend' }), legend));
-
+  controls.append(h('details', { class:'copal-graph-legend-disclosure' }, h('summary', { text:'Legend' }), legend));
   // Discovery and predicate edits are independent: opening/searching a picker
   // never filters the graph. Catalog refinement updates this same toolbar.
   const toolbar = h('div', { class:'copal-graph-toolbar' });
@@ -2107,16 +1869,12 @@ function graphSvg(nodes, edges, onOpen, mode = getGraphView().mode, facets = nul
   let matchingIds = [], itemPage = 0;
   const itemPicker = h('select', {'aria-label':'Graph item', onchange:() => {
     if (!isCurrent() || !itemPicker.value) return;
-    graphState.selectedNodeId = itemPicker.value;
+    const node=nodesById.get(itemPicker.value);
+    if (!node) return;
+    graphState.selectedNodeId=node.id;
     rebuildGraph();
-    const selected = nodeEls.find(item => item.node.id === graphState.selectedNodeId);
-    if (selected) {
-      selectNode(selected.el,selected.node);
-      const point=positions.get(selected.node.id);
-      if (point.x<vb.x || point.x>vb.x+vb.w || point.y<vb.y || point.y>vb.y+vb.h) {
-        vb.x=point.x-vb.w/2; vb.y=point.y-vb.h/2; applyCamera();
-      }
-    }
+    selectItem(node);
+    scene.focus(node);
   }});
   const previousItems = h('button',{type:'button',class:'copal-btn',text:'Previous items',onclick:()=>{ itemPage--; renderItemPage(false); }});
   const nextItems = h('button',{type:'button',class:'copal-btn',text:'Next items',onclick:()=>{ itemPage++; renderItemPage(false); }});
@@ -2166,16 +1924,24 @@ function graphSvg(nodes, edges, onOpen, mode = getGraphView().mode, facets = nul
     if (nodesById.has(graphState.selectedNodeId) && !visibleIds.has(graphState.selectedNodeId)) graphState.selectedNodeId = null;
     matchingIds = [...visibleIds];
     if (itemBrowser.open) renderItemPage(true);
-    const activeGraphId = svgEl.contains(document.activeElement) ? document.activeElement?.getAttribute('data-graph-id') : null;
-    const visibleEdges = edges.filter(edge => visibleIds.has(edge.from) && visibleIds.has(edge.to)).length;
-    mountGraph(visibleIds,() => {
-      info.textContent = visibleIds.size ? `Graph showing ${nodeEls.length} of ${visibleIds.size} matching items and ${edgeEls.length} of ${visibleEdges} matching edges. Browse or search all matches.` : 'No graph results. Reset filters or search again.';
-      if (facets?.incomplete) info.textContent += ` · Facets partial${facets.status ? ` (${facets.status})` : ''}`;
-    });
-    if (activeGraphId !== null) {
-      const target = nodeEls.find(item => item.node.id === activeGraphId) || nodeEls[0];
-      (target?.el || toolbar.querySelector('input'))?.focus({ preventScroll:true });
+    const mounted = new Set(matchingIds.slice(0,MAX_MOUNTED));
+    if (graphState.selectedNodeId && !mounted.has(graphState.selectedNodeId)) {
+      mounted.delete(matchingIds[MAX_MOUNTED-1]);
+      mounted.add(graphState.selectedNodeId);
     }
+    const visibleEdges = edges.filter(edge=>visibleIds.has(edge.from) && visibleIds.has(edge.to));
+    const counts=new Map(), links=[];
+    for (const edge of visibleEdges) {
+      if (links.length>=MAX_EDGES) break;
+      if (!mounted.has(edge.from) || !mounted.has(edge.to)) continue;
+      if ((counts.get(edge.from)||0)>=graphSettings.documentConnections ||
+          (counts.get(edge.to)||0)>=graphSettings.documentConnections) continue;
+      links.push(edge);
+      for (const id of new Set([edge.from,edge.to])) counts.set(id,(counts.get(id)||0)+1);
+    }
+    scene.update([...mounted].map(id=>nodesById.get(id)),links,graphState.selectedNodeId);
+    info.textContent=visibleIds.size ? `Graph showing ${mounted.size} of ${visibleIds.size} matching items and ${links.length} of ${visibleEdges.length} matching edges. Browse or search all matches.` : 'No graph results. Reset filters or search again.';
+    if (facets?.incomplete) info.textContent+=` · Facets partial${facets.status ? ' ('+facets.status+')' : ''}`;
     if (pendingAchievementFacet && previousResultCount != null && previousResultCount !== visibleIds.size
         && facets?.generation && facets.generation !== 'local') {
       acknowledgeVisible(root, 'graph.filter.applied', { ...pendingAchievementFacet, facetFromScopedGeneration:true,
@@ -2187,7 +1953,7 @@ function graphSvg(nodes, edges, onOpen, mode = getGraphView().mode, facets = nul
     persist();
   }
 
-  root.append(toolbar, controls, svgEl, inspector, info);
+  root.append(toolbar, controls, viewport, inspector, info);
   root._updateGraphFacets = next => {
     if (destroyed || !isCurrent()) return;
     // Keep picker references and text/caret intact while canonical knowledge
@@ -2205,81 +1971,15 @@ function graphSvg(nodes, edges, onOpen, mode = getGraphView().mode, facets = nul
     facets = next; filterControls.updateFacets(next); rebuildGraph();
   };
   rebuildGraph();
-  updateZoomBounds();
-  // First mount runs before insertion. The microtask observes the connected
-  // viewport without fabricating a camera gesture; resize stays event-driven.
-  queueMicrotask(syncGraphLabels);
-  const labelResizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(syncGraphLabels) : null;
-  labelResizeObserver?.observe(svgEl);
-  globalThis.addEventListener?.('resize', syncGraphLabels);
-  const restoredSelection = nodeEls.find((item) => item.node.id === graphState.selectedNodeId);
-  if (restoredSelection) selectNode(restoredSelection.el, restoredSelection.node);
-
-  // Pan via pointer drag
-  let dragging = false, lastX = 0, lastY = 0;
-  svgEl.addEventListener('pointerdown', (e) => { if (e.button === 0 && canHandleInput(e) && (e.target === svgEl || e.target.tagName === 'line')) { dragging = true; lastX = e.clientX; lastY = e.clientY; svgEl.setPointerCapture(e.pointerId); } });
-  svgEl.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    if (!canHandleInput(e)) { dragging = false; scheduleCameraCheckpoint(); return; }
-    // The screen transform includes CSS zoom and SVG aspect-ratio padding.
-    const transform = svgEl.getScreenCTM();
-    if (!transform) return;
-    const inverse = transform.inverse();
-    const before = new DOMPoint(lastX, lastY).matrixTransform(inverse);
-    const after = new DOMPoint(e.clientX, e.clientY).matrixTransform(inverse);
-    vb.x -= after.x - before.x; vb.y -= after.y - before.y;
-    lastX = e.clientX; lastY = e.clientY; applyCamera();
-  });
-  // Wheel and pinch zoom around the pointer so the anchored content stays put.
-  const activeTouches = new Map();
-  let pinch = null;
-  svgEl.addEventListener('wheel', (e) => {
-    if (!canHandleInput(e)) return;
-    e.preventDefault();
-    const factor = e.deltaY > 0 ? 1.12 : 0.89;
-    zoomAroundPoint(factor, e.clientX, e.clientY);
-  }, { passive:false });
-  svgEl.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
-      activeTouches.set(e.pointerId, { x:e.clientX, y:e.clientY });
-      if (activeTouches.size === 2) {
-        dragging = false;
-        const [a, b] = [...activeTouches.values()];
-        pinch = { distance:Math.hypot(a.x - b.x, a.y - b.y) };
-      }
-    }
-  });
-  svgEl.addEventListener('pointermove', (e) => {
-    if (!activeTouches.has(e.pointerId)) return;
-    activeTouches.set(e.pointerId, { x:e.clientX, y:e.clientY });
-    if (activeTouches.size === 2 && pinch) {
-      const [a, b] = [...activeTouches.values()];
-      const distance = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinch.distance > 0 && distance > 0) zoomAroundPoint(pinch.distance / distance, (a.x + b.x) / 2, (a.y + b.y) / 2);
-      pinch = { distance };
-    }
-  });
-  const endPointer = (e) => {
-    const cameraGestureEnded = dragging || (pinch && activeTouches.has(e.pointerId));
-    dragging = false;
-    activeTouches.delete(e.pointerId);
-    if (activeTouches.size < 2) pinch = null;
-    if (cameraGestureEnded) scheduleCameraCheckpoint();
-  };
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) svgEl.addEventListener(type, endPointer);
-  window.addEventListener('pagehide', checkpointCamera);
   root._copalDestroy = () => {
     if (destroyed) return;
+    destroyed=true;
+    if(cameraTimer){clearTimeout(cameraTimer);checkpointCamera();}
+    root._copalDisposed=true;
     inspector.querySelector('.copal-graph-evidence')?.disposeEvidence();
-    checkpointCamera();
-    destroyed = true;
-    root._copalDisposed = true;
-    window.removeEventListener('pagehide', checkpointCamera);
-    if (arrivalFrame) cancelAnimationFrame(arrivalFrame);
-    labelResizeObserver?.disconnect();
-    globalThis.removeEventListener?.('resize', syncGraphLabels);
-    filterControls.dispose(); catalog?.dispose();
-    if (cameraFrame) { cameraFrameCancel?.(cameraFrame); clearTimeout(cameraFrame); cameraFrame = 0; cameraFrameCancel = null; }
+    scene.dispose();
+    filterControls.dispose();
+    catalog?.dispose();
   };
   return root;
 }
@@ -2312,6 +2012,25 @@ function renderGraph() {
     && body?.isConnected && context === getViewContext('graph')
     && !context.host.hidden && (context.window.visible || context.window.root.classList.contains('modal-minimized')) && (modeId==='code'?scope.accountId===state.accountId&&scope.epoch===state.contextEpoch:sameSaveScope(scope, saveScope()))
     && getGraphView().mode === modeId && (!mountedGraph || (mountedGraph.isConnected && !mountedGraph._copalDisposed));
+  body.querySelector('[data-memery-graph]')?._copalDestroy?.();
+  if (modeId === 'memery') {
+    context.search.hidden = true;
+    body.querySelector('.copal-graph-wrap')?._copalDestroy?.();
+    const wrap = mountedGraph = h('section', {class:'copal-graph-wrap','data-memery-graph':true});
+    body.replaceChildren(wrap);
+    let mounted;
+    wrap._copalDestroy = () => { wrap._copalDisposed = true; mounted?.dispose(); };
+    void import('./copal/memeryGraphView.js').then(({mountMemeryGraphView}) => {
+      if (!isCurrent()) return;
+      mounted = mountMemeryGraphView(wrap, view.settings, value => {
+        view.settings.presentation = value;
+        view.settings.presentationPreference = 'explicit';
+        persistGraphView(view);
+        renderGraph();
+      },view.modes.memery);
+    }).catch(() => { if (isCurrent()) context.window.setStatus('Memery graph unavailable.', true); });
+    return;
+  }
   if (modeId === 'code') { renderCodeGraph({ body, isCurrent }); return; }
   if (state.sourceRefreshPending && !pendingDocumentLoad) void loadDocuments();
   const needsPlanning = modeId === 'galaxy';
@@ -3356,7 +3075,7 @@ function renderMind() {
     return;
   }
   const entries = mindOutlineEntries(source);
-  const structureSettings=resolveGraphSettings(graphView.settings),allTreeNodes=buildMindTree(entries);let remaining=structureSettings.structureItems;
+  const structureSettings=resolveGraphSettings(graphView.settings,graphView.settings.presentation),allTreeNodes=buildMindTree(entries);let remaining=structureSettings.structureItems;
   const boundedTree=(rows,depth=1)=>{const result=[];if(depth>structureSettings.structureDepth)return result;for(const node of rows){if(remaining<=0)break;remaining--;result.push({...node,children:boundedTree(node.children,depth+1)});}return result;};
   const treeNodes=boundedTree(allTreeNodes);
   // Document picker
@@ -3400,14 +3119,59 @@ function renderMind() {
     treePane.append(treeList);
   }
 
+  const previousOutline = body.querySelector('[data-structure-outline]');
+  const outline = h('details', {'data-structure-outline':'', class:'copal-structure-outline'},
+    h('summary',{text:'Outline'}),treePane);
+  outline.open = previousOutline?.open === true || navigation.editingLine != null;
+  const controls = h('div',{class:'copal-graph-controls'});
+  const viewport = h('div',{class:'copal-document-map code-map-viewport'});
+  const selection = h('div',{class:'copal-graph-info',role:'status'});
+  const wrap = h('div',{class:'copal-graph-wrap'}, controls, viewport, selection, outline);
   context.sidebarContent.replaceChildren(picker);
-  body.replaceChildren(treePane);
-  acknowledgeVisible(treePane, 'graph.mode.presented', { mode:'structure', nodeCount:entries.length }, { accountId:state.accountId, workspaceId:state.workspace });
-
-  // Focus selected
-  if (navigation.selectedLine) {
-    const selected = treePane.querySelector(`[data-line="${navigation.selectedLine}"]`);
-    if (selected) selected.focus();
+  body.replaceChildren(wrap);
+  const {nodes, edges} = structureProjection(doc.name,treeNodes);
+  const selectedId = () => navigation.selectedLine ? 'line-' + navigation.selectedLine : 'source';
+  const syncSelection = () => {
+    const item = nodes.find(n=>n.id === selectedId());
+    selection.textContent = !entries.length ? 'No headings or bullets found in this source.'
+      : item?.line ? `${item.label} · Line ${item.line}` : doc.name;
+    treePane.querySelector('.copal-mind-tree-node.selected')?.classList.remove('selected');
+    if (navigation.selectedLine) treePane.querySelector(`[data-line="${navigation.selectedLine}"]`)?.classList.add('selected');
+  };
+  const select = item => {
+    if (!wrap.isConnected) return;
+    navigation.selectedLine = item?.line || null;
+    persistGraphView();
+    syncSelection();
+  };
+  const scene = mountDocumentMap(viewport,{
+    nodes,settings:structureSettings,presentation:graphView.settings.presentation,controls,
+    family:'structure',canvasLabel:'Structure graph',journalName:doc.name,select,viewState:navigation,
+    open:item=>{
+      select(item);
+      if (!item?.line) return openDocument(doc.id, doc.kind==='wiki'?'wiki':'notes');
+      // Reveal a nested line even when its ancestors were folded in the outline.
+      for (let node=item; node?.parentId;) {
+        node=nodes.find(parent=>parent.id===node.parentId);
+        if (node?.line) navigation.collapsed.delete(node.line);
+      }
+      outline.open=true;
+      persistGraphView();
+      renderMind();
+    },
+    onPresentation:value=>{
+      graphView.settings.presentation=value;
+      graphView.settings.presentationPreference='explicit';
+      persistGraphView(graphView);
+      renderGraph();
+    },
+  });
+  wrap._copalDestroy = () => {wrap._copalDisposed=true;scene.dispose();};
+  scene.update(nodes,edges,selectedId());
+  syncSelection();
+  acknowledgeVisible(wrap, 'graph.mode.presented', { mode:'structure', nodeCount:entries.length }, { accountId:state.accountId, workspaceId:state.workspace });
+  if (outline.open && navigation.selectedLine && !navigation.editingLine) {
+    treePane.querySelector(`[data-line="${navigation.selectedLine}"]`)?.focus();
   }
 }
 
@@ -4814,7 +4578,8 @@ function createEditorGraphMode(windowApi) {
     h('option', { value:'documents', text:'Journal & Wiki' }),
     h('option', { value:'structure', text:'Structure' }),
     h('option', { value:'galaxy', text:'Galaxy' }),
-    h('option', { value:'code', text:'Code' }));
+    h('option', { value:'code', text:'Code' }),
+    h('option', { value:'memery', text:'Memery' }));
   const sidebarContent = h('div');
   const sidebar = h('aside', { class:'copal-editor-graph-sidebar', 'aria-label':'Graph sidebar' },
     h('label', {}, 'Graph view', modePicker), graphSearch, sidebarContent, status);
@@ -4836,7 +4601,7 @@ function createEditorGraphMode(windowApi) {
     context.window.setStatus('');
     renderGraph();
     updateRoute('graph', true);
-    if (mode === 'code') return;
+    if (mode === 'code' || mode === 'memery') return;
     const needsSource = mode === 'galaxy' ? !state.planningLoaded || state.planningLoadError
       : !state.documentsLoaded || state.documentLoadError;
     if (needsSource || state.sourceRefreshPending) void loadDocuments();
@@ -4856,15 +4621,20 @@ function createEditorGraphMode(windowApi) {
       && (c.mode !== 'code' || (c.generation === codeGraphMenuGeneration
         && (c.code === 'null' || codeGraphController?.menuScopeCurrent?.(JSON.parse(c.code)))));
     context.graphMenu=mountWorkbenchMenu({host,container:host,before:content,id:'editor-graph',kind:'graph',label:'Graph',surface:{capture,isCurrent,commands:c=>{
-      const family=['documents','structure','galaxy','code'].map(mode=>({id:'graph.family-'+mode,menu:'View',label:mode==='code'?'Code Graph':mode[0].toUpperCase()+mode.slice(1),checked:c.mode===mode,
+      const family=GRAPH_MODES.map(mode=>({id:'graph.family-'+mode,menu:'View',label:modePicker.querySelector('option[value="'+mode+'"]')?.textContent || mode,checked:c.mode===mode,
         run:()=>selectGraphFamily(mode)}));
       const openFolder={id:'graph.choose',menu:'File',label:'Open folder…',run:()=>openGraphFolder(context)};
+      const exportGraph={id:'graph.export-visible',menu:'File',label:'Export current graph…',run:()=>{
+        body.querySelector('.copal-document-map')?.dispatchEvent(new Event('openclank:export-graph'));
+      }};
+      if(c.mode==='memery') return [...family,exportGraph, {id:'graph.settings',menu:'View',label:'Graph settings…',run:activate(showFamilyGraphSettings)},
+        {id:'graph.refresh-memory',menu:'Graph',label:'Refresh Memery',run:activate(renderGraph)}];
       if(c.mode==='code'){const wikiWorkspace=codeGraphSelection&&!codeGraphSelection.overlay?codeGraphSelection.workspaceId:'';
         const commands=codeGraphController?.menuCommands?.(JSON.parse(c.code))||[];
         return [...family,openFolder,...commands.filter(command=>command.id!==openFolder.id),
           {id:'graph.wiki-generate',menu:'Graph',label:'Generate code wiki…',disabledReason:wikiWorkspace?'':'Choose a Code Graph workspace first.',
             run:()=>{if(wikiWorkspace&&isCurrent(c))openWikiGenerate({workspaceId:wikiWorkspace,copalWorkspace:state.workspace,base:state.api,isCurrent:()=>isCurrent(c)&&codeGraphSelection?.workspaceId===wikiWorkspace,onCaptureDocument:()=>notesFeature?.captureSummaryDocumentTarget?.()||null,onInsertWiki:(handle,payload)=>notesFeature?.insertWikiPages?.(handle,payload)||{outcome:'failed',message:'Document unavailable.'}});}}];}
-      return [...family,openFolder,
+      return [...family,openFolder,exportGraph,
         {id:'graph.document-import',menu:'File',label:'Import Obsidian vault…',run:activate(importVault)},
         {id:'graph.document-export',menu:'File',label:'Export Obsidian vault…',run:()=>{window.location.href=`/api/copal/export/obsidian?workspace=${encodeURIComponent(state.workspace)}`;}},
         {id:'graph.document-search',menu:'View',label:'Search documents…',run:()=>{context.search.hidden=false;context.search.focus();}},
@@ -4981,11 +4751,13 @@ async function openConfiguredJournal(binderId) {
       ? 'This Journal is no longer available. Refresh Manage journals and try again.'
       : 'Choose a default Journal in Manage journals.');
     if (descriptor.source.workspaceId !== scope.workspace) throw new Error('This Journal belongs to a different workspace.');
-    const { homeDocumentId } = await filesFacadeClient.resolveBinder(descriptor.id, catalog.revision, descriptor, {openHome:true});
+    const pendingEdits = context.noteDrafts?.size || [...(context.noteBuffers?.values() || [])].some(buffer =>
+      buffer.state().dirty || buffer.running || buffer.drainPromise || buffer.recoveryError || buffer.uncertainSave);
+    const { homeDocumentId, homeHead } = await filesFacadeClient.resolveBinder(descriptor.id, catalog.revision, descriptor, {openHome:true, refreshHome:!pendingEdits});
     if (!current()) return false;
     if (homeDocumentId && !state.docs.some(doc => doc.id === homeDocumentId)) await loadDocuments(false);
     return current() && notesFeature.showJournal({ accountId:catalog.accountId, workspace:scope.workspace,
-      catalogRevision:catalog.revision, descriptor }, homeDocumentId);
+      catalogRevision:catalog.revision, descriptor }, homeDocumentId, homeHead);
   } catch (error) {
     if (current()) throw error;
     return false;

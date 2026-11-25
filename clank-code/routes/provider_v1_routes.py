@@ -28,7 +28,7 @@ from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from core.middleware import require_admin
-from src.auth_helpers import effective_user, require_user
+from src.auth_helpers import allowed_model_ids, effective_user, require_user
 from src.model_catalog import build_model_catalog
 from src.openclank.provider_control import (
     BoundProviderEngine,
@@ -2319,6 +2319,8 @@ def setup_provider_v1_routes(
                 enabled=payload.enabled,
                 model_routes=declared_routes,
             )
+            if model_rows:
+                _initialize_personal_default(request, owner)
             body = _connection_json(row)
             if model_rows:
                 body["models"] = [_model_json(model) for model in model_rows]
@@ -2574,6 +2576,7 @@ def setup_provider_v1_routes(
                 expected_credential_revision=1,
             )
             _invalidate_inventory_cache(owner=owner, connection_id=connection_id)
+            _initialize_personal_default(request, owner)
             body = _account_json(row)
             return _record_response(
                 store,
@@ -2953,6 +2956,8 @@ def setup_provider_v1_routes(
         try:
             flow = oauth_flows.get(flow_id, owner=owner)
             if flow.status in {"complete", "failed", "cancelled", "expired"}:
+                if flow.status == "complete":
+                    _initialize_personal_default(request, owner)
                 return flow.public()
             try:
                 result = await _flow_call(
@@ -2968,7 +2973,10 @@ def setup_provider_v1_routes(
                 if flow.status in {"pending", "running"}:
                     public["retry_after_ms"] = 1500
                 return public
-            return await _persist_oauth_result(flow, result)
+            public = await _persist_oauth_result(flow, result)
+            if flow.status == "complete":
+                _initialize_personal_default(request, owner)
+            return public
         except (ProviderEngineControlError, ProviderEngineValidationError, HTTPException) as exc:
             return await _fail_flow(flow, exc)
         except Exception as exc:
@@ -2988,7 +2996,10 @@ def setup_provider_v1_routes(
                 raise HTTPException(400, "Provider OAuth state is invalid")
             if flow.status == "complete":
                 return flow.public()
-            return await _complete_oauth_callback(flow, code=payload.code)
+            public = await _complete_oauth_callback(flow, code=payload.code)
+            if flow.status == "complete":
+                _initialize_personal_default(request, owner)
+            return public
         except Exception as exc:
             _raise_engine_error(exc)
 
@@ -3020,6 +3031,7 @@ def setup_provider_v1_routes(
                 return _oauth_page(False, "The provider denied login", status_code=400)
             await _complete_oauth_callback(flow, code=code)
             if flow.status == "complete":
+                _initialize_personal_default(request, owner)
                 return _oauth_page(True, "Your provider account is connected")
             if flow.status in {"pending", "running"}:
                 return _oauth_page(True, "Authorization received. Return to Open Clank.")
@@ -3825,26 +3837,6 @@ def setup_provider_v1_routes(
         admitted = require_user(request)
         return str(effective_user(request) or admitted or "").strip().lower()
 
-    def _allowed_model_ids(request: Request, owner: str) -> Optional[frozenset[str]]:
-        if not owner:
-            return None
-        auth_manager = getattr(getattr(request.app, "state", None), "auth_manager", None)
-        get_privileges = getattr(auth_manager, "get_privileges", None)
-        if not callable(get_privileges):
-            return None
-        privileges = get_privileges(owner)
-        if not privileges or privileges.get("block_all_models"):
-            return frozenset()
-        raw = privileges.get("allowed_models")
-        allowed = (
-            frozenset(str(item) for item in raw)
-            if isinstance(raw, list)
-            else frozenset()
-        )
-        if privileges.get("allowed_models_restricted") or allowed:
-            return allowed
-        return None
-
     def _project_group(endpoint_id: str, routes: list[Any]) -> dict[str, Any]:
         first = routes[0]
         model_ids = [route.provider_model_id for route in routes]
@@ -4107,6 +4099,53 @@ def setup_provider_v1_routes(
         ]
         await asyncio.gather(*tasks)
 
+    def _initialize_personal_default(request, owner):
+        # Account persistence already succeeded. Retry initialization on the
+        # next catalog read if a concurrent update interrupted the bootstrap.
+        try:
+            if any(b.purpose == "chat" for b in store.list_route_bindings(owner=owner)):
+                return
+            own, _ = list_chat_routes(owner, provider_store=store)
+            allowed = allowed_model_ids(request, owner, provider_store=store)
+            _effective_catalog_default(owner, own, [], allowed)
+        except (ProviderStoreError, ChatRouteUnavailable):
+            logger.warning("Initial chat selection will be retried on catalog read")
+
+    def _effective_catalog_default(owner, own, shared, allowed):
+        """Initialize a first eligible owned route and preserve explicit selections."""
+        from src.openclank.modality_facade import _configured_text_route
+        from src.openclank.operation_router import ManagedOperationUnavailable
+
+        owner = normalized_provider_owner(owner)
+        visible = [
+            route for route in (*own, *shared)
+            if allowed is None or route.model_route_id in allowed or route.provider_model_id in allowed
+        ]
+        if not visible:
+            return None
+        try:
+            selected = _configured_text_route(owner=owner, purpose="chat", provider_store=store)
+        except ManagedOperationUnavailable as exc:
+            # A revoked explicit selection must not silently spend against a different account.
+            raise ChatRouteUnavailable("Configured chat route is unavailable") from exc
+        if selected is not None:
+            for route in visible:
+                if (route.public_endpoint_id, route.model_route_id) == (selected.public_endpoint_id, selected.model_route_id):
+                    return route
+        bindings = [b for b in store.list_route_bindings(owner=owner) if b.purpose == "chat"]
+        by_id = {route.model_route_id: route for route in visible}
+        if not bindings and selected is None:
+            first = next((r for r in visible if not r.shared and "chat.complete" in r.operations), None)
+            if first is not None:
+                try:
+                    bindings = store.put_route_binding(owner=owner, purpose="chat", model_route_ids=[first.model_route_id], expected_revision=0)
+                except ProviderConflict:
+                    bindings = [b for b in store.list_route_bindings(owner=owner) if b.purpose == "chat"]
+        for binding in bindings:
+            if binding.enabled and binding.model_route_id in by_id:
+                return by_id[binding.model_route_id]
+        return visible[0]
+
     @compatibility.get("/api/models")
     async def api_models(
         request: Request,
@@ -4116,9 +4155,12 @@ def setup_provider_v1_routes(
         """Project the owner-visible normalized chat catalog without probes."""
         del background
         owner = _chat_owner(request)
+        if refresh:
+            await _refresh_inventory_on_open(owner=owner, request=request, force=True)
+        return await asyncio.to_thread(_project_chat_catalog, request, owner)
+
+    def _project_chat_catalog(request, owner):
         try:
-            if refresh:
-                await _refresh_inventory_on_open(owner=owner, request=request, force=True)
             own_routes, shared_routes = list_chat_routes(
                 owner,
                 provider_store=store,
@@ -4132,7 +4174,19 @@ def setup_provider_v1_routes(
             result["items"].append(_project_group(endpoint_id, routes))
         for endpoint_id, routes in sorted(group_chat_routes(shared_routes).items()):
             result["items"].append(_project_group(endpoint_id, routes))
-        _filter_allowed_models(result, _allowed_model_ids(request, owner))
+        allowed = allowed_model_ids(request, owner, provider_store=store)
+        _filter_allowed_models(result, allowed)
+        if not result["items"] and (own_routes or shared_routes) and allowed is not None:
+            result["access_restricted"] = True
+        try:
+            selected = _effective_catalog_default(owner, own_routes, shared_routes, allowed)
+        except ChatRouteUnavailable:
+            selected = None  # A stale saved choice can still be repaired from the catalog.
+        if selected:
+            result["default_chat"] = {
+                "endpoint_id": selected.public_endpoint_id,
+                "model": selected.provider_model_id if selected.shared else selected.model_route_id,
+            }
         for item in result["items"]:
             for record in item.get("catalog", ()):
                 record.pop("_provider_model_route_id", None)
@@ -4140,58 +4194,18 @@ def setup_provider_v1_routes(
 
     @compatibility.get("/api/default-chat")
     def get_default_chat(request: Request):
-        from src.openclank.modality_facade import _configured_text_route
-        from src.openclank.operation_router import ManagedOperationUnavailable
-
         owner = _chat_owner(request)
-        normalized_owner = normalized_provider_owner(owner)
-        allowed = _allowed_model_ids(request, owner)
         try:
-            own_routes, shared_routes = list_chat_routes(
-                owner,
-                provider_store=store,
-            )
-            routes = [*own_routes, *shared_routes]
-            configured = _configured_text_route(
-                owner=normalized_owner,
-                purpose="chat",
-                operation="chat.complete",
-                provider_store=store,
-            )
-            by_route_id = {route.model_route_id: route for route in routes}
-            bindings = [
-                binding
-                for binding in store.list_route_bindings(owner=normalized_owner)
-                if binding.purpose == "chat"
-            ]
-        except (ProviderStoreError, ChatRouteUnavailable, ManagedOperationUnavailable) as exc:
-            logger.error("Normalized default chat lookup failed: %s", exc)
+            own, shared = list_chat_routes(owner, provider_store=store)
+            allowed = allowed_model_ids(request, owner, provider_store=store)
+            route = _effective_catalog_default(owner, own, shared, allowed)
+        except (ProviderStoreError, ChatRouteUnavailable) as exc:
             raise HTTPException(503, "Default provider route is unavailable") from exc
-
-        ordered = []
-        seen = set()
-        if configured is not None:
-            ordered.append(configured)
-            seen.add(configured.model_route_id)
-        for binding in bindings:
-            route = by_route_id.get(binding.model_route_id)
-            if not binding.enabled or route is None or route.model_route_id in seen:
-                continue
-            ordered.append(route)
-            seen.add(route.model_route_id)
-        ordered.extend(route for route in routes if route.model_route_id not in seen)
-        for route in ordered:
-            if allowed is not None and (
-                route.provider_model_id not in allowed
-                and route.model_route_id not in allowed
-            ):
-                continue
-            return {
-                "endpoint_id": route.public_endpoint_id,
-                "endpoint_url": MANAGED_ENGINE_PUBLIC_URL,
-                "model": route.provider_model_id,
-            }
-        return {"endpoint_id": "", "endpoint_url": "", "model": ""}
+        return {
+            "endpoint_id": route.public_endpoint_id if route else "",
+            "endpoint_url": MANAGED_ENGINE_PUBLIC_URL if route else "",
+            "model": route.provider_model_id if route else "",
+        }
 
     @compatibility.get("/api/tools")
     async def list_tools(request: Request):

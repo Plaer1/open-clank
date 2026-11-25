@@ -13,7 +13,9 @@ from src.openclank.history_capture import StrictTreeLimits
 from .skill_format import Skill
 from .skill_lifecycle import _safe_bundle_path, ensure_revision
 from .skill_draft_once import create_once
-from .marketplace_importer import _encoded, draft_name, safe_path
+from .marketplace_importer import (
+    MAX_BUNDLE_BYTES, MAX_BUNDLE_FILE_BYTES, MAX_BUNDLE_FILES, _encoded, draft_name, safe_path,
+)
 
 _MARKETPLACE_DRAFT_SEAL = object()
 _LIMITS = StrictTreeLimits(192, 10, 1024 * 1024, 4 * 1024 * 1024, 8 * 1024 * 1024, 3.0)
@@ -48,7 +50,7 @@ def _verify_review(review, files):
         raise ValueError('marketplace review unavailable')
     if (type(review['plugin']) is not dict or set(review['plugin']) != {'name','source','manifest_sha256'}
             or type(review['catalog']) is not dict or set(review['catalog']) != {'source','manifest_sha256'}
-            or type(files) is not dict or not 1 <= len(files) <= 64 or 'SKILL.md' not in files):
+            or type(files) is not dict or not 1 <= len(files) <= MAX_BUNDLE_FILES or 'SKILL.md' not in files):
         raise ValueError('marketplace bundle unavailable')
     if review['name'] != draft_name(review['plugin']['name'],review['skill_path']): raise ValueError('marketplace name changed')
     rows=[]; seen=set(); total=0
@@ -58,7 +60,7 @@ def _verify_review(review, files):
         if path.casefold() in seen or (path.lower().endswith('skill.md') and path != 'SKILL.md'):
             raise ValueError('ambiguous marketplace path')
         seen.add(path.casefold()); raw=value.encode('utf-8'); total+=len(raw)
-        if len(raw)>400000 or total>2000000: raise ValueError('marketplace bundle too large')
+        if len(raw) > MAX_BUNDLE_FILE_BYTES or total > MAX_BUNDLE_BYTES: raise ValueError('marketplace bundle too large')
         rows.append({'path':path,'size':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
     unsigned=dict(review); digest=unsigned.pop('review_sha256')
     if rows != review['files'] or _digest(rows) != review['bundle_sha256'] or _digest(unsigned) != digest:
@@ -163,13 +165,13 @@ def _validate_completed(client, action, action_id, owner, account, *, expected_m
     # Review describes the exact input bundle. SKILL.md is deliberately normalized;
     # every companion must retain its original bytes in the captured History tree.
     review=binding['review']; descriptors=review['files']
-    if type(descriptors) is not list or not 1 <= len(descriptors) <= 64: raise ValueError('marketplace bundle unavailable')
+    if type(descriptors) is not list or not 1 <= len(descriptors) <= MAX_BUNDLE_FILES: raise ValueError('marketplace bundle unavailable')
     expected_files={prefix+'SKILL.md',prefix+'_lifecycle.json',prefix+expected_snapshot}; seen=set()
     for item in descriptors:
         if type(item) is not dict or set(item)!={'path','size','sha256'}: raise ValueError('marketplace bundle unavailable')
         path=item['path']; size=item['size']; digest=item['sha256']
         if (type(path) is not str or safe_path(path)!=path or _safe_bundle_path(path)!=path or path.casefold() in seen
-                or path.lower().endswith('skill.md') and path!='SKILL.md' or type(size) is not int or not 0 <= size <= 400000
+                or path.lower().endswith('skill.md') and path!='SKILL.md' or type(size) is not int or not 0 <= size <= MAX_BUNDLE_FILE_BYTES
                 or type(digest) is not str or not re.fullmatch(r'[0-9a-f]{64}',digest)):
             raise ValueError('marketplace bundle unavailable')
         seen.add(path.casefold()); expected_files.add(prefix+path)

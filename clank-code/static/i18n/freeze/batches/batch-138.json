@@ -1,0 +1,459 @@
+{
+  "id": "batch-138",
+  "group": "ui-misc",
+  "surface": "ui-misc",
+  "entry_count": 36,
+  "character_count": 3199,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.widget.state.unavailable",
+      "source": "Widget state unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/browser/widgetState.js:63",
+        "static/js/copal/markdownResources.js:438"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.widget.value.is.invalid",
+      "source": "Widget value is invalid.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/browser/widgetState.js:28"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.widget.values.do.not.match.the.declaration",
+      "source": "Widget values do not match the declaration.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/browser/widgetState.js:26"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.widget.values.unavailable",
+      "source": "Widget values unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/browser/widgetState.js:23"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wiki.articles",
+      "source": "Wiki articles",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:4788"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wiki.copy.value.value",
+      "source": "wiki-copy-{0}-{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:1336"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.window.320ad267",
+      "source": "window",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/modalManager.js:1246",
+        "static/js/modalManager.js:1275"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.work.is.waiting",
+      "source": "Work is waiting",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/interactiveBuddy.js:11"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.work.observation.is.off",
+      "source": "Work observation is off",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/interactiveBuddy.js:15"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.work.reported.in.this.chat",
+      "source": "Work reported in this chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/interactiveBuddy.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.work.status.unavailable",
+      "source": "Work status unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/interactiveBuddy.js:16"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.edit.exceeds.bounds",
+      "source": "Workbook edit exceeds bounds.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/sharedTextClient.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.is.unavailable.or.changed.open.the.source.to.retry",
+      "source": "Workbook is unavailable or changed. Open the source to retry.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/markdownResources.js:452"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.structure.changed.retain.the.draft",
+      "source": "Workbook structure changed; retain the draft.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/sharedTextBuffer.js:22"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.worker.value",
+      "source": "Worker: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/agentRunInspector.js:159"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workers",
+      "source": "Workers",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:1436"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workers.appear.here.as.observations.are.loaded",
+      "source": "Workers appear here as observations are loaded.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:524"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workflow.parameter",
+      "source": "Workflow parameter",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/mediaJobFlow.js:177"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workflows",
+      "source": "workflows",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSurfaceCatalog.js:30"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.working.8178ea20",
+      "source": "working",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshop.js:262",
+        "static/js/copal/clankshop.js:46",
+        "static/js/copal/clankshopModel.js:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.working.and.staged.changes",
+      "source": "Working and staged changes.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:393"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.access.denied.or.revoked.choose.an.authorized.folder",
+      "source": "Workspace access denied or revoked; choose an authorized folder",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeIndexObserver.js:31"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.set",
+      "source": "Workspace set:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/workspace.js:400"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.symbol.summaries",
+      "source": "Workspace symbol summaries",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeSummaryBatch.js:5"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.worktree",
+      "source": "worktree",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSurfaceCatalog.js:159"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.worktree.commit.id",
+      "source": "Worktree commit ID",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:361"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.worktree.folder.name",
+      "source": "Worktree folder name",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:362"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.worktree.review.unavailable",
+      "source": "Worktree review unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:249",
+        "static/js/gitWorkbench.js:383"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.worktree.review.unavailable.or.unsupported",
+      "source": "Worktree review unavailable or unsupported.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:375"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.worktree.value.branch.value.head.value.clean.at.observation.yes",
+      "source": "Worktree: {0} Branch: {1} HEAD: {2} Clean at observation: yes Branch retained: yes History retained: yes Native sessions: {3} · actors: {4}",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:240"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.write.failed",
+      "source": "write failed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/sheetView.js:121"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wt",
+      "source": "wt",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSurfaceCatalog.js:161"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.yes",
+      "source": "yes",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/gitWorkbench.js:342"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.cell.changes.are.preserved",
+      "source": "your cell changes are preserved",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/sheetView.js:123"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.saved.folder.needs.a.workspace.selection.choose.the.folder",
+      "source": "Your saved folder needs a Workspace selection. Choose the folder again; the saved preference is preserved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/workspace.js:522"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.yyyy.mm.dd",
+      "source": "YYYY-MM-DD",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/sheetView.js:435"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

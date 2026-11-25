@@ -1,0 +1,702 @@
+{
+  "id": "batch-143",
+  "group": "cookbook",
+  "surface": "cookbook",
+  "entry_count": 53,
+  "character_count": 5730,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.suggested.action.stop.the.old.server.or.choose.a.different",
+      "source": "Suggested action: stop the old server or choose a different port before relaunching.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:261"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tensor.parallelism.split.model.across.n.gpus",
+      "source": "Tensor Parallelism — split model across N GPUs",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1490"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tensor.split",
+      "source": "Tensor Split",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1641"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.testing.ssh.98faa4af",
+      "source": "Testing SSH...",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:2348"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.text.model.serving.engines.and.download.helpers",
+      "source": "Text model serving engines and download helpers.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1362"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.clears.the.cached.llama.server.build.the.next.launch",
+      "source": "This clears the cached llama-server build. The next launch recompiles or installs a matching prebuilt.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1797"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.trust.remote.code",
+      "source": "Trust Remote Code",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1596"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.a.plain.ssh.target.like.user.host.and.an",
+      "source": "Use a plain SSH target like user@host and an optional numeric port.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:2420"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vae.slicing",
+      "source": "VAE Slicing",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1687"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.white.37619fc1",
+      "source": "White",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:196"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.windows.bash.requires.a.venv.scripts.activate.ps1.prefix",
+      "source": "Windows Bash requires a venv Scripts/Activate.ps1 prefix",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_helpers.py:1173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.another.process",
+      "source": "another process",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:3531"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.building.llama.cpp",
+      "source": "building llama.cpp",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:486"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.building.llama.cpp.value",
+      "source": "building llama.cpp {0}%",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:474"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cloning.llama.cpp",
+      "source": "cloning llama.cpp",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:478"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cmd.binary.value.is.not.allowed.must.start.with.one",
+      "source": "cmd binary '{0}' is not allowed. Must start with one of: {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_helpers.py:732"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.configuring.llama.cpp",
+      "source": "configuring llama.cpp",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:484"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.fp8.kv.cache.required.bf16.ooms.at.usable.context",
+      "source": "fp8 KV cache required — bf16 OOMs at usable context",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:386"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.host.is.required",
+      "source": "host is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_routes.py:2879"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.kill.command.timed.out",
+      "source": "kill command timed out",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_routes.py:3397"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.llama.cpp.native.mtp.speculative.decoding.spec.type.draft.mtp",
+      "source": "llama.cpp native MTP speculative decoding: --spec-type draft-mtp. Requires a GGUF with MTP heads.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1681"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mflux.built.in.lora.style.adds.lora.style",
+      "source": "mflux built-in LoRA style. Adds --lora-style.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1577"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mflux.compatible.mlx.image.models",
+      "source": "mflux-compatible MLX image models",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-deps-recipes.js:63"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.shard.value.g.exceeds.per.gpu.usable.value.g",
+      "source": "model shard {0}G exceeds per-GPU usable {1}G before KV",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:489"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.value.g.exceeds.usable.unified.memory.value.g.before",
+      "source": "model {0}G exceeds usable unified memory {1}G before KV",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:693"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.value.g.exceeds.usable.value.value.g.before.kv",
+      "source": "model {0}G exceeds usable {1} {2}G before KV",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:616"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.repo.must.be.value",
+      "source": "repo must be {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_routes.py:4282"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.repo.id.is.required",
+      "source": "repo_id is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_helpers.py:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scan.failed.e8ea0811",
+      "source": "scan failed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2415"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scan.hardware.first.to.estimate.context.from.vram",
+      "source": "scan hardware first to estimate context from VRAM",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:468"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.signal.must.be.term.kill.or.int",
+      "source": "signal must be TERM, KILL, or INT",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_routes.py:3365"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.size.unknown",
+      "source": "size unknown",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2649",
+        "static/js/editor/previewModel.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.launched.model",
+      "source": "the launched model",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:628"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.machine",
+      "source": "this machine",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:532"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.model",
+      "source": "this model",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookDownload.js:106"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unified.memory",
+      "source": "unified memory",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:616"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vllm.language.model.only.needed.by.minimax.m3.text.serving",
+      "source": "vLLM --language-model-only. Needed by MiniMax M3 text serving when the repo also contains VL components.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1612"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vllm.served.model.name.keeps.the.openai.model.id.stable",
+      "source": "vLLM --served-model-name. Keeps the OpenAI model id stable when serving from a local snapshot path.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1515"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vllm.cannot.load.this.modelopt.lm.head.quantized.checkpoint.with",
+      "source": "vLLM cannot load this ModelOpt LM-head quantized checkpoint with the current runtime.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:341"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vllm.enforce.eager.sglang.disable.cuda.graph.slower.but.useful",
+      "source": "vLLM: --enforce-eager. SGLang: --disable-cuda-graph. Slower, but useful for graph-capture crashes.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1604"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.warming.up",
+      "source": "warming up",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:497"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.yaml.parse.value",
+      "source": "yaml parse: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_routes.py:4311"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.gb.free.util.value",
+      "source": "{0} / {1} GB free · util {2}%",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:2772"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.is.an.nvidia.nvfp4.checkpoint.not.a.gguf.download",
+      "source": "{0} is an NVIDIA NVFP4 checkpoint, not a GGUF download. Pick the base model row with an Unsloth GGUF source, or paste the GGUF repo directly.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookDownload.js:108"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.value.model.value.on.port.value.value.stop.it.first",
+      "source": "{0} model{1} on port {2} ({3}). Stop it first, or launch anyway?",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1725"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.gpu.device.is.busy",
+      "source": "{0}: GPU device is busy",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:1886"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.gb.free.util.value.9d62cb94",
+      "source": "{2} / {3} GB free · util {4}%",
+      "placeholders": [
+        "2",
+        "3",
+        "4"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:2772"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.tokens.fits.llama.cpp.kv.value.g.free.value",
+      "source": "~{0} tokens fits llama.cpp KV ({1}G free {2}{3})",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:653"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.tokens.fits.per.gpu.kv.value.g.free",
+      "source": "~{0} tokens fits per-GPU KV ({1}G free)",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:500"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.eta.value.h.value.m",
+      "source": "· ETA {0}h {1}m",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:2482"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.eta.value.m.value.s",
+      "source": "· ETA {0}m {1}s",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:2483"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.eta.value.s",
+      "source": "· ETA {0}s",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:2483"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.gb.spilled.to.ram.slow.raise.cpu.moe.or",
+      "source": "· ⚠ {0} GB spilled to RAM — slow (raise CPU MoE or lower context)",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:2028"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

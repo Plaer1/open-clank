@@ -1,0 +1,88 @@
+{
+  "id": "batch-176",
+  "group": "ui-misc",
+  "surface": "ui-misc",
+  "entry_count": 6,
+  "character_count": 501,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.recent.window.only",
+      "source": "· recent window only",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeLogs.js:335"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.indexed.declarations.value.observed.references",
+      "source": "· {0} indexed declarations · {1} observed references",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapWorkbench.js:1657"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.unfiled.left.hit.group.again",
+      "source": "— {0} unfiled left, hit Group again",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/app.js:1463"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.conversation.1aa8f212",
+      "source": "‹ Conversation",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeLogs.js:300"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sessions.d8bfc83d",
+      "source": "‹ Sessions",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/nativeLogs.js:300"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.featured",
+      "source": "★ Featured",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/compare/icons.js:43"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

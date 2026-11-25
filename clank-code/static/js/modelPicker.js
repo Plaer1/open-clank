@@ -604,7 +604,10 @@ function _initModelPickerDropdown() {
       }
       const nameSpan = document.createElement('span');
       nameSpan.className = 'mp-model-name';
-      nameSpan.textContent = m.display;
+      const modelName = document.createElement('span');
+      modelName.dataset.i18nSkip = '';
+      modelName.textContent = m.display;
+      nameSpan.appendChild(modelName);
       // Long model names are clipped with ellipsis — expose the full name on
       // hover so the suffix/variant tag is still discoverable (#1982).
       const modalities = m.capabilities?.modalities;
@@ -628,6 +631,7 @@ function _initModelPickerDropdown() {
       epSpan.className = 'model-switch-ep';
       // Don't show endpoint name if it matches the model name (local self-hosted)
       const _epDisplay = m.epName && !m.display.toLowerCase().includes(m.epName.toLowerCase().split('/').pop()) ? m.epName : '';
+      epSpan.dataset.i18nSkip = '';
       epSpan.textContent = _epDisplay;
       row.appendChild(epSpan);
 
@@ -1173,7 +1177,7 @@ export function updateModelPicker() {
     !currentSessionId &&
     window.modelsModule &&
     window.modelsModule.getCachedItems &&
-    !latestPending
+    !latestPending?.modelId
   ) {
     _ensureDefaultPendingChat();
   }
@@ -1191,6 +1195,7 @@ export function updateModelPicker() {
   }
   // The header indicator clips long names with ellipsis; show the full model
   // identifier on hover (#1982). No tooltip on the "Select model" placeholder.
+  label.toggleAttribute('data-i18n-skip', Boolean(modelId));
   label.title = modelId || '';
   const logo = modelId ? providerLogo(modelId) : null;
   if (logo) {

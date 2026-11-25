@@ -1,3 +1,4 @@
+import { uiMessage } from './util/uiMessage.js';
 import { bindCardActionMenu } from './cardActionMenu.js';
 import { mountTaskWorkload } from './taskWorkload.js';
 import { openContinuityPanel } from './chatContinuityPanel.js';
@@ -11,7 +12,6 @@ import markdownModule from './markdown.js';
 import * as spinnerModule from './spinner.js';
 import { makeWindowDraggable } from './windowDrag.js';
 import { sortModelIds } from './modelSort.js';
-import { ordinalSuffix } from './util/ordinal.js';
 
 const API_BASE = window.location.origin;
 let _open = false;
@@ -341,28 +341,28 @@ function _scheduleLabel(task) {
   if (tt === 'event') {
     const evtName = (task.trigger_event || 'event').replace(/_/g, ' ');
     const n = task.trigger_count || 1;
-    return `Every ${n} ${evtName}${n > 1 ? 's' : ''}`;
+    return uiMessage('Event: {0} · every {1} occurrences', uiMessage(evtName), n);
   }
-  if (tt === 'webhook') return 'Webhook';
+  if (tt === 'webhook') return uiMessage('Webhook');
   const t = task.scheduled_time || '00:00';
-  if (task.schedule === 'cron') return `Cron: ${task.cron_expression || '?'}`;
+  if (task.schedule === 'cron') return uiMessage('Cron: {0}', task.cron_expression || '?');
   if (task.schedule === 'once') {
     if (task.scheduled_date) {
       const d = new Date(task.scheduled_date);
-      return `Once on ${d.toLocaleDateString()} at ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      const locale = document.documentElement.lang || undefined;
+      return uiMessage('Once on {0} at {1}', d.toLocaleDateString(locale), d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }));
     }
-    return 'Once';
+    return uiMessage('Once');
   }
   const localTime = _utcTimeToLocal(t);
-  if (task.schedule === 'daily') return `Daily at ${localTime}`;
+  if (task.schedule === 'daily') return uiMessage('Daily at {0}', localTime);
   if (task.schedule === 'weekly') {
     const day = DAYS_OF_WEEK[task.scheduled_day ?? 0];
-    return `Weekly on ${day} at ${localTime}`;
+    return uiMessage('Weekly on {0} at {1}', uiMessage(day || 'Monday'), localTime);
   }
   if (task.schedule === 'monthly') {
     const d = task.scheduled_day ?? 1;
-    const suffix = ordinalSuffix(d);
-    return `Monthly on ${d}${suffix} at ${localTime}`;
+    return uiMessage('Monthly on day {0} at {1}', d, localTime);
   }
   return task.schedule || '—';
 }
@@ -371,7 +371,7 @@ function _utcTimeToLocal(hhmm) {
   const [h, m] = hhmm.split(':').map(Number);
   const d = new Date();
   d.setUTCHours(h, m, 0, 0);
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleTimeString(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' });
 }
 
 function _localTimeToUtc(hhmm) {
@@ -390,18 +390,11 @@ function _relativeTime(iso) {
   const now = Date.now();
   const diff = d - now;
   const abs = Math.abs(diff);
-  const past = diff < 0;
-  if (abs < 60000) return past ? 'just now' : 'in a moment';
-  if (abs < 3600000) {
-    const m = Math.round(abs / 60000);
-    return past ? `${m}m ago` : `in ${m}m`;
-  }
-  if (abs < 86400000) {
-    const h = Math.round(abs / 3600000);
-    return past ? `${h}h ago` : `in ${h}h`;
-  }
-  const days = Math.round(abs / 86400000);
-  return past ? `${days}d ago` : `in ${days}d`;
+  if (abs < 60000) return uiMessage(diff < 0 ? 'just now' : 'in a moment');
+  const unit = abs < 3600000 ? 'minute' : abs < 86400000 ? 'hour' : 'day';
+  const size = { minute: 60000, hour: 3600000, day: 86400000 }[unit];
+  const count = Math.sign(diff) * Math.round(abs / size);
+  return new Intl.RelativeTimeFormat(document.documentElement.lang || undefined, { style: 'short' }).format(count, unit);
 }
 
 // Absolute local time — unique per second. Used in run history so clustered
@@ -774,6 +767,10 @@ function _taskClearCacheLabel(taskOrEntry) {
   return _TASK_CACHE_LABELS[taskOrEntry?.action || ''] || '';
 }
 
+document.addEventListener('openclank:languagechange', () => {
+  if (document.getElementById('tasks-list')) _renderList();
+});
+
 function _renderList() {
   const list = document.getElementById('tasks-list');
   if (!list) return;
@@ -881,8 +878,8 @@ function _renderList() {
 
     // Slim meta line (always visible): schedule · next · run count.
     const metaParts = [_scheduleLabel(task)];
-    if (task.next_run && task.status === 'active') metaParts.push('Next: ' + _relativeTime(task.next_run));
-    if (task.run_count > 0) metaParts.push(task.run_count + ' run' + (task.run_count !== 1 ? 's' : ''));
+    if (task.next_run && task.status === 'active') metaParts.push(uiMessage('Next:') + ' ' + _relativeTime(task.next_run));
+    if (task.run_count > 0) metaParts.push(uiMessage('Runs: {0}', task.run_count));
     const meta = document.createElement('div');
     meta.className = 'memory-item-meta';
     meta.style.cssText = 'font-size:10px;opacity:0.4;margin-top:-1px;';
@@ -925,9 +922,9 @@ function _renderList() {
     });
     detailActions.appendChild(editBtn);
     const extra = [];
-    if (task.last_run) extra.push('Last: ' + _relativeTime(task.last_run));
+    if (task.last_run) extra.push(uiMessage('Last:') + ' ' + _relativeTime(task.last_run));
     if (task.output_target && task.output_target !== 'session') extra.push('→ ' + task.output_target.replace(/^mcp__/, '').replace(/__/g, ' › '));
-    if (task.model) extra.push('model: ' + (task.model.split('/').pop() || task.model));
+    if (task.model) extra.push(uiMessage('Model:') + ' ' + (task.model.split('/').pop() || task.model));
     if (extra.length) {
       const ex = document.createElement('div');
       ex.style.cssText = 'font-size:10px;opacity:0.4;margin-bottom:6px;';
@@ -1787,7 +1784,7 @@ async function _doRunNow(id, force = false) {
     let fired = false;
     try {
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        new Notification('Task', { body: msg, tag: 'task-runnow-' + id, icon: '/static/icons/icon-192.png' });
+        new Notification(uiMessage('Task'), { body: e.message || uiMessage('Failed to trigger task'), tag: 'task-runnow-' + id, icon: '/static/icons/icon-192.png' });
         fired = true;
       }
     } catch (_) {}
@@ -2300,7 +2297,7 @@ function _runCostLabel(cost, kind) {
     const [numerator,denominator='1']=raw.split('/');
     const amount=Number(numerator)/Number(denominator);
     if (!Number.isFinite(amount)) continue;
-    const formatted=amount>0 && amount<.000001 ? '<0.000001' : amount.toLocaleString(undefined,{maximumFractionDigits:6});
+    const formatted=amount>0 && amount<.000001 ? '<0.000001' : amount.toLocaleString(document.documentElement.lang || undefined,{maximumFractionDigits:6});
     display.push(`${currency} ${formatted}`);
   }
   return display.join(' · ') || 'Unavailable';
@@ -2457,7 +2454,7 @@ function _wireActivityRows(list) {
 function _renderCompletedPreviewEntry(entry) {
   const entryIdx = _activityEntries.indexOf(entry);
   const tsLabel = _relativeTime(entry.ts);
-  const tsAbs = entry.ts ? new Date(entry.ts).toLocaleString() : '';
+  const tsAbs = entry.ts ? new Date(entry.ts).toLocaleString(document.documentElement.lang || undefined) : '';
   const modelTag = entry.model
     ? `<span class="doclib-chat-msg-model">${_escHtml(entry.model.split('/').pop())}</span>`
     : '';
@@ -2673,7 +2670,7 @@ function _renderActivityEntry(entry, opts = {}) {
     ? `<span class="task-log-repeat" title="${entry.repeatCount} similar activity rows">+${entry.repeatCount - 1} repeats</span>`
     : '';
   const tsLabel = _relativeTime(entry.ts);
-  const tsAbs = entry.ts ? new Date(entry.ts).toLocaleString() : '';
+  const tsAbs = entry.ts ? new Date(entry.ts).toLocaleString(document.documentElement.lang || undefined) : '';
   // Prefer the run's own status (queued / running / success / error / skipped)
   // over heuristic text classification. Fall back to text-scan for older
   // rows where entry.status is missing.
@@ -3040,9 +3037,9 @@ export function openTasks(focusId, opts) {
     const el = document.getElementById('tasks-clock');
     if (!el) return;
     const now = new Date();
-    const day = now.toLocaleDateString([], { weekday: 'long' });
-    const date = now.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
-    const local = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const day = now.toLocaleDateString(document.documentElement.lang || undefined, { weekday: 'long' });
+    const date = now.toLocaleDateString(document.documentElement.lang || undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    const local = now.toLocaleTimeString(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     el.textContent = `${day}, ${date} · ${local}`;
   }
   _tickClock();
@@ -3256,8 +3253,8 @@ async function _pollTaskNotifications(account) {
         // S12: clickable nonmodal toast + persistent badge opens the
         // ORIGINAL task chat. Answering there resumes the waiting task.
         _setQuestionPending(true);
-        const qTitle = n.task_name || 'Task';
-        const qBody = n.body || 'Task needs your answer';
+        const qTitle = n.task_name || uiMessage('Task');
+        const qBody = n.body || uiMessage('Task needs your answer');
         if (uiModule && uiModule.showToast) {
           uiModule.showToast(`${qTitle}: ${qBody}`, {
             duration: 12000,
@@ -3295,7 +3292,7 @@ async function _pollTaskNotifications(account) {
       // — show it as a real browser Notification (richer than a toast). Falls
       // back to a toast when permission is denied or unavailable.
       if (ok && n.body) {
-        const title = n.task_name || 'Task';
+        const title = n.task_name || uiMessage('Task');
         let fired = false;
         try {
           if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {

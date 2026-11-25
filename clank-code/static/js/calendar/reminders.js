@@ -1,3 +1,4 @@
+import { uiMessage } from '../util/uiMessage.js';
 // static/js/calendar/reminders.js
 //
 // Browser-notification poller for calendar reminder notes. Self-contained:
@@ -26,18 +27,19 @@ function _formatReminderBody(note) {
     if (!isNaN(start.getTime())) {
       const now = new Date();
       const mins = Math.round((start - now) / 60000);
-      const when = start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const when = start.toLocaleTimeString(document.documentElement.lang || undefined, { hour: 'numeric', minute: '2-digit' });
       let when2 = '';
       const sameDay = start.toDateString() === now.toDateString();
-      if (!sameDay) when2 = ' ' + start.toLocaleDateString([], { month: 'short', day: 'numeric' });
-      if (mins >= 1 && mins <= 60) return `Starts in ${mins} min (${when}${when2})`;
-      if (mins === 0) return `Starting now (${when}${when2})`;
+      if (!sameDay) when2 = ' ' + start.toLocaleDateString(document.documentElement.lang || undefined, { month: 'short', day: 'numeric' });
+      const time = when + when2;
+      if (mins >= 1 && mins <= 60) return uiMessage('Starts in {0} min ({1})', mins, time);
+      if (mins === 0) return uiMessage('Starting now ({0})', time);
       if (mins > 60) {
         const h = Math.round(mins / 60);
-        return `Starts in ${h} hour${h === 1 ? '' : 's'} (${when}${when2})`;
+        return uiMessage('Starts in {0} h ({1})', h, time);
       }
-      if (mins >= -60) return `Started ${Math.abs(mins)} min ago (${when}${when2})`;
-      return `Was scheduled for ${when}${when2}`;
+      if (mins >= -60) return uiMessage('Started {0} min ago ({1})', Math.abs(mins), time);
+      return uiMessage('Was scheduled for {0}', time);
     }
   }
   // Legacy notes (no event_dtstart). Scrub stale relative-time strings.
@@ -80,18 +82,18 @@ async function _pollReminders() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           note_id: note.id,
-          title: note.title || 'Calendar Reminder',
+          title: note.title || uiMessage('Calendar Reminder'),
           body,
         }),
       }).catch(() => {});
       if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification(note.title || 'Calendar Reminder', {
+        new Notification(note.title || uiMessage('Calendar Reminder'), {
           body,
           icon: '/static/icons/icon-192.png',
           tag: `cal-remind-${note.id}`,
         });
       }
-      if (uiModule.showToast) uiModule.showToast((note.title || 'Calendar Reminder') + (body ? ' — ' + body : ''));
+      if (uiModule.showToast) uiModule.showToast((note.title || uiMessage('Calendar Reminder')) + (body ? ' — ' + body : ''));
     }
     // Persist fired set (keep last 200)
     const arr = [..._notifFired].slice(-200);

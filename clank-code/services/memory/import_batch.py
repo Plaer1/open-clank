@@ -3090,6 +3090,7 @@ class MemoryImportBatchStore:
         owner: str,
         states: Sequence[str] = ("queued", "active", "awaiting_review"),
         limit: int = 10,
+        action_key: Optional[str] = None,
     ) -> list[dict[str, Any]]:
         """Summarize an owner's unresolved batches, most recently updated first.
 
@@ -3108,11 +3109,22 @@ class MemoryImportBatchStore:
             with self._connect() as conn:
                 conn.execute('BEGIN')
                 self._assert_import_not_erased(conn,owner)
+                if action_key is None:
+                    predicate = f"state IN ({placeholders}) ORDER BY updated_at DESC LIMIT ?"
+                    parameters = (*allowed, limit)
+                else:
+                    try:
+                        valid = isinstance(action_key, str) and str(uuid.UUID(action_key)) == action_key
+                    except ValueError:
+                        valid = False
+                    if not valid:
+                        raise ImportBatchError("invalid_action_key", "Invalid import receipt.")
+                    predicate = "idempotency_key=?"
+                    parameters = ("memory-import-action:" + _digest(["s04.import-action.v1", owner, action_key]),)
                 rows = conn.execute(
                     "SELECT job_id,state,result_json,created_at,updated_at FROM fm_v2_jobs "
-                    f"WHERE owner_id=? AND kind='memory_import_batch' AND state IN ({placeholders}) "
-                    "ORDER BY updated_at DESC LIMIT ?",
-                    (owner, *allowed, limit),
+                    "WHERE owner_id=? AND kind='memory_import_batch' AND " + predicate,
+                    (owner, *parameters),
                 ).fetchall()
                 for row in rows:
                     self._assert_import_not_erased(conn,owner,job_id=row['job_id'])

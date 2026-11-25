@@ -6,21 +6,10 @@ import { buildReferenceIndex, resolveReference } from './markdownResources.js';
 // structure projection keeps its own local tree selection/camera state while
 // sharing this mode envelope.  `mind` is a legacy saved-state alias that
 // normalizes to `structure`; it is not a separate product identity.
-export const GRAPH_MODES = ['documents', 'structure', 'galaxy', 'code'];
+export const GRAPH_MODES = ['documents', 'structure', 'galaxy', 'code', 'memery'];
 export const LEGACY_MODE_ALIAS = { mind:'structure' };
 const DEFAULT_MODE = 'documents';
 const CAMERA = { x:0, y:0, w:1000, h:650 };
-
-// SVG font-size is in world units. Compensate the actual screen transform so
-// document labels stay readable through viewBox zoom, CSS zoom and resize.
-// Missing/hidden transforms are deferred, never guessed from the camera width.
-export function documentGraphLabelMetrics(matrix) {
-  if (!matrix || !['a','b','c','d'].every(key => Number.isFinite(matrix[key]))) return null;
-  const xScale = Math.hypot(matrix.a, matrix.b), yScale = Math.hypot(matrix.c, matrix.d);
-  if (!(xScale > 0) || !(yScale > 0)) return null;
-  const metrics = { fontSize:12 / yScale, gap:5 / xScale, baseline:4 / yScale };
-  return Object.values(metrics).every(Number.isFinite) ? metrics : null;
-}
 
 // Numbers use their IEEE-754 identity, not language-specific decimal printing.
 // A selection is a predicate, never a display label or an inferred YAML type.
@@ -355,6 +344,10 @@ export function normalizeGraphState(source = {}) {
     }));
     modes[mode] = {
       camera,
+      networkCameras:Object.fromEntries(['gravity','web','map'].flatMap(layout=>{
+        const v=saved.networkCameras?.[layout];
+        return v && [v.cx,v.cy,v.scale].every(Number.isFinite) && v.scale>0 ? [[layout,{cx:v.cx,cy:v.cy,scale:v.scale}]] : [];
+      })),
       selection: saved.selection && typeof saved.selection === 'object' ? cloneEnvelope(saved.selection) : null,
       navigation: mode === 'structure' ? {
         docId: saved.navigation?.docId ? String(saved.navigation.docId) : null,

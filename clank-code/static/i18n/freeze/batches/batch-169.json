@@ -1,0 +1,2193 @@
+{
+  "id": "batch-169",
+  "group": "treehouse",
+  "surface": "treehouse",
+  "entry_count": 178,
+  "character_count": 17945,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.a.best.response",
+      "source": "A best response",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:165"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.or.lesson.context.changed.reopen.the.source",
+      "source": "Account or lesson context changed. Reopen the source.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:192"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.or.workspace.changed.reopen.your.work.before.saving",
+      "source": "Account or workspace changed. Reopen your work before saving.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:61"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.workspace.or.lesson.context.changed.keep.your.draft.and",
+      "source": "Account, workspace or lesson context changed. Keep your draft and reopen the lesson before saving.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:181"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.achievement.artwork.unavailable",
+      "source": "Achievement artwork unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:21"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.achievements.require.an.authenticated.account",
+      "source": "Achievements require an authenticated account",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1667"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.activate.the.shared.editable.course.source.root.offline",
+      "source": "Activate the shared editable course source root offline",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:331"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.all.paths",
+      "source": "All paths",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:91"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.analytics",
+      "source": "Analytics",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:41"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.artwork.decoder.unavailable",
+      "source": "Artwork decoder unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:75"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.artwork.must.be.a.256.256.png",
+      "source": "Artwork must be a 256 × 256 PNG.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:65"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.artwork.pack.must.be.under.4.mib",
+      "source": "Artwork pack must be under 4 MiB.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:83"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.artwork.packs.must.be.under.4.mib",
+      "source": "Artwork packs must be under 4 MiB.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.artwork.unavailable",
+      "source": "Artwork unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:34"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.asset.changed.reload.the.curriculum",
+      "source": "Asset changed. Reload the curriculum.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:254"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.asset.could.not.be.loaded",
+      "source": "Asset could not be loaded.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:250"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.asset.exceeds.its.size.bound",
+      "source": "Asset exceeds its size bound.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:251"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.attach.files.4f7118d2",
+      "source": "Attach Files…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:57"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.attach.one.readable.files.resource.at.a.time",
+      "source": "Attach one readable Files resource at a time.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:90"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.attachment.mode.is.unsupported",
+      "source": "Attachment mode is unsupported.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:107"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.authenticated.account.has.no.immutable.treehouse.identity",
+      "source": "Authenticated account has no immutable TreeHouse identity",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:134"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.authenticated.account.required",
+      "source": "Authenticated account required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:94"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.author.access.required",
+      "source": "Author access required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/treehouse_rich_learning_routes.py:81",
+        "static/js/copal/treehouseRichLearning.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.author.assistance",
+      "source": "Author assistance",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:57"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.author.assistance.unavailable.no.configured.default.chat.model.open.mode",
+      "source": "Author assistance unavailable: no configured default chat model. Open Models to configure an account.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:23"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.author.with.your.configured.assistant",
+      "source": "Author with your configured Assistant",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.authorized.files.destination.is.required",
+      "source": "Authorized Files destination is required",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:723"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.available.from.optional",
+      "source": "Available from (optional)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:100"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.available.until.optional",
+      "source": "Available until (optional)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:100"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.b.best.response",
+      "source": "B best response",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:165"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.backfill.at.most.500.records.per.request",
+      "source": "Backfill at most 500 records per request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1754"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.badge.value.has.invalid.criteria",
+      "source": "Badge {0} has invalid criteria",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:999"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.badge.value.references.a.missing.value",
+      "source": "Badge {0} references a missing {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1002"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.baked.base.color.texture",
+      "source": "Baked base-color texture",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.best.observed.streak",
+      "source": "Best observed streak",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseStatsView.js:12"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.both.revisions.preserved",
+      "source": "Both revisions preserved.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:194"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choice.one",
+      "source": "Choice one",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:123"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choice.practice",
+      "source": "Choice practice",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:123"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choice.two",
+      "source": "Choice two",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:123"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.claim.about.original.intent",
+      "source": "Claim about original intent",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:113"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.clipboard.unavailable.select.and.copy.your.draft.text",
+      "source": "Clipboard unavailable. Select and copy your draft text.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:109"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.collection.capacity.reached",
+      "source": "Collection capacity reached",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/treehouse_learning_extensions_routes.py:159"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.collection.unavailable",
+      "source": "Collection unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/treehouse_learning_extensions_routes.py:151"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.collections.contain.unique.accessible.owner.course.ids",
+      "source": "Collections contain unique accessible owner course IDs",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/treehouse_learning_extensions_routes.py:158"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.complete.the.listed.practical.prerequisites.then.refresh.this.lesson.res",
+      "source": "Complete the listed practical prerequisites, then refresh this lesson. Responses and failed attempts remain available.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:395"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.completion.record.unavailable",
+      "source": "Completion record unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/treehouse_learning_extensions_routes.py:178"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.configured.assistant.availability.could.not.be.checked.open.models.and",
+      "source": "Configured Assistant availability could not be checked. Open Models and configure an authorized chat route.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:22"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.convert.this.course.to.source.files.offline",
+      "source": "Convert this course to source files offline",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:345"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.correct.answer",
+      "source": "Correct answer",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:104"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.open.the.practice.workspace",
+      "source": "Could not open the practice workspace.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearner.js:213"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.access.does.not.grant.access.to.the.author.s",
+      "source": "Course access does not grant access to the author’s Files",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:249"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.activity.value.is.missing.or.has.an.invalid.module",
+      "source": "Course activity {0} is missing or has an invalid module/course",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:794"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.assignment.value.is.missing.or.has.an.invalid.module",
+      "source": "Course assignment {0} is missing or has an invalid module/course",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:807"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.changed.in.another.tab",
+      "source": "Course changed in another tab",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1600"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.is.not.owned.by.this.account",
+      "source": "Course is not owned by this account",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:764"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.is.unavailable",
+      "source": "Course is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:235",
+        "routes/copal_treehouse_routes.py:239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.module.value.is.missing.or.belongs.to.another.course",
+      "source": "Course module {0} is missing or belongs to another course",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:785"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.package.contains.definitions.outside.the.referenced.curriculum.cl",
+      "source": "Course package contains definitions outside the referenced curriculum closure",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1015"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.package.contains.private.or.authority.field.at.value.value",
+      "source": "Course package contains private or authority field at {0}: {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:438"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.package.contains.too.many.definitions",
+      "source": "Course package contains too many definitions",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:942"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.package.definition.maps.are.invalid",
+      "source": "Course package definition maps are invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:940"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.package.exceeds.the.import.limit",
+      "source": "Course package exceeds the import limit",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:913"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.package.format.is.unsupported",
+      "source": "Course package format is unsupported",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:911"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.package.has.no.authoritative.root.course",
+      "source": "Course package has no authoritative root course",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:927"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.package.has.no.course.definition",
+      "source": "Course package has no course definition",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:917"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.package.has.no.stable.package.id",
+      "source": "Course package has no stable package ID",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:920"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.package.must.be.json",
+      "source": "Course package must be JSON",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:909"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.package.root.does.not.match.its.courses.map",
+      "source": "Course package root does not match its courses map",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:929"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.package.was.changed.after.export",
+      "source": "Course package was changed after export",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:923"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.packages.require.an.authenticated.account",
+      "source": "Course packages require an authenticated account",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:751",
+        "routes/copal_treehouse_routes.py:905"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.prerequisite.value.is.missing",
+      "source": "Course prerequisite {0} is missing",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:775"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.resource.access.is.unavailable",
+      "source": "Course resource access is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1829"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.source.metadata.needs.repair",
+      "source": "Course source metadata needs repair",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:241"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.source.needs.repair",
+      "source": "Course source needs repair",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:228",
+        "routes/copal_treehouse_routes.py:355"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.unavailable",
+      "source": "Course unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/treehouse_rich_learning_routes.py:32",
+        "routes/treehouse_rich_learning_routes.py:35",
+        "routes/treehouse_rich_learning_routes.py:37"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.value.references.a.module.owned.by.another.course.or",
+      "source": "Course {0} references a module owned by another course or missing",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:960"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.course.value.references.missing.prerequisites",
+      "source": "Course {0} references missing prerequisites",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:956"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.current.learning.streak",
+      "source": "Current learning streak",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseStatsView.js:12"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.curriculum.changed.reopen.the.review",
+      "source": "Curriculum changed; reopen the review",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1329"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.dangling.internal.concept.link",
+      "source": "Dangling internal concept link",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1079"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.decision.tree",
+      "source": "Decision tree",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:177"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.decoded.artwork.pack.is.too.large",
+      "source": "Decoded artwork pack is too large.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:96"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.decoder.transformer",
+      "source": "Decoder transformer",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:177"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.default.open.clank.artwork",
+      "source": "Default Open Clank artwork",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementGallery.js:44"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.diffusion.model",
+      "source": "Diffusion model",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:177"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.dimensions.211",
+      "source": "Dimensions 2×1×1",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.discard.chooses.current.disk.for.buffer",
+      "source": "Discard chooses current disk for buffer.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:195"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.distinct.courses.completed",
+      "source": "Distinct courses completed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseStatsView.js:12"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.draft.exceeds.the.lesson.content.limit",
+      "source": "Draft exceeds the lesson content limit",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:18"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.earlier.skill",
+      "source": "Earlier skill",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseProgression.js:147"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.editable.procedural.nodes",
+      "source": "Editable procedural nodes",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.edited.b",
+      "source": "Edited B",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:194"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.editor.access.is.required.for.lesson.attachments",
+      "source": "Editor access is required for lesson attachments",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1433"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.encoder.transformer",
+      "source": "Encoder transformer",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:177"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.episode.source.is.not.supported.audio",
+      "source": "Episode source is not supported audio.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:114"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.exact.original.source",
+      "source": "Exact original source",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:113"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.execution.can.change.memory.without.changing.source",
+      "source": "Execution can change memory without changing source",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.execution.cancelled",
+      "source": "Execution cancelled.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:47"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.expected.a.json.body",
+      "source": "Expected a JSON body",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1719",
+        "routes/copal_treehouse_routes.py:1748"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.expected.a.non.empty.events.list",
+      "source": "Expected a non-empty events list",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1724"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.expected.sourcefamily.and.records",
+      "source": "Expected sourceFamily and records",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1752"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.explicit.save.copies.b.to.disk.in.this.toy",
+      "source": "Explicit Save copies B to disk in this toy.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:195"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.exported.lesson.source.needs.repair",
+      "source": "Exported lesson source needs repair",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:800"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.exported.work.source.needs.repair",
+      "source": "Exported work source needs repair",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:813"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.feedback.criteria.one.per.line",
+      "source": "Feedback criteria (one per line)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:100"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.feedback.to.learner",
+      "source": "Feedback to learner",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:83"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.access.or.curriculum.changed.select.and.prepare.the.file",
+      "source": "File access or curriculum changed; select and prepare the file again",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1518"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.evidence.receipt.does.not.belong.to.this.account.and",
+      "source": "File evidence receipt does not belong to this account and task",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1516"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.file.is.not.evidence.in.this.submitted.attempt",
+      "source": "File is not evidence in this submitted attempt",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1865"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.folders.cannot.be.attached.to.a.lesson",
+      "source": "Folders cannot be attached to a lesson.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:74"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.generated.tick.and.delay.must.be.integers",
+      "source": "Generated tick and delay must be integers.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:122"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.graded.work",
+      "source": "Graded work",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:100"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.graph.network",
+      "source": "Graph network",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:177"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.hand.authored.instruction.input",
+      "source": "Hand-authored instruction input",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:113"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.host.equivalent.label",
+      "source": "Host-equivalent label",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:190"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.human.written.text",
+      "source": "Human-written text",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.id.value.is.used.by.both.value.and.value",
+      "source": "ID {0} is used by both {1} and {2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:951"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.exit.unreachable",
+      "source": "INVALID: exit unreachable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:160"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.cnn",
+      "source": "Image CNN",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:177"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.include.between.1.and.37.artwork.entries",
+      "source": "Include between 1 and 37 artwork entries.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:87"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ingest.at.most.200.events.per.request",
+      "source": "Ingest at most 200 events per request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1726"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.instructions",
+      "source": "Instructions",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:100"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.instructions.and.tools",
+      "source": "Instructions and tools",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:213"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.png.artwork",
+      "source": "Invalid PNG artwork.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:63"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.artwork.dimensions",
+      "source": "Invalid artwork dimensions.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.artwork.kit.reference",
+      "source": "Invalid artwork kit reference.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:27"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.artwork.pack",
+      "source": "Invalid artwork pack.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:85"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.artwork.reference",
+      "source": "Invalid artwork reference.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.artwork.style",
+      "source": "Invalid artwork style.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:45"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.artwork",
+      "source": "Invalid artwork.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:38"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.asset.data",
+      "source": "Invalid asset data.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:257"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.board",
+      "source": "Invalid board.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:229"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.bundled.artwork.reference",
+      "source": "Invalid bundled artwork reference.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:25"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.cached.artwork",
+      "source": "Invalid cached artwork.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAchievementArt.js:125"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.choice.data",
+      "source": "Invalid choice data.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:262"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.collection.command",
+      "source": "Invalid collection command",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/treehouse_learning_extensions_routes.py:143"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.field.data",
+      "source": "Invalid field data.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:260"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.field",
+      "source": "Invalid field.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:288"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.file.receipts",
+      "source": "Invalid file receipts",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1512"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.learning.search",
+      "source": "Invalid learning search",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/treehouse_learning_extensions_routes.py:91"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.number.field",
+      "source": "Invalid number field.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:263"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.portable.public.resources",
+      "source": "Invalid portable public resources",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1068"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.portable.topic.metadata",
+      "source": "Invalid portable topic metadata",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1056"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.javascript.practice",
+      "source": "JavaScript practice",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:122"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.javascript.source.exceeds.16000.characters",
+      "source": "JavaScript source exceeds 16000 characters",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseRichLearning.js:35"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learner.course.access.was.revoked",
+      "source": "Learner course access was revoked",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1346"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.learning.course.unavailable",
+      "source": "Learning course unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/treehouse_learning_extensions_routes.py:34",
+        "routes/treehouse_learning_extensions_routes.py:38",
+        "routes/treehouse_learning_extensions_routes.py:67"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lesson.access.changed.retry.from.the.preparation.receipt",
+      "source": "Lesson access changed; retry from the preparation receipt",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1436"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lesson.attachment.receipt.is.invalid",
+      "source": "Lesson attachment receipt is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1429"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lesson.attachment.was.not.applied",
+      "source": "Lesson attachment was not applied.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:302"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lesson.context.changed.reopen.the.source",
+      "source": "Lesson context changed. Reopen the source.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:196"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lesson.identity.does.not.match",
+      "source": "Lesson identity does not match.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:88"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lesson.identity.or.revision.changed.reload.treehouse",
+      "source": "Lesson identity or revision changed. Reload TreeHouse.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouse.js:171"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lesson.is.not.in.this.course",
+      "source": "Lesson is not in this course",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1439"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lesson.not.found",
+      "source": "Lesson not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:219",
+        "routes/copal_treehouse_routes.py:334"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lesson.or.work.is.unavailable",
+      "source": "Lesson or work is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.lesson.source.needs.repair",
+      "source": "Lesson source needs repair",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:300"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.library.changed.reload.before.saving",
+      "source": "Library changed; reload before saving",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/treehouse_learning_extensions_routes.py:141"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.linear.predictor",
+      "source": "Linear predictor",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:177"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.link.executable",
+      "source": "Link → executable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.machine.instructions.symbols.and.relocations",
+      "source": "Machine instructions, symbols and relocations",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.main.quest.identity.does.not.match",
+      "source": "Main Quest identity does not match.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseTopicWeb.js:74"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.marked.front.face",
+      "source": "Marked front face",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.maximum.attempts.0.unlimited",
+      "source": "Maximum attempts (0 = unlimited)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:100"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.media.activity.unavailable",
+      "source": "Media activity unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/treehouse_rich_learning_routes.py:98"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.missing.or.foreign.concept.link",
+      "source": "Missing or foreign concept link",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:1071"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.module.value.lists.an.activity.owned.by.another.module",
+      "source": "Module {0} lists an activity owned by another module",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:817",
+        "routes/copal_treehouse_routes.py:983"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.module.value.lists.an.assignment.owned.by.another.module",
+      "source": "Module {0} lists an assignment owned by another module",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:819",
+        "routes/copal_treehouse_routes.py:987"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.module.value.lists.one.item.as.both.activity.and.assignment",
+      "source": "Module {0} lists one item as both activity and assignment",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:967"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.module.value.references.a.missing.course",
+      "source": "Module {0} references a missing course",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:963"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.module.value.references.an.item.of.the.wrong.kind.or",
+      "source": "Module {0} references an item of the wrong kind or missing",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:969"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.move.earlier",
+      "source": "Move earlier",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:56"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.move.later",
+      "source": "Move later",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAuthoring.js:56"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.multiple.treehouse.state.documents.exist.repair.the.workspace.before.wri",
+      "source": "Multiple TreeHouse state documents exist; repair the workspace before writing",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:645"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.object.identity",
+      "source": "Object identity",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:224"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.objectives.one.per.line",
+      "source": "Objectives (one per line)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseAssessment.js:100"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.official.reference",
+      "source": "Official reference",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:190"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.a.course.source.identity.is.accepted",
+      "source": "Only a course source identity is accepted",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_treehouse_routes.py:322"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

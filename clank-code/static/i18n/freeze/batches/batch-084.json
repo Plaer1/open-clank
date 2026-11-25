@@ -1,35 +1,2226 @@
 {
   "id": "batch-084",
-  "group": "docs.openclank-docs-agent-settings",
-  "surface": "docs",
-  "entry_count": 2,
-  "character_count": 1629,
-  "complexity": "prose",
-  "instruction": "-quiet, but with all required info. Preserve section order and levels, code examples, link and embed targets, and locked product names. Translate visible labels when supported.",
+  "group": "providers",
+  "surface": "providers",
+  "entry_count": 178,
+  "character_count": 17966,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "docs.openclank-docs-agent-settings.title",
-      "source": "Agent Settings and Compaction",
+      "key": "ui.cancellation.could.not.be.confirmed.login.status.checks.will.continue",
+      "source": "Cancellation could not be confirmed. Login status checks will continue.",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/providerControl.js:2492"
       ],
-      "context": "manual title",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "docs.openclank-docs-agent-settings.body",
-      "source": "# Agent Settings and Compaction\n\nOpen [Settings](clank://settings) → **AI Defaults** to set the model for new chats and manage reusable personas. In Chat, use the model and persona pickers to change those choices for one conversation. The model picker can offer saved **Presets** and route-specific **Thinking effort**. Use `/model` to see the current selection, `/agent-profile` to list eligible native profiles, and the response label to see which model answered.\n\n## Change a policy deliberately\n\nFor a long native chat, open **AI Defaults → Native agent settings**. To compact earlier, lower **Maximum context**, for example to `50%`. Select **Save for next turn** and check **Effective native values**. The model route sets the hard window, and the running turn keeps its original policy.\n\nUse **Automatic compaction** and the recent-turn or recent-token settings to control the working context. **Advanced checkpoint settings** holds thresholds, reserve and writer controls. For an eligible chat, choose **Compact** from the context meter or type `/compact`. Reopen the meter for the result. Use **Reset overrides** to restore inherited values.\n\n## Context, cost and access\n\nSee [[Chat and Workspaces#See what the chat is using|Inspect the context of a chat]], [[Memory and Lore|Review retained memory]] or [[Usage and Stats#Optional cost and capture controls|Change cost and logging options]]. [[Workspace Hexes]] covers project rules and approvals.\n",
+      "key": "ui.choose.a.supported.mimo.token.plan.endpoint",
+      "source": "Choose a supported MiMo Token Plan endpoint.",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/providerControl.js:1806"
       ],
-      "context": "manual body",
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.token.plan.endpoint",
+      "source": "Choose a Token Plan endpoint",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.login.status.could.not.be.confirmed.check.model.management",
+      "source": "Login status could not be confirmed. Check Model Management.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2317",
+        "static/js/providerControl.js:2318"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.absolute.blender.executable.path",
+      "source": "Absolute Blender executable path",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1416"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.selection.policy",
+      "source": "Account selection policy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:3190"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.alternative.thinking",
+      "source": "Alternative thinking",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2882"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.amsterdam.ams",
+      "source": "Amsterdam (AMS)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:43"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.arithmetic.on.text",
+      "source": "Arithmetic on text",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1037"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.arithmetic.requires.numbers",
+      "source": "Arithmetic requires numbers",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1046"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.assembly",
+      "source": "Assembly",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshopModel.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.attention",
+      "source": "Attention",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshopModel.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.beta.access.is.unavailable.on.this.engine",
+      "source": "Beta access is unavailable on this engine.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1314"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.beta.settings.changed.or.could.not.be.saved.review.the",
+      "source": "Beta settings changed or could not be saved. Review the current setting and try again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1329"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.blender.executable.path",
+      "source": "Blender executable path",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1416"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.blender.executable.sha.256",
+      "source": "Blender executable SHA-256",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1417"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.blender.version",
+      "source": "Blender version",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1418"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.budget",
+      "source": "BUDGET",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:922"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.busy",
+      "source": "busy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapModel.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.calculation.was.superseded",
+      "source": "Calculation was superseded",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:916",
+        "static/js/editor/workbookModel.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.calculation.work.limit.exceeded",
+      "source": "Calculation work limit exceeded",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:922"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.calibration",
+      "source": "Calibration",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshopModel.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cancelled.5587b0af",
+      "source": "CANCELLED",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:916",
+        "static/js/editor/workbookModel.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.changed.cb5424f6",
+      "source": "Changed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historyFolderModel.js:2",
+        "static/js/memoryExplorer.js:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.china.cn",
+      "source": "China (CN)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:41"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.current.alternative.thinking.setting",
+      "source": "Choose a current alternative thinking setting.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2913"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.listed.operation",
+      "source": "Choose a listed operation.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/mediaMenuModel.js:22"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.listed.profile",
+      "source": "Choose a listed profile.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/mediaMenuModel.js:37"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.a.readable.files.resource",
+      "source": "Choose a readable Files resource.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planningModel.js:90"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.account",
+      "source": "Choose an account",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:3202",
+        "static/js/settings.js:7535"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.account.for.the.selected.policy",
+      "source": "Choose an account for the selected policy.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:3221"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.circular.reference.at.value.value",
+      "source": "Circular reference at {0}{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:931"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.claude.subscription.beta.settings.are.unavailable",
+      "source": "Claude subscription Beta settings are unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:692"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.claude.subscription.beta.settings.changed.review.the.setting.and.try",
+      "source": "Claude subscription Beta settings changed. Review the setting and try again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:690"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.code.copied",
+      "source": "Code copied.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2396"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.code.map.could.not.be.loaded",
+      "source": "Code Map could not be loaded",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapModel.js:263"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.code.map.unavailable",
+      "source": "Code map unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapModel.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.column.type.value",
+      "source": "Column type: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1439"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.connect.an.api.key.endpoint.such.as.openai.anthropic.deepseek",
+      "source": "Connect an API key endpoint such as OpenAI, Anthropic, DeepSeek, or OpenRouter.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1393",
+        "static/js/providerControl.js:1680"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.connection.label",
+      "source": "Connection label",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1462",
+        "static/js/providerControl.js:1463",
+        "static/js/providerControl.js:1465"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copy.code",
+      "source": "Copy code",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2384"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copy.failed.select.the.code.to.copy.it",
+      "source": "Copy failed. Select the code to copy it.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2398"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.check.login.status.retrying.in.value.seconds",
+      "source": "Could not check login status. Retrying in {0} seconds…",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2571"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.save.policy.value",
+      "source": "Could not save policy: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2925"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.created.accf40c8",
+      "source": "Created",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/sheetModel.js:7",
+        "static/js/memoryExplorer.js:2"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.credential.missing",
+      "source": "Credential missing",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:969"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.current.provider.sign.in",
+      "source": "Current provider sign-in",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2593"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cycle.e86a63ff",
+      "source": "CYCLE",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:931",
+        "static/js/copal/tableModel.js:932"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.direct.account.login.anthropic.may.bill.open.clank.chats.against",
+      "source": "Direct account login. Anthropic may bill Open Clank chats against usage credits even when your plan has usage remaining.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1313"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.dispatch",
+      "source": "Dispatch",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshopModel.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.div0",
+      "source": "DIV0",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1050",
+        "static/js/copal/tableModel.js:1053"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.division.by.zero",
+      "source": "Division by zero",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1050",
+        "static/js/copal/tableModel.js:1053"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.enable.claude.subscription.beta.before.signing.in",
+      "source": "Enable Claude subscription Beta before signing in.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1803"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.enable.claude.subscription.beta.in.this.card.before.signing.in",
+      "source": "Enable Claude subscription Beta in this card before signing in.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:689"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.eof",
+      "source": "EOF",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1000"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.executable.sha.256",
+      "source": "Executable SHA-256",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1417"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.expected.value.got.value",
+      "source": "Expected '{0}', got '{1}'",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1000"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.extension.659087d3",
+      "source": "Extension",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/sheetModel.js:6"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.finished.its.last.run",
+      "source": "finished its last run",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshopModel.js:38"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.formula",
+      "source": "FORMULA",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:873"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.formula.depth.exceeds.value",
+      "source": "Formula depth exceeds {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:932"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.getting.ready",
+      "source": "getting ready",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshopModel.js:37"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.if.needs.at.least.2.args",
+      "source": "IF needs at least 2 args",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1144"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.intake.and.scanning",
+      "source": "Intake and scanning",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshopModel.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.cell.ref.value",
+      "source": "Invalid cell ref: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:907"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.range.value",
+      "source": "Invalid range: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:966",
+        "static/js/copal/tableModel.js:969"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.kimi.code.plan.key",
+      "source": "Kimi Code plan key",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1687",
+        "static/js/providerControl.js:1995"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.kind.e00ac23f",
+      "source": "Kind",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/sheetModel.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.last.run.failed",
+      "source": "last run failed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshopModel.js:35"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.beta.settings",
+      "source": "Loading Beta settings…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1304"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.providers.your.existing.models.are.already.available.under.model",
+      "source": "Loading providers… Your existing models are already available under Model Management. Use Refresh if this does not clear.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1345"
+      ],
+      "context": "",
       "complexity": "prose"
+    },
+    {
+      "key": "ui.local.model.installation.declaration",
+      "source": "local model installation declaration",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1419"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.login.status.could.not.be.confirmed.check.model.management.before",
+      "source": "Login status could not be confirmed. Check Model Management before starting another login.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2535",
+        "static/js/providerControl.js:2559",
+        "static/js/providerControl.js:2568"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.login.status.is.unavailable.check.model.management.before.starting.anoth",
+      "source": "Login status is unavailable. Check Model Management before starting another login.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2524"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.login.value",
+      "source": "Login {0}.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2345",
+        "static/js/providerControl.js:2488"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.meshy",
+      "source": "meshy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1653"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mimo.token.plan.endpoint",
+      "source": "MiMo Token Plan endpoint",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1430"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.missing.or.ambiguous.sheet",
+      "source": "Missing or ambiguous sheet",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1073"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.missing.qualified.range.endpoint",
+      "source": "Missing qualified range endpoint",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:977"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.missing.reference",
+      "source": "Missing reference",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1069"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.missing.reference.value",
+      "source": "Missing reference: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:910",
+        "static/js/copal/tableModel.js:911"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.management.snapshot",
+      "source": "Model Management snapshot",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1081"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.management.snapshot.loaded",
+      "source": "Model Management snapshot loaded.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:3709"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.unavailable.or.ambiguous",
+      "source": "Model unavailable or ambiguous",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/modelPicker.js:925"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.move.row.down",
+      "source": "Move row down",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1510"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.move.row.up",
+      "source": "Move row up",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1509"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mp.provider.chevron.value",
+      "source": "mp-provider-chevron{0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/modelPicker.js:878"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.name.a9d37145",
+      "source": "NAME",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1119",
+        "static/js/copal/tableModel.js:1147"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.account.eligibility.reported",
+      "source": "No account eligibility reported",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2994"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.explicit.thinking.choices.are.declared.for.this.model.default",
+      "source": "No explicit thinking choices are declared for this model; Default uses its provider setting.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2903"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.models.are.available.for.this.connection.yet",
+      "source": "No models are available for this connection yet.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2980"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.reporting.engine.not.running.or.no.live.data",
+      "source": "not reporting (engine not running or no live data)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshopModel.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.code.map.v1",
+      "source": "open-clank.code-map/v1",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapModel.js:3"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.could.not.start.provider.sign.in.http.value",
+      "source": "Open Clank could not start provider sign-in (HTTP {0}).",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2685"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.provider.picker",
+      "source": "open-clank:provider-picker:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:89"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.s.local.provider.engine.could.not.start.sign",
+      "source": "Open Clank’s local provider engine could not start sign-in (503).",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2684"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.sign.in",
+      "source": "Open Clank sign-in",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2619"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.current.sign.in",
+      "source": "Open current sign-in",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2363"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.paste.replacement.reviewed.declaration.json",
+      "source": "Paste replacement reviewed declaration (JSON)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:3172"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.policy.account",
+      "source": "Policy account",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:3201"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.policy.unavailable.value",
+      "source": "Policy unavailable: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2929"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preparing.provider.sign.in",
+      "source": "Preparing provider sign-in…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1819",
+        "static/js/providerControl.js:2620"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.account.connected",
+      "source": "Provider account connected.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2340"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.login.could.not.be.completed.check.model.management.before",
+      "source": "Provider login could not be completed. Check Model Management before starting another login.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2551",
+        "static/js/providerControl.js:683"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.login.could.not.be.completed.check.the.login.details",
+      "source": "Provider login could not be completed. Check the login details and try again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:677"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.login.could.not.be.exchanged.check.model.management.before",
+      "source": "Provider login could not be exchanged. Check Model Management before starting another login.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:680"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.login.is.no.longer.available.check.model.management.before",
+      "source": "Provider login is no longer available. Check Model Management before starting another login.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:678"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.login.was.cancelled",
+      "source": "Provider login was cancelled.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:687"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.models.are.temporarily.unavailable.check.model.management.and.t",
+      "source": "Provider models are temporarily unavailable. Check Model Management and try again later.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:686"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.reconnect.methods",
+      "source": "Provider reconnect methods",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2054"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.sign.in.code",
+      "source": "Provider sign-in code",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2381"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.range.exceeds.value.cells",
+      "source": "Range exceeds {0} cells",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:983"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reauth",
+      "source": "reauth",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2422"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recharge.1cb70fba",
+      "source": "Recharge",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshopModel.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconnect.provider.account",
+      "source": "Reconnect provider account",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2422"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconnect.value",
+      "source": "Reconnect {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2667"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ref",
+      "source": "REF",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1069",
+        "static/js/copal/tableModel.js:1073",
+        "static/js/copal/tableModel.js:907",
+        "static/js/copal/tableModel.js:910",
+        "static/js/copal/tableModel.js:911",
+        "static/js/copal/tableModel.js:918",
+        "static/js/copal/tableModel.js:966",
+        "static/js/copal/tableModel.js:969",
+        "static/js/copal/tableModel.js:977"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.removed",
+      "source": "Removed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historyFolderModel.js:2"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.replace.local.model.installation.declaration",
+      "source": "Replace local model installation declaration",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:3172"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.required.for.a.manual.token.plan.key",
+      "source": "Required for a manual Token Plan key",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resting",
+      "source": "resting",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshopModel.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restoring.login.status",
+      "source": "Restoring login status…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2607"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restoring.provider.login",
+      "source": "Restoring provider login",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2606"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.reconnect.methods",
+      "source": "Retry reconnect methods",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2068"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reviewed.local.model.installation.declaration.json",
+      "source": "Reviewed local model installation declaration (JSON)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1419"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.choice.unavailable.choose.again",
+      "source": "Saved choice unavailable — choose again",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2898"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.mode",
+      "source": "Select mode",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/modelPicker.js:678"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.thinking",
+      "source": "Select thinking",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/modelPicker.js:705"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.service.and.repair",
+      "source": "Service and repair",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshopModel.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.settings.input.provider.control.label.input",
+      "source": "settings-input provider-control-label-input",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1458"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sheet.calculation.unavailable",
+      "source": "Sheet calculation unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:918"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sign.in.to.mimo.token.plan.or.enter.your.key",
+      "source": "Sign in to MiMo Token Plan, or enter your key and choose its region. Token Plan is a subscription.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1671"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sign.in.to.value",
+      "source": "Sign in to {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2667"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sign.in.to.your.kimi.code.plan.or.enter.a",
+      "source": "Sign in to your Kimi Code plan, or enter a Kimi Code plan key. China and Global use separate endpoints and subscription accounts.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1674"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.sign.in.with.a.supported.provider.account.to.add.its",
+      "source": "Sign in with a supported provider account to add its subscription models.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1392",
+        "static/js/providerControl.js:1679"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sign.in.with.browser",
+      "source": "Sign in with browser",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1719"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.singapore.sgp",
+      "source": "Singapore (SGP)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.some.routes.are.cooling.down",
+      "source": "Some routes are cooling down",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:980"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sprite.generation.job.profile.provider.credits.may.be.charged",
+      "source": "Sprite generation job profile; provider credits may be charged.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1654"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sprixen",
+      "source": "sprixen",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1654"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.subscription.login.unavailable",
+      "source": "Subscription login unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1539"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.subscription.provider",
+      "source": "Subscription provider",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1397"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tbl.value",
+      "source": "tbl-{0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:172"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.template.value",
+      "source": "Template {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/templateModel.js:181"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.text.to.3d.geometry.jobs.only.provider.credits.may.be",
+      "source": "Text-to-3D geometry jobs only; provider credits may be charged.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1652"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.text.to.3d.preview.jobs.only.provider.credits.may.be",
+      "source": "Text-to-3D preview jobs only; provider credits may be charged.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1653"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.pasted.callback.has.an.invalid.or.conflicting.state.check",
+      "source": "The pasted callback has an invalid or conflicting state. Check the callback value.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2300"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.provider.account.changed.while.signing.in.refresh.model.management",
+      "source": "The provider account changed while signing in. Refresh Model Management and try again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:684"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.returned.endpoint.does.not.match.this.billing.lane.choose",
+      "source": "The returned endpoint does not match this billing lane. Choose a supported MiMo Token Plan endpoint and retry.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:682"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.saved.alternative.is.unavailable.reload.after.correcting.the.route",
+      "source": "The saved alternative is unavailable; reload after correcting the route.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2881"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.saved.alternative.options.are.unavailable.reload.after.correcting.th",
+      "source": "The saved alternative options are unavailable; reload after correcting the policy.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2878"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.thinking.is.bound.to.this.model.and.catalog.revision",
+      "source": "Thinking is bound to this model and catalog revision.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2902"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.login.can.no.longer.be.resumed.check.model.management",
+      "source": "This login can no longer be resumed. Check Model Management before starting another login.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2550"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.open.clank.engine.cannot.start.claude.subscription.beta",
+      "source": "This Open Clank engine cannot start Claude subscription Beta.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:691"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.policy.profile.is.unavailable",
+      "source": "This policy profile is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2864"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.provider.does.not.offer.subscription.login",
+      "source": "This provider does not offer subscription login.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1650"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.provider.login.expired.before.completion.check.model.management.bef",
+      "source": "This provider login expired before completion. Check Model Management before starting another login.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2531"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.provider.login.has.expired.start.a.new.login.when",
+      "source": "This provider login has expired. Start a new login when ready.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:688"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.saved.policy.cannot.be.edited.here",
+      "source": "This saved policy cannot be edited here.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2874"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.token.plan.ams.xiaomimimo.com",
+      "source": "token-plan-ams.xiaomimimo.com",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:43"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.token.plan.cn.xiaomimimo.com",
+      "source": "token-plan-cn.xiaomimimo.com",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:41"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.token.plan.sgp.xiaomimimo.com",
+      "source": "token-plan-sgp.xiaomimimo.com",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tripo",
+      "source": "tripo",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1652"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.type.setup.to.add.a.subscription.account.api.provider.or",
+      "source": "Type /setup to add a subscription account, API provider, or local model.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/models.js:646"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unexpected.character.value",
+      "source": "Unexpected character: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1207"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unexpected.end.of.expression",
+      "source": "Unexpected end of expression",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1068"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unexpected.token.value",
+      "source": "Unexpected token: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1152"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.validated.map.error",
+      "source": "validated map error",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapModel.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.7dc10180",
+      "source": "VALUE",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js:1000",
+        "static/js/copal/tableModel.js:1037",
+        "static/js/copal/tableModel.js:1046",
+        "static/js/copal/tableModel.js:1068",
+        "static/js/copal/tableModel.js:1144",
+        "static/js/copal/tableModel.js:1152",
+        "static/js/copal/tableModel.js:1207",
+        "static/js/copal/tableModel.js:983"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.voidless.flux2.klein.64px.png.image.jobs.only.provider.credits",
+      "source": "Voidless flux2-klein 64px PNG image jobs only; provider credits may be charged.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1655"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.waiting.for.the.provider",
+      "source": "Waiting for the provider…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2522"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.waiting.for.you.to.allow.or.reject.a.request",
+      "source": "waiting for you to allow or reject a request",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshopModel.js:33"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.waiting.for.your.answer.to.a.question",
+      "source": "waiting for your answer to a question",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshopModel.js:34"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbench",
+      "source": "Workbench",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/clankshopModel.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.session.or.access.has.expired.sign.in.again.then",
+      "source": "Your session or access has expired. Sign in again, then check Model Management.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2548"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "welcome.tip.search",
+      "source": "Tip: Press Ctrl+K to search across all your conversations.",
+      "placeholders": [],
+      "kind": "welcome-tip",
+      "status": "live",
+      "locations": [
+        "static/js/models.js:28"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "welcome.tip.sidebar",
+      "source": "Tip: Press Ctrl+B to quickly toggle the sidebar.",
+      "placeholders": [],
+      "kind": "welcome-tip",
+      "status": "live",
+      "locations": [
+        "static/js/models.js:29"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "welcome.tip.swapSidebar",
+      "source": "Tip: Shift-click the sidebar toggle to swap it to the other side.",
+      "placeholders": [],
+      "kind": "welcome-tip",
+      "status": "live",
+      "locations": [
+        "static/js/models.js:30"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

@@ -1,4 +1,4 @@
-// Small, dependency-free helpers for preserving useful HTTP failure details.
+import { uiMessage } from './uiMessage.js';
 
 const MAX_ERROR_MESSAGE_LENGTH = 600;
 
@@ -31,7 +31,7 @@ function _pushUnique(messages, value) {
 function _collectPayloadMessages(value, messages, depth = 0) {
   if (depth > 6 || value === null || value === undefined) return;
   if (typeof value === 'string') {
-    _pushUnique(messages, value);
+    _pushUnique(messages, uiMessage(value));
     return;
   }
   if (Array.isArray(value)) {
@@ -45,7 +45,8 @@ function _collectPayloadMessages(value, messages, depth = 0) {
     const location = Array.isArray(value.loc)
       ? value.loc.filter((part) => part !== 'body').map(String).join('.')
       : '';
-    _pushUnique(messages, location ? `${location}: ${value.msg}` : value.msg);
+    const message = uiMessage(value.msg);
+    _pushUnique(messages, location ? `${location}: ${message}` : message);
   }
 
   for (const key of ['message', 'detail', 'details', 'error', 'errors', 'reason', 'cause']) {
@@ -62,6 +63,7 @@ export function errorPayloadMessage(payload) {
 }
 
 export async function responseError(response, fallback = 'Request failed') {
+  const context = uiMessage(fallback);
   let raw = '';
   try {
     raw = await response.text();
@@ -74,8 +76,8 @@ export async function responseError(response, fallback = 'Request failed') {
       const status = Number(response?.status);
       return {
         message: Number.isFinite(status) && status > 0
-          ? `${fallback} (HTTP ${status}; server returned an HTML error page)`
-          : `${fallback} (server returned an HTML error page)`,
+          ? uiMessage('{0} (HTTP {1}; server returned an HTML error page)', context, status)
+          : uiMessage('{0} (server returned an HTML error page)', context),
         problem: null,
       };
     }
@@ -100,8 +102,8 @@ export async function responseError(response, fallback = 'Request failed') {
   const status = Number(response?.status);
   return {
     message: Number.isFinite(status) && status > 0
-      ? `${fallback} (HTTP ${status})`
-      : fallback,
+      ? uiMessage('{0} (HTTP {1})', context, status)
+      : context,
     problem: null,
   };
 }
@@ -111,13 +113,20 @@ export async function responseErrorMessage(response, fallback = 'Request failed'
 }
 
 export function contextualErrorMessage(context, detail) {
-  const prefix = _cleanMessage(context) || 'Request failed';
-  const parts = _cleanMessage(detail)
-    .split(/\s*;\s*/)
-    .filter(Boolean);
-  const unique = [];
-  for (const part of parts) _pushUnique(unique, part);
-  const message = unique.join('; ') || prefix;
+  const source = _cleanMessage(context) || 'Request failed';
+  const prefix = uiMessage(source);
+  const raw = _cleanMessage(detail);
+  if (!raw) return prefix;
+  // A path or provider diagnostic can itself contain semicolons. Only
+  // collapse a repeated context, leaving the actual detail intact.
+  const parts = raw.split(/\s*;\s*/);
+  if (parts.every(part => _messageKey(part) === _messageKey(source) || _messageKey(part) === _messageKey(prefix))) return prefix;
+  let message = uiMessage(raw);
+  if (message === raw && parts.length > 1 && _messageKey(parts[0]) === _messageKey(source)) {
+    const delimiter = raw.match(/\s*;\s*/);
+    const rest = raw.slice(delimiter.index + delimiter[0].length);
+    message = prefix + delimiter[0] + uiMessage(rest);
+  }
   const prefixKey = _messageKey(prefix);
   const messageKey = _messageKey(message);
   const prefixSuffix = messageKey.startsWith(prefixKey)

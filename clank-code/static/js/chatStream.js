@@ -11,6 +11,11 @@ import documentModule from './document.js?v=20260722emailfastindex1';
 import { openBlankImage } from './copal.js';
 import { continuityScopeCurrent, focusCurrentQuestion } from './chatContinuityPanel.js';
 
+function notificationText(source, subject) {
+  const label = window.openClankI18n?.t(source) ?? source;
+  return subject === undefined ? label : label.replace('{0}', () => subject);
+}
+
 function notificationScopeCurrent(scope, sessionId) {
   return !!scope && scope.chat === sessionId && continuityScopeCurrent(scope, {chat:false}) &&
     !!sessionModule?.getSessions()?.some(s => s.id === sessionId);
@@ -54,7 +59,7 @@ export function notifyBackgroundQuestion(scope, hostChat, value) {
   const key = JSON.stringify([scope.account, scope.authEpoch, hostChat, requestID, cardID]);
   if (questionNotices.has(key)) return;
   let notice;
-  try { notice = new Notification('Chat needs attention', { body:'A chat has a question.' }); }
+  try { notice = new Notification(notificationText('Chat needs attention'), { body: notificationText('A chat has a question.') }); }
   catch (_) { return; }
   const item = { chat:hostChat, requestID, cardID, active:true, notice };
   questionNotices.set(key,item);
@@ -277,8 +282,8 @@ export function notifyStreamComplete(sessionId, query, scope) {
   var isOtherSession = sessionModule && sessionModule.getCurrentSessionId() !== sessionId;
   if (!isHidden && !isOtherSession) return;
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  var body = query ? 'Response to "' + query.substring(0, 60) + '" is ready' : 'Your chat response has completed';
-  var notification = new Notification('Response Complete', {
+  var body = query ? notificationText('Response to “{0}” is ready', query.substring(0, 60)) : notificationText('Your chat response has completed');
+  var notification = new Notification(notificationText('Response Complete'), {
     body: body,
     tag: 'stream-' + sessionId,
   });
@@ -324,8 +329,8 @@ export function notifyResearchComplete(sessionId, query, scope) {
   var isOtherSession = sessionModule && sessionModule.getCurrentSessionId() !== sessionId;
   if (!isHidden && !isOtherSession) return;
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  var body = query ? 'Research on "' + query.substring(0, 60) + '" is ready' : 'Your deep research has completed';
-  var notification = new Notification('Research Complete', {
+  var body = query ? notificationText('Research on “{0}” is ready', query.substring(0, 60)) : notificationText('Your deep research has completed');
+  var notification = new Notification(notificationText('Research Complete'), {
     body: body,
     tag: 'research-' + sessionId,
   });

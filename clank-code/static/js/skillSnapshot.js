@@ -13,7 +13,7 @@ export function openSkillSnapshot({skillID=null,isSelectionCurrent=()=>true,onCo
   const title=el('h3',exporting?'Export published skill snapshot':'Import a skill snapshot');
   const info=el('p',exporting?'Review all authored content before downloading. Authored text may contain secrets.':'Review all content before creating an independent draft. Origin metadata is unverified.');
   const format=document.createElement('select'); format.setAttribute('aria-label','Import format'); format.hidden=exporting;
-  for(const [value,label] of [['snapshot','OpenClank skill snapshot'],['external','External SKILL.md']]){const option=el('option',label);option.value=value;format.append(option);}
+  for(const [value,label] of [['snapshot','Open Clank skill snapshot'],['external','External SKILL.md']]){const option=el('option',label);option.value=value;format.append(option);}
   const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','Snapshot JSON package');file.hidden=exporting;
   const name=document.createElement('input');name.placeholder='Destination skill name';name.setAttribute('aria-label','Destination skill name');name.hidden=exporting;
   const view=el('pre');view.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto';

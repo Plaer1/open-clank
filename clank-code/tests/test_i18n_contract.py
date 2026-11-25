@@ -78,7 +78,8 @@ def test_freeze_manifests_inventory_every_advertised_locale_with_explicit_fallba
 
 def test_every_catalog_has_parity_safe_placeholders_and_locked_brands():
     english = load("en.json")
-    brands = load("brands.json")["brands"]
+    brands = [(brand, re.compile(rf"(?<![A-Za-z0-9]){re.escape(brand)}(?![A-Za-z0-9])"))
+              for brand in load("brands.json")["brands"]]
     for locale in LOCALES:
         descriptor = REGISTRY["locales"][locale]
         catalog_name = descriptor.get("catalog", locale)
@@ -96,8 +97,8 @@ def test_every_catalog_has_parity_safe_placeholders_and_locked_brands():
             prose = re.sub(r"`(/[a-z][a-z0-9-]*(?: (?:<[a-z][a-z0-9-]*>|[a-z0-9-]+))+)`",
                           lambda m: "" if m.group() in source else m.group(), target)
             assert not re.search(r"</?[a-z][^>]*>", prose, re.I), (locale, key)
-            for brand in brands:
-                if brand in source:
+            for brand, token in brands:
+                if token.search(source):
                     assert brand in target, (locale, key, brand)
 
 
@@ -131,7 +132,7 @@ def test_service_worker_precaches_only_released_catalogs_and_manifests():
     assert "/static/js/i18n.js" in worker
     assert "/static/js/custom-context-menu.js" in worker
     released = REGISTRY["released_locales"]
-    assert released == ["en", "ja", "zh-Hans", "zh-Hant", "ru", "hi", "es", "es-419"]
+    assert released == ["en", "ja", "zh-Hans", "zh-Hant", "ru", "hi", "es", "es-419", "ar", "ko"]
     catalogs = {REGISTRY["locales"][locale]["catalog"] for locale in released}
     assert set(re.findall(r"'/static/i18n/([^/']+)\.json'", worker)) == catalogs | {"registry"}
     assert set(re.findall(r"'/static/manifest\.([^/']+)\.json'", worker)) == set(released)

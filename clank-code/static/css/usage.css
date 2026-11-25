@@ -45,3 +45,20 @@
 
 /* Area uses measured share; small groups remain keyboard/title accessible. */
 .usage-treemap{flex-wrap:nowrap;gap:0;min-height:150px}.usage-app .usage-treemap .usage-treemap-tile{min-width:0!important;max-width:none;min-height:150px;padding:0!important;border:0!important;border-radius:0;position:relative;overflow:hidden;height:150px;background:color-mix(in srgb,var(--series-color) 25%,var(--panel));box-shadow:inset -1px 0 0 color-mix(in srgb,var(--fg) 12%,transparent)!important}.usage-treemap-label{position:absolute;inset:0;padding:10px;white-space:pre-line;font-size:11px;overflow:hidden;text-overflow:ellipsis}.usage-attribution-list button::before{content:'';width:8px;height:8px;display:inline-block;flex:none;margin-right:5px;border-radius:2px;background:var(--series-color)}.usage-attribution-list button{justify-content:flex-start!important}
+
+/* Use the requested floating width. Placement owns the bounds when tiled. */
+@media (min-width:601px) {
+  .stats-usage-window > .copal-workspace:not([data-_tile-zone]) { flex:0 1 auto; }
+}
+.usage-ranking > li.usage-empty { display:block; padding:6px 0; }
+.usage-chart > .usage-empty { margin:0; padding:6px 0; }
+
+/* On a wide workspace, put adjacent dashboard cards into the available space. */
+@container (min-width:1650px) {
+  .usage-overview { grid-template-columns:repeat(4,minmax(0,1fr)); align-content:start; }
+  .usage-overview > .usage-metrics,
+  .usage-overview > .usage-card:last-child { grid-column:1/-1; }
+  .usage-overview > .usage-paired { display:contents; }
+  .usage-overview > .usage-card:has(.usage-calendar-scroll),
+  .usage-overview .usage-card:has(.usage-hour-heatmap) { grid-column:span 2; }
+}

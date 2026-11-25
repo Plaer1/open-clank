@@ -543,7 +543,9 @@ class HumanMediaRecoverySaveRequest(_StrictModel):
 
 
 class BinderResolveRequest(_StrictModel):
+    locale: str | None = Field(default=None, max_length=32)
     open_home: StrictBool = False
+    refresh_home: StrictBool = True
     binder_id: str = Field(min_length=1, max_length=128)
     expected_catalog_revision: StrictInt = Field(ge=0)
     expected_descriptor_revision: StrictInt = Field(ge=0)
@@ -3628,13 +3630,15 @@ def setup_files_facade_routes(
             if new_user != username or new_account != account or latest["revision"] < catalog["revision"] or latest["descriptors"].get(body.binder_id) != descriptor or body.binder_id not in latest["configuredIds"] or repository.generation() != ctx.policy_generation:
                 raise FilesFacadeError("Binder changed during resolution", code="resource_ref_stale")
             home = None
+            home_head = None
             if body.open_home and descriptor["id"] == "default-journal" and source == {"workspaceId": "default", "root": [], "corpus": "notes"}:
                 from src.auth_helpers import copal_owner_for_user
                 result = await request.app.state.copal_bridge.call("open_default_journal", {
-                    "owner": copal_owner_for_user(username), "workspace_id": source["workspaceId"],
+                    "owner": copal_owner_for_user(username), "workspace_id": source["workspaceId"], "locale": body.locale, "refresh_home": body.refresh_home,
                 })
                 home = result.get("documentId")
-            return {"homeDocumentId": home, "binderId": body.binder_id, "catalogRevision": latest["revision"], "descriptorRevision": descriptor["revision"], "resource": resource}
+                home_head = result.get("head")
+            return {"homeHead": home_head, "homeDocumentId": home, "binderId": body.binder_id, "catalogRevision": latest["revision"], "descriptorRevision": descriptor["revision"], "resource": resource}
         except FilesFacadeError as error:
             _raise(error)
 

@@ -1,0 +1,112 @@
+{
+  "id": "batch-152",
+  "group": "imps",
+  "surface": "imps",
+  "entry_count": 7,
+  "character_count": 652,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.unsafe.path.value",
+      "source": "unsafe path: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:102",
+        "services/memory/skill_importer.py:97",
+        "services/memory/skill_importer.py:99"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.exceeds.its.size.limit",
+      "source": "{0} exceeds its size limit",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/imps_routes.py:32"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.has.an.invalid.port",
+      "source": "{0} has an invalid port",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:233"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.must.not.contain.credentials",
+      "source": "{0} must not contain credentials",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:223"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.must.stay.on.an.allowed.origin.got.value",
+      "source": "{0} must stay on an allowed origin (got {1})",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:228"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.must.use.https",
+      "source": "{0} must use HTTPS",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:225"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.must.use.the.standard.https.origin",
+      "source": "{0} must use the standard HTTPS origin",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:235"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

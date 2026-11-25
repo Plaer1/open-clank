@@ -29,16 +29,40 @@ function settledLayout(ids, positions) {
     return {id,x:Math.round((point.x-left)*scale)+28,y:Math.round((point.y-top)*scale)+44};
   })};
 }
-export function codeGraphExportSnapshot(scene, metadata = {}) {
+function portableProjection(scene, positions, kinds, relations) {
   if (!scene || !Array.isArray(scene.nodes) || !Array.isArray(scene.edges) || scene.nodes.length > CODE_GRAPH_DISPLAY.nodes || scene.edges.length > CODE_GRAPH_DISPLAY.edges) throw new Error('Graph projection is unavailable or exceeds export limits.');
   const nodes = [...scene.nodes].sort((a,b)=>compare(String(a.id),String(b.id)));
   if (new Set(nodes.map(n=>String(n.id))).size !== nodes.length) throw new Error('Graph projection contains duplicate identities.');
   const ids = new Map(nodes.map((node,index)=>[String(node.id),`n${index}`]));
-  const exportedNodes = nodes.map(node=>({id:ids.get(String(node.id)),kind:KINDS.has(node.kind)?node.kind:'other',label:safeLabel(node.label),parent:ids.get(String(node.parent)) || null}));
-  const exportedEdges = scene.edges.filter(edge=>ids.has(String(edge.from)) && ids.has(String(edge.to))).map(edge=>({from:ids.get(String(edge.from)),to:ids.get(String(edge.to)),relation:RELATIONS.has(edge.relation)?edge.relation:'other',state:STATES.has(edge.state)?edge.state:'unknown'})).sort((a,b)=>compare(JSON.stringify(a),JSON.stringify(b)));
+  const exportedNodes = nodes.map(node=>({id:ids.get(String(node.id)),kind:kinds.has(node.kind)?node.kind:'other',label:safeLabel(node.label),parent:ids.get(String(node.parent)) || null}));
+  const exportedEdges = scene.edges.filter(edge=>ids.has(String(edge.from)) && ids.has(String(edge.to))).map(edge=>({from:ids.get(String(edge.from)),to:ids.get(String(edge.to)),relation:relations.has(edge.relation)?edge.relation:'other',state:STATES.has(edge.state)?edge.state:'unknown'})).sort((a,b)=>compare(JSON.stringify(a),JSON.stringify(b)));
+  return {nodes:exportedNodes,edges:exportedEdges,layout:settledLayout(ids,positions)};
+}
+
+const SOURCE_KINDS = new Set(['note','wiki','base','event','track','document','heading','bullet','memory','category','claim','support','evidence','person','project','tool','place','organization','code_symbol']);
+const SOURCE_RELATIONS = new Set(['relation','link','embed','backlink','reference','transclusion','contains','primary','shared','linked-event','is','supports','contradicts','related_to']);
+const SOURCE_TITLES = Object.freeze({documents:'Journal & Wiki',structure:'Structure',galaxy:'Galaxy',memery:'Memery',memory:'Memery'});
+const snapshotTitle = snapshot => (Object.hasOwn(SOURCE_TITLES,snapshot.view.family) ? SOURCE_TITLES[snapshot.view.family] : 'Code')+' graph snapshot';
+
+export function sourceGraphExportSnapshot({family, presentation, nodes, edges, positions}) {
+  if (!Object.hasOwn(SOURCE_TITLES,family)) throw new Error('Unsupported graph source.');
+  const projected = portableProjection({
+    nodes:nodes.map(node=>({id:node.id,label:node.label,kind:node.kind,parent:node.parentId})),
+    edges:edges.map(edge=>({from:edge.from,to:edge.to,relation:edge.type,state:family==='structure'?'structure':'exact'})),
+  },positions,SOURCE_KINDS,SOURCE_RELATIONS);
+  return {
+    schema:'openclank.graph-export.v1',
+    view:{family,presentation:['map','web','gravity'].includes(presentation)?presentation:'gravity',scope:'displayed'},
+    receipt:{freshness:'unknown',headGeneration:null},
+    nodes:projected.nodes,edges:projected.edges,...(projected.layout?{layout:projected.layout}:{}),
+    omissions:{nodes:null,edges:null,incomplete:true,absolutePaths:true,ownerAndActivity:true},
+  };
+}
+
+export function codeGraphExportSnapshot(scene, metadata = {}) {
+  const {nodes:exportedNodes,edges:exportedEdges,layout}=portableProjection(scene,metadata.positions,KINDS,RELATIONS);
   const receipt=scene.authority?.variant === 'published' ? scene.authority.receipt : null;
   const omittedEdges=count(metadata.omittedEdges);
-  const layout=settledLayout(ids,metadata.positions);
   return {schema:'openclank.code-graph-export.v1',view:{family:'code',presentation:['map','web','gravity'].includes(metadata.presentation)?metadata.presentation:'map',scope:'displayed',direction:['incoming','outgoing','both'].includes(metadata.direction)?metadata.direction:'both',relations:(metadata.relations||[]).filter(value=>RELATIONS.has(value)).sort(),nodeScope:['mixed','files','symbols'].includes(metadata.nodeScope)?metadata.nodeScope:'mixed',symbolTypes:{functions:metadata.showFunctions === true,classes:metadata.showClasses === true,other:metadata.showOtherSymbols === true},nodeLimit:count(metadata.nodeLimit),edgeLimit:count(metadata.edgeLimit),fileLimit:count(metadata.fileLimit),symbolLimit:count(metadata.symbolLimit)},receipt:{headGeneration:token(receipt?.head_generation),configFingerprint:token(receipt?.config_fingerprint),freshness:['current','stale','partial','unknown'].includes(metadata.freshness)?metadata.freshness:'unknown'},nodes:exportedNodes,edges:exportedEdges,...(layout ? {layout} : {}),omissions:{nodes:count(metadata.omittedNodes),edges:omittedEdges === null ? null : omittedEdges+scene.edges.length-exportedEdges.length,remainingNodes:count(metadata.remainingNodes),remainingEdges:count(metadata.remainingEdges),incomplete:metadata.incomplete !== false,sourceText:true,absolutePaths:true,ownerAndActivity:true}};
 }
 export function codeGraphExportJSON(snapshot) { return JSON.stringify(snapshot,null,2)+'\n'; }
@@ -46,7 +70,7 @@ const escapeHTML = value => String(value).replace(/[&<>"']/g, char=>({'&':'&amp;
 export function codeGraphExportHTML(snapshot) {
   const nodes=snapshot.nodes.map(node=>`<li><strong>${escapeHTML(node.label)}</strong> <small>${escapeHTML(node.kind)} · ${escapeHTML(node.id)}</small></li>`).join('');
   const edges=snapshot.edges.map(edge=>`<li>${escapeHTML(edge.from)} → ${escapeHTML(edge.to)} · ${escapeHTML(edge.relation)} (${escapeHTML(edge.state)})</li>`).join('');
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Code graph snapshot</title><style>body{font:16px system-ui;max-width:72rem;margin:2rem auto;padding:0 1rem}small{color:#555}li{overflow-wrap:anywhere}</style><h1>Code graph snapshot</h1><p>Read-only offline snapshot. ${snapshot.nodes.length} nodes, ${snapshot.edges.length} edges; ${snapshot.omissions.nodes ?? "unknown"} loaded nodes and ${snapshot.omissions.edges ?? "unknown"} loaded edges omitted. Coverage ${snapshot.omissions.incomplete?"is incomplete or unknown":"is complete"}.</p><p>Presentation: ${escapeHTML(snapshot.view.presentation)}; freshness: ${escapeHTML(snapshot.receipt.freshness)}; head: ${escapeHTML(snapshot.receipt.headGeneration || "unavailable")}.</p><h2>Nodes</h2><ul>${nodes}</ul><h2>Relationships</h2><ul>${edges}</ul></html>`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHTML(snapshotTitle(snapshot))}</title><style>body{font:16px system-ui;max-width:72rem;margin:2rem auto;padding:0 1rem}small{color:#555}li{overflow-wrap:anywhere}</style><h1>${escapeHTML(snapshotTitle(snapshot))}</h1><p>Read-only offline snapshot. ${snapshot.nodes.length} nodes, ${snapshot.edges.length} edges; ${snapshot.omissions.nodes ?? "unknown"} loaded nodes and ${snapshot.omissions.edges ?? "unknown"} loaded edges omitted. Coverage ${snapshot.omissions.incomplete?"is incomplete or unknown":"is complete"}.</p><p>Presentation: ${escapeHTML(snapshot.view.presentation)}; freshness: ${escapeHTML(snapshot.receipt.freshness)}; head: ${escapeHTML(snapshot.receipt.headGeneration || "unavailable")}.</p><h2>Nodes</h2><ul>${nodes}</ul><h2>Relationships</h2><ul>${edges}</ul></html>`;
 }
 export function codeGraphExportGraphML(snapshot) {
   const nodes=snapshot.nodes.map(n=>`<node id="${escapeHTML(n.id)}"><data key="label">${escapeHTML(n.label)}</data><data key="kind">${escapeHTML(n.kind)}</data></node>`).join('');
@@ -67,7 +91,7 @@ export function codeGraphExportSVG(snapshot) {
     return `<g><rect x="${p.x}" y="${p.y}" width="170" height="36" fill="#fff" stroke="#333"/><text x="${p.x+5}" y="${p.y+23}" font-size="12">${label}</text></g>`;
   }).join('');
   const metadata=escapeHTML(JSON.stringify({view:snapshot.view,receipt:snapshot.receipt,omissions:snapshot.omissions,layout:actual?'settled presentation':'schematic export grid',labels:'shortened to 24 characters'}));
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><title>Code graph snapshot, ${actual?'settled layout':'schematic export grid'}</title><desc>${metadata}</desc><rect width="100%" height="100%" fill="#fff"/>${edges}${nodes}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><title>${escapeHTML(snapshotTitle(snapshot))}, ${actual?'settled layout':'schematic export grid'}</title><desc>${metadata}</desc><rect width="100%" height="100%" fill="#fff"/>${edges}${nodes}</svg>`;
 }
 export function codeGraphExportCanvas(snapshot) {
   const markdownText = value => String(value).replace(/[\\`*_{}\[\]<>!#|]/g, '\\$&');
@@ -90,5 +114,32 @@ export function codeGraphExportMarkdown(snapshot) {
   const text = value => String(value).replace(/[\\`*_{}\[\]<>!#|]/g,'\\$&');
   const nodes=snapshot.nodes.map(n=>`- ${text(n.id)}: ${text(n.label)} (${text(n.kind)})`).join('\n');
   const edges=snapshot.edges.map(e=>`- ${text(e.from)} → ${text(e.to)}: ${text(e.relation)} (${text(e.state)})`).join('\n');
-  return `# Code graph snapshot\n\nGenerated projection for review; it is not an endorsement of the source. Scope: displayed ${text(snapshot.view.presentation)}. Freshness: ${text(snapshot.receipt.freshness)}. Head: ${text(snapshot.receipt.headGeneration || 'unavailable')}. Coverage: ${snapshot.omissions.incomplete?'incomplete or unknown':'complete'}.\n\nScope, receipt and omissions: ${text(JSON.stringify({view:snapshot.view,receipt:snapshot.receipt,omissions:snapshot.omissions}))}\n\n## Nodes\n\n${nodes}\n\n## Relationships\n\n${edges}\n`;
+  return `# ${snapshotTitle(snapshot)}\n\nGenerated projection for review; it is not an endorsement of the source. Scope: displayed ${text(snapshot.view.presentation)}. Freshness: ${text(snapshot.receipt.freshness)}. Head: ${text(snapshot.receipt.headGeneration || 'unavailable')}. Coverage: ${snapshot.omissions.incomplete?'incomplete or unknown':'complete'}.\n\nScope, receipt and omissions: ${text(JSON.stringify({view:snapshot.view,receipt:snapshot.receipt,omissions:snapshot.omissions}))}\n\n## Nodes\n\n${nodes}\n\n## Relationships\n\n${edges}\n`;
+}
+
+const exportFormats = new Map([
+  ['json',['JSON','json','application/json',codeGraphExportJSON]],
+  ['html',['Offline HTML','html','text/html',codeGraphExportHTML]],
+  ['graphml',['GraphML','graphml','application/graphml+xml',codeGraphExportGraphML]],
+  ['svg',['SVG','svg','image/svg+xml',codeGraphExportSVG]],
+  ['canvas',['Canvas','canvas','application/json',codeGraphExportCanvas]],
+  ['cypher',['Cypher data','cypher','text/plain',codeGraphExportCypher]],
+  ['markdown',['Markdown','md','text/plain',codeGraphExportMarkdown]],
+]);
+
+export function graphExportFormats(snapshot) {
+  return [...exportFormats].map(([id,[label]])=>[id,
+    ['canvas','svg'].includes(id) ? label+(snapshot.layout?' (settled layout)':' (schematic grid)') : label]);
+}
+
+export function downloadGraphSnapshot(snapshot, format) {
+  const entry = exportFormats.get(format);
+  if (!entry) throw new Error('Unsupported export format.');
+  const [,extension,mime,encode] = entry;
+  const url = URL.createObjectURL(new Blob([encode(snapshot)],{type:mime+';charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = snapshot.view.family+'-graph.'+extension;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),0);
 }

@@ -225,6 +225,33 @@ def test_memory_import_error_preserves_backend_details_without_duplicate_prefix(
 
 
 @needs_node
+def test_import_error_translates_structured_parts_and_preserves_diagnostic_data():
+    js = f"""
+    import {{ contextualErrorMessage, responseError }} from '{_HTTP_ERROR_HELPER.as_posix()}';
+    const translated = new Map([
+      ['Import failed', 'Importación fallida'],
+      ['Field required', 'Campo obligatorio'],
+      ['Account unavailable', 'Cuenta no disponible'],
+      ['{{0}} (HTTP {{1}}; server returned an HTML error page)', '{{0}} (HTTP {{1}}; el servidor devolvió una página HTML)'],
+    ]);
+    globalThis.openClankI18n = {{ t: text => translated.get(text) ?? text }};
+    const raw = 'report; Account unavailable.md';
+    const detail = {{ code: 'ORIGINAL', error: 'Account unavailable', details: [
+      {{ loc: ['body', 'file'], msg: 'Field required' }}, {{ reason: raw }}
+    ] }};
+    const result = await responseError(new Response(JSON.stringify({{detail}})), 'Import failed');
+    const withContext = contextualErrorMessage('Import failed', result.message);
+    const html = await responseError(new Response('<html>private detail</html>', {{status: 502}}), 'Import failed');
+    console.log(JSON.stringify([withContext, result.problem, html.message]));
+    """
+    message, problem, html = json.loads(_node(js))
+    assert message == 'Importación fallida — file: Campo obligatorio; report; Account unavailable.md; Cuenta no disponible'
+    assert problem['error'] == 'Account unavailable'
+    assert problem['details'][1]['reason'] == 'report; Account unavailable.md'
+    assert html == 'Importación fallida (HTTP 502; el servidor devolvió una página HTML)'
+
+
+@needs_node
 def test_admin_danger_zone_runtime_all_and_brain_navigation():
     source = (_REPO / "static" / "js" / "admin.js").read_text(encoding="utf-8")
     start = source.index("function initDangerZone()")

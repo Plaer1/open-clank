@@ -27,11 +27,11 @@ def test_census_retains_compatibility_keys_and_excludes_generated_editor_chunks(
 def test_live_census_excludes_css_selectors_protocols_and_templates():
     ledger = load("ledger.json")
     css_property = re.compile(
-        r"^(?:--|align|animation|appearance|backdrop|background|border|bottom|box|color|column|content|cursor|display|fill|filter|flex|float|font|gap|grid|height|inset|justify|left|letter|line|margin|max|min|object|opacity|order|outline|overflow|padding|perspective|pointer|position|right|table|text|top|transform|transition|user|vertical|visibility|white|width|word|z-index|zoom)(?:-[a-z]+)*$",
+        r"^(?:--|align|animation|appearance|backdrop|background|border|bottom|box|color|column|content|cursor|display|fill|filter|flex|float|font|gap|grid|height|inset|justify|left|letter|line|margin|max|min|object-(?:fit|position|view-box)|opacity|order|outline|overflow|padding|perspective|pointer|position|right|table|text|top|transform|transition|user|vertical|visibility|white|width|word|z-index|zoom)(?:-[a-z]+)*$",
         re.I,
     )
     selector = re.compile(
-        r"^(?:[.#][\w-]+|\[[^\]]+\]|(?:select|div|span|button|input|textarea|form|option|table|tr|td|th|h[1-6])(?:[.#:[\s]|$))",
+        r"^(?:[.#][\w-]+|\[\s*[\w-]+\s*(?:[~|^$*]?=[^\]]+)?\]|(?:select|div|span|button|input|textarea|form|option|table|tr|td|th|h[1-6])(?:[.#:[\s]|$))",
     )
     protocol = re.compile(
         r"^(?:GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD|SELECT|INSERT|UPDATE|DROP)\b|"
@@ -47,6 +47,9 @@ def test_live_census_excludes_css_selectors_protocols_and_templates():
         css = any(
             (match := re.match(r"^([\w-]+)\s*:\s*(.+)$", part))
             and css_property.fullmatch(match.group(1))
+            and (match.group(1).lower() != "overflow" or re.fullmatch(
+                r"(?:auto|clip|hidden|scroll|visible|inherit|initial|revert|unset)(?:\s+(?:auto|clip|hidden|scroll|visible))?|var\(.+\)",
+                match.group(2), re.I))
             and (
                 len(declarations) > 1
                 or re.search(r"(?:[-\d.]|var\(|#|\{|\b(?:auto|none|inherit|initial|transparent|flex|block|inline|absolute|relative|fixed|hidden|pointer)\b)", match.group(2), re.I)

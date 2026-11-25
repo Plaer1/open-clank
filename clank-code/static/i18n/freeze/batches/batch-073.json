@@ -1,83 +1,1898 @@
 {
   "id": "batch-073",
-  "group": "treehouse.lesson.house-stewardship",
-  "surface": "treehouse",
-  "entry_count": 6,
-  "character_count": 1028,
-  "complexity": "prose",
-  "instruction": "Complex prose batch: keep meaning, tone and product voice; prefer natural software language over literal wording.",
+  "group": "graph",
+  "surface": "graph",
+  "entry_count": 147,
+  "character_count": 14856,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "treehouse.lesson.house-stewardship.theme-effects.practice.expectedEvidence",
-      "source": "The same theme and effect values rehydrate after a new settings load.",
+      "key": "ui.no.code.workspace.selected",
+      "source": "No code workspace selected",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:1166"
+        "static/js/copal/codeGraphWorkbench.js:84"
       ],
-      "context": "practice",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-stewardship.theme-effects.practice.seed",
-      "source": "Pick a theme and one background effect; note the intensity and size.",
+      "key": "ui.no.eligible.declaration.excerpts.in.this.candidate.page",
+      "source": "No eligible declaration excerpts in this candidate page.",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:1164"
+        "static/js/copal/codeGraphWorkbench.js:757"
       ],
-      "context": "practice",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-stewardship.theme-effects.practice.title",
-      "source": "Appearance preference",
+      "key": "ui.no.matching.property.in.the.disclosed.catalog",
+      "source": "No matching property in the disclosed catalog.",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:1163"
+        "static/js/copal/graphFilterControls.js:186"
       ],
-      "context": "practice",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-stewardship.theme-effects.result",
-      "source": "A theme and background effect you chose, rehydrating after a reload.",
+      "key": "ui.no.selected.values.match",
+      "source": "No selected values match.",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:1127"
+        "static/js/copal/graphFilterControls.js:234"
       ],
-      "context": "result",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-stewardship.theme-effects.title",
-      "source": "Theme, effect and accessibility controls in Settings",
+      "key": "ui.no.values.match",
+      "source": "No values match.",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:1127"
+        "static/js/copal/graphFilterControls.js:234"
       ],
-      "context": "title",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-stewardship.theme-effects.whyThisHelps",
-      "source": "Appearance is not decoration for its own sake — it is how the house stays readable for your eyes. Effects are optional and heavy ones can be turned off without losing the rest of the theme.",
+      "key": "ui.nodes.9e325452",
+      "source": "Nodes",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:1127"
+        "static/js/copal/codeGraphExport.js:49"
       ],
-      "context": "whyThisHelps",
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.nodes.layout",
+      "source": "Nodes & layout",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphSettings.js:98"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.nodes.value.keyed.matches.value.recorded.only.value.current.only",
+      "source": "Nodes: {0} keyed matches, {1} recorded-only, {2} current-only; edges: {3} keyed matches, {4} recorded-only, {5} current-only. Coverage is recorded below. Observed-only keys are not additions or deletions.",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:372"
+      ],
+      "context": "",
       "complexity": "prose"
+    },
+    {
+      "key": "ui.noncanonical.fragment",
+      "source": "Noncanonical fragment",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphFragments.js:52"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.npm.package.or.scope.package",
+      "source": "npm package or @scope/package",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:467"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.on.disk.package.declarations.observed.exports.and.runtime.loading.are",
+      "source": "On-disk package declarations observed; exports and runtime loading are not proved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:477"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.code.query.v1",
+      "source": "open-clank.code-query/v1",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphFragments.js:20",
+        "static/js/copal/codeGraphModel.js:2",
+        "static/js/copal/codeGraphWorkbench.js:586",
+        "static/js/copal/codeMapWorkbench.js:1264"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.graph.audit.v1",
+      "source": "open-clank.graph-audit/v1",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:292",
+        "static/js/copal/codeGraphWorkbench.js:318"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.in.code.graph",
+      "source": "Open in Code Graph",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/resourceGraphCommands.js:3"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.selected.source",
+      "source": "Open selected source",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:826",
+        "static/js/copal/codeMapWorkbench.js:2105"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.target.in.graph",
+      "source": "Open target in Graph",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:511"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.optional.result.limit",
+      "source": "Optional result limit",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:268"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ordered.static.path",
+      "source": "Ordered static path",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:353"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ordinary",
+      "source": "ordinary",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/renderingSettings.js:6"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ordinary.images.and.software.map.rendering.browser.os.compositing.may",
+      "source": "Ordinary images and software map rendering. Browser/OS compositing may still use a GPU. Text editing remains DOM.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/renderingSettings.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.capture.status.unavailable",
+      "source": "Original capture status unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:439"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.capture.value.no.retry.was.issued",
+      "source": "Original capture: {0}. No retry was issued.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:439"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.capture.value.value",
+      "source": "Original capture: {0}. {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:431"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.paging.expansion",
+      "source": "Paging & expansion",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphSettings.js:97"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.partial.catalog.counts.may.be.unknown",
+      "source": "partial catalog; counts may be unknown",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphFilterControls.js:261"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.partial.d6cf0835",
+      "source": "· partial",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:746"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.partial.extraction",
+      "source": "Partial extraction.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:442"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.partial.or.unknown",
+      "source": "partial or unknown",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphBudgetSummary.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.physics.set.name",
+      "source": "Physics set name",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphSettings.js:236"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pipeline.stages",
+      "source": "Pipeline stages",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:334"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preparing.a.source.and.dispatch.estimate",
+      "source": "Preparing a source and dispatch estimate…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:132"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.presentation.value.freshness.value.head.value",
+      "source": "Presentation: {5}; freshness: {6}; head: {7}.",
+      "placeholders": [
+        "5",
+        "6",
+        "7"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphExport.js:49"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.python.error.boundaries",
+      "source": "Python error boundaries",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:455"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.python.straight.line.value.dependencies.indexed.source.value",
+      "source": "Python straight-line value dependencies · indexed source {0}.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:737"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.python.try.except.syntax.indexed.source.value",
+      "source": "Python try/except syntax · indexed source {0}.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:737"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.qualified",
+      "source": "qualified",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:701"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.query.pipeline",
+      "source": "Query pipeline",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:332"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.only.offline.snapshot.value.nodes.value.edges.value.loaded",
+      "source": "Read-only offline snapshot. {0} nodes, {1} edges; {2} loaded nodes and {3} loaded edges omitted. Coverage {4}.",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphExport.js:49"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reading.index.status",
+      "source": "Reading index status…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:132"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reading.semantic.search.permission",
+      "source": "Reading semantic search permission…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:211"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ready.no.indexed.code.resources",
+      "source": "Ready · no indexed code resources",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:746"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recheck.index.status.or.choose.an.authorized.folder",
+      "source": "Recheck index status or choose an authorized folder.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:746"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recorded.code.evidence",
+      "source": "Recorded code evidence",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:364"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recorded.indexed.topology",
+      "source": "Recorded indexed topology",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:406"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.relationship.direction",
+      "source": "Relationship direction",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphSettings.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.relationships",
+      "source": "Relationships",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphExport.js:49"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.relative.path.prefix",
+      "source": "Relative path prefix",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:236"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.relative.path.prefix.optional",
+      "source": "Relative path prefix (optional)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:236"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remove.a.set.before.saving.another.this.workspace.can.keep",
+      "source": "Remove a set before saving another. This workspace can keep 12.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphSettings.js:249"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remove.value.value",
+      "source": "Remove {0}: {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphFilterControls.js:132"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reset.graph.filters",
+      "source": "Reset graph filters",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphFilterControls.js:88"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resolving.code.folder",
+      "source": "Resolving code folder…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:80"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resources.value.value.of.value.loaded.backend.total.is.reported",
+      "source": "Resources {0}–{1} of {2} loaded; backend total is reported separately.",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:773"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.indexing",
+      "source": "Retry indexing",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:249",
+        "static/js/copal/codeMapWorkbench.js:2112",
+        "static/js/copal/codeMapWorkbench.js:216"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.return",
+      "source": "Return",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/lcars-scanner.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.returned.this.page.value.hits.value.edges.value.paths.unique",
+      "source": "Returned this page: {0} hits, {1} edges, {2} paths; unique loaded: {3}; mounted: {4}; outside this window: {5} (viewport cap {6}, retained cap {7}). Edges loaded: {8}, mounted: {9}, omitted from viewport: {10}; paths loaded: {11}. Continuation stops at {12} resources / {13} edges / {14} paths; an oversized page is rejected without partial evidence.",
+      "placeholders": [
+        "0",
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:775"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.revalidate.current.authorized.source.before.action",
+      "source": "Revalidate current authorized source before action.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:665"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.root",
+      "source": "(root)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:795",
+        "static/js/copal/graphFilterControls.js:109"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.route.registrations",
+      "source": "Route registrations",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphSettings.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.pipeline",
+      "source": "Run pipeline",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:270"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.the.pipeline.to.record.its.stages.and.evidence",
+      "source": "Run the pipeline to record its stages and evidence.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:303"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.observation.loaded.compare.it.explicitly.with.current.evidence",
+      "source": "Saved observation loaded. Compare it explicitly with current evidence.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:373"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.physics.setting",
+      "source": "Saved physics setting",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphSettings.js:229"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scan.range",
+      "source": "Scan range",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/lcars-scanner.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scan.speed",
+      "source": "Scan speed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/lcars-scanner.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scanner.mode",
+      "source": "Scanner mode",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/lcars-scanner.js:6"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scanner.strip.height",
+      "source": "Scanner strip height",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/lcars-scanner.js:17"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scip.index.assertion",
+      "source": "SCIP index assertion ·",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:680"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scip.index.observations",
+      "source": "SCIP index observations",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:360"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scope.too.large",
+      "source": "Scope too large",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphFragments.js:27"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.scoped.code",
+      "source": "Search scoped code",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:85",
+        "static/js/copal/codeMapWorkbench.js:200"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sector",
+      "source": "Sector",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/lcars-scanner.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.a.resource",
+      "source": "Select a resource",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:358",
+        "static/js/copal/codeGraphWorkbench.js:554",
+        "static/js/copal/codeGraphWorkbench.js:800"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.a.visible.resource",
+      "source": "Select a visible resource.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:779"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.exactly.one.host.file.or.folder",
+      "source": "Select exactly one Host file or folder.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/resourceGraphCommands.js:15"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.indexed.files.to.capture.their.static.topology",
+      "source": "Select indexed files to capture their static topology.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:403"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.shown",
+      "source": "Select shown",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphFilterControls.js:212"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selected.code.evidence",
+      "source": "Selected code evidence",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:527"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selected.evidence.unavailable",
+      "source": "Selected evidence unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:613"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selected.indexed.files.only.capture.uses.the.current.published.index",
+      "source": "Selected indexed files only. Capture uses the current published index for the selected paths, including small indexes. Partial extraction and unresolved endpoints remain unknown; differences do not establish runtime behavior or semantic removal.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:407"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.selected.only.value",
+      "source": "Selected only · {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphFilterControls.js:239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selected.topology.files",
+      "source": "Selected topology files",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:404"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selection.outside.this.result",
+      "source": "Selection outside this result",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:779"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.semantic",
+      "source": "semantic",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:800"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.semantic.index",
+      "source": "Semantic index",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:93",
+        "static/js/copal/codeGraphWorkbench.js:95"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.semantic.index.coverage.is.partial",
+      "source": "Semantic index coverage is partial.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:145"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.semantic.index.is.unavailable.for.this.workspace",
+      "source": "Semantic index is unavailable for this workspace.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:163"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.semantic.index.ready.for.this.scope",
+      "source": "Semantic index ready for this scope.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:145"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.semantic.index.unavailable",
+      "source": "Semantic index unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:145"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.semantic.ranking",
+      "source": "Semantic ranking",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:86"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.semantic.search.permission",
+      "source": "Semantic search permission",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:87"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.semantic.search.permission.is.unavailable.choose.another.search.mode.or",
+      "source": "Semantic search permission is unavailable. Choose another search mode or select this mode again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:231"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sensitivity",
+      "source": "Sensitivity",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/lcars-scanner.js:11"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.setting.unavailable.automatic.context.is.off",
+      "source": "Setting unavailable; automatic context is off.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:817",
+        "static/js/copal/codeGraphWorkbench.js:820",
+        "static/js/copal/codeMapWorkbench.js:2024"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shortened.to.24.characters",
+      "source": "shortened to 24 characters",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphExport.js:69"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.more.properties.value",
+      "source": "Show more properties ({0})",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphFilterControls.js:187"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.readouts",
+      "source": "Show readouts",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/lcars-scanner.js:18"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.trails",
+      "source": "Show trails",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/lcars-scanner.js:19"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.action.completed",
+      "source": "Source action completed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:502",
+        "static/js/copal/codeMapWorkbench.js:2005"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.contents.literal",
+      "source": "Source contents · literal",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:86"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.locator.omitted.or.unavailable",
+      "source": "Source locator omitted or unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:673"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sql.table.references",
+      "source": "SQL table references",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphSettings.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.stages.after.finding.indexed.metadata",
+      "source": "Stages after finding indexed metadata",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:264"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.static.path.target",
+      "source": "Static path target",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:457"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.stop.observing.index",
+      "source": "Stop observing index",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:254"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.stroke",
+      "source": "stroke",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:724",
+        "static/js/editor/visualSourcePanel.js:24"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sweep.brightness",
+      "source": "Sweep brightness",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/lcars-scanner.js:15"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sweep.style",
+      "source": "Sweep style",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/lcars-scanner.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.symbol.kinds.comma.separated",
+      "source": "Symbol kinds (comma separated)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.symbol.kinds.function.class",
+      "source": "Symbol kinds: function, class…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.symbols",
+      "source": "Symbols",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:242"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.syntactic.local.dependencies.only.not.runtime.execution",
+      "source": "Syntactic local dependencies only; not runtime execution.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:653"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tactical",
+      "source": "Tactical",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/lcars-scanner.js:6"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.target.receipt.changed.or.target.is.unavailable",
+      "source": "Target receipt changed or target is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:783"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.target.source.unavailable",
+      "source": "Target source unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:519",
+        "static/js/copal/codeGraphWorkbench.js:523"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.selected.resource.could.not.be.inspected.at.the.captured",
+      "source": "The selected resource could not be inspected at the captured index revision.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:614"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.batch.can.advance.using.local.evidence.it.sends.no",
+      "source": "This batch can advance using local evidence. It sends no source to the embedding route.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:156"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.batch.can.send.value.current.source.excerpts.up.to",
+      "source": "This batch can send {0} current source excerpts, up to {1} total source bytes, to {2} · {3}. The remaining cost is unknown.",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:157"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.this.page.exceeds.retained.evidence.limits.reduce.query.scope.page",
+      "source": "This page exceeds retained evidence limits. Reduce query scope/page rows or raise the limit within the engine ceiling.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphModel.js:180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.view.detached.other.consumers.and.their.builds.were.not",
+      "source": "This view detached; other consumers and their builds were not cancelled.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:256"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.type.references",
+      "source": "Type references",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphSettings.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.uncapped",
+      "source": "Uncapped",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphSettings.js:206"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unlocked",
+      "source": "unlocked",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphSettings.js:206",
+        "static/js/copal/treehouseProgression.js:142"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.evidence.scope",
+      "source": "Unsupported evidence scope",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphFragments.js:18",
+        "static/js/copal/codeGraphFragments.js:20"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.updating.semantic.search.permission",
+      "source": "Updating semantic search permission…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:211"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.check.original.to.inspect.its.outcome",
+      "source": "Use Check original to inspect its outcome.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:431"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.folders.filters.for.independent.option.pages",
+      "source": "Use Folders & filters for independent option pages.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:793"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.definitions.loaded.value",
+      "source": "{0} definitions loaded{1}.",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:737"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.exact.value",
+      "source": "{0} exact value",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphSettings.js:170"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.known.values.value",
+      "source": "{0} known values · {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphFilterControls.js:261"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.loaded.paths.value.breadcrumb.nodes.omitted",
+      "source": "{0} loaded paths / {1} breadcrumb nodes omitted.",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:788"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.loaded.value.matching.values.value",
+      "source": "{0} loaded · {1} matching values · {2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphFilterControls.js:260"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.loaded.witnesses.omitted.from.inspector",
+      "source": "{0} loaded witnesses omitted from inspector.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:709"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.outside.result",
+      "source": "{0} · outside result",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:795"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.references",
+      "source": "Value references",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphSettings.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.regions.loaded.value",
+      "source": "{0} regions loaded{1}.",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:737"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.results",
+      "source": "{0} results",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:766"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.selected.files.value.declarations.value.matched.value.recorded.onl",
+      "source": "{0} selected files: {1}. Declarations: {2} matched, {3} recorded-only, {4} current-only. Indexed relation counts changed for {5} keys; {6} recorded and {7} current relation rows could not be compared. {8}Unresolved observations: {9} recorded, {10} current. Outside scope, semantic removal and runtime behavior remain unknown.",
+      "placeholders": [
+        "0",
+        "1",
+        "10",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:442"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.value.value.filter.options.loaded.value",
+      "source": "{0} · {1} filter options loaded{2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:746"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.value.value.metadata.is.not.verified.current.source",
+      "source": "{0}{1}{2}{3} · metadata is not verified-current source",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:746"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.verified.current.source.may.be.added.on.qualifying.turns",
+      "source": "Verified current source may be added on qualifying turns.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:816"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.webgl.debug.renderer.info",
+      "source": "WEBGL_debug_renderer_info",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/capability.js:165"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.webgl.lose.context",
+      "source": "WEBGL_lose_context",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/capability.js:171"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.webgl2",
+      "source": "webgl2",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/graphics/backend-webgl2.js:176",
+        "static/js/graphics/capability.js:133"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.changed",
+      "source": "Workspace changed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:369"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.selection.unavailable",
+      "source": "Workspace selection unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeGraphWorkbench.js:82"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.zoom",
+      "source": "Zoom",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/graphSettings.js:97"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

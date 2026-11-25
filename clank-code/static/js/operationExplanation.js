@@ -1,12 +1,12 @@
 // Presentation only: this module never grants or executes an operation.
-export function exactOperationDetails(detail) {
+export function exactOperationDetails(detail, formatLine = (label, value) => label + ': ' + value) {
   const source = detail && typeof detail === 'object' && !Array.isArray(detail) ? detail : {};
   const lines = [];
   const display = value => typeof value === 'string' ? value : JSON.stringify(value);
-  if (Object.hasOwn(source,'command')) lines.push(`Command: ${display(source.command)}`);
-  if (Object.hasOwn(source,'argv')) lines.push(`Argv: ${JSON.stringify(source.argv)}`);
+  if (Object.hasOwn(source,'command')) lines.push(formatLine('Command', display(source.command)));
+  if (Object.hasOwn(source,'argv')) lines.push(formatLine('Argv', JSON.stringify(source.argv)));
   for (const [key, label] of [['filepath','File target'],['path','Path target'],['target','Target'],['resource','Resource'],['workdir','Working directory'],['cwd','Current directory']]) {
-    if (Object.hasOwn(source,key)) lines.push(`${label}: ${display(source[key])}`);
+    if (Object.hasOwn(source,key)) lines.push(formatLine(label, display(source[key])));
   }
   return lines;
 }

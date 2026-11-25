@@ -10,7 +10,7 @@ import { uiIcon } from './uiIcons.js';
 import uiModule from './ui.js';
 import * as spinnerModule from './spinner.js';
 import { refreshReadyNativeCommands } from './nativeCatalogRefresh.js';
-import { openSkillMarketplace } from './skillMarketplace.js';
+import { mountSkillMarketplace } from './skillMarketplace.js';
 import { openSkillSnapshot } from './skillSnapshot.js';
 
 const API = window.location.origin;
@@ -2189,6 +2189,10 @@ export function reviewRecordingSkillDraft({ sourceLabel, target, isCurrent, stat
       !anchor || !((anchor.kind === 'frame' && Number.isSafeInteger(anchor.timeMs) && anchor.timeMs >= 0) ||
         (anchor.kind === 'time_range' && Number.isSafeInteger(anchor.startMs) &&
          Number.isSafeInteger(anchor.endMs) && anchor.startMs >= 0 && anchor.endMs > anchor.startMs))) return false;
+  const sourcePicker=document.getElementById('add-skill-source');
+  if(sourcePicker && sourcePicker.value!=='manual'){
+    sourcePicker.value='manual';sourcePicker.dispatchEvent(new Event('change'));
+  }
   const panel = document.createElement('div'), message = document.createElement('p');
   const outcome = document.createElement('input'), prerequisites = document.createElement('textarea');
   const exceptions = document.createElement('textarea'), verification = document.createElement('textarea');
@@ -2333,9 +2337,24 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('skill-snapshot-import-btn')?.addEventListener('click', () => {
     if (!openSkillSnapshot({onComplete:async (_skill,isCurrent)=>{if(!isCurrent())return;await refreshReadyNativeCommands({reloadSkills:true,changedEvent:'odysseus:skills-changed'});if(isCurrent())await loadSkills();}})) uiModule.showError('Snapshot import is unavailable for the current account.');
   });
-  document.getElementById('skill-marketplace-btn')?.addEventListener('click', () => {
-    if (!openSkillMarketplace({onComplete:async (_skill,isCurrent) => { if (!isCurrent()) return; await refreshReadyNativeCommands({reloadSkills:true,changedEvent:'odysseus:skills-changed'}); if (isCurrent()) await loadSkills(); }})) uiModule.showError('Marketplace is unavailable for the current account.');
-  });
+  const sourcePicker=document.getElementById('add-skill-source');
+  const sourcePanels=Array.from(document.querySelectorAll('[data-add-skill-panel]'));
+  let marketplace=null;
+  const showSkillSource=()=>{
+    marketplace?.dispose();marketplace=null;
+    for(const panel of sourcePanels){
+      panel.hidden=panel.dataset.addSkillPanel!==sourcePicker.value;
+      if(!panel.hidden && panel.dataset.addSkillPanel==='marketplace'){
+        marketplace=mountSkillMarketplace(panel,{onComplete:async (_skill,isCurrent)=>{
+          if(!isCurrent())return;
+          await refreshReadyNativeCommands({reloadSkills:true,changedEvent:'odysseus:skills-changed'});
+          if(isCurrent())await loadSkills();
+        }});
+      }
+    }
+  };
+  sourcePicker?.addEventListener('change',showSkillSource);
+  if(sourcePicker)showSkillSource();
   document.getElementById('skill-import-url-btn')?.addEventListener('click', importSkillFromUrl);
   document.getElementById('skill-import-url')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') importSkillFromUrl();

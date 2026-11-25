@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {codeGraphExportSnapshot,codeGraphExportJSON,codeGraphExportHTML,codeGraphExportGraphML,codeGraphExportSVG,codeGraphExportCanvas,codeGraphExportCypher,codeGraphExportMarkdown} from '../../static/js/copal/codeGraphExport.js';
+import {sourceGraphExportSnapshot,graphExportFormats,codeGraphExportSnapshot,codeGraphExportJSON,codeGraphExportHTML,codeGraphExportGraphML,codeGraphExportSVG,codeGraphExportCanvas,codeGraphExportCypher,codeGraphExportMarkdown} from '../../static/js/copal/codeGraphExport.js';
 const input={authority:{variant:'published',receipt:{head_generation:'head-17',config_fingerprint:'config-1',workspace_id:'private-workspace'}},nodes:[{id:'/private/path',kind:'file',label:'/home/alice/private',source:'secret',owner:'alice'},{id:'x',kind:'symbol',label:'<script>alert(1)',parent:'/private/path'}],edges:[{from:'/private/path',to:'x',relation:'call',state:'structure',evidence:{text:'secret'}}]};
 const data=codeGraphExportSnapshot(input,{presentation:'web',omittedNodes:3,incomplete:true});
 const json=codeGraphExportJSON(data), html=codeGraphExportHTML(data);
@@ -21,3 +21,21 @@ const cypher=codeGraphExportCypher(data);assert(cypher.includes('review before e
 assert(canvas.nodes.some(node=>node.text.includes('\\<script\\>')));
 
 const markdown=codeGraphExportMarkdown(data);assert(markdown.includes('not an endorsement') && markdown.includes('\\<script\\>') && !markdown.includes('secret'));
+
+// Each graph source keeps its own visible semantics while sharing export formats
+// and the same boundary against hidden endpoints, raw documents and owner data.
+for (const [family, from, to, relation] of [
+  ['documents','note','wiki','link'], ['structure','heading','bullet','contains'],
+  ['galaxy','track','event','primary'], ['memery','support','claim','supports'],
+]) {
+  const scoped=sourceGraphExportSnapshot({family,presentation:'gravity',nodes:[
+    {id:'private-id',kind:from,label:'First',doc:{text:'private-content'}},
+    {id:'second',kind:to,label:'Second',parentId:'private-id',owner:'private-owner'},
+  ],edges:[{from:'private-id',to:'second',type:relation},{from:'other',to:'second',type:relation}]});
+  assert.deepEqual(scoped.nodes.map(node=>node.kind),[from,to]);
+  assert.equal(scoped.nodes[1].parent,scoped.nodes[0].id);
+  assert.deepEqual(scoped.edges.map(edge=>edge.relation),[relation]);
+  assert(!codeGraphExportJSON(scoped).includes('private-'));
+  assert(!codeGraphExportHTML(scoped).includes('Code graph snapshot'));
+  assert.equal(graphExportFormats(scoped).length,7);
+}

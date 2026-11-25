@@ -1517,7 +1517,7 @@ body.bg-pattern-clanker-emoji-rain {
       /* Push to the right edge of the flex section-title so chats / email
          / assistant dots all line up vertically in the same column
          instead of trailing right after each (differently-sized) label. */
-      margin-left: auto;
+      margin-inline-start: auto;
       border-radius: 50%;
       background: var(--accent, var(--red));
       flex-shrink: 0;
@@ -1529,7 +1529,7 @@ body.bg-pattern-clanker-emoji-rain {
     #email-unread-dot.sidebar-notif-dot {
       animation: email-notif-breathe 2.2s ease-in-out infinite;
       /* Nudge in from the far-right edge so it doesn't crowd the corner. */
-      margin-right: 4px;
+      margin-inline-end: 4px;
       /* Tiny vertical nudge to center with the email label. */
       position: relative;
       top: 0.1px;
@@ -6096,6 +6096,7 @@ body.bg-pattern-clanker-emoji-rain {
        progress, suppress text selection and force the active resize cursor
        across the whole document so it does not flicker as the pointer passes
        over child elements mid-drag. */
+    .window-resize-hover, .window-resize-hover * { cursor:var(--oc-applet-resize-cursor) !important; }
     body.window-resizing-active { user-select:none !important; }
     body.window-resizing-active * { cursor:inherit !important; }
     /* Suppress only TRANSITIONS while resizing so the edge tracks the cursor
@@ -11474,7 +11475,35 @@ details a:hover {
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+#memory-modal .memory-tab-panel[data-memory-panel="browse"] .memory-toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-height: none;
+}
+#memory-modal .memory-tab-panel[data-memory-panel="browse"] .memory-toolbar > :not(button) {
+  grid-column: 1 / -1;
+}
+#memory-modal .memory-tab-panel[data-memory-panel="browse"] .memory-toolbar > button,
+#memory-modal .memory-transfer-actions > button {
+  height: auto;
+  min-height: 28px;
+  white-space: normal;
+  line-height: 1.3;
+  padding: 4px 8px;
+}
+#memory-modal .memory-transfer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 8px;
+}
+#memory-modal .memory-transfer-actions > button {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
 }
 #memory-modal .memory-tab-panel[data-memory-panel="browse"] > .admin-card > *:not(#memory-list):not(#memory-suggestions-body) {
   flex: 0 0 auto;
@@ -11482,7 +11511,7 @@ details a:hover {
 #memory-modal .memory-tab-panel[data-memory-panel="browse"] #memory-list:not(.hidden),
 #memory-modal .memory-tab-panel[data-memory-panel="browse"] #memory-suggestions-body:not(.hidden) {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 6rem;
   overflow-y: auto;
 }
 #memory-modal .memory-tab-panel[data-memory-panel="browse"] #memory-suggestions-body:not(.hidden) .memory-suggestions-header {
@@ -12853,6 +12882,7 @@ textarea.memory-add-input {
 /* Pending import-batch recovery notice */
 .memory-import-pending {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
@@ -12867,7 +12897,8 @@ textarea.memory-add-input {
   display: none;
 }
 .memory-import-pending-text {
-  flex: 1;
+  flex: 1 1 14rem;
+  overflow-wrap: anywhere;
   min-width: 0;
 }
 
@@ -17593,7 +17624,7 @@ body.theme-clanker-light #welcome-screen .welcome-tip { margin-top: 12px; }
 .email-window-modal .modal-content {
   display: flex !important;
   flex-direction: column !important;
-  resize: both;
+  resize: none; /* The shared frame owns all four resize corners. */
   overflow: hidden;
   min-width: 320px;
   min-height: 240px;
@@ -23582,7 +23613,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   width: 160px;
   flex-shrink: 0;
   min-height: 0;
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
   padding: 8px;
   display: flex;
   flex-direction: column;
@@ -23632,7 +23663,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   cursor: pointer;
   border-radius: calc(6px * var(--theme-radius-scale, 1));
   transition: all 0.1s;
-  text-align: left;
+  text-align: start;
   white-space: nowrap;
 }
 
@@ -23790,7 +23821,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   .settings-sidebar {
     width: auto;
     flex-direction: row;
-    border-right: none;
+    border-inline-end: none;
     border-bottom: 1px solid var(--border);
     overflow-x: auto;
     overflow-y: hidden;
@@ -23813,7 +23844,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
     width: auto;
     max-height: none;
     flex-direction: row;
-    border-right: none;
+    border-inline-end: none;
     border-bottom: 1px solid var(--border);
     overflow-x: auto;
     overflow-y: hidden;
@@ -40882,20 +40913,15 @@ button.copal-sidebar-link { width: 100%; height: auto; text-align: left; font: i
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  min-width: 14px;
-  margin-right: 0;
-  opacity: .5;
-  /* Keep the same muted 14px stroke treatment as the existing Tools rows.
-     The span remains the fixed icon column so labels do not shift. */
-  font-size: 13px;
-  font-family: inherit;
+  flex: 0 0 16px;
 }
-.copal-sidebar-link .copal-launcher-icon svg {
+.copal-sidebar-link .copal-launcher-icon svg,
+#tools-section > .list-item > svg {
   display: block;
-  width: 14px;
-  height: 14px;
-  flex: 0 0 14px;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  opacity: .88;
 }
 .chat-buddy-system {
   align-self: center; display: flex; flex-wrap: wrap; justify-content: center;
@@ -42147,11 +42173,29 @@ body.theme-clanker-light.hamburger-right .hamburger-btn { left: auto; right: 7px
   outline: 2px solid var(--hamburger-color, var(--fg));
   outline-offset: 3px;
 }
+/* Sidebar, docks and applet drag bounds use physical screen coordinates. */
 html[dir="rtl"] body { direction: ltr; }
 html[dir="rtl"] body .sidebar,
 html[dir="rtl"] body .chat-container,
 html[dir="rtl"] body .chat-input-bar,
-html[dir="rtl"] body .chat-top-bar { direction: rtl; }
+html[dir="rtl"] body .chat-top-bar,
+html[dir="rtl"] .icon-rail,
+html[dir="rtl"] .modal-content,
+html[dir="rtl"] .overflow-menu,
+html[dir="rtl"] .openclank-context-menu { direction: rtl; }
+html[dir="rtl"] :is(.modal-content,.chat-container) :is(pre,code,kbd,input[type="url"],input[type="email"]) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+html[dir="rtl"] :is(button, a) > svg:is([data-icon="back"], [data-icon="forward"]),
+html[dir="rtl"] .theme-adv-toggle:not(.open) .theme-adv-arrow,
+html[dir="rtl"] .section.collapsed .section-collapse-chevron { scale: -1 1; }
+html[dir="rtl"] .chat-input-top > .model-picker-wrap,
+html[dir="rtl"] .chat-input-top > .plan-mode-status,
+html[dir="rtl"] .model-picker-menu { right: auto; left: 0; }
+html[dir="rtl"] .chat-input-top > .model-picker-wrap { transform-origin: top left; }
+html[dir="rtl"] .model-picker-menu { transform-origin: bottom left; }
+html[dir="rtl"] :is(.sidebar .list-item,.model-picker-menu button,.overflow-menu-item) { text-align: start; }
 
 .openclank-context-menu {
   position: fixed;
@@ -44713,3 +44757,29 @@ body.theme-clanker-light [data-provider-section="added-models"] > .provider-cont
 [data-memery-preferences] input[type="number"] { width: 6rem; }
 [data-memery-preferences] h3, [data-memery-preferences] p { margin: 0; }
 [data-memery-preferences] button { justify-self: start; }
+
+
+/* The document projection shares the graphics viewport with the code graph. */
+.copal-document-map.code-map-viewport {
+  position:relative; inset:auto; flex:1 1 0; min-height:180px;
+  overflow:hidden; border:1px solid var(--border); border-radius:8px;
+}
+
+.copal-document-map > canvas[hidden], .document-graph-table[hidden] { display:none !important; }
+.document-graph-table { position:absolute; inset:0; overflow:auto; }
+.copal-structure-outline[open] { max-height:42%; overflow:auto; flex:none; }
+.document-graph-tools details[open] { max-width:100%; }
+
+.skill-source-label, .skill-marketplace label { display:grid; gap:.3rem; }
+.skill-source-label { margin:.6rem 0; }
+.skill-source-label select { width:fit-content; }
+[data-add-skill-panel][hidden], .skill-marketplace [hidden] { display:none !important; }
+.skill-marketplace { display:grid; gap:.55rem; min-width:0; }
+.skill-marketplace-source { display:flex; align-items:end; flex-wrap:wrap; gap:.5rem; }
+.skill-marketplace-source input { flex:1 1 10rem; }
+.skill-marketplace :is(input,select) { min-width:0; max-width:100%; }
+.skill-marketplace > button { justify-self:start; }
+.skill-marketplace p { margin:0; overflow-wrap:anywhere; }
+.skill-marketplace p:empty { display:none; }
+.skill-marketplace details { margin-block:.4rem; }
+.skill-marketplace pre, .skill-marketplace ul { margin:.5rem 0; max-height:12rem; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }

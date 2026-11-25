@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Wrap a verified Apple Silicon OpenClank.app in the offline Open Clank wizard."""
+import argparse
+import json
+import os
+from pathlib import Path
+import platform
+import plistlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from macos_package import ROOT, digest, verify_bundle
+
+THEME = Path("brand/open-clank/installer")
+
+
+def run(*args):
+    subprocess.run([str(arg) for arg in args], check=True)
+
+
+def make_icon(directory, destination):
+    icons = directory / "Setup.iconset"
+    icons.mkdir()
+    for size in (16, 32, 128, 256, 512):
+        for scale in (1, 2):
+            pixels = str(size * scale)
+            suffix = "@2x" if scale == 2 else ""
+            run("/usr/bin/sips", "-z", pixels, pixels, ROOT / "static/icons/open-clank-appimage-eye.png",
+                "--out", icons / f"icon_{size}x{size}{suffix}.png")
+    run("/usr/bin/iconutil", "-c", "icns", icons, "-o", destination)
+
+
+def build(app, output):
+    if sys.platform != "darwin" or platform.machine() != "arm64":
+        raise SystemExit("Run on Apple Silicon with the Xcode command line tools installed.")
+    if app.name != "OpenClank.app":
+        raise ValueError("Expected OpenClank.app")
+    receipt = verify_bundle(app / "Contents")
+    version = receipt["version"]
+    signature = subprocess.check_output(["/usr/bin/codesign", "-dvvv", app], stderr=subprocess.STDOUT, text=True)
+    cdhash = re.search(r"^CDHash=([0-9a-f]{40})$", signature, re.M)
+    if not cdhash:
+        raise RuntimeError("Missing app code signature hash")
+    output.mkdir(parents=True, exist_ok=True)
+    archive = output / f"Open-Clank-{version}-macos-arm64-Setup.zip"
+    with tempfile.TemporaryDirectory(prefix=".openclank-setup-", dir=output) as scratch:
+        work = Path(scratch)
+        setup = work / "Open Clank Setup.app"
+        contents = setup / "Contents"
+        resources = contents / "Resources"
+        binaries = contents / "MacOS"
+        binaries.mkdir(parents=True)
+        ui = resources / "ui"
+        wizard = ui / THEME
+        wizard.mkdir(parents=True)
+        for name in ("mac.html", "mac.js", "theme.css", "setup.js"):
+            shutil.copy2(ROOT / "static" / THEME / name, wizard / name)
+        shutil.copy2(ROOT / "scripts/appimage/applet.css", wizard)
+        for relative in ("icons/open-clank-appimage-eye.png", "brand/open-clank/SVG/open-clank-pyramid-eye.svg",
+                         "brand/open-clank/SVG/open-clank-wordmark-wide.svg", "fonts/ComicClank-Regular.woff2",
+                         "fonts/ComicClank-Bold.woff2", "fonts/ComicClankMono-Regular.woff2"):
+            dest = ui / relative
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / "static" / relative, dest)
+        for name in ("migrate_macos_installer_profile.py", "migrate_openclank_config.py"):
+            shutil.copy2(ROOT / "scripts" / name, resources / name)
+        run(sys.executable, ROOT / "scripts/installer_languages.py", wizard / "languages.js")
+        run(sys.executable, ROOT / "scripts/installer_notices.py", "--compiled-engine",
+            app / "Contents/Resources/runtime/_internal", wizard / "notices.js")
+        run("/usr/bin/swiftc", "-O", "-target", "arm64-apple-macos15.0", ROOT / "native/OpenClankSetup.swift",
+            "-o", binaries / "OpenClankSetup")
+        make_icon(work, resources / "Setup.icns")
+        payload = resources / "OpenClank.zip"
+        run("/usr/bin/ditto", "-c", "-k", "--keepParent", "--sequesterRsrc", app, payload)
+        (resources / "payload.json").write_text(json.dumps({
+            "sha256": digest(payload), "bytes": payload.stat().st_size, "cdhash": cdhash[1]
+        }) + "\n")
+        with (contents / "Info.plist").open("wb") as stream:
+            plistlib.dump({"CFBundleName": "Open Clank Setup", "CFBundleIdentifier": "org.openclank.setup",
+                          "CFBundleDisplayName": "Open Clank Setup", "CFBundlePackageType": "APPL",
+                          "CFBundleExecutable": "OpenClankSetup", "CFBundleIconFile": "Setup.icns",
+                          "CFBundleVersion": version, "CFBundleShortVersionString": version,
+                          "LSMinimumSystemVersion": "15.0", "NSHighResolutionCapable": True}, stream)
+        run("/usr/bin/codesign", "--force", "--sign", "-", setup)
+        run("/usr/bin/codesign", "--verify", "--deep", "--strict", setup)
+        staged = work / archive.name
+        run("/usr/bin/ditto", "-c", "-k", "--keepParent", "--sequesterRsrc", setup, staged)
+        os.replace(staged, archive)
+    print(f"{digest(archive)}  {archive}", flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--app", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    build(args.app.resolve(strict=True), args.output.resolve())

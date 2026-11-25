@@ -4,8 +4,9 @@ import { colourFor, BODY_COLOURS, chooseChats, chatUnits, sceneUnits, placeUnits
 import { sceneSvg, unitsSvg } from '../static/js/copal/clankshopArt.js';
 
 const chat = (id, extra = {}) => ({ id, name: `Chat ${id}`, updated_at: `2026-11-${String(10 + Number(id.slice(1)) % 18).padStart(2, '0')}`, ...extra });
-const actor = (id, status, outcome, label) => ({ sourceRef: { kind: 'native_actor', sessionId: 's', nativeId: id }, nativeStatus: status, ...(outcome ? { nativeOutcome: outcome } : {}), title: label || id, ...(label ? { actorDisplay: { label } } : {}) });
-const observation = (...items) => ({ sources: { native_actor: { items } } });
+const actor = (id, status, outcome, label) => ({ sourceRef: { kind: 'native_actor', sessionId: 's', executionRevision: 1, nativeId: id }, nativeStatus: status, ...(outcome ? { nativeOutcome: outcome } : {}), title: label || id, ...(label ? { actorDisplay: { label } } : {}) });
+const observation = (...items) => ({ scope: {hostChatId:'c1',mapRevision:1,mappingRevision:1}, sources: { native_actor: { items } } });
+const binding = { mapRevision:1, bindingRevision:1 };
 
 test('colour is stable per id and comes from the palette', () => {
   assert.equal(colourFor('c1/main'), colourFor('c1/main'));
@@ -39,12 +40,12 @@ test('state mapping from the observation and companion shapes', () => {
 test('live units are named by the actor display name; a failed read or no data is one resting clank carrying the chat title', () => {
   const c = chat('c1', { name: 'My chat' });
   const units = chatUnits(c, { actors: observation(actor('main', 'running', null, 'Chief Clank'), actor('a2', 'idle', 'success', 'Rivet')),
-    companion: { actors: [{ sourceRef: { nativeId: 'a2' }, state: 'idle' }], requests: { items: [{ observedState: 'inputneeded', actorRef: { nativeId: 'main' } }] } } });
+    companion: { source: binding, actors: [ {sourceRef:actor('main').sourceRef,state:'working'}, { sourceRef:actor('a2').sourceRef, state: 'idle' }], requests: { items: [{ observedState: 'inputneeded', actorRef: actor('main').sourceRef, requestRef:'question-1' }] } } });
   assert.deepEqual(units.map((u) => [u.name, u.state]), [['Chief Clank', 'question'], ['Rivet', 'done']]);
   const off = chatUnits(c, {});
   assert.deepEqual(off.map((u) => [u.name, u.state, u.live]), [['My chat', 'unavailable', false]]);
   assert.equal(chatUnits(c, { permission: { request_id: 'r' } })[0].state, 'permission');
-  assert.equal(chatUnits(c, { actors: observation(actor('main', 'idle')), permission: { request_id: 'r', actor_id: 'main' } })[0].state, 'permission');
+  assert.equal(chatUnits(c, { actors: observation(actor('main', 'idle')), companion:{source:binding}, permission: { request_id: 'r', actor_id: 'main', session_id:'s' } })[0].state, 'permission');
 });
 
 test('scene cap: at most 8 drawn, those needing the owner first, the rest counted; every unit stays in the list', () => {
@@ -53,14 +54,14 @@ test('scene cap: at most 8 drawn, those needing the owner first, the rest counte
   assert.equal(drawn.length, 8); assert.equal(extra, 3); assert.equal(all.length, 11);
   assert.deepEqual(drawn.slice(0, 2).map((u) => u.id), ['u10', 'u9']);
   const placed = placeUnits(drawn);
-  assert.equal(placed.find((u) => u.id === 'u10').room, 'lamp');
-  assert.equal(placed.find((u) => u.id === 'u9').room, 'fault');
-  assert.deepEqual(placed.filter((u) => u.room === 'cot').map((u) => u.slot), [0, 1, 2, 3, 4, 5]);
+  assert.equal(placed.find((u) => u.id === 'u10').room, 'attention');
+  assert.equal(placed.find((u) => u.id === 'u9').room, 'repair');
+  assert.deepEqual(placed.filter((u) => u.room === 'rest').map((u) => u.slot), [0, 1, 2, 3, 4, 5]);
 });
 
 test('scene text: names are escaped and the off-state line says where to turn live states on', () => {
   const svg = unitsSvg(placeUnits([{ id: 'x', name: '<img onerror=1>"', state: 'working', colour: '#FF776E' }]));
   assert.ok(!svg.includes('<img') && svg.includes('&lt;img'));
-  assert.ok(sceneSvg([], { extra: 3 }).includes('+3 more'));
-  assert.match(liveLine({ enabled: false, loaded: false, failures: 0 }), /switch beside Refresh/);
+  assert.ok(sceneSvg([], { extra: 3 }).includes('+3 listed'));
+  assert.match(liveLine({ enabled: false, loaded: false, failures: 0 }), /Turn it on to load worker states/);
 });

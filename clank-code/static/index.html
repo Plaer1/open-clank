@@ -251,25 +251,32 @@
       apple.href = href;
       // Also customize the page title so the bookmark inherits a useful name.
       var titles = {
-        '/calendar': 'Calendar — Open Clank',
-        '/notes': 'Editor — Open Clank',
-        '/editor': 'Editor — Open Clank',
-        '/copal/editor': 'Editor — Open Clank',
-        '/wiki': 'Wiki — Open Clank',
-        '/graph': 'Graph — Open Clank',
-        '/treehouse': 'TreeHouse — Open Clank',
-        '/timeline': 'Timeline — Open Clank',
-        '/todo': 'Meatbag Tasks — Open Clank',
-        '/files': 'Files — Open Clank',
-        '/cookbook': 'Cookbook — Open Clank',
-        '/email': 'Email — Open Clank',
-        '/memory': 'Memory — Open Clank',
-        '/gallery': 'Files — Open Clank',
-        '/tasks': 'Clanker Tasks — Open Clank',
-        '/library': 'Library — Open Clank',
-        '/settings': 'Settings — Open Clank',
+        '/calendar': 'Calendar',
+        '/notes': 'Editor',
+        '/editor': 'Editor',
+        '/copal/editor': 'Editor',
+        '/wiki': 'Wiki',
+        '/graph': 'Graph',
+        '/treehouse': 'TreeHouse',
+        '/timeline': 'Timeline',
+        '/todo': 'Meatbag Tasks',
+        '/files': 'Files',
+        '/cookbook': 'Cookbook',
+        '/email': 'Email',
+        '/memory': 'Memery',
+        '/gallery': 'Files',
+        '/tasks': 'Clanker Tasks',
+        '/library': 'Library',
+        '/settings': 'Settings',
       };
-      if (titles[path]) document.title = titles[path];
+      function routeName() {
+        var name = titles[path] || 'Open Clank';
+        return window.openClankI18n?.t(name) || name;
+      }
+      function pageTitle() {
+        return titles[path] ? routeName() + ' — Open Clank' : 'Open Clank';
+      }
+      if (titles[path]) document.title = pageTitle();
       // Per-route Android home-screen icon. We swap the <link rel="manifest">
       // to a per-page Blob URL with this route's SVG icon — that way "Add to
       // Home Screen" picks up the route-specific glyph instead of the shared
@@ -277,8 +284,8 @@
       try {
         if (inner && typeof Blob !== 'undefined') {
           var pwa = {
-            name: (titles[path] || 'Open Clank'),
-            short_name: (titles[path] || 'Open Clank').split('—')[0].trim(),
+            name: pageTitle(),
+            short_name: routeName() || 'Open Clank',
             start_url: path,
             scope: '/',
             display: 'standalone',
@@ -289,11 +296,20 @@
               { src: href, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' },
             ],
           };
-          var blob = new Blob([JSON.stringify(pwa)], { type: 'application/manifest+json' });
-          var url = URL.createObjectURL(blob);
           var ml = document.querySelector("link[rel='manifest']");
           if (!ml) { ml = document.createElement('link'); ml.rel = 'manifest'; document.head.appendChild(ml); }
-          ml.href = url;
+          var previousUrl;
+          function updateManifest() {
+            pwa.name = pageTitle();
+            pwa.short_name = routeName() || 'Open Clank';
+            if (titles[path]) document.title = pwa.name;
+            var blob = new Blob([JSON.stringify(pwa)], { type: 'application/manifest+json' });
+            ml.href = URL.createObjectURL(blob);
+            if (previousUrl) URL.revokeObjectURL(previousUrl);
+            previousUrl = ml.href;
+          }
+          updateManifest();
+          document.addEventListener('openclank:languagechange', updateManifest);
         }
       } catch(_) {}
     } catch(e){}
@@ -523,11 +539,10 @@
         <!-- ── Add tab ── -->
         <div class="memory-tab-panel hidden" data-memory-panel="add">
           <div class="admin-card">
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px;">
-              <h2 style="margin:0;padding:0;line-height:1;"><svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:6px;color:var(--accent, var(--red));" aria-hidden="true" focusable="false" data-ui-icon="memory"></svg>Add Memory</h2>
-              <span style="flex:1"></span>
-              <button id="memory-import-btn" class="theme-io-btn" title="Import memories from a file" style="height:26px;font-size:12px;"><svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:4px;" aria-hidden="true" focusable="false" data-ui-icon="download"></svg>Import</button>
-              <button id="memory-export-btn" class="theme-io-btn" title="Export memories — full bundle by default, with optional filters" style="height:26px;font-size:12px;"><svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:4px;" aria-hidden="true" focusable="false" data-ui-icon="upload"></svg>Export</button>
+            <h2 style="margin:0;padding:0;line-height:1;"><svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:6px;color:var(--accent, var(--red));" aria-hidden="true" focusable="false" data-ui-icon="memory"></svg>Add Memory</h2>
+            <div class="memory-transfer-actions">
+              <button id="memory-import-btn" class="theme-io-btn" title="Import memories from a file"><svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:4px;" aria-hidden="true" focusable="false" data-ui-icon="download"></svg>Import</button>
+              <button id="memory-export-btn" class="theme-io-btn" title="Export memories — full bundle by default, with optional filters"><svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:4px;" aria-hidden="true" focusable="false" data-ui-icon="upload"></svg>Export</button>
               <input type="file" id="memory-import-file" multiple accept=".txt,.md,.pdf,.csv,.log,.json,.py,.js,.html,.zip,.jpg,.jpeg,.png,.webp" hidden />
             </div>
             <p class="memory-desc doclib-desc" style="margin:4px 0 6px;">
@@ -545,17 +560,27 @@
             <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:2px;">
               <h2 style="margin:0;padding:0;line-height:1;"><svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:6px;color:var(--accent, var(--red));" aria-hidden="true" focusable="false" data-ui-icon="skills"></svg>Add Skill</h2>
             </div>
-            <p class="memory-desc doclib-desc" style="margin-top:6px;">Import a skill from GitHub or <a href="https://skills.sh" target="_blank" rel="noopener noreferrer">skills.sh</a> (folder with <code>SKILL.md</code> and optional templates).</p>
-            <div class="memory-add-row" style="margin-top:6px;margin-bottom:10px;">
-              <div class="skill-ph-wrap" style="flex:1;min-width:0;">
-                <input type="url" id="skill-import-url" placeholder=" " class="memory-add-input skill-hint-input" aria-label="Skill import URL" />
-                <span class="skill-rich-ph"><span class="k">Import URL</span> — e.g. GitHub tree link to a skill folder</span>
+            <label class="skill-source-label">Source
+              <select id="add-skill-source" class="memory-edit-cat-select">
+                <option value="manual">Write a skill</option>
+                <option value="url">Import URL</option>
+                <option value="snapshot">Import snapshot</option>
+                <option value="marketplace">Browse marketplace</option>
+              </select>
+            </label>
+            <div data-add-skill-panel="url" hidden>
+              <p class="memory-desc">Paste a GitHub or skills.sh link to a folder containing SKILL.md.</p>
+              <div class="memory-add-row">
+                <input type="url" id="skill-import-url" class="memory-add-input" aria-label="Skill import URL" placeholder="https://…" />
+                <button type="button" id="skill-import-url-btn" class="theme-io-btn">Import URL</button>
               </div>
-              <button type="button" id="skill-import-url-btn" class="theme-io-btn" title="Import skill from URL" style="flex:none;height:28px;font-size:12px;"><svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:4px;" aria-hidden="true" focusable="false" data-ui-icon="download"></svg>Import</button>
-              <button type="button" id="skill-snapshot-import-btn" class="theme-io-btn" title="Review a portable skill snapshot" style="flex:none;height:28px;">Import snapshot…</button>
-              <button type="button" id="skill-marketplace-btn" class="theme-io-btn" title="Review a marketplace skill" style="flex:none;height:28px;">Marketplace…</button>
             </div>
-            <p class="memory-desc doclib-desc" style="margin-top:0;">Or create a skill by hand — title, what it solves, and an approach.</p>
+            <div data-add-skill-panel="snapshot" hidden>
+              <p class="memory-desc">Review an Open Clank snapshot or external SKILL.md before creating a draft.</p>
+              <button type="button" id="skill-snapshot-import-btn" class="theme-io-btn">Choose snapshot…</button>
+            </div>
+            <div data-add-skill-panel="marketplace" hidden></div>
+            <div data-add-skill-panel="manual">
             <div class="skill-ph-wrap" style="margin-top:4px;margin-bottom:6px;">
               <input type="text" id="new-skill-title" placeholder=" " class="memory-add-input skill-hint-input" aria-label="Skill title" />
               <span class="skill-rich-ph"><span class="k">Title</span> — short name, e.g. “build-vllm-wheel”</span>
@@ -574,6 +599,7 @@
             </div>
             <div style="display:flex;justify-content:flex-end;">
               <button id="add-skill-btn" class="confirm-btn confirm-btn-primary">Add Skill</button>
+            </div>
             </div>
           </div>
         </div>
@@ -1224,49 +1250,53 @@
         <div class="list-item" id="tool-memory-btn">
           <svg width="14" height="14" viewBox="0 0 24 24"
            
-            style="flex-shrink:0;opacity:0.5;" aria-hidden="true" focusable="false" data-ui-icon="memory"></svg>
+            aria-hidden="true" focusable="false" data-ui-icon="memory"></svg>
           <span class="grow">Memery</span>
         </div>
+        <a class="list-item copal-sidebar-link" id="tool-graph-btn" href="/editor?view=graph" data-copal-view="graph">
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" data-ui-icon="graph"></svg>
+          <span class="grow">Graph</span>
+        </a>
         <div class="list-item" id="tool-compare-btn">
-          <svg width="14" height="14" viewBox="0 0 24 24" style="flex-shrink:0;opacity:0.5;" aria-hidden="true" focusable="false" data-ui-icon="compare"></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="compare"></svg>
           <span class="grow">Compare</span>
         </div>
         <div class="list-item" id="tool-cookbook-btn">
           <svg width="14" height="14" viewBox="0 0 24 24"
            
-            style="flex-shrink:0;opacity:0.5;" aria-hidden="true" focusable="false" data-ui-icon="cookbook"></svg>
+            aria-hidden="true" focusable="false" data-ui-icon="cookbook"></svg>
           <span class="grow">Cookbook</span>
           <span id="cookbook-bg-status" style="display:none;font-size:9px;opacity:0.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:12px;flex-shrink:1;min-width:0;position:relative;top:-1px;"></span>
           <span class="cookbook-notif-dot" id="cookbook-notif-dot" style="display:none;margin-left:6px;margin-right:4px;position:relative;top:-1px;left:0px;"></span>
         </div>
         <div class="list-item" id="tool-usage-btn" role="button" tabindex="0" aria-label="Open Usage">
-          <svg width="14" height="14" viewBox="0 0 24 24" style="opacity:0.5;" aria-hidden="true" focusable="false" data-ui-icon="usage"></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="usage"></svg>
           <span class="grow">Usage</span>
         </div>
         <div class="list-item" id="tool-research-btn">
-          <svg width="14" height="14" viewBox="0 0 24 24" style="flex-shrink:0;opacity:0.5;" aria-hidden="true" focusable="false" data-ui-icon="research"></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="research"></svg>
           <span class="grow">Deep Research</span>
         </div>
         <div style="display:none" class="list-item" id="tool-notes-btn" data-copal-compat="true" aria-hidden="true">
           <svg width="14" height="14" viewBox="0 0 24 24"
            
-            style="flex-shrink:0;opacity:0.5;" aria-hidden="true" focusable="false" data-ui-icon="code"></svg>
+            aria-hidden="true" focusable="false" data-ui-icon="code"></svg>
           <span class="grow">Editor</span>
         </div>
         <div class="list-item" id="tool-tasks-btn">
           <svg width="14" height="14" viewBox="0 0 24 24"
            
-            style="flex-shrink:0;opacity:0.5;" aria-hidden="true" focusable="false" data-ui-icon="tasks"></svg>
+            aria-hidden="true" focusable="false" data-ui-icon="tasks"></svg>
           <span class="grow">Clanker Tasks</span>
           <span id="assistant-notif-dot" class="sidebar-notif-dot" style="display:none"></span>
         </div>
 
         <button type="button" class="list-item" id="tool-theme-btn" title="Open Theme settings" data-theme-settings-alias>
-          <svg width="14" height="14" viewBox="0 0 24 24" style="flex-shrink:0;opacity:0.5;" aria-hidden="true" focusable="false" data-ui-icon="hue"></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="hue"></svg>
           <span class="grow">Theme</span>
         </button>
         <button type="button" class="list-item copal-sidebar-link" id="tool-instruction-manual-btn">
-          <svg width="14" height="14" viewBox="0 0 24 24" style="flex-shrink:0;opacity:0.5" fill="currentColor" aria-hidden="true" focusable="false"><path d="M2 5c3-1 6-1 9 1v14c-3-2-6-2-9-1zM22 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M2 5c3-1 6-1 9 1v14c-3-2-6-2-9-1zM22 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z"/></svg>
           <span class="grow">Instruction Manual</span>
         </button>
         <button type="button" class="list-item copal-sidebar-link" id="tool-help-btn" data-contextual-help-open data-help-surface="treehouse">
@@ -1300,8 +1330,8 @@
       <div class="chat-meta-overlay"><span id="current-meta">Open Clank Chat</span><span id="current-meta-count" class="chat-meta-count" aria-hidden="true"></span><span id="session-cost-display" class="session-cost-display" style="display:none;"></span><button type="button" id="goal-panel-btn" class="goal-panel-open-btn" aria-haspopup="dialog" aria-controls="goal-dialog" hidden>Goals</button><span class="export-dropdown-wrap" id="export-dropdown-wrap"><button type="button" class="export-dl-btn" id="export-dl-btn" title="More"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="more"></svg></button><div class="export-dropdown-menu" id="export-dropdown-menu"><div class="export-dropdown-item" id="export-rename-btn"><span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="edit"></svg></span><span>Rename</span></div><div class="export-dropdown-item" id="export-copy-btn"><span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="copy"></svg></span><span>Copy Chat</span></div><div class="export-dropdown-item" id="export-pdf-btn"><span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="pdf"></svg></span><span>PDF</span></div><div class="export-dropdown-item" id="export-doc-btn"><span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="document"></svg></span><span>Save to Documents</span></div></div></span></div>    </div>
     <div id="welcome-screen">
       <div class="welcome-name"><svg class="welcome-boat" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 29 27H3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 17Q16 7 23.5 17Q16 27 8.5 17ZM16 13.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 1 0 0-7.4Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"/><circle cx="16" cy="17" r="1.2" fill="currentColor"/></svg><span class="welcome-name-initial">O</span>pen Clank</div>
-      <div class="welcome-sub" id="welcome-sub">Welcome, <span class="setup-trigger-link" style="color:var(--accent,var(--red));font-weight:600;cursor:pointer;text-decoration:underline;" title="Click to launch setup">type /setup</span> to get started.</div>
-      <div class="welcome-tip" id="welcome-tip"></div>
+      <div class="welcome-sub" id="welcome-sub"><span class="setup-trigger-link" style="color:var(--accent,var(--red));font-weight:600;cursor:pointer;text-decoration:underline;" title="Click to launch setup">Type /setup to get started.</span></div>
+      <div class="welcome-tip" id="welcome-tip" data-i18n-key="ui.pick.a.model.if.you.want.or.just.type">Pick a model if you want, or just type.</div>
       <button type="button" class="incognito-btn" id="incognito-btn" title="Enable Nobody mode — no memory, no history saved">
         <svg class="eye-open" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="eye"></svg>
         <svg class="eye-blinded" width="14" height="14" viewBox="0 0 24 24" style="display:none" aria-hidden="true" focusable="false" data-ui-icon="eye-off"></svg>
@@ -1311,26 +1341,6 @@
     </div>
     <script nonce="{{CSP_NONCE}}">
     (function(){
-      var mobile = window.matchMedia('(max-width: 768px)').matches;
-      var desktop = [
-        'Tip: Press Ctrl+K to search across all your conversations.',
-        'Tip: Press Ctrl+B to quickly toggle the sidebar.',
-        'Tip: Shift-click the sidebar toggle to swap it to the other side.',
-        'Tip: Drag and drop files onto the chat to attach them.',
-        'Tip: Right-click a session to see its actions.',
-      ];
-      var phone = [
-        'Tip: Long-press a session to see its actions.',
-        'Tip: Tap the eye icon for Nobody mode — no history saved.',
-        'Tip: Switch to Agent mode for web search and code execution.',
-        'Tip: Use Compare mode to test different models side by side.',
-        'Tip: Attach images or files using the + button next to the input.',
-      ];
-      var tips = mobile ? phone : desktop;
-      var el = document.getElementById('welcome-tip');
-      if (el) {
-        el.textContent = 'Pick a model if you want, or just type.';
-      }
       fetch('/api/version').then(function(r){return r.json()}).then(function(d){
         if (d.version) window._appVersion = d.version;
       }).catch(function(){});
@@ -1781,8 +1791,7 @@
             <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="bell"></svg>
             <span>Reminders</span>
           </button>
-          <div class="settings-sidebar-divider"></div>
-          <!-- Section 3: UX (Appearance → Shortcuts) -->
+          <!-- Personal settings -->
           <button class="settings-nav-item" data-settings-tab="buddy">
             <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" data-ui-icon="eye"></svg><span>Buddy</span>
           </button>
@@ -2310,7 +2319,7 @@
               </label>
               <label class="vis-row">
                 <span class="vis-icon"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="lightbulb"></svg></span>
-                <span class="vis-label">Thinking Process <span class="vis-hint">Show &lt;think&gt; collapsible bars</span></span>
+                <span class="vis-label">Thinking Process <span class="vis-hint">Show collapsible reasoning bars</span></span>
                 <input type="checkbox" checked data-ui-key="show-thinking"><span class="vis-switch"></span>
               </label>
               <label class="vis-row">

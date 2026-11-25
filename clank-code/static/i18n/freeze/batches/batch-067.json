@@ -1,131 +1,1071 @@
 {
   "id": "batch-067",
-  "group": "treehouse.lesson.house-connections",
-  "surface": "treehouse",
-  "entry_count": 10,
-  "character_count": 2376,
-  "complexity": "prose",
-  "instruction": "Complex prose batch: keep meaning, tone and product voice; prefer natural software language over literal wording.",
+  "group": "email",
+  "surface": "email",
+  "entry_count": 79,
+  "character_count": 5118,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "treehouse.lesson.house-connections.research-compare.whyThisHelps",
-      "source": "Attribution is what makes research reusable. A conclusion without a source is an opinion; a Compare without a recorded reason is a coin flip you cannot revisit.",
+      "key": "ui.show.only.emails.with.attachments",
+      "source": "Show only emails with attachments",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "js-template-html-attribute",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:843"
+        "static/js/emailLibrary.js:2421"
       ],
-      "context": "whyThisHelps",
-      "complexity": "prose"
-    },
-    {
-      "key": "treehouse.lesson.house-connections.tasks-timeline.body",
-      "source": "In a document, add a checkbox task and open it in [Meatbag Tasks](clank://tasks). Complete the task and reopen the source document. Separately, create a [Timeline](clank://timeline) event on a practice track and move it to a different date.\n\n**Observable result:** the source checkbox changes from unchecked to checked, and the Timeline event commits and then moves while keeping the same stable event identity.",
-      "placeholders": [],
-      "kind": "structured-prose",
-      "status": "live",
-      "locations": [
-        "src/openclank/treehouse_field_guide.py:805"
-      ],
-      "context": "body",
-      "complexity": "prose"
-    },
-    {
-      "key": "treehouse.lesson.house-connections.tasks-timeline.explanation",
-      "source": "A task can point at a source document. Completing it changes the referenced checkbox in that document from unchecked to checked — the note and the task stay one piece of work. [Timeline](clank://timeline) holds dated events on tracks; an event can be moved to a different valid date or track and keeps its identity.",
-      "placeholders": [],
-      "kind": "structured-prose",
-      "status": "live",
-      "locations": [
-        "src/openclank/treehouse_field_guide.py:805"
-      ],
-      "context": "explanation",
-      "complexity": "prose"
-    },
-    {
-      "key": "treehouse.lesson.house-connections.tasks-timeline.practice.cleanup",
-      "source": "Delete the practice note and its Timeline event when finished.",
-      "placeholders": [],
-      "kind": "structured-label",
-      "status": "live",
-      "locations": [
-        "src/openclank/treehouse_field_guide.py:837"
-      ],
-      "context": "practice",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-connections.tasks-timeline.practice.expectedEvidence",
-      "source": "The source checkbox is checked by the task, and the event moves to a new date/track.",
+      "key": "ui.show.open.clank.reminder.emails",
+      "source": "Show Open Clank reminder emails",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-template-html-attribute",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:838"
+        "static/js/emailLibrary.js:2418"
       ],
-      "context": "practice",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-connections.tasks-timeline.practice.seed",
-      "source": "One checkbox task in a practice note, and one single-day event on a practice track.",
+      "key": "ui.show.recipients",
+      "source": "Show recipients",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-template-html-attribute",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:836"
+        "static/js/emailLibrary.js:5267",
+        "static/js/emailLibrary.js:6888",
+        "static/js/emailLibrary.js:7043"
       ],
-      "context": "practice",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-connections.tasks-timeline.practice.title",
-      "source": "Source task and timeline entry",
+      "key": "ui.show.unread.emails",
+      "source": "Show unread emails",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "mixed",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:835"
+        "static/js/emailLibrary.js:2347",
+        "static/js/emailLibrary.js:4445"
       ],
-      "context": "practice",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-connections.tasks-timeline.result",
-      "source": "A task that checks a real checkbox in its source document, and a Timeline event you moved.",
-      "placeholders": [],
-      "kind": "structured-label",
+      "key": "ui.show.value.emails",
+      "source": "Show {2} emails",
+      "placeholders": [
+        "2"
+      ],
+      "kind": "js-template-html-attribute",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:805"
+        "static/js/emailInbox.js:78",
+        "static/js/emailLibrary.js:536"
       ],
-      "context": "result",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-connections.tasks-timeline.title",
-      "source": "Source-backed Tasks and Timeline entries",
+      "key": "ui.smiley",
+      "source": "smiley",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:805"
+        "static/js/emailLibrary.js:4746",
+        "static/js/memory.js:4040",
+        "static/js/notes.js:2018",
+        "static/js/notes.js:2027"
       ],
-      "context": "title",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-connections.tasks-timeline.whyThisHelps",
-      "source": "Work that points back at its source is work you can audit. And a timeline you can reshape is how a plan survives contact with reality without losing its history.",
+      "key": "ui.spam",
+      "source": "spam",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "mixed",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:805"
+        "static/js/emailInbox.js:627",
+        "static/js/emailLibrary.js:3468",
+        "static/js/emailLibrary.js:4906"
       ],
-      "context": "whyThisHelps",
-      "complexity": "prose"
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.spam.d8628a52",
+      "source": "Spam",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:2388",
+        "static/js/emailLibrary.js:3468"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.stale.30d",
+      "source": "Stale · >30d",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:2380",
+        "static/js/emailLibrary.js:3461"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.stale.30d.aa6779d0",
+      "source": "stale 30d",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:3461"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.star",
+      "source": "star",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:3456"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.starred",
+      "source": "starred",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:3456"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.still.loading",
+      "source": "Still loading...",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:5711"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.subject.cdcae857",
+      "source": "Subject:",
+      "placeholders": [],
+      "kind": "server-html-text",
+      "status": "live",
+      "locations": [
+        "routes/email_pollers.py:1355"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.summarize",
+      "source": "Summarize",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:5275",
+        "static/js/emailLibrary.js:6896",
+        "static/js/emailLibrary.js:7051"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.summary.12b71c3e",
+      "source": "Summary",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:5275",
+        "static/js/emailLibrary.js:6234",
+        "static/js/emailLibrary.js:6256",
+        "static/js/emailLibrary.js:6896",
+        "static/js/emailLibrary.js:7051",
+        "static/js/emailLibrary.js:7115",
+        "static/js/emailLibrary.js:7121",
+        "static/js/emailLibrary.js:7136",
+        "static/js/emailLibrary.js:7143",
+        "static/js/emailLibrary.js:7168",
+        "static/js/emailLibrary.js:7215"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.target",
+      "source": "target",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary/utils.js:206"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.thanks.for.your.email.i.m.away.and.may.be",
+      "source": "Thanks for your email. I'm away and may be slower to reply.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:47"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.thread.attachments.value",
+      "source": "Thread attachments ({0})",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:6536"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.to.7e7fbc81",
+      "source": "To:",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:5270",
+        "static/js/emailLibrary.js:6891",
+        "static/js/emailLibrary.js:7046"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.to.value.sends.value",
+      "source": "To: {2} · Sends {3}",
+      "placeholders": [
+        "2",
+        "3"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:4635"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.todo.reminder.set.for.value",
+      "source": "Todo reminder set for {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:8335"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tomorrow.1948bf2d",
+      "source": "Tomorrow",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailInbox.js:1132",
+        "static/js/emailLibrary.js:8207",
+        "static/js/notes.js:3278"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.translate",
+      "source": "Translate",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:7419"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.translate.3ed950b3",
+      "source": "translate",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:7421"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.translate.to",
+      "source": "Translate to",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:8142"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.translated.text",
+      "source": "translated text",
+      "placeholders": [],
+      "kind": "server-html-text",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:5106",
+        "src/builtin_actions.py:785"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.translating",
+      "source": "Translating...",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:7262"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.translation.value",
+      "source": "Translation · {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:7259"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.travel",
+      "source": "travel",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:3467"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.travel.22fb76e4",
+      "source": "Travel",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:2387",
+        "static/js/emailLibrary.js:3467"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.trip",
+      "source": "trip",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:3467"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unanswered",
+      "source": "Unanswered",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:2378",
+        "static/js/emailLibrary.js:3459"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unanswered.128773e0",
+      "source": "unanswered",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:3459"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.undone",
+      "source": "Undone",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:2376",
+        "static/js/emailLibrary.js:3457"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.undone.9b239758",
+      "source": "undone",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:3457"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.attachment.kind",
+      "source": "Unknown attachment kind",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/email_routes.py:4151"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unread",
+      "source": "Unread",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/emailInbox.js:603",
+        "static/js/emailLibrary.js:2374",
+        "static/js/emailLibrary.js:3455"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unread.1b9aebd6",
+      "source": "unread",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:3455",
+        "static/js/emailLibrary.js:7750"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unreplied",
+      "source": "unreplied",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:3459"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unseen",
+      "source": "unseen",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:3455"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsubscribe",
+      "source": "Unsubscribe",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1708"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsubscribe.email.sent",
+      "source": "Unsubscribe email sent",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1733"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsubscribe.failed",
+      "source": "Unsubscribe failed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1739"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.urgent",
+      "source": "urgent",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:3462"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.urgent.8f5e6902",
+      "source": "Urgent —",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailInbox.js:612"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.urgent.ecb26f46",
+      "source": "Urgent",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:2382",
+        "static/js/emailLibrary.js:3462"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.used.when.odysseus.drafts.replies.for.you",
+      "source": "Used when Odysseus drafts replies for you.",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:213"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.all",
+      "source": "{0} all",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:4433"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.cached.match.value",
+      "source": "{0} cached match{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:4149"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.cached.match.value.searching",
+      "source": "{0} cached match{1} · searching…",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:4180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.emails",
+      "source": "{0} emails",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1922",
+        "static/js/emailLibrary.js:4498"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.hidden.inline.image.value",
+      "source": "{0} hidden inline image{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:5721"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.scheduled",
+      "source": "{0} scheduled",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:4604"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.unread",
+      "source": "{0} unread",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:4444",
+        "static/js/emailLibrary.js:914"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.unread.58e4b994",
+      "source": "· {0} unread",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:2984"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.match.value",
+      "source": "{0}{1} match{2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:4183"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.what.does.extract.do",
+      "source": "What does Extract do?",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:226"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.working",
+      "source": "Working",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1316",
+        "static/js/emailLibrary.js:1330"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.write.language",
+      "source": "Write language...",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:8149"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.write.your.note",
+      "source": "Write your note…",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:8269"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.writing.style.11392147",
+      "source": "Writing style",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:217"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.x.value",
+      "source": "x{0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1493",
+        "static/js/emailLibrary.js:1614"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.ai.assistant.flagged.this.email",
+      "source": "— your AI assistant flagged this email.",
+      "placeholders": [],
+      "kind": "server-html-text",
+      "status": "live",
+      "locations": [
+        "routes/email_pollers.py:1349"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bookmark",
+      "source": "bookmark",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:7446"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.external",
+      "source": "external",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:7373",
+        "static/js/emailLibrary.js:7627",
+        "static/js/emailLibrary.js:7633",
+        "static/js/sessions.js:2968",
+        "static/js/sessions.js:3199",
+        "static/js/sessions.js:3262",
+        "static/js/sessions.js:3304",
+        "static/js/settings.js:6059",
+        "static/js/tasks.js:2758"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scanning.recent.value.headers.4cf4f2f6",
+      "source": "Scanning recent {1} headers…",
+      "placeholders": [
+        "1"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1551",
+        "static/js/emailLibrary.js:1573"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.account.value.f92afab7",
+      "source": "This account · {7}",
+      "placeholders": [
+        "7"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:147"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.actions.1c6e49e3",
+      "source": "{11}Actions",
+      "placeholders": [
+        "11"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:2433"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.auto.unsubscribe.all",
+      "source": "{2} Auto Unsubscribe All",
+      "placeholders": [
+        "2"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1553",
+        "static/js/emailLibrary.js:1575"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.clear",
+      "source": "{6} Clear",
+      "placeholders": [
+        "6"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:2402"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.email",
+      "source": "{0} Email",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:2344"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.extract",
+      "source": "{2} Extract",
+      "placeholders": [
+        "2"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:222"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.kb",
+      "source": "{7} KB",
+      "placeholders": [
+        "7"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:6519"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.new",
+      "source": "{2} New",
+      "placeholders": [
+        "2"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:2361"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.save.9bf8b35e",
+      "source": "{3} Save",
+      "placeholders": [
+        "3"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:227"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.save.dbd62846",
+      "source": "{14} Save",
+      "placeholders": [
+        "14"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:170"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.select",
+      "source": "{4}Select",
+      "placeholders": [
+        "4"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:2398"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.unsubscribe.review",
+      "source": "{0} Unsubscribe review",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/emailLibrary.js:1545",
+        "static/js/emailLibrary.js:1567"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

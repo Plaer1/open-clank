@@ -64,8 +64,22 @@ export const THEMES = {
 const THEME_LABELS = {
   'clanker-dark': 'Clanker Dark',
   'clanker-light': 'Clanker Light',
-  dark: 'original',
-  gpt: 'GPT',
+  'dark': 'Original',
+  'light': 'Light',
+  'midnight': 'Midnight',
+  'paper': 'Paper',
+  'cyberpunk': 'Cyberpunk',
+  'retrowave': 'Retrowave',
+  'forest': 'Forest',
+  'ocean': 'Ocean',
+  'ume': 'Ume',
+  'copper': 'Copper',
+  'terminal': 'Terminal',
+  'organs': 'Giblets',
+  'lavender': 'Lavender',
+  'gpt': 'GPT',
+  'claude': 'Claude',
+  'cute': 'Cute',
 };
 
 const DEFAULT_THEME = 'clanker-dark';
@@ -2115,7 +2129,7 @@ function _syncBackgroundEffectPercentValues() {
     ['theme-bg-intensity', 'Intensity'],
     ['theme-bg-size', 'Size'],
   ];
-  for (const [id, fallbackLabel] of sliders) {
+  for (const [id, sourceLabel] of sliders) {
     const slider = document.getElementById(id);
     const label = slider?.closest('.theme-fd-group')?.querySelector('label.theme-fd-label');
     if (!slider || !label) continue;
@@ -2125,7 +2139,7 @@ function _syncBackgroundEffectPercentValues() {
     if (!name) {
       name = document.createElement('span');
       name.dataset.themeValueName = '';
-      name.textContent = label.textContent.trim() || fallbackLabel;
+      name.textContent = sourceLabel;
       if (!output) output = document.createElement('output');
       label.replaceChildren(name, output);
     } else if (!output) {
@@ -2477,7 +2491,7 @@ export function initThemeUI() {
         <span style="background:${c.fg}"></span>
         <span style="background:${c.red}"></span>
       </div>
-      ${THEME_LABELS[name] || name}
+      <span data-i18n-key="theme.preset.${name}">${THEME_LABELS[name]}</span>
     </div>
   `).join('');
 
@@ -2495,7 +2509,7 @@ export function initThemeUI() {
           <span style="background:${c.fg}"></span>
           <span style="background:${c.red}"></span>
         </div>
-        <span class="theme-swatch-name">${name}</span>
+        <span class="theme-swatch-name" data-i18n-skip>${name}</span>
         <button type="button" class="theme-delete-btn" data-delete="${name}" title="Delete theme"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
     `).join('');

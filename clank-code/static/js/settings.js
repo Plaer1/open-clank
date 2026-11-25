@@ -62,6 +62,14 @@ function focusSettingsControl(control) {
   else control.closest('.settings-row')?.querySelector('[data-native-inherit]:not(:disabled)')?.focus();
 }
 function esc(s) { return uiModule.esc(s); }
+let accountSettingsRead = null;
+function readAccountSettings() {
+  if (!accountSettingsRead) {
+    accountSettingsRead = checkedFetch('/api/auth/settings', {credentials:'same-origin'})
+      .then(response => response.json()).finally(() => { accountSettingsRead = null; });
+  }
+  return accountSettingsRead;
+}
 async function checkedFetch(input, init) {
   const response = await window.fetch(input, init);
   if (response.ok) return response;
@@ -100,6 +108,14 @@ const SETTINGS_OWNERSHIP = Object.freeze({
   users: { scope: 'global-admin', api: '/api/auth/users', consumer: 'account and capability policy' },
   system: { scope: 'global-admin', api: '/api/admin', consumer: 'server lifecycle and diagnostics' },
 });
+const SETTINGS_SCOPE_CAPTIONS = Object.freeze({
+  'per-user': 'Changes apply to this account.',
+  'browser-local': 'Saved in this browser.',
+  'shared-policy': 'Policy shared by all accounts.',
+  'shared-content': 'Handbook shared by all accounts.',
+  'global-admin': 'Administrator settings for all accounts.',
+});
+
 const ADMIN_MODULE_TABS = new Set(['integrations', 'tools', 'users', 'system']);
 const ADMIN_ONLY_TABS = new Set(
   Object.entries(SETTINGS_OWNERSHIP)
@@ -324,10 +340,10 @@ function activatePanel(tab) {
   }
   if (tab === 'services') void providerControl.load({view:'added-models'});
   if (tab === 'integrations') import('./channelSettings.js').then(m => m.mountChannelSettings(el('channel-settings-root'))).catch(() => {});
+  if (tab === 'ai') activateAiSettings();
   if (_activatedPanels.has(tab)) return;
   _activatedPanels.add(tab);
   if (tab === 'appearance') syncCopalNotesSettings();
-  if (tab === 'ai') activateAiSettings();
 
 }
 
@@ -358,7 +374,9 @@ function applyOwnershipManifest() {
     if (panel && !panel.querySelector(':scope > .settings-scope-label')) {
       const label = document.createElement('div');
       label.className = 'settings-scope-label';
-      label.textContent = tab === 'file-access' ? 'Files and agent permissions' : `${owner.scope} · ${owner.consumer}`;
+      if (tab === 'file-access') label.textContent = 'Files and agent permissions';
+      else if (tab === 'buddy') label.textContent = 'Saved for this account in this browser.';
+      else label.textContent = SETTINGS_SCOPE_CAPTIONS[owner.scope];
       if (tab === 'file-access') label.style.textTransform = 'none';
       panel.prepend(label);
     }
@@ -1175,61 +1193,54 @@ async function loadDefaultPersonaPanel() {
 
 /* ── Default Chat Model ── */
 async function initDefaultChat() {
-  var epSel = el('set-defaultEpSelect');
-  var modelSel = el('set-defaultModelSelect');
-  var msg = el('set-defaultChatMsg');
-  var _endpoints = [];
+  const epSel = el('set-defaultEpSelect');
+  const modelSel = el('set-defaultModelSelect');
+  const msg = el('set-defaultChatMsg');
+  let endpoints = [];
 
-  // Fill any <select> with the models for a given endpoint id.
-  function fillModels(selectEl, epId, selected) {
-    var ep = _endpoints.find(function(e) { return e.id === epId; });
-    _fillModelSelect(selectEl, _endpointCatalog(ep), selected, false);
+  function fillModels(model) {
+    const endpoint = endpoints.find(item => item.id === epSel.value);
+    _fillModelSelect(modelSel, _endpointCatalog(endpoint), model, false);
   }
 
-  try {
-    _endpoints = await _fetchModelEndpoints();
-    _fillEndpointSelect(epSel, _endpoints, epSel.value, false);
-  } catch (e) { console.warn('Failed to load endpoints for default chat', e); }
-
-  function refreshModels(selectedModel) { fillModels(modelSel, epSel.value, selectedModel); }
-  function refreshEndpointOptions(selectedEndpoint, selectedModel) {
-    _fillEndpointSelect(epSel, _endpoints, selectedEndpoint !== undefined ? selectedEndpoint : epSel.value, false);
-    refreshModels(selectedModel !== undefined ? selectedModel : modelSel.value);
+  function render(next) {
+    endpoints = next;
+    const selected = _ownerModelCatalogSnapshot?.default_chat;
+    _fillEndpointSelect(epSel, endpoints, selected?.endpoint_id || epSel.value, false);
+    fillModels(selected?.model || modelSel.value);
+    epSel.disabled = modelSel.disabled = !endpoints.length;
+    msg.textContent = endpoints.length ? '' : (_ownerModelCatalogSnapshot?.access_restricted
+      ? 'Model access is restricted for this account.'
+      : 'Connect a provider in Provider/Model Management.');
   }
 
-  try {
-    var res = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-    var settings = await res.json();
-    if (settings.default_endpoint_id) epSel.value = settings.default_endpoint_id;
-    refreshModels(settings.default_model || '');
-  } catch (e) { console.warn('Failed to load default chat settings', e); }
-
-  epSel.addEventListener('change', function() { refreshModels(''); saveDefault(); });
+  epSel.disabled = modelSel.disabled = true;
+  msg.textContent = 'Loading models…';
+  epSel.addEventListener('change', () => { fillModels(''); void saveDefault(); });
   modelSel.addEventListener('change', saveDefault);
+  _registerAiEndpointRefresh(render);
+  try {
+    render(await _fetchModelEndpoints());
+  } catch (error) {
+    msg.textContent = error.message;
+  }
 
   async function saveDefault() {
+    if (!epSel.value || !modelSel.value) return;
+    const selection = { endpoint_id: epSel.value, model: modelSel.value };
     try {
       await checkedFetch('/api/auth/settings', { method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          default_endpoint_id: epSel.value,
-          default_model: modelSel.value
-        })
+        body: JSON.stringify({ default_endpoint_id: selection.endpoint_id, default_model: selection.model })
       });
-      try {
-        window.dispatchEvent(new CustomEvent('openclank:default-chat-changed', {
-          detail: { endpointId: epSel.value, modelId: modelSel.value }
-        }));
-      } catch (_) {}
-      msg.textContent = 'Saved'; msg.style.color = 'var(--fg)';
-      setTimeout(function() { msg.textContent = ''; }, 2000);
-    } catch (e) { msg.textContent = 'Failed to save'; msg.style.color = 'var(--red)'; }
+      if (_ownerModelCatalogSnapshot) _ownerModelCatalogSnapshot.default_chat = selection;
+      window.dispatchEvent(new CustomEvent('openclank:default-chat-changed', {
+        detail: { endpointId: selection.endpoint_id, modelId: selection.model }
+      }));
+      msg.textContent = 'Saved';
+      setTimeout(() => { if (msg.textContent === 'Saved') msg.textContent = ''; }, 2000);
+    } catch (error) { msg.textContent = error.message; }
   }
-
-  _registerAiEndpointRefresh(function(endpoints) {
-    _endpoints = endpoints;
-    refreshEndpointOptions(epSel.value, modelSel.value);
-  });
 }
 
 /* ── Utility Model ── */
@@ -1253,8 +1264,7 @@ async function initUtilityModel() {
   }
 
   try {
-    var res = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-    var settings = await res.json();
+    var settings = await readAccountSettings();
     if (settings.utility_endpoint_id) epSel.value = settings.utility_endpoint_id;
     refreshModels(settings.utility_model || '');
   } catch (e) { console.warn('Failed to load utility model settings', e); }
@@ -1481,8 +1491,7 @@ async function initMemoryModel() {
   }
 
   try {
-    var res = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-    var settings = await res.json();
+    var settings = await readAccountSettings();
     if (settings.memory_endpoint_id) epSel.value = settings.memory_endpoint_id;
     refreshModels(settings.memory_model || '');
   } catch (e) { console.warn('Failed to load memory model settings', e); }
@@ -1561,8 +1570,7 @@ async function initTeacherModel() {
   }
 
   try {
-    var res = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-    var settings = await res.json();
+    var settings = await readAccountSettings();
     if (enabledToggle) enabledToggle.checked = !!settings.teacher_enabled;
     // teacher_model is stored as "model@endpoint_name". Split on the
     // LAST `@` so model ids that contain @ aren't mangled.
@@ -1653,8 +1661,7 @@ async function initImageSettings() {
     });
   } catch (e) { console.warn('Failed to load models for image settings', e); }
   try {
-    const settingsRes = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-    const settings = await settingsRes.json();
+    const settings = await readAccountSettings();
     if (settings.image_model) modelSel.value = settings.image_model;
     if (settings.image_quality) qualSel.value = settings.image_quality;
     if (enabledToggle) enabledToggle.checked = settings.image_gen_enabled === true;
@@ -1825,8 +1832,7 @@ async function initDesktopSettings() {
   if (hint) hint.style.display = 'none';
   function syncControl() { control.disabled = desktopControlDisabled(); }
   try {
-    const settingsRes = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-    const settings = await settingsRes.json();
+    const settings = await readAccountSettings();
     capture.checked = settings.desktop_capture_enabled === true;
     control.checked = settings.desktop_control_enabled === true;
     if (access) access.checked = settings.desktop_accessibility_enabled === true;
@@ -1879,8 +1885,7 @@ async function initVisionSettings() {
     });
   } catch (e) { console.warn('Failed to load models for vision settings', e); }
   try {
-    const settingsRes = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-    const settings = await settingsRes.json();
+    const settings = await readAccountSettings();
     if (settings.vision_model) vlSel.value = settings.vision_model;
     _syncModelLogo(vlSel);
     if (enabledToggle) enabledToggle.checked = settings.vision_enabled !== false;
@@ -1956,8 +1961,7 @@ async function initTtsSettings() {
   } catch (e) { console.warn('Failed to load endpoints for TTS', e); }
 
   try {
-    var settingsRes = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-    var settings = await settingsRes.json();
+    var settings = await readAccountSettings();
     if (settings.tts_provider) provSel.value = settings.tts_provider;
     if (settings.tts_model) { modelSelect.value = settings.tts_model; modelInput.value = settings.tts_model; }
     if (settings.tts_voice) { voiceSelect.value = settings.tts_voice; voiceInput.value = settings.tts_voice; }
@@ -2127,8 +2131,7 @@ async function initSttSettings() {
 
   // Load saved settings
   try {
-    var settingsRes = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-    var settings = await settingsRes.json();
+    var settings = await readAccountSettings();
     if (settings.stt_provider) provSel.value = settings.stt_provider;
     if (settings.stt_model) { modelSelect.value = settings.stt_model; modelInput.value = settings.stt_model; }
     if (settings.stt_language) langInput.value = settings.stt_language;
@@ -2257,8 +2260,7 @@ async function initSearchSettings() {
 
   async function refreshStatus() {
     try {
-      var sRes = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-      var s = await sRes.json();
+      var s = await readAccountSettings();
       _settings = s;
       var active = s.search_provider || 'searxng';
       var label = _searchLabels[active] || active;
@@ -2562,8 +2564,7 @@ async function initResearchSettings() {
   }
 
   try {
-    var res = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-    var settings = await res.json();
+    var settings = await readAccountSettings();
     if (settings.research_endpoint_id) epSel.value = settings.research_endpoint_id;
     refreshModels(settings.research_model || '');
     if (settings.research_max_tokens) tokensInput.value = settings.research_max_tokens;
@@ -2683,8 +2684,7 @@ async function initResearchSearchSettings() {
   }
 
   try {
-    var res = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-    var settings = await res.json();
+    var settings = await readAccountSettings();
     if (settings.research_search_provider) searchSel.value = settings.research_search_provider;
     updateSearchOptions(settings);
     updateSearchLogo();
@@ -3094,8 +3094,7 @@ async function initShortcuts() {
   // Load saved keybinds
   let keybinds = { ...SHORTCUT_DEFAULTS };
   try {
-    const res = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-    const settings = await res.json();
+    const settings = await readAccountSettings();
     if (settings.keybinds) keybinds = { ...keybinds, ...settings.keybinds };
   } catch (e) {}
 
@@ -3709,8 +3708,7 @@ async function initReminderSettings() {
   const pubUrlMsg = el('set-app-public-url-msg');
   if (pubUrlIn) {
     try {
-      const r = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-      const s = await r.json();
+      const s = await readAccountSettings();
       pubUrlIn.value = s.app_public_url || '';
     } catch (_) {}
     let pubDebounce;
@@ -3796,8 +3794,7 @@ async function initReminderSettings() {
   // If admin check failed, check if ntfy was previously selected (trust the saved setting)
   if (!ntfyConfigured) {
     try {
-      const res = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-      const s = await res.json();
+      const s = await readAccountSettings();
       if (s.reminder_channel === 'ntfy') ntfyConfigured = true;
     } catch (_) {}
   }
@@ -4072,8 +4069,7 @@ async function initReminderSettings() {
     } catch (_) {}
     if (!ntfyConfigured) {
       try {
-        const res = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-        const s = await res.json();
+        const s = await readAccountSettings();
         if (s.reminder_channel === 'ntfy') ntfyConfigured = true;
       } catch (_) {}
     }
@@ -4130,8 +4126,7 @@ async function initReminderSettings() {
   };
 
   try {
-    const res = await checkedFetch('/api/auth/settings', { credentials: 'same-origin' });
-    const s = await res.json();
+    const s = await readAccountSettings();
     let savedChannel = s.reminder_channel || 'browser';
     if (savedChannel === 'email' && !smtpConfigured) savedChannel = 'browser';
     if (savedChannel === 'ntfy' && !ntfyConfigured) savedChannel = 'browser';
@@ -4354,8 +4349,9 @@ async function initReminderSettings() {
         // Also fire a browser notification so user can see it
         if ('Notification' in window && Notification.permission === 'granted') {
           try {
-            new Notification('Test Reminder', {
-              body: data.synthesis || 'This is a test reminder.',
+            const translate = text => window.openClankI18n?.t(text) ?? text;
+            new Notification(translate('Test Reminder'), {
+              body: data.synthesis || translate('This is a test reminder.'),
               tag: 'reminder-test',
               icon: '/static/icons/icon-192.png',
             });
@@ -6880,7 +6876,7 @@ async function initUnifiedIntegrations() {
           </div>
           <div id="uf-codex-pending" style="display:none;align-items:center;gap:8px;padding:6px 0;font-size:11px;opacity:0.7;"></div>
           <div id="uf-codex-reveal" style="display:none;width:100%;box-sizing:border-box;">
-            <div style="font-weight:600;font-size:12px;margin-bottom:6px;">Token</div>
+            <div style="font-weight:600;font-size:12px;margin-bottom:6px;">Access token</div>
 
             <div style="font-size:11px;opacity:0.62;margin-bottom:4px;">Copy this token, it won't be shown again.</div>
             <div style="position:relative;">

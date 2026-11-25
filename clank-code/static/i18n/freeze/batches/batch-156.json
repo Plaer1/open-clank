@@ -1,0 +1,760 @@
+{
+  "id": "batch-156",
+  "group": "memory",
+  "surface": "memory",
+  "entry_count": 60,
+  "character_count": 6244,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.from.unknown",
+      "source": "from unknown",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryRelationReview.js",
+        "static/js/memoryRelationReview.js:116"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.full.reset.preview.account.changed",
+      "source": "full reset preview account changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/nuke_coordinator.py:1331"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.images.only.3d68ee57",
+      "source": "images only",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryExportDialog.js",
+        "static/js/memoryExportDialog.js:196"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.candidate.preview.request",
+      "source": "invalid candidate preview request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3559"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.candidate.review.request",
+      "source": "invalid candidate review request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3640"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.graph.op",
+      "source": "invalid graph op",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1571"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.mirror.payload",
+      "source": "invalid mirror payload",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:6566",
+        "routes/memory/memory_routes.py:6572"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.mirror.review.identity",
+      "source": "invalid mirror review identity",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:6551"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.mirror.review.request",
+      "source": "invalid mirror review request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:6548",
+        "routes/memory/memory_routes.py:6848",
+        "routes/memory/memory_routes.py:6896"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.mirror.revision",
+      "source": "invalid mirror revision",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:6553"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.mirror.selection",
+      "source": "invalid mirror selection",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:6557"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.sealed.mirror.operation",
+      "source": "invalid sealed mirror operation",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:6570"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.status.for.this.tier",
+      "source": "invalid status for this tier",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1166"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.kind.unknown",
+      "source": "kind unknown",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:95"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.kind.unknown.ad4d333f",
+      "source": "kind: unknown",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/util/memoryTrust.js",
+        "static/js/util/memoryTrust.js:82"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.legacy.memory.reset.preview.is.stale",
+      "source": "legacy memory reset preview is stale",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/nuke_coordinator.py:403"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.manual.authority.unavailable",
+      "source": "manual authority unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:4441"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.matching.origin.label",
+      "source": "matching origin label",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:5681"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.reset.commit.is.already.in.progress",
+      "source": "memory reset commit is already in progress",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/nuke_coordinator.py:1431",
+        "services/memory/nuke_coordinator.py:533",
+        "services/memory/nuke_coordinator.py:546"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.reset.confirmation.does.not.match.preview",
+      "source": "memory reset confirmation does not match preview",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/nuke_coordinator.py:960"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.reset.preview.expired",
+      "source": "memory reset preview expired",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/nuke_coordinator.py:964"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.reset.preview.is.not.canonical.json",
+      "source": "memory reset preview is not canonical JSON",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/nuke_coordinator.py:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.reset.preview.was.not.found",
+      "source": "memory reset preview was not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/nuke_coordinator.py:947"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.reset.recovery.changed",
+      "source": "memory reset recovery changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/nuke_coordinator.py:542"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.reset.preview.changed",
+      "source": "native reset preview changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/nuke_coordinator.py:716"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.operation.id.preview.token.and.confirmation.are.required",
+      "source": "operation_id, preview_token, and confirmation are required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/nuke_coordinator.py:1277"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ownerless.legacy",
+      "source": "ownerless legacy",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1707"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preview.accepts.only.action.preview.and.components",
+      "source": "preview accepts only action=preview and components",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1804"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.returned.no.category.result",
+      "source": "provider returned no category result",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/nuke_coordinator.py:915"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.question.review.unavailable.21c3db68",
+      "source": "question review unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/question_context.py:29"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.question.context.must.be.an.object",
+      "source": "question_context must be an object",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/question_context.py:37"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.question.context.must.be.valid.json",
+      "source": "question_context must be valid JSON",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:912"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.question.context.mode.must.be.missing.slot.or.inquiry",
+      "source": "question_context.mode must be missing_slot or inquiry",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/question_context.py:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.question.context.target.is.required",
+      "source": "question_context.target is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/question_context.py:43"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.question.context.target.kind.and.id.are.required",
+      "source": "question_context.target kind and id are required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/question_context.py:47"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recovery.preview.accepts.no.selection",
+      "source": "recovery preview accepts no selection",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1799"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.request.key.and.selected.paths.are.both.required",
+      "source": "request_key and selected_paths are both required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3986"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.request.key.is.required.a.non.empty.string.of.at",
+      "source": "request_key is required: a non-empty string of at most 512 characters with no leading or trailing whitespace",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:928"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reset.account.changed",
+      "source": "reset account changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/nuke_coordinator.py:1436"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.text.from.revision.value.c48e84c1",
+      "source": "restore text from revision {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:4004"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.review.reason.is.required",
+      "source": "review reason is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3562"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selected.for.removal",
+      "source": "selected for removal",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:973"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selected.paths.must.be.a.json.array",
+      "source": "selected_paths must be a JSON array",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3990"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selected.paths.must.contain.field.paths",
+      "source": "selected_paths must contain field paths",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3992"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selective.preview.account.changed",
+      "source": "selective preview account changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/nuke_coordinator.py:1328"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.showing.value.value.nodes.value.value.edges.value",
+      "source": "showing {0}/{1} nodes · {2}/{3} edges{4}",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:3598"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skill.bundle.contains.a.nested.skill.md",
+      "source": "skill bundle contains a nested SKILL.md",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skills.py:1057"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skill.bundle.contains.a.reserved.path",
+      "source": "skill bundle contains a reserved path",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skills.py:1055"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skill.bundle.contains.duplicate.paths",
+      "source": "skill bundle contains duplicate paths",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skills.py:1060"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skill.bundle.files.must.be.utf.8.text",
+      "source": "skill bundle files must be UTF-8 text",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skills.py:1052"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skill.destination.changed.during.import",
+      "source": "skill destination changed during import",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skills.py:1098"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.unavailable.b0af633e",
+      "source": "source unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1570"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.staged.skill.did.not.preserve.draft.ownership",
+      "source": "staged skill did not preserve draft ownership",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skills.py:1094"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.system.seed.provenance.unavailable",
+      "source": "system seed provenance unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/question_context.py:65"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.text.does.not.match.approved.operation",
+      "source": "text does not match approved operation",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:6903"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tier.must.be.raw.candidate.curated.quarantine.or.history",
+      "source": "tier must be raw, candidate, curated, quarantine, or history",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1159"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unreviewed",
+      "source": "unreviewed",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:3869"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.id.must.match.the.server.memory.scope",
+      "source": "workspace_id must match the server memory scope",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3674",
+        "routes/memory/memory_routes.py:935"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.journal.synthesis.from.chat.value.cited.value.inferred.not",
+      "source": "{0} Journal synthesis from chat {1}. Cited: {2}. Inferred, not yet approved.",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:1618"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.must.be.an.iso.8601.timestamp.e.g.2026",
+      "source": "{0} must be an ISO-8601 timestamp, e.g. 2026-08-21T00:00:00Z.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/util/memoryExport.js:59"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

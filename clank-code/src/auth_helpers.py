@@ -21,6 +21,25 @@ _COPAL_RESERVED_OWNERS = frozenset(
 _COPAL_RESERVED_OWNER_PREFIXES = ("user:", "deleted:")
 
 
+def allowed_model_ids(request, owner, *, provider_store=None):
+    """Resolve the model policy. An unconfigured account can use its own routes."""
+    auth = getattr(getattr(getattr(request, "app", None), "state", None), "auth_manager", None)
+    if not owner or not callable(getattr(auth, "get_privileges", None)):
+        return None
+    privileges = auth.get_privileges(owner)
+    if not privileges:
+        return frozenset()
+    if privileges.get("block_all_models"):
+        inherits = getattr(auth, "inherits_model_access", None)
+        if not callable(inherits) or not inherits(owner):
+            return frozenset()
+        from src.openclank.provider_store import ProviderStore
+        store = provider_store or ProviderStore()
+        return frozenset(route.id for route in store.list_model_routes(owner=owner) if route.enabled)
+    allowed = frozenset(privileges.get("allowed_models") or ())
+    return allowed if allowed or privileges.get("allowed_models_restricted") else None
+
+
 def copal_owner_for_user(username: Optional[str]) -> str:
     """Resolve a human username without colliding with Copal sentinels.
 

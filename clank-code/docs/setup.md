@@ -27,7 +27,13 @@ actions.
 
 ### macOS
 
-#### macOS app package
+#### Beta 3 setup wizard
+
+On Apple Silicon with macOS 15 or later, expand `Open-Clank-1.0.3-macos-arm64-Setup.zip` in Finder and open **Open Clank Setup**. Review the terms and credits, then choose **Copy to Applications**. Setup copies the app to `~/Applications/OpenClank.app`. Open it from that folder when ready. An update replaces the application bundle and keeps your data. Setup updates older setting names in your saved Mac launch profile and its selected configuration file. If two names have conflicting values, Setup stops and preserves the original installation. If the installed app is running, quit it from its menu-bar icon before updating.
+
+The local Beta 3 build uses an ad-hoc signature. Apple has not notarized it.
+
+#### Earlier DMG release
 
 The most recent packaged Mac download is the [Beta 2 Apple Silicon DMG](https://github.com/Plaer1/open-clank/releases/download/v1.0.3-beta.2/Open-Clank-1.0.3-macos-arm64.dmg) for macOS 15 or later. See its [release](https://github.com/Plaer1/open-clank/releases/tag/v1.0.3-beta.2) for the checksum, source revision and target. No Intel/universal or older macOS support is claimed. This Beta app is
 ad-hoc signed, without Developer ID signing or notarization. Check its release

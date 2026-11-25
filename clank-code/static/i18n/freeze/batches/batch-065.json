@@ -1,35 +1,916 @@
 {
   "id": "batch-065",
-  "group": "treehouse.lesson.house-collaborate",
-  "surface": "treehouse",
-  "entry_count": 2,
-  "character_count": 410,
-  "complexity": "prose",
-  "instruction": "Complex prose batch: keep meaning, tone and product voice; prefer natural software language over literal wording.",
+  "group": "editor",
+  "surface": "editor",
+  "entry_count": 71,
+  "character_count": 7544,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "treehouse.lesson.house-collaborate.tool-activity.title",
-      "source": "Inspecting tool activity and existing authority",
+      "key": "ui.this.files.image.is.no.longer.available.to.canvas",
+      "source": "This Files image is no longer available to Canvas.",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:294"
+        "static/js/editor/clipboard-and-drop.js:785",
+        "static/js/editor/clipboard-and-drop.js:804"
       ],
-      "context": "title",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "treehouse.lesson.house-collaborate.tool-activity.whyThisHelps",
-      "source": "Knowing the boundary before you delegate keeps surprises out of your files. And when something did run, the activity record is how you check it — without guessing from the prose reply.",
+      "key": "ui.this.metadata.version.is.unsupported.or.invalid.it.is.preserved",
+      "source": "This metadata version is unsupported or invalid. It is preserved unchanged and cannot be edited here.",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/treehouse_field_guide.py:294"
+        "static/js/editor/artProjectDialog.js:10"
       ],
-      "context": "whyThisHelps",
-      "complexity": "prose"
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.transform.ended.because.the.image.changed",
+      "source": "Transform ended because the image changed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/tools/transform-session.js:430"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.trim.is.unavailable",
+      "source": "Trim is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/videoReview.js:71"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.trim.status.unavailable",
+      "source": "Trim status unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/videoReview.js:74"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.underline.wavy.var.danger.dc5757",
+      "source": "underline wavy var(--danger, #dc5757)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/openclank-codemirror.ts:823"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.chart",
+      "source": "Unknown chart",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookModel.js:132",
+        "static/js/editor/workbookModel.js:89"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.feedback.item",
+      "source": "Unknown feedback item.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/deliverableFeedback.js:98"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.registry.language.value",
+      "source": "Unknown registry language: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/openclank-codemirror.ts:1341"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.slide",
+      "source": "Unknown slide",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/slideModel.js:116"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.slide.object",
+      "source": "Unknown slide object",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/slideModel.js:63"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.tensor.sizes.value.tensor.payload.integrity.was.not.checked",
+      "source": "Unknown tensor sizes: {0}. Tensor payload integrity was not checked.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/editor/previewModel.js:280"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.type.value",
+      "source": "unknown type {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/editor/previewModel.js:274"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.workbook.cell",
+      "source": "Unknown workbook cell",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookModel.js:103"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsigned.cod4.v5",
+      "source": "Unsigned CoD4 v5",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/previewModel.js:401"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsigned.waw.v387",
+      "source": "Unsigned WaW v387",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/previewModel.js:401"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.svg.source.edit.this.file.in.source.mode",
+      "source": "Unsupported SVG source. Edit this file in source mode.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/visualSourceEdit.js:82"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.updated.from.disk.lines.value.value",
+      "source": "Updated from disk · lines {0}–{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/codeEditor.js:1523",
+        "static/js/copal/notesFeature.js:7750"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.upload.outcome.is.unknown",
+      "source": "Upload outcome is unknown",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/attachmentEditBridge.js:23"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.upload.receipt.is.invalid",
+      "source": "Upload receipt is invalid",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/attachmentEditBridge.js:23"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.upscale.could.not.be.applied",
+      "source": "Upscale could not be applied.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/ai-tools-misc.js:97",
+        "static/js/editor/ai-tools-misc.js:98"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.actor",
+      "source": "Use actor",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/feedbackScope.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.using.the.installed.open.clank.standard",
+      "source": "Using the installed Open Clank standard.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/designHandoff.js:29"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.category.height",
+      "source": "{0} category height",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/editor/explorerLayout.js:114"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.chart.data",
+      "source": "{0} chart data",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookView.js:167"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.item",
+      "source": "{0} item",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/editor/clipboard-and-drop.js:101"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.kind",
+      "source": "{0}.kind",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/editor/clipboard-and-drop.js:93"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.pending.comment.edit.value.review.before.saving",
+      "source": "{0} pending comment edit{1} — review before saving",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/openclank-codemirror.ts:873"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.percent.files.places",
+      "source": "{0} percent Files places",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/editor/explorerLayout.js:134"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.select.a.time.or.mark.a.range.playback.position",
+      "source": "{0}Select a time or mark a range. Playback position is unverified.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/editor/videoReview.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value",
+      "source": "{0}.value",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/editor/clipboard-and-drop.js:93"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.font.value.density.value.motion.value.open.clank",
+      "source": "{0}: {1} · Font: {2} · Density: {3} · Motion: {4} · Open Clank design {5}",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/editor/designHandoff.js:22"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.pixels",
+      "source": "{0} × {1} pixels",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/editor/standaloneImageShare.js:203"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.was.moved.to.the.trash.and.could.not.be",
+      "source": "{0} was moved to the trash and could not be confirmed put back; your newer edits were retained",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/codeEditor.js:1164"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.video.playback.is.unavailable.or.this.codec.is.unsupported.the",
+      "source": "Video playback is unavailable or this codec is unsupported. The original remains downloadable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/videoReview.js:78"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.visible.22388396",
+      "source": "visible",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/openclank-codemirror.ts:1245"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.webassembly.sections",
+      "source": "WebAssembly sections",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/previewModel.js:14"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.whole.shared.resource",
+      "source": "Whole shared resource",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/sharedFeedback.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.b4418e62",
+      "source": "Workbook",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookModel.js:177",
+        "static/js/editor/workbookView.js:53"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.cell.range",
+      "source": "Workbook cell/range ·",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/sharedFeedback.js:33"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.chart.is.unavailable",
+      "source": "Workbook chart is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookEmbed.js:41"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.feedback.range",
+      "source": "Workbook feedback range",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookView.js:60"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.range.is.unavailable",
+      "source": "Workbook range is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookEmbed.js:53",
+        "static/js/editor/workbookEmbed.js:56"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.selection.is.unavailable",
+      "source": "Workbook selection is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookEmbed.js:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.sheet",
+      "source": "Workbook sheet",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookView.js:54"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.sheet.is.unavailable",
+      "source": "Workbook sheet is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookEmbed.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.slice.is.unavailable",
+      "source": "Workbook slice is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookEmbed.js:48"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.snapshot.is.no.longer.current.reopen.the.source",
+      "source": "Workbook snapshot is no longer current. Reopen the source.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookEmbed.js:23",
+        "static/js/editor/workbookEmbed.js:35",
+        "static/js/editor/workbookEmbed.js:60",
+        "static/js/editor/workbookEmbed.js:75",
+        "static/js/editor/workbookEmbed.js:76",
+        "static/js/editor/workbookEmbed.js:79",
+        "static/js/editor/workbookEmbed.js:81"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.source.is.unavailable",
+      "source": "Workbook source is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookEmbed.js:37"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.source.is.unavailable.or.exceeds.supported.limits",
+      "source": "Workbook source is unavailable or exceeds supported limits.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookEmbed.js:82"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workbook.source.unavailable.value",
+      "source": "Workbook source unavailable: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/editor/workbookView.js:23"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconcile.the.pending.image.save.before.replacing.its.recovery.draft",
+      "source": "Reconcile the pending image save before replacing its recovery draft.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imageSessionPersistence.js:353"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconcile.the.pending.image.copy.before.replacing.its.recovery.draft",
+      "source": "Reconcile the pending image copy before replacing its recovery draft.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imageSessionPersistence.js:354"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.saved.image.destination",
+      "source": "Invalid saved image destination.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/hostRasterOriginal.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.image.folder.is.unavailable.use.save.as",
+      "source": "The original image folder is unavailable. Use Save as.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/hostRasterOriginal.js:64"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.image.is.unavailable.use.save.as",
+      "source": "The original image is unavailable. Use Save as.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/hostRasterOriginal.js:74"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.image.is.unavailable.for.writing.use.save.as",
+      "source": "The original image is unavailable for writing. Use Save as.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/hostRasterOriginal.js:79"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.changed.in.files.your.edits.remain.open.use",
+      "source": "The original changed in Files. Your edits remain open. Use Save as.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/hostRasterOriginal.js:82"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.image.identity.changed",
+      "source": "Files image identity changed.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imagePersistence.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.encoding.or.write.access.is.unavailable.use.save.png",
+      "source": "Original encoding or write access is unavailable. Use Save PNG to folder.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imagePersistence.js:96",
+        "static/js/editor/imageSessionPersistence.js:296"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.encoder.did.not.preserve.the.original.image.format",
+      "source": "The encoder did not preserve the original image format.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imagePersistence.js:98"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.image.destination.does.not.belong.to.this.draft",
+      "source": "Saved image destination does not belong to this draft.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imageSessionPersistence.js:231"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restored.image.authority.changed",
+      "source": "Restored image authority changed.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imageSessionPersistence.js:239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.image.is.unavailable.for.saving",
+      "source": "Image is unavailable for saving.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imageSessionPersistence.js:245"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.save.as.copy.for.a.managed.files.image",
+      "source": "Choose Save as copy for a managed Files image.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imageSessionPersistence.js:247"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.finish.editing.before.saving.this.image",
+      "source": "Finish editing before saving this image.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imageSessionPersistence.js:249"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.image.cannot.be.saved.as.png",
+      "source": "This image cannot be saved as PNG.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imageSessionPersistence.js:254"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.confirm.the.saved.png.check.the.selected.folder",
+      "source": "Could not confirm the saved PNG. Check the selected folder.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imageSessionPersistence.js:259"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restored.draft.authority.changed",
+      "source": "restored draft authority changed",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imageSessionPersistence.js:281"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.as.copy.to.preserve.this.image.format",
+      "source": "Save as copy to preserve this image format.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imageSessionPersistence.js:295"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recovered.image.is.unavailable.for.saving",
+      "source": "Recovered image is unavailable for saving.",
+      "placeholders": [],
+      "kind": "js-literal",
+      "status": "live",
+      "locations": [
+        "static/js/editor/imageSessionPersistence.js:300"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

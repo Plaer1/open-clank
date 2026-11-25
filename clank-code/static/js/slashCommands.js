@@ -339,7 +339,8 @@ function slashReply(text, { persist = true } = {}) {
   div.appendChild(role);
   const body = document.createElement('div');
   body.className = 'body';
-  body.innerHTML = text;
+  if (text instanceof DocumentFragment) body.append(text);
+  else body.innerHTML = text;
   // Add copy buttons to any <pre> blocks
   body.querySelectorAll('pre').forEach(pre => {
     if (!pre.querySelector('.copy-code')) {
@@ -1155,11 +1156,17 @@ async function _cmdToggleShow(args, ctx) {
   const val = (args[1] || '').toLowerCase();
   const toggleMap = { web: 'web-toggle', bash: 'bash-toggle', research: 'research-toggle' };
   if (!name || !toggleMap[name]) {
-    const status = Object.keys(toggleMap).map(k => {
-      const chk = document.getElementById(toggleMap[k]);
-      return `  ${k}: ${chk && chk.checked ? 'on' : 'off'}`;
+    const t = source => window.openClankI18n?.t(source) ?? source;
+    const reply = document.createDocumentFragment();
+    const status = document.createElement('pre');
+    status.textContent = Object.entries(toggleMap).map(([key, id]) => {
+      const state = document.getElementById(id)?.checked ? 'On' : 'Off';
+      return key + ': ' + t(state);
     }).join('\n');
-    slashReply(`<pre>Toggles:\n${status}\n\nUsage: /toggle &lt;name&gt; [on|off]</pre>`);
+    const command = document.createElement('code');
+    command.textContent = '/toggle <name> [on|off]';
+    reply.append(t('Tools'), status, t('Usage') + ': ', command);
+    slashReply(reply);
     return true;
   }
   _applyToggle(name, val);

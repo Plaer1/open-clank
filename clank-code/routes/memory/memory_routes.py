@@ -664,7 +664,7 @@ def setup_memory_routes(
             },
         )
 
-    def _memory_model_failure(error: ManagedTextCompletionError) -> HTTPException:
+    def _memory_model_failure(error: ManagedTextCompletionError, operation: str = "chat.complete") -> HTTPException:
         code = error.code
         status_code = {
             "provider_quota": 429,
@@ -699,7 +699,7 @@ def setup_memory_routes(
                 } and not error.committed,
                 "phase": "model_execution",
                 "required_purpose": "memory",
-                "required_operation": "chat.complete",
+                "required_operation": operation,
                 "settings_target": "ai",
             },
         )
@@ -4980,7 +4980,7 @@ def setup_memory_routes(
         status = 503 if error.retryable else 409
         if error.code == "batch_not_found":
             status = 404
-        if error.code in {"batch_file_limit", "batch_byte_limit", "invalid_manifest"}:
+        if error.code in {"batch_file_limit", "batch_byte_limit", "invalid_manifest", "invalid_action_key"}:
             status = 413 if error.code == "batch_byte_limit" else 400
         return HTTPException(status_code=status, detail=error.as_dict())
 
@@ -4998,6 +4998,8 @@ def setup_memory_routes(
         return message
 
     def _batch_item_error(exc: Exception) -> dict[str, Any]:
+        if isinstance(exc, MediaAssetError):
+            return exc.as_dict()
         if isinstance(exc, HTTPException):
             detail = exc.detail
             if isinstance(detail, dict):
@@ -5064,6 +5066,11 @@ def setup_memory_routes(
             root_operation_id=f"memory-photo-{batch_id}-{item.get('item_id')}",
             idempotency_key=f"memory-photo:{batch_id}:{item.get('item_id')}",
         )
+        if result.state != "complete":
+            raise _memory_model_failure(ManagedTextCompletionError(
+                code=result.output.get("errorCode") or "managed_operation_failed",
+                committed=result.committed, outcome_unknown=result.commit_reason == "outcome_unknown",
+            ), "vision.describe")
         raw = str(result.output.get("text") or "").strip()
         if raw.startswith("```"):
             raw = raw.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
@@ -5535,7 +5542,7 @@ def setup_memory_routes(
         return {"contract": "openclank.question-context/v1", "principals": rows}
 
     @router.get("/import-batches")
-    async def list_memory_import_batches(request: Request):
+    async def list_memory_import_batches(request: Request, action_key: str | None = None):
         """List the owner's unresolved import batches for client recovery.
 
         The import POST is intentionally long-running; when a proxy read
@@ -5547,7 +5554,7 @@ def setup_memory_routes(
 
         require_privilege(request, "can_manage_memory")
         try:
-            batches = _batch_store(request).list_pending(owner=_owner(request) or "")
+            batches = _batch_store(request).list_pending(owner=_owner(request) or "", action_key=action_key)
         except ImportBatchError as exc:
             raise _batch_http_error(exc) from exc
         return {

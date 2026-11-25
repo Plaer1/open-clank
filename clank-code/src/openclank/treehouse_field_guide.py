@@ -501,18 +501,17 @@ _CLASSES: tuple[dict[str, Any], ...] = (
                     "than a memory exercise."
                 ),
                 (
-                    "Open two documents in [Editor](clank://editor). Split the view "
-                    "so both are mounted at once. In one document, use an in-place "
-                    "link to the other.\n\n"
-                    "**Observable result:** two distinct document panes are mounted "
-                    "simultaneously and the link resolves to the other document. "
-                    "Clicking a split button that is not available does not count."
+                    "Open two documents in [Editor](clank://editor). Split the view so "
+                    "you can see both. Follow an in-place link from one document to the "
+                    "other.\n\n"
+                    "**Observable result:** the linked document opens in the other "
+                    "pane, and the first document stays in view."
                 ),
                 practice={
                     "title": "Two-pane practice pair",
                     "seed": "Create two short documents; open both in a split and link one to the other.",
                     "cleanup": "Delete both practice documents when finished.",
-                    "expectedEvidence": "Two panes are mounted at once and the in-place link opens the second document.",
+                    "expectedEvidence": "Both documents are visible, and the in-place link opens the second document.",
                 },
                 capabilities=("editor.write",),
                 achievement_links=("oc.two-windows",),
@@ -537,16 +536,15 @@ _CLASSES: tuple[dict[str, Any], ...] = (
                     "guessing at the Markdown."
                 ),
                 (
-                    "Open a document that contains a supported programming language "
-                    "with a comment or docstring. Render it richly, then use **See "
-                    "source** on the official Markdown Formatting Demo to inspect "
-                    "the source lines behind a block, and return with **Back to "
-                    "rendered**.\n\n"
-                    "**Observable result:** a supported comment or docstring region "
-                    "renders as nonempty Markdown and saves against the source "
-                    "revision. The source-reveal inspector is a formatting-demo "
-                    "feature; ordinary documents keep their own source as the single "
-                    "record."
+                    "Open a source file with a comment or docstring in a supported "
+                    "language. View the comment or docstring as Markdown. In the "
+                    "official Markdown Formatting Demo, choose **See source** to "
+                    "inspect the lines behind a block. Choose **Back to rendered** to "
+                    "return.\n\n"
+                    "**Observable result:** the comment or docstring displays formatted "
+                    "text, and your edits save to the source revision. The demo shows "
+                    "individual blocks and their source. An ordinary document keeps its "
+                    "source and formatted view together."
                 ),
                 practice={
                     "title": "Sample programming comments",
@@ -767,13 +765,12 @@ _CLASSES: tuple[dict[str, Any], ...] = (
                     "of squinting at all of it."
                 ),
                 (
-                    "In a populated [Graph](clank://graph) view, apply a filter that "
-                    "names a facet and value from the generated facet list, and "
-                    "confirm the result set changes. Then use the camera gestures "
-                    "to zoom and pan.\n\n"
-                    "**Observable result:** the filter changes the result set, and "
-                    "accepted camera gestures change scale by at least 20% and pan "
-                    "at least 48 CSS pixels from the starting camera."
+                    "Open a [Graph](clank://graph) that contains some items. Choose a "
+                    "facet and one of its values from the filter list. Check which "
+                    "items remain, then zoom and pan.\n\n"
+                    "**Observable result:** filtering changes which items appear. Zoom "
+                    "by at least 20% and pan at least 48 CSS pixels from where you "
+                    "started."
                 ),
                 practice={
                     "title": "Facet practice filter",

@@ -1,35 +1,2940 @@
 {
   "id": "batch-096",
-  "group": "docs.openclank-docs-source-editing",
-  "surface": "docs",
-  "entry_count": 2,
-  "character_count": 2158,
-  "complexity": "prose",
-  "instruction": "-quiet, but with all required info. Preserve section order and levels, code examples, link and embed targets, and locked product names. Translate visible labels when supported.",
+  "group": "tasks",
+  "surface": "tasks",
+  "entry_count": 220,
+  "character_count": 17282,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "docs.openclank-docs-source-editing.title",
-      "source": "Source Editing",
+      "key": "ui.pause.resume.and.schedule.are.controlled.by.this.task.it",
+      "source": "Pause/resume and schedule are controlled by this task. It tags work, personal, urgent, action-needed, finance, legal, travel, newsletter, marketing, spam, and related mail categories. Urgent/reply-soon emails use your reminder settings.",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/tasks.js:1231"
       ],
-      "context": "manual title",
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.pending",
+      "source": "Pending",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/TodoListView.tsx:140",
+        "static/index.html:132",
+        "static/js/copal/planning.js:1319"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "docs.openclank-docs-source-editing.body",
-      "source": "# Source Editing\n\nA comment can carry its own diagram. In a supported source language, Open Clank renders Markdown inside native comments: `![alt](target)` or `![[target]]` can display an accessible image next to the code it describes.\n\n![A Python source pane shows a formatted module comment with a local image, a function docstring, and an inline comment. The Save control is visible.](/static/docs/media/manual-editor-rich-comments/preview.webp)\n\n*Editor example. Click into a supported rich comment to edit it, then Save the source file.*\n\n## Local spelling and comments\n\nClick the rendered comment to edit it. To edit the raw comment, open its context menu and choose **See source**. Leaving the inset puts the edit in your draft. **Save** writes the file. If the range became stale while you were typing, return to raw source before applying changes. **Tools → Check spelling locally** checks prose using the signed-in account’s dictionary.\n\n## Identify the language\n\nFor an ambiguous extension, use **Language mode** on the status bar. Check the selected grammar if you see raw comment syntax where you expected formatted prose.\n\n## Edit several places\n\n**Selection → Select next match** adds another occurrence to your selection. **Keep primary selection** returns to one. For a replacement across the active file, preview the next match in **Edit → Find and replace…**.\n\n![Editor’s Find and replace dialog searches for tint and offers accent as the replacement. The controls are Find next, Replace, Replace all, and Close.](/static/docs/media/manual-editor-find-and-replace/preview.webp)\n\n*Editor example. Use Find next to inspect a match before you choose Replace or Replace all.*\n\n## Outside edits\n\nA clean host tab can pick up a saved change from another program or agent. With an unsaved draft, **File → Refresh from disk** checks what changed; inspect the conflict before choosing **Reload latest from disk**. [[Graph]] follows saved code, so save first if you want it to see your edit.\n",
+      "key": "ui.prev",
+      "source": "← Prev",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "jsx-text",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "packages/Copal/src/components/views/CalendarView.tsx:124"
       ],
-      "context": "manual body",
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.prompt.is.required",
+      "source": "Prompt is required",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1613"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.prompt.on.event",
+      "source": "Prompt on event",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1038"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.prompt.on.schedule",
+      "source": "Prompt on schedule",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1037"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pulls.events.from.your.caldav.server.to.connect.or.change",
+      "source": "Pulls events from your CalDAV server. To connect or change CalDAV credentials, open",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2568"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.queued.waiting.for.a.free.slot",
+      "source": "_Queued — waiting for a free slot…_",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1949"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quick.add",
+      "source": "Quick add",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:930"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quick.add.7e5de057",
+      "source": "Quick-add:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2038"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quick.add.failed",
+      "source": "Quick-add failed:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2071"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rarr",
+      "source": "&rarr;",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:910"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recent.task.runs.across.all.scheduled.tasks",
+      "source": "Recent task runs across all scheduled tasks.",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2042"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.refresh.26b56c1b",
+      "source": "refresh",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2574",
+        "static/js/calendar.js:919",
+        "static/js/chatRenderer.js:426",
+        "static/js/codeEditor.js:2428",
+        "static/js/codeEditor.js:2436",
+        "static/js/compare/icons.js:11",
+        "static/js/cookbook-diagnosis.js:39",
+        "static/js/cookbook.js:1851",
+        "static/js/cookbook.js:1863",
+        "static/js/cookbook.js:3183",
+        "static/js/cookbook.js:3271",
+        "static/js/cookbookRunning.js:2697",
+        "static/js/cookbookRunning.js:2698",
+        "static/js/cookbookServe.js:1211",
+        "static/js/copal.js:4713",
+        "static/js/copal/notesFeature.js:4963",
+        "static/js/copal/notesFeature.js:4966",
+        "static/js/copal/notesFeature.js:5002",
+        "static/js/document.js:5028",
+        "static/js/documentLibrary.js:169",
+        "static/js/documentLibrary.js:281",
+        "static/js/emailLibrary.js:2402",
+        "static/js/files.js:1355",
+        "static/js/files.js:7207",
+        "static/js/files.js:7793",
+        "static/js/files.js:8129",
+        "static/js/generalHexLibrary.js:11",
+        "static/js/historyView.js:1163",
+        "static/js/loggingSettings.js:11",
+        "static/js/memory.js:104",
+        "static/js/research/panel.js:217",
+        "static/js/sessions.js:2969",
+        "static/js/sessions.js:3227",
+        "static/js/sessions.js:3305",
+        "static/js/settings.js:7434",
+        "static/js/tasks.js:1990",
+        "static/js/tasks.js:2040",
+        "static/js/tasks.js:2783",
+        "static/js/workbenchMenu.js:42",
+        "static/js/workbenchMenu.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.refresh.from.database",
+      "source": "Refresh from database",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:917"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reminder",
+      "source": "Reminder",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2871"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reminder.set.for.value",
+      "source": "Reminder set for {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:607",
+        "static/js/emailInbox.js:1212"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reminder.value",
+      "source": "Reminder: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:588"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remove.to.do",
+      "source": "Remove to-do",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/FloatingTodosPanel.tsx:150"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.required.evidence.value.attached.value",
+      "source": "Required evidence: {0} · attached {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/goals.js:76"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.research.on.event",
+      "source": "Research on event",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1040"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.research.on.schedule",
+      "source": "Research on schedule",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1039"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.research.question",
+      "source": "Research question",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1202"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resume.a2b41bba",
+      "source": "resume",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/goals.js:169",
+        "static/js/nativeLogs.js:305",
+        "static/js/nativeSurfaceCatalog.js:7",
+        "static/js/tasks.js:1850"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resume.all",
+      "source": "Resume all",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1895"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resume.every.paused.task",
+      "source": "Resume every paused task",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1896"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.return.home.to.ithaca.1pm.tmrw",
+      "source": "return home to Ithaca 1pm tmrw",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:704",
+        "static/js/calendar.js:930"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.revert.this.built.in.task.to.its.default",
+      "source": "Revert this built-in task to its default?",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1815"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.revert.this.built.in.task.to.its.default.schedule.and",
+      "source": "Revert this built-in task to its default schedule and settings?",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1814"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.revert.to.default",
+      "source": "Revert to default",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:864"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.a.prompt.daily.weekly.etc",
+      "source": "Run a prompt daily, weekly, etc.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1037"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.deep.research.after.app.events",
+      "source": "Run deep research after app events",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1040"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.deep.research.on.a.topic",
+      "source": "Run deep research on a topic",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1039"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.this.task.again",
+      "source": "Run this task again",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2782"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.tidy.cleanup.every.n.sessions.or.messages",
+      "source": "Run tidy/cleanup every N sessions or messages",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1042"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.tidy.cleanup.on.a.timer",
+      "source": "Run tidy/cleanup on a timer",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1041"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.running.3bfce5a4",
+      "source": "_Running…_",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1950"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.objective",
+      "source": "Save objective",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/goals.js:117"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.value.8cc63897",
+      "source": "Saved “{0}”",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2653"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.schedule",
+      "source": "schedule",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1141"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scheduled.prompts.and.actions.that.run.automatically.results.appear.in",
+      "source": "Scheduled prompts and actions that run automatically. Results appear in a dedicated session.",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2921"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.ade2e002",
+      "source": "search:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:3551",
+        "static/js/calendar.js:3552"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.all.events",
+      "source": "Search all events…",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:1866"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.tasks",
+      "source": "Search tasks…",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/TodoListView.tsx:111",
+        "static/js/copal/planning.js:1317",
+        "static/js/tasks.js:2931"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.an.action",
+      "source": "Select an action",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1624"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.an.event",
+      "source": "Select an event",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1673"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.tasks",
+      "source": "Select tasks",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2929"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sender.signatures",
+      "source": "sender signatures",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:769"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.set.up.caldav.sync",
+      "source": "set up CalDAV sync",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:844"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.settings.integrations",
+      "source": "Settings → Integrations",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2568"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.settings.rsaquo.integrations",
+      "source": "Settings &rsaquo; Integrations",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:1681",
+        "static/js/emailInbox.js:19",
+        "static/js/emailLibrary.js:1269",
+        "static/js/emailLibrary.js:4761"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared",
+      "source": "🔗 shared",
+      "placeholders": [],
+      "kind": "jsx-text",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/TaskDetailSheet.tsx:203"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.d4f55e6f",
+      "source": "(shared)",
+      "placeholders": [],
+      "kind": "jsx-text",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/TaskDetailSheet.tsx:292"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.events.appear.once.and.carry.all.their.tracks.colors",
+      "source": "Shared events appear once and carry all their tracks' colors.",
+      "placeholders": [],
+      "kind": "jsx-text",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/CalendarView.tsx:185"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.one.chip.multi.track",
+      "source": "shared (one chip, multi-track)",
+      "placeholders": [],
+      "kind": "jsx-text",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/CalendarView.tsx:183"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.value",
+      "source": "· shared: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/CalendarView.tsx:319"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.filters",
+      "source": "Show filters",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:973"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.silence.completion.alerts.for.chatty.cron.jobs",
+      "source": "Silence completion alerts for chatty cron jobs.",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1169"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skill",
+      "source": "Skill",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/TodoListView.tsx:175",
+        "static/js/copal/planning.js:1335",
+        "static/js/copal/treehouse.js:1091",
+        "static/js/skillMarketplace.js:40",
+        "static/treehouse-architecture-map.html:104"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skipped.value",
+      "source": "skipped{9}",
+      "placeholders": [
+        "9"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2822"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.stages.6075ab2b",
+      "source": "stages",
+      "placeholders": [],
+      "kind": "jsx-text",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/TaskDetailSheet.tsx:214"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.start.2b020927",
+      "source": "start",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/CalendarView.tsx:174",
+        "packages/Copal/src/components/views/CalendarView.tsx:19",
+        "packages/Copal/src/components/views/CalendarView.tsx:311",
+        "packages/Copal/src/components/views/CalendarView.tsx:325",
+        "packages/Copal/src/components/views/CalendarView.tsx:85",
+        "packages/Copal/src/components/views/CalendarView.tsx:88",
+        "packages/Copal/src/components/views/TodoListView.tsx:119",
+        "packages/Copal/src/components/views/TodoListView.tsx:22",
+        "packages/Copal/src/components/views/TodoListView.tsx:38",
+        "services/stats/query.py:362",
+        "src/openclank/computer_control/macos.py:369",
+        "src/openclank/computer_control/windows.py:160",
+        "src/openclank/mimo_supervisor.py:1907",
+        "src/openclank/native_capture_session_linux.py:218",
+        "src/openclank/plan_feedback.py:46",
+        "src/openclank/plan_feedback.py:59",
+        "src/openclank/plan_feedback_files.py:66",
+        "src/openclank/plan_feedback_files.py:68",
+        "src/tool_schemas.py:1533",
+        "src/tool_schemas.py:1607",
+        "src/tool_schemas.py:788",
+        "static/js/copal/planning.js:1292",
+        "static/js/copal/planning.js:1302",
+        "static/js/copal/planning.js:1323",
+        "static/js/copal/planning.js:393",
+        "static/js/copal/planning.js:395",
+        "static/js/copal/planning.js:402",
+        "static/js/document.js:800",
+        "static/js/editor/videoReview.js:46",
+        "static/js/editor/videoReview.js:47",
+        "static/js/editor/videoReview.js:48",
+        "static/js/emailLibrary.js:5173",
+        "static/js/graphics/backend-canvas2d.js:411",
+        "static/js/mimoProviders.js:647",
+        "static/js/nativeLogs.js:190",
+        "static/js/providerControl.js:3774",
+        "static/js/researchSynapse.js:121",
+        "static/js/settings.js:7997",
+        "static/js/sidebar-layout.js:325",
+        "static/js/usageScope.js:15",
+        "static/js/usageScope.js:16",
+        "static/js/usageScope.js:17"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.start.9be5b8a8",
+      "source": "🛶 start",
+      "placeholders": [],
+      "kind": "jsx-text",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/CalendarView.tsx:243"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.start.and.or.end.are.nebulous.fuzzy.start.tasks.never",
+      "source": "Start and/or end are nebulous (?). Fuzzy-start tasks never show as past/missed. Replace ? with a real date when you know it.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/TaskDetailSheet.tsx:448"
+      ],
+      "context": "",
       "complexity": "prose"
+    },
+    {
+      "key": "ui.start.c6ce18f9",
+      "source": "(start)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/CalendarView.tsx:326"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.start.now.in.parallel.bypassing.the.queue",
+      "source": "Start now in parallel, bypassing the queue",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2803"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.still.running",
+      "source": "Still running",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2801"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.stop.this.task",
+      "source": "Stop this task",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2804"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.success.no.output",
+      "source": "Success (no output)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:944"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sunday",
+      "source": "Sunday",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2556",
+        "static/js/statsUsage.js:159"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sync",
+      "source": "Sync",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2560"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sync.failed",
+      "source": "Sync failed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:224"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sync.failed.value",
+      "source": "Sync failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2734"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sync.now",
+      "source": "Sync now",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2564"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.synced.no.changes",
+      "source": "Synced — no changes",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2739"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.synced.value",
+      "source": "Synced — {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2739"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.syncing",
+      "source": "Syncing…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2731"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.created",
+      "source": "Task created",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1689"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.deleted",
+      "source": "Task deleted",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1806"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.paused.1e40bce1",
+      "source": "Task paused",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1763"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.resumed",
+      "source": "Task resumed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1772"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.stopped",
+      "source": "Task stopped",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2425"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.triggered",
+      "source": "Task triggered",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1781"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.triggered.in.parallel",
+      "source": "Task triggered in parallel",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1781"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.updated",
+      "source": "Task updated",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1686"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.event.only",
+      "source": "This event only",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:458"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.title.required",
+      "source": "Title required",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:3128"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.to",
+      "source": "to",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2842",
+        "static/js/memoryExportDialog.js:159"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.to.dos",
+      "source": "To-Dos",
+      "placeholders": [],
+      "kind": "jsx-text",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/FloatingTodosPanel.tsx:64"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.today.ddfcbaae",
+      "source": "(Today)",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:1872"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.today.is",
+      "source": "Today is",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2825"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tokens.value",
+      "source": "tokens {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/goals.js:60"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tool.calls.value",
+      "source": "tool calls {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/goals.js:61"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.trash",
+      "source": "trash",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2926",
+        "static/js/chatRenderer.js:1534",
+        "static/js/codeEditor.js:1147",
+        "static/js/codeEditor.js:1271",
+        "static/js/cookbookServe.js:2457",
+        "static/js/copal/planning.js:592",
+        "static/js/copal/planning.js:623",
+        "static/js/copal/treehouse.js:1112",
+        "static/js/copal/treehouse.js:1134",
+        "static/js/copal/treehouse.js:1146",
+        "static/js/copal/treehouse.js:1199",
+        "static/js/copal/treehouse.js:947",
+        "static/js/documentLibrary.js:1645",
+        "static/js/documentLibrary.js:1672",
+        "static/js/documentLibrary.js:1699",
+        "static/js/documentLibrary.js:814",
+        "static/js/emailLibrary.js:2405",
+        "static/js/emailLibrary.js:2436",
+        "static/js/files.js:5389",
+        "static/js/files.js:6596",
+        "static/js/sessions.js:2970",
+        "static/js/sessions.js:3201",
+        "static/js/sessions.js:3228",
+        "static/js/sessions.js:3263",
+        "static/js/sessions.js:3312",
+        "static/js/settings.js:6849",
+        "static/js/skills.js:1540",
+        "static/js/skills.js:778",
+        "static/js/tasks.js:2774",
+        "static/js/tasks.js:2936"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.trigger.d3f06a58",
+      "source": "Trigger",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1139"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.turns.value",
+      "source": "turns {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/goals.js:59"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.undated.45b423c1",
+      "source": "Undated",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/TodoListView.tsx:164",
+        "static/js/copal/planning.js:1333"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.undo.39fc7212",
+      "source": "Undo",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2470",
+        "static/js/calendar.js:90",
+        "static/js/copal/wikiAuthoring.js:135",
+        "static/js/document.js:4925",
+        "static/js/editor/build/popups.js:38",
+        "static/js/editor/build/topbar.js:17",
+        "static/js/files.js:5823",
+        "static/js/gitWorkbench.js:369",
+        "static/js/notes.js:2423",
+        "static/js/notes.js:4047",
+        "static/js/notes.js:490",
+        "static/js/signature.js:399"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.undo.failed",
+      "source": "Undo failed:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:1478",
+        "static/js/calendar.js:1536"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.action.value.use.list.events.create.event.update.event",
+      "source": "Unknown action: {action}. Use list_events, create_event, update_event, delete_event, list_calendars",
+      "placeholders": [
+        "action"
+      ],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/tools/calendar.py:558"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.untagged.e303d720",
+      "source": "untagged",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:964"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.update.this.task.s.schedule.prompt.and.output",
+      "source": "Update this task’s schedule, prompt, and output.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1125"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.upload.a.ics.file.to.import.events.google.calendar.apple",
+      "source": "Upload a .ics file to import events. Google Calendar, Apple Calendar, and Outlook all export .ics files.",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2543"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.upload.failed",
+      "source": "Upload failed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:42",
+        "static/js/fileHandler.js:393",
+        "static/js/notes.js:3568",
+        "static/js/notes.js:420"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.session.default",
+      "source": "Use session default",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1156"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.uses.model",
+      "source": "Uses model",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:473"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.active.goal",
+      "source": "{0} active goal",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/goals.js:45"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.all.value.value.task.s",
+      "source": "{0} all {1} {2} task(s)?",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1857"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.d.all.value.task.s",
+      "source": "{0}d all {1} task(s)",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1875"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.event.value.today",
+      "source": "{0} event{1} today",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:663"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.events.imported.to.value",
+      "source": "{0} events imported to \"{1}\"",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2701"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.more",
+      "source": "+ {0} more",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "packages/Copal/src/components/views/CalendarView.tsx:331"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.more.61f571ca",
+      "source": "+{0} more",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:1077",
+        "static/js/research/panel.js:1166"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.repeats",
+      "source": "+{1} repeats",
+      "placeholders": [
+        "1"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2673"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.result.value",
+      "source": "{0} result{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:1885",
+        "static/js/files.js:4486"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.result.value.for.value",
+      "source": "{0} result{1} for \"{2}\"",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:1760"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.revision.value",
+      "source": "{0} · revision {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/goals.js:160",
+        "static/js/goals.js:193",
+        "static/js/goals.js:210"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.run.history",
+      "source": "{0} — Run history",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1715"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.similar.activity.rows",
+      "source": "{0} similar activity rows",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2673"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.skipped",
+      "source": "({0} skipped)",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2701"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.task.value",
+      "source": "{0} task{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:785"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.unlisted.endpoint",
+      "source": "{0} (unlisted endpoint)",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1520"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.task.s",
+      "source": "{0} {1} task(s)?",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1861"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.verification.finished",
+      "source": "Verification finished.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/goals.js:283"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.verify",
+      "source": "verify",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/goals.js:174",
+        "static/js/goals.js:276",
+        "static/js/goals.js:283"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.verify.now",
+      "source": "Verify now",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/goals.js:174"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.verifying",
+      "source": "Verifying…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/goals.js:276"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.w.value",
+      "source": "W{0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:903"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.webhook.triggered",
+      "source": "Webhook triggered",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1043"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.webhook.url",
+      "source": "Webhook URL",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1396"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.webhook.url.will.be.generated.when.the.task.is.saved",
+      "source": "Webhook URL will be generated when the task is saved.",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1408"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.week.starts.on",
+      "source": "Week starts on",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2553"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.weekdays",
+      "source": "Weekdays",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2864"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.weekly",
+      "source": "Weekly",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2863",
+        "static/js/notes.js:3357",
+        "static/js/tasks.js:1281"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.what.s.happening",
+      "source": "What’s happening?",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2836"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.what.should.be.researched",
+      "source": "What should be researched?",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1189"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.what.should.count.as.urgent.e.g.deadlines.blockers.people",
+      "source": "What should count as urgent? e.g. deadlines, blockers, people waiting outside.",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1230"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.what.should.the.ai.do",
+      "source": "What should the AI do?",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1189"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.yearly",
+      "source": "Yearly",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2866",
+        "static/js/notes.js:3366"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.calendars",
+      "source": "Your calendars",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2524"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.z",
+      "source": "⌘Z",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:91"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.zoom.in",
+      "source": "Zoom in",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:1277",
+        "static/js/copal.js:2054",
+        "static/js/editor/build/topbar.js:37",
+        "static/js/files.js:4241"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.zoom.in.8d3c29fc",
+      "source": "Zoom in (+)",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:1277"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.zoom.out",
+      "source": "Zoom out",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:1276",
+        "static/js/copal.js:2055",
+        "static/js/editor/build/topbar.js:30",
+        "static/js/files.js:4240"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.zoom.out.c07f1691",
+      "source": "Zoom out (–)",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:1276"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.set.up.default.routines",
+      "source": "Could not set up default routines.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1088"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.default.routines.set.up",
+      "source": "Default routines set up.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1087"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.beside.chat",
+      "source": "Open beside chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1924"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.a.chat",
+      "source": "Select a chat",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:206"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.a.workspace",
+      "source": "Select a workspace",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:205"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.set.up.default.routines",
+      "source": "Set up default routines",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1070"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.run.again",
+      "source": "{0} Run again",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2782"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.waiting.for.live.task",
+      "source": "Waiting for live task",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2694"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.worker.changed.refresh.and.try.again",
+      "source": "Worker changed. Refresh and try again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:97"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.answer.accepted.waiting.for.the.live.task.to.continue",
+      "source": "Answer accepted; waiting for the live task to continue.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1945"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.answer.request",
+      "source": "Answer request",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2769"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bell",
+      "source": "bell",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2889",
+        "static/js/emailLibrary.js:2421",
+        "static/js/tasks.js:1142"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.billed",
+      "source": "billed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2323"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.chat.observations.are.unavailable",
+      "source": "Chat observations are unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.clear.cache.unavailable",
+      "source": "Clear cache unavailable",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2779"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.commitment",
+      "source": "commitment",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:48"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.created.before.account.provenance.was.recorded",
+      "source": "Created before account provenance was recorded",
+      "placeholders": [],
+      "kind": "js-string-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:844"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.dl",
+      "source": "dl",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2318"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.estimated",
+      "source": "estimated",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2324"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.execution",
+      "source": "execution",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:48"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.legacy.account.unverified",
+      "source": "Legacy · account unverified",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:844"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.observations",
+      "source": "Loading observations…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:34"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.run.usage",
+      "source": "Loading run usage…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2349"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.worker.details",
+      "source": "Loading worker details…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:130"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.workflow.steps",
+      "source": "Loading workflow steps…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:162"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.location.6469ac84",
+      "source": "location",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2857"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.more.pages.available",
+      "source": "More pages available",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.stats.measurements.were.recorded.for.this.run",
+      "source": "No Stats measurements were recorded for this run.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2288"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.available",
+      "source": "Not available",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.requested",
+      "source": "Not requested",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.observed.value.commitments.value.executions.value.routines.counts.cover.",
+      "source": "Observed: {0} commitments · {1} executions · {2} routines. Counts cover loaded pages only.",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:48"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.older.or.unqualified.records.are.not.shown",
+      "source": "Older or unqualified records are not shown",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.outcome.unknown.this.run.was.not.restarted",
+      "source": "Outcome unknown — this run was not restarted.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1943"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recorded.run.usage",
+      "source": "Recorded run usage",
+      "placeholders": [],
+      "kind": "js-string-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2844"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.routine",
+      "source": "routine",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:48"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.usage",
+      "source": "Run usage",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2789"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.usage.is.unavailable",
+      "source": "Run usage is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2359"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.session.launched.records.only.workspace.is.shown.only.when.witnessed",
+      "source": "Session-launched records only; workspace is shown only when witnessed, and live running state is unverified",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.unavailable",
+      "source": "Source unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.rename.outcome.is.unknown.or.unavailable.refresh.to.see",
+      "source": "The rename outcome is unknown or unavailable. Refresh to see the current name.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:98"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.rename.outcome.is.unknown.refresh.to.see.the.current",
+      "source": "The rename outcome is unknown. Refresh to see the current name.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:102"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.chat.does.not.support.paged.observations",
+      "source": "This chat does not support paged observations",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.run.is.no.longer.selected",
+      "source": "This run is no longer selected.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2342"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.usage.coverage.unavailable",
+      "source": "Usage coverage unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2319"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.action",
+      "source": "{9}Action",
+      "placeholders": [
+        "9"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1134"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.activity",
+      "source": "{2} Activity",
+      "placeholders": [
+        "2"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:3014"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.add",
+      "source": "{4} Add",
+      "placeholders": [
+        "4"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:3022"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.calendar",
+      "source": "{0}Calendar",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:678"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.cancel",
+      "source": "{33}Cancel",
+      "placeholders": [
+        "33"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2897"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.cancel.ff1be97c",
+      "source": "{17}Cancel",
+      "placeholders": [
+        "17"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1174"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.clanker.tasks",
+      "source": "{0}Clanker Tasks",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:3004"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.clanker.tasks.26f9d3b2",
+      "source": "{1} Clanker Tasks",
+      "placeholders": [
+        "1"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:3010"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.clear.cache",
+      "source": "{1} Clear cache",
+      "placeholders": [
+        "1"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2773"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.completed",
+      "source": "{3} Completed",
+      "placeholders": [
+        "3"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:3018"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.copy.bdd71dd2",
+      "source": "{7} Copy",
+      "placeholders": [
+        "7"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2496"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.copy.log",
+      "source": "{0} Copy log",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2763"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.delete.3a7492ad",
+      "source": "{0}Delete",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2926"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.delete.3ea50de1",
+      "source": "{2}Delete",
+      "placeholders": [
+        "2"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2936"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.event",
+      "source": "{13}Event",
+      "placeholders": [
+        "13"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1142"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.new.calendar",
+      "source": "{1} New calendar",
+      "placeholders": [
+        "1"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/calendar.js:2528"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.open.chat",
+      "source": "{8} Open chat",
+      "placeholders": [
+        "8"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2500"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.open.in.chat",
+      "source": "{0} Open in chat",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2752"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.partial.coverage.of.the.current.worker.s.recorded.structure",
+      "source": "{0} · Partial coverage of the current worker's recorded structure.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:179"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.prompt",
+      "source": "{5}Prompt",
+      "placeholders": [
+        "5"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1132"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.research.2c390ec0",
+      "source": "{7}Research",
+      "placeholders": [
+        "7"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1133"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.schedule.95a6dc17",
+      "source": "{11}Schedule",
+      "placeholders": [
+        "11"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1141"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.the.current.worker.has.no.recorded.structure.for.this",
+      "source": "{0} · The current worker has no recorded structure for this run.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:178"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.visual.report.8ffab048",
+      "source": "{0} Visual report",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:2757"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.webhook",
+      "source": "{15}Webhook",
+      "placeholders": [
+        "15"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1143"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.visible.direct.peers.only.descendant.coverage.is.partial",
+      "source": "Visible direct peers only; descendant coverage is partial",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.waiting.for.an.answer.to.the.live.task.request",
+      "source": "Waiting for an answer to the live task request.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:1944"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.worker.display.name",
+      "source": "Worker display name",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:87"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workflow.structure.unavailable.for.the.current.chat.and.worker",
+      "source": "Workflow structure unavailable for the current chat and worker.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/taskWorkload.js:195"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workload",
+      "source": "Workload",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:3009"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workload.8c6e326c",
+      "source": "workload",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/tasks.js:3096"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

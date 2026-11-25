@@ -1,0 +1,1250 @@
+{
+  "id": "batch-144",
+  "group": "docs",
+  "surface": "docs",
+  "entry_count": 96,
+  "character_count": 8684,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.0.results",
+      "source": "0 results",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/document.js:6064"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.document.tidy.has.been.retired.no.documents.were.changed",
+      "source": "AI document tidy has been retired; no documents were changed.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:979"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.tidy.delete.junk.sessions.and.organize.into.folders",
+      "source": "AI tidy: delete junk sessions and organize into folders",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/documentLibrary.js:1605"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.all.pages",
+      "source": "All pages",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiWorkspace.js:49"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.an.earlier.image.operation.has.no.recoverable.result.save.the",
+      "source": "An earlier image operation has no recoverable result. Save the visible image, keep its draft, or discard your edits.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3277"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.an.unsaved.draft.of.value.is.available.restoring.it.does.ca5e3d8a",
+      "source": "An unsaved draft of {0} is available. Restoring it does not save the document. Undo history from the previous browser session is unavailable.{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:2686"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.body.rows",
+      "source": "Body rows",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:93"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.capture.folder.snapshot",
+      "source": "Capture folder snapshot",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:269"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.check.pending.status",
+      "source": "Check pending status",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:79"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.code.runner.not.loaded",
+      "source": "Code runner not loaded",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/document.js:9282"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.community.grouping",
+      "source": "Community grouping",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:133"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.compare.captured.folder",
+      "source": "Compare captured folder",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:269"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.confirm.the.png.check",
+      "source": "Could not confirm the PNG. Check",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4759"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.created.document.not.found",
+      "source": "Created document not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:387"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.document.pdf.marker.references.an.upload.you.do.not.own",
+      "source": "Document PDF marker references an upload you do not own",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_helpers.py:200"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.document.has.no.source.email.cannot.reply",
+      "source": "Document has no source email — cannot reply",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:1558"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.document.is.not.a.pdf.no.pdf.source.marker.found",
+      "source": "Document is not a PDF — no pdf_source marker found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:643"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.document.is.not.linked.to.a.source.pdf",
+      "source": "Document is not linked to a source PDF",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:1001",
+        "routes/document/document_routes.py:1064",
+        "routes/document/document_routes.py:1131",
+        "routes/document/document_routes.py:1185",
+        "routes/document/document_routes.py:1323",
+        "routes/document/document_routes.py:1422",
+        "routes/document/document_routes.py:1563"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.document.not.found.12e4127a",
+      "source": "Document not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_helpers.py:85",
+        "routes/document/document_helpers.py:89",
+        "routes/document/document_helpers.py:92",
+        "routes/document/document_routes.py:1060",
+        "routes/document/document_routes.py:1127",
+        "routes/document/document_routes.py:1181",
+        "routes/document/document_routes.py:1319",
+        "routes/document/document_routes.py:1417",
+        "routes/document/document_routes.py:1554",
+        "routes/document/document_routes.py:291",
+        "routes/document/document_routes.py:550",
+        "routes/document/document_routes.py:569",
+        "routes/document/document_routes.py:610",
+        "routes/document/document_routes.py:637",
+        "routes/document/document_routes.py:750",
+        "routes/document/document_routes.py:825",
+        "routes/document/document_routes.py:864",
+        "routes/document/document_routes.py:893",
+        "routes/document/document_routes.py:918",
+        "routes/document/document_routes.py:938",
+        "routes/document/document_routes.py:996",
+        "routes/email_routes.py:4110",
+        "routes/email_routes.py:4113",
+        "routes/email_routes.py:4117"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.document.resource.not.found",
+      "source": "Document resource not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:275",
+        "routes/document/document_routes.py:278",
+        "routes/document/document_routes.py:281"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.document.tidy.has.been.retired.no.documents.were.changed",
+      "source": "Document tidy has been retired; no documents were changed.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:975"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.entire.folder",
+      "source": "Entire folder",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:274"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.extraction.failed.value",
+      "source": "Extraction failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:653"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.create.document.value.516d6ed8",
+      "source": "Failed to create document: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:236"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.fetch.document.library.value.415ca3ce",
+      "source": "Failed to fetch document library: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:517"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.to.update.document.value.bfbc71c6",
+      "source": "Failed to update document: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:813"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.field.schema.sidecar.missing.for.source.pdf",
+      "source": "Field schema sidecar missing for source PDF",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:1009"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.home",
+      "source": "Files home",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5233"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.policy.authority.is.unavailable",
+      "source": "Files policy authority is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:264"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.selection.is.stale.select.the.document.again",
+      "source": "Files selection is stale; select the document again",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:274"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.gaussian.blur.ad4eca49",
+      "source": "Gaussian blur…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9371"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.graph.presentation",
+      "source": "Graph presentation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentMapScene.js:82"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.hide.built.in.tutorials.in.this.folder",
+      "source": "Hide built-in tutorials in this folder",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4933"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.immutable.account.identity.is.unavailable",
+      "source": "Immutable account identity is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:259"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.initialize.project",
+      "source": "Initialize project",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:79"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.item.index.value.out.of.range",
+      "source": "Item index {0} out of range",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/note/note_routes.py:958"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.label.propagation",
+      "source": "Label propagation",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:130"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.list.results",
+      "source": "List results",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.load.existing.revision",
+      "source": "Load existing revision",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.load.export.revision",
+      "source": "Load export revision",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.modularity.refinement",
+      "source": "Modularity refinement",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:130"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.module.page.cap",
+      "source": "Module page cap",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:128"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.name.the.new.utf.8.file",
+      "source": "Name the new UTF-8 file.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3966"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.next.folder",
+      "source": "Next folder",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5233"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.data.csv.is.empty.or.unparseable",
+      "source": "No data — CSV is empty or unparseable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/document.js:10077"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.note.has.no.checklist.items",
+      "source": "Note has no checklist items",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/note/note_routes.py:955"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.note.not.found",
+      "source": "Note not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/note/note_routes.py:1022",
+        "routes/note/note_routes.py:1024",
+        "routes/note/note_routes.py:819",
+        "routes/note/note_routes.py:823",
+        "routes/note/note_routes.py:836",
+        "routes/note/note_routes.py:840",
+        "routes/note/note_routes.py:892",
+        "routes/note/note_routes.py:896",
+        "routes/note/note_routes.py:911",
+        "routes/note/note_routes.py:915",
+        "routes/note/note_routes.py:930",
+        "routes/note/note_routes.py:934",
+        "routes/note/note_routes.py:949",
+        "routes/note/note_routes.py:953"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.notes.value",
+      "source": "Notes {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/document.js:7380"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.opened.read.only.through.files",
+      "source": "Opened read-only through Files",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/document.js:352"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pdf.fill.failed.value",
+      "source": "PDF fill failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:1465"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pdf.render.failed.value",
+      "source": "PDF render failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:1342"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.page.out.of.range",
+      "source": "Page out of range",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:1142"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pause.layout",
+      "source": "Pause layout",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentMapScene.js:104"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pin.item",
+      "source": "Pin item",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentMapScene.js:26"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preview.is.read.only.click.write.to.edit.the.document",
+      "source": "Preview is read-only. Click Write to edit the document.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/document.js:10648"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recalculate.layout",
+      "source": "Recalculate layout",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentMapScene.js:106"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reload.note",
+      "source": "Reload note",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:79"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resize.canvas",
+      "source": "Resize canvas…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9368"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resume.layout",
+      "source": "Resume layout",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentMapScene.js:104"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.review.memory.save",
+      "source": "Review memory save",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:270"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rotate.90.eaa1ae65",
+      "source": "Rotate 90°",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9368"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.elf.metadata",
+      "source": "Save ELF metadata",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:268"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.a.png.in",
+      "source": "Save a PNG in",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4721"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.dossier",
+      "source": "Save dossier",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.note",
+      "source": "Save note",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:79"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.snapshot.to.memory",
+      "source": "Save snapshot to memory",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:270"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.to",
+      "source": "Saved to",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4779",
+        "static/js/copal/notesFeature.js:4795",
+        "static/js/imps.js:3628"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.files.document.content",
+      "source": "Search files & document content…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/documentLibrary.js:1605"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selected.files",
+      "source": "Selected files",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:274"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selection.to.mask",
+      "source": "Selection to mask",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9370"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.pdf.could.not.be.located",
+      "source": "Source PDF could not be located",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:647"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.pdf.not.found",
+      "source": "Source PDF not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:1134",
+        "routes/document/document_routes.py:1188"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.pdf.value.not.found",
+      "source": "Source PDF {0} not found",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:1067",
+        "routes/document/document_routes.py:1326",
+        "routes/document/document_routes.py:1566"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.pdf.value.not.found.in.uploads",
+      "source": "Source PDF {0} not found in uploads",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:1005",
+        "routes/document/document_routes.py:1426"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.is.preserved.repair.the.opening.closing.markers.in.source",
+      "source": "Source is preserved. Repair the opening/closing --- markers in Source mode.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8129"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.files.resource.is.open.read.only",
+      "source": "This Files resource is open read-only",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/document.js:9479"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.article.is.read.only",
+      "source": "This article is read-only.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiWorkspace.js:66"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.in.app.view.is.bounded.download.opens.the.complete",
+      "source": "This in-app view is bounded. Download opens the complete owner-authorized export on this device.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/documentLibrary.js:2030"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.source.is.read.only.until.it.is.recovered.or",
+      "source": "This source is read-only until it is recovered or converted",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:2599"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tidy.delete.research.with.no.sources.or.empty.reports",
+      "source": "Tidy: delete research with no sources or empty reports",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/documentLibrary.js:1605"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unpin.item",
+      "source": "Unpin item",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentMapScene.js:26"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unsupported.language.supported.bash.python.javascript.html",
+      "source": "Unsupported language. Supported: bash, python, javascript, html",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/document.js:9302"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.upload.failed.value.100df5af",
+      "source": "Upload failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:343"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.verify.and.review",
+      "source": "Verify and review",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.version.not.found",
+      "source": "Version not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:925",
+        "routes/document/document_routes.py:946"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.view.static.functions.in.graph",
+      "source": "View static functions in Graph",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vision.is.disabled",
+      "source": "Vision is disabled",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:1194"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.zoom.blur.86bd13b9",
+      "source": "Zoom blur…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9371"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.already.exists.c10bc603",
+      "source": "already exists.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4734"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.before.retrying",
+      "source": "before retrying.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4759"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cannot.be.replaced",
+      "source": "cannot be replaced.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4734"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ids.must.be.a.list",
+      "source": "ids must be a list",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/note/note_routes.py:1050"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.instruction.is.required",
+      "source": "instruction is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/document/document_routes.py:1174"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.note.id.required",
+      "source": "note_id required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/note/note_routes.py:981"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.file.value.value.document.value",
+      "source": "{0} file{1} · {2} document{3}",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/documentLibrary.js:369"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.file.value.value.of.value.document.value",
+      "source": "{0} file{1} · {2} of {3} document{4}",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/documentLibrary.js:367"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

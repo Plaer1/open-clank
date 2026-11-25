@@ -2,8 +2,8 @@
   "id": "batch-003",
   "group": "chat",
   "surface": "chat",
-  "entry_count": 241,
-  "character_count": 17882,
+  "entry_count": 251,
+  "character_count": 17979,
   "complexity": "mixed",
   "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
@@ -14,7 +14,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:908"
+        "static/js/chatRenderer.js:975"
       ],
       "context": "",
       "complexity": "label"
@@ -26,7 +26,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2375"
+        "static/js/chatRenderer.js:2873"
       ],
       "context": "",
       "complexity": "label"
@@ -38,7 +38,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2070"
+        "static/js/chat.js:2903"
       ],
       "context": "",
       "complexity": "label"
@@ -50,7 +50,7 @@
       "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1950"
+        "static/js/chatRenderer.js:2333"
       ],
       "context": "",
       "complexity": "label"
@@ -64,7 +64,7 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2432"
+        "static/js/chatRenderer.js:3061"
       ],
       "context": "",
       "complexity": "label"
@@ -76,7 +76,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2520"
+        "static/js/chatRenderer.js:3210"
       ],
       "context": "",
       "complexity": "label"
@@ -88,7 +88,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2521"
+        "static/js/chatRenderer.js:3211"
       ],
       "context": "",
       "complexity": "label"
@@ -100,7 +100,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2519"
+        "static/js/chatRenderer.js:2923",
+        "static/js/chatRenderer.js:3209"
       ],
       "context": "",
       "complexity": "label"
@@ -112,7 +113,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2522"
+        "static/js/chatRenderer.js:3212"
       ],
       "context": "",
       "complexity": "label"
@@ -124,8 +125,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2740",
-        "static/js/chat.js:5522"
+        "static/js/chat.js:3589",
+        "static/js/chat.js:6565"
       ],
       "context": "",
       "complexity": "label"
@@ -137,7 +138,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1842"
+        "static/js/chat.js:2643"
       ],
       "context": "",
       "complexity": "label"
@@ -149,7 +150,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2251"
+        "static/js/chatRenderer.js:2702"
       ],
       "context": "",
       "complexity": "label"
@@ -161,7 +162,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2264"
+        "static/js/chatRenderer.js:2731"
       ],
       "context": "",
       "complexity": "label"
@@ -173,7 +174,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2885"
+        "static/js/chat.js:3734"
       ],
       "context": "",
       "complexity": "label"
@@ -185,26 +186,30 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2431"
+        "static/js/chatRenderer.js:3060"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.assistant.27a9612b",
-      "source": "assistant",
+      "key": "ui.aside",
+      "source": "aside",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1339",
-        "static/js/chat.js:1350",
-        "static/js/chat.js:4030",
-        "static/js/chat.js:4384",
-        "static/js/chat.js:4631",
-        "static/js/group.js:991",
-        "static/js/sessions.js:2081",
-        "static/js/tasks.js:2580"
+        "static/js/chatTurnRail.js:27",
+        "static/js/copal.js:3683",
+        "static/js/copal.js:4819",
+        "static/js/copal/markdownRenderer.js:299",
+        "static/js/copal/markdownRenderer.js:328",
+        "static/js/copal/notesFeature.js:5404",
+        "static/js/copal/notesFeature.js:8150",
+        "static/js/copal/treehouseAssessment.js:58",
+        "static/js/copal/treehouseProgression.js:149",
+        "static/js/copal/treehouseTopicWeb.js:294",
+        "static/js/copal/wikiWorkspace.js:54",
+        "static/js/files.js:8240"
       ],
       "context": "",
       "complexity": "label"
@@ -216,7 +221,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1340"
+        "static/js/chatRenderer.js:1459"
       ],
       "context": "",
       "complexity": "label"
@@ -228,7 +233,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3865"
+        "static/js/chat.js:4764"
       ],
       "context": "",
       "complexity": "label"
@@ -240,11 +245,9 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:136",
-        "static/js/gallery.js:1508",
-        "static/js/gallery.js:1609",
-        "static/js/settings.js:5205",
-        "static/js/settings.js:5889"
+        "static/js/chatRenderer.js:194",
+        "static/js/settings.js:6102",
+        "static/js/settings.js:6805"
       ],
       "context": "",
       "complexity": "label"
@@ -256,8 +259,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2061",
-        "static/js/chat.js:2069"
+        "static/js/chat.js:2894",
+        "static/js/chat.js:2902"
       ],
       "context": "",
       "complexity": "label"
@@ -269,20 +272,9 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:168",
-        "static/js/copal/notesFeature.js:1929"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.chat.context",
-      "source": "Chat Context",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:146"
+        "static/js/chatRenderer.js:226",
+        "static/js/copal/notesFeature.js:6728",
+        "static/js/copal/notesFeature.js:6806"
       ],
       "context": "",
       "complexity": "label"
@@ -294,7 +286,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2595"
+        "static/js/chatRenderer.js:3295"
       ],
       "context": "",
       "complexity": "label"
@@ -308,7 +300,37 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2574"
+        "static/js/chatRenderer.js:3274"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.clear.168cbb2e",
+      "source": "clear",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1890",
+        "static/js/chatRenderer.js:1895",
+        "static/js/cookbookRunning.js:2435",
+        "static/js/filesSelectionModel.js:218",
+        "static/js/nativeSurfaceCatalog.js:20"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.click",
+      "source": "click",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3889",
+        "static/js/copal/notesFeature.js:5447",
+        "static/js/toolResultReceipt.js:24"
       ],
       "context": "",
       "complexity": "label"
@@ -320,8 +342,8 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1906",
-        "static/js/emailLibrary.js:694"
+        "static/js/chatRenderer.js:2289",
+        "static/js/emailLibrary.js:696"
       ],
       "context": "",
       "complexity": "label"
@@ -333,7 +355,22 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1698"
+        "static/js/chatRenderer.js:2076"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.close.preview",
+      "source": "Close preview",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatHtmlPreview.js:11",
+        "static/js/copal/treehouseAuthoring.js:52",
+        "static/js/files.js:4176",
+        "static/js/files.js:4344"
       ],
       "context": "",
       "complexity": "label"
@@ -345,8 +382,11 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:237",
-        "static/js/copal/notesFeature.js:2624"
+        "static/js/chat.js:284",
+        "static/js/chat.js:3864",
+        "static/js/chat.js:5469",
+        "static/js/copal/notesFeature.js:8364",
+        "static/js/nativeSurfaceCatalog.js:79"
       ],
       "context": "",
       "complexity": "label"
@@ -358,7 +398,7 @@
       "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2029"
+        "static/js/chatRenderer.js:2412"
       ],
       "context": "",
       "complexity": "label"
@@ -370,7 +410,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:194"
+        "static/js/chat.js:224"
       ],
       "context": "",
       "complexity": "label"
@@ -384,7 +424,7 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:240"
+        "static/js/chat.js:287"
       ],
       "context": "",
       "complexity": "label"
@@ -396,7 +436,25 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:190"
+        "static/js/chat.js:220"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.completed",
+      "source": "completed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:15",
+        "static/js/copal/clankshop.js:1143",
+        "static/js/copal/treehouse.js:587",
+        "static/js/files.js:2623",
+        "static/js/files.js:2697",
+        "static/js/tasks.js:2985",
+        "static/js/tasks.js:3096"
       ],
       "context": "",
       "complexity": "label"
@@ -408,7 +466,7 @@
       "kind": "js-string-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:743"
+        "static/js/chatRenderer.js:810"
       ],
       "context": "",
       "complexity": "label"
@@ -420,9 +478,11 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2250",
+        "static/js/chatRenderer.js:2701",
         "static/js/dialogPrimitives.js:181",
-        "static/js/ui.js:648"
+        "static/js/mediaJobFlow.js:12",
+        "static/js/mediaJobFlow.js:41",
+        "static/js/ui.js:657"
       ],
       "context": "",
       "complexity": "label"
@@ -434,7 +494,24 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2378"
+        "static/js/chatRenderer.js:2876"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.conflict",
+      "source": "conflict",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:155",
+        "static/js/codeEditor.js:2119",
+        "static/js/codeEditor.js:2368",
+        "static/js/copal/notesFeature.js:2616",
+        "static/js/copal/sheetView.js:461",
+        "static/js/slashCommands.js:4896"
       ],
       "context": "",
       "complexity": "label"
@@ -446,11 +523,11 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1954",
-        "static/js/chatRenderer.js:712",
-        "static/js/chatRenderer.js:716",
-        "static/js/cookbook.js:3121",
-        "static/js/cookbook.js:3157"
+        "static/js/chatRenderer.js:2337",
+        "static/js/chatRenderer.js:779",
+        "static/js/chatRenderer.js:783",
+        "static/js/cookbook.js:3190",
+        "static/js/cookbook.js:3226"
       ],
       "context": "",
       "complexity": "label"
@@ -462,7 +539,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:234"
+        "static/js/chat.js:281",
+        "static/js/copal/codeMapWorkbench.js:556"
       ],
       "context": "",
       "complexity": "label"
@@ -474,7 +552,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3019"
+        "static/js/chat.js:3867"
       ],
       "context": "",
       "complexity": "label"
@@ -488,7 +566,7 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3027"
+        "static/js/chat.js:3875"
       ],
       "context": "",
       "complexity": "label"
@@ -500,7 +578,7 @@
       "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2016"
+        "static/js/chatRenderer.js:2399"
       ],
       "context": "",
       "complexity": "label"
@@ -512,11 +590,12 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1141",
-        "static/js/chat.js:3975",
-        "static/js/chatRenderer.js:2959",
-        "static/js/codeEditor.js:802",
-        "static/js/codeEditor.js:843"
+        "static/js/chat.js:1847",
+        "static/js/chat.js:4869",
+        "static/js/chatRenderer.js:3692",
+        "static/js/codeEditor.js:1179",
+        "static/js/copal/treehouseLearner.js:106",
+        "static/js/copal/treehouseLearner.js:223"
       ],
       "context": "",
       "complexity": "label"
@@ -528,7 +607,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2920"
+        "static/js/chat.js:3766"
       ],
       "context": "",
       "complexity": "label"
@@ -540,7 +619,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3608"
+        "static/js/chat.js:4490"
       ],
       "context": "",
       "complexity": "label"
@@ -552,7 +631,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2919"
+        "static/js/chat.js:3765"
       ],
       "context": "",
       "complexity": "label"
@@ -564,26 +643,26 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:4790",
-        "static/js/chat.js:4791",
-        "static/js/chat.js:4794",
+        "static/js/chat.js:5726",
+        "static/js/chat.js:5727",
+        "static/js/chat.js:5730",
         "static/js/codeRunner.js:129",
         "static/js/codeRunner.js:130",
-        "static/js/cookbook-diagnosis.js:965",
-        "static/js/cookbook-diagnosis.js:966",
-        "static/js/cookbookDownload.js:332",
-        "static/js/cookbookDownload.js:335",
-        "static/js/cookbookRunning.js:2967",
-        "static/js/cookbookRunning.js:2968",
-        "static/js/cookbookServe.js:3734",
-        "static/js/cookbookServe.js:3735",
-        "static/js/emailLibrary.js:749",
-        "static/js/emailLibrary.js:784",
-        "static/js/emailLibrary.js:788",
+        "static/js/cookbook-diagnosis.js:948",
+        "static/js/cookbook-diagnosis.js:949",
+        "static/js/cookbookDownload.js:333",
+        "static/js/cookbookDownload.js:336",
+        "static/js/cookbookRunning.js:2855",
+        "static/js/cookbookRunning.js:2856",
+        "static/js/cookbookServe.js:3647",
+        "static/js/cookbookServe.js:3648",
+        "static/js/emailLibrary.js:751",
+        "static/js/emailLibrary.js:786",
+        "static/js/emailLibrary.js:790",
         "static/js/notes.js:4700",
         "static/js/notes.js:4703",
-        "static/js/slashCommands.js:586",
-        "static/js/slashCommands.js:587"
+        "static/js/slashCommands.js:623",
+        "static/js/slashCommands.js:624"
       ],
       "context": "",
       "complexity": "label"
@@ -595,9 +674,9 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1555",
-        "static/js/chatRenderer.js:1774",
-        "static/js/slashCommands.js:447"
+        "static/js/chatRenderer.js:1933",
+        "static/js/chatRenderer.js:2153",
+        "static/js/slashCommands.js:484"
       ],
       "context": "",
       "complexity": "label"
@@ -609,8 +688,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1304",
-        "static/js/compare/stream.js:471"
+        "static/js/chatRenderer.js:1423",
+        "static/js/compare/stream.js:481"
       ],
       "context": "",
       "complexity": "label"
@@ -619,10 +698,14 @@
       "key": "ui.cost",
       "source": "Cost",
       "placeholders": [],
-      "kind": "js-template-html-text",
+      "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1917"
+        "static/js/chatRenderer.js:2300",
+        "static/js/statsUsage.js:272",
+        "static/js/statsUsage.js:284",
+        "static/js/statsUsage.js:285",
+        "static/js/usageMetrics.js:10"
       ],
       "context": "",
       "complexity": "label"
@@ -634,7 +717,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1367"
+        "static/js/chatRenderer.js:1486"
       ],
       "context": "",
       "complexity": "label"
@@ -646,7 +729,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5176"
+        "static/js/chat.js:6155"
       ],
       "context": "",
       "complexity": "label"
@@ -658,7 +741,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:403"
+        "static/js/chatRenderer.js:470"
       ],
       "context": "",
       "complexity": "label"
@@ -670,7 +753,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:6134"
+        "static/js/chat.js:7202"
       ],
       "context": "",
       "complexity": "label"
@@ -682,8 +765,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1081",
-        "static/js/documentLibrary.js:3039"
+        "static/js/chatRenderer.js:1195",
+        "static/js/documentLibrary.js:2931"
       ],
       "context": "",
       "complexity": "label"
@@ -695,7 +778,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2241"
+        "static/js/chatRenderer.js:2685"
       ],
       "context": "",
       "complexity": "label"
@@ -707,7 +790,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1814"
+        "static/js/chat.js:2615"
       ],
       "context": "",
       "complexity": "label"
@@ -719,11 +802,15 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2812",
-        "static/js/chatRenderer.js:2829",
-        "static/js/cookbook.js:2898",
-        "static/js/copal.js:2621",
-        "static/js/copal/treehouse.js:58"
+        "static/js/chatRenderer.js:3541",
+        "static/js/chatRenderer.js:3558",
+        "static/js/cookbook.js:2966",
+        "static/js/copal.js:5228",
+        "static/js/copal/treehouse.js:310",
+        "static/js/copal/treehouseRichLearning.js:25",
+        "static/js/filesSelectionModel.js:75",
+        "static/js/settings.js:1247",
+        "static/js/settings.js:1334"
       ],
       "context": "",
       "complexity": "label"
@@ -735,29 +822,11 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5782",
-        "static/js/chat.js:5783",
-        "static/js/cookbookServe.js:3896",
-        "static/js/rag.js:100",
-        "static/js/skills.js:1180"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.delete.failed.64513b47",
-      "source": "Delete failed",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chatRenderer.js:1447",
-        "static/js/chatRenderer.js:1452",
-        "static/js/document.js:9972",
-        "static/js/gallery.js:742",
-        "static/js/settings.js:670",
-        "static/js/settings.js:671",
-        "static/js/slashCommands.js:908"
+        "static/js/chat.js:6825",
+        "static/js/chat.js:6826",
+        "static/js/cookbookServe.js:3810",
+        "static/js/rag.js:107",
+        "static/js/skills.js:1301"
       ],
       "context": "",
       "complexity": "label"
@@ -769,7 +838,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1429"
+        "static/js/chatRenderer.js:1533"
       ],
       "context": "",
       "complexity": "label"
@@ -781,8 +850,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1582",
-        "static/js/chatRenderer.js:1770"
+        "static/js/chatRenderer.js:1960",
+        "static/js/chatRenderer.js:2149"
       ],
       "context": "",
       "complexity": "label"
@@ -794,7 +863,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1433"
+        "static/js/chatRenderer.js:1537"
       ],
       "context": "",
       "complexity": "label"
@@ -806,7 +875,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5670"
+        "static/js/chat.js:6713"
       ],
       "context": "",
       "complexity": "label"
@@ -818,7 +887,7 @@
       "kind": "js-string-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1051"
+        "static/js/chatRenderer.js:1165"
       ],
       "context": "",
       "complexity": "label"
@@ -830,18 +899,18 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1622",
-        "static/js/chat.js:1623",
+        "static/js/chat.js:2404",
+        "static/js/chat.js:2405",
         "static/js/compare/index.js:1277",
-        "static/js/cookbook-diagnosis.js:974",
-        "static/js/cookbookServe.js:1492",
-        "static/js/emailLibrary.js:5754",
-        "static/js/research/panel.js:1075",
-        "static/js/slashCommands.js:461",
-        "static/js/ui.js:379",
+        "static/js/cookbook-diagnosis.js:957",
+        "static/js/cookbookServe.js:1399",
+        "static/js/emailLibrary.js:5722",
+        "static/js/research/panel.js:1103",
+        "static/js/slashCommands.js:498",
         "static/js/ui.js:380",
-        "static/js/ui.js:459",
-        "static/js/ui.js:460"
+        "static/js/ui.js:381",
+        "static/js/ui.js:460",
+        "static/js/ui.js:461"
       ],
       "context": "",
       "complexity": "label"
@@ -853,7 +922,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2310"
+        "static/js/chatRenderer.js:2808"
       ],
       "context": "",
       "complexity": "label"
@@ -865,7 +934,7 @@
       "kind": "js-string-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2921"
+        "static/js/chatRenderer.js:3653"
       ],
       "context": "",
       "complexity": "label"
@@ -877,8 +946,9 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:6121",
-        "static/js/modalManager.js:159"
+        "static/js/chat.js:7189",
+        "static/js/copal/notesFeature.js:4823",
+        "static/js/modalManager.js:163"
       ],
       "context": "",
       "complexity": "label"
@@ -890,7 +960,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:4848"
+        "static/js/chat.js:5784"
       ],
       "context": "",
       "complexity": "label"
@@ -902,8 +972,25 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1317",
-        "static/js/compare/stream.js:487"
+        "static/js/chatRenderer.js:1436",
+        "static/js/compare/stream.js:497"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.draft",
+      "source": "draft",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspace.js:155",
+        "static/js/copal/treehouse.js:678",
+        "static/js/copal/treehouseAuthoring.js:52",
+        "static/js/copal/treehouseLearner.js:203",
+        "static/js/skills.js:211",
+        "static/js/slashCommands.js:4896"
       ],
       "context": "",
       "complexity": "label"
@@ -915,10 +1002,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5047",
-        "static/js/chat.js:5048",
-        "static/js/chat.js:5867",
-        "static/js/chat.js:5868"
+        "static/js/chat.js:6921",
+        "static/js/chat.js:6922"
       ],
       "context": "",
       "complexity": "label"
@@ -930,7 +1015,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1376"
+        "static/js/chatRenderer.js:1495"
       ],
       "context": "",
       "complexity": "label"
@@ -942,7 +1027,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1766"
+        "static/js/chatRenderer.js:2145"
       ],
       "context": "",
       "complexity": "label"
@@ -954,7 +1039,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:311"
+        "static/js/chatRenderer.js:378"
       ],
       "context": "",
       "complexity": "label"
@@ -966,8 +1051,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2054",
-        "static/js/chat.js:2058"
+        "static/js/chat.js:2887",
+        "static/js/chat.js:2891"
       ],
       "context": "",
       "complexity": "label"
@@ -979,7 +1064,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:3102"
+        "static/js/chatRenderer.js:3835"
       ],
       "context": "",
       "complexity": "label"
@@ -1017,8 +1102,8 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1932",
-        "static/js/chat.js:2389"
+        "static/js/chat.js:3237",
+        "static/js/chatStreamErrors.js:7"
       ],
       "context": "",
       "complexity": "label"
@@ -1030,19 +1115,7 @@
       "kind": "js-string-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1956"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.execute",
-      "source": "Execute",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:852"
+        "static/js/chatRenderer.js:2339"
       ],
       "context": "",
       "complexity": "label"
@@ -1054,7 +1127,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1574"
+        "static/js/chatRenderer.js:1952",
+        "static/js/memory.js:4387"
       ],
       "context": "",
       "complexity": "label"
@@ -1066,7 +1140,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1574"
+        "static/js/chatRenderer.js:1952"
       ],
       "context": "",
       "complexity": "label"
@@ -1078,7 +1152,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2878"
+        "static/js/chat.js:3726"
       ],
       "context": "",
       "complexity": "label"
@@ -1090,8 +1164,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:350",
-        "static/js/chatRenderer.js:375"
+        "static/js/chatRenderer.js:417",
+        "static/js/chatRenderer.js:442"
       ],
       "context": "",
       "complexity": "label"
@@ -1105,7 +1179,7 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2456"
+        "static/js/chatRenderer.js:3113"
       ],
       "context": "",
       "complexity": "label"
@@ -1117,7 +1191,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2883"
+        "static/js/chat.js:3732"
       ],
       "context": "",
       "complexity": "label"
@@ -1129,7 +1203,7 @@
       "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1811"
+        "static/js/chat.js:2612"
       ],
       "context": "",
       "complexity": "label"
@@ -1141,19 +1215,15 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2208"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.finish.the.current.response.before.queueing.messages.with.attachments",
-      "source": "Finish the current response before queueing messages with attachments.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:1007"
+        "static/js/chatRenderer.js:2644",
+        "static/js/copal/treehouseAssessment.js:103",
+        "static/js/copal/treehouseAssessment.js:33",
+        "static/js/copal/treehouseAuthoring.js:13",
+        "static/js/copal/treehouseProgression.js:57",
+        "static/js/editor/artProjectDialog.js:27",
+        "static/js/memory.js:4312",
+        "static/js/memory.js:4405",
+        "static/js/memory.js:4470"
       ],
       "context": "",
       "complexity": "label"
@@ -1165,7 +1235,9 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1578"
+        "static/js/chatRenderer.js:1956",
+        "static/js/chatRenderer.js:2164",
+        "static/js/nativeSurfaceCatalog.js:69"
       ],
       "context": "",
       "complexity": "label"
@@ -1177,48 +1249,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1578"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.fork.failed",
-      "source": "Fork failed:",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:5422",
-        "static/js/chat.js:5423"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.forked.value",
-      "source": "Forked → {0}",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:5420"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.function",
-      "source": "function",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:1738",
-        "static/js/files.js:272",
-        "static/js/workspace.js:312"
+        "static/js/chatRenderer.js:1956"
       ],
       "context": "",
       "complexity": "label"
@@ -1230,9 +1261,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1280",
-        "static/js/chatRenderer.js:1281",
-        "static/js/chatRenderer.js:1399"
+        "static/js/chatRenderer.js:1399",
+        "static/js/chatRenderer.js:1400"
       ],
       "context": "",
       "complexity": "label"
@@ -1244,9 +1274,10 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2062",
-        "static/js/chat.js:2063",
-        "static/js/editor/ai-inpaint.js:263"
+        "static/js/chat.js:2895",
+        "static/js/chat.js:2896",
+        "static/js/copal/codeSummaryBatch.js:151",
+        "static/js/editor/ai-inpaint.js:294"
       ],
       "context": "",
       "complexity": "label"
@@ -1258,17 +1289,30 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2300",
-        "static/js/chatRenderer.js:2425",
-        "static/js/copal/notesFeature.js:1445",
-        "static/js/copal/planning.js:357",
-        "static/js/copal/planning.js:386",
-        "static/js/copal/planning.js:547",
-        "static/js/copal/planning.js:551",
-        "static/js/copal/treehouse.js:279",
-        "static/js/editor/explorerTree.js:558",
-        "static/js/emailLibrary.js:5597",
-        "static/js/presets.js:792"
+        "static/js/chatRenderer.js:1691",
+        "static/js/chatRenderer.js:2798",
+        "static/js/chatRenderer.js:3051",
+        "static/js/copal.js:4198",
+        "static/js/copal.js:4235",
+        "static/js/copal.js:4310",
+        "static/js/copal.js:4732",
+        "static/js/copal/notesFeature.js:4611",
+        "static/js/copal/planning.js:532",
+        "static/js/copal/planning.js:561",
+        "static/js/copal/planning.js:790",
+        "static/js/copal/planning.js:794",
+        "static/js/copal/sheetView.js:17",
+        "static/js/copal/treehouse.js:561",
+        "static/js/copal/treehouseAchievementGallery.js:65",
+        "static/js/copal/treehouseLearner.js:89",
+        "static/js/copal/treehouseLearningExtensions.js:75",
+        "static/js/copal/treehouseProgression.js:130",
+        "static/js/copal/treehouseProgression.js:176",
+        "static/js/copal/treehouseProgression.js:180",
+        "static/js/copal/wikiWorkspace.js:48",
+        "static/js/editor/explorerTree.js:565",
+        "static/js/emailLibrary.js:5565",
+        "static/js/presets.js:793"
       ],
       "context": "",
       "complexity": "label"
@@ -1280,7 +1324,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1362"
+        "static/js/chatRenderer.js:1481"
       ],
       "context": "",
       "complexity": "label"
@@ -1294,7 +1338,7 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1590"
+        "static/js/chat.js:2372"
       ],
       "context": "",
       "complexity": "label"
@@ -1308,7 +1352,7 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1589"
+        "static/js/chat.js:2371"
       ],
       "context": "",
       "complexity": "label"
@@ -1323,7 +1367,7 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1615"
+        "static/js/chat.js:2397"
       ],
       "context": "",
       "complexity": "label"
@@ -1335,8 +1379,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1598",
-        "static/js/settings.js:4805"
+        "static/js/chat.js:2380",
+        "static/js/settings.js:5702"
       ],
       "context": "",
       "complexity": "label"
@@ -1348,7 +1392,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1805"
+        "static/js/chat.js:2606"
       ],
       "context": "",
       "complexity": "label"
@@ -1360,8 +1404,8 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1940",
-        "static/js/chatRenderer.js:747"
+        "static/js/chatRenderer.js:2323",
+        "static/js/chatRenderer.js:814"
       ],
       "context": "",
       "complexity": "label"
@@ -1373,7 +1417,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3490"
+        "static/js/chat.js:4368"
       ],
       "context": "",
       "complexity": "label"
@@ -1385,7 +1429,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:4068"
+        "static/js/chat.js:4952"
       ],
       "context": "",
       "complexity": "label"
@@ -1397,7 +1441,39 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2210"
+        "static/js/chatRenderer.js:2646",
+        "static/js/copal/treehouseAssessment.js:103",
+        "static/js/copal/treehouseAssessment.js:33",
+        "static/js/copal/treehouseAuthoring.js:13",
+        "static/js/copal/treehouseProgression.js:57",
+        "static/js/editor/artProjectDialog.js:27",
+        "static/js/memory.js:4312",
+        "static/js/memory.js:4406",
+        "static/js/memory.js:4470",
+        "static/js/skills.js:2047"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.load.more",
+      "source": "Load more",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:61",
+        "static/js/copal/planning.js:1313",
+        "static/js/documentLibrary.js:1729",
+        "static/js/editor/explorerTree.js:68",
+        "static/js/files.js:3561",
+        "static/js/files.js:3888",
+        "static/js/files.js:7355",
+        "static/js/filesImageBrowser.js:39",
+        "static/js/sessions.js:3402",
+        "static/js/sharedResources.js:17",
+        "static/js/tasks.js:2015",
+        "static/js/tasks.js:2092"
       ],
       "context": "",
       "complexity": "label"
@@ -1409,7 +1485,7 @@
       "kind": "js-string-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:743"
+        "static/js/chatRenderer.js:810"
       ],
       "context": "",
       "complexity": "label"
@@ -1421,7 +1497,26 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatStream.js:236"
+        "static/js/chatStream.js:308"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.81c5d49b",
+      "source": "memory",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2058",
+        "static/js/memory.js:2546",
+        "static/js/memory.js:2575",
+        "static/js/memory.js:4850",
+        "static/js/memory.js:6089",
+        "static/js/memoryUpdateBatch.js:13",
+        "static/js/modalManager.js:152",
+        "static/js/tasks.js:2660"
       ],
       "context": "",
       "complexity": "label"
@@ -1433,8 +1528,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5768",
-        "static/js/chat.js:5780"
+        "static/js/chat.js:6811",
+        "static/js/chat.js:6823"
       ],
       "context": "",
       "complexity": "label"
@@ -1446,7 +1541,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5865"
+        "static/js/chat.js:6919"
       ],
       "context": "",
       "complexity": "label"
@@ -1458,7 +1553,7 @@
       "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1938"
+        "static/js/chatRenderer.js:2321"
       ],
       "context": "",
       "complexity": "label"
@@ -1470,7 +1565,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3043"
+        "static/js/chat.js:3890"
       ],
       "context": "",
       "complexity": "label"
@@ -1485,7 +1580,7 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2846"
+        "static/js/chat.js:3695"
       ],
       "context": "",
       "complexity": "label"
@@ -1497,7 +1592,7 @@
       "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1946"
+        "static/js/chatRenderer.js:2329"
       ],
       "context": "",
       "complexity": "label"
@@ -1509,11 +1604,11 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1623",
-        "static/js/chatRenderer.js:1814",
-        "static/js/emailLibrary.js:5309",
-        "static/js/emailLibrary.js:6939",
-        "static/js/emailLibrary.js:7094",
+        "static/js/chatRenderer.js:2001",
+        "static/js/chatRenderer.js:2197",
+        "static/js/emailLibrary.js:5277",
+        "static/js/emailLibrary.js:6898",
+        "static/js/emailLibrary.js:7053",
         "static/js/notes.js:2001"
       ],
       "context": "",
@@ -1526,8 +1621,46 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1582",
-        "static/js/chatRenderer.js:1770"
+        "static/js/chatRenderer.js:1960",
+        "static/js/chatRenderer.js:2149"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.nav",
+      "source": "nav",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatTurnRail.js:20",
+        "static/js/copal.js:3919",
+        "static/js/copal.js:4731",
+        "static/js/copal/notesFeature.js:4922",
+        "static/js/copal/notesFeature.js:7614",
+        "static/js/copal/notesFeature.js:8221",
+        "static/js/copal/treehouse.js:599",
+        "static/js/copal/treehouseProgression.js:182",
+        "static/js/copal/treehouseTopicWeb.js:237",
+        "static/js/copal/treehouseTopicWeb.js:251",
+        "static/js/copal/treehouseTopicWeb.js:289",
+        "static/js/workbenchMenu.js:239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.new",
+      "source": "new",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:4081",
+        "static/js/chatRenderer.js:3436",
+        "static/js/emailLibrary.js:3455",
+        "static/js/nativeSurfaceCatalog.js:18"
       ],
       "context": "",
       "complexity": "label"
@@ -1539,7 +1672,7 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/chat_routes.py:2589"
+        "routes/chat_routes.py:3306"
       ],
       "context": "",
       "complexity": "label"
@@ -1563,7 +1696,7 @@
       "kind": "js-string-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:749"
+        "static/js/chatRenderer.js:816"
       ],
       "context": "",
       "complexity": "label"
@@ -1575,7 +1708,7 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/chat_routes.py:2319"
+        "routes/chat_routes.py:3008"
       ],
       "context": "",
       "complexity": "label"
@@ -1587,7 +1720,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5887"
+        "static/js/chat.js:6943"
       ],
       "context": "",
       "complexity": "label"
@@ -1599,7 +1732,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2553"
+        "static/js/chatRenderer.js:3244"
       ],
       "context": "",
       "complexity": "label"
@@ -1611,7 +1744,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5216"
+        "static/js/chat.js:6188"
       ],
       "context": "",
       "complexity": "label"
@@ -1623,7 +1756,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5108"
+        "static/js/chat.js:6114"
       ],
       "context": "",
       "complexity": "label"
@@ -1635,7 +1768,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:4266"
+        "static/js/chat.js:5171"
       ],
       "context": "",
       "complexity": "label"
@@ -1647,8 +1780,23 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2562",
-        "static/js/documentLibrary.js:2107"
+        "static/js/chatRenderer.js:3252",
+        "static/js/copal/treehouseProgression.js:17",
+        "static/js/copal/treehouseStatsView.js:14",
+        "static/js/documentLibrary.js:2003"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.once",
+      "source": "once",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2923",
+        "static/js/tasks.js:1283"
       ],
       "context": "",
       "complexity": "label"
@@ -1660,7 +1808,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:228"
+        "static/js/chat.js:272"
       ],
       "context": "",
       "complexity": "label"
@@ -1672,7 +1820,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:6133"
+        "static/js/chat.js:7201"
       ],
       "context": "",
       "complexity": "label"
@@ -1684,7 +1832,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3415"
+        "static/js/chat.js:4293"
       ],
       "context": "",
       "complexity": "label"
@@ -1696,20 +1844,52 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2168"
+        "static/js/chatRenderer.js:2569"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.open.in.gallery",
-      "source": "Open in gallery",
+      "key": "ui.open.in.editor",
+      "source": "Open in Editor",
       "placeholders": [],
-      "kind": "mixed",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1411",
-        "static/js/chatRenderer.js:1412"
+        "static/js/chatHtmlPreview.js:8",
+        "static/js/copal.js:1795",
+        "static/js/copal.js:1969",
+        "static/js/copal.js:3355",
+        "static/js/copal/notesFeature.js:4378",
+        "static/js/copal/notesFeature.js:5255",
+        "static/js/copal/notesFeature.js:9107",
+        "static/js/copal/wikiWorkspace.js:63",
+        "static/js/custom-context-menu.js:18",
+        "static/js/editor/workbookEmbed.js:23",
+        "static/js/editor/workbookEmbed.js:75",
+        "static/js/files.js:5366",
+        "static/js/files.js:7879",
+        "static/js/planFeedback.js:125"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.value",
+      "source": "Open {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatCapturedResource.js:52",
+        "static/js/copal.js:3768",
+        "static/js/copal/journalManager.js:321",
+        "static/js/copal/treehouse.js:930",
+        "static/js/copal/treehouseLearner.js:210",
+        "static/js/copal/treehouseProgression.js:161",
+        "static/js/emailLibrary.js:918"
       ],
       "context": "",
       "complexity": "label"
@@ -1721,7 +1901,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1065"
+        "static/js/chatRenderer.js:1179"
       ],
       "context": "",
       "complexity": "label"
@@ -1733,7 +1913,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2067"
+        "static/js/chat.js:2900"
       ],
       "context": "",
       "complexity": "label"
@@ -1745,9 +1925,9 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5230",
-        "static/js/chat.js:5895",
-        "static/js/theme.js:53"
+        "static/js/chat.js:6202",
+        "static/js/chat.js:6951",
+        "static/js/theme.js:67"
       ],
       "context": "",
       "complexity": "label"
@@ -1759,7 +1939,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2374"
+        "static/js/chatRenderer.js:2872"
       ],
       "context": "",
       "complexity": "label"
@@ -1771,7 +1951,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2374"
+        "static/js/chatRenderer.js:2872"
       ],
       "context": "",
       "complexity": "label"
@@ -1783,12 +1963,42 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3218",
-        "static/js/chatRenderer.js:1941",
-        "static/js/chatRenderer.js:2711",
-        "static/js/chatRenderer.js:748",
-        "static/js/compare/stream.js:395",
-        "static/js/tasks.js:1243"
+        "static/js/chat.js:4070",
+        "static/js/chatRenderer.js:2324",
+        "static/js/chatRenderer.js:3423",
+        "static/js/chatRenderer.js:815",
+        "static/js/compare/stream.js:403",
+        "static/js/editor/designHandoff.js:11",
+        "static/js/tasks.js:1148"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.partial",
+      "source": "partial",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3242",
+        "static/js/cookbookServe.js:1408",
+        "static/js/copal/planning.js:690",
+        "static/js/memory.js:6298"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.paused",
+      "source": "paused",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:14",
+        "static/js/tasks.js:1857",
+        "static/js/tasks.js:837"
       ],
       "context": "",
       "complexity": "label"
@@ -1800,7 +2010,23 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3604"
+        "static/js/chat.js:4486"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pinned",
+      "source": "pinned",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2079",
+        "static/js/cookbookServe.js:1160",
+        "static/js/cookbookServe.js:2466",
+        "static/js/copal/notesFeature.js:5625",
+        "static/js/memory.js:4112"
       ],
       "context": "",
       "complexity": "label"
@@ -1812,7 +2038,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:879"
+        "static/js/chat.js:1157"
       ],
       "context": "",
       "complexity": "label"
@@ -1824,27 +2050,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:895"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.polite",
-      "source": "polite",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chatRenderer.js:2172",
-        "static/js/contextualHelp.js:222",
-        "static/js/copal.js:1348",
-        "static/js/copal/notesFeature.js:1823",
-        "static/js/copal/notesFeature.js:1922",
-        "static/js/copal/planning.js:783",
-        "static/js/copal/planning.js:860",
-        "static/js/providerControl.js:1188",
-        "static/js/sessions.js:65"
+        "static/js/chat.js:1173"
       ],
       "context": "",
       "complexity": "label"
@@ -1856,7 +2062,7 @@
       "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1945"
+        "static/js/chatRenderer.js:2328"
       ],
       "context": "",
       "complexity": "label"
@@ -1868,19 +2074,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1816"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.processing.request.d28cd301",
-      "source": "Processing request",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:1844"
+        "static/js/chat.js:2617"
       ],
       "context": "",
       "complexity": "label"
@@ -1892,7 +2086,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1839"
+        "static/js/chat.js:2640"
       ],
       "context": "",
       "complexity": "label"
@@ -1907,7 +2101,7 @@
       "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1810"
+        "static/js/chat.js:2611"
       ],
       "context": "",
       "complexity": "label"
@@ -1921,43 +2115,8 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2212"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.queued.for.after.this.response",
-      "source": "Queued for after this response",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:997"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.queued.send.failed",
-      "source": "queued send failed",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:952"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.queued.send.failed.4201b23b",
-      "source": "Queued send failed:",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:953"
+        "static/js/chatRenderer.js:2648",
+        "static/js/copal/treehouseAssessment.js:103"
       ],
       "context": "",
       "complexity": "label"
@@ -1971,7 +2130,7 @@
       "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/chat.js:4263"
+        "static/js/chat.js:5168"
       ],
       "context": "",
       "complexity": "label"
@@ -1985,7 +2144,7 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2915"
+        "static/js/chat.js:3761"
       ],
       "context": "",
       "complexity": "label"
@@ -1997,9 +2156,9 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3792",
-        "static/js/tts-ai.js:479",
-        "static/js/tts-ai.js:492"
+        "static/js/chat.js:4676",
+        "static/js/tts-ai.js:484",
+        "static/js/tts-ai.js:497"
       ],
       "context": "",
       "complexity": "label"
@@ -2011,8 +2170,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2053",
-        "static/js/chat.js:2055"
+        "static/js/chat.js:2886",
+        "static/js/chat.js:2888"
       ],
       "context": "",
       "complexity": "label"
@@ -2026,8 +2185,8 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2746",
-        "static/js/chat.js:5528"
+        "static/js/chat.js:3595",
+        "static/js/chat.js:6571"
       ],
       "context": "",
       "complexity": "label"
@@ -2039,15 +2198,15 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1512",
+        "static/js/chat.js:2290",
         "static/js/compare/index.js:549",
         "static/js/compare/index.js:557",
-        "static/js/compare/selector.js:431",
-        "static/js/document.js:654",
-        "static/js/emailLibrary.js:659",
-        "static/js/research/panel.js:433",
-        "static/js/settings.js:5121",
-        "static/js/settings.js:6154"
+        "static/js/compare/selector.js:435",
+        "static/js/document.js:665",
+        "static/js/emailLibrary.js:661",
+        "static/js/research/panel.js:462",
+        "static/js/settings.js:6018",
+        "static/js/settings.js:7070"
       ],
       "context": "",
       "complexity": "label"
@@ -2059,7 +2218,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2066"
+        "static/js/chat.js:2899"
       ],
       "context": "",
       "complexity": "label"
@@ -2071,22 +2230,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5249",
-        "static/js/chat.js:5282",
-        "static/js/chatRenderer.js:1566"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.regenerate.failed",
-      "source": "Regenerate failed:",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:5259",
-        "static/js/chat.js:5260"
+        "static/js/chat.js:6343",
+        "static/js/chatRenderer.js:1944"
       ],
       "context": "",
       "complexity": "label"
@@ -2098,7 +2243,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1566"
+        "static/js/chatRenderer.js:1944"
       ],
       "context": "",
       "complexity": "label"
@@ -2110,7 +2255,7 @@
       "kind": "js-string-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:359"
+        "static/js/chatRenderer.js:426"
       ],
       "context": "",
       "complexity": "label"
@@ -2122,9 +2267,12 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2523",
-        "static/js/copal/treehouse.js:664",
-        "static/js/memory.js:1207"
+        "static/js/chatRenderer.js:2922",
+        "static/js/chatRenderer.js:2923",
+        "static/js/chatRenderer.js:3213",
+        "static/js/copal/treehouse.js:1122",
+        "static/js/memory.js:1603",
+        "static/js/memory.js:2207"
       ],
       "context": "",
       "complexity": "label"
@@ -2136,7 +2284,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2198"
+        "static/js/chatRenderer.js:2625"
       ],
       "context": "",
       "complexity": "label"
@@ -2148,20 +2296,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2064",
-        "static/js/chat.js:2065"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.repair.the.endpoint.credentials.in.settings.added.models",
-      "source": "Repair the endpoint credentials in Settings → Added Models.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:2384"
+        "static/js/chat.js:2897",
+        "static/js/chat.js:2898"
       ],
       "context": "",
       "complexity": "label"
@@ -2173,20 +2309,24 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:953",
-        "static/js/documentLibrary.js:3124",
-        "static/js/documentLibrary.js:3693",
-        "static/js/research/panel.js:194",
-        "static/js/research/panel.js:697",
-        "static/js/research/panel.js:717",
+        "static/js/chatRenderer.js:1020",
+        "static/js/documentLibrary.js:1618",
+        "static/js/documentLibrary.js:1858",
+        "static/js/documentLibrary.js:3016",
+        "static/js/documentLibrary.js:3523",
+        "static/js/modalManager.js:156",
+        "static/js/research/panel.js:206",
+        "static/js/research/panel.js:725",
         "static/js/research/panel.js:745",
-        "static/js/research/panel.js:805",
-        "static/js/sessions.js:3237",
-        "static/js/slashCommands.js:4439",
-        "static/js/tasks.js:1228",
-        "static/js/tasks.js:1284",
-        "static/js/tasks.js:1297",
-        "static/js/tasks.js:2633"
+        "static/js/research/panel.js:773",
+        "static/js/research/panel.js:833",
+        "static/js/sessions.js:3032",
+        "static/js/sessions.js:3317",
+        "static/js/sessions.js:503",
+        "static/js/tasks.js:1133",
+        "static/js/tasks.js:1189",
+        "static/js/tasks.js:1202",
+        "static/js/tasks.js:2655"
       ],
       "context": "",
       "complexity": "label"
@@ -2198,7 +2338,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2814"
+        "static/js/chatRenderer.js:3543"
       ],
       "context": "",
       "complexity": "label"
@@ -2210,7 +2350,7 @@
       "kind": "js-string-html-text",
       "status": "live",
       "locations": [
-        "static/js/chat.js:4140"
+        "static/js/chat.js:5024"
       ],
       "context": "",
       "complexity": "label"
@@ -2222,7 +2362,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5642"
+        "static/js/chat.js:6685"
       ],
       "context": "",
       "complexity": "label"
@@ -2234,7 +2374,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:953"
+        "static/js/chatRenderer.js:1020"
       ],
       "context": "",
       "complexity": "label"
@@ -2246,8 +2386,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1841",
-        "static/js/chat.js:2068"
+        "static/js/chat.js:2642",
+        "static/js/chat.js:2901"
       ],
       "context": "",
       "complexity": "label"
@@ -2259,20 +2399,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1781"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.resend.failed",
-      "source": "Resend failed:",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:5145",
-        "static/js/chat.js:5146"
+        "static/js/chatRenderer.js:2160"
       ],
       "context": "",
       "complexity": "label"
@@ -2284,7 +2411,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1781"
+        "static/js/chatRenderer.js:2160"
       ],
       "context": "",
       "complexity": "label"
@@ -2296,7 +2423,27 @@
       "kind": "js-string-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatStream.js:235"
+        "static/js/chatStream.js:307"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.708269ae",
+      "source": "retry",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3899",
+        "static/js/cookbook-diagnosis.js:39",
+        "static/js/cookbookRunning.js:2611",
+        "static/js/cookbookServe.js:1211",
+        "static/js/copal/codeMapWorkbench.js:2112",
+        "static/js/editor/explorerTree.js:578",
+        "static/js/editor/explorerTree.js:624",
+        "static/js/files.js:1355",
+        "static/js/files.js:1357"
       ],
       "context": "",
       "complexity": "label"
@@ -2310,7 +2457,7 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3425"
+        "static/js/chat.js:4303"
       ],
       "context": "",
       "complexity": "label"
@@ -2325,7 +2472,7 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3424"
+        "static/js/chat.js:4302"
       ],
       "context": "",
       "complexity": "label"
@@ -2337,7 +2484,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2060"
+        "static/js/chat.js:2893"
       ],
       "context": "",
       "complexity": "label"
@@ -2351,8 +2498,8 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:607",
-        "static/js/copal/planning.js:495"
+        "static/js/chat.js:653",
+        "static/js/copal/planning.js:735"
       ],
       "context": "",
       "complexity": "label"
@@ -2361,11 +2508,10 @@
       "key": "ui.rewrite",
       "source": "rewrite",
       "placeholders": [],
-      "kind": "mixed",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5899",
-        "static/js/slashCommands.js:4705"
+        "static/js/chat.js:6955"
       ],
       "context": "",
       "complexity": "label"
@@ -2377,8 +2523,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:6025",
-        "static/js/chat.js:6029"
+        "static/js/chat.js:7098",
+        "static/js/chat.js:7102"
       ],
       "context": "",
       "complexity": "label"
@@ -2390,7 +2536,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1570"
+        "static/js/chatRenderer.js:1948"
       ],
       "context": "",
       "complexity": "label"
@@ -2402,7 +2548,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2059"
+        "static/js/chat.js:2892"
       ],
       "context": "",
       "complexity": "label"
@@ -2417,8 +2563,8 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2748",
-        "static/js/chat.js:5530"
+        "static/js/chat.js:3597",
+        "static/js/chat.js:6573"
       ],
       "context": "",
       "complexity": "label"
@@ -2434,8 +2580,8 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2746",
-        "static/js/chat.js:5528"
+        "static/js/chat.js:3595",
+        "static/js/chat.js:6571"
       ],
       "context": "",
       "complexity": "label"
@@ -2451,8 +2597,8 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2744",
-        "static/js/chat.js:5526"
+        "static/js/chat.js:3593",
+        "static/js/chat.js:6569"
       ],
       "context": "",
       "complexity": "label"
@@ -2464,7 +2610,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2497"
+        "static/js/chatRenderer.js:3167"
       ],
       "context": "",
       "complexity": "label"
@@ -2476,18 +2622,19 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2051",
-        "static/js/chat.js:2052",
-        "static/js/cookbook.js:3553",
-        "static/js/cookbook.js:3575",
-        "static/js/cookbook.js:3587",
-        "static/js/cookbookRunning.js:2119",
-        "static/js/cookbookRunning.js:2127",
-        "static/js/cookbookRunning.js:2147",
-        "static/js/cookbookRunning.js:3693",
-        "static/js/slashCommands.js:2875",
-        "static/js/slashCommands.js:2876",
-        "static/js/tasks.js:2764"
+        "static/js/chat.js:2884",
+        "static/js/chat.js:2885",
+        "static/js/chatWorkspacePanel.js:14",
+        "static/js/cookbook.js:3623",
+        "static/js/cookbook.js:3645",
+        "static/js/cookbook.js:3657",
+        "static/js/cookbookRunning.js:2118",
+        "static/js/cookbookRunning.js:2126",
+        "static/js/cookbookRunning.js:2146",
+        "static/js/cookbookRunning.js:3581",
+        "static/js/slashCommands.js:2897",
+        "static/js/slashCommands.js:2898",
+        "static/js/tasks.js:2801"
       ],
       "context": "",
       "complexity": "label"
@@ -2499,8 +2646,8 @@
       "kind": "server-html-text",
       "status": "live",
       "locations": [
-        "routes/chat_helpers.py:910",
-        "routes/chat_helpers.py:926",
+        "routes/chat_helpers.py:1034",
+        "routes/chat_helpers.py:1050",
         "src/tool_parsing.py:119"
       ],
       "context": "",
@@ -2513,7 +2660,7 @@
       "kind": "server-html-text",
       "status": "live",
       "locations": [
-        "routes/chat_helpers.py:798"
+        "routes/chat_helpers.py:922"
       ],
       "context": "",
       "complexity": "label"
@@ -2525,7 +2672,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:358"
+        "static/js/chatRenderer.js:425"
       ],
       "context": "",
       "complexity": "label"
@@ -2537,7 +2684,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:333"
+        "static/js/chatRenderer.js:400"
       ],
       "context": "",
       "complexity": "label"
@@ -2549,21 +2696,28 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:342",
-        "static/js/cookbookSchedule.js:275",
-        "static/js/copal.js:474",
-        "static/js/copal/notesFeature.js:2227",
-        "static/js/document.js:1910",
-        "static/js/emailLibrary.js:313",
-        "static/js/emailLibrary.js:361",
-        "static/js/galleryEditor.js:3276",
-        "static/js/galleryEditor.js:3656",
-        "static/js/galleryEditor.js:3659",
-        "static/js/goals.js:259",
-        "static/js/historySettings.js:255",
-        "static/js/settings.js:3019",
-        "static/js/settings.js:5445",
-        "static/js/settings.js:5787"
+        "static/js/chatRenderer.js:1902",
+        "static/js/chatRenderer.js:409",
+        "static/js/chatWorkspace.js:155",
+        "static/js/cookbookSchedule.js:271",
+        "static/js/copal.js:760",
+        "static/js/copal/notesFeature.js:2616",
+        "static/js/copal/notesFeature.js:7732",
+        "static/js/document.js:1921",
+        "static/js/editor/sharedFeedback.js:45",
+        "static/js/emailLibrary.js:315",
+        "static/js/emailLibrary.js:363",
+        "static/js/goals.js:276",
+        "static/js/historySettings.js:422",
+        "static/js/imps.js:3640",
+        "static/js/imps.js:4071",
+        "static/js/imps.js:4074",
+        "static/js/settings.js:1372",
+        "static/js/settings.js:3916",
+        "static/js/settings.js:6342",
+        "static/js/settings.js:6700",
+        "static/js/settings.js:7352",
+        "static/js/theme.js:2006"
       ],
       "context": "",
       "complexity": "label"
@@ -2575,8 +2729,8 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3273",
-        "static/js/chatRenderer.js:2715"
+        "static/js/chat.js:4144",
+        "static/js/chatRenderer.js:3427"
       ],
       "context": "",
       "complexity": "label"
@@ -2588,7 +2742,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2752"
+        "static/js/chat.js:3601"
       ],
       "context": "",
       "complexity": "label"
@@ -2612,7 +2766,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2050"
+        "static/js/chat.js:2883"
       ],
       "context": "",
       "complexity": "label"
@@ -2624,7 +2778,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1838"
+        "static/js/chat.js:2639"
       ],
       "context": "",
       "complexity": "label"
@@ -2633,12 +2787,12 @@
       "key": "ui.send.9bc2575c",
       "source": "Send",
       "placeholders": [],
-      "kind": "mixed",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5002",
-        "static/js/chatRenderer.js:2380",
-        "static/js/document.js:5038"
+        "static/js/chat.js:5942",
+        "static/js/chatRenderer.js:2878",
+        "static/js/planFeedback.js:129"
       ],
       "context": "",
       "complexity": "label"
@@ -2650,7 +2804,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2379"
+        "static/js/chatRenderer.js:2877"
       ],
       "context": "",
       "complexity": "label"
@@ -2662,8 +2816,8 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1362",
-        "static/js/document.js:3890"
+        "static/js/chat.js:2100",
+        "static/js/document.js:3906"
       ],
       "context": "",
       "complexity": "label"
@@ -2675,7 +2829,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2380"
+        "static/js/chatRenderer.js:2878"
       ],
       "context": "",
       "complexity": "label"
@@ -2687,33 +2841,8 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2268",
-        "static/js/emailLibrary.js:1711"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.sending.queued.request.now",
-      "source": "Sending queued request now",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:980"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.session",
-      "source": "session",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chatRenderer.js:2826",
-        "static/js/slashCommands.js:5336"
+        "static/js/chatRenderer.js:2735",
+        "static/js/emailLibrary.js:1713"
       ],
       "context": "",
       "complexity": "label"
@@ -2725,10 +2854,10 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1932",
-        "static/js/gallery.js:1448",
-        "static/js/tasks.js:1245",
-        "static/js/tasks.js:199"
+        "static/js/chatRenderer.js:2315",
+        "static/js/statsUsage.js:173",
+        "static/js/tasks.js:1150",
+        "static/js/tasks.js:191"
       ],
       "context": "",
       "complexity": "label"
@@ -2740,7 +2869,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1570"
+        "static/js/chatRenderer.js:1948"
       ],
       "context": "",
       "complexity": "label"
@@ -2752,7 +2881,23 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5900"
+        "static/js/chat.js:6956"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.less",
+      "source": "Show less",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:202",
+        "static/js/sessions.js:1081",
+        "static/js/sessions.js:1183",
+        "static/js/sessions.js:928",
+        "static/style.css:24543"
       ],
       "context": "",
       "complexity": "label"
@@ -2764,7 +2909,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:5901"
+        "static/js/chat.js:6957"
       ],
       "context": "",
       "complexity": "label"
@@ -2776,7 +2921,7 @@
       "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3527"
+        "static/js/chat.js:4405"
       ],
       "context": "",
       "complexity": "label"
@@ -2788,7 +2933,94 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3537"
+        "static/js/chat.js:4415"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.small",
+      "source": "small",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatContextInspector.js:113",
+        "static/js/chatTurnRail.js:34",
+        "static/js/chatTurnRail.js:36",
+        "static/js/copal.js:1181",
+        "static/js/copal/notesFeature.js:3443",
+        "static/js/copal/notesFeature.js:4719",
+        "static/js/copal/notesFeature.js:5534",
+        "static/js/copal/notesFeature.js:5535",
+        "static/js/copal/notesFeature.js:7525",
+        "static/js/copal/notesFeature.js:8025",
+        "static/js/copal/notesFeature.js:8032",
+        "static/js/copal/planning.js:1076",
+        "static/js/copal/planning.js:1077",
+        "static/js/copal/planning.js:1445",
+        "static/js/copal/planning.js:1446",
+        "static/js/copal/planning.js:1447",
+        "static/js/copal/planning.js:1448",
+        "static/js/copal/planning.js:1449",
+        "static/js/copal/planning.js:481",
+        "static/js/copal/planning.js:513",
+        "static/js/copal/treehouse.js:1121",
+        "static/js/copal/treehouse.js:1210",
+        "static/js/copal/treehouse.js:1232",
+        "static/js/copal/treehouse.js:1234",
+        "static/js/copal/treehouse.js:1237",
+        "static/js/copal/treehouse.js:1241",
+        "static/js/copal/treehouse.js:560",
+        "static/js/copal/treehouse.js:585",
+        "static/js/copal/treehouse.js:586",
+        "static/js/copal/treehouse.js:587",
+        "static/js/copal/treehouse.js:836",
+        "static/js/copal/treehouse.js:849",
+        "static/js/copal/treehouse.js:902",
+        "static/js/copal/treehouseAchievementGallery.js:61",
+        "static/js/copal/treehouseAchievementGallery.js:73",
+        "static/js/copal/treehouseAuthoring.js:55",
+        "static/js/copal/treehouseLearner.js:105",
+        "static/js/copal/treehouseLearner.js:106",
+        "static/js/copal/treehouseLearner.js:130",
+        "static/js/copal/treehouseLearner.js:139",
+        "static/js/copal/treehouseLearner.js:255",
+        "static/js/copal/treehouseLearningExtensions.js:41",
+        "static/js/copal/treehouseLearningExtensions.js:47",
+        "static/js/copal/treehouseLearningExtensions.js:48",
+        "static/js/copal/treehouseLearningExtensions.js:78",
+        "static/js/copal/treehouseLearningExtensions.js:80",
+        "static/js/copal/treehouseLearningExtensions.js:82",
+        "static/js/copal/treehouseLearningExtensions.js:86",
+        "static/js/copal/treehouseProgression.js:115",
+        "static/js/copal/treehouseProgression.js:145",
+        "static/js/copal/treehouseProgression.js:147",
+        "static/js/copal/treehouseProgression.js:177",
+        "static/js/copal/treehouseProgression.js:183",
+        "static/js/copal/treehouseProgression.js:192",
+        "static/js/copal/treehouseProgression.js:194",
+        "static/js/copal/treehouseProgression.js:21",
+        "static/js/copal/treehouseProgression.js:22",
+        "static/js/copal/treehouseRichLearning.js:110",
+        "static/js/copal/treehouseStatsView.js:16",
+        "static/js/copal/treehouseTopicWeb.js:244",
+        "static/js/copal/windows.js:55",
+        "static/js/editor/sharedFeedback.js:32",
+        "static/js/editor/sharedFeedback.js:33",
+        "static/js/editor/sharedFeedback.js:34",
+        "static/js/editor/sharedFeedback.js:38",
+        "static/js/historySettings.js:67",
+        "static/js/memory.js:5510",
+        "static/js/memory.js:5519",
+        "static/js/memory.js:5655",
+        "static/js/memory.js:5660",
+        "static/js/memory.js:5732",
+        "static/js/memory.js:5776",
+        "static/js/memory.js:5841",
+        "static/js/memory.js:5844",
+        "static/js/memoryExportDialog.js:217",
+        "static/js/workbenchMenu.js:78"
       ],
       "context": "",
       "complexity": "label"
@@ -2802,39 +3034,38 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3724"
+        "static/js/chat.js:4606"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.status.48a3661d",
-      "source": "status",
+      "key": "ui.stale",
+      "source": "stale",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2171",
-        "static/js/contextualHelp.js:221",
-        "static/js/copal.js:1348",
-        "static/js/copal.js:1742",
-        "static/js/copal/notesFeature.js:1575",
-        "static/js/copal/notesFeature.js:1823",
-        "static/js/copal/notesFeature.js:1922",
-        "static/js/copal/notesFeature.js:1923",
-        "static/js/copal/notesFeature.js:2237",
-        "static/js/copal/planning.js:1065",
-        "static/js/copal/planning.js:860",
-        "static/js/copal/treehouse.js:122",
-        "static/js/copal/treehouse.js:179",
-        "static/js/copal/windows.js:43",
-        "static/js/document.js:42",
-        "static/js/editor/explorerTree.js:565",
-        "static/js/editor/explorerTree.js:601",
-        "static/js/editor/explorerTree.js:611",
-        "static/js/notes.js:38",
-        "static/js/sessions.js:64",
-        "static/js/settings.js:2957"
+        "static/js/chatRenderer.js:1698",
+        "static/js/contextualHelp.js:218",
+        "static/js/contextualHelp.js:373",
+        "static/js/contextualHelp.js:43",
+        "static/js/copal.js:213",
+        "static/js/copal.js:2912",
+        "static/js/editor/slideAssets.js:15",
+        "static/js/editor/workbookEmbed.js:23",
+        "static/js/editor/workbookEmbed.js:35",
+        "static/js/editor/workbookEmbed.js:60",
+        "static/js/editor/workbookEmbed.js:75",
+        "static/js/editor/workbookEmbed.js:76",
+        "static/js/editor/workbookEmbed.js:79",
+        "static/js/editor/workbookEmbed.js:81",
+        "static/js/emailLibrary.js:3461",
+        "static/js/gitWorkbench.js:403",
+        "static/js/sharedTextStream.js:38",
+        "static/js/sharedTextStream.js:39",
+        "static/js/slashCommands.js:5497",
+        "static/js/statsUsage.js:242"
       ],
       "context": "",
       "complexity": "label"
@@ -2846,13 +3077,13 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3803",
-        "static/js/chat.js:4279",
+        "static/js/chat.js:4687",
+        "static/js/chat.js:5184",
         "static/js/compare/index.js:402",
         "static/js/compare/panes.js:509",
-        "static/js/settings.js:1222",
-        "static/js/settings.js:1238",
-        "static/js/tts-ai.js:300"
+        "static/js/settings.js:1967",
+        "static/js/settings.js:1983",
+        "static/js/tts-ai.js:305"
       ],
       "context": "",
       "complexity": "label"
@@ -2864,7 +3095,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:4267"
+        "static/js/chat.js:5172"
       ],
       "context": "",
       "complexity": "label"
@@ -2876,7 +3107,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1091"
+        "static/js/chat.js:1797"
       ],
       "context": "",
       "complexity": "label"
@@ -2888,43 +3119,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2391"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.string",
-      "source": "string",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chat.js:2382",
-        "static/js/copal.js:131",
-        "static/js/copal/notesFeature.js:2323",
-        "static/js/markdown/tableRow.js:13",
-        "static/js/memory.js:3265",
-        "static/js/memory.js:347",
-        "static/js/memory.js:360",
-        "static/js/memory.js:3726",
-        "static/js/modelSharing.js:45",
-        "static/js/sessions.js:745",
-        "static/js/skills.js:1198",
-        "static/js/workspace.js:137",
-        "static/js/workspace.js:152"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.sub.agent",
-      "source": "Sub-agent",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chatRenderer.js:2573"
+        "static/js/chat.js:3240"
       ],
       "context": "",
       "complexity": "label"
@@ -2938,8 +3133,7 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2553",
-        "static/js/chatRenderer.js:2554"
+        "static/js/chatRenderer.js:3244"
       ],
       "context": "",
       "complexity": "label"
@@ -2951,7 +3145,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2496"
+        "static/js/chatRenderer.js:3166"
       ],
       "context": "",
       "complexity": "label"
@@ -2963,7 +3157,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2489"
+        "static/js/chatRenderer.js:3159"
       ],
       "context": "",
       "complexity": "label"
@@ -2975,7 +3169,7 @@
       "kind": "js-template-html-attribute",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2029"
+        "static/js/chatRenderer.js:2412"
       ],
       "context": "",
       "complexity": "label"
@@ -2987,7 +3181,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3537"
+        "static/js/chat.js:4415"
       ],
       "context": "",
       "complexity": "label"
@@ -2999,7 +3193,7 @@
       "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3512"
+        "static/js/chat.js:4390"
       ],
       "context": "",
       "complexity": "label"
@@ -3011,7 +3205,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2677"
+        "static/js/chatRenderer.js:3388"
       ],
       "context": "",
       "complexity": "label"
@@ -3023,8 +3217,24 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2340",
-        "static/js/chat.js:2637"
+        "static/js/chat.js:3187",
+        "static/js/chat.js:3486"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.thinking",
+      "source": "Thinking",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1236",
+        "static/js/modelPicker.js:685",
+        "static/js/modelRequestOptions.js:22",
+        "static/js/providerControl.js:2838",
+        "static/js/usageTranscript.js:45"
       ],
       "context": "",
       "complexity": "label"
@@ -3036,8 +3246,8 @@
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2545",
-        "static/js/document.js:1841"
+        "static/js/chat.js:3394",
+        "static/js/document.js:1852"
       ],
       "context": "",
       "complexity": "label"
@@ -3049,7 +3259,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:2838"
+        "static/js/chat.js:3687"
       ],
       "context": "",
       "complexity": "label"
@@ -3061,7 +3271,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1362"
+        "static/js/chat.js:2100"
       ],
       "context": "",
       "complexity": "label"
@@ -3073,7 +3283,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:860"
+        "static/js/chat.js:1138"
       ],
       "context": "",
       "complexity": "label"
@@ -3085,21 +3295,8 @@
       "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1944",
-        "static/js/tasks.js:1383"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.tokens",
-      "source": "tokens",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/chatRenderer.js:728",
-        "static/js/slashCommands.js:5657"
+        "static/js/chatRenderer.js:2327",
+        "static/js/tasks.js:1288"
       ],
       "context": "",
       "complexity": "label"
@@ -3114,7 +3311,7 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:3479"
+        "static/js/chat.js:4357"
       ],
       "context": "",
       "complexity": "label"
@@ -3123,10 +3320,12 @@
       "key": "ui.total",
       "source": "Total",
       "placeholders": [],
-      "kind": "js-template-html-text",
+      "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:1942"
+        "static/js/chatRenderer.js:2325",
+        "static/js/statsUsage.js:284",
+        "static/js/usageCharts.js:12"
       ],
       "context": "",
       "complexity": "label"
@@ -3138,27 +3337,27 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2375"
+        "static/js/chatRenderer.js:2873"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.unknown.bc7819b3",
-      "source": "Unknown",
+      "key": "ui.unavailable.2c9c1f79",
+      "source": "Unavailable",
       "placeholders": [],
-      "kind": "js-string",
+      "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/chat.js:140",
-        "static/js/chatRenderer.js:1874",
-        "static/js/copal/planning.js:1266",
-        "static/js/gallery.js:1344",
-        "static/js/gallery.js:1347",
-        "static/js/models.js:289",
-        "static/js/providerControl.js:712",
-        "static/js/settings.js:2473",
-        "static/js/slashCommands.js:1876"
+        "static/js/chatRenderer.js:3866",
+        "static/js/copal/clankshop.js:833",
+        "static/js/memory.js:3900",
+        "static/js/nativeAgentSettings.js:212",
+        "static/js/providerControl.js:1710",
+        "static/js/settings.js:1653",
+        "static/js/statsUsage.js:168",
+        "static/js/statsUsage.js:173",
+        "static/js/statsUsage.js:285"
       ],
       "context": "",
       "complexity": "label"
@@ -3170,7 +3369,7 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1546"
+        "static/js/chat.js:2324"
       ],
       "context": "",
       "complexity": "label"
@@ -3182,32 +3381,197 @@
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1540"
+        "static/js/chat.js:2318"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.usage",
-      "source": "Usage",
+      "key": "ui.used",
+      "source": "used",
       "placeholders": [],
       "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/chatRenderer.js:2026"
+        "static/js/chatRenderer.js:2337"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.use.help.to.see.all.available.commands",
-      "source": "- Use `/help` to see all available commands",
-      "placeholders": [],
-      "kind": "js-string",
+      "key": "ui.value.context.used.click.for.details",
+      "source": "{0}% context used — click for details",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/chat.js:1343",
-        "static/js/chat.js:1354"
+        "static/js/chatRenderer.js:2377"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.lines.721c004f",
+      "source": "({0} lines)",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:3069"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.m",
+      "source": "{0}m",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5167"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.m.value.s",
+      "source": "{0}m {1}s",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:4017",
+        "static/js/chat.js:578"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.s",
+      "source": "{0}s",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:4017",
+        "static/js/chat.js:5167",
+        "static/js/chat.js:578",
+        "static/js/chatRenderer.js:2284",
+        "static/js/chatRenderer.js:2328",
+        "static/js/chatRenderer.js:2329",
+        "static/js/markdown.js:345"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.s.b5c7a5e2",
+      "source": "{7}s",
+      "placeholders": [
+        "7"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2327"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.tok.s",
+      "source": "{0} tok/s",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2280"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.tokens",
+      "source": "{5} tokens",
+      "placeholders": [
+        "5"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2325"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.tokens.edfea080",
+      "source": "{7} tokens",
+      "placeholders": [
+        "7"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2410"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.tokens.value",
+      "source": "{1} tokens{2}",
+      "placeholders": [
+        "1",
+        "2"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2323"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.tokens.value.46cd4e3c",
+      "source": "{3} tokens{4}",
+      "placeholders": [
+        "3",
+        "4"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2324"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.total",
+      "source": "{3} total",
+      "placeholders": [
+        "3"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2405"
       ],
       "context": "",
       "complexity": "label"

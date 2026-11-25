@@ -1,0 +1,2172 @@
+{
+  "id": "batch-153",
+  "group": "memory",
+  "surface": "memory",
+  "entry_count": 167,
+  "character_count": 17922,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.open.question.eligibility.is.unavailable",
+      "source": "(Open-question eligibility is unavailable.)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:3634",
+        "static/js/memory.js:3640"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.reports.value.value.omitted.items",
+      "source": ". Export reports {0}{1} omitted items",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:5683"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.blocking.gap.keeps.this.page.from.being.acknowledged.until",
+      "source": "A blocking gap keeps this page from being acknowledged until it is resolved.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryJournalCoverage.js",
+        "static/js/memoryJournalCoverage.js:48"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.bundle.photo.failed.its.integrity.check",
+      "source": "A bundle photo failed its integrity check.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:5294"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.code.graph.node.cannot.be.forgotten.individually.use.explicit",
+      "source": "A code-graph node cannot be forgotten individually. Use explicit workspace-index erasure to remove its indexed code. Nothing was deleted.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:5089"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.a.photo.asset.id.is.required",
+      "source": "A photo asset id is required.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/util/memoryExport.js",
+        "static/js/util/memoryExport.js:136"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.prior.reviewed.request.may.have.completed.retry.it.or",
+      "source": "A prior reviewed request may have completed. Retry it or reload before reviewing another action.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1734"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.reviewed.memory.must.contain.text",
+      "source": "A reviewed memory must contain text.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:6220"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.source.changed",
+      "source": "A source changed.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:6449"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.suggestion.and.idempotency.key.are.required",
+      "source": "A suggestion and idempotency key are required.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:5783"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.accept.all.atomically",
+      "source": "Accept all atomically",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryBatchReview.js",
+        "static/js/memoryBatchReview.js:19"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.account.is.unavailable.1789c86b",
+      "source": "Account is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:4589",
+        "routes/memory/memory_routes.py:5205"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.across.retained.memory",
+      "source": "Across retained memory",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:3292"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.trust.authority.is.unavailable",
+      "source": "Active memory Trust authority is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:6405",
+        "routes/memory/memory_routes.py:6452"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.cannot.reopen.questions",
+      "source": "Active memory provider cannot reopen questions",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3963"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.cannot.resolve.questions",
+      "source": "Active memory provider cannot resolve questions",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:6528"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.does.not.expose.a.digest",
+      "source": "Active memory provider does not expose a digest",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1595"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.does.not.expose.candidate.editing",
+      "source": "Active memory provider does not expose candidate editing",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3910"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.does.not.expose.candidate.review",
+      "source": "Active memory provider does not expose candidate review",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3630"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.does.not.expose.explanations",
+      "source": "Active memory provider does not expose explanations",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:2507"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.does.not.expose.export",
+      "source": "Active memory provider does not expose export",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:2252",
+        "routes/memory/memory_routes.py:2476"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.does.not.expose.forget",
+      "source": "Active memory provider does not expose forget",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1897"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.does.not.expose.lifecycle.transitions",
+      "source": "Active memory provider does not expose lifecycle transitions",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:4102",
+        "routes/memory/memory_routes.py:4154"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.does.not.expose.quality.status",
+      "source": "Active memory provider does not expose quality status",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1261"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.does.not.expose.retention",
+      "source": "Active memory provider does not expose retention",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1622",
+        "routes/memory/memory_routes.py:1635",
+        "routes/memory/memory_routes.py:1662"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.does.not.expose.the.graph",
+      "source": "Active memory provider does not expose the graph",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1573"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.does.not.expose.tier.inspection",
+      "source": "Active memory provider does not expose tier inspection",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1168",
+        "routes/memory/memory_routes.py:1170"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.does.not.expose.version.history",
+      "source": "Active memory provider does not expose version history",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1200",
+        "routes/memory/memory_routes.py:3942"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.does.not.support.updates",
+      "source": "Active memory provider does not support updates",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:6930"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.memory.provider.is.unavailable",
+      "source": "Active memory provider is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1070",
+        "routes/memory/memory_routes.py:1108",
+        "routes/memory/memory_routes.py:1142",
+        "routes/memory/memory_routes.py:1230",
+        "routes/memory/memory_routes.py:1284",
+        "routes/memory/memory_routes.py:1587",
+        "routes/memory/memory_routes.py:1603",
+        "routes/memory/memory_routes.py:1627",
+        "routes/memory/memory_routes.py:2467",
+        "routes/memory/memory_routes.py:2514",
+        "routes/memory/memory_routes.py:4397",
+        "routes/memory/memory_routes.py:4407",
+        "routes/memory/memory_routes.py:4454",
+        "routes/memory/memory_routes.py:6468",
+        "routes/memory/memory_routes.py:6542",
+        "routes/memory/memory_routes.py:6876",
+        "routes/memory/memory_routes.py:6933",
+        "routes/memory/memory_routes.py:6983",
+        "routes/memory/memory_routes.py:881"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.after.value",
+      "source": "After: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryUpdateBatch.js:65"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.already.covered.by.an.earlier.review",
+      "source": "Already covered by an earlier review",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryJournalCoverage.js",
+        "static/js/memoryJournalCoverage.js:5"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.an.earlier.prepared.edit.must.be.reconciled.first",
+      "source": "An earlier prepared edit must be reconciled first.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:4832"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.an.existing.matching.memory.could.not.be.identified",
+      "source": "An existing matching memory could not be identified.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:6233"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.animated.photos.are.not.supported.yet",
+      "source": "Animated photos are not supported yet.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/media_assets.py:76"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.answer.this.open.question",
+      "source": "Answer this open question:",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:4964"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.answer.value.for.value.value.value.with.value",
+      "source": "Answer “{0}” for {1} ({2} / {3}) with “{4}”?",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:4987"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.apply.all",
+      "source": "Apply all",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryUpdateBatch.js",
+        "static/js/memoryUpdateBatch.js:18"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.approved.candidates.kept.because.memories.depend.on.them.value",
+      "source": "Approved candidates kept because memories depend on them: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:981"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.around.the.query",
+      "source": "Around the query",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:3292"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.assign.to.this.memory",
+      "source": "Assign to this memory",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:4383"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.assistant.interpretation",
+      "source": "Assistant interpretation",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1702"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.assistant.interpretation.review.disabled",
+      "source": "Assistant interpretation review disabled",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:694"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.assistant.interpretation.review.enabled",
+      "source": "Assistant interpretation review enabled",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:694"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.assistant.interpretation.value",
+      "source": "Assistant interpretation · {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:1696"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.authored.at",
+      "source": "Authored at",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:3934"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auto.approve.skills.disabled",
+      "source": "Auto-approve skills disabled",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:724"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auto.approve.skills.enabled",
+      "source": "Auto-approve skills enabled",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:724"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auto.captured.memories.can.be.trusted.per.kind.below",
+      "source": "Auto-captured memories can be trusted (per kind below)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:720"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auto.captured.memories.stay.behind.the.firewall",
+      "source": "Auto-captured memories stay behind the firewall",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:720"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auto.extract.skills.disabled",
+      "source": "Auto-extract skills disabled",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:722"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auto.extract.skills.enabled",
+      "source": "Auto-extract skills enabled",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:722"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.awaiting.review",
+      "source": "Awaiting review",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:2384"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.before.value",
+      "source": "Before: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryUpdateBatch.js:65"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.blocking.unresolved",
+      "source": "Blocking: unresolved",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryJournalCoverage.js",
+        "static/js/memoryJournalCoverage.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.both.photo.owners.contain.durable.media.bytes",
+      "source": "Both photo owners contain durable media bytes.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/media_assets.py:482"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.both.photo.owners.contain.durable.media.state",
+      "source": "Both photo owners contain durable media state.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/media_assets.py:476"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.brain.reset.finished.only.partially",
+      "source": "Brain reset finished only partially.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1069"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.brain.reset.recovery.selection.is.unavailable",
+      "source": "Brain reset recovery selection is unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1103"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.by.kind",
+      "source": "By kind",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryExplorer.js",
+        "static/js/memoryExplorer.js:58"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.by.state",
+      "source": "By state",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryExplorer.js",
+        "static/js/memoryExplorer.js:58"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.candidate.account.unavailable",
+      "source": "Candidate account unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3690"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.candidate.classification.unavailable",
+      "source": "Candidate classification unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:972"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.candidate.could.not.be.reviewed.in.this.scope",
+      "source": "Candidate could not be reviewed in this scope",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3895"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.candidate.edit.unavailable",
+      "source": "Candidate edit unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3916"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.candidate.preview.unavailable.caeddf28",
+      "source": "Candidate preview unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3568",
+        "routes/memory/memory_routes.py:3623",
+        "static/js/memory.js",
+        "static/js/memory.js:1942"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.candidate.rejection.unavailable.or.changed",
+      "source": "Candidate rejection unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3706"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.candidate.review.authority.changed",
+      "source": "Candidate review authority changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1188",
+        "routes/memory/memory_routes.py:1196",
+        "routes/memory/memory_routes.py:1219",
+        "routes/memory/memory_routes.py:1228",
+        "routes/memory/memory_routes.py:1245",
+        "routes/memory/memory_routes.py:1251",
+        "routes/memory/memory_routes.py:1255"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.candidate.review.authority.unavailable",
+      "source": "Candidate review authority unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1178"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.candidate.review.is.unavailable",
+      "source": "Candidate review is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3550"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.candidate.review.requires.a.user.session",
+      "source": "Candidate review requires a user session",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:2524"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.candidate.review.unavailable",
+      "source": "Candidate review unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1979"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.capture.and.agent.saves.wait.in.candidates.until.you.approve",
+      "source": "Capture and Agent saves wait in Candidates until you approve them.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1361"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.category.changes.are.not.available.for.guarded.memories.your.draft",
+      "source": "Category changes are not available for guarded memories. Your draft is still here.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:4809"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.causal",
+      "source": "Causal",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:3285"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.change.the.text.then.review.every.before.and.after.all",
+      "source": "Change the text, then review every Before and After. All changes apply together or not at all.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryUpdateBatch.js",
+        "static/js/memoryUpdateBatch.js:14"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.check.the.original.review.status.before.editing",
+      "source": "Check the original review status before editing.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1806"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.check.the.original.review.status",
+      "source": "Check the original review status.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:5519"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.memery.model",
+      "source": "Choose Memery model…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:5904",
+        "static/js/memory.js:5910"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.no.more.than.value.files.per.import.67ae27f2",
+      "source": "Choose no more than {0} files per import.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:5350"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cited.by.value",
+      "source": "Cited by {0}:",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryExplorer.js:83"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.claim.excerpt.is.abbreviated",
+      "source": "Claim excerpt is abbreviated.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryRelationReview.js",
+        "static/js/memoryRelationReview.js:117"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.claim.text.unavailable",
+      "source": "Claim text unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryRelationReview.js",
+        "static/js/memoryRelationReview.js:115"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.code.graph.request.exceeds.its.byte.limit",
+      "source": "Code graph request exceeds its byte limit",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1349"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.code.projection.could.not.be.safely.delivered",
+      "source": "Code projection could not be safely delivered",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1381"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.code.queries.are.unavailable",
+      "source": "Code queries are unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1372"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.code.query.authority.is.unavailable",
+      "source": "Code query authority is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1368"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.combined.descriptions.exceed.the.review.limit.export.fewer.snapshots.or",
+      "source": "Combined descriptions exceed the review limit; export fewer snapshots or select one description.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:5209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.communities.across.retained.memory",
+      "source": "Communities across retained memory",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:3504"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.communities.near.the.query",
+      "source": "Communities near the query",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:3504"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.compare.evidence",
+      "source": "Compare evidence",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryRelationReview.js",
+        "static/js/memoryRelationReview.js:34"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.compare.suggested.pair",
+      "source": "Compare suggested pair",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryRelationReview.js",
+        "static/js/memoryRelationReview.js:75"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.conflicting.source.revisions.need.review",
+      "source": "Conflicting source revisions need review",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:3895"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.conflicts",
+      "source": "Conflicts",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:4021"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.connection.predicate.unavailable.or.changed",
+      "source": "Connection predicate unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:2559"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.connections.preference.saved.as.off",
+      "source": "Connections preference saved as off",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:696"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.connections.preference.saved.as.on",
+      "source": "Connections preference saved as on",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:696"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.consolidation.preference.saved.as.off",
+      "source": "Consolidation preference saved as off",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:697"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.consolidation.preference.saved.as.on",
+      "source": "Consolidation preference saved as on",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:697"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.content.hash",
+      "source": "Content hash",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:3893"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.content.free.original.reset.and.replay.denial.facts.remain",
+      "source": "Content-free original, reset, and replay-denial facts remain.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:1065"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.check.brain.reset.recovery",
+      "source": "Could not check Brain reset recovery",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1093"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.complete.brain.reset",
+      "source": "Could not complete Brain reset",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1124"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.open.memery.graph",
+      "source": "Could not open Memery graph",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:6475",
+        "static/js/memory.js:6481"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.could.not.preview.brain.reset",
+      "source": "Could not preview Brain reset",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1099"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.counting.the.selected.data",
+      "source": "Counting the selected data…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1090"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.current.mirror.context.unavailable",
+      "source": "Current mirror context unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:6832"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.current.plan.references",
+      "source": "Current plan references",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryExplorer.js",
+        "static/js/memoryExplorer.js:88"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.database.records.counted.value",
+      "source": "Database records counted: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:993"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.decline.pair",
+      "source": "Decline pair",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryRelationReview.js",
+        "static/js/memoryRelationReview.js:128"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.defer",
+      "source": "Defer",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:2231"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.defer.this.question",
+      "source": "Defer this question?",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1753"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.different.values.for.one.claim",
+      "source": "Different values for one claim",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryRelationReview.js",
+        "static/js/memoryRelationReview.js:4"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.dismiss.this.question",
+      "source": "Dismiss this question?",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1753"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.do.not.capture.inject.recall.or.let.the.agent.change",
+      "source": "Do not capture, inject, recall, or let the Agent change memories.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1362"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.downloaded.photo",
+      "source": "Downloaded photo",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryExportDialog.js",
+        "static/js/memoryExportDialog.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.duplicate.historical.sections.require.separate.review",
+      "source": "Duplicate historical sections require separate review.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:2076"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.earlier",
+      "source": "Earlier",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryRelationReview.js:115"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.edit.the.source.memories.surfaced.in.this.digest",
+      "source": "Edit the source memories surfaced in this digest:",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:3727",
+        "static/js/memory.js:3733"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.editing.several.memories.at.once.needs.the.guarded.memory.store",
+      "source": "Editing several memories at once needs the guarded memory store.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryUpdateBatch.js",
+        "static/js/memoryUpdateBatch.js:52"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.enter.a.reason.of.at.most.512.utf.8.bytes",
+      "source": "Enter a reason of at most 512 UTF-8 bytes.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:4409"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.enter.a.valid.policy.value",
+      "source": "Enter a valid policy value.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:4380"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.enter.a.valid.value",
+      "source": "Enter a valid value.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:4385"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.enter.an.inferred.proposal.selector.of.at.most.512.utf",
+      "source": "Enter an inferred proposal selector of at most 512 UTF-8 bytes.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:4411"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.entries.counted.value",
+      "source": "Entries counted: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:994"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.episodes.records.of.past.events",
+      "source": "Episodes — records of past events",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1166"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.exact.candidate.preview.and.request.key.are.required",
+      "source": "Exact candidate preview and request key are required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:3687"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.exact.published.review.is.required",
+      "source": "Exact published review is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:4091",
+        "routes/memory/memory_routes.py:4143"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.exact.question.identity.explicit.answer.and.confirmed.review.are.require",
+      "source": "Exact question identity, explicit answer and confirmed review are required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:6499"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.exact.question.review.is.required",
+      "source": "Exact question review is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:4057"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.expected.graph.reconstruction.options",
+      "source": "Expected graph reconstruction options",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1518"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.explain.this.memory",
+      "source": "Explain this memory",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:4441"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.explorer.is.unavailable",
+      "source": "Explorer is unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryExplorer.js",
+        "static/js/memoryExplorer.js:54"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.external.historical.claims.require.explicit.retention.approval",
+      "source": "External historical claims require explicit retention approval.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:2092"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.external.historical.metadata.is.unavailable",
+      "source": "External historical metadata is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:2164"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.fabric.threads.connecting.chats.over.time",
+      "source": "Fabric — threads connecting chats over time",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1167"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.facts.knowledge.about.you.and.your.world",
+      "source": "Facts — knowledge about you and your world",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1165"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.find.suggested.pairs",
+      "source": "Find suggested pairs",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryRelationReview.js",
+        "static/js/memoryRelationReview.js:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.from.chat",
+      "source": "From chat",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:3925"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.general",
+      "source": "General",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:3285"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.graph.evidence.budget.is.outside.the.supported.range",
+      "source": "Graph evidence budget is outside the supported range",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1524"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.graph.expansion.failed",
+      "source": "Graph expansion failed.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:3193"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.graph.reconstruction.request.is.too.large",
+      "source": "Graph reconstruction request is too large",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1511"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.graph.reconstruction.unavailable",
+      "source": "Graph reconstruction unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1556"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.graph.search.failed",
+      "source": "Graph search failed.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:3176"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.growth.created.per.week.last.90.days",
+      "source": "Growth (created per week, last 90 days)",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memoryExplorer.js",
+        "static/js/memoryExplorer.js:65"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.guarded.mirror.review.is.unavailable",
+      "source": "Guarded mirror review is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:6841"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.historical.metadata.could.not.be.retained.retrying.the.same.file",
+      "source": "Historical metadata could not be retained; retrying the same file is safe.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:2195"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.historical.metadata.is.not.valid.for.retention",
+      "source": "Historical metadata is not valid for retention.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:2161"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.historical.metadata.retention.was.not.confirmed",
+      "source": "Historical metadata retention was not confirmed.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:6001"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.historical.observations.could.not.be.verified.against.this.store.and",
+      "source": "Historical observations could not be verified against this store and current sources.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:2200"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.human.owner.approval.is.required",
+      "source": "Human owner approval is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:2154"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.idle.or.work.budget.admission.is.unavailable",
+      "source": "Idle or work-budget admission is unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:6450"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.one.exported.knowledge.snapshot.as.a.review.only.draft",
+      "source": "Import one exported knowledge snapshot as a review-only draft",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:6551"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.import.several.exported.knowledge.snapshots.as.review.only.drafts",
+      "source": "Import several exported knowledge snapshots as review-only drafts",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:6554"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.importance.preference.saved.as.off",
+      "source": "Importance preference saved as off",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:695"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.importance.preference.saved.as.on",
+      "source": "Importance preference saved as on",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:695"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.imported.photos",
+      "source": "Imported photos",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:5674",
+        "static/js/memory.js:5680"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.index.cues",
+      "source": "Index cues",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:2392"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.index.healthy",
+      "source": "Index healthy",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:2391"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.index.needs.rebuild",
+      "source": "Index needs rebuild",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:2391"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.individual.evidence",
+      "source": "Individual evidence",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:3292"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.inherit.axis",
+      "source": "Inherit axis",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:4381"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.inherit.for.this.memory",
+      "source": "Inherit for this memory",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:4385"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.instructions.standing.orders.that.steer.behavior",
+      "source": "Instructions — standing orders that steer behavior",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js",
+        "static/js/memory.js:1163"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.community.or.adaptive.reconstruction.option",
+      "source": "Invalid community or adaptive reconstruction option",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1531"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.forget.action",
+      "source": "Invalid forget action",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/memory/memory_routes.py:1906"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

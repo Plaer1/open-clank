@@ -22,14 +22,14 @@ export function mountNativeSettingsReference({card,openSettings}) {
   if (!card || mounted?.card === card) return;
   const section=document.createElement('details'); section.className='admin-card';
   section.dataset.nativeSettingsReference='';
-  const heading=document.createElement('summary'); heading.textContent=translate('Native settings reference');
+  const heading=document.createElement('summary'); heading.textContent='Native settings reference';
   const intro=document.createElement('p'); intro.className='admin-toggle-sub';
-  intro.textContent=translate('Search native configuration paths and their Open Clank destinations. Reference entries do not change configuration.');
+  intro.textContent='Search native configuration paths and their Open Clank destinations. Reference entries do not change configuration.';
   const input=document.createElement('input'); input.type='search'; input.className='settings-select';
-  input.placeholder=translate('Search paths, features or destinations'); input.setAttribute('aria-label',input.placeholder);
+  input.placeholder='Search paths, features or destinations'; input.setAttribute('aria-label',input.placeholder);
   const status=document.createElement('p'); status.setAttribute('role','status');
   const list=document.createElement('div');
-  const more=document.createElement('button'); more.type='button'; more.className='btn-secondary'; more.textContent=translate('Show more');
+  const more=document.createElement('button'); more.type='button'; more.className='btn-secondary'; more.textContent='Show more';
   section.append(heading,intro,input,status,list,more); card.after(section);
   let limit=40;
   function render() {
@@ -55,6 +55,7 @@ export function mountNativeSettingsReference({card,openSettings}) {
   input.addEventListener('input',()=>{limit=40;render();});
   more.onclick=()=>{limit+=40;render();};
   document.addEventListener('openclank:settings-catalog-changed',render);
+  document.addEventListener('openclank:languagechange',render);
   render();
   mounted={card,section,input,list,render};
 }

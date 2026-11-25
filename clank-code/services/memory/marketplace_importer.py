@@ -5,6 +5,12 @@ import json
 import re
 from services.memory.skill_format import slugify
 
+MAX_BUNDLE_FILES = 64
+MAX_BUNDLE_FILE_BYTES = 400_000
+MAX_BUNDLE_BYTES = 2_000_000
+MAX_BUNDLE_DEPTH = 5
+
+
 class MarketplaceNotFound(ValueError):
     """Reader proved that the requested entry is absent."""
 
@@ -187,7 +193,7 @@ async def preview(reader,plugin_name,skill_path,external_reader_factory):
     files={}; seen=set(); total=0
     async def walk(path,relative,depth):
         nonlocal total
-        if depth>4: raise ValueError('Bundle depth exceeded')
+        if depth >= MAX_BUNDLE_DEPTH: raise ValueError('Bundle depth exceeded')
         rows=await target.list(path)
         for row in rows:
             if type(row) is not dict or set(row)!={'name','kind'}: raise ValueError('Invalid listing')
@@ -199,13 +205,13 @@ async def preview(reader,plugin_name,skill_path,external_reader_factory):
             if row['kind']=='directory': await walk(_join(path,name),rel,depth+1)
             elif row['kind']=='file':
                 if rel.lower().endswith('skill.md') and rel != 'SKILL.md': raise ValueError('Ambiguous skill entry')
-                if len(files)>=64: raise ValueError('Bundle file limit')
+                if len(files) >= MAX_BUNDLE_FILES: raise ValueError('Bundle file limit')
                 raw=await target.read(_join(path,name))
-                if type(raw) is not bytes or len(raw)>400000: raise ValueError('Invalid bundle file')
+                if type(raw) is not bytes or len(raw) > MAX_BUNDLE_FILE_BYTES: raise ValueError('Invalid bundle file')
                 text=raw.decode('utf-8','strict')
                 if '\x00' in text: raise ValueError('Binary bundle file')
                 total+=len(raw)
-                if total>2000000: raise ValueError('Bundle size limit')
+                if total > MAX_BUNDLE_BYTES: raise ValueError('Bundle size limit')
                 files[rel]=text
             else: raise ValueError('Unsupported bundle entry')
     await walk(skill_path,'',0)

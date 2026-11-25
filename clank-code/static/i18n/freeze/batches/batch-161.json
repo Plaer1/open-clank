@@ -1,0 +1,2205 @@
+{
+  "id": "batch-161",
+  "group": "server",
+  "surface": "server",
+  "entry_count": 174,
+  "character_count": 17837,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.invalid.document.name",
+      "source": "Invalid document name",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:388"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.document.payload.value",
+      "source": "Invalid document payload: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:528"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.document.resolution.request",
+      "source": "Invalid document resolution request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:4468",
+        "routes/copal_routes.py:4474"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.document.vector.selection",
+      "source": "Invalid document vector selection",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/prefs_routes.py:578"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.draft.payload.value",
+      "source": "Invalid draft payload: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:389"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.event.payload.value",
+      "source": "Invalid event payload: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:453"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.evidence.selection",
+      "source": "Invalid evidence selection",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:4372"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.feedback.submission",
+      "source": "Invalid feedback submission",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/annotator_routes.py:58"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.file.id",
+      "source": "Invalid file ID",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/upload_routes.py:338",
+        "routes/upload_routes.py:428",
+        "routes/upload_routes.py:476"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.goal.observation",
+      "source": "Invalid goal observation",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:2680",
+        "routes/orchestration_routes.py:2687",
+        "static/js/taskWorkload.js:310"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.inspection",
+      "source": "Invalid inspection",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:2711",
+        "routes/orchestration_routes.py:2744",
+        "routes/orchestration_routes.py:2760",
+        "routes/orchestration_routes.py:2769"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.inspection.continuation",
+      "source": "Invalid inspection continuation",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:2711",
+        "routes/orchestration_routes.py:2794"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.installation.capture.defaults",
+      "source": "Invalid installation capture defaults",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:4014"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.journal.connection.request",
+      "source": "Invalid journal connection request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:4499"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.limit",
+      "source": "Invalid limit",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:144"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.memory.payload.value",
+      "source": "Invalid memory payload: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:429"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.message.ids",
+      "source": "Invalid message IDs",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:879"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.message.attachment.metadata",
+      "source": "Invalid message attachment metadata",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:562",
+        "routes/session_routes.py:1503"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.message.cursor",
+      "source": "Invalid message cursor",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/tui_routes.py:784"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.message.indices",
+      "source": "Invalid message indices",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:881"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.note.property.name",
+      "source": "Invalid note property name",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:656"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.note.property.name.value",
+      "source": "Invalid note property name: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:396"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.offset",
+      "source": "Invalid offset",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:140"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.or.corrupt.copal.obsidian.zip",
+      "source": "Invalid or corrupt Copal/Obsidian ZIP",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:4983"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.original.fork.selector",
+      "source": "Invalid original fork selector",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1074"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.original.source.message.id",
+      "source": "Invalid original source message ID",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1080"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.preset.name",
+      "source": "Invalid preset name",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:798"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.protected.skill.delete.request",
+      "source": "Invalid protected skill delete request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/skills_routes.py:1898",
+        "routes/skills_routes.py:1899",
+        "routes/skills_routes.py:2074",
+        "routes/skills_routes.py:2076"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.publication.request",
+      "source": "Invalid publication request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/skills_routes.py:2154"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.question.answer",
+      "source": "Invalid question answer",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/tui_routes.py:1028"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.recording.draft.request",
+      "source": "Invalid recording draft request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/skill_recording_draft.py:60"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.recording.task.scope",
+      "source": "Invalid recording task scope",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/skill_recording_draft.py:64"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.remote.host.must.be.host.or.user.host.no",
+      "source": "Invalid remote_host — must be host or user@host, no SSH option syntax",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/_validators.py:18"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.response.style",
+      "source": "Invalid response style",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:394"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.response.style.request",
+      "source": "Invalid response style request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:573",
+        "routes/session_routes.py:578",
+        "routes/session_routes.py:622",
+        "routes/session_routes.py:623"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.saved.document.name",
+      "source": "Invalid saved document name",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/personal_routes.py:1300"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.selected.session",
+      "source": "Invalid selected session",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:2308"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.send.payload.value",
+      "source": "Invalid send payload: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:402"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.separator",
+      "source": "Invalid separator",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1555"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.serve.payload.value",
+      "source": "Invalid serve payload: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:677"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.session.id.format",
+      "source": "Invalid session ID format",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/research/research_routes.py:32"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.session.id",
+      "source": "Invalid session id",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:618",
+        "routes/codex_routes.py:696"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.session.sort.or.collection",
+      "source": "Invalid session sort or collection",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/logging/projection.py:387"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.skill.metadata.request",
+      "source": "Invalid skill metadata request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/skills_routes.py:1888",
+        "routes/skills_routes.py:1889"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.skill.recovery.request",
+      "source": "Invalid skill recovery request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/skills_routes.py:1893",
+        "routes/skills_routes.py:1894"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.source.or.page.limit",
+      "source": "Invalid source or page limit",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:2306",
+        "routes/task/task_routes.py:621"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.ssh.port",
+      "source": "Invalid ssh_port",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/_validators.py:27",
+        "routes/_validators.py:30",
+        "routes/shell_routes.py:1242"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.suggestion.request",
+      "source": "Invalid suggestion request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/prompt_suggestion_routes.py:115",
+        "routes/prompt_suggestion_routes.py:118"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.transcript.copy.boundary",
+      "source": "Invalid transcript copy boundary",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1693"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.workflow.selection",
+      "source": "Invalid workflow selection",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:2588"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.json.submission.required",
+      "source": "JSON submission required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/annotator_routes.py:36"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.journal.page.unavailable",
+      "source": "Journal page unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:4507"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.journal.scope.changed",
+      "source": "Journal scope changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:4513"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.legacy.planning.json.is.read.only.after.canonical.migration",
+      "source": "Legacy planning JSON is read-only after canonical migration",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:4140"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.link.destination.is.unavailable",
+      "source": "Link destination is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:4536"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.login.succeeded.but.provisioning.failed.value",
+      "source": "Login succeeded but provisioning failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copilot_routes.py:144"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.change.history.is.unavailable",
+      "source": "Managed change history is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3198"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.context.authority.changed",
+      "source": "Managed context authority changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:2076"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.context.owner.unavailable",
+      "source": "Managed context owner unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:2064"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.engine.child.read.failed",
+      "source": "Managed engine child read failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:1109"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.engine.did.not.confirm.follow.up.promotion",
+      "source": "Managed engine did not confirm follow-up promotion",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:1627"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.engine.input.request.failed",
+      "source": "Managed engine input request failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:1086"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.engine.is.unavailable",
+      "source": "Managed engine is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:1051",
+        "routes/orchestration_routes.py:1053",
+        "routes/orchestration_routes.py:1077",
+        "routes/orchestration_routes.py:1079",
+        "routes/orchestration_routes.py:1100",
+        "routes/orchestration_routes.py:1102",
+        "routes/orchestration_routes.py:1970",
+        "routes/orchestration_routes.py:1972"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.engine.reads.are.unavailable",
+      "source": "Managed engine reads are unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:1045"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.engine.request.failed",
+      "source": "Managed engine request failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:1060"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.engine.returned.an.invalid.message.page",
+      "source": "Managed engine returned an invalid message page",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:2843"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.engine.returned.an.invalid.origin.transcript",
+      "source": "Managed engine returned an invalid origin transcript",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:1665"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.engine.returned.invalid.json",
+      "source": "Managed engine returned invalid JSON",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:1058",
+        "routes/orchestration_routes.py:1084",
+        "routes/orchestration_routes.py:1107"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.engine.returned.invalid.child.session.membership",
+      "source": "Managed engine returned invalid child-session membership",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:2001"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.engine.returned.invalid.input.receipt.data",
+      "source": "Managed engine returned invalid input receipt data",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:1139"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.engine.returned.invalid.question.projection.data",
+      "source": "Managed engine returned invalid question projection data",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:1365"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.handoff.authority.is.unavailable",
+      "source": "Managed handoff authority is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:1925"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.observation.page.is.invalid",
+      "source": "Managed observation page is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:2345"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.observation.read.failed",
+      "source": "Managed observation read failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:2328"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.recovery.authority.changed",
+      "source": "Managed recovery authority changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1224",
+        "routes/session_routes.py:1301"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.recovery.authority.is.unavailable",
+      "source": "Managed recovery authority is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.recovery.authority.is.unavailable.or.changed",
+      "source": "Managed recovery authority is unavailable or changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1299"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.search.cancelled",
+      "source": "Managed search cancelled",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/search/service.py:237"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.search.failed",
+      "source": "Managed search failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/search/service.py:237"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.marketplace.authority.unavailable",
+      "source": "Marketplace authority unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/skill_marketplace.py:22",
+        "routes/skill_marketplace.py:34"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.marketplace.operation.unavailable.or.outcome.unknown.check.original.stat",
+      "source": "Marketplace operation unavailable or outcome unknown; check original status",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/skill_marketplace.py:179"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.marketplace.request.exceeds.its.bound",
+      "source": "Marketplace request exceeds its bound",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/skill_marketplace.py:41"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.marketplace.status.unavailable",
+      "source": "Marketplace status unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/skill_marketplace.py:203"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.maximum.concurrent.uploads.value.exceeded",
+      "source": "Maximum concurrent uploads ({0}) exceeded",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/upload_routes.py:264"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memery.authorization.changed",
+      "source": "Memery authorization changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3499",
+        "routes/history/history_routes.py:3537",
+        "routes/history/history_routes.py:3560"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memery.authorization.unavailable",
+      "source": "Memery authorization unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3477",
+        "routes/history/history_routes.py:3514",
+        "routes/history/history_routes.py:3551"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memery.component.unavailable",
+      "source": "Memery component unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3626"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memery.is.unavailable",
+      "source": "Memery is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3480"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memery.provider.unavailable",
+      "source": "Memery provider unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/diagnostics_routes.py:139"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memery.record.unavailable",
+      "source": "Memery record unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3473",
+        "routes/history/history_routes.py:3491"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memery.revision.unavailable",
+      "source": "Memery revision unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3555"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memery.settings.changed.reopen.the.page.to.load.them",
+      "source": "Memery settings changed. Reopen the page to load them.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/prefs_routes.py:725"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.delete.not.available",
+      "source": "Memory delete not available",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:501"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.integration.is.not.available",
+      "source": "Memory integration is not available",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:411",
+        "routes/codex_routes.py:418"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.policy.is.temporarily.unavailable.please.try.again.later",
+      "source": "Memory policy is temporarily unavailable. Please try again later.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/prefs_routes.py:855"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.policy.requires.an.authenticated.owner",
+      "source": "Memory policy requires an authenticated owner",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/prefs_routes.py:439",
+        "routes/prefs_routes.py:442"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.provider.is.unavailable",
+      "source": "Memory provider is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/skills_routes.py:2427"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.source.authority.changed.refresh.and.try.again",
+      "source": "Memory source authority changed; refresh and try again",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1591"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.source.transition.is.unavailable",
+      "source": "Memory source transition is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1388",
+        "routes/history/history_routes.py:993"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.message.changed.refresh.and.try.again",
+      "source": "Message changed; refresh and try again",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1291",
+        "routes/history/history_routes.py:1324",
+        "routes/history/history_routes.py:1473",
+        "routes/history/history_routes.py:1588"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.message.identity.unavailable.refresh.and.try.again",
+      "source": "Message identity unavailable; refresh and try again",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1575"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.message.is.required",
+      "source": "Message is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/webhook/webhook_routes.py:211"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.message.not.found",
+      "source": "Message not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1250",
+        "routes/history/history_routes.py:1281",
+        "routes/history/history_routes.py:1298",
+        "routes/history/history_routes.py:1322"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.message.selection.changed.refresh.and.try.again",
+      "source": "Message selection changed; refresh and try again",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1567",
+        "routes/history/history_routes.py:915"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.message.source.changed.refresh.and.try.again",
+      "source": "Message source changed; refresh and try again",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1304",
+        "routes/history/history_routes.py:1334",
+        "routes/history/history_routes.py:1358"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.message.target.is.invalid",
+      "source": "Message target is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1466"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.catalog.missing.or.empty.value",
+      "source": "Model catalog missing or empty: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/hwfit_routes.py:218"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.is.currently.downloading",
+      "source": "Model is currently downloading",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/embedding_routes.py:204"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.name.must.be.1.256.characters",
+      "source": "Name must be 1–256 characters",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/logging_routes.py:391"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.name.email.or.address.required",
+      "source": "Name, email, or address required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/contacts/contacts_routes.py:902"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.name.email.phone.or.address.required",
+      "source": "Name, email, phone, or address required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/contacts/contacts_routes.py:778"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.code.workspace.owner.required",
+      "source": "Named Code workspace owner required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/prefs_routes.py:528"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.document.owner.required",
+      "source": "Named document owner required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/prefs_routes.py:459"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.human.authority.unavailable",
+      "source": "Named human authority unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:559",
+        "routes/session_routes.py:562",
+        "routes/session_routes.py:564",
+        "routes/session_routes.py:565",
+        "routes/session_routes.py:583"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.human.recovery.authority.is.unavailable",
+      "source": "Named human recovery authority is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1193",
+        "routes/session_routes.py:1196"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.narrow.identity.filters",
+      "source": "Narrow identity filters",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/logging/projection.py:274"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.narrow.the.semantic.source.filters",
+      "source": "Narrow the semantic source filters",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/logging/semantic.py:180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.chats.must.use.the.native.fork.owner",
+      "source": "Native chats must use the Native fork owner",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1705"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.fork.controls.are.unavailable",
+      "source": "Native fork controls are unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1119"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.fork.owner.is.unavailable",
+      "source": "Native fork owner is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1128"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.history.controls.are.unavailable",
+      "source": "Native history controls are unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1137"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.history.owner.is.unavailable",
+      "source": "Native history owner is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1153"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.rating.changed",
+      "source": "Native rating changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1239"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.rating.unavailable",
+      "source": "Native rating unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1181",
+        "routes/history/history_routes.py:1240"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.built.in.tool.named.value",
+      "source": "No built-in tool named {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/skills_routes.py:2260",
+        "routes/skills_routes.py:2280"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.managed.chat.model.is.configured.choose.one.in.providers",
+      "source": "No managed chat model is configured — choose one in Providers first",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/research/research_routes.py:690"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.managed.research.model.is.configured.choose.one.in.providers",
+      "source": "No managed research model is configured. Choose one in Providers first.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/research/research_routes.py:521"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.preset.matching.value",
+      "source": "No preset matching {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:812"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.an.assistant.task",
+      "source": "Not an assistant task",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/assistant_routes.py:418"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.an.image",
+      "source": "Not an image",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/upload_routes.py:443"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.authenticated",
+      "source": "Not authenticated",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/assistant_routes.py:126",
+        "routes/auth_routes.py:1546",
+        "routes/auth_routes.py:1566",
+        "routes/auth_routes.py:1589",
+        "routes/auth_routes.py:1603",
+        "routes/auth_routes.py:1613",
+        "routes/email_helpers.py:297",
+        "routes/model_routes.py:2291",
+        "routes/model_routes.py:2781",
+        "routes/research/research_routes.py:213",
+        "routes/session_routes.py:2219"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.your.signature",
+      "source": "Not your signature",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/signature_routes.py:139"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.not.your.token",
+      "source": "Not your token",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/api_token_routes.py:180",
+        "routes/api_token_routes.py:214"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.note.properties.exceed.the.256.kib.limit",
+      "source": "Note properties exceed the 256 KiB limit",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:402"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.note.properties.must.be.finite.json.values",
+      "source": "Note properties must be finite JSON values",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:400"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.oauth.authorization.required",
+      "source": "OAuth authorization required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/mcp/mcp_routes.py:311"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.oauth.keys.file.not.found",
+      "source": "OAuth keys file not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/mcp/mcp_routes.py:473"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.oauth.keys.token.file.not.configured",
+      "source": "OAuth keys/token file not configured",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/mcp/mcp_routes.py:567"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.official.copy.source.is.no.longer.installed",
+      "source": "Official copy source is no longer installed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:4015"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.one.question.answer.and.an.explicit.turn.policy.are.required",
+      "source": "One question answer and an explicit turn policy are required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/tui_routes.py:1008"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.a.paired.identity.can.be.allowed.to.approve",
+      "source": "Only a paired identity can be allowed to approve",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/channel_routes.py:127"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.an.administrator.can.choose.a.location.to.register",
+      "source": "Only an administrator can choose a location to register",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/workspace_routes.py:84"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.setup",
+      "source": "Open Clank Setup",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "scripts/appimage/setup_host.py:15",
+        "static/brand/open-clank/installer/setup.js:13",
+        "static/brand/open-clank/installer/setup.js:27"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.opening.open.clank",
+      "source": "Opening Open Clank…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "scripts/appimage/setup_host.py:40"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.operation.key.already.bound.to.another.session.request",
+      "source": "Operation key already bound to another session request",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:464"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.operation.must.be.an.object",
+      "source": "Operation must be an object",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1029"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.optional.question.delivery.unavailable",
+      "source": "Optional question delivery unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/tui_routes.py:1026"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.optional.questions.unavailable",
+      "source": "Optional questions unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/tui_routes.py:992"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ordered.change.history.is.unavailable",
+      "source": "Ordered change history is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3219"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.origin.history.is.unavailable",
+      "source": "Origin history is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3304",
+        "routes/history/history_routes.py:3305"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.tui.credential.unavailable",
+      "source": "Original TUI credential unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/tui_routes.py:847",
+        "routes/tui_routes.py:863",
+        "routes/tui_routes.py:872"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.fork.account.is.unavailable",
+      "source": "Original fork account is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1067"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.fork.source.is.unavailable",
+      "source": "Original fork source is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1060"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.fork.workspace.is.unavailable",
+      "source": "Original fork workspace is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1083"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.question.is.stale.or.unavailable",
+      "source": "Original question is stale or unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/tui_routes.py:1032"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.suggestion.already.exists",
+      "source": "Original suggestion already exists",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/prompt_suggestion_routes.py:143"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.suggestion.is.pending.or.unknown",
+      "source": "Original suggestion is pending or unknown",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/prompt_suggestion_routes.py:124"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.transcript.is.unavailable",
+      "source": "Original transcript is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1703"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.owner.session.map.could.not.be.reread.safely",
+      "source": "Owner session map could not be reread safely",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:573"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.owner.session.map.is.unavailable",
+      "source": "Owner session map is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:547",
+        "routes/orchestration_routes.py:558"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.owner.session.map.revision.is.unavailable",
+      "source": "Owner session map revision is unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:553"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.owner.partitioned.acp.runtime.automatic.dream.distill.disabled.by.defaul",
+      "source": "Owner-partitioned ACP runtime; automatic dream/distill disabled by default",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/diagnostics_routes.py:144"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.page.or.evidence.changed",
+      "source": "Page or evidence changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:4398"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.page.revision.changed",
+      "source": "Page revision changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:4383"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.part.revision.changed.reload.its.source.reference",
+      "source": "Part revision changed; reload its source reference",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/logging/projection.py:749"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.path.is.not.a.directory.value",
+      "source": "Path is not a directory: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/personal_routes.py:1213"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.peer.observation.unavailable",
+      "source": "Peer observation unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/orchestration_routes.py:2534",
+        "routes/orchestration_routes.py:2538",
+        "routes/orchestration_routes.py:2574"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.persistent.acp.sessions.compact.through.the.engine.session.summarize.hos",
+      "source": "Persistent ACP sessions compact through the engine (session.summarize); host compaction is reserved for finite contexts.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:1846"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.plan.account.changed",
+      "source": "Plan account changed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:775"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.plan.account.unavailable",
+      "source": "Plan account unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:771"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preference.unavailable",
+      "source": "Preference unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/prefs_routes.py:735",
+        "routes/prefs_routes.py:772"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preserved.as.non.executable.compatibility.data.because.it.exceeds.the",
+      "source": "Preserved as non-executable compatibility data because it exceeds the 8 MiB native-note limit.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:1337"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preserved.as.non.executable.compatibility.data",
+      "source": "Preserved as non-executable compatibility data.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:1346"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preset.payload.invalid.value",
+      "source": "Preset payload invalid: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/codex_routes.py:828"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

@@ -22,13 +22,15 @@
 //     onResizeEnd,  // ({rect}) => void
 //   })
 
-const EDGE = 7;          // px proximity to a border that arms a resize grip
+const EDGE = 7;
+const CORNER = 24;
+const TOUCH_CORNER = 32;
 const MIN_W = 320;       // smallest a window may be dragged to
 const MIN_H = 200;
 export const WINDOW_SIZE_VERSION = 2;
 // Controls that must keep their own click/drag behaviour even when they sit
 // within EDGE px of the window border (close buttons, sliders, inputs, links).
-const INTERACTIVE = 'button, input, select, textarea, a, [contenteditable=""], [contenteditable="true"]';
+const INTERACTIVE = 'button, input, select, textarea, a, label, summary, [role="button"], [role="slider"], [role="separator"], [contenteditable=""], [contenteditable="true"]';
 
 export function normalizeWindowSizeRecord(value, viewport = {}) {
   if (!value || typeof value !== 'object') return null;
@@ -218,22 +220,17 @@ export function makeWindowResizable(content, options = {}) {
 
   const _skip = () => (mobileSkip > 0 && window.innerWidth <= mobileSkip) || isLocked();
 
-  // Which borders is (cx,cy) within EDGE px of? Only counts when the pointer
-  // is also within the window's span on the perpendicular axis, so the corners
-  // resolve to true diagonal grips rather than the whole side.
-  function edgesAt(cx, cy) {
-    const r = content.getBoundingClientRect();
-    const within = (cy >= r.top - EDGE && cy <= r.bottom + EDGE && cx >= r.left - EDGE && cx <= r.right + EDGE);
-    if (!within) return { l: false, r: false, t: false, b: false, rect: r };
-    const onY = cy >= r.top - EDGE && cy <= r.bottom + EDGE;
-    const onX = cx >= r.left - EDGE && cx <= r.right + EDGE;
-    return {
-      l: Math.abs(cx - r.left) <= EDGE && onY,
-      r: Math.abs(cx - r.right) <= EDGE && onY,
-      t: Math.abs(cy - r.top) <= EDGE && onX,
-      b: Math.abs(cy - r.bottom) <= EDGE && onX,
-      rect: r,
-    };
+  // A larger square at each corner is easier to grab without making the
+  // entire title bar or a scrollbar act as a resize handle.
+  function edgesAt(cx, cy, cornerSize = CORNER) {
+    const box = content.getBoundingClientRect();
+    if (cx < box.left - EDGE || cx > box.right + EDGE || cy < box.top - EDGE || cy > box.bottom + EDGE)
+      return {l:false,r:false,t:false,b:false};
+    const left = Math.abs(cx - box.left), right = Math.abs(cx - box.right);
+    const top = Math.abs(cy - box.top), bottom = Math.abs(cy - box.bottom);
+    const corner = Math.min(left, right) <= cornerSize && Math.min(top, bottom) <= cornerSize;
+    const reach = corner ? cornerSize : EDGE;
+    return { l:left <= reach, r:right <= reach, t:top <= reach, b:bottom <= reach };
   }
 
   function cursorFor(e) {
@@ -244,17 +241,24 @@ export function makeWindowResizable(content, options = {}) {
     return '';
   }
 
-  let hoverCursor = false;
+  let hoverCursor = '';
   function clearHoverCursor() {
-    if (hoverCursor) { content.style.cursor = ''; hoverCursor = false; }
+    if (!hoverCursor) return;
+    content.classList.remove('window-resize-hover');
+    content.style.removeProperty('--oc-applet-resize-cursor');
+    hoverCursor = '';
   }
   function onHover(ev) {
     if (resizing) return;
     if (_skip()) { clearHoverCursor(); return; }
     if (ev.target && ev.target.closest && ev.target.closest(INTERACTIVE)) { clearHoverCursor(); return; }
     const c = cursorFor(edgesAt(ev.clientX, ev.clientY));
-    if (c) { content.style.cursor = c; hoverCursor = true; }
-    else clearHoverCursor();
+    if (c === hoverCursor) return;
+    if (c) {
+      hoverCursor = c;
+      content.classList.add('window-resize-hover');
+      content.style.setProperty('--oc-applet-resize-cursor', c);
+    } else clearHoverCursor();
   }
 
   let resizing = false;
@@ -339,10 +343,10 @@ export function makeWindowResizable(content, options = {}) {
     if (onResizeEnd) { try { onResizeEnd({ rect: r }); } catch (_) {} }
   }
 
-  function armFrom(target, cx, cy) {
+  function armFrom(target, cx, cy, cornerSize = CORNER) {
     if (_skip()) return false;
     if (target && target.closest && target.closest(INTERACTIVE)) return false;
-    const edges = edgesAt(cx, cy);
+    const edges = edgesAt(cx, cy, cornerSize);
     if (!(edges.l || edges.r || edges.t || edges.b)) return false;
     begin(cx, cy, edges);
     return true;
@@ -377,7 +381,7 @@ export function makeWindowResizable(content, options = {}) {
   content.addEventListener('touchstart', (ev) => {
     const t = ev.touches[0];
     if (!t) return;
-    if (!armFrom(ev.target, t.clientX, t.clientY)) return;
+    if (ev.touches.length !== 1 || !armFrom(ev.target, t.clientX, t.clientY, TOUCH_CORNER)) return;
     ev.preventDefault();
     ev.stopPropagation();
     const tm = (e) => { const tt = e.touches[0]; if (tt) move(tt.clientX, tt.clientY); };

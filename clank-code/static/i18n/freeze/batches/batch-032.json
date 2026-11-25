@@ -1,27 +1,15 @@
 {
   "id": "batch-032",
-  "group": "docs.openclank-docs-recovery",
+  "group": "docs.openclank-docs-app-windows",
   "surface": "docs",
-  "entry_count": 3,
-  "character_count": 3158,
+  "entry_count": 2,
+  "character_count": 1491,
   "complexity": "prose",
   "instruction": "-quiet, but with all required info. Preserve section order and levels, code examples, link and embed targets, and locked product names. Translate visible labels when supported.",
   "entries": [
     {
-      "key": "docs.openclank-docs-recovery.body",
-      "source": "# Recovery\n\nKeep your draft until you know what was saved.\n\n| Problem | What to do |\n| --- | --- |\n| Save conflict | Reopen the stored revision and merge your draft. |\n| Save refused because a recovery version is unavailable | Restore the recovery service before retrying. |\n| Editor cannot read a document | Inspect the preserved source or restore an earlier version. Preserve the original bytes. |\n| Missing file or media | Check the account and **Permissions → Your file access**. Relink a moved resource or replace an expired link with a saved file. |\n| Unsure whether an external action finished | Check the original result or receipt before repeating the action. |\n| Handbook page changed | Reopen it from Help for the current edition. Your personal notes stay in their own documents. |\n| Missing sidebar shortcut | Restore it in **Settings → Appearance → Copal navigation**. |\n\n## Restore a file or project\n\nOpen the resource’s **History** and review the checkpoint before choosing restore. History can recover versions it captured and still retains. See [[Memory and Lore]].\n\n## Restore an installation\n\nThe repository backup helper covers its `data/` directory. Check for Journal storage, host workspaces and other stores outside that directory. **Settings → System → Data Backup** transfers the listed user-data categories as JSON. For full restore steps and coverage, use the [backup guide](https://github.com/Plaer1/open-clank/blob/main/docs/backup-restore.md).\n",
-      "placeholders": [],
-      "kind": "structured-prose",
-      "status": "live",
-      "locations": [
-        "src/openclank/official_docs_content.py"
-      ],
-      "context": "manual body",
-      "complexity": "prose"
-    },
-    {
-      "key": "docs.openclank-docs-recovery.title",
-      "source": "Recovery",
+      "key": "docs.openclank-docs-app-windows.title",
+      "source": "App Windows and Navigation",
       "placeholders": [],
       "kind": "structured-label",
       "status": "live",
@@ -32,13 +20,15 @@
       "complexity": "label"
     },
     {
-      "key": "docs.openclank-docs-recovery.body.compat-d1f14f7b85b9",
-      "source": "# Recovery\n\nMost of the time nothing goes wrong. When it does, this page is the map.\n\n## A save was refused\n\nGuarded saves refuse to overwrite newer work. Reopen the document and merge —\nthe version you were editing is still in your draft buffer, and the stored\nversion is intact.\n\n## A document looks wrong\n\nIf a document shows a recovery panel instead of its content, the stored bytes\ncould not be decoded. The original source is preserved. Use the recovery\npanel to inspect the preserved source, or restore from history.\n\nNothing silently rewrites a document that failed to decode.\n\n## Undo a managed save\n\nImps project saves capture a preimage first. Restore from the project's\nhistory to replay that preimage and undo the save.\n\n## Restore a document version\n\nDocument history lists checkpoints. Pick a version and restore it. The\nrestore is itself recorded, so you can go forward again.\n\n## Start over on official pages\n\nOfficial handbook pages like this one are read-only and update with the\nproduct. If you made an editable copy and want a fresh original, delete your\ncopy and reopen the official page — the original is still there.\n\n## When to ask for help\n\n- A scheduled task ran but produced nothing: its task chat has the transcript.\n- Files are missing: check [Files](clank://files) trash before assuming loss.\n- Settings look wrong: [Settings](clank://settings) panels are per account.\n\nSee [[Memory and Lore]] for the history and retention side.",
+      "key": "docs.openclank-docs-app-windows.body",
+      "source": "# App Windows and Navigation\n\nThe hamburger switches between the full sidebar and the compact rail. Use [[Buddy]] to ask about a control or **Tools → Instruction Manual** to look it up.\n\n## Copal\n\nOpen your [[Journal]] from **Copal**. **Manage journals** beside the shortcut lets you choose which Journal opens. Restore a hidden shortcut under **Settings → Appearance → Copal navigation**.\n\n## Arrange the work\n\nDrag a title bar to an edge and release when the snap preview appears. Left and right snap side by side. Top and bottom stack. Drag the divider to resize either arrangement, or drag a snapped window away to free it.\n\n**Maximize** fills the workspace and **Restore** returns to the prior size. **Minimize** puts the window in the bottom dock. Pop out Chat for a standalone window and use **Dock chat** to return it. To end a run, use **Stop** in Chat.\n\n## Choose a split or another window\n\n- **Files** · **Window → New Files Window** opens an independent browser. **Split right** and **Split below** let you browse two places in one window.\n- **Editor** · **Window → Split editor right…** or **Split editor below…** lets you choose a document for the new group. Two views of the same document share one draft. **Go → Previous document** follows document history. Back in Editor’s file sidebar follows folder history.\n",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "previous manual wording and translations retained outside the live guide",
+      "kind": "structured-prose",
+      "status": "live",
+      "locations": [
+        "src/openclank/official_docs_content.py"
+      ],
+      "context": "manual body",
       "complexity": "prose"
     }
   ]

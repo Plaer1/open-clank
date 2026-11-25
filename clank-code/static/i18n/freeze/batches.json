@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "policy": "non-overlapping catalog writes; one batch owns each key exactly once",
-  "batch_count": 102,
-  "entry_count": 9759,
+  "batch_count": 175,
+  "entry_count": 21496,
   "min_entries": 150,
   "max_entries": 300,
   "complex_prose_max": 40,
@@ -11,668 +11,244 @@
       "id": "batch-001",
       "group": "auth",
       "surface": "auth",
-      "entry_count": 21,
-      "character_count": 2007,
+      "entry_count": 22,
+      "character_count": 2094,
       "complexity": "mixed"
     },
     {
       "id": "batch-002",
       "group": "award",
       "surface": "award",
-      "entry_count": 74,
-      "character_count": 6633,
+      "entry_count": 78,
+      "character_count": 7001,
       "complexity": "mixed"
     },
     {
       "id": "batch-003",
       "group": "chat",
       "surface": "chat",
-      "entry_count": 241,
-      "character_count": 17882,
+      "entry_count": 251,
+      "character_count": 17979,
       "complexity": "mixed"
     },
     {
       "id": "batch-004",
       "group": "chat",
       "surface": "chat",
-      "entry_count": 29,
-      "character_count": 1900,
+      "entry_count": 193,
+      "character_count": 17994,
       "complexity": "mixed"
     },
     {
       "id": "batch-005",
-      "group": "compatibility",
-      "surface": "compatibility",
-      "entry_count": 169,
-      "character_count": 17957,
+      "group": "chat",
+      "surface": "chat",
+      "entry_count": 121,
+      "character_count": 11973,
       "complexity": "mixed"
     },
     {
       "id": "batch-006",
       "group": "compatibility",
       "surface": "compatibility",
-      "entry_count": 138,
-      "character_count": 17938,
+      "entry_count": 187,
+      "character_count": 17955,
       "complexity": "mixed"
     },
     {
       "id": "batch-007",
       "group": "compatibility",
       "surface": "compatibility",
-      "entry_count": 163,
-      "character_count": 17981,
+      "entry_count": 185,
+      "character_count": 17977,
       "complexity": "mixed"
     },
     {
       "id": "batch-008",
       "group": "compatibility",
       "surface": "compatibility",
-      "entry_count": 183,
-      "character_count": 17967,
+      "entry_count": 148,
+      "character_count": 17998,
       "complexity": "mixed"
     },
     {
       "id": "batch-009",
       "group": "compatibility",
       "surface": "compatibility",
-      "entry_count": 157,
-      "character_count": 17960,
+      "entry_count": 173,
+      "character_count": 17898,
       "complexity": "mixed"
     },
     {
       "id": "batch-010",
       "group": "compatibility",
       "surface": "compatibility",
-      "entry_count": 161,
-      "character_count": 17969,
+      "entry_count": 181,
+      "character_count": 17960,
       "complexity": "mixed"
     },
     {
       "id": "batch-011",
       "group": "compatibility",
       "surface": "compatibility",
-      "entry_count": 161,
-      "character_count": 17866,
+      "entry_count": 187,
+      "character_count": 17892,
       "complexity": "mixed"
     },
     {
       "id": "batch-012",
       "group": "compatibility",
       "surface": "compatibility",
-      "entry_count": 74,
-      "character_count": 10562,
+      "entry_count": 171,
+      "character_count": 17933,
       "complexity": "mixed"
     },
     {
       "id": "batch-013",
-      "group": "cookbook",
-      "surface": "cookbook",
-      "entry_count": 195,
-      "character_count": 17834,
+      "group": "compatibility",
+      "surface": "compatibility",
+      "entry_count": 158,
+      "character_count": 17683,
       "complexity": "mixed"
     },
     {
       "id": "batch-014",
-      "group": "cookbook",
-      "surface": "cookbook",
-      "entry_count": 201,
-      "character_count": 17999,
+      "group": "compatibility",
+      "surface": "compatibility",
+      "entry_count": 185,
+      "character_count": 17942,
       "complexity": "mixed"
     },
     {
       "id": "batch-015",
-      "group": "cookbook",
-      "surface": "cookbook",
-      "entry_count": 188,
-      "character_count": 17966,
+      "group": "compatibility",
+      "surface": "compatibility",
+      "entry_count": 175,
+      "character_count": 17931,
       "complexity": "mixed"
     },
     {
       "id": "batch-016",
-      "group": "cookbook",
-      "surface": "cookbook",
-      "entry_count": 177,
-      "character_count": 17987,
+      "group": "compatibility",
+      "surface": "compatibility",
+      "entry_count": 138,
+      "character_count": 17979,
       "complexity": "mixed"
     },
     {
       "id": "batch-017",
-      "group": "cookbook",
-      "surface": "cookbook",
-      "entry_count": 63,
-      "character_count": 6556,
+      "group": "compatibility",
+      "surface": "compatibility",
+      "entry_count": 45,
+      "character_count": 4522,
       "complexity": "mixed"
     },
     {
       "id": "batch-018",
-      "group": "docs",
-      "surface": "docs",
-      "entry_count": 246,
-      "character_count": 17960,
+      "group": "cookbook",
+      "surface": "cookbook",
+      "entry_count": 194,
+      "character_count": 17914,
       "complexity": "mixed"
     },
     {
       "id": "batch-019",
-      "group": "docs",
-      "surface": "docs",
-      "entry_count": 263,
-      "character_count": 17932,
+      "group": "cookbook",
+      "surface": "cookbook",
+      "entry_count": 200,
+      "character_count": 18000,
       "complexity": "mixed"
     },
     {
       "id": "batch-020",
-      "group": "docs",
-      "surface": "docs",
-      "entry_count": 258,
-      "character_count": 17996,
+      "group": "cookbook",
+      "surface": "cookbook",
+      "entry_count": 187,
+      "character_count": 17998,
       "complexity": "mixed"
     },
     {
       "id": "batch-021",
-      "group": "docs",
-      "surface": "docs",
-      "entry_count": 161,
-      "character_count": 11283,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-022",
-      "group": "docs.openclank-docs-accounts-models",
-      "surface": "docs",
-      "entry_count": 3,
-      "character_count": 3582,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-023",
-      "group": "docs.openclank-docs-chat-workspaces",
-      "surface": "docs",
-      "entry_count": 3,
-      "character_count": 5914,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-024",
-      "group": "docs.openclank-docs-editor",
-      "surface": "docs",
-      "entry_count": 3,
-      "character_count": 4006,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-025",
-      "group": "docs.openclank-docs-files-imps",
-      "surface": "docs",
-      "entry_count": 4,
-      "character_count": 3812,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-026",
-      "group": "docs.openclank-docs-formatting-demo",
-      "surface": "docs",
-      "entry_count": 3,
-      "character_count": 2520,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-027",
-      "group": "docs.openclank-docs-getting-work-done",
-      "surface": "docs",
-      "entry_count": 3,
-      "character_count": 2570,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-028",
-      "group": "docs.openclank-docs-graph",
-      "surface": "docs",
-      "entry_count": 3,
-      "character_count": 6151,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-029",
-      "group": "docs.openclank-docs-home",
-      "surface": "docs",
-      "entry_count": 4,
-      "character_count": 2914,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-030",
-      "group": "docs.openclank-docs-limits",
-      "surface": "docs",
-      "entry_count": 3,
-      "character_count": 3529,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-031",
-      "group": "docs.openclank-docs-memory-lore",
-      "surface": "docs",
-      "entry_count": 3,
-      "character_count": 6108,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-032",
-      "group": "docs.openclank-docs-recovery",
-      "surface": "docs",
-      "entry_count": 3,
-      "character_count": 3158,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-033",
-      "group": "docs.openclank-docs-settings-themes",
-      "surface": "docs",
-      "entry_count": 3,
-      "character_count": 5055,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-034",
-      "group": "docs.openclank-docs-tasks",
-      "surface": "docs",
-      "entry_count": 3,
-      "character_count": 3248,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-035",
-      "group": "editor",
-      "surface": "editor",
-      "entry_count": 234,
-      "character_count": 17969,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-036",
-      "group": "editor",
-      "surface": "editor",
-      "entry_count": 239,
-      "character_count": 17993,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-037",
-      "group": "editor",
-      "surface": "editor",
-      "entry_count": 206,
-      "character_count": 16083,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-038",
-      "group": "email",
-      "surface": "email",
-      "entry_count": 253,
-      "character_count": 17952,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-039",
-      "group": "email",
-      "surface": "email",
-      "entry_count": 69,
-      "character_count": 4610,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-040",
-      "group": "files",
-      "surface": "files",
-      "entry_count": 188,
-      "character_count": 15385,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-041",
-      "group": "graph",
-      "surface": "graph",
-      "entry_count": 14,
-      "character_count": 906,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-042",
-      "group": "html-shell",
-      "surface": "html-shell",
-      "entry_count": 228,
-      "character_count": 17921,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-043",
-      "group": "html-shell",
-      "surface": "html-shell",
-      "entry_count": 229,
-      "character_count": 17959,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-044",
-      "group": "html-shell",
-      "surface": "html-shell",
-      "entry_count": 219,
-      "character_count": 17975,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-045",
-      "group": "html-shell",
-      "surface": "html-shell",
-      "entry_count": 51,
-      "character_count": 4680,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-046",
-      "group": "imps",
-      "surface": "imps",
-      "entry_count": 180,
-      "character_count": 13477,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-047",
-      "group": "memory",
-      "surface": "memory",
-      "entry_count": 213,
+      "group": "cookbook",
+      "surface": "cookbook",
+      "entry_count": 178,
       "character_count": 17939,
       "complexity": "mixed"
     },
     {
-      "id": "batch-048",
-      "group": "memory",
-      "surface": "memory",
-      "entry_count": 19,
-      "character_count": 1934,
+      "id": "batch-022",
+      "group": "cookbook",
+      "surface": "cookbook",
+      "entry_count": 81,
+      "character_count": 8063,
       "complexity": "mixed"
     },
     {
-      "id": "batch-049",
-      "group": "providers",
-      "surface": "providers",
-      "entry_count": 219,
-      "character_count": 17996,
+      "id": "batch-023",
+      "group": "docs",
+      "surface": "docs",
+      "entry_count": 252,
+      "character_count": 17954,
       "complexity": "mixed"
     },
     {
-      "id": "batch-050",
-      "group": "providers",
-      "surface": "providers",
-      "entry_count": 8,
-      "character_count": 630,
+      "id": "batch-024",
+      "group": "docs",
+      "surface": "docs",
+      "entry_count": 258,
+      "character_count": 17923,
       "complexity": "mixed"
     },
     {
-      "id": "batch-051",
-      "group": "server",
-      "surface": "server",
-      "entry_count": 157,
-      "character_count": 17975,
+      "id": "batch-025",
+      "group": "docs",
+      "surface": "docs",
+      "entry_count": 257,
+      "character_count": 17969,
       "complexity": "mixed"
     },
     {
-      "id": "batch-052",
-      "group": "server",
-      "surface": "server",
-      "entry_count": 49,
-      "character_count": 5790,
+      "id": "batch-026",
+      "group": "docs",
+      "surface": "docs",
+      "entry_count": 212,
+      "character_count": 17969,
       "complexity": "mixed"
     },
     {
-      "id": "batch-053",
-      "group": "settings",
-      "surface": "settings",
-      "entry_count": 219,
-      "character_count": 17980,
+      "id": "batch-027",
+      "group": "docs",
+      "surface": "docs",
+      "entry_count": 192,
+      "character_count": 17976,
       "complexity": "mixed"
     },
     {
-      "id": "batch-054",
-      "group": "settings",
-      "surface": "settings",
-      "entry_count": 215,
-      "character_count": 17974,
+      "id": "batch-028",
+      "group": "docs",
+      "surface": "docs",
+      "entry_count": 173,
+      "character_count": 17993,
       "complexity": "mixed"
     },
     {
-      "id": "batch-055",
-      "group": "settings",
-      "surface": "settings",
-      "entry_count": 191,
-      "character_count": 17845,
+      "id": "batch-029",
+      "group": "docs",
+      "surface": "docs",
+      "entry_count": 109,
+      "character_count": 10454,
       "complexity": "mixed"
     },
     {
-      "id": "batch-056",
-      "group": "settings",
-      "surface": "settings",
-      "entry_count": 43,
-      "character_count": 5482,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-057",
-      "group": "tasks",
-      "surface": "tasks",
-      "entry_count": 243,
-      "character_count": 17995,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-058",
-      "group": "tasks",
-      "surface": "tasks",
-      "entry_count": 152,
-      "character_count": 11376,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-059",
-      "group": "themes",
-      "surface": "themes",
-      "entry_count": 60,
-      "character_count": 4061,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-060",
-      "group": "treehouse",
-      "surface": "treehouse",
-      "entry_count": 201,
-      "character_count": 17962,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-061",
-      "group": "treehouse",
-      "surface": "treehouse",
-      "entry_count": 201,
-      "character_count": 17998,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-062",
-      "group": "treehouse",
-      "surface": "treehouse",
-      "entry_count": 76,
-      "character_count": 7113,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-063",
-      "group": "treehouse.class",
-      "surface": "treehouse",
-      "entry_count": 15,
-      "character_count": 3050,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-064",
-      "group": "treehouse.lesson.house-collaborate",
-      "surface": "treehouse",
-      "entry_count": 40,
-      "character_count": 9889,
+      "id": "batch-030",
+      "group": "docs.openclank-docs-accounts-models",
+      "surface": "docs",
+      "entry_count": 3,
+      "character_count": 3610,
       "complexity": "prose"
     },
     {
-      "id": "batch-065",
-      "group": "treehouse.lesson.house-collaborate",
-      "surface": "treehouse",
-      "entry_count": 2,
-      "character_count": 410,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-066",
-      "group": "treehouse.lesson.house-connections",
-      "surface": "treehouse",
-      "entry_count": 40,
-      "character_count": 8312,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-067",
-      "group": "treehouse.lesson.house-connections",
-      "surface": "treehouse",
-      "entry_count": 10,
-      "character_count": 2376,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-068",
-      "group": "treehouse.lesson.house-documents",
-      "surface": "treehouse",
-      "entry_count": 40,
-      "character_count": 9166,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-069",
-      "group": "treehouse.lesson.house-documents",
-      "surface": "treehouse",
-      "entry_count": 14,
-      "character_count": 2757,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-070",
-      "group": "treehouse.lesson.house-making",
-      "surface": "treehouse",
-      "entry_count": 40,
-      "character_count": 8740,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-071",
-      "group": "treehouse.lesson.house-making",
-      "surface": "treehouse",
-      "entry_count": 6,
-      "character_count": 933,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-072",
-      "group": "treehouse.lesson.house-stewardship",
-      "surface": "treehouse",
-      "entry_count": 40,
-      "character_count": 10679,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-073",
-      "group": "treehouse.lesson.house-stewardship",
-      "surface": "treehouse",
-      "entry_count": 6,
-      "character_count": 1028,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-074",
-      "group": "treehouse.manifest",
-      "surface": "treehouse",
-      "entry_count": 1,
-      "character_count": 151,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-075",
-      "group": "treehouse.section",
-      "surface": "treehouse",
-      "entry_count": 4,
-      "character_count": 486,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-076",
-      "group": "ui-misc",
-      "surface": "ui-misc",
-      "entry_count": 244,
-      "character_count": 17946,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-077",
-      "group": "ui-misc",
-      "surface": "ui-misc",
-      "entry_count": 218,
-      "character_count": 17983,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-078",
-      "group": "ui-misc",
-      "surface": "ui-misc",
-      "entry_count": 236,
-      "character_count": 17998,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-079",
-      "group": "ui-misc",
-      "surface": "ui-misc",
-      "entry_count": 229,
-      "character_count": 17890,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-080",
-      "group": "ui-misc",
-      "surface": "ui-misc",
-      "entry_count": 243,
-      "character_count": 17962,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-081",
-      "group": "ui-misc",
-      "surface": "ui-misc",
-      "entry_count": 243,
-      "character_count": 17841,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-082",
-      "group": "ui-misc",
-      "surface": "ui-misc",
-      "entry_count": 242,
-      "character_count": 17935,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-083",
-      "group": "ui-misc",
-      "surface": "ui-misc",
-      "entry_count": 6,
-      "character_count": 758,
-      "complexity": "mixed"
-    },
-    {
-      "id": "batch-084",
+      "id": "batch-031",
       "group": "docs.openclank-docs-agent-settings",
       "surface": "docs",
       "entry_count": 2,
@@ -680,7 +256,7 @@
       "complexity": "prose"
     },
     {
-      "id": "batch-085",
+      "id": "batch-032",
       "group": "docs.openclank-docs-app-windows",
       "surface": "docs",
       "entry_count": 2,
@@ -688,23 +264,31 @@
       "complexity": "prose"
     },
     {
-      "id": "batch-086",
+      "id": "batch-033",
       "group": "docs.openclank-docs-buddy",
       "surface": "docs",
       "entry_count": 2,
-      "character_count": 622,
+      "character_count": 609,
       "complexity": "prose"
     },
     {
-      "id": "batch-087",
+      "id": "batch-034",
       "group": "docs.openclank-docs-calendar-email",
       "surface": "docs",
       "entry_count": 2,
-      "character_count": 1998,
+      "character_count": 2016,
       "complexity": "prose"
     },
     {
-      "id": "batch-088",
+      "id": "batch-035",
+      "group": "docs.openclank-docs-chat-workspaces",
+      "surface": "docs",
+      "entry_count": 3,
+      "character_count": 6094,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-036",
       "group": "docs.openclank-docs-clankshop",
       "surface": "docs",
       "entry_count": 2,
@@ -712,23 +296,23 @@
       "complexity": "prose"
     },
     {
-      "id": "batch-089",
+      "id": "batch-037",
       "group": "docs.openclank-docs-compare-cookbook",
       "surface": "docs",
       "entry_count": 2,
-      "character_count": 1513,
+      "character_count": 1654,
       "complexity": "prose"
     },
     {
-      "id": "batch-090",
+      "id": "batch-038",
       "group": "docs.openclank-docs-credits",
       "surface": "docs",
       "entry_count": 2,
-      "character_count": 1330,
+      "character_count": 1398,
       "complexity": "prose"
     },
     {
-      "id": "batch-091",
+      "id": "batch-039",
       "group": "docs.openclank-docs-deliverables",
       "surface": "docs",
       "entry_count": 2,
@@ -736,7 +320,7 @@
       "complexity": "prose"
     },
     {
-      "id": "batch-092",
+      "id": "batch-040",
       "group": "docs.openclank-docs-desktop-host",
       "surface": "docs",
       "entry_count": 2,
@@ -744,71 +328,55 @@
       "complexity": "prose"
     },
     {
-      "id": "batch-093",
-      "group": "docs.openclank-docs-journal",
+      "id": "batch-041",
+      "group": "docs.openclank-docs-editor",
       "surface": "docs",
-      "entry_count": 2,
-      "character_count": 2012,
+      "entry_count": 3,
+      "character_count": 4030,
       "complexity": "prose"
     },
     {
-      "id": "batch-094",
-      "group": "docs.openclank-docs-search-media",
+      "id": "batch-042",
+      "group": "docs.openclank-docs-files-imps",
       "surface": "docs",
-      "entry_count": 2,
-      "character_count": 2598,
+      "entry_count": 4,
+      "character_count": 3812,
       "complexity": "prose"
     },
     {
-      "id": "batch-095",
-      "group": "docs.openclank-docs-setup",
+      "id": "batch-043",
+      "group": "docs.openclank-docs-formatting-demo",
       "surface": "docs",
-      "entry_count": 2,
-      "character_count": 1712,
+      "entry_count": 3,
+      "character_count": 2520,
       "complexity": "prose"
     },
     {
-      "id": "batch-096",
-      "group": "docs.openclank-docs-source-editing",
+      "id": "batch-044",
+      "group": "docs.openclank-docs-getting-work-done",
       "surface": "docs",
-      "entry_count": 2,
-      "character_count": 2158,
+      "entry_count": 3,
+      "character_count": 2570,
       "complexity": "prose"
     },
     {
-      "id": "batch-097",
-      "group": "docs.openclank-docs-treehouse",
+      "id": "batch-045",
+      "group": "docs.openclank-docs-graph",
       "surface": "docs",
-      "entry_count": 2,
-      "character_count": 2949,
+      "entry_count": 3,
+      "character_count": 6151,
       "complexity": "prose"
     },
     {
-      "id": "batch-098",
-      "group": "docs.openclank-docs-usage",
+      "id": "batch-046",
+      "group": "docs.openclank-docs-home",
       "surface": "docs",
-      "entry_count": 2,
-      "character_count": 1934,
+      "entry_count": 4,
+      "character_count": 2914,
       "complexity": "prose"
     },
     {
-      "id": "batch-099",
-      "group": "docs.openclank-docs-wiki-recipes",
-      "surface": "docs",
-      "entry_count": 2,
-      "character_count": 1964,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-100",
-      "group": "docs.openclank-docs-workspace-hexes",
-      "surface": "docs",
-      "entry_count": 2,
-      "character_count": 1751,
-      "complexity": "prose"
-    },
-    {
-      "id": "batch-101",
+      "id": "batch-047",
       "group": "docs.openclank-docs-index",
       "surface": "docs",
       "entry_count": 2,
@@ -816,11 +384,1027 @@
       "complexity": "prose"
     },
     {
+      "id": "batch-048",
+      "group": "docs.openclank-docs-journal",
+      "surface": "docs",
+      "entry_count": 2,
+      "character_count": 2008,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-049",
+      "group": "docs.openclank-docs-limits",
+      "surface": "docs",
+      "entry_count": 3,
+      "character_count": 3548,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-050",
+      "group": "docs.openclank-docs-memory-lore",
+      "surface": "docs",
+      "entry_count": 3,
+      "character_count": 6108,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-051",
+      "group": "docs.openclank-docs-recovery",
+      "surface": "docs",
+      "entry_count": 3,
+      "character_count": 3305,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-052",
+      "group": "docs.openclank-docs-search-media",
+      "surface": "docs",
+      "entry_count": 2,
+      "character_count": 2622,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-053",
+      "group": "docs.openclank-docs-settings-themes",
+      "surface": "docs",
+      "entry_count": 3,
+      "character_count": 5205,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-054",
+      "group": "docs.openclank-docs-setup",
+      "surface": "docs",
+      "entry_count": 2,
+      "character_count": 1762,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-055",
+      "group": "docs.openclank-docs-source-editing",
+      "surface": "docs",
+      "entry_count": 2,
+      "character_count": 2158,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-056",
+      "group": "docs.openclank-docs-tasks",
+      "surface": "docs",
+      "entry_count": 3,
+      "character_count": 3251,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-057",
+      "group": "docs.openclank-docs-treehouse",
+      "surface": "docs",
+      "entry_count": 2,
+      "character_count": 2960,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-058",
+      "group": "docs.openclank-docs-usage",
+      "surface": "docs",
+      "entry_count": 2,
+      "character_count": 1934,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-059",
+      "group": "docs.openclank-docs-wiki-recipes",
+      "surface": "docs",
+      "entry_count": 2,
+      "character_count": 1964,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-060",
+      "group": "docs.openclank-docs-workspace-hexes",
+      "surface": "docs",
+      "entry_count": 2,
+      "character_count": 1759,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-061",
+      "group": "editor",
+      "surface": "editor",
+      "entry_count": 219,
+      "character_count": 17951,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-062",
+      "group": "editor",
+      "surface": "editor",
+      "entry_count": 235,
+      "character_count": 17974,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-063",
+      "group": "editor",
+      "surface": "editor",
+      "entry_count": 196,
+      "character_count": 17949,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-064",
+      "group": "editor",
+      "surface": "editor",
+      "entry_count": 186,
+      "character_count": 17944,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-065",
+      "group": "editor",
+      "surface": "editor",
+      "entry_count": 71,
+      "character_count": 7544,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-066",
+      "group": "email",
+      "surface": "email",
+      "entry_count": 251,
+      "character_count": 17932,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-067",
+      "group": "email",
+      "surface": "email",
+      "entry_count": 79,
+      "character_count": 5118,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-068",
+      "group": "files",
+      "surface": "files",
+      "entry_count": 219,
+      "character_count": 17947,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-069",
+      "group": "files",
+      "surface": "files",
+      "entry_count": 183,
+      "character_count": 17924,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-070",
+      "group": "files",
+      "surface": "files",
+      "entry_count": 157,
+      "character_count": 17915,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-071",
+      "group": "files",
+      "surface": "files",
+      "entry_count": 17,
+      "character_count": 1721,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-072",
+      "group": "graph",
+      "surface": "graph",
+      "entry_count": 199,
+      "character_count": 17961,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-073",
+      "group": "graph",
+      "surface": "graph",
+      "entry_count": 147,
+      "character_count": 14856,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-074",
+      "group": "html-shell",
+      "surface": "html-shell",
+      "entry_count": 241,
+      "character_count": 17977,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-075",
+      "group": "html-shell",
+      "surface": "html-shell",
+      "entry_count": 230,
+      "character_count": 17996,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-076",
+      "group": "html-shell",
+      "surface": "html-shell",
+      "entry_count": 220,
+      "character_count": 17920,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-077",
+      "group": "html-shell",
+      "surface": "html-shell",
+      "entry_count": 144,
+      "character_count": 15385,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-078",
+      "group": "imps",
+      "surface": "imps",
+      "entry_count": 174,
+      "character_count": 13440,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-079",
+      "group": "memory",
+      "surface": "memory",
+      "entry_count": 212,
+      "character_count": 17863,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-080",
+      "group": "memory",
+      "surface": "memory",
+      "entry_count": 169,
+      "character_count": 17843,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-081",
+      "group": "memory",
+      "surface": "memory",
+      "entry_count": 166,
+      "character_count": 17914,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-082",
+      "group": "memory",
+      "surface": "memory",
+      "entry_count": 47,
+      "character_count": 5869,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-083",
+      "group": "providers",
+      "surface": "providers",
+      "entry_count": 224,
+      "character_count": 17914,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-084",
+      "group": "providers",
+      "surface": "providers",
+      "entry_count": 178,
+      "character_count": 17966,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-085",
+      "group": "providers",
+      "surface": "providers",
+      "entry_count": 4,
+      "character_count": 429,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-086",
+      "group": "server",
+      "surface": "server",
+      "entry_count": 159,
+      "character_count": 17907,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-087",
+      "group": "server",
+      "surface": "server",
+      "entry_count": 105,
+      "character_count": 11141,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-088",
+      "group": "settings",
+      "surface": "settings",
+      "entry_count": 214,
+      "character_count": 17926,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-089",
+      "group": "settings",
+      "surface": "settings",
+      "entry_count": 221,
+      "character_count": 17953,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-090",
+      "group": "settings",
+      "surface": "settings",
+      "entry_count": 182,
+      "character_count": 17963,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-091",
+      "group": "settings",
+      "surface": "settings",
+      "entry_count": 181,
+      "character_count": 17985,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-092",
+      "group": "settings",
+      "surface": "settings",
+      "entry_count": 168,
+      "character_count": 17940,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-093",
+      "group": "settings",
+      "surface": "settings",
+      "entry_count": 157,
+      "character_count": 18000,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-094",
+      "group": "settings",
+      "surface": "settings",
+      "entry_count": 97,
+      "character_count": 10107,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-095",
+      "group": "tasks",
+      "surface": "tasks",
+      "entry_count": 241,
+      "character_count": 17912,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-096",
+      "group": "tasks",
+      "surface": "tasks",
+      "entry_count": 220,
+      "character_count": 17282,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-097",
+      "group": "themes",
+      "surface": "themes",
+      "entry_count": 140,
+      "character_count": 10813,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-098",
+      "group": "treehouse",
+      "surface": "treehouse",
+      "entry_count": 200,
+      "character_count": 17922,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-099",
+      "group": "treehouse",
+      "surface": "treehouse",
+      "entry_count": 206,
+      "character_count": 17873,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-100",
+      "group": "treehouse",
+      "surface": "treehouse",
+      "entry_count": 194,
+      "character_count": 17945,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-101",
+      "group": "treehouse",
+      "surface": "treehouse",
+      "entry_count": 193,
+      "character_count": 17918,
+      "complexity": "mixed"
+    },
+    {
       "id": "batch-102",
-      "group": "menus",
-      "surface": "menus",
-      "entry_count": 64,
-      "character_count": 4794,
+      "group": "treehouse",
+      "surface": "treehouse",
+      "entry_count": 195,
+      "character_count": 17905,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-103",
+      "group": "treehouse",
+      "surface": "treehouse",
+      "entry_count": 193,
+      "character_count": 17991,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-104",
+      "group": "treehouse",
+      "surface": "treehouse",
+      "entry_count": 43,
+      "character_count": 4433,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-105",
+      "group": "treehouse.class",
+      "surface": "treehouse",
+      "entry_count": 15,
+      "character_count": 3049,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-106",
+      "group": "treehouse.lesson.house-collaborate",
+      "surface": "treehouse",
+      "entry_count": 40,
+      "character_count": 9885,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-107",
+      "group": "treehouse.lesson.house-collaborate",
+      "surface": "treehouse",
+      "entry_count": 2,
+      "character_count": 410,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-108",
+      "group": "treehouse.lesson.house-connections",
+      "surface": "treehouse",
+      "entry_count": 40,
+      "character_count": 8235,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-109",
+      "group": "treehouse.lesson.house-connections",
+      "surface": "treehouse",
+      "entry_count": 10,
+      "character_count": 2376,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-110",
+      "group": "treehouse.lesson.house-documents",
+      "surface": "treehouse",
+      "entry_count": 40,
+      "character_count": 9062,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-111",
+      "group": "treehouse.lesson.house-documents",
+      "surface": "treehouse",
+      "entry_count": 14,
+      "character_count": 2767,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-112",
+      "group": "treehouse.lesson.house-making",
+      "surface": "treehouse",
+      "entry_count": 40,
+      "character_count": 8740,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-113",
+      "group": "treehouse.lesson.house-making",
+      "surface": "treehouse",
+      "entry_count": 6,
+      "character_count": 933,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-114",
+      "group": "treehouse.lesson.house-stewardship",
+      "surface": "treehouse",
+      "entry_count": 40,
+      "character_count": 10616,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-115",
+      "group": "treehouse.lesson.house-stewardship",
+      "surface": "treehouse",
+      "entry_count": 6,
+      "character_count": 1028,
+      "complexity": "prose"
+    },
+    {
+      "id": "batch-116",
+      "group": "treehouse.manifest",
+      "surface": "treehouse",
+      "entry_count": 2,
+      "character_count": 241,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-117",
+      "group": "treehouse.section",
+      "surface": "treehouse",
+      "entry_count": 5,
+      "character_count": 571,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-118",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 250,
+      "character_count": 17906,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-119",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 222,
+      "character_count": 17999,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-120",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 240,
+      "character_count": 17946,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-121",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 231,
+      "character_count": 17938,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-122",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 248,
+      "character_count": 17952,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-123",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 241,
+      "character_count": 17995,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-124",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 235,
+      "character_count": 17965,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-125",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 186,
+      "character_count": 17971,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-126",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 179,
+      "character_count": 17923,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-127",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 188,
+      "character_count": 17881,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-128",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 197,
+      "character_count": 17979,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-129",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 212,
+      "character_count": 17990,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-130",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 187,
+      "character_count": 17963,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-131",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 172,
+      "character_count": 17829,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-132",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 194,
+      "character_count": 17971,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-133",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 186,
+      "character_count": 17915,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-134",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 188,
+      "character_count": 17952,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-135",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 157,
+      "character_count": 17935,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-136",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 162,
+      "character_count": 17995,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-137",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 180,
+      "character_count": 17943,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-138",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 36,
+      "character_count": 3199,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-139",
+      "group": "auth",
+      "surface": "auth",
+      "entry_count": 122,
+      "character_count": 13769,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-140",
+      "group": "chat",
+      "surface": "chat",
+      "entry_count": 169,
+      "character_count": 17945,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-141",
+      "group": "chat",
+      "surface": "chat",
+      "entry_count": 55,
+      "character_count": 5470,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-142",
+      "group": "cookbook",
+      "surface": "cookbook",
+      "entry_count": 169,
+      "character_count": 17851,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-143",
+      "group": "cookbook",
+      "surface": "cookbook",
+      "entry_count": 53,
+      "character_count": 5730,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-144",
+      "group": "docs",
+      "surface": "docs",
+      "entry_count": 96,
+      "character_count": 8684,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-145",
+      "group": "editor",
+      "surface": "editor",
+      "entry_count": 61,
+      "character_count": 7015,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-146",
+      "group": "email",
+      "surface": "email",
+      "entry_count": 106,
+      "character_count": 9078,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-147",
+      "group": "files",
+      "surface": "files",
+      "entry_count": 172,
+      "character_count": 17936,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-148",
+      "group": "files",
+      "surface": "files",
+      "entry_count": 65,
+      "character_count": 6334,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-149",
+      "group": "graph",
+      "surface": "graph",
+      "entry_count": 65,
+      "character_count": 5342,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-150",
+      "group": "html-shell",
+      "surface": "html-shell",
+      "entry_count": 8,
+      "character_count": 737,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-151",
+      "group": "imps",
+      "surface": "imps",
+      "entry_count": 161,
+      "character_count": 17951,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-152",
+      "group": "imps",
+      "surface": "imps",
+      "entry_count": 7,
+      "character_count": 652,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-153",
+      "group": "memory",
+      "surface": "memory",
+      "entry_count": 167,
+      "character_count": 17922,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-154",
+      "group": "memory",
+      "surface": "memory",
+      "entry_count": 178,
+      "character_count": 17978,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-155",
+      "group": "memory",
+      "surface": "memory",
+      "entry_count": 148,
+      "character_count": 17996,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-156",
+      "group": "memory",
+      "surface": "memory",
+      "entry_count": 60,
+      "character_count": 6244,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-157",
+      "group": "providers",
+      "surface": "providers",
+      "entry_count": 164,
+      "character_count": 17996,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-158",
+      "group": "providers",
+      "surface": "providers",
+      "entry_count": 108,
+      "character_count": 12021,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-159",
+      "group": "server",
+      "surface": "server",
+      "entry_count": 160,
+      "character_count": 17898,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-160",
+      "group": "server",
+      "surface": "server",
+      "entry_count": 169,
+      "character_count": 17986,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-161",
+      "group": "server",
+      "surface": "server",
+      "entry_count": 174,
+      "character_count": 17837,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-162",
+      "group": "server",
+      "surface": "server",
+      "entry_count": 161,
+      "character_count": 17954,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-163",
+      "group": "server",
+      "surface": "server",
+      "entry_count": 162,
+      "character_count": 17984,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-164",
+      "group": "server",
+      "surface": "server",
+      "entry_count": 144,
+      "character_count": 14901,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-165",
+      "group": "settings",
+      "surface": "settings",
+      "entry_count": 176,
+      "character_count": 17951,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-166",
+      "group": "settings",
+      "surface": "settings",
+      "entry_count": 70,
+      "character_count": 7683,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-167",
+      "group": "tasks",
+      "surface": "tasks",
+      "entry_count": 188,
+      "character_count": 15802,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-168",
+      "group": "themes",
+      "surface": "themes",
+      "entry_count": 12,
+      "character_count": 1169,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-169",
+      "group": "treehouse",
+      "surface": "treehouse",
+      "entry_count": 178,
+      "character_count": 17945,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-170",
+      "group": "treehouse",
+      "surface": "treehouse",
+      "entry_count": 163,
+      "character_count": 16323,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-171",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 198,
+      "character_count": 17955,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-172",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 217,
+      "character_count": 17977,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-173",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 189,
+      "character_count": 17999,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-174",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 185,
+      "character_count": 17962,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-175",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 20,
+      "character_count": 1804,
       "complexity": "mixed"
     }
   ]

@@ -1,5 +1,6 @@
 // One shell-owned, account-aware achievement notification lifecycle.
 import ui from './ui.js';
+import { uiMessage } from './util/uiMessage.js';
 
 const BASE = '/api/copal/treehouse/achievements';
 let accountId = '', mounted = false, generation = 0, timer = null, busy = false;
@@ -47,7 +48,8 @@ function present(note, owner, epoch) {
     if (note.sessionId) window.sessionModule?.selectSession?.(note.sessionId);
   };
   const title = note.title || note.achievementKey || 'Achievement';
-  const message = `${note.rarity === 'ultra' ? 'Ultra rare earned' : 'Achievement earned'}: ${title}`;
+  const heading = note.rarity === 'ultra' ? 'Ultra rare earned' : 'Achievement earned';
+  const message = `${heading}: ${title}`;
   ui.showToast(message, {
     duration: 12000,
     action: note.sessionId ? 'Open task' : undefined,
@@ -56,7 +58,7 @@ function present(note, owner, epoch) {
   // Respect the system permission already granted by the user.
   try {
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      const notification = new Notification(message, { tag: note.outboxId, icon: '/static/icons/icon-192.png' });
+      const notification = new Notification(`${uiMessage(heading)}: ${uiMessage(title)}`, { tag: note.outboxId, icon: '/static/icons/icon-192.png' });
       notification.onclick = openOriginal;
     }
   } catch (_) {}
@@ -111,8 +113,8 @@ export function mountAchievementNotificationSettings(root) {
     refresh();
     if (permission() !== 'granted') return;
     try {
-      const notification = new Notification('Open Clank achievement notifications', {
-        body: 'Test notification. Earned achievements also appear in the app.',
+      const notification = new Notification(uiMessage('Open Clank achievement notifications'), {
+        body: uiMessage('Test notification. Earned achievements also appear in the app.'),
         tag: 'openclank-achievement-notification-test', icon: '/static/icons/icon-192.png',
       });
       notification.onclick = () => window.focus();

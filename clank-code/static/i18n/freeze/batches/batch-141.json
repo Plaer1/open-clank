@@ -1,0 +1,728 @@
+{
+  "id": "batch-141",
+  "group": "chat",
+  "surface": "chat",
+  "entry_count": 55,
+  "character_count": 5470,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.window.model",
+      "source": "Window model",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:189"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.witnessed.turn.from.this.input",
+      "source": "Witnessed turn from this input",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1737"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.worker.accounting.partial.coverage",
+      "source": "Worker accounting: partial coverage",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3243"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workers.unavailable",
+      "source": "Workers unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:79"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.access.changed.choose.an.available.workspace",
+      "source": "Workspace access changed; choose an available Workspace",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:853"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.was.not.found",
+      "source": "Workspace was not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:3199",
+        "routes/chat_routes.py:3204",
+        "routes/file_policy_routes.py:283",
+        "routes/file_policy_routes.py:490",
+        "routes/file_policy_routes.py:850",
+        "routes/files_facade_routes.py:5110",
+        "routes/files_facade_routes.py:5198",
+        "routes/files_facade_routes.py:5297",
+        "routes/files_facade_routes.py:5301"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.account.is.not.allowed.to.use.model.value.12fcdbec",
+      "source": "Your account is not allowed to use model '{0}'.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_helpers.py:211"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.chat.response.has.completed",
+      "source": "Your chat response has completed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatStream.js:280",
+        "static/js/chatStream.js:285"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.deep.research.has.completed",
+      "source": "Your deep research has completed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/chatStream.js:327",
+        "static/js/chatStream.js:332"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.background.stream.encountered.an.error",
+      "source": "[Background stream encountered an error]",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5602"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.copal.context.must.be.json",
+      "source": "active_copal_context must be JSON",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:317"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.copal.context.must.be.an.object",
+      "source": "active_copal_context must be an object",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:319"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.copal.context.must.contain.exactly.workspace.view.resourcekind.re",
+      "source": "active_copal_context must contain exactly workspace, view, resourceKind, resourceId",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:321"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.copal.context.resourceid.is.invalid",
+      "source": "active_copal_context resourceId is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:333"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.copal.context.resourcekind.is.invalid",
+      "source": "active_copal_context resourceKind is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:331"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.copal.context.view.is.invalid",
+      "source": "active_copal_context view is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:329"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.copal.context.workspace.is.invalid",
+      "source": "active_copal_context workspace is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:327"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.help.context.has.unsupported.field.s.value",
+      "source": "active_help_context has unsupported field(s): {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:368"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.help.context.must.be.json",
+      "source": "active_help_context must be JSON",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:363"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.help.context.must.be.an.object",
+      "source": "active_help_context must be an object",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:365"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.help.context.pinned.is.invalid",
+      "source": "active_help_context pinned is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:381"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.help.context.surface.is.invalid",
+      "source": "active_help_context surface is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:375"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.help.context.view.is.invalid",
+      "source": "active_help_context view is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:377"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.help.context.workspace.is.invalid",
+      "source": "active_help_context workspace is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:371"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.active.help.context.value.is.invalid",
+      "source": "active_help_context {0} is invalid",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:388",
+        "routes/chat_routes.py:403",
+        "routes/chat_routes.py:411"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.actor.value.session.value.a803252f",
+      "source": "actor {0} · session {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3263"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.all.value.requests",
+      "source": "all “{0}” requests",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3187"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.another.session",
+      "source": "another session",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chatStream.js:301"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.attachment.handler.unavailable",
+      "source": "attachment handler unavailable",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:1476"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.effective.value",
+      "source": "effective {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3268"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.escalating.to",
+      "source": "escalating to",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:4391"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.line.value.6c8409e3",
+      "source": "line {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:2446",
+        "static/js/gitWorkbench.js:243"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.returned.no.rewritten.text",
+      "source": "model returned no rewritten text",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:7059"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.option.id.must.be.once.chat.workspace.always.reject",
+      "source": "option_id must be once|chat|workspace|always|reject",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:3053"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.parent.value.session.value",
+      "source": "parent {0} (session {1})",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3265"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.permission.grant.not.found",
+      "source": "permission grant not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:3288"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.permission.grant.store.unavailable",
+      "source": "permission grant store unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:3140",
+        "routes/chat_routes.py:3154",
+        "routes/chat_routes.py:3286"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.permission.request.is.stale.foreign.or.already.answered",
+      "source": "permission request is stale, foreign, or already answered",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:3071",
+        "routes/chat_routes.py:3131"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.question.handler.not.available",
+      "source": "question handler not available",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:3266"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.requested.value",
+      "source": "requested {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3266"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.revision.value.a6c7afd3",
+      "source": "revision {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:3261"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scope.must.be.chat.or.workspace",
+      "source": "scope must be chat or workspace",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:3150"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.session.id.is.required.for.a.chat.reset",
+      "source": "session_id is required for a chat reset",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:3158"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.session.id.original.text.and.instruction.are.required",
+      "source": "session_id, original_text, and instruction are required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:3368"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sudo.password.requests.accept.once.reject",
+      "source": "sudo password requests accept once|reject",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:3060"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.workspace.id.is.required.for.a.workspace.reset",
+      "source": "workspace_id is required for a workspace reset",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:3184"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.tokens.value",
+      "source": "{0} / {1} tokens · {2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:319"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.the.original.turns.saved.outcome.is.unverified",
+      "source": "{0} The original turn’s saved outcome is unverified.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:2757"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.pinned",
+      "source": "{0} pinned",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2056"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.queries",
+      "source": "{0} queries",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:6568"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.recalled",
+      "source": "{0} recalled",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2057"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.tokens.sdk.value",
+      "source": "{0} tokens · SDK · {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:186"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cursor.overlay.available.at.start",
+      "source": "· Cursor overlay available at start",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2968"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.takeover.key.value",
+      "source": "· Takeover key {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2967"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.sources.20e8430a",
+      "source": "· {0} sources",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:6569"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

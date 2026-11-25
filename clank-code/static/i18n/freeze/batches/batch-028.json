@@ -1,45 +1,2145 @@
 {
   "id": "batch-028",
-  "group": "docs.openclank-docs-graph",
+  "group": "docs",
   "surface": "docs",
-  "entry_count": 3,
-  "character_count": 6151,
-  "complexity": "prose",
-  "instruction": "-quiet, but with all required info. Preserve section order and levels, code examples, link and embed targets, and locked product names. Translate visible labels when supported.",
+  "entry_count": 173,
+  "character_count": 17993,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "docs.openclank-docs-graph.body",
-      "source": "# Graph\n\nOpen [Graph](clank://graph) from the Editor rail. In **Graph view**, choose **Journal & Wiki** to follow page links or **Code** to follow relationships in saved source code.\n\n![Editor activity rail → Graph → Graph view. Journal & Wiki uses saved workspace pages and links. For Code, use File → Open folder… to select an authorized code folder, then expand a file to load symbols.](/static/docs/media/manual-graph-source-scope/preview.webp)\n\n*Graph source diagram. Inspect saved links in Journal & Wiki. In Code, check index coverage before interpreting a gap in the graph.*\n\n## Find a useful view\n\nFilter by folder, kind, tag or property. Clear filters if the view is empty. Use **Structure** for a page outline and **Galaxy** for document and calendar relationships. For dated events, open [Timeline](clank://timeline).\n\n## Try a small graph\n\nCreate **Field Notes** and **Reading List** in the same [[Journal]]. Add `[[Reading List]]` to Field Notes and save it. In **Journal & Wiki**, select the Reading List node linked to Field Notes to open that page. See [[Wiki Recipes]] for more link and embed examples.\n\n## Code Graph\n\n1. In Graph, choose **File → Open folder…** and select an authorized Host folder. Graph switches to Code. From Files or Editor, **Open in Code Graph** takes one supported file or folder. Confirm the containing folder if you started from a file.\n2. In an Open Clank checkout, wait for indexing and open **View → Search & evidence**. Under **Indexed metadata**, find `atomic_write_text` in `core/atomic_io.py`. Select the declaration and choose **Show in graph**. Use **Source contents · literal** to find case-sensitive text in saved, indexed files.\n3. Choose **Graph → Connections for selected item**. With **Calls** visible, choose **Trace from selection** in Inspector and select `atomic_write_bytes` as the endpoint. Choose **Open witness** to read the saved call site. Use **View → Graph table** for a text view.\n\n### Expand a large folder\n\n**Gravity** is the default for a new view. **Web** shows a network and **Map** a compact strip. In Editor’s Explorer sidebar, select a folder and use **Graph → Expand selected branch**. Choose **Load more for selected branch** if more results are available. Use **Hide selected branch children** to clear space.\n\nIn **View → Graph settings…**, choose **Gravity override** for a change specific to Gravity or **Common defaults** for all layouts.\n\n| What you need | Where to adjust it |\n| --- | --- |\n| Load more of a branch | **Paging & expansion** controls read size and depth. |\n| Keep or show more of what is loaded | **Map cache** bounds what Graph retains. **Display capacity** bounds what it draws. Check **Effective capacity** for the limits in use. |\n| Include more source files | **Settings → System → Code indexing** sets file and byte limits. |\n| Make a crowded view readable | Use **Labels & relationships** to isolate calls or imports and **Motion & camera** to reduce animation. Save grouping and spacing under **Named physics settings**. |\n\n### Resolve a partial or stale graph\n\nFolder structure can appear before symbol evidence is ready. If a branch is missing, check **View → Coverage and diagnostics** for index coverage, then clear filters or load more. After a source save, use **Graph → Refresh now** if the old view is still showing. Use **Retry indexing** or **Readmit erased index** when offered.\n\n### Review and share evidence\n\nOpen a call witness for the saved source behind a static edge. Inferred edges reflect source rules. **Recorded changes** shows observed file activity, and eligible static-function views can open **Imported trace evidence**. Open a trace there to inspect the observations it contains.\n\nChoose **Add selected evidence to chat** to put it in the draft or **Ask about selected evidence** to send a question. In **Search & evidence**, use **Summarize selected evidence → Preview** to review the source scope and model before generating. Check the finished summary against its source links. To save a fact for future recall, see [[Memory and Lore]].\n\nUse **File → Export current graph…** to preview the displayed graph and omissions. Choose a format and **Save**, or **Create new wiki document…** when offered. Reopen the preview if the graph changes.\n\n## Official pages\n\nUse **Include official documentation** to show handbook pages.\n",
+      "key": "ui.preview.against.open.document",
+      "source": "Preview against open document",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/copal/wikiGenerate.js:136"
       ],
-      "context": "manual body",
-      "complexity": "prose"
-    },
-    {
-      "key": "docs.openclank-docs-graph.title",
-      "source": "Graph",
-      "placeholders": [],
-      "kind": "structured-label",
-      "status": "live",
-      "locations": [
-        "src/openclank/official_docs_content.py"
-      ],
-      "context": "manual title",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "docs.openclank-docs-graph.body.compat-9f2dec33b355",
-      "source": "# Graph\n\nGraph shows how your documents connect: wikilinks, embeds, tags and typed\nrelations all become edges. Galaxy mode arranges documents and calendar\nevents together; structure mode turns a document's headings and bullets into\na navigable outline.\n\nOpen the [Graph](clank://graph) or jump to [Galaxy](clank://galaxy).\n\n## What you see\n\nNodes are documents. Edges are relationships — a link, an embed, a tag\nmembership or a typed relation from a note's properties. Clicking a node\nopens that document in Editor.\n\n## Filters\n\nThe filter panel narrows by kind, folder, tag and property value. Facets come\nfrom real document metadata, so a value that exists only on a document you\nhave not loaded yet is still discoverable — the facet list pages through the\nserver until it has seen everything.\n\nEmpty selections narrow the result; clearing a filter opens it back up.\n\n## Official documentation in Graph\n\nThis handbook is provisioned documentation. Graph hides provisioned documents\nby default so your personal notes are what you see first. Turn on **Include\nofficial docs** to add them back, or click the `OpenClank` folder chip to\ninclude just that folder.\n\nHiding is based on real identity metadata — the shipped product marker — not\non the folder name. Your own notes in any folder, including `OpenClank/`, are\nnever hidden just because of where they live.\n\n## Structure mode\n\nFor a single document, structure mode lists headings and bullets and lets you\nrearrange sections. It is the right tool for reshaping a long page; [[Editor]]\nis the right tool for rewriting one.",
+      "key": "ui.preview.shown.write.appends.this.block.in.one.document.change",
+      "source": "Preview shown. Write appends this block in one document change.",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "previous manual wording and translations retained outside the live guide",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:197"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.private.png.destination",
+      "source": "Private PNG destination",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9011"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quote.309028a9",
+      "source": "Quote",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:133"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.only.7a053cd9",
+      "source": ", read only",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5626"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.only.9b19a5a2",
+      "source": "Read-only",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiWorkspace.js:39"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.only.article.source",
+      "source": "Read-only article source",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6538"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.only.declarations",
+      "source": "Read-only declarations",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6264"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.only.preview",
+      "source": "Read-only preview",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6284"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.only.recording",
+      "source": "Read-only recording",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6139"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.only.source",
+      "source": "Read-only source",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6453",
+        "static/js/copal/notesFeature.js:6485"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.only.value.preview",
+      "source": "Read-only {0} preview",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6307"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reading.bounded.archive.header",
+      "source": "Reading bounded archive header…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6271"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reading.bounded.model.header",
+      "source": "Reading bounded model header…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6271"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reading.bounded.section.framing",
+      "source": "Reading bounded section framing…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6271"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconcile.the.previous.save.copy.before.closing",
+      "source": "Reconcile the previous Save Copy before closing.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3070"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconcile.the.previously.submitted.version.before.saving.newer.changes",
+      "source": "Reconcile the previously submitted version before saving newer changes",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5916"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconciling.the.previous.save.copy",
+      "source": "Reconciling the previous Save Copy…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1401"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recording",
+      "source": "Recording",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6207"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recording.annotation",
+      "source": "Recording annotation:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6253"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recording.export",
+      "source": "Recording export",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recording.or.selected.frame.changed",
+      "source": "Recording or selected frame changed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6241"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recording.playback.position.unverified",
+      "source": "Recording playback position · unverified",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6252"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recording.source.identity.is.unavailable",
+      "source": "Recording source identity is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1601"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recording.source.is.unavailable",
+      "source": "Recording source is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6145"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recover.retained.edits",
+      "source": "Recover retained edits",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1076",
+        "static/js/copal/notesFeature.js:1151"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recover.retained.edits.for.this.image",
+      "source": "Recover retained edits for this image?",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1076"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recover.retained.image",
+      "source": "Recover retained image",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1076",
+        "static/js/copal/notesFeature.js:1151"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recover.the.original.generated.image.as.a.new.layer.existing",
+      "source": "Recover the original generated image as a new layer? Existing masks stay unchanged, and feather adjustments are unavailable for this recovered result.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8957"
+      ],
+      "context": "",
       "complexity": "prose"
+    },
+    {
+      "key": "ui.recover.the.original.selection.mask.as.a.separate.layer.the",
+      "source": "Recover the original selection mask as a separate layer? The current selection will not change.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8957"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recover.the.retained.edits.for.this.image",
+      "source": "Recover the retained edits for this image?",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1151"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recover.unsaved.draft",
+      "source": "Recover unsaved draft",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:2627"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recovered.draft",
+      "source": "Recovered draft",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7743"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recovery.cleanup.failed",
+      "source": "Recovery cleanup failed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7744"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recovery.unavailable",
+      "source": "Recovery unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7744"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.refresh.folder",
+      "source": "Refresh folder",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4963",
+        "static/js/files.js:7207",
+        "static/js/files.js:8129"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reload.connections",
+      "source": "Reload connections",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentNeighbors.js:63"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reload.latest.from.disk",
+      "source": "Reload latest from disk",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:2891"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reload.saved.document",
+      "source": "Reload saved document",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3004"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reloading.replaces.your.current.draft.continue",
+      "source": "Reloading replaces your current draft. Continue?",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rename.file",
+      "source": "Rename file",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5290"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.renderer.unavailable",
+      "source": "renderer unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8875",
+        "static/js/copal/notesFeature.js:8912"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reopen.closed.tab",
+      "source": "Reopen closed tab",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4379",
+        "static/js/copal/notesFeature.js:5615"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reopen.saved.image",
+      "source": "Reopen saved image",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6329"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reopen.the.image.or.recover.its.draft.before.closing.image",
+      "source": "Reopen the image or recover its draft before closing. Image recovery remains preserved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3074"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.replace.draft",
+      "source": "Replace draft",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:75"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.replace.editor.tab",
+      "source": "Replace editor tab",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1506"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.replan",
+      "source": "replan",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:159"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restore.draft",
+      "source": "Restore draft",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:2627"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.account.check",
+      "source": "Retry account check",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:267",
+        "static/js/analysisNoteFlow.js:79",
+        "static/js/sessionTransfer.js:51"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.loading.editor",
+      "source": "Retry loading editor",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7460"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.open",
+      "source": "Retry open",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1418"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.previous.save",
+      "source": "Retry previous Save",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5916",
+        "static/js/copal/notesFeature.js:7748"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.save.copy",
+      "source": "Retry Save Copy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1399"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.saving.copy",
+      "source": "Retry saving copy",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8977",
+        "static/js/editor/build/topbar.js:114"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.the.current.or.chosen.editor.folder",
+      "source": "Retry the current or chosen Editor folder",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4925"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.return.to.the.original.account.and.workspace.to.recover.this",
+      "source": "Return to the original account and workspace to recover this image.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3073"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reveal.markdown.source.for.this.element",
+      "source": "Reveal Markdown source for this element",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6045"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.review.export",
+      "source": "Review export",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6189"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rich",
+      "source": "Rich",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiWorkspace.js:59"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ro.18743668",
+      "source": "· RO",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5626"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ro.86282ad0",
+      "source": "RO",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4719"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.running.actors.are.unavailable",
+      "source": "Running actors are unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8692",
+        "static/js/editor/feedbackScope.js:31"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.s.115210cb",
+      "source": "S̶",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:130"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.as",
+      "source": "Save as…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3835",
+        "static/js/copal/notesFeature.js:4364"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.before.closing.restart.recovery.is.unavailable",
+      "source": "Save before closing; restart recovery is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7744"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.file",
+      "source": "Save file",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4363"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.file.ctrl.cmd.s",
+      "source": "Save file (Ctrl/Cmd+S)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5917"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.or.reopen.the.current.shared.revision.first",
+      "source": "Save or reopen the current shared revision first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8625"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.outcome.unknown",
+      "source": "Save outcome unknown",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7732"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.this.exact.source.before.selecting.feedback",
+      "source": "Save this exact source before selecting feedback.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9058"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.value",
+      "source": "Save {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5917"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.verified.analysis.result",
+      "source": "Save verified analysis result",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:252"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.appearance.exceeds.16.kib",
+      "source": "Saved appearance exceeds 16 KiB.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8718"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.appearance.is.unavailable",
+      "source": "Saved appearance is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8716",
+        "static/js/editor/designHandoff.js:27"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.document.could.not.be.verified",
+      "source": "Saved document could not be verified.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3016"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.document.could.not.be.verified.for.discard",
+      "source": "Saved document could not be verified for discard.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:2838"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.editor.folder.is.no.longer.listable",
+      "source": "Saved Editor folder is no longer listable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:692"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.editor.folder.is.unavailable",
+      "source": "Saved Editor folder is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:682",
+        "static/js/copal/notesFeature.js:716"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.host.folder.locator.is.invalid.reopen.it.from.open",
+      "source": "Saved Host folder locator is invalid. Reopen it from Open Folder.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:552"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.host.workspace.root.is.no.longer.listable",
+      "source": "Saved Host workspace root is no longer listable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:659"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.image",
+      "source": "Saved image",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1022"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.image.recovery.is.unavailable",
+      "source": "Saved image recovery is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesWorkspace.js:736"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.image.revision.or.scope.changed.its.recovery.remains.preserved",
+      "source": "Saved image revision or scope changed; its recovery remains preserved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1167"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.notes.layout.needs.explicit.workspace.conversion.its.stored.value",
+      "source": "Saved Notes layout needs explicit workspace conversion. Its stored value is preserved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1447"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.notes.layout.preserved.convert.its.export.with.clanker.tools",
+      "source": "Saved Notes layout preserved; convert its export with .clanker/tools/browser-storage.mjs (see browser-storage.md).",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1201"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.old.recovery.draft.could.not.be.cleared.64261a27",
+      "source": "Saved; old recovery draft could not be cleared.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7744"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.recovery.cleanup.failed.retry.before.discarding.or.closing",
+      "source": "Saved. Recovery cleanup failed; retry before discarding or closing.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:2425"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.snapshot.compared",
+      "source": "Saved snapshot compared.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:391"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.snapshot.memory.id",
+      "source": "Saved snapshot memory ID",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:261"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.snapshot.unavailable",
+      "source": "Saved snapshot unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:375"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.scanning.bounded.fastfile.candidates",
+      "source": "Scanning bounded FastFile candidates…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6271"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.image.drafts",
+      "source": "Search image drafts",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1058"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.pages.and.content",
+      "source": "Search pages and content",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiWorkspace.js:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.a.function",
+      "source": "Select a function",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:290"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.a.function.addresses.are.provider.virtual.not.file.offsets",
+      "source": "Select a function. Addresses are provider virtual, not file offsets; architecture is unknown. Disassembly, cross-references and traces are unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:290"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.select.a.model.first",
+      "source": "Select a model first",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/document.js:7371"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.a.verified.saved.function.and.enter.an.export.id",
+      "source": "Select a verified saved function and enter an export ID.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:366"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.a.writable.markdown.document.first.no.document.is.created",
+      "source": "Select a writable Markdown document first. No document is created.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:188"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.an.address.space.or.clear.the.address",
+      "source": "Select an address space or clear the address.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:206"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.at.least.one.file",
+      "source": "Select at least one file.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:326"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.at.most.8.kib.of.text",
+      "source": "Select at most 8 KiB of text.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8657"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.exactly.one.host.file.for.code.graph",
+      "source": "Select exactly one Host file for Code Graph.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:4759"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selected.text.verify.on.save",
+      "source": "Selected text · verify on save",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8776",
+        "static/js/planFeedback.js:80"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.editing.unavailable",
+      "source": "Shared editing unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:2676",
+        "static/js/copal/sharedTextBuffer.js:47"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.slides.unavailable",
+      "source": "Shared slides unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1616"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.workbook.unavailable",
+      "source": "Shared workbook unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1606"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shown.of",
+      "source": "shown of",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentNeighbors.js:58"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.slide.deck",
+      "source": "slide deck",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3717"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.slide.value.object.value.value.verify.on.save",
+      "source": "Slide {0} object {1} / {2} · verify on save",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8769"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.slides",
+      "source": "slides",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6521",
+        "static/js/copal/notesFeature.js:6524"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.snapshot.and.memory",
+      "source": "Snapshot and memory",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:273"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.snapshot.description",
+      "source": "Snapshot description",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:260"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sort.by.modified",
+      "source": "Sort by modified",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5492"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sort.by.name",
+      "source": "Sort by name",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5491"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.lines.value.value",
+      "source": "Source · lines {0}–{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6023"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.or.account.changed",
+      "source": "Source or account changed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9047",
+        "static/js/copal/notesFeature.js:9062"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.source.transaction.must.return.text",
+      "source": "Source transaction must return text",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:2551"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sparkles.8b2a9d47",
+      "source": "sparkles",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/document.js:4244",
+        "static/js/document.js:4326",
+        "static/js/document.js:4374",
+        "static/js/document.js:5008",
+        "static/js/documentLibrary.js:1636",
+        "static/js/emailLibrary.js:7135",
+        "static/js/emailLibrary.js:8060",
+        "static/js/memory.js:2662",
+        "static/js/modalManager.js:155",
+        "static/js/presets.js:249"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.split.value",
+      "source": "Split {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9111"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.staged.comment.edit",
+      "source": "Staged comment edit",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7732"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.start.canonical.lowercase.0x",
+      "source": "Start (canonical lowercase 0x...)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:69"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.static.html.source.element.saved.revision",
+      "source": "Static HTML source element · saved revision",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9066"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.structure.only.no.model.is.used.pages.are.appended.to",
+      "source": "Structure only. No model is used. Pages are appended to the Markdown document you have open; nothing existing is changed or removed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:125"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.summary.insertion.unavailable",
+      "source": "Summary insertion unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8544"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.svg.visual.properties",
+      "source": "SVG visual Properties",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9043",
+        "static/js/editor/visualSourcePanel.js:12"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sync.6b387ced",
+      "source": "sync",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5134"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.syntax.loading",
+      "source": "Syntax loading…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7737"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.syntax.unavailable",
+      "source": "Syntax unavailable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7737"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.syntax.value",
+      "source": "Syntax: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7737"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.template.folder.value",
+      "source": "Template folder: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:2088"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.template.selections.are.stale",
+      "source": "Template selections are stale.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3569"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.terminal.46d551da",
+      "source": "terminal",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8220",
+        "static/js/memoryBatchReview.js:25",
+        "static/js/sessions.js:501"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.text.is.invalid.or.exceeds.its.limit",
+      "source": "Text is invalid or exceeds its limit.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/analysisNoteFlow.js:99"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.asset.name.or.caption.cannot.be.expressed.as.a",
+      "source": "The asset name or caption cannot be expressed as a Wiki media reference.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiAuthoring.js:119"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.authorized.code.graph.resource.changed.reopen.its.menu",
+      "source": "The authorized Code Graph resource changed. Reopen its menu.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1762"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.blank.image.did.not.open.retry.or.close.its",
+      "source": "The blank image did not open. Retry or close its tab.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1396"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.captured.editor.content.changed.retry.the.drop",
+      "source": "The captured editor content changed; retry the drop.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7157"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.captured.editor.target.changed.reopen.find.and.replace",
+      "source": "The captured Editor target changed. Reopen Find and replace.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:7768"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.code.changed.create.a.new.plan",
+      "source": "The code changed. Create a new plan.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:141"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.code.changed.during.the.run.nothing.was.written.create",
+      "source": "The code changed during the run. Nothing was written. Create a new plan.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:214"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.code.graph.is.unavailable.or.changed.try.again",
+      "source": "The code Graph is unavailable or changed. Try again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:159"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.current.appearance.is.not.ready",
+      "source": "The current appearance is not ready.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8686"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.document.changed",
+      "source": "The document changed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6780"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.document.changed.or.is.unavailable",
+      "source": "The document changed or is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:191"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.document.changed.or.the.summary.is.already.present",
+      "source": "The document changed or the summary is already present.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8553"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.document.changed.preview.again",
+      "source": "The document changed. Preview again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8575"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.document.changed.since.the.preview.preview.again",
+      "source": "The document changed since the preview. Preview again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:208"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.draft.belongs.to.another.resource",
+      "source": "The draft belongs to another resource",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentSave.js:18"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.draft.outcome.is.unknown.image.recovery.remains.preserved",
+      "source": "The draft outcome is unknown. Image recovery remains preserved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3072"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.editor.file.could.not.be.shown",
+      "source": "The Editor file could not be shown.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5134"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.editor.folder.could.not.be.shown",
+      "source": "The Editor folder could not be shown.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5134"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.files.outcome.is.unknown.and.no.receipt.id.is",
+      "source": "The Files outcome is unknown and no receipt ID is available. Check History before starting another import.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:8874",
+        "static/js/copal/notesFeature.js:8911"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.graph.uses.saved.on.disk.source.unsaved.changes.will",
+      "source": "The graph uses saved/on-disk source; unsaved changes will not be saved or indexed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1767"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.image.could.not.be.reopened.its.retained.scene.is",
+      "source": "The image could not be reopened. Its retained scene is preserved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1394"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.image.could.not.open.its.recovery.remains.preserved",
+      "source": "The image could not open. Its recovery remains preserved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1396"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.image.result.is.still.pending.check.its.outcome.before",
+      "source": "The image result is still pending. Check its outcome before closing.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3064"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.iwi.preview.is.unavailable",
+      "source": "The IWI preview is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6309"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.image.authority.is.unavailable.the.retained.scene.is",
+      "source": "The original image authority is unavailable. The retained scene is preserved.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:1393"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.recording.changed",
+      "source": "The original recording changed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6176",
+        "static/js/copal/notesFeature.js:6181",
+        "static/js/copal/notesFeature.js:6186",
+        "static/js/copal/notesFeature.js:6188",
+        "static/js/copal/notesFeature.js:6190",
+        "static/js/copal/notesFeature.js:6202",
+        "static/js/copal/notesFeature.js:6204"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.slide.deck.is.unavailable",
+      "source": "The original slide deck is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6524"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.task.or.recording.changed",
+      "source": "The original task or recording changed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6167",
+        "static/js/copal/notesFeature.js:6229",
+        "static/js/copal/notesFeature.js:6250",
+        "static/js/copal/notesFeature.js:6251"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.workbook.is.unavailable",
+      "source": "The original workbook is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6475"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.pages.to.add.would.exceed.4.mib.lower.the",
+      "source": "The pages to add would exceed 4 MiB. Lower the cap.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/wikiGenerate.js:194"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.previous.save.outcome.is.unknown.retry.that.captured.save",
+      "source": "The previous Save outcome is unknown. Retry that captured Save before saving newer edits.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentBuffers.js:278"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.previous.save.outcome.is.unknown.retry.the.captured.save",
+      "source": "The previous Save outcome is unknown. Retry the captured Save to reconcile it.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentBuffers.js:464"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.reviewed.source.envelope.is.unavailable",
+      "source": "The reviewed source envelope is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:3323"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.save.response.action.identity.does.not.match.the.submitted",
+      "source": "The save response action identity does not match the submitted operation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentSave.js:45"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.save.response.document.identity.does.not.match.the.submitted",
+      "source": "The save response document identity does not match the submitted document",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentSave.js:47"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.save.response.resource.identity.does.not.match.the.submitted",
+      "source": "The save response resource identity does not match the submitted resource",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/documentSave.js:48"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.saved.image.is.unavailable.try.again.when.files.is",
+      "source": "The saved image is unavailable. Try again when Files is available, or reopen the exact image from Files.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:6337"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.saved.source.changed",
+      "source": "The saved source changed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9063"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.saved.source.revision.changed",
+      "source": "The saved source revision changed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:9060"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

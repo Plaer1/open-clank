@@ -1,4 +1,5 @@
-import { codeGraphExportSnapshot, codeGraphExportJSON, codeGraphExportHTML, codeGraphExportGraphML, codeGraphExportSVG, codeGraphExportCanvas, codeGraphExportCypher, codeGraphExportMarkdown } from './codeGraphExport.js';
+import { mountGraphItemTable } from './graphItemTable.js';
+import { codeGraphExportSnapshot, codeGraphExportJSON, codeGraphExportMarkdown, graphExportFormats, downloadGraphSnapshot } from './codeGraphExport.js';
 // Compact app-only geometry with the existing evidence workbench on demand.
 // One index subscriber owns admission/observation; visual reads never index.
 import { CODE_GRAPH_DISPLAY, resolveGraphSettings, normalizeGraphSettings, mountGraphSettings } from './graphSettings.js';
@@ -154,7 +155,7 @@ export function mountCodeMapWorkbench(options) {
   let projectionStartedAt=null, projectionStartedKey=null, firstWitnessPaint=null;
   let citationRead=null, citationKey=null, restoredFocusKey=null;
   let taskContributionRead=null, taskContributionKey=null;
-  let surfaceView='canvas', tablePage=0, geometryStamp='', evidenceRead=null;
+  let surfaceView='canvas', geometryStamp='', evidenceRead=null;
   let projectPage=null,projectAuthority=null,projectTrail=[],projectCursor=null,projectRequest=null,projectError='',projectTotals=null,projectRendered=null,projectRegion=null,projectParents=[],projectAutoAuthority=null;
   let traceStart=null, traceResult=null, activeFlow=null, recordedRead=null, recordedReceipt=null;
   const workspaceGeometry=()=>{
@@ -254,14 +255,8 @@ export function mountCodeMapWorkbench(options) {
   const toolbar=el('nav',{class:'code-map-toolbar code-map-primary-tools','aria-label':'Code map presentation'},
     mapButton,projectButton,tableButton,evidenceButton,el('label',{},'Layout ',presentationSelect),viewOptions,stopCamera);
   const viewport=el('div',{class:'code-map-viewport','data-code-viewport':true});
-  const tableRows=el('tbody'), tableStatus=el('span',{role:'status'});
-  const tablePrevious=button('Previous',()=>{tablePage--;paintTable();});
-  const tableNext=button('Next',()=>{tablePage++;paintTable();});
-  const tablePanel=el('section',{
-    class:'code-map-table-panel',hidden:true,'aria-label':'Graph table',tabindex:'-1',
-  },el('table',{class:'code-map-table'},el('caption',{text:'Loaded graph items'}),
-    el('thead',{},el('tr',{},...['Item','Kind','Loaded relationships'].map(text=>el('th',{scope:'col',text})))),tableRows),
-  el('div',{class:'code-map-toolbar'},tablePrevious,tableNext,tableStatus));
+  const tablePanel=el('section',{class:'code-map-table-panel',hidden:true,'aria-label':'Graph table',tabindex:'-1'});
+  let itemTable = null;
   const projectSummary=el('p',{'aria-live':'polite'}),projectRows=el('tbody'),projectStatus=el('p',{role:'status'});
   const projectTop=button('Checkout root',()=>void readProjectPage(null,[],null,[]));
   const projectUp=button('Parent folder',()=>{
@@ -407,7 +402,7 @@ export function mountCodeMapWorkbench(options) {
   positionSurface();
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(viewport);
   const observer=new MutationObserver(()=>{if(!element.isConnected)dispose();});observer.observe(document.body,{childList:true,subtree:true});
-  function invalidate(){resetProjectOverview();closeTaskContributions();projectionFailure=null;projectionStartedAt=projectionStartedKey=firstWitnessPaint=null;closeRemovalReview();clearDocumentEvidence();restoredFocusKey=null;clearRecordedActivity();clearEvidence();tablePage=0;geometryStamp='';stopProgression();projectionStart?.abort();automaticExpanded.clear();automaticContexts.clear();stopFollowing();closeObservedWorker();soloRoot=null;hiddenTerritories.clear();changeContext=null;activityScope='everything';activitySelect.value=activityScope;refreshSerial++;staging?.dispose();staging=null;refreshing=false;epoch++;sceneAuthorityKey=null;desiredSelected=null;retainedIntent={expanded:[],hidden:[],contexts:[],selection:null};if(!options.settingsHost){settingsPanel.hidden=true;settingsDispose?.();settingsDispose=null;}expansionSerial++;anchor=null;expanded.clear();contexts.clear();hiddenChildren.clear();expansionBusy=false;expansionNotice='';actionSerial++;actionAborter.abort();actionAborter=new AbortController();capabilityAborter.abort();capabilityAborter=new AbortController();selected=null;query=null;sceneKey=null;renderedProjection=null;exportPanel.hidden=true;listPage=0;capability={available:false};capabilityKey=null;capabilityPending=null;model.reset();scene?.clear();legacy?.dispose();legacy=null;evidencePanel.replaceChildren();subscribers.clear();}
+  function invalidate(){resetProjectOverview();closeTaskContributions();projectionFailure=null;projectionStartedAt=projectionStartedKey=firstWitnessPaint=null;closeRemovalReview();clearDocumentEvidence();restoredFocusKey=null;clearRecordedActivity();clearEvidence();itemTable?.reset();geometryStamp='';stopProgression();projectionStart?.abort();automaticExpanded.clear();automaticContexts.clear();stopFollowing();closeObservedWorker();soloRoot=null;hiddenTerritories.clear();changeContext=null;activityScope='everything';activitySelect.value=activityScope;refreshSerial++;staging?.dispose();staging=null;refreshing=false;epoch++;sceneAuthorityKey=null;desiredSelected=null;retainedIntent={expanded:[],hidden:[],contexts:[],selection:null};if(!options.settingsHost){settingsPanel.hidden=true;settingsDispose?.();settingsDispose=null;}expansionSerial++;anchor=null;expanded.clear();contexts.clear();hiddenChildren.clear();expansionBusy=false;expansionNotice='';actionSerial++;actionAborter.abort();actionAborter=new AbortController();capabilityAborter.abort();capabilityAborter=new AbortController();selected=null;query=null;sceneKey=null;renderedProjection=null;exportPanel.hidden=true;listPage=0;capability={available:false};capabilityKey=null;capabilityPending=null;model.reset();scene?.clear();legacy?.dispose();legacy=null;evidencePanel.replaceChildren();subscribers.clear();}
   function notifyEvidence(){for(const onStatus of subscribers)onStatus(copy(index));}
   function readLimits(){return {nodes:settings.pageNodes,edges:settings.pageEdges,groups:settings.pageGroups,bytes:settings.pageKiB*1024,work:settings.queryWork};}
   function configureObservation(){release?.configure?.({automatic:settings.autoRefresh,verifySeconds:settings.verifySeconds,cooldownSeconds:settings.cooldownSeconds,debounceMs:settings.debounceMs});release?.setVisible?.(hostVisible&&!document.hidden);}
@@ -1786,21 +1781,10 @@ export function mountCodeMapWorkbench(options) {
   }
   function paintTable() {
     if(surfaceView!=='table')return;
-    const focus=tableRows.contains(document.activeElement)?document.activeElement?.dataset.codeTableId:null;
-    const projection=visibleMap(), rows=projection.nodes.slice().sort((a,b)=>a.label.localeCompare(b.label)||a.id.localeCompare(b.id));
-    const degrees=new Map();
-    for(const edge of projection.edges) {
-      degrees.set(edge.from,(degrees.get(edge.from)||0)+1);
-      if(edge.to!==edge.from)degrees.set(edge.to,(degrees.get(edge.to)||0)+1);
-    }
-    tablePage=Math.max(0,Math.min(tablePage,Math.ceil(rows.length/settings.explorerRows)-1));
-    const start=tablePage*settings.explorerRows,end=Math.min(start+settings.explorerRows,rows.length);
-    tableRows.replaceChildren(...rows.slice(start,end).map(node=>el('tr',{},
-      el('th',{scope:'row'},button(node.label,()=>select(node.id),{'data-code-table-id':node.id,'aria-pressed':String(node.id===selected)})),
-      el('td',{text:node.symbol_kind||node.kind}),el('td',{text:String(degrees.get(node.id)||0)}))));
-    if(focus)[...tableRows.querySelectorAll('[data-code-table-id]')].find(row=>row.dataset.codeTableId===focus)?.focus({preventScroll:true});
-    tablePrevious.disabled=tablePage===0;tableNext.disabled=end>=rows.length;
-    tableStatus.textContent=rows.length?`${start+1}–${end} of ${rows.length} displayed items`:'No items match the active graph filters.';
+    itemTable ||= mountGraphItemTable({mount:tablePanel,select:node=>select(node.id),rowsPerPage:()=>settings.explorerRows});
+    const projection = visibleMap();
+    const rows = projection.nodes.slice().sort((a,b)=>a.label.localeCompare(b.label)||a.id.localeCompare(b.id));
+    itemTable.update(rows,projection.edges,selected);
   }
   function paintList(){
     if(explorer.hidden){paintTable();return;}
@@ -1971,10 +1955,9 @@ export function mountCodeMapWorkbench(options) {
     const hit = scene.pickClient?.(event);
     return hit ? { ...hit, target } : null;
   });
-  const releaseTableMenu = codeNodeContextMenu(tableRows, target => {
-    const row = target.closest('tr');
-    const node = row?.querySelector('button[data-code-table-id]');
-    return node && tableRows.contains(node) ? { id:node.dataset.codeTableId, target:node, authorityNamespace:codeMapKey(mapData.authority) } : null;
+  const releaseTableMenu = codeNodeContextMenu(tablePanel, target => {
+    const node = target.closest('button[data-graph-item-id]') || target.closest('tr')?.querySelector('button[data-graph-item-id]');
+    return node && tablePanel.contains(node) ? { id:node.dataset.graphItemId, target:node, authorityNamespace:codeMapKey(mapData.authority) } : null;
   });
   const releaseExplorerMenu = codeNodeContextMenu(list, target => {
     const node = target.closest('button[data-code-map-id]');
@@ -2053,12 +2036,10 @@ export function mountCodeMapWorkbench(options) {
     const details=el('p',{text:`${stale?'This receipt is stale. Refresh the graph before exporting. ':''}${snapshot.nodes.length} displayed nodes, ${snapshot.edges.length} relationships. ${snapshot.omissions.nodes} loaded nodes and ${snapshot.omissions.edges} loaded relationships omitted. Source text, absolute paths, account and activity fields are excluded. Coverage may be incomplete. SVG and Canvas use ${snapshot.layout ? 'the settled '+presentation+' positions' : 'a schematic grid'}; SVG shortens labels. Cypher is data for review.`});
     const save=(format)=>{
       if (stale || !menuIsCurrent(c) || !renderedProjection || codeGraphExportJSON(build()) !== frozen) { exportPanel.replaceChildren(el('p',{text:'Graph changed. Open a fresh export preview.'})); return; }
-      const html=format==='html', graphml=format==='graphml', svg=format==='svg', canvas=format==='canvas', cypher=format==='cypher', markdown=format==='markdown';
-      const blob=new Blob([html?codeGraphExportHTML(snapshot):graphml?codeGraphExportGraphML(snapshot):svg?codeGraphExportSVG(snapshot):canvas?codeGraphExportCanvas(snapshot):cypher?codeGraphExportCypher(snapshot):markdown?codeGraphExportMarkdown(snapshot):frozen],{type:html?'text/html;charset=utf-8':graphml?'application/graphml+xml;charset=utf-8':svg?'image/svg+xml;charset=utf-8':cypher||markdown?'text/plain;charset=utf-8':'application/json;charset=utf-8'});
-      const url=URL.createObjectURL(blob), link=document.createElement('a');link.href=url;link.download=html?'code-graph.html':graphml?'code-graph.graphml':svg?'code-graph.svg':canvas?'code-graph.canvas':cypher?'code-graph.cypher':markdown?'code-graph.md':'code-graph.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),0);
+      downloadGraphSnapshot(snapshot,format);
       exportPanel.hidden=true;
     };
-    const format=el('select',{'aria-label':'Export format'},...[["json","JSON"],["html","Offline HTML"],["graphml","GraphML"],["svg",snapshot.layout?"SVG (settled layout)":"SVG (schematic grid)"],["canvas",snapshot.layout?"Canvas (settled layout)":"Canvas (schematic grid)"],["cypher","Cypher data"],["markdown","Markdown"]].map(([value,text])=>el('option',{value,text})));
+    const format=el('select',{'aria-label':'Export format'},...graphExportFormats(snapshot).map(([value,text])=>el('option',{value,text})));
     const createWiki=button('Create new wiki document…',()=>{
       const valid=()=>!stale && menuIsCurrent(c) && !!renderedProjection && codeGraphExportJSON(build())===frozen;
       if (!valid()) { exportPanel.replaceChildren(el('p',{text:'Graph changed. Open a fresh export preview.'})); return; }
@@ -2131,7 +2112,7 @@ export function mountCodeMapWorkbench(options) {
   }
   presentationSelect.value=presentation;applySettings();resize();paint();if(workspace)startIndex();
   if(options.settingsHost)showSettings(false);
-  function dispose(){if(disposed)return;resetProjectOverview();closeTaskContributions();clearDocumentEvidence();clearRecordedActivity();clearEvidence();stopProgression();projectionStart?.abort();stopFollowing();closeObservedWorker();stopBoundaries();releaseCanvasMenu();releaseTableMenu();releaseExplorerMenu();disposed=true;activityModel.clear();expansionSerial++;indexSerial++;folderSerial++;actionSerial++;preferenceSerial++;release?.();release=null;actionAborter.abort();capabilityAborter.abort();aborter.abort();settingsDispose?.();refreshSerial++;staging?.dispose();model.dispose();legacy?.dispose();scene.dispose();resizeObserver.disconnect();observer.disconnect();themeObserver.disconnect();subscribers.clear();}
+  function dispose(){if(disposed)return;resetProjectOverview();closeTaskContributions();clearDocumentEvidence();clearRecordedActivity();clearEvidence();stopProgression();projectionStart?.abort();stopFollowing();closeObservedWorker();stopBoundaries();releaseCanvasMenu();releaseTableMenu();itemTable?.dispose();releaseExplorerMenu();disposed=true;activityModel.clear();expansionSerial++;indexSerial++;folderSerial++;actionSerial++;preferenceSerial++;release?.();release=null;actionAborter.abort();capabilityAborter.abort();aborter.abort();settingsDispose?.();refreshSerial++;staging?.dispose();model.dispose();legacy?.dispose();scene.dispose();resizeObserver.disconnect();observer.disconnect();themeObserver.disconnect();subscribers.clear();}
   return {applyQualifiedImpact,run:(operation,extra={})=>operation==='overview'?loadMap('overview'):evidence(operation,extra),selectWorkspace,isCurrent:current,isMounted:()=>!disposed&&element.isConnected,
     observeActivity,openFolder,publishedContext,openSettings:showSettings,snapshot:()=>view==='evidence'&&legacy?legacy.snapshot():model.snapshot(),camera:()=>scene.snapshot().camera,presentationStats:()=>scene.snapshot(),menuCapture,menuScopeCurrent,menuIsCurrent,menuCommands,setVisible,dispose};
 }

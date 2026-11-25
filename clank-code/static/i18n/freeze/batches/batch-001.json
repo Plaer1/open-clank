@@ -2,8 +2,8 @@
   "id": "batch-001",
   "group": "auth",
   "surface": "auth",
-  "entry_count": 21,
-  "character_count": 2007,
+  "entry_count": 22,
+  "character_count": 2094,
   "complexity": "mixed",
   "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
@@ -14,7 +14,7 @@
       "kind": "html-text",
       "status": "live",
       "locations": [
-        "static/login.html:42"
+        "static/login.html:44"
       ],
       "context": "",
       "complexity": "label"
@@ -26,7 +26,7 @@
       "kind": "html-text",
       "status": "live",
       "locations": [
-        "static/login.html:55"
+        "static/login.html:57"
       ],
       "context": "",
       "complexity": "label"
@@ -38,7 +38,7 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/auth_routes.py:1023"
+        "routes/auth_routes.py:1567"
       ],
       "context": "",
       "complexity": "label"
@@ -52,7 +52,7 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/auth_routes.py:2124"
+        "routes/auth_routes.py:2843"
       ],
       "context": "",
       "complexity": "label"
@@ -64,7 +64,7 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/auth_routes.py:1823"
+        "routes/auth_routes.py:2536"
       ],
       "context": "",
       "complexity": "label"
@@ -76,7 +76,7 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/auth_routes.py:1664"
+        "routes/auth_routes.py:2358"
       ],
       "context": "",
       "complexity": "label"
@@ -90,7 +90,7 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/auth_routes.py:2096"
+        "routes/auth_routes.py:2815"
       ],
       "context": "",
       "complexity": "label"
@@ -102,7 +102,7 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/auth_routes.py:1444"
+        "routes/auth_routes.py:2002"
       ],
       "context": "",
       "complexity": "label"
@@ -114,7 +114,7 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/auth_routes.py:2210"
+        "routes/auth_routes.py:2938"
       ],
       "context": "",
       "complexity": "label"
@@ -126,7 +126,7 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/auth_routes.py:2626"
+        "routes/auth_routes.py:3379"
       ],
       "context": "",
       "complexity": "label"
@@ -138,7 +138,7 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "src/mcp_oauth.py:183"
+        "src/mcp_oauth.py:199"
       ],
       "context": "",
       "complexity": "label"
@@ -150,7 +150,7 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/auth_routes.py:4242"
+        "routes/auth_routes.py:5612"
       ],
       "context": "",
       "complexity": "label"
@@ -162,7 +162,7 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/auth_routes.py:676"
+        "routes/auth_routes.py:1183"
       ],
       "context": "",
       "complexity": "label"
@@ -174,7 +174,7 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/auth_routes.py:4245"
+        "routes/auth_routes.py:5615"
       ],
       "context": "",
       "complexity": "label"
@@ -198,8 +198,8 @@
       "kind": "html-attribute",
       "status": "live",
       "locations": [
-        "static/login.html:27",
-        "static/login.html:28"
+        "static/login.html:29",
+        "static/login.html:30"
       ],
       "context": "",
       "complexity": "label"
@@ -211,7 +211,7 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/auth_routes.py:912"
+        "routes/auth_routes.py:1412"
       ],
       "context": "",
       "complexity": "label"
@@ -223,8 +223,8 @@
       "kind": "html-attribute",
       "status": "live",
       "locations": [
-        "static/login.html:36",
-        "static/login.html:45"
+        "static/login.html:38",
+        "static/login.html:47"
       ],
       "context": "",
       "complexity": "label"
@@ -236,7 +236,7 @@
       "kind": "html-text",
       "status": "live",
       "locations": [
-        "static/login.html:51"
+        "static/login.html:53"
       ],
       "context": "",
       "complexity": "label"
@@ -248,7 +248,7 @@
       "kind": "html-text",
       "status": "live",
       "locations": [
-        "static/login.html:56"
+        "static/login.html:58"
       ],
       "context": "",
       "complexity": "label"
@@ -260,7 +260,19 @@
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/auth_routes.py:2199"
+        "routes/auth_routes.py:2927"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.memory.participant",
+      "source": "unknown memory participant",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/auth_routes.py:822"
       ],
       "context": "",
       "complexity": "label"

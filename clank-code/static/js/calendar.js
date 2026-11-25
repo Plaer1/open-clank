@@ -1,3 +1,4 @@
+import { uiMessage } from './util/uiMessage.js';
 import { uiIcon } from './uiIcons.js';
 /**
  * Calendar Module — CalDAV-backed month/week/year calendar.
@@ -11,7 +12,7 @@ import { makeWindowDraggable } from './windowDrag.js';
 import { attachColorPicker } from './colorPicker.js';
 import { bindMenuDismiss } from './escMenuStack.js';
 import {
-  WEEKDAYS, WEEKDAYS_SUN, MONTHS, MON_SHORT,
+  WEEKDAYS, WEEKDAYS_SUN, MON_SHORT,
   CAL_PALETTE, CAL_COLORS, _CAL_CUSTOM_GRADIENT, _TYPE_PALETTE,
   _trashIcon, _moreIcon, _bellIcon,
   _isCalBgImage, _calBgImageUrl, _calBgCss, _cssUrlEscape,
@@ -579,13 +580,13 @@ async function _createEventReminder(ev, dueDate) {
   // when displayed.
   const iso = new Date(dueDate).toISOString();
   const startFmt = ev.all_day
-    ? new Date(ev.dtstart).toLocaleDateString([], { weekday:'short', month:'short', day:'numeric' })
-    : new Date(ev.dtstart).toLocaleString([], { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+    ? new Date(ev.dtstart).toLocaleDateString(document.documentElement.lang || undefined, { weekday:'short', month:'short', day:'numeric' })
+    : new Date(ev.dtstart).toLocaleString(document.documentElement.lang || undefined, { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
   const summary = ev.summary || '(no title)';
   const loc = ev.location ? ` @ ${ev.location}` : '';
   const text = `${summary}${loc} — ${startFmt}`;
   const payload = {
-    title: `Reminder: ${summary}`,
+    title: uiMessage('Reminder: {0}', summary),
     note_type: 'todo',
     items: [{ text, done: false, checked: false }],
     label: 'calendar',
@@ -603,7 +604,7 @@ async function _createEventReminder(ev, dueDate) {
       body: JSON.stringify(payload),
     });
     if (!res.ok) throw new Error('Failed');
-    const fmt = dueDate.toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+    const fmt = dueDate.toLocaleString(document.documentElement.lang || undefined, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
     if (uiModule.showToast) uiModule.showToast(`Reminder set for ${fmt}`);
     try { window.notesModule?.refreshDueBadge?.({ force: true }); } catch {}
     if ('Notification' in window && Notification.permission === 'default') {
@@ -898,6 +899,16 @@ function _isoWeekNumber(d) {
   return Math.ceil(((tgt - yearStart) / 86400000 + 1) / 7);
 }
 
+function _calendarHeading() {
+  return _view === 'agenda' ? 'Upcoming' : _currentDate.toLocaleDateString(
+    document.documentElement.lang || undefined, { month: 'long', year: 'numeric' });
+}
+
+document.addEventListener('openclank:languagechange', () => {
+  const heading = document.querySelector('#cal-body .cal-heading-label');
+  if (heading) heading.textContent = _calendarHeading();
+});
+
 function _headerHTML() {
   const weekSuffix = _view === 'week'
     ? ` <span class="cal-week-no">W${_isoWeekNumber(_currentDate)}</span>`
@@ -906,7 +917,7 @@ function _headerHTML() {
     <div class="cal-toolbar-nav">
       <button class="cal-nav" id="cal-prev">&larr;</button>
       <button class="cal-nav cal-today-btn" id="cal-today">Today</button>
-      <span class="cal-title">${_view === 'agenda' ? 'Upcoming' : MONTHS[_currentDate.getMonth()] + ' ' + _currentDate.getFullYear()}${weekSuffix}</span>
+      <span class="cal-title"><span class="cal-heading-label">${_calendarHeading()}</span>${weekSuffix}</span>
       <button class="cal-nav" id="cal-next">&rarr;</button>
     </div>
     <div class="cal-toolbar-right">
@@ -1212,11 +1223,9 @@ function _wkMinToHHMM(mins) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 function _wkFormatHourLabel(h) {
-  const use12 = (new Date()).toLocaleString().toLowerCase().match(/am|pm/);
-  if (!use12) return `${String(h).padStart(2, '0')}:00`;
-  const ampm = h < 12 ? 'AM' : 'PM';
-  const hh = ((h + 11) % 12) + 1;
-  return `${hh} ${ampm}`;
+  return new Date(2000, 0, 1, h).toLocaleTimeString(document.documentElement.lang || undefined, {
+    hour: 'numeric', minute: '2-digit',
+  });
 }
 function _wkEventTopHeight(ev, dayStr) {
   // Convert event start/end (local) into top/height in px relative to the
@@ -3343,7 +3352,7 @@ function _showEventForm(existing, defaultDate, defaultEndDate) {
 
 // ── Helpers ──
 
-function _fmtDate(s) { return new Date(s + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }); }
+function _fmtDate(s) { return new Date(s + 'T00:00:00').toLocaleDateString(document.documentElement.lang || undefined, { weekday: 'long', month: 'long', day: 'numeric' }); }
 
 // Hero clock helpers — used by the bespoke event form.
 // _clockFace returns the colon-separated digits ("HH : MM"), _clockAmpm
@@ -3357,7 +3366,7 @@ function _clockFace(hhmm) {
     return '<span class="cal-hero-clock-hh" data-seg="hh">—</span><span class="cal-hero-sep"> : </span><span class="cal-hero-clock-mm" data-seg="mm">—</span>';
   }
   const [h, m] = hhmm.split(':');
-  const use12 = (new Date()).toLocaleString().toLowerCase().match(/am|pm/);
+  const use12 = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { hour: 'numeric' }).resolvedOptions().hour12;
   let hh = parseInt(h, 10);
   if (use12) { hh = ((hh + 11) % 12) + 1; }
   const hhStr = String(hh).padStart(2, '0');
@@ -3365,19 +3374,21 @@ function _clockFace(hhmm) {
 }
 function _clockAmpm(hhmm) {
   if (!hhmm) return '';
-  const use12 = (new Date()).toLocaleString().toLowerCase().match(/am|pm/);
+  const use12 = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { hour: 'numeric' }).resolvedOptions().hour12;
   if (!use12) return '';
   const h = parseInt(hhmm.split(':')[0], 10);
-  return h < 12 ? 'AM' : 'PM';
+  const parts = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { hour: 'numeric' })
+    .formatToParts(new Date(2000, 0, 1, h));
+  return parts.find(part => part.type === 'dayPeriod')?.value || '';
 }
 function _clockDate(ds) {
   if (!ds) return '';
-  return new Date(ds + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  return new Date(ds + 'T00:00:00').toLocaleDateString(document.documentElement.lang || undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 }
 function _nowClock() {
   // Live wall-clock string for the "Today is …" header. Locale-aware so
   // 24-h users don't see AM/PM.
-  return new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return new Date().toLocaleTimeString(document.documentElement.lang || undefined, { hour: 'numeric', minute: '2-digit' });
 }
 function _fmtTime(s) {
   if (!s || s.length < 16) return '';

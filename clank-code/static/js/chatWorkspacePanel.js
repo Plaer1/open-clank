@@ -12,7 +12,8 @@ const button = document.getElementById('chat-workspace-button');
 const panel = document.getElementById('chat-workspace-panel');
 const CHAT_HISTORY = '#chat-history';
 const knownStatuses = new Map([
-  ['running','Running'], ['waiting','Waiting'], ['paused','Waiting'],
+  ['running','Running'], ['in_progress','In progress'], ['waiting','Waiting'], ['paused','Paused'],
+  ['blocked','Blocked'], ['pending','Pending'],
   ['failed','Failed'], ['completed','Done'], ['done','Done']
 ]);
 const sameRevision = (a,b) => !!a?.kind && !!a?.value && a.kind === b?.kind && a.value === b?.value;
@@ -28,6 +29,16 @@ function node(tag, text, className) {
   if (text != null) el.textContent = text;
   if (className) el.className = className;
   return el;
+}
+
+function userText(el) {
+  el.setAttribute('data-user-content', '');
+  return el;
+}
+
+function headingCount(heading, label, count) {
+  heading.replaceChildren(node('span', label));
+  if (count) heading.append(' · ', node('span', count));
 }
 
 function action(text, run, className) {
@@ -91,7 +102,7 @@ function sourceCards() {
     CHAT_HISTORY + ' .attach-cards > :is(.attach-image-preview,.attach-card)[data-file-id]'
   )) {
     if (!card.isConnected || card.closest('[hidden]')) continue;
-    const name = card.querySelector('.attach-image-name, .attach-card-name')?.textContent || card.dataset.name || 'Chat attachment';
+    const name = card.querySelector('.attach-image-name, .attach-card-name')?.textContent || card.dataset.name;
     cards.set(card.dataset.fileId, {name,card});
   }
   return [...cards.values()];
@@ -237,12 +248,15 @@ function mount() {
       const shown = [];
       for (const file of attachments.getPendingRaw()) {
         const line = node('div', null, 'chat-workspace-row');
-        line.append(node('span', file.name || 'Attachment'), node('small', 'Draft'));
+        line.append(file.name ? userText(node('span', file.name)) : node('span', 'Attachment'), node('small', 'Draft'));
         shown.push(line);
       }
       for (const {name,card} of sourceCards()) {
-        const label = action(name, () => { if (current() && card.isConnected) card.click(); }, 'chat-workspace-row chat-workspace-link');
-        label.title = name;
+        const label = action(name || 'Chat attachment', () => { if (current() && card.isConnected) card.click(); }, 'chat-workspace-row chat-workspace-link');
+        if (name) {
+          label.title = name;
+          userText(label);
+        }
         shown.push(label);
       }
       sources.heading.textContent = `Sources · ${shown.length} shown in chat`;
@@ -314,10 +328,10 @@ function mount() {
         }
       }
       const done = rows.filter(([,status]) => ['done','completed'].includes(status)).length;
-      tasks.heading.textContent = rows.length ? `Task list · ${done}/${rows.length}${taskPartial ? '+' : ''}` : 'Task list';
+      headingCount(tasks.heading, 'Task list', rows.length ? `${done}/${rows.length}${taskPartial ? '+' : ''}` : '');
       tasks.body.replaceChildren(...rows.map(([title,status]) => {
         const line = node('div', null, 'chat-workspace-row');
-        line.append(node('span', title), node('small', (status || 'pending').replaceAll('_',' ')));
+        line.append(userText(node('span', title)), node('small', knownStatuses.get(status) || (status || 'pending').replaceAll('_',' ')));
         return line;
       }));
       if (!rows.length) tasks.body.append(node('p',taskUnavailable ? 'Task observations unavailable.' : 'No tasks yet.'));
@@ -331,16 +345,16 @@ function mount() {
         const name = diff || item.dataset.chatArtifact || item.alt || item.textContent;
         const key = item.closest('.generated-image-wrap')?.dataset.imageKey || (diff ? 'file:' + diff : item);
         if (item.matches('.diff-file') && rows.has(key)) continue;
-        rows.set(key, action(name, () => {
+        rows.set(key, userText(action(name, () => {
           if (!current() || !item.isConnected) return;
           if (item.matches('.diff-file')) {
             item.closest('.agent-thread-node')?.classList.add('open');
             item.closest('details').open = true;
             item.scrollIntoView({block:'center'});
           } else item.click();
-        }, 'chat-workspace-row chat-workspace-link'));
+        }, 'chat-workspace-row chat-workspace-link')));
       }
-      artifacts.heading.textContent = rows.size ? `Artifacts · ${rows.size}` : 'Artifacts';
+      headingCount(artifacts.heading, 'Artifacts', rows.size ? String(rows.size) : '');
       artifacts.body.replaceChildren(...rows.values());
       if (!rows.size) artifacts.body.append(node('p','No outputs in the loaded messages.'));
     }
@@ -368,12 +382,18 @@ function mount() {
         const ref = row.sourceRef;
         const label = knownStatuses.get(row.nativeStatus) || row.nativeStatus || 'Unknown';
         counts.set(label, (counts.get(label) || 0) + 1);
-        const worker = action(`${row.title || ref.nativeId} · ${label}`, () => inspect(row,worker), 'chat-workspace-row chat-workspace-link');
-        worker.title = `${row.title || ref.nativeId} · ${ref.sessionId}`;
+        const worker = action(null, () => inspect(row,worker), 'chat-workspace-row chat-workspace-link');
+        const name = userText(node('span', row.title || ref.nativeId));
+        name.title = `${row.title || ref.nativeId} · ${ref.sessionId}`;
+        worker.append(name, ' · ', node('span', label));
         rows.push(worker);
       }
-      const coverage = [...counts].map(([label,n]) => `${label} ${n}`).join(' · ');
-      workers.body.replaceChildren(node('p', `Root session${page.partial ? ' · partial' : ''}${coverage ? ' · ' + coverage : ' · no workers observed'}`), ...rows);
+      const summary = node('p');
+      summary.append(node('span', 'Root session'));
+      if (page.partial) summary.append(' · ', node('span', 'Partial'));
+      if (!counts.size) summary.append(' · ', node('span', 'No workers observed'));
+      for (const [label, count] of counts) summary.append(' · ', node('span', label), ' ', String(count));
+      workers.body.replaceChildren(summary, ...rows);
       function inspect(row, opener) {
         if (!current()) return;
         state.inspector?.dispose();
@@ -402,6 +422,7 @@ function mount() {
         const folderRef = result.resource.ref;
         const name = result.resource.name || result.workspace.name || panelName;
         title.textContent = result.workspace.name || panelName;
+        userText(title);
         title.disabled = false;
         add.disabled = false;
         files.tools.append(action('Folder History…', async () => {

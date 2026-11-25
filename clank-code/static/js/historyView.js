@@ -1118,8 +1118,9 @@ class ResourceHistoryView {
       if(comparison.busy)panel.append(element('p',{text:'Reading comparison…'}));
       else if(comparison.error)panel.append(element('p',{role:'status',text:comparison.error}));
       else for(const [key,label] of [['checkpoint','Checkpoint'],['current','Current']]){
-        const side=comparison[key];panel.append(element('strong',{text:label+': '+side.state}));
-        if(side.state==='text')panel.append(element('pre',{class:'history-preview-text',text:side.text || '(empty file)'}));
+        const side=comparison[key];
+        panel.append(element('strong',{},element('span',{text:label}),': ',element('span',{text:side.state})));
+        if(side.state==='text')panel.append(element(side.text?'pre':'p',{class:'history-preview-text',text:side.text || '(empty file)'}));
         if(side.fingerprint)panel.append(element('p',{text:'Fingerprint: '+side.fingerprint}));
       }
       shell.append(panel);

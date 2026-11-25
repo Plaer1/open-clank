@@ -23,6 +23,7 @@ export function fitCodeMapCamera(positions,width,height,padding=36,minimumScale=
 }
 export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,doc=globalThis.document,ownerHost=globalThis,
   consumerFactory=createGraphicsConsumer,workerFactory=()=>typeof Worker==='function'?new Worker(new URL('./codeMapLayoutWorker.js',import.meta.url),{type:'module'}):null,
+  zoomFamily='code',onCameraGesture,canvasLabel='Code repository map; arrow keys pan, plus and minus zoom; use companion explorer for source actions',
   settings:initialSettings={},ResizeObserverClass=globalThis.ResizeObserver,onChange=()=>{},onSelect=()=>{},onCanvasChange=()=>{},onCameraTakeover=()=>{},forceCanvas2D=false}={}){
   const registry=ownerHost[OWNER_KEY]||(ownerHost[OWNER_KEY]=new Map());
   registry.get(id)?.dispose();
@@ -61,10 +62,10 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
   let cameraMode='default',revealRequest=null,revealStatus=null,seedProtected=false,responsivePending=false;
   // Network overviews must frame the radial bounds, not Map's empty top-left
   // overflow corner. Manual pan/zoom cancels every pending automatic fit.
-  const zoomScale=value=>clamp(value,settings.codeZoomMin/100,settings.codeZoomMax/100);
+  const zoomScale=value=>clamp(value,settings[zoomFamily==='code'?'codeZoomMin':'documentZoomMin']/100,settings[zoomFamily==='code'?'codeZoomMax':'documentZoomMax']/100);
   const fittedCamera=(geometry=positions)=>fitCodeMapCamera([...geometry.values()],width,height,36,
-    Math.max(settings.codeZoomMin/100,presentation==='map'?MIN_AUTOMATIC_SCALE:0),
-    Math.min(2,settings.codeZoomMax/100));
+    Math.max(settings[zoomFamily==='code'?'codeZoomMin':'documentZoomMin']/100,presentation==='map'?MIN_AUTOMATIC_SCALE:0),
+    Math.min(2,settings[zoomFamily==='code'?'codeZoomMax':'documentZoomMax']/100));
   function constrainCamera(value) {
     const scale=zoomScale(value.scale);
     if(scale===value.scale)return value;
@@ -90,7 +91,14 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
   const notify=()=>onChange(snapshot());
   function resetPointers(target){for(const id of pointers.keys())if(target?.hasPointerCapture?.(id))target.releasePointerCapture?.(id);pointers.clear();pinch=null;drag=null;}
   function snapshot(){return {disposed,namespace,presentation,selected,camera:{...camera},cameraMode,revealStatus,layoutMode,status,fittedReset,pointerCount:pointers.size,drawn:{...drawn},paint:lastAcknowledgedPaint?.serial===serial?{...lastAcknowledgedPaint}:null,density:{...density},labels:labels.map(l=>({...l})),backend:consumer?.backendKind||null,requestedBackend,accelerated:consumer?.accelerated===true,fallbackReason:acquisitionReason||consumer?.fallbackReason||null,renderPolicy:{placement,requestedFps:requestedFps(),effectiveAnimatedFps:frameRate()||'unlocked',requestedDpr:settings.dpr,effectiveDpr,reducedMotion:consumer?.owner?.reducedMotion===true,idle:'demand'},layout:layout.snapshot()};}
-  function controlCamera(){if(cameraMode==='follow')onCameraTakeover();cameraTween=null;cameraMode='user';needsFit=false;seedProtected=true;revealRequest=null;revealStatus=null;}
+  const worldCamera=()=>({cx:(width/2-camera.x)/camera.scale,cy:(height/2-camera.y)/camera.scale,scale:camera.scale});
+  let cameraEventPending=false;
+  function controlCamera(){
+    if(onCameraGesture&&!cameraEventPending){
+      const before=worldCamera();cameraEventPending=true;
+      queueMicrotask(()=>{cameraEventPending=false;if(!disposed)onCameraGesture(before,worldCamera());});
+    }
+    if(cameraMode==='follow')onCameraTakeover();cameraTween=null;cameraMode='user';needsFit=false;seedProtected=true;revealRequest=null;revealStatus=null;}
   function revealBounds(){const i=revealRequest.insets;return {left:Math.min(width,i.left),right:Math.max(0,width-i.right),top:Math.min(height,i.top),bottom:Math.max(0,height-i.bottom)};}
   function applyReveal(){
     if(!revealRequest)return false;
@@ -106,7 +114,7 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
       const fit=ids=>{const ps=ids.map(id=>positions.get(id));const minX=Math.min(...ps.map(p=>p.x)),maxX=Math.max(...ps.map(p=>p.x)),minY=Math.min(...ps.map(p=>p.y)),maxY=Math.max(...ps.map(p=>p.y));
         const label=Math.min(availableW-30,Math.max(...ids.map(id=>measureLabel(Array.from(nodes.get(id).label).slice(0,80).join(''),id===selected?600:400).width)));
         const scale=Math.min(camera.scale,2,(availableW-label-30)/Math.max(1,maxX-minX),(availableH-32)/Math.max(1,maxY-minY));
-        return scale<Math.max(MIN_AUTOMATIC_SCALE,settings.codeZoomMin/100)?null:{scale,x:bounds.left+12+(availableW-label-24)/2-(minX+maxX)/2*scale,y:(bounds.top+bounds.bottom)/2-(minY+maxY)/2*scale};};
+        return scale<Math.max(MIN_AUTOMATIC_SCALE,settings[zoomFamily==='code'?'codeZoomMin':'documentZoomMin']/100)?null:{scale,x:bounds.left+12+(availableW-label-24)/2-(minX+maxX)/2*scale,y:(bounds.top+bounds.bottom)/2-(minY+maxY)/2*scale};};
       const ids=[selected];let next=null;
       for(const id of revealRequest.contextIds){if(id===selected||!positions.has(id)||!nodes.has(id)||!edges.some(e=>e.relation!=='containment'&&(e.from===selected&&e.to===id||e.to===selected&&e.from===id)))continue;const candidate=fit([...ids,id]);if(candidate){ids.push(id);next=candidate;}}
       if(next){contextChanged=Math.abs(next.x-camera.x)>1e-7||Math.abs(next.y-camera.y)>1e-7||Math.abs(next.scale-camera.scale)>1e-7;camera=next;}
@@ -292,7 +300,7 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
       hitCells.get(key).push({id:bin.id,x:bin.x,y:bin.y,radius:13});
     }
     for(const [key,p] of visible){if(grouped.has(key))continue;const {radius}=p,arrival=opacityFor(key);
-      const color=key===selected?palette.selected:p.node.kind==='symbol'?palette.exact:p.node.kind==='file'?palette.node:palette.group;
+      const color=key===selected?palette.selected:p.node.color ?? (p.node.kind==='symbol'?palette.exact:p.node.kind==='file'?palette.node:palette.group);
       const opacity=(dimUnvisited&&p.node.kind==='file'&&!visited.has(key)&&key!==selected?.35:1)*arrival;
       if(pins.has(key))batch.circle(p.x,p.y,radius+3,palette.group,.65*arrival);
       const watching=observedActors.reduce((count,id)=>count+Number(id===key),0);
@@ -365,7 +373,7 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
   function attach(next,previous=null){
     canvasDescription='';
     lastPaintNoticeAt=-Infinity;
-    detach();if(next.style)next.style.pointerEvents='auto';next.removeAttribute?.('aria-hidden');next.setAttribute?.('role','img');next.setAttribute?.('aria-label','Code repository map; arrow keys pan, plus and minus zoom; use companion explorer for source actions');next.tabIndex=0;
+    detach();if(next.style)next.style.pointerEvents='auto';next.removeAttribute?.('aria-hidden');next.setAttribute?.('role','img');next.setAttribute?.('aria-label',canvasLabel);next.tabIndex=0;
     const listeners=[];const listen=(type,fn,options)=>{next.addEventListener?.(type,fn,options);listeners.push(()=>next.removeEventListener?.(type,fn,options));};
     const pair=()=>{const [a,b]=[...pointers.values()];return {distance:Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)),mid:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};};
     listen('pointerdown',event=>{if(event.button!==0||pointers.size>=2||pointers.has(event.pointerId))return;const p=local(event);pointers.set(event.pointerId,p);next.setPointerCapture?.(event.pointerId);
@@ -505,14 +513,19 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
     need(['structure_preview','published'].includes(value.authority.variant)&&Array.isArray(value.nodes)&&value.nodes.length<=CODE_GRAPH_DISPLAY.nodes&&Array.isArray(value.edges)&&value.edges.length<=CODE_GRAPH_DISPLAY.edges&&size(value)<=MAX_BYTES);
     const nextNamespace=codeMapKey(value.authority),nextNodes=new Map();for(const n of value.nodes){need(typeof n.id==='string'&&!nextNodes.has(n.id)&&typeof n.label==='string'&&Array.from(n.label).length<=160&&['repository','folder','file','symbol'].includes(n.kind));nextNodes.set(n.id,{id:n.id,label:n.label,kind:n.kind,parent:n.parent,symbol_kind:n.symbol_kind});}
     const nextEdges=value.edges.map(e=>{need(nextNodes.has(e.from)&&nextNodes.has(e.to)&&MAP_RELATIONS.includes(e.relation)&&['structure','exact','inferred'].includes(e.state));return {from:e.from,to:e.to,relation:e.relation,state:e.state,witnessed:e.witnessed===true&&e.relation!=='containment'&&e.state==='exact'};});
+    return updateGeometry(nextNamespace,nextNodes,nextEdges,{saved,pinned,discovered,retainPresentation:value.retainPresentation});
+  }
+  // Both sources feed visual geometry here. Only the code entry point accepts index receipts.
+  function updateGeometry(nextNamespace,nextNodes,nextEdges,{saved=[],pinned=[],discovered=[],retainPresentation=false}={}) {
+    if (disposed) return false;
     if(nextNamespace!==namespace){
       layoutRelayout=false;cameraTween=null;effects.clear();visited.clear();pendingArrivals.clear();
-      if(!value.retainPresentation){
+      if(!retainPresentation){
         positionTween=null;positions.clear();nodeArrivals.clear();presentationCache.clear();cameraMode='default';
       }else if(!positionTween?.arrivals){
         positions=settledGeometry();positionTween=null;
       }
-      hitCells.clear();textMetrics.clear();resetPointers(consumer.canvas);selected=null;needsFit=!value.retainPresentation;seedProtected=value.retainPresentation===true;revealRequest=null;revealStatus=null;fittedReset=false;layout.invalidate();
+      hitCells.clear();textMetrics.clear();resetPointers(consumer.canvas);selected=null;needsFit=!retainPresentation;seedProtected=retainPresentation===true;revealRequest=null;revealStatus=null;fittedReset=false;layout.invalidate();
     }else if(positions.size)seedProtected=true;
     for(const id of positionTween?.to.keys()||[])if(!nextNodes.has(id)){
       positionTween.to.delete(id);
@@ -599,6 +612,12 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
         if (layoutDeferred&&active&&namespace) submitLayout(true);
       }
     },
+    restoreCamera(value){
+      if(!value||![value.cx,value.cy,value.scale].every(Number.isFinite)||value.scale<=0)return;
+      const scale=zoomScale(value.scale);
+      camera={x:width/2-value.cx*scale,y:height/2-value.cy*scale,scale};
+      cameraMode='user';cameraTween=null;needsFit=false;seedProtected=true;consumer.invalidate();
+    },
     relayout(){if(namespace&&active)submitLayout(true,true);},
     activity(ids,{agentRead=false}={}){if(!settings.nodeShimmer||(agentRead?!settings.agentActivity:!settings.activity)||!active||doc?.hidden||(agentRead&&(settings.motion!=='system'||consumer?.owner?.reducedMotion===true)))return;for(const id of ids)if(nodes.has(id)){effects.delete(id);effects.set(id,{start:now(),duration:settings.activityMs,kind:agentRead?'agent_read':'activity'});while(effects.size>settings.activityCount)effects.delete(effects.keys().next().value);}wake(settings.activityMs);consumer.invalidate();},
     clearAgentActivity(){for(const [id,e] of effects)if(e.kind==='agent_read')effects.delete(id);consumer.invalidate();},
@@ -627,7 +646,7 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
       for(const cache of presentationCache.values())cache.positions=remap(cache.positions);
     },
     seedPositions:seeds=>{positions=new Map(seeds.map(p=>[p.id,{...p}]));seedProtected=true;},
-    update,clear,select,revealSelected,fit,resize,snapshot,pick,zoom,setPins,
+    update,updateGeometry,clear,select,revealSelected,fit,resize,snapshot,pick,zoom,setPins,
     pickClient(event){
       if(disposed || drag?.moved || pinch || event.target!==consumer.canvas || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY))return null;
       const point=local(event),id=pick(point.x,point.y);

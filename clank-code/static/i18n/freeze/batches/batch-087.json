@@ -1,35 +1,1945 @@
 {
   "id": "batch-087",
-  "group": "docs.openclank-docs-calendar-email",
-  "surface": "docs",
-  "entry_count": 2,
-  "character_count": 1998,
-  "complexity": "prose",
-  "instruction": "-quiet, but with all required info. Preserve section order and levels, code examples, link and embed targets, and locked product names. Translate visible labels when supported.",
+  "group": "server",
+  "surface": "server",
+  "entry_count": 105,
+  "character_count": 11141,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "docs.openclank-docs-calendar-email.title",
-      "source": "Calendar and Email",
+      "key": "ui.shown.once.this.grants.chat.access.to.your.odysseus.revoke.b9fe41bf",
+      "source": "Shown once. This grants chat access to your Odysseus; revoke it in Settings &rarr; API tokens (id ). The device must be on the same network, and the server must bind to your LAN.",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "server-html-text",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "companion/routes.py:248"
       ],
-      "context": "manual title",
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.sign.in.with.google",
+      "source": "Sign in with Google",
+      "placeholders": [],
+      "kind": "server-html-text",
+      "status": "live",
+      "locations": [
+        "routes/mcp/mcp_routes.py:667"
+      ],
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "docs.openclank-docs-calendar-email.body",
-      "source": "# Calendar and Email\n\nIn **Copal**, use **Calendar** for appointments and reminders, **Timeline** for dated working notes, and **Email** for mail. To give work a deadline or schedule an assistant run, see [[Tasks and Continuations]].\n\n## Calendar\n\nChoose **New** and check the destination calendar before saving. For CalDAV, connect the account in **Settings → Integrations** and check that the event syncs. To change a repeating event, choose **This event only** or **All recurring events** when Calendar asks for the scope.\n\nAdd a **Reminder** in the event form. Set delivery under **Settings → Reminders**. Browser notifications need browser and OS permission. Email and webhooks need their own connections.\n\n## Timeline\n\nUse **+ Event** in [Timeline](clank://timeline) to put a note or date range on a track. Name the first track if asked. Select the event and choose **Open note** to work in its source.\n\n## Email\n\nConnect a mailbox through **Settings → Integrations**, then choose that account in **Email**. Google OAuth requires configuration. Use a different client if the mailbox requires Microsoft OAuth or Graph Mail. [Mail setup guide](https://github.com/Plaer1/open-clank/blob/main/docs/email-outlook.md).\n\n**Summary** can request analysis. **AI reply** drafts a reply using your configured model and may use its quota. Review the draft before **Send** and check the send result before retrying.\n\n## Email settings\n\nFor a particular mailbox, use **Settings → Email → Open Email Settings**. **Email Reply Writing Style → Extract** uses accessible sent mail to suggest style instructions. Review the result.\n\n**Auto Reply** can send mail automatically. Check the mailbox, dates, message and repeat-sender exclusions before enabling it. **Newsletter Unsubscribe → Clean** shows candidates for review before applying an action.\n",
+      "key": "ui.start.a.deep.research.task.on.a.topic.returns.a",
+      "source": "Start a deep research task on a topic. Returns a task ID for tracking.",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "server-string",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "src/tool_schemas.py:1228"
       ],
-      "context": "manual body",
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.start.iso.datetime.or.yyyy.mm.dd.if.all.day",
+      "source": "Start ISO datetime, or YYYY-MM-DD if all_day",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/tool_schemas.py:780"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.stop.a.running.model.server",
+      "source": "Stop a running model server.",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/tool_schemas.py:1058"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.swap.for.another.image",
+      "source": "Swap for another image",
+      "placeholders": [],
+      "kind": "server-html-attribute",
+      "status": "live",
+      "locations": [
+        "src/visual_report.py:189"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.token.717e4408",
+      "source": "Token:",
+      "placeholders": [],
+      "kind": "server-html-text",
+      "status": "live",
+      "locations": [
+        "companion/routes.py:246"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tool",
+      "source": "tool",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "src/tool_parsing.py:1121",
+        "static/js/chat.js:5533",
+        "static/js/chat.js:5538",
+        "static/js/copal/clankshopAudio.js:10",
+        "static/js/group.js:1023"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown",
+      "source": "unknown",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "app.py:2935",
+        "app.py:2937",
+        "app.py:2942",
+        "routes/assistant_routes.py:447",
+        "routes/cookbook_routes.py:3970",
+        "routes/cookbook_routes.py:3983",
+        "routes/cookbook_routes.py:4001",
+        "routes/cookbook_routes.py:4045",
+        "routes/git_checkout_workbench.py:146",
+        "routes/git_checkout_workbench.py:150",
+        "routes/git_checkout_workbench.py:39",
+        "routes/git_workbench_routes.py:1071",
+        "routes/git_workbench_routes.py:1116",
+        "routes/git_workbench_routes.py:1122",
+        "routes/git_workbench_routes.py:1123",
+        "routes/git_workbench_routes.py:1127",
+        "routes/git_workbench_routes.py:1152",
+        "routes/git_workbench_routes.py:126",
+        "routes/git_workbench_routes.py:1286",
+        "routes/git_workbench_routes.py:1288",
+        "routes/git_workbench_routes.py:134",
+        "routes/git_workbench_routes.py:1398",
+        "routes/git_workbench_routes.py:140",
+        "routes/git_workbench_routes.py:1402",
+        "routes/git_workbench_routes.py:1404",
+        "routes/git_workbench_routes.py:1409",
+        "routes/git_workbench_routes.py:1415",
+        "routes/git_workbench_routes.py:1420",
+        "routes/git_workbench_routes.py:1437",
+        "routes/git_workbench_routes.py:146",
+        "routes/git_workbench_routes.py:1501",
+        "routes/git_workbench_routes.py:1506",
+        "routes/git_workbench_routes.py:1512",
+        "routes/git_workbench_routes.py:1514",
+        "routes/git_workbench_routes.py:1520",
+        "routes/git_workbench_routes.py:1523",
+        "routes/git_workbench_routes.py:1528",
+        "routes/git_workbench_routes.py:1530",
+        "routes/git_workbench_routes.py:1544",
+        "routes/git_workbench_routes.py:1547",
+        "routes/git_workbench_routes.py:1548",
+        "routes/git_workbench_routes.py:1550",
+        "routes/git_workbench_routes.py:181",
+        "routes/git_workbench_routes.py:386",
+        "routes/git_workbench_routes.py:394",
+        "routes/git_workbench_routes.py:395",
+        "routes/git_workbench_routes.py:412",
+        "routes/git_workbench_routes.py:450",
+        "routes/git_workbench_routes.py:518",
+        "routes/git_workbench_routes.py:561",
+        "routes/git_workbench_routes.py:567",
+        "routes/git_workbench_routes.py:568",
+        "routes/git_workbench_routes.py:572",
+        "routes/git_workbench_routes.py:601",
+        "routes/git_workbench_routes.py:659",
+        "routes/git_workbench_routes.py:702",
+        "routes/git_workbench_routes.py:708",
+        "routes/git_workbench_routes.py:709",
+        "routes/git_workbench_routes.py:713",
+        "routes/git_workbench_routes.py:747",
+        "routes/git_workbench_routes.py:860",
+        "routes/git_workbench_routes.py:905",
+        "routes/git_workbench_routes.py:911",
+        "routes/git_workbench_routes.py:912",
+        "routes/git_workbench_routes.py:916",
+        "routes/git_workbench_routes.py:951",
+        "routes/git_worktree_workbench.py:161",
+        "routes/git_worktree_workbench.py:174",
+        "routes/git_worktree_workbench.py:206",
+        "routes/git_worktree_workbench.py:210",
+        "routes/git_worktree_workbench.py:216",
+        "routes/git_worktree_workbench.py:218",
+        "routes/graph_topology.py:159",
+        "routes/graph_topology.py:242",
+        "routes/history/history_routes.py:212",
+        "routes/history/history_routes.py:2941",
+        "routes/history/history_routes.py:364",
+        "routes/memory/explorer.py:31",
+        "routes/memory/memory_routes.py:3006",
+        "routes/memory/memory_routes.py:3016",
+        "routes/memory/memory_routes.py:3037",
+        "routes/memory/memory_routes.py:3068",
+        "routes/memory/memory_routes.py:3086",
+        "routes/memory/memory_routes.py:3179",
+        "routes/memory/memory_routes.py:3182",
+        "routes/memory/memory_routes.py:3184",
+        "routes/memory/memory_routes.py:3207",
+        "routes/memory/memory_routes.py:3209",
+        "routes/memory/memory_routes.py:3283",
+        "routes/memory/memory_routes.py:3285",
+        "routes/memory/memory_routes.py:3292",
+        "routes/memory/memory_routes.py:3343",
+        "routes/model_routes.py:1408",
+        "routes/model_routes.py:1432",
+        "routes/model_routes.py:1440",
+        "routes/model_routes.py:1598",
+        "routes/model_routes.py:3939",
+        "routes/model_routes.py:4039",
+        "routes/orchestration_routes.py:1583",
+        "routes/orchestration_routes.py:1591",
+        "routes/session_routes.py:1970",
+        "routes/session_routes.py:2018",
+        "routes/session_routes.py:2020",
+        "routes/session_routes.py:2021",
+        "routes/session_routes.py:2023",
+        "routes/session_routes.py:2039",
+        "routes/session_routes.py:2074",
+        "routes/session_routes.py:2081",
+        "routes/session_routes.py:2087",
+        "routes/session_routes.py:2100",
+        "routes/skills_routes.py:2767",
+        "routes/skills_routes.py:2884",
+        "routes/skills_routes.py:496",
+        "routes/skills_routes.py:497",
+        "services/memory/forget_coordinator.py:1570",
+        "services/memory/forget_coordinator.py:1590",
+        "services/memory/skill_automatic_draft.py:331",
+        "services/memory/skill_history_delete.py:286",
+        "src/bg_jobs.py:2253",
+        "src/bg_jobs.py:2843",
+        "src/desktop_capture.py:353",
+        "src/desktop_capture.py:356",
+        "src/desktop_capture.py:358",
+        "src/memery_provider.py:10291",
+        "src/memery_provider.py:10293",
+        "src/memery_provider.py:10372",
+        "src/memery_provider.py:5601",
+        "src/memery_provider.py:5809",
+        "src/memery_provider.py:6627",
+        "src/memery_provider.py:7748",
+        "src/memery_provider.py:7751",
+        "src/memery_provider.py:7755",
+        "src/memery_provider.py:7757",
+        "src/memery_provider.py:7765",
+        "src/memery_provider.py:7809",
+        "src/memery_provider.py:7892",
+        "src/memery_provider.py:7908",
+        "src/memery_provider.py:7911",
+        "src/memery_provider.py:7931",
+        "src/memery_provider.py:7939",
+        "src/memery_provider.py:8286",
+        "src/memery_provider.py:8293",
+        "src/memery_provider.py:8348",
+        "src/memery_provider.py:8358",
+        "src/memery_provider.py:8374",
+        "src/memery_provider.py:8379",
+        "src/memery_provider.py:8461",
+        "src/memery_provider.py:8471",
+        "src/memery_provider.py:9008",
+        "src/memery_provider.py:9358",
+        "src/openclank/acp_bridge.py:6735",
+        "src/openclank/analysis_result_receipts.py:137",
+        "src/openclank/chat_ratings.py:513",
+        "src/openclank/chat_ratings.py:520",
+        "src/openclank/checkpoint_restore.py:124",
+        "src/openclank/checkpoint_restore.py:63",
+        "src/openclank/checkpoint_restore.py:78",
+        "src/openclank/checkpoint_restore.py:80",
+        "src/openclank/cli_run.py:8",
+        "src/openclank/client_capabilities.py:15",
+        "src/openclank/client_capabilities.py:20",
+        "src/openclank/code_summary.py:322",
+        "src/openclank/code_summary.py:324",
+        "src/openclank/computer_control/macos_helper.py:295",
+        "src/openclank/computer_control/macos_helper.py:344",
+        "src/openclank/connector_turns.py:202",
+        "src/openclank/connector_turns.py:204",
+        "src/openclank/git_checkout_authority.py:122",
+        "src/openclank/git_checkout_authority.py:126",
+        "src/openclank/git_cleanup_review.py:104",
+        "src/openclank/git_cleanup_review.py:143",
+        "src/openclank/git_cleanup_review.py:262",
+        "src/openclank/git_cleanup_review.py:343",
+        "src/openclank/git_cleanup_review.py:348",
+        "src/openclank/git_cleanup_review.py:349",
+        "src/openclank/git_cleanup_review.py:352",
+        "src/openclank/git_worktree_inverse_owner.py:205",
+        "src/openclank/git_worktree_inverse_owner.py:213",
+        "src/openclank/git_worktree_inverse_owner.py:217",
+        "src/openclank/git_worktree_inverse_owner.py:221",
+        "src/openclank/git_worktree_inverse_owner.py:242",
+        "src/openclank/git_worktree_inverse_owner.py:249",
+        "src/openclank/git_worktree_inverse_phase.py:125",
+        "src/openclank/git_worktree_inverse_phase.py:166",
+        "src/openclank/git_worktree_redo_owner.py:205",
+        "src/openclank/git_worktree_redo_owner.py:213",
+        "src/openclank/git_worktree_redo_owner.py:217",
+        "src/openclank/git_worktree_redo_owner.py:221",
+        "src/openclank/git_worktree_redo_owner.py:242",
+        "src/openclank/git_worktree_redo_owner.py:249",
+        "src/openclank/git_worktree_redo_phase.py:125",
+        "src/openclank/git_worktree_redo_phase.py:166",
+        "src/openclank/git_worktree_stage_authority.py:100",
+        "src/openclank/git_worktree_stage_authority.py:105",
+        "src/openclank/git_worktree_stage_authority.py:109",
+        "src/openclank/git_worktree_stage_authority.py:122",
+        "src/openclank/git_worktree_stage_owner.py:143",
+        "src/openclank/git_worktree_stage_owner.py:206",
+        "src/openclank/git_worktree_stage_owner.py:233",
+        "src/openclank/git_worktree_stage_owner.py:259",
+        "src/openclank/git_worktree_stage_owner.py:324",
+        "src/openclank/git_worktree_stage_owner.py:332",
+        "src/openclank/git_worktree_stage_phase.py:112",
+        "src/openclank/git_worktree_stage_phase.py:113",
+        "src/openclank/git_worktree_stage_phase.py:203",
+        "src/openclank/git_worktree_stage_phase.py:204",
+        "src/openclank/graph_capture_files.py:105",
+        "src/openclank/host_source_schema.py:147",
+        "src/openclank/hub_discovery.py:104",
+        "src/openclank/image_projects.py:466",
+        "src/openclank/m1_inferred_proposal.py:258",
+        "src/openclank/managed_task_create.py:48",
+        "src/openclank/memory_job_admission.py:3002",
+        "src/openclank/operation_router.py:1316",
+        "src/openclank/operation_router.py:1331",
+        "src/openclank/operation_router.py:1336",
+        "src/openclank/operation_router.py:1348",
+        "src/openclank/operation_router.py:1353",
+        "src/openclank/operation_router.py:488",
+        "src/openclank/operation_router.py:495",
+        "src/openclank/operation_router.py:516",
+        "src/openclank/operation_router.py:521",
+        "src/openclank/ordinary_create.py:103",
+        "src/openclank/ordinary_create.py:130",
+        "src/openclank/ordinary_create.py:156",
+        "src/openclank/ordinary_create.py:203",
+        "src/openclank/ordinary_create.py:215",
+        "src/openclank/ordinary_create.py:73",
+        "src/openclank/ordinary_create.py:90",
+        "src/openclank/ordinary_create.py:93",
+        "src/openclank/ordinary_managed_replace.py:106",
+        "src/openclank/ordinary_managed_replace.py:107",
+        "src/openclank/ordinary_managed_replace.py:89",
+        "src/openclank/python_kernel.py:304",
+        "src/openclank/python_kernel.py:334",
+        "src/openclank/python_kernel_artifacts.py:57",
+        "src/openclank/python_kernel_artifacts.py:58",
+        "src/openclank/python_kernel_artifacts.py:62",
+        "src/openclank/python_kernel_artifacts.py:65",
+        "src/openclank/recorded_code_impact_contract.py:95",
+        "src/openclank/recording_human.py:143",
+        "src/openclank/regular_file_restore.py:128",
+        "src/openclank/regular_file_restore.py:140",
+        "src/openclank/regular_file_restore.py:154",
+        "src/openclank/session_file_history.py:144",
+        "src/openclank/session_fork.py:82",
+        "src/openclank/session_fork.py:94",
+        "src/openclank/session_transfer_import.py:313",
+        "src/openclank/session_transfer_import.py:328",
+        "src/openclank/session_transfer_import.py:332",
+        "src/openclank/session_transfer_import.py:341",
+        "src/openclank/session_transfer_import.py:363",
+        "src/openclank/session_transfer_import.py:399",
+        "src/openclank/session_transfer_import.py:402",
+        "src/openclank/session_transfer_import.py:403",
+        "src/openclank/session_transfer_import.py:405",
+        "src/openclank/session_transfer_import.py:414",
+        "src/openclank/session_transfer_import.py:418",
+        "src/openclank/session_transfer_import.py:419",
+        "src/openclank/session_transfer_import.py:421",
+        "src/openclank/shared_text_service.py:110",
+        "src/openclank/skill_draft_reservation.py:507",
+        "src/openclank/skill_draft_reservation.py:513",
+        "src/openclank/skill_draft_run.py:402",
+        "src/openclank/skill_draft_run.py:406",
+        "src/openclank/skill_draft_run.py:411",
+        "src/openclank/theme_emoji_local.py:77",
+        "src/openclank/workflow_artifact_set.py:143",
+        "src/openclank/workflow_artifact_set.py:157",
+        "src/openclank/workflow_artifact_set.py:159",
+        "src/openclank/workflow_artifact_set.py:170",
+        "src/openclank/workflow_artifact_set.py:172",
+        "src/openclank/workflow_artifact_set.py:183",
+        "src/openclank/workflow_artifact_set.py:189",
+        "src/openclank/workflow_artifact_set.py:197",
+        "src/openclank/workflow_artifact_set.py:250",
+        "src/openclank/workflow_artifact_set.py:59",
+        "src/openclank/workflow_artifact_set.py:64",
+        "src/openclank/workflow_artifact_set.py:80",
+        "src/openclank/workflow_artifacts.py:198",
+        "src/openclank/workflow_file_access.py:147",
+        "src/openclank/workflow_file_access.py:162",
+        "src/openclank/workflow_file_access.py:175",
+        "src/openclank/workflow_file_access.py:183",
+        "src/openclank/workflow_file_access.py:208",
+        "src/openclank/workflow_file_access.py:209",
+        "src/openclank/workflow_file_access.py:214",
+        "src/openclank/workflow_file_replace.py:101",
+        "src/openclank/workflow_file_replace.py:113",
+        "src/openclank/workflow_file_replace.py:125",
+        "src/openclank/workflow_file_replace.py:183",
+        "src/openclank/workflow_file_replace.py:190",
+        "src/openclank/workflow_file_replace.py:30",
+        "src/openclank/workflow_file_replace.py:40",
+        "src/openclank/workflow_file_replace.py:54",
+        "src/openclank/workflow_file_replace.py:65",
+        "src/reminder_endpoints.py:254",
+        "src/reminder_endpoints.py:261",
+        "src/reminder_endpoints.py:262",
+        "src/reminder_endpoints.py:264",
+        "src/reminder_endpoints.py:280",
+        "static/js/admin.js:1023",
+        "static/js/admin.js:1808",
+        "static/js/admin.js:1812",
+        "static/js/admin.js:568",
+        "static/js/admin.js:613",
+        "static/js/admin.js:705",
+        "static/js/admin.js:731",
+        "static/js/agentRunInspector.js:162",
+        "static/js/agentRunInspector.js:257",
+        "static/js/agentRunInspector.js:292",
+        "static/js/agentRunInspector.js:302",
+        "static/js/agentRunInspector.js:73",
+        "static/js/agentRunInspector.js:86",
+        "static/js/analysisNoteFlow.js:406",
+        "static/js/backupPreferenceTransfer.js:28",
+        "static/js/browser/widgetState.js:89",
+        "static/js/buddyDiagnostics.js:69",
+        "static/js/calendar.js:271",
+        "static/js/calendar.js:300",
+        "static/js/calendar.js:356",
+        "static/js/chat.js:1503",
+        "static/js/chat.js:1558",
+        "static/js/chat.js:1574",
+        "static/js/chat.js:1619",
+        "static/js/chat.js:1628",
+        "static/js/chat.js:1700",
+        "static/js/chat.js:3237",
+        "static/js/chatContextInspector.js:36",
+        "static/js/chatContextInspector.js:48",
+        "static/js/chatInputDelivery.js:165",
+        "static/js/chatInputDelivery.js:57",
+        "static/js/chatRenderer.js:1874",
+        "static/js/chatRenderer.js:1909",
+        "static/js/chatRenderer.js:1910",
+        "static/js/chatRenderer.js:2768",
+        "static/js/chatRenderer.js:3061",
+        "static/js/chatRenderer.js:3187",
+        "static/js/chatRenderer.js:3271",
+        "static/js/chatRenderer.js:3861",
+        "static/js/chatRenderer.js:3879",
+        "static/js/chatStreamErrors.js:7",
+        "static/js/chatWorkspace.js:154",
+        "static/js/chatWorkspace.js:155",
+        "static/js/codeIndexSettings.js:17",
+        "static/js/codeIndexSettings.js:18",
+        "static/js/codeIndexSettings.js:24",
+        "static/js/codeIndexSettings.js:26",
+        "static/js/cookbook-diagnosis.js:1054",
+        "static/js/cookbook-diagnosis.js:866",
+        "static/js/cookbook-diagnosis.js:867",
+        "static/js/cookbook-diagnosis.js:868",
+        "static/js/cookbook-diagnosis.js:869",
+        "static/js/cookbook.js:2649",
+        "static/js/cookbook.js:2650",
+        "static/js/cookbook.js:2651",
+        "static/js/cookbook.js:2660",
+        "static/js/cookbook.js:2668",
+        "static/js/cookbookHubDiscovery.js:18",
+        "static/js/cookbookRunning.js:2024",
+        "static/js/cookbookRunning.js:316",
+        "static/js/cookbookRunning.js:317",
+        "static/js/cookbookRunning.js:318",
+        "static/js/cookbookRunning.js:319",
+        "static/js/cookbookServe.js:2744",
+        "static/js/cookbookServe.js:2875",
+        "static/js/copal.js:2667",
+        "static/js/copal.js:2938",
+        "static/js/copal.js:689",
+        "static/js/copal/codeGraphExport.js:38",
+        "static/js/copal/codeGraphExport.js:42",
+        "static/js/copal/codeGraphExport.js:49",
+        "static/js/copal/codeGraphFragments.js:11",
+        "static/js/copal/codeGraphFragments.js:35",
+        "static/js/copal/codeGraphFragments.js:37",
+        "static/js/copal/codeGraphFragments.js:43",
+        "static/js/copal/codeGraphFragments.js:46",
+        "static/js/copal/codeGraphFragments.js:47",
+        "static/js/copal/codeGraphFragments.js:56",
+        "static/js/copal/codeGraphModel.js:144",
+        "static/js/copal/codeGraphModel.js:76",
+        "static/js/copal/codeGraphModel.js:77",
+        "static/js/copal/codeGraphWorkbench.js:369",
+        "static/js/copal/codeGraphWorkbench.js:439",
+        "static/js/copal/codeGraphWorkbench.js:672",
+        "static/js/copal/codeGraphWorkbench.js:673",
+        "static/js/copal/codeGraphWorkbench.js:732",
+        "static/js/copal/codeGraphWorkbench.js:733",
+        "static/js/copal/codeGraphWorkbench.js:776",
+        "static/js/copal/codeMapWorkbench.js:1897",
+        "static/js/copal/codeMapWorkbench.js:2046",
+        "static/js/copal/codeSummaryPanel.js:32",
+        "static/js/copal/graphBudgetSummary.js:2",
+        "static/js/copal/graphBudgetSummary.js:3",
+        "static/js/copal/graphBudgetSummary.js:7",
+        "static/js/copal/notesFeature.js:1414",
+        "static/js/copal/notesFeature.js:595",
+        "static/js/copal/notesFeature.js:6159",
+        "static/js/copal/notesFeature.js:6221",
+        "static/js/copal/notesFeature.js:819",
+        "static/js/copal/notesFeature.js:8810",
+        "static/js/copal/notesFeature.js:8836",
+        "static/js/copal/notesFeature.js:8843",
+        "static/js/copal/notesFeature.js:8964",
+        "static/js/copal/resourcePicker.js:61",
+        "static/js/copal/sharedTextClient.js:87",
+        "static/js/copal/sharedTextClient.js:93",
+        "static/js/copal/sheetView.js:123",
+        "static/js/copal/staticFunctionOverlay.js:20",
+        "static/js/copal/treehouseLearningAssets.js:113",
+        "static/js/editor/attachmentEditBridge.js:24",
+        "static/js/editor/clipboard-and-drop.js:448",
+        "static/js/editor/clipboard-and-drop.js:449",
+        "static/js/editor/clipboard-and-drop.js:513",
+        "static/js/editor/clipboard-and-drop.js:517",
+        "static/js/editor/deliverablePdfFiles.js:12",
+        "static/js/editor/deliverablePdfFiles.js:25",
+        "static/js/editor/deliverablePdfFiles.js:28",
+        "static/js/editor/deliverablePdfFiles.js:7",
+        "static/js/editor/imagePersistence.js:120",
+        "static/js/editor/imagePersistence.js:122",
+        "static/js/editor/imagePersistence.js:125",
+        "static/js/editor/imageSessionPersistence.js:108",
+        "static/js/editor/imageSessionPersistence.js:110",
+        "static/js/editor/imageSessionPersistence.js:163",
+        "static/js/editor/imageSessionPersistence.js:177",
+        "static/js/editor/imageSessionPersistence.js:178",
+        "static/js/editor/imageSessionPersistence.js:18",
+        "static/js/editor/imageSessionPersistence.js:206",
+        "static/js/editor/imageSessionPersistence.js:320",
+        "static/js/editor/imageSessionPersistence.js:330",
+        "static/js/editor/previewModel.js:305",
+        "static/js/editor/videoReview.js:10",
+        "static/js/editor/videoReview.js:7",
+        "static/js/files.js:2124",
+        "static/js/files.js:3337",
+        "static/js/filesFacadeClient.js:566",
+        "static/js/generalHexLibrary.js:205",
+        "static/js/gitWorkbench.js:148",
+        "static/js/gitWorkbench.js:150",
+        "static/js/gitWorkbench.js:155",
+        "static/js/gitWorkbench.js:199",
+        "static/js/gitWorkbench.js:229",
+        "static/js/gitWorkbench.js:247",
+        "static/js/gitWorkbench.js:265",
+        "static/js/gitWorkbench.js:282",
+        "static/js/gitWorkbench.js:306",
+        "static/js/gitWorkbench.js:330",
+        "static/js/gitWorkbench.js:347",
+        "static/js/gitWorkbench.js:381",
+        "static/js/graphics/imageRegion.js:16",
+        "static/js/historyView.js:1182",
+        "static/js/historyView.js:1183",
+        "static/js/historyView.js:1185",
+        "static/js/historyView.js:1188",
+        "static/js/historyView.js:1267",
+        "static/js/historyView.js:1271",
+        "static/js/historyView.js:1272",
+        "static/js/historyView.js:484",
+        "static/js/historyView.js:563",
+        "static/js/historyView.js:638",
+        "static/js/historyView.js:648",
+        "static/js/historyView.js:700",
+        "static/js/historyView.js:712",
+        "static/js/imps.js:3665",
+        "static/js/imps.js:4454",
+        "static/js/imps.js:5011",
+        "static/js/knowledgeSnapshot.js:118",
+        "static/js/knowledgeSnapshot.js:119",
+        "static/js/knowledgeSnapshot.js:30",
+        "static/js/knowledgeSnapshotBundle.js:119",
+        "static/js/knowledgeSnapshotBundle.js:120",
+        "static/js/knowledgeSnapshotBundle.js:128",
+        "static/js/knowledgeSnapshotBundle.js:131",
+        "static/js/knowledgeSnapshotBundle.js:132",
+        "static/js/knowledgeSnapshotBundle.js:91",
+        "static/js/loggingSettings.js:53",
+        "static/js/loggingSettings.js:75",
+        "static/js/loggingSettings.js:76",
+        "static/js/mcpHealthPanel.js:12",
+        "static/js/mcpHealthPanel.js:28",
+        "static/js/mcpHealthPanel.js:6",
+        "static/js/mcpHealthPanel.js:7",
+        "static/js/mcpHealthPanel.js:8",
+        "static/js/mediaJobFlow.js:315",
+        "static/js/mediaJobFlow.js:352",
+        "static/js/mediaJobFlow.js:353",
+        "static/js/mediaJobFlow.js:354",
+        "static/js/mediaJobFlow.js:355",
+        "static/js/mediaJobFlow.js:358",
+        "static/js/mediaJobFlow.js:367",
+        "static/js/mediaJobFlow.js:399",
+        "static/js/mediaJobFlow.js:401",
+        "static/js/mediaJobFlow.js:413",
+        "static/js/mediaJobFlow.js:421",
+        "static/js/mediaJobFlow.js:426",
+        "static/js/mediaJobFlow.js:433",
+        "static/js/mediaJobFlow.js:474",
+        "static/js/memory.js:1696",
+        "static/js/memory.js:1915",
+        "static/js/memory.js:1917",
+        "static/js/memory.js:1950",
+        "static/js/memory.js:2038",
+        "static/js/memory.js:2180",
+        "static/js/memory.js:2308",
+        "static/js/memory.js:2361",
+        "static/js/memory.js:2451",
+        "static/js/memory.js:3628",
+        "static/js/memory.js:3659",
+        "static/js/memory.js:3905",
+        "static/js/memory.js:3977",
+        "static/js/memory.js:3995",
+        "static/js/memory.js:4283",
+        "static/js/memory.js:4367",
+        "static/js/memory.js:5457",
+        "static/js/memory.js:5753",
+        "static/js/memory.js:59",
+        "static/js/memory.js:60",
+        "static/js/memory.js:611",
+        "static/js/memory.js:617",
+        "static/js/memory.js:92",
+        "static/js/memoryBatchReview.js:27",
+        "static/js/memoryUpdateBatch.js:92",
+        "static/js/memoryUpdateBatch.js:93",
+        "static/js/nativeAgentSettings.js:139",
+        "static/js/nativeAgentSettings.js:140",
+        "static/js/nativeLogs.js:389",
+        "static/js/nativeLogs.js:466",
+        "static/js/nativeLogs.js:478",
+        "static/js/operationExplanation.js:46",
+        "static/js/operationExplanation.js:50",
+        "static/js/planFeedback.js:127",
+        "static/js/responseStyle.js:15",
+        "static/js/responseStyle.js:20",
+        "static/js/responseStyle.js:25",
+        "static/js/responseStyle.js:27",
+        "static/js/responseStyle.js:29",
+        "static/js/selectedOutputExport.js:29",
+        "static/js/sessionTransfer.js:68",
+        "static/js/sessionTransfer.js:83",
+        "static/js/sessionTransfer.js:90",
+        "static/js/settings.js:6556",
+        "static/js/settings.js:6583",
+        "static/js/settings.js:6594",
+        "static/js/settings.js:6612",
+        "static/js/settings.js:7587",
+        "static/js/skillMarketplace.js:107",
+        "static/js/skills.js:1519",
+        "static/js/skills.js:1520",
+        "static/js/skills.js:267",
+        "static/js/skills.js:756",
+        "static/js/slashCommands.js:4896",
+        "static/js/slashCommands.js:82",
+        "static/js/slashCommands.js:92",
+        "static/js/statsUsage.js:166",
+        "static/js/statsUsage.js:167",
+        "static/js/statsUsage.js:249",
+        "static/js/storageInventory.js:14",
+        "static/js/storageInventory.js:20",
+        "static/js/storageInventory.js:21",
+        "static/js/storageInventory.js:22",
+        "static/js/storageInventory.js:23",
+        "static/js/storageInventory.js:27",
+        "static/js/taskWorkload.js:108",
+        "static/js/tasks.js:2682",
+        "static/js/tasks.js:2694",
+        "static/js/themeEmojiAssets.js:36",
+        "static/js/tts-ai.js:50",
+        "static/js/usageCharts.js:25",
+        "static/js/usageMetrics.js:10",
+        "static/js/util/memoryExport.js:26",
+        "static/js/util/memoryTrust.js:81"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.action.value.use.list.add.edit.delete.search.resolve",
+      "source": "Unknown action '{action}'. Use: list, add, edit, delete, search, resolve",
+      "placeholders": [
+        "action"
+      ],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/ai_interaction.py:576"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.action.value.use.list.add.update.or.delete",
+      "source": "Unknown action '{action}'. Use list, add, update, or delete.",
+      "placeholders": [
+        "action"
+      ],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/tools/contacts.py:159"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.action.value.use.list.switch.rename.archive.unarchive.delete",
+      "source": "Unknown action '{action}'. Use: list, switch, rename, archive, unarchive, delete, important, unimportant, truncate, fork",
+      "placeholders": [
+        "action"
+      ],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/agent_tools/session_tools.py:489"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.action.value.use.toggle.switch.model.set.theme.highlight",
+      "source": "Unknown action '{action}'. Use: toggle, switch_model, set_theme, highlight, clear_highlight, get_toggles",
+      "placeholders": [
+        "action"
+      ],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/ai_interaction.py:957"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.ai.interaction.tool.value",
+      "source": "Unknown AI interaction tool: {tool}",
+      "placeholders": [
+        "tool"
+      ],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/ai_interaction.py:1251"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.bc7819b3",
+      "source": "Unknown",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:1594",
+        "routes/copal_routes.py:1604",
+        "static/js/chat.js:167",
+        "static/js/chatRenderer.js:2257",
+        "static/js/chatWorkspacePanel.js:274",
+        "static/js/copal/planning.js:1543",
+        "static/js/historyChangeSets.js:32",
+        "static/js/models.js:285",
+        "static/js/nativeLogs.js:515",
+        "static/js/nativeLogs.js:516",
+        "static/js/nativeLogs.js:517",
+        "static/js/providerControl.js:845",
+        "static/js/settings.js:3356",
+        "static/js/slashCommands.js:1895",
+        "static/js/statsUsage.js:285",
+        "static/js/taskWorkload.js:66",
+        "static/js/usageCharts.js:6",
+        "static/js/usageMetrics.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.device.authorization",
+      "source": "Unknown device authorization",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/tui_routes.py:233"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.error.af6321ca",
+      "source": "unknown error",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "src/deep_research.py:342",
+        "static/js/copal/notesFeature.js:6873",
+        "static/js/settings.js:8102"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.hexes.stage.stage.r",
+      "source": "unknown Hexes stage {stage!r}",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/hex_contract.py:191"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.model.value",
+      "source": "Unknown model: {model_name}",
+      "placeholders": [
+        "model_name"
+      ],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/embedding_routes.py:151",
+        "routes/embedding_routes.py:186",
+        "routes/embedding_routes.py:213"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.or.expired.device.code",
+      "source": "Unknown or expired device code",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/tui_routes.py:203",
+        "routes/tui_routes.py:218"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.or.expired.login.session",
+      "source": "Unknown or expired login session",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/device_flow.py:164"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.package.value",
+      "source": "Unknown package: {pip_name}",
+      "placeholders": [
+        "pip_name"
+      ],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/shell_routes.py:1803"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.provider",
+      "source": "Unknown provider",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "routes/search/search_routes.py:194",
+        "static/js/modelLabels.js:3"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.token.profile",
+      "source": "Unknown token profile",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/api_token_routes.py:48"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.token.scope.value",
+      "source": "Unknown token scope: {scope}",
+      "placeholders": [
+        "scope"
+      ],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/api_token_routes.py:60"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.tool.value",
+      "source": "Unknown tool: {tool}",
+      "placeholders": [
+        "tool"
+      ],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/tool_execution.py:2144"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.vector.generation",
+      "source": "unknown vector generation",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/memery_rag.py:1415"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.upload.bb73aaaf",
+      "source": "upload",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "src/openclank/attachment_inventory.py:68",
+        "src/openclank/computer_control/protocol.py:249",
+        "src/tool_schemas.py:1546",
+        "static/js/calendar.js:2543",
+        "static/js/chat.js:6301",
+        "static/js/chat.js:6306",
+        "static/js/chat.js:7143",
+        "static/js/copal.js:4712",
+        "static/js/document.js:3503",
+        "static/js/documentLibrary.js:1707",
+        "static/js/documentLibrary.js:539",
+        "static/js/editor/imageSessionPersistence.js:14",
+        "static/js/editor/imageSessionPersistence.js:23",
+        "static/js/editor/imageSessionPersistence.js:27",
+        "static/js/generalHexLibrary.js:14",
+        "static/js/langIcons.js:48",
+        "static/js/memory.js:5428",
+        "static/js/memory.js:5551",
+        "static/js/uiIcons.js:165",
+        "static/js/uiIcons.js:201",
+        "static/js/workbenchMenu.js:41"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.upload.rate.limit.exceeded.please.try.again.later",
+      "source": "Upload rate limit exceeded. Please try again later.",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/upload_handler.py:1802"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value",
+      "source": "value",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "src/tool_parsing.py:160",
+        "static/js/copal/notesFeature.js:7921"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.529947f9",
+      "source": "{i}.",
+      "placeholders": [
+        "i"
+      ],
+      "kind": "server-html-text",
+      "status": "live",
+      "locations": [
+        "src/visual_report.py:1846"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.code",
+      "source": "{redirect_uri}?code=...",
+      "placeholders": [
+        "redirect_uri"
+      ],
+      "kind": "server-html-attribute",
+      "status": "live",
+      "locations": [
+        "routes/mcp/mcp_routes.py:671"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.warning.383fd7bf",
+      "source": "warning",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "src/research_handler.py:697",
+        "static/app.js:2793",
+        "static/js/cookbookRunning.js:2703",
+        "static/js/emailLibrary.js:4246",
+        "static/js/emailLibrary.js:7369",
+        "static/js/langIcons.js:48",
+        "static/js/settings.js:3067",
+        "static/js/settings.js:8184",
+        "static/js/skills.js:1473",
+        "static/js/skills.js:1474",
+        "static/js/statsUsage.js:238",
+        "static/js/uiIcons.js:170"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.what.does",
+      "source": "', 'what does",
+      "placeholders": [],
+      "kind": "server-html-text",
+      "status": "live",
+      "locations": [
+        "src/agent_loop.py:665"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.capabilities.53fdf514",
+      "source": "capabilities",
+      "placeholders": [],
+      "kind": "server-html-text",
+      "status": "live",
+      "locations": [
+        "src/openclank/tui_app.py:703"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.answer.or.reject.the.question",
+      "source": "Choose an answer or reject the question",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/tui_routes.py:1050"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.available.track.again",
+      "source": "Choose an available track again",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:3370"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.explicit.model.route",
+      "source": "Choose an explicit model route",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/code_summary.py:34"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.installed.chrome.profile.directory.name",
+      "source": "Choose an installed Chrome profile directory name",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/browser_control_service.py:540"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.an.offered.approval.option",
+      "source": "Choose an offered approval option",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/tui_routes.py:1052"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.whether.to.enable.code.vector.search",
+      "source": "Choose whether to enable Code vector search",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/prefs_routes.py:509"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.your.embeddings.model.in.services.then.build.and.publish",
+      "source": "Choose your embeddings model in Services, then build and publish the conversation index. Building sends retained conversation text to your selected embedding route and may incur its configured cost. Text remains in the canonical archive; only locators, hashes and vectors are indexed.",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "services/logging/semantic.py:125"
+      ],
+      "context": "",
       "complexity": "prose"
+    },
+    {
+      "key": "ui.copy.requires.a.readable.supported.native.wiki.article",
+      "source": "Copy requires a readable supported native Wiki article",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/copal_routes.py:4006"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copy.requires.an.owned.files.image.and.operation.identity",
+      "source": "copy requires an owned Files image and operation identity",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/image_project_routes.py:553"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.create.without.overwriting.requires.operation.id.and.parent.revision",
+      "source": "Create without overwriting; requires operation_id and parent_revision",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/tool_schemas.py:322"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.edit.a.managed.image.in.imps.upscale.remove.background.inpaint",
+      "source": "Edit a managed image in Imps: upscale, remove background, inpaint, or harmonize.",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/tool_schemas.py:1209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.export.changed",
+      "source": "export changed",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/analysis_projects.py:674"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.failed.after.value.attempts.or.deadline",
+      "source": "Failed after {max_retries} attempts or deadline",
+      "placeholders": [
+        "max_retries"
+      ],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "services/youtube/youtube_handler.py:333"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.interactions",
+      "source": "interactions",
+      "placeholders": [],
+      "kind": "server-html-text",
+      "status": "live",
+      "locations": [
+        "src/openclank/tui_app.py:703"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.active.run.was.observed",
+      "source": "No active run was observed",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/client_capabilities.py:17"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.codesign.diagnostic",
+      "source": "no codesign diagnostic",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/engine_build.py:1050"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.current.source.available",
+      "source": "No current source available",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/code_summary.py:139"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.indexed.mention.at.this.ordinal",
+      "source": "No indexed mention at this ordinal",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/code_resource_bridge.py:172"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.legacy.tasks.are.available.here.account.bound.tasks.require",
+      "source": "No legacy tasks are available here; account-bound tasks require authenticated Tasks controls.",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/tools/system.py:315"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.matching.retained.files.version.found",
+      "source": "No matching retained Files version found",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3648"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.ranked.graph.evidence.or.matching.memories",
+      "source": "No ranked graph evidence or matching memories.",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/ai_interaction.py:289"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.retained.run.was.observed",
+      "source": "No retained run was observed",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/client_capabilities.py:17"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.such.pending.request",
+      "source": "No such pending request",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/channel_routes.py:114"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.tui.route.is.available",
+      "source": "No TUI route is available",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/client_capabilities.py:18"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.deliverable.design",
+      "source": "open-clank.deliverable-design",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "src/openclank/design_standard.py:34",
+        "src/openclank/plan_feedback.py:165",
+        "static/js/theme/deliverableAppearance.js:2"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.logging.evidence.v1",
+      "source": "open-clank.logging.evidence.v1",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "services/logging/projection.py:716",
+        "services/logging/projection.py:796"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.logging.v1",
+      "source": "open-clank.logging.v1",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/logging_routes.py:423",
+        "routes/logging_settings_routes.py:47",
+        "routes/logging_settings_routes.py:83",
+        "src/openclank/logging_capture_store.py:1112",
+        "src/openclank/logging_capture_store.py:1140",
+        "src/openclank/logging_capture_store.py:1150",
+        "src/openclank/logging_capture_store.py:921"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.stats.alerts.v1",
+      "source": "open-clank.stats.alerts.v1",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/stats_preferences_routes.py:116",
+        "routes/stats_preferences_routes.py:135"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.stats.preferences.v1",
+      "source": "open-clank.stats.preferences.v1",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/stats_preferences_routes.py:71",
+        "routes/stats_preferences_routes.py:86"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.stats.v1",
+      "source": "open-clank.stats.v1",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/stats_routes.py:293",
+        "services/stats/query.py:362",
+        "services/stats/quota.py:417"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.p.32211fe3",
+      "source": "!)?\\[(?P",
+      "placeholders": [],
+      "kind": "server-html-text",
+      "status": "live",
+      "locations": [
+        "src/openclank/media_ownership.py:664"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.p.b7c6e358",
+      "source": "!)?\\[\\[(?P",
+      "placeholders": [],
+      "kind": "server-html-text",
+      "status": "live",
+      "locations": [
+        "src/openclank/media_ownership.py:661"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.questions",
+      "source": "questions",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "src/openclank/tui_app.py:703",
+        "static/js/copal/treehouse.js:182"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ready.command.refresh.is.unavailable",
+      "source": "Ready command refresh is unavailable",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:1116"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.clanker.tools.attachment.inventory.py.offline.to.reconcile.retained",
+      "source": "Run .clanker/tools/attachment_inventory.py offline to reconcile retained references",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/upload_handler.py:1487"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.analysis.unavailable.f24c8929",
+      "source": "saved analysis unavailable",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/analysis_snapshot_publication.py:51"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.component.unavailable",
+      "source": "Saved component unavailable",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3578",
+        "routes/history/history_routes.py:3583"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.file",
+      "source": "Saved file",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:2828",
+        "static/js/gitWorkbench.js:176"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.file.is.unavailable",
+      "source": "Saved file is unavailable",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3097"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.html.is.unavailable.7b1b354d",
+      "source": "Saved HTML is unavailable",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:3097"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.source.or.document.structure.is.unavailable",
+      "source": "Saved source or document structure is unavailable",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/personal_routes.py:1318"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.intent.image.returns.image.sources.with.page.original.thumbnail",
+      "source": "Search intent; image returns image sources with page/original/thumbnail URLs",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/tool_schemas.py:165"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.literal.file.contents.through.the.authenticated.files.service.ret",
+      "source": "Search literal file contents through the authenticated Files service. Returns matching file paths and known captured line locations. Case-sensitive by default. Scans are bounded and nonresumable; incomplete results have unknown totals. Regex is unsupported. Hidden files are excluded by default; .gitignore is not applied.",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/tool_schemas.py:225"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.search.operation.mode",
+      "source": "Search operation mode",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/tool_schemas.py:164"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.route.is.selected.by.the.owner.binding",
+      "source": "search route is selected by the owner binding",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "services/search/service.py:205"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.a.declaration",
+      "source": "Select a declaration",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/code_summary.py:90"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.a.session.to.observe.its.run",
+      "source": "Select a session to observe its run",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/client_capabilities.py:15"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.embedding.model",
+      "source": "Select embedding model",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "services/logging/semantic.py:124"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shells",
+      "source": "shells",
+      "placeholders": [],
+      "kind": "server-html-text",
+      "status": "live",
+      "locations": [
+        "src/openclank/tui_app.py:703"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.start.and.control.durable.workspace.contained.shell.sessions.scoped.to.ea6b3317",
+      "source": "Start and control durable, workspace-contained shell sessions scoped to this owner/chat/workspace. Use list, poll, tail, write, wait, terminate, or retire with a session id; retire hides a settled job without deleting its retained data.",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/tool_schemas.py:1459"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.status.62479b4a",
+      "source": ") status",
+      "placeholders": [],
+      "kind": "server-html-text",
+      "status": "live",
+      "locations": [
+        "src/openclank/tui_app.py:703"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.channel",
+      "source": "Unknown channel",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/channel_routes.py:70"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.document.locator.structure",
+      "source": "Unknown document locator structure",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/code_resource_bridge.py:129"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.field",
+      "source": "Unknown field",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/channel_routes.py:95"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.folder.selection.purpose",
+      "source": "Unknown folder selection purpose",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/workspace_routes.py:79"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.history.restore.profile",
+      "source": "Unknown History restore profile",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/history/history_routes.py:2540"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.interaction",
+      "source": "Unknown interaction",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/tui_routes.py:1046"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.marketplace.action",
+      "source": "Unknown marketplace action",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/skill_marketplace.py:70"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.memery.preference",
+      "source": "Unknown Memery preference",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/memery_preferences.py:12"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.memory.store.profile",
+      "source": "unknown memory store profile",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/memery_database.py:548"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.omission",
+      "source": "unknown omission",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/memery_formats.py:208"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.open.clank.help.target",
+      "source": "Unknown Open Clank help target",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/official_docs.py:369"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.panel.value.valid.documents.gallery.email.sessions.notes.memorie.bbc801a2",
+      "source": "Unknown panel '{panel}'. Valid: documents, gallery, email, sessions, notes, memories, skills, settings, cookbook, usage.",
+      "placeholders": [
+        "panel"
+      ],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/ai_interaction.py:890"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.protected.browser.client",
+      "source": "Unknown protected Browser client",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/mcp_manager.py:443"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.rag.action.value",
+      "source": "Unknown RAG action: {action}",
+      "placeholders": [
+        "action"
+      ],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/ai_interaction.py:615"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.record.filter",
+      "source": "unknown record filter",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/memery_v2.py:2860"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.resource.request.field",
+      "source": "Unknown resource request field",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/code_resource_bridge.py:32"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.search.mode",
+      "source": "Unknown search mode",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/logging_routes.py:296"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.snapshot.profile",
+      "source": "Unknown snapshot profile",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/skill_snapshot.py:165"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.upload.fccb30be",
+      "source": "upload:",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/openclank/attachment_inventory.py:68"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

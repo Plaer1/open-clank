@@ -1,3 +1,4 @@
+import { uiMessage } from '../util/uiMessage.js';
 /**
  * Research job queue — add, start, monitor, cancel research jobs.
  */
@@ -354,7 +355,7 @@ function _finishJob(job, status) {
   job.elapsed = Date.now() - (job.startedAt || Date.now());
   if (status === 'done') {
     if ('Notification' in window && Notification.permission === 'granted') {
-      try { new Notification('Research Complete', { body: job.query.slice(0, 80) }); } catch {}
+      try { new Notification(uiMessage('Research Complete'), { body: job.query.slice(0, 80) }); } catch {}
     }
     if (_onCompleteCb) _onCompleteCb(job);
   }

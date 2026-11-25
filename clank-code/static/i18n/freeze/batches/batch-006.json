@@ -2,14 +2,14 @@
   "id": "batch-006",
   "group": "compatibility",
   "surface": "compatibility",
-  "entry_count": 138,
-  "character_count": 17938,
+  "entry_count": 187,
+  "character_count": 17955,
   "complexity": "mixed",
   "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "ui.custom.endpoint",
-      "source": "custom endpoint",
+      "key": "ui.0.0.enabled",
+      "source": "0/0 enabled",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -18,8 +18,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.custom.preset.modal.preset.tab.data.chartab.character",
-      "source": "#custom-preset-modal .preset-tab[data-chartab=\"character\"]",
+      "key": "ui.2em.5em",
+      "source": ".2em .5em",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -28,8 +28,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.cyclic.dependency.between.fields.and.or.facets",
-      "source": "Cyclic dependency between fields and/or facets",
+      "key": "ui.4k.3840.2160",
+      "source": "4K — 3840 × 2160",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -38,8 +38,58 @@
       "complexity": "label"
     },
     {
-      "key": "ui.d.v3.7d7e7j9h9i.t.u.w.ys.a.m3jt.b7f9lrnoxst",
-      "source": "[d=V3}7d7e7j9h9i:t:u:w;yS=a.m3jT=b7f9lrnOXst!V!Z#d%m&i&r&t&u&w,s,x2[2_Q&f!UR,p&ornOXst!V!Z#d%m&i&r&t&u&w,s,x2[2_R&f!UQ,Y&^R1d,RsnOXst!V!Z#d%m&i&r&t&u&w,s,x2[2_Q1p,_S6R1s1tU8p6P6Q6US:_8r8sS;Y:^:aQ;m;ZR;w;nQ&m!VR,i&iR6_1|R:f8yW&Q|&V&W,OR1Z+vQ&r!WR,s&sR,y&xT2],x2_R,}&yQ,|&yR2f,}Q'y!{R-y'ySsOtQ#dXT%ps#dQ#OTR'{#OQ#RUR'}#RQ){$uR/`){Q#UVR(Q#UQ#XWU(W#X(X.QQ(X#YR.Q(YQ-^'YR2r-^Q.u(yS3m.u3nR3n.vQ-e'`R2v-eY!rQ'`-e1o5{R'j!rQ/Q)eR4S/QU#_W%h*YU(_#_(`.RQ(`#`R.R(ZQ-a']R2t-at`OXst!V!Z#d%m&i&k&r&t&u&w,s,x2[2_S#hZ%eU#r`#h.[R.[(jQ(k#jQ.X(gW.a(k.X3X7RQ3X.YR7R3YQ)n$lR/W)nQ$phR)t$pQ$`cU)a$`-|",
+      "key": "ui.8593.8595.rearrange",
+      "source": "&#8593;&#8595; Rearrange",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.9825.favorite",
+      "source": "&#9825; Favorite",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.9829.favorited",
+      "source": "&#9829; Favorited",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.document.must.have.at.least.one.line",
+      "source": "A document must have at least one line",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.fresh.blank.document.click.it.to.try.it.out",
+      "source": "a fresh blank document — click it to try it out! (Or hit",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.hands.on.course.teaching.you.to.understand.operate.troubleshoot",
+      "source": "A hands-on course teaching you to understand, operate, troubleshoot, and safely extend OpenClank and Copal. Every lesson maps to the actual current app.",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -48,8 +98,8 @@
       "complexity": "prose"
     },
     {
-      "key": "ui.data.across.every.category",
-      "source": "data across every category",
+      "key": "ui.a.selection.needs.at.least.one.range",
+      "source": "A selection needs at least one range",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -58,8 +108,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.act.audit.cancel",
-      "source": "[data-act=\"audit-cancel\"]",
+      "key": "ui.a4.300dpi.2480.3508",
+      "source": "A4 (300dpi) — 2480 × 3508",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -68,8 +118,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.backend.label",
-      "source": "[data-backend-label]",
+      "key": "ui.abc",
+      "source": "'abc'",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -78,8 +128,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.backend.menu",
-      "source": "[data-backend-menu]",
+      "key": "ui.abc.def.ghi.jkl.mno.pqr.stu",
+      "source": "abc def ghi jkl mno pqr stu",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -88,8 +138,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.code.root",
-      "source": "[data-code-root]",
+      "key": "ui.absolute",
+      "source": "absolute",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -98,8 +148,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.directories.startup.odysseus.settings.health.checks",
-      "source": "Data Directories & Startup — ~/.odysseus/, settings, health checks",
+      "key": "ui.account.wide.approvals",
+      "source": "Account-wide approvals",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -108,8 +158,18 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.doclib.panel",
-      "source": "[data-doclib-panel]",
+      "key": "ui.across.all.accounts.chats.skills.notes.tasks.documents.gallery.and",
+      "source": "Across all accounts: chats, skills, notes, tasks, documents, gallery, and calendar. Memories, graph, and ingest data are excluded; use the account-owned Brain reset for those.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.activity.f13785d8",
+      "source": "+ Activity",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -118,8 +178,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.doclib.tab",
-      "source": "[data-doclib-tab]",
+      "key": "ui.add.a.location.first",
+      "source": "Add a Location first",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -128,8 +188,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.email.img.load",
-      "source": "[data-email-img-load]",
+      "key": "ui.add.a.model.to.try.if.the.one.above.fails",
+      "source": "Add a model to try if the one above fails",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -138,8 +198,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.field.env.type",
-      "source": "[data-field=\"env_type\"]",
+      "key": "ui.add.a.model.to.try.if.the.utility.model.fails",
+      "source": "Add a model to try if the utility model fails",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -148,8 +208,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.field.hf.token",
-      "source": "[data-field=\"hf_token\"]",
+      "key": "ui.add.a.tag",
+      "source": "Add a tag",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -158,8 +218,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.files.path",
-      "source": "[data-files-path]",
+      "key": "ui.add.a.vision.model.to.try.if.the.one.above",
+      "source": "Add a vision model to try if the one above fails",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -168,8 +228,18 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.hwfit.engine.label",
-      "source": "[data-hwfit-engine-label]",
+      "key": "ui.add.all.allow.alter.and.any.apply.as.asc.authorize",
+      "source": "add all allow alter and any apply as asc authorize batch begin by clustering columnfamily compact consistency count create custom delete desc distinct drop each_quorum exists filtering from grant if in index insert into key keyspace keyspaces level limit local_one local_quorum modify nan norecursive nosuperuser not of on one order password permission permissions primary quorum rename revoke schema select set storage superuser table three to token truncate ttl two type unlogged update use user users using values where with writetime infinity NaN",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.add.an.ai.endpoint.from.settings.in.the.sidebar.or",
+      "source": "Add an AI endpoint from Settings in the sidebar, or paste an endpoint/API key into the chat.",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -178,8 +248,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.hwfit.engine.menu",
-      "source": "[data-hwfit-engine-menu]",
+      "key": "ui.add.another.person",
+      "source": "Add another person…",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -188,8 +258,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.hwfit.usecase.label",
-      "source": "[data-hwfit-usecase-label]",
+      "key": "ui.add.api.key",
+      "source": "Add API key",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -198,8 +268,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.hwfit.usecase.menu",
-      "source": "[data-hwfit-usecase-menu]",
+      "key": "ui.add.api.models",
+      "source": "Add API Models",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -208,8 +278,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.interaction.mode",
-      "source": "[data-interaction-mode]",
+      "key": "ui.add.bookmark",
+      "source": "Add bookmark",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -218,8 +288,48 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.mode.value",
-      "source": "[data-mode=\"{0}\"]",
+      "key": "ui.add.browser.email.ntfy.or.webhook.destinations.empty.list.uses",
+      "source": "Add browser, email, ntfy, or webhook destinations. Empty list uses the selected channel above.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.context.optional",
+      "source": "Add context (optional)",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.edit.delete.and.test.accounts.in.integrations",
+      "source": "Add, edit, delete, and test accounts in Integrations.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.endpoint",
+      "source": "+ Add endpoint",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.endpoint.failed.value",
+      "source": "Add endpoint failed: {0}",
       "placeholders": [
         "0"
       ],
@@ -230,8 +340,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.plan.text",
-      "source": "[data-plan-text]",
+      "key": "ui.add.host.location.56034430",
+      "source": "Add host location",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -240,8 +350,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.settings.tab.added.models",
-      "source": "[data-settings-tab=\"added-models\"]",
+      "key": "ui.add.local.models",
+      "source": "Add Local Models",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -250,8 +360,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.settings.tab.integrations",
-      "source": "[data-settings-tab=\"integrations\"]",
+      "key": "ui.add.local.or.api.model.endpoints",
+      "source": "Add local or API model endpoints",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -260,8 +370,108 @@
       "complexity": "label"
     },
     {
-      "key": "ui.data.settings.tab.value",
-      "source": "[data-settings-tab=\"{0}\"]",
+      "key": "ui.add.location",
+      "source": "Add Location…",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.location.80fb1d44",
+      "source": "Add location",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.location.closed",
+      "source": "Add Location closed.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.models",
+      "source": "Add Models",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.models.706d2509",
+      "source": "Add models",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.profile.questions",
+      "source": "Add profile questions",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.tag",
+      "source": "Add tag…",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.tag.to.selected",
+      "source": "Add tag to selected",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.to.model.picker",
+      "source": "Add to model picker",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.user",
+      "source": "Add User",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.add.value.login",
+      "source": "Add {0} login",
       "placeholders": [
         "0"
       ],
@@ -272,8 +482,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.datalist",
-      "source": "datalist",
+      "key": "ui.added.endpoint.offline.will.retry.on.next.load",
+      "source": "Added (endpoint offline — will retry on next load)",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -282,8 +492,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.date.all",
-      "source": "Date: all",
+      "key": "ui.added.endpoint.reachable.no.models.found",
+      "source": "Added — endpoint reachable, no models found",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -292,100 +502,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.decorations.that.replace.line.breaks.may.not.be.specified.via",
-      "source": "Decorations that replace line breaks may not be specified via plugins",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.def",
-      "source": "def",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.delete.all",
-      "source": "Delete All",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.delete.all.memory",
-      "source": "Delete all memory",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.delete.all.value.this.cannot.be.undone",
-      "source": "Delete ALL {0}? This cannot be undone.",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.delete.d6f56360",
-      "source": "DELETE",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.delete.every.category",
-      "source": "Delete every category",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.delete.everything",
-      "source": "Delete everything",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.delete.this.endpoint",
-      "source": "Delete this endpoint?",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.deleted.value.items.across.all.value.categories",
-      "source": "Deleted {0} items across all {1} categories.",
+      "key": "ui.added.found.value.model.value",
+      "source": "Added — found {0} model{1}",
       "placeholders": [
         "0",
         "1"
@@ -397,8 +515,78 @@
       "complexity": "label"
     },
     {
-      "key": "ui.deleted.value.task.value",
-      "source": "Deleted {0} task{1}",
+      "key": "ui.added.models",
+      "source": "Added Models",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.added.models.8e711380",
+      "source": "Added Models →",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.added.models.snapshot",
+      "source": "Added Models snapshot",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.added.models.snapshot.loaded",
+      "source": "Added Models snapshot loaded.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.added.offline.will.retry.on.next.load",
+      "source": "Added (offline — will retry on next load)",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.added.ollama.is.running.no.models.pulled.yet",
+      "source": "Added — Ollama is running, no models pulled yet",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.added.to.album",
+      "source": "Added to album",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.added.value.agent.access.is.value",
+      "source": "Added {0}. Agent access is {1}.",
       "placeholders": [
         "0",
         "1"
@@ -410,20 +598,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.depth.value",
-      "source": "--depth:{0}",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.desc",
-      "source": "desc",
+      "key": "ui.adding.48a693c4",
+      "source": "Adding",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -432,8 +608,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.dhislwox.oxzayz.o.ay.p.oqrbwrsayswbwwxayx.pbw.p.q.o",
-      "source": "dhiSlWOX@OXZAYZ[@O[^AY^p@OqrBwrsAYswBwwxAYx!PBw!P!Q@O!Q!]Bw!]!^/^!^!aAY!a#SBw#S#TE{#T#sBw#s$f@O$f;'SBw;'S;=`HS",
+      "key": "ui.adding.6fc85544",
+      "source": ">Adding...",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -442,20 +618,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.diff.chunk.actions.data.chunk.id.value",
-      "source": ".diff-chunk-actions[data-chunk-id=\"{0}\"]",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.diffusion.serving.needs.pytorch.and.diffusers.install.diffusers.from.coo",
-      "source": "Diffusion serving needs PyTorch and diffusers. Install diffusers from Cookbook → Dependencies.",
+      "key": "ui.additional.endpoints",
+      "source": "Additional endpoints",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -464,8 +628,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.dir",
-      "source": "dir",
+      "key": "ui.adm.epapicanceltestbtn",
+      "source": "adm-epApiCancelTestBtn",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -474,8 +638,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.disconnect",
-      "source": "Disconnect",
+      "key": "ui.adm.eplocalmoremenu.adm.epapimoremenu",
+      "source": "#adm-epLocalMoreMenu, #adm-epApiMoreMenu",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -484,11 +648,9 @@
       "complexity": "label"
     },
     {
-      "key": "ui.disconnect.failed.value",
-      "source": "Disconnect failed: {0}",
-      "placeholders": [
-        "0"
-      ],
+      "key": "ui.admin.tab.data.tab",
+      "source": ".admin-tab[data-tab=\"",
+      "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
       "locations": [],
@@ -496,20 +658,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.disconnect.value.its.models.leave.the.picker.until.you.reconnect",
-      "source": "Disconnect {0}? Its models leave the picker until you reconnect.",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.block.margin.16px.0.4px.auto.padding.4px.12px",
-      "source": "display:block;margin:16px 0 4px auto;padding:4px 12px;background:none;border:1px solid var(--border);color:var(--fg);border-radius:4px;cursor:pointer;font-size:11px;opacity:0.4;transition:opacity 0.15s;",
+      "key": "ui.agent.access.is.explicit.and.can.still.be.narrowed.per",
+      "source": "Agent access is explicit and can still be narrowed per workspace or chat. Whole disk delegates file safety to the host OS.",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -518,8 +668,8 @@
       "complexity": "prose"
     },
     {
-      "key": "ui.display.block.margin.top.10px",
-      "source": "display:block;margin-top:10px;",
+      "key": "ui.agent.approvals",
+      "source": "Agent approvals",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -528,8 +678,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.display.block.width.100.height.100.user.select.none.webkit",
-      "source": "display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none;pointer-events:none;",
+      "key": "ui.agent.browse.only",
+      "source": "Agent browse only",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -538,678 +688,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.display.flex",
-      "source": "display:flex",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.gap.2px",
-      "source": "display:flex;align-items:center;gap:2px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.gap.4px",
-      "source": "display:flex;align-items:center;gap:4px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.gap.6px",
-      "source": "display:flex;align-items:center;gap:6px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.gap.6px.cursor.pointer",
-      "source": "display:flex;align-items:center;gap:6px;cursor:pointer;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.gap.6px.flex.shrink.0",
-      "source": "display:flex;align-items:center;gap:6px;flex-shrink:0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.gap.6px.width.100",
-      "source": "display:flex;align-items:center;gap:6px;width:100%;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.gap.8px",
-      "source": "display:flex;align-items:center;gap:8px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.gap.8px.flex.wrap.wrap",
-      "source": "display:flex;align-items:center;gap:8px;flex-wrap:wrap;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.gap.8px.font.size.11px",
-      "source": "display:flex;align-items:center;gap:8px;font-size:11px;line-height:1.6;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.gap.8px.margin.bottom.8px",
-      "source": "display:flex;align-items:center;gap:8px;margin-bottom:8px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.gap.8px.padding.5px.4px",
-      "source": "display:flex;align-items:center;gap:8px;padding:5px 4px;cursor:pointer;font-size:0.85em;color:var(--fg);border-radius:4px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "prose"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.gap.8px.padding.6px.0",
-      "source": "display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.gap.8px.width.100.text",
-      "source": "display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 10px;border:none;background:none;color:var(--fg);font-size:11px;font-family:inherit;cursor:pointer;border-radius:4px;transition:background 0.1s;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "prose"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.justify.content.space.between.cursor",
-      "source": "display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:4px 0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.justify.content.space.between.gap",
-      "source": "display:flex;align-items:center;justify-content:space-between;gap:8px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.justify.content.space.between.gap.ae7439a7",
-      "source": "display:flex;align-items:center;justify-content:space-between;gap:12px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.justify.content.space.between.margin",
-      "source": "display:flex;align-items:center;justify-content:space-between;margin-top:10px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.justify.content.space.between.padding",
-      "source": "display:flex;align-items:center;justify-content:space-between;padding:6px 10px;flex-shrink:0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.min.width.0",
-      "source": "display:flex;align-items:center;min-width:0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.center.padding.8px.0",
-      "source": "display:flex;align-items:center;padding:8px 0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.align.items.flex.start.gap.8px.margin.bottom",
-      "source": "display:flex;align-items:flex-start;gap:8px;margin-bottom:-2px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.flex.direction.column.align.items.center.padding.16px",
-      "source": "display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.flex.wrap.wrap.gap.4px.margin.bottom.8px",
-      "source": "display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.gap.4px.align.items.center",
-      "source": "display:flex;gap:4px;align-items:center;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.gap.4px.align.items.flex.start.flex.wrap",
-      "source": "display:flex;gap:4px;align-items:flex-start;flex-wrap:wrap;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.gap.4px.align.items.flex.start.margin.left",
-      "source": "display:flex;gap:4px;align-items:flex-start;margin-left:auto;margin-right:8px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.gap.5px.align.items.center.padding.5px.7px",
-      "source": "display:flex;gap:5px;align-items:center;padding:5px 7px;cursor:default;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.gap.6px.align.items.center",
-      "source": "display:flex;gap:6px;align-items:center;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.gap.6px.margin.top.4px",
-      "source": "display:flex; gap:6px; margin-top:4px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.gap.6px.margin.top.8px",
-      "source": "display:flex;gap:6px;margin-top:8px",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.gap.6px.margin.top.8px.flex.wrap.wrap",
-      "source": "display:flex;gap:6px;margin-top:8px;flex-wrap:wrap",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.gap.8px.font.size.11px.line.height.1",
-      "source": "display:flex;gap:8px;font-size:11px;line-height:1.6;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.gap.8px.justify.content.center.margin.top.12px",
-      "source": "display:flex;gap:8px;justify-content:center;margin-top:12px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.gap.8px.justify.content.flex.end.padding.14px",
-      "source": "display:flex;gap:8px;justify-content:flex-end;padding:14px 16px 10px;border-top:1px solid var(--border);",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.gap.8px.margin.bottom.10px.align.items.center",
-      "source": "display:flex;gap:8px;margin-bottom:10px;align-items:center;font-size:12px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.flex.justify.content.flex.end.gap.6px.margin.top",
-      "source": "display:flex;justify-content:flex-end;gap:6px;margin-top:7px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.grid.grid.template.columns.repeat.auto.fill.minmax.80px",
-      "source": "display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.block.vertical.align.2px.margin.right.6px.width",
-      "source": "display:inline-block;vertical-align:-2px;margin-right:6px;width:14px;height:14px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.block.vertical.align.3px.margin.right.6px",
-      "source": "display:inline-block;vertical-align:-3px;margin-right:6px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.block.vertical.align.middle",
-      "source": "display: inline-block; vertical-align: middle;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.block.vertical.align.middle.margin.0.8px.0",
-      "source": "display:inline-block;vertical-align:middle;margin:0 8px 0 0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.block.vertical.align.middle.position.relative.top.1px",
-      "source": "display:inline-block;vertical-align:middle;position:relative;top:1px;left:-2px;margin-left:4px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.block.vertical.align.middle.position.relative.top.1px.0f4cd4d1",
-      "source": "display:inline-block;vertical-align:middle;position:relative;top:1px;margin-right:6px;width:14px;height:14px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.block.vertical.align.middle.position.relative.top.1px.ae8c33e5",
-      "source": "display:inline-block;vertical-align:middle;position:relative;top:-1px;margin:0 4px 0 0;width:14px;height:14px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.block.vertical.align.middle.width.12px.height.12px",
-      "source": "display:inline-block;vertical-align:middle;width:12px;height:12px;margin-right:5px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.flex.align.items.center",
-      "source": "display:inline-flex;align-items:center;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.flex.align.items.center.gap.6px",
-      "source": "display:inline-flex;align-items:center;gap:6px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.flex.align.items.center.justify.content.center.width",
-      "source": "display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex-shrink:0;color:var(--fg);",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.flex.flex.direction.column.align.items.center.gap",
-      "source": "display:inline-flex;flex-direction:column;align-items:center;gap:1px;margin-left:10px;line-height:1;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.flex.flex.shrink.0.margin.right.6px.opacity",
-      "source": "display:inline-flex;flex-shrink:0;margin-right:6px;opacity:0.85;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.flex.width.11px.height.11px.margin.0.4px",
-      "source": "display:inline-flex;width:11px;height:11px;margin:0 4px 0 0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.flex.width.11px.height.11px.position.relative.top",
-      "source": "display:inline-flex;width:11px;height:11px;position:relative;top:-2px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.flex.width.12px.height.12px.align.items.center",
-      "source": "display:inline-flex;width:12px;height:12px;align-items:center;justify-content:center;flex-shrink:0;position:relative;top:-2px;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "prose"
-    },
-    {
-      "key": "ui.display.inline.flex.width.12px.height.12px.margin.0.0",
-      "source": "display:inline-flex;width:12px;height:12px;margin:0 0 0 7px;vertical-align:middle;flex-shrink:0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.flex.width.12px.height.12px.margin.0.0.b790b02b",
-      "source": "display:inline-flex;width:12px;height:12px;margin:0 0 0 6px;vertical-align:middle;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.flex.width.12px.height.12px.margin.0.vertical",
-      "source": "display:inline-flex;width:12px;height:12px;margin:0;vertical-align:middle;flex-shrink:0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.inline.flex.width.14px.height.14px.margin.0.4px",
-      "source": "display:inline-flex;width:14px;height:14px;margin:0 4px 0 0;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.none",
-      "source": "display:none",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.none.align.items.center.gap.6px.background.none.border",
-      "source": "display:none;align-items:center;gap:6px;background:none;border:1px dashed var(--border);color:var(--fg);border-radius:6px;cursor:pointer;padding:6px 12px;font-size:0.82em;opacity:0.6;transition:all 0.15s;margin-bottom:16px;width:100%;justify-content:center;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "prose"
-    },
-    {
-      "key": "ui.display.none.align.items.center.justify.content.center",
-      "source": "display:none;align-items:center;justify-content:center;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.display.none.margin.top.7px.padding.8px.0.2px.border",
-      "source": "display:none;margin-top:7px;padding:8px 0 2px;border-top:1px solid var(--border);position:relative;",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.div",
-      "source": "div",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.div.59639a27",
-      "source": "DIV",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.div.style.opacity",
-      "source": "div[style*=\"opacity\"]",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.do",
-      "source": "dO%",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.do.eadcd9bd",
-      "source": "do",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.doc.tab.data.doc.id.value",
-      "source": ".doc-tab[data-doc-id=\"{0}\"]",
+      "key": "ui.agent.guard.value",
+      "source": "[Agent guard: {0}]",
       "placeholders": [
         "0"
       ],
@@ -1220,8 +700,283 @@
       "complexity": "label"
     },
     {
-      "key": "ui.docker.local.uses.odysseus.s.cache.in.download.a.model",
-      "source": "Docker Local uses Odysseus’s cache in . Download a model here, or copy an existing host HuggingFace cache into that folder once.",
+      "key": "ui.agent.solve.this",
+      "source": "Agent: solve this",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.defaults.43cbbc4e",
+      "source": "AI Defaults →",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.edit",
+      "source": "AI Edit",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.generated.tag.click.to.filter.to.photos.tagged.value",
+      "source": "AI-generated tag — click to filter to photos tagged “{1}”",
+      "placeholders": [
+        "1"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.is.planning.your.goal",
+      "source": "AI is planning your goal…",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.synthesis",
+      "source": "AI Synthesis",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.tag",
+      "source": "AI Tag",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.tag.all.untagged.photos.in.the.current.album.if",
+      "source": "AI-tag all untagged photos (in the current album, if any)",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.tagging",
+      "source": "AI tagging…",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.tagging.d2d12fba",
+      "source": "AI Tagging",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.tagging.failed",
+      "source": "AI tagging failed",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.tags",
+      "source": "AI Tags",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.tags.added",
+      "source": "AI tags added",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.tags.cleared",
+      "source": "AI tags cleared",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ai.upscaled.to.value.value",
+      "source": "AI upscaled to {0}×{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.album.cover.updated",
+      "source": "Album cover updated",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.album.deleted",
+      "source": "Album deleted",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.album.dfb4c9a1",
+      "source": "Album",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.album.name",
+      "source": "Album name:",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.album.options",
+      "source": "Album options",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.album.renamed",
+      "source": "Album renamed",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.albums",
+      "source": "Albums",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.albums.198e1942",
+      "source": "albums",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.albums.fetch.error",
+      "source": "Albums fetch error:",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.align.items.center.gap.8px.margin.top.6px",
+      "source": "align-items:center;gap:8px;margin-top:6px;",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.all.agent.permissions",
+      "source": "All agent permissions",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.all.eight.categories.above.in.one.go.same.effect.as",
+      "source": "All eight categories above, in one go. Same effect as wiping each one in sequence.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.all.hex.colors.optional.advanced.color.key.value.pairs.userbubblebg",
+      "source": "(all hex colors). Optional advanced color key=value pairs (userBubbleBg, aiBubbleBg, bubbleBorder, sidebarBg, sectionAccent, brandColor, inputBg, inputBorder, sendBtnBg, sendBtnHover, codeBg, codeFg, toggleBg, toggleActive, accentPrimary, accentError). Optional background EFFECTS: bgPattern=",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -1230,8 +985,8 @@
       "complexity": "prose"
     },
     {
-      "key": "ui.dooqo.e.v.e.vo",
-      "source": "dOOQO-E;v-E;vO%",
+      "key": "ui.all.levels",
+      "source": "All Levels",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -1240,8 +995,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.dooqs.dx.dxo.uo.jo.dzo.ao.o.hyooow1g3.1g3",
-      "source": "dOOQS'#Dx'#DxO#'UO&jO'#DzO#'aO`O'#HyOOOW1G3}1G3}O#'fQdO1G3}O#'nQdO1G3}O#'yQ#xO7+(fO#(jQtO1G2UP#)TQdO'#GOOOQS,5",
+      "key": "ui.all.senders",
+      "source": "All senders",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -1250,8 +1005,58 @@
       "complexity": "label"
     },
     {
-      "key": "ui.downloading.value.f3af884c",
-      "source": "downloading{0}",
+      "key": "ui.allow.agent.modify",
+      "source": "Allow agent modify",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.allow.anyone.to.create.an.account.from.the.login.page",
+      "source": "Allow anyone to create an account from the login page",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.allow.modify",
+      "source": "Allow modify",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.alpha.58061aa5",
+      "source": "Alpha",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.already.added",
+      "source": "Already added",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.already.registered.as.value",
+      "source": "Already registered as \"{0}\"",
       "placeholders": [
         "0"
       ],
@@ -1262,8 +1067,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.dq.o.5.ro",
-      "source": "dQ`O,5?RO",
+      "key": "ui.already.tidy",
+      "source": "Already tidy",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -1272,8 +1077,71 @@
       "complexity": "label"
     },
     {
-      "key": "ui.dqpo.gzo.qqqo.hio.mqqo.cuo.tqpo.hxo.sqpo.d",
-      "source": "dQPO'#GZO?QQQO'#HiO?mQQO'#CuO?tQPO'#HxO@SQPO'#D_O@rQPO'#DpO?wQPO'#DqO@|QPO'#HxOA_QPO'#DpOAgQPO'#IROAlQPO'#E`OOQO'#Hr'#HrOOQO'#Gm'#GmQ$wQPOOOAtQPO'#HsOOQO'#H^'#H^OCsQQO,58{OOQO'#H['#H[OOOO'#Gi'#GiOEfOSO,59[OOQO,59[,59[OOQO'#Hi'#HiOFVQPO,59eOGXQPO,59yOOQO-E:f-E:fO*pQPO,58zOG{QPO,58zO*pQPO,5;}OHQQPO'#DQOHVQPO'#DQOOQO'#Gk'#GkOIVQQO,59jOOQO'#Dm'#DmOJqQPO'#HuOJ{QPO'#DlOKZQPO'#HtOKcQPO,5",
+      "key": "ui.and.8278d2ad",
+      "source": ", and",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.and.rejected.value.pending.request.value",
+      "source": "and rejected {0} pending request{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.another.window.saved.this.note.first.nothing.was.overwritten.compare",
+      "source": "Another window saved this note first. Nothing was overwritten; compare both versions and choose explicitly.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.answer.this.question.in.the.same.memory.block",
+      "source": "Answer this question in the same memory block",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.any.workspace",
+      "source": "any workspace",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ao.8zqpo.5.wo",
+      "source": "aO!8ZQPO,5:WO",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.aooqo.e.s.e.sooq.u7.x7.xo.qdo7.xooq",
+      "source": "aOOQO-E;s-E;sOOQ#u7+(x7+(xO!$[QdO7+(xOOQ#u7+(}7+(}O#JfQ`O7+(}O#JkQ`O7+(}OOQ#u7+(z7+(zO!.]Q`O7+(zO!1TQ`O7+(zO!1QQ`O7+(zO$)cQ`O,5",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -1282,8 +1150,8 @@
       "complexity": "prose"
     },
     {
-      "key": "ui.draft.a.reply.with.ai.fast.full.optional.context",
-      "source": "Draft a reply with AI (Fast / Full + optional context)",
+      "key": "ui.api.integration",
+      "source": "API Integration",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -1292,8 +1160,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.drop.to.attach",
-      "source": "Drop to attach",
+      "key": "ui.api.key.is.required.for.cloud.providers",
+      "source": "API key is required for cloud providers",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -1302,8 +1170,20 @@
       "complexity": "label"
     },
     {
-      "key": "ui.duplicate.use.of.compartment.in.extensions",
-      "source": "Duplicate use of compartment in extensions",
+      "key": "ui.api.key.value",
+      "source": "API Key{5}",
+      "placeholders": [
+        "5"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.applying.change.set.to.a.document.with.the.wrong.length",
+      "source": "Applying change set to a document with the wrong length",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -1312,8 +1192,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.dv.zq.tpoy.zyz.fz.z.k.s.z.s",
-      "source": "dV!zQ'TPOY$zYZ%fZ!^$z!^!_%k!_;'S$z;'S;=`&W",
+      "key": "ui.approve.the.request",
+      "source": "approve the request",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -1322,38 +1202,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.dynamic.require.of",
-      "source": "Dynamic require of \"",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.e.d.ws.f.u.m",
-      "source": "]e)d`(wS'f,U'm",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.edit.failed.9216d897",
-      "source": "[edit] failed:",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.edit.value.114f8fb9",
-      "source": "Edit {0}:",
+      "key": "ui.archive.value",
+      "source": "Archive {0}",
       "placeholders": [
         "0"
       ],
@@ -1364,8 +1214,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.editing.70e82fa3",
-      "source": "EDITING",
+      "key": "ui.archived.f7763e2d",
+      "source": "[archived]",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -1374,8 +1224,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.either.decorate.or.decoration.should.be.provided.to.matchdecorator",
-      "source": "Either 'decorate' or 'decoration' should be provided to MatchDecorator",
+      "key": "ui.arrange.authored.stories.and.preserve.their.source.content",
+      "source": "Arrange authored stories and preserve their source content.",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -1384,8 +1234,8 @@
       "complexity": "label"
     },
     {
-      "key": "ui.element",
-      "source": "Element",
+      "key": "ui.article",
+      "source": "article",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",
@@ -1394,8 +1244,130 @@
       "complexity": "label"
     },
     {
-      "key": "ui.email.lib.grid.doclib.card.data.uid.value",
-      "source": "#email-lib-grid .doclib-card[data-uid=\"{0}\"]",
+      "key": "ui.ask.odysseus.in.chat",
+      "source": "ask Odysseus in chat",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.assignment.153abe0d",
+      "source": "+ Assignment",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auth.value",
+      "source": "Auth{3}",
+      "placeholders": [
+        "3"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.authorization.expired",
+      "source": "Authorization expired.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.authorization.failed",
+      "source": "Authorization failed (",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.authorize.odysseus",
+      "source": "Authorize — Odysseus",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.authorize.on.github",
+      "source": "Authorize on GitHub",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.authorize.with.openai",
+      "source": "Authorize with OpenAI",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auto.100",
+      "source": "auto 100%",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auto.extract.memories",
+      "source": "Auto-extract memories",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auto.matched.color",
+      "source": "Auto matched color",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auto.poll",
+      "source": "Auto-poll",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auto.register.endpoint.error.value.use.register.endpoint.to.retry",
+      "source": "Auto-register endpoint error: {0}. Use ⋮ → Register endpoint to retry.",
       "placeholders": [
         "0"
       ],
@@ -1406,8 +1378,534 @@
       "complexity": "label"
     },
     {
-      "key": "ui.email.lib.modal.doclib.card.doclib.card.expanded",
-      "source": "#email-lib-modal .doclib-card.doclib-card-expanded",
+      "key": "ui.auto.register.endpoint.failed.value.use.register.endpoint.to.retry",
+      "source": "Auto-register endpoint failed ({0}). Use ⋮ → Register endpoint to retry.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auto.reply.newsletter.unsubscribe.and.writing.style.live.in.the",
+      "source": "Auto reply, newsletter unsubscribe, and writing style live in the Email window.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.autofocus",
+      "source": "autofocus",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.automatically.extract.memories.from.conversations",
+      "source": "Automatically extract memories from conversations.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.available.9636bdbd",
+      "source": "available.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.available.files.could.not.be.loaded.950f269c",
+      "source": "Available files could not be loaded",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.available.files.could.not.be.reloaded",
+      "source": "Available files could not be reloaded",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.available.worktree",
+      "source": "Available worktree",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.backdrop.filter.blur.18px.saturate.150",
+      "source": "backdrop-filter:blur(18px) saturate(150%)",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.backdrop.filter.blur.2px",
+      "source": "backdrop-filter:blur(2px);",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.background.ffffff",
+      "source": "background:#ffffff",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.background.none.border.none.color.6b7280.cursor.pointer.padding.2px",
+      "source": "background:none;border:none;color:#6b7280;cursor:pointer;padding:2px 6px;border-radius:4px;transition:color .15s;line-height:1;display:inline-flex;align-items:center;",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.background.none.border.none.color.var.color.error.cursor.pointer",
+      "source": "background:none;border:none;color:var(--color-error);cursor:pointer;padding:2px 4px;font-size:12px;flex-shrink:0;",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.background.none.border.none.color.var.fg.muted.cursor.pointer",
+      "source": "background:none;border:none;color:var(--fg-muted);cursor:pointer;font-size:15px;line-height:1;padding:0 2px;flex-shrink:0;",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.background.none.border.none.color.var.fg.text.align.left",
+      "source": "background:none;border:none;color:var(--fg);text-align:left;padding:8px 12px;border-radius:6px;cursor:pointer;font:inherit;font-size:12px;",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.background.none.border.none.padding.0.margin.0.color.var",
+      "source": "background:none;border:none;padding:0;margin:0;color:var(--accent,var(--red));font:inherit;text-decoration:underline;cursor:pointer;",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.background.none.border.none.width.100",
+      "source": "background:none;border:none;width:100%;",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.background.var.bg.111",
+      "source": "background:var(--bg,#111)",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.background.var.panel.1e1e1e.border.radius.12px.padding.16px.max",
+      "source": "background:var(--panel,#1e1e1e);border-radius:12px;padding:16px;max-width:500px;max-height:70vh;overflow-y:auto;width:90%;",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.badge.a3f3914f",
+      "source": "+ Badge",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bahasa.indonesia",
+      "source": "Bahasa Indonesia",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bgeffectcolor.rrggbb.bgeffectintensity",
+      "source": ", bgEffectColor=#RRGGBB, bgEffectIntensity=",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bgeffectsize",
+      "source": ", bgEffectSize=",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.block.decorations.may.not.be.specified.via.plugins",
+      "source": "Block decorations may not be specified via plugins",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.block.detail",
+      "source": "Block detail",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.blocks",
+      "source": "blocks",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bookmark.a.document.from.its.actions.menu",
+      "source": "Bookmark a document from its actions menu.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bookmark.a.note.from.its.actions.menu",
+      "source": "Bookmark a note from its actions menu.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bookmarks",
+      "source": "bookmarks",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bookmarks.ca3cddd2",
+      "source": "Bookmarks",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.border.1px.solid.currentcolor.font.size.9px.line.height.11px",
+      "source": "border:1px solid currentColor;font-size:9px;line-height:11px;text-align:center;",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.border.1px.solid.var.border.333",
+      "source": "border:1px solid var(--border,#333)",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.border.2px.solid.var.accent",
+      "source": "border:2px solid var(--accent)",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.border.radius.12px",
+      "source": "border-radius:12px",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.border.radius.4px",
+      "source": "border-radius:4px",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.border.radius.4px.background.000.max.width.100",
+      "source": "border-radius:4px;background:#000;max-width:100%;",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.border.radius.7px",
+      "source": "border-radius:7px",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bottom",
+      "source": "bottom",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bottom.6px.left.value.px.border.left.none.border.top",
+      "source": "bottom:-6px;left:{0}px;border-left:none;border-top:none",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bounce.force",
+      "source": "Bounce force",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.box.sizing.border.box",
+      "source": "box-sizing:border-box",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.browse.download",
+      "source": "Browse / download",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.browse.only",
+      "source": "Browse only",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.browse.photos",
+      "source": "Browse photos",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.browser.account",
+      "source": "Browser account",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.browser.notification.default",
+      "source": "Browser notification (default)",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.browsers.can.t.read.folders.dropped.from.native.file.managers",
+      "source": "Browsers can’t read folders dropped from native file managers (Thunar/Nautilus). Use the \"Upload album\" tile in the Albums tab instead.",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.building.block.memes",
+      "source": "Building block memes",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.built.in.knowledge",
+      "source": "Built-in knowledge",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.built.in.knowledge.read.only",
+      "source": "Built-in knowledge · read only",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.built.in.knowledge.value.words.read.only",
+      "source": "Built-in knowledge · {0} words · read only",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.built.in.tools",
+      "source": "Built-in Tools",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "retained catalog key absent from current first-party census",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.button",
+      "source": "button",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",

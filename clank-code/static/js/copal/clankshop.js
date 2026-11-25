@@ -1,12 +1,13 @@
 // Clankshop uses the existing chat, scoped actor/companion, Stats and permission owners.
 // One opt-in observer supplies every presentation; account preferences use the existing prefs owner.
 // The mounted applet owns and tears down its refresh, animation, audio, picker and listeners.
+import { mountWorkbenchMenu } from '../workbenchMenu.js';
 import sessionModule from '../sessions.js';
 import { renderPermissionCard } from '../chatRenderer.js';
 import { MAX_CLANKS, STATE_TEXT, ROOM_LABELS, chooseChats, chatUnits, sceneUnits, placeUnits, liveLine, colourFor,
   stationFor, toolStation } from './clankshopModel.js';
-import { VIEW_W, VIEW_H, badgeSvg } from './clankshopArt.js';
-import { factoryBackdrop, factoryRobot, driftBackdrop, driftCityBackdrop, driftStorefronts, driftCar, driftPickup, driftHazard, idleHousing } from './clankshopScenes.js';
+import { badgeSvg } from './clankshopArt.js';
+import { stationOrigin, factoryBackdrop, factoryRobot, driftBackdrop, driftCityBackdrop, driftStorefronts, driftCar, driftPickup, driftHazard, idleHousing } from './clankshopScenes.js';
 import { canonicalUsage, derivePlay, ACTIVE_MODES, activeMode, actorRunKey, createPresentation, pressPhase,
   sampleUsage, PREVIEW_DEFAULT, PREVIEW_CALLS_MAX, PREVIEW_PACE_MAX, PRESS_CAPACITY, TOOL_CATEGORIES,
   createPreviewWorkers, resetPreviewCadence, advancePreviewCadence, driftCourse } from './clankshopModes.js';
@@ -28,19 +29,20 @@ const BACKGROUND_FRAME_MS = 250;
 const AUDIO_OPTIONS=new Set(['effects_budget','master_volume','music_volume','effects_volume',
   'background_audio','music_enabled','hits_enabled','completion_cue','drift_meter','drift_pickup_scale','drift_style',
   'activity_volume',...Object.values(CLANKSHOP_CUE_VOLUMES)]);
-const FACTORY_START = Object.freeze({intake:24,assembly:256,calibration:488,bench:720});
-const SERVICE_START = Object.freeze({dispatch:24,attention:256,rest:488,repair:720});
+const FACTORY_START = Object.freeze({intake:0,assembly:1,calibration:2,bench:3});
+const SERVICE_START = Object.freeze({dispatch:0,attention:1,rest:2,repair:3});
 const EYE_ASSET = '/static/brand/open-clank/PNG-Transparent-1024/clanker-round-eye-toon.png';
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const DRIFT_ROUTES=Object.freeze({mega:'Mega Highway',spaghetti:'Highway Spaghetti'});
 const DRIFT_DEFAULT=Object.freeze({route:'mega',density:60,separation:65,pace:1});
 const ROAD_HORIZON=1.23;
 const clampTraffic=(value,min,max)=>Math.max(min,Math.min(max,value));
 
 function stationPoint(room, slot, serviceExpanded) {
   const row = Math.floor(slot / 4), column = slot % 4;
-  if (room in FACTORY_START) return {x:FACTORY_START[room]+32+column*50,y:row ? 302 : 397,scale:.78};
-  return {x:SERVICE_START[room]+32+column*50,y:serviceExpanded ? (row ? 610 : 548) : 583,scale:serviceExpanded ? .64 : .78};
+  const service = room in SERVICE_START;
+  const {x,y} = stationOrigin(service ? SERVICE_START[room] : FACTORY_START[room], service);
+  const floor = service ? (serviceExpanded ? (row ? 132 : 70) : 105) : (row ? 152 : 247);
+  return {x:x+32+column*50,y:y+floor,scale:service && serviceExpanded ? .64 : .78};
 }
 
 const visibleAction = unit => unit.currentAction || (unit.state === 'working'
@@ -57,6 +59,7 @@ async function getJson(url, signal) {
 }
 
 export function createClankshopFeature() {
+  let sizeObserver = null, menu = null;
   let root = null, win = null, stage = null, unitsLayer = null, listEl = null, lineEl = null, cardsEl = null, sendChat = null, sendText = null, sendNote = null, liveBox = null;
   let timer = null, abort = null, epoch = 0, observer = null, bound = [], toy = null, modeSelect = null, audioButton = null, audio = null, audioArmed = false, selectedDetail = null;
   let audioStatus=null, audioIssue='', audioAttempt=null, audioView=null, mixerSettings=null, mixerArmed=null, mixerScene=null;
@@ -65,7 +68,7 @@ export function createClankshopFeature() {
   let driftLayout={...DRIFT_DEFAULT};
   let animation=null, frameTime=0, arrival=0, lastObservation=null, lastReadoutAt=0, wasActive=null, wasVisible=null;
   let preview=null, livePresentation=createPresentation(), fields=new Map(), placed=[];
-  let previewPanel=null, updatePreviewControls=null, debugButton=null, previewTag=null, selectedOpen=null, stationStatus=null, playStatus=null;
+  let previewPanel=null, updatePreviewControls=null, debugButton=null, previewTag=null, selectedOpen=null, playStatus=null;
   let selectedUnitId=null, liveOnly=null, unitButtons=new Map(), refreshBtn=null;
   let profileBadges=null, badgeSelection=new Set(), galleryButton=null, scopeRevision=0;
   const permissionCards = new Map();
@@ -76,7 +79,7 @@ export function createClankshopFeature() {
   const minimized = () => !!win?.root?.classList.contains('modal-minimized');
   const viewVisible = () => !!root?.isConnected && !!win?.visible && !minimized() && !document.hidden;
   const active = () => !!root?.isConnected && (!!win?.visible || minimized())
-    && (!settings.pause_in_background || (viewVisible() && document.hasFocus()));
+    && (!viewPreferences().pause_in_background || (viewVisible() && document.hasFocus()));
 
   function stopAudio() {
     audioAttempt=null;
@@ -89,7 +92,7 @@ export function createClankshopFeature() {
 
   function syncAudio() {
     if (!audio || !audioButton || !audioStatus) return;
-    const scene=viewMode(), focused=document.hasFocus(), prefs=audioPreferences();
+    const scene=viewMode(), focused=document.hasFocus(), prefs=viewPreferences();
     const hidden=document.hidden || minimized() || !win?.visible || !root?.isConnected;
     const paused=!!preview?.paused, suspended=hidden || paused;
     const enabled=audioArmed || !!audioAttempt;
@@ -127,7 +130,7 @@ export function createClankshopFeature() {
     audioAttempt=null;
     audio?.resetWork();
     audio?.setActivity(0);
-    audio?.configure({...audioPreferences(),audio_enabled:false});
+    audio?.configure({...viewPreferences(),audio_enabled:false});
     mixerSettings=null;
   }
 
@@ -145,7 +148,7 @@ export function createClankshopFeature() {
       audioAttempt=attempt;
       syncAudio();
       try {
-        const enabled=await mixer.enable({...audioPreferences(),audio_enabled:true});
+        const enabled=await mixer.enable({...viewPreferences(),audio_enabled:true});
         if (!current() || audioAttempt!==attempt) return;
         audioArmed=enabled;
         if (!enabled) setIssue('Audio is unavailable in this browser.');
@@ -181,7 +184,7 @@ export function createClankshopFeature() {
   const viewMode = () => preview?.mode || activeMode(settings.mode);
   const displayUnits = () => preview?.units || model.units;
   const presentation = () => preview?.display || livePresentation;
-  const audioPreferences = () => preview?.audioSettings || settings;
+  const viewPreferences = () => preview?.viewSettings || settings;
   const driftConfig = () => preview?.drift || driftLayout;
 
   function syncTraffic(panel,units) {
@@ -220,7 +223,7 @@ export function createClankshopFeature() {
   }
 
   function visibleTraffic(panel) {
-    const limit=settings.drawn_actor_limit;
+    const limit=viewPreferences().drawn_actor_limit;
     return [...(trafficByPanel.get(panel)?.values() || [])].sort((a,b)=>a.slot-b.slot).slice(0,limit);
   }
 
@@ -273,11 +276,11 @@ export function createClankshopFeature() {
     invalidateActivity();
     clearSelection();
     resetAudioActivity();
-    preview = {...previewSetup(),drift:{...driftLayout},mode:activeMode(settings.mode),savedAudioArmed:audioArmed,audioIssue:'',audioSettings:{...settings}};
+    preview = {...previewSetup(),drift:{...driftLayout},mode:activeMode(settings.mode),savedAudioArmed:audioArmed,audioIssue:'',viewSettings:{...settings}};
     syncPreviewUnits();
     draw();
     syncTimer();
-    previewPanel.querySelector('input')?.focus();
+
   }
 
   function makePreviewEvent(worker, cue = null) {
@@ -484,7 +487,7 @@ export function createClankshopFeature() {
   }
 
   function drawWorkers() {
-    const {drawn, extra, all} = sceneUnits(displayUnits(), settings.drawn_actor_limit);
+    const {drawn, extra, all} = sceneUnits(displayUnits(), viewPreferences().drawn_actor_limit);
     placed = placeUnits(drawn, placed);
     if (!all.some(unit => unit.id === selectedUnitId)) selectedUnitId = null;
     const keep = new Set();
@@ -502,7 +505,7 @@ export function createClankshopFeature() {
       if (button.title !== caption) {
         button.title=caption;
         button.setAttribute('aria-label', [name, chatTitle===name ? null : chatTitle, ROOM_LABELS[stationFor(unit)], visibleAction(unit)].filter(Boolean).join(' · '));
-        button.replaceChildren(swatch(colour),el('span',{text:name}),el('small',{text:chatTitle===name?visibleAction(unit):chatTitle}));
+        button.replaceChildren(swatch(colour),el('span',{text:name}),el('small',{text:visibleAction(unit)}));
       }
       button.setAttribute('aria-pressed',String(id===selectedUnitId));
       const row = button.parentElement || el('li',{},button);
@@ -521,10 +524,15 @@ export function createClankshopFeature() {
         parent ? `Parent: ${parent.name} (${parent.chatTitle})` : null];
       selectedDetail.textContent=parts.filter(Boolean).join(' · ');
     } else if (all.length>listed.length) selectedDetail.textContent=`Showing ${listed.length} workers from the loaded pages.`;
-    else selectedDetail.textContent = all.length ? 'Select a worker to see its station and latest action.' : 'Workers appear here as observations are loaded.';
+    else selectedDetail.textContent = all.length ? '' : 'No workers observed.';
     const badge = stage.querySelector('#cs-badge');
     const markup = badgeSvg(extra);
     if (badge.dataset.rendered !== markup) { badge.dataset.rendered=markup; badge.innerHTML=markup; }
+  }
+
+  function workerReadout(id, text) {
+    const detail = unitButtons.get(id)?.lastElementChild;
+    if (detail && detail.textContent !== text) detail.textContent = text;
   }
 
   function paintWorkshop(readout) {
@@ -576,19 +584,16 @@ export function createClankshopFeature() {
     }
     for (const node of existing.values()) node.remove();
     if (readout) {
-      const tracked = placed.filter(unit => unit.state === 'working' && unit.currentAction && panel.tracks.has(actorRunKey(unit)));
-      const rows = tracked.map(unit => {
-        const track = panel.tracks.get(actorRunKey(unit)), phase=pressPhase(track);
-        const detail = phase === 'settled' && track.releases ? `Last stamp: ${track.batch} calls · ${track.releaseCause}`
-          : phase === 'settled' ? 'Settled' : phase === 'charge' ? `Charging ${track.charge} / ${PRESS_CAPACITY} · ${track.cause}`
-          : `${{stamp:'Stamping',landing:'Part landing',settling:'Settling'}[phase]} · ${track.batch} calls · ${track.releaseCause}`;
-        return {id:unit.id, colour:unit.colour, name:unit.name, detail, room:ROOM_LABELS[unit.room]};
-      });
-      const markup=JSON.stringify(rows);
-      if (stationStatus.dataset.rendered!==markup) {
-        stationStatus.dataset.rendered=markup;
-        stationStatus.replaceChildren(...rows.map(row=>el('li',{},swatch(row.colour),
-          el('strong',{text:row.name}),el('span',{text:`${row.room} · ${row.detail}`}))));
+      for (const unit of placed) {
+        const track = panel.tracks.get(actorRunKey(unit));
+        let detail = visibleAction(unit);
+        if (track && unit.state === 'working' && unit.currentAction) {
+          const phase = pressPhase(track);
+          detail = phase === 'charge' ? `Charging ${track.charge} / ${PRESS_CAPACITY}`
+            : phase === 'settled' ? (track.releases ? `Last stamp · ${track.batch} calls` : 'Settled')
+            : `${{stamp:'Stamping',landing:'Part landing',settling:'Settling'}[phase]} · ${track.batch} calls`;
+        }
+        workerReadout(unit.id, `${ROOM_LABELS[unit.room]} · ${detail}`);
       }
     }
   }
@@ -599,7 +604,7 @@ export function createClankshopFeature() {
     syncTraffic(presentation(),displayUnits());
     updateMode(performance.now(),true);
     updatePreviewControls?.();
-    debugButton.textContent=preview?'Return to live view':'Debug';
+    debugButton.setAttribute('aria-pressed',String(!!preview));
     previewTag.hidden=!preview; liveOnly.hidden=!!preview;
     modeSelect.value=viewMode();
     liveBox.disabled=!!preview;
@@ -615,7 +620,7 @@ export function createClankshopFeature() {
     if (!preview && [...model.activity.values()].some(receipt=>receipt.novelty==='older_revision_bound_reached'))
       lineEl.textContent+=' Some older revisions exceed the animation coverage window.';
     for (const [key,control] of controls) {
-      const value=(AUDIO_OPTIONS.has(key) ? audioPreferences() : settings)[key];
+      const value=viewPreferences()[key];
       if (control.type==='checkbox') control.checked=value; else control.value=value;
     }
     syncAudio();
@@ -701,14 +706,13 @@ export function createClankshopFeature() {
   }
 
   function reduced() {
-    return settings.motion==='reduced' || settings.motion==='system' && globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    return viewPreferences().motion==='reduced' || viewPreferences().motion==='system' && globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   }
 
   function mountMode(mode) {
     if (toy.dataset.mode === mode) return;
     toy.dataset.mode = mode;
     fields = new Map();
-    stationStatus.hidden=mode!=='workshop';
     if (mode === 'workshop') {
       toy.replaceChildren();
       playStatus.replaceChildren();
@@ -720,18 +724,16 @@ export function createClankshopFeature() {
       return node;
     };
     const stat = (label, key, initial) => el('div', {class:'cs-stat'}, el('small', {text:label}), value(key, initial));
-    const sources = el('ul', {class:'cs-contributors', 'aria-label':'Participating workers'});
-    fields.set('sources', sources);
     if (mode === 'drift') {
       fields.set('gate-nodes',new Map());
       const course = el('div', {class:'cs-course','aria-hidden':'true'});
-      course.innerHTML = `<svg viewBox="0 0 360 640" focusable="false">
+      course.innerHTML = `<svg viewBox="-18 0 396 640" focusable="false">
         <defs><linearGradient id="cs-drift-road-fill" x2="0" y2="1">
           <stop stop-color="var(--clanker-raised,var(--panel,#34373e))"/>
           <stop offset="1" stop-color="var(--clanker-well,var(--bg,#191a1e))"/>
         </linearGradient></defs>
-        <g class="cs-drift-city">${driftCityBackdrop()}</g>
-        <g class="cs-drift-industrial" hidden>${driftBackdrop()}</g>
+        <g class="cs-drift-city" transform="translate(-18) scale(1.1 1)">${driftCityBackdrop()}</g>
+        <g class="cs-drift-industrial" transform="translate(-18) scale(1.1 1)" hidden>${driftBackdrop()}</g>
         <g class="cs-traffic-strips"></g>
         <path class="cs-track" fill="url(#cs-drift-road-fill)"/>
         <path class="cs-rails" fill="none" stroke-width="4"/>
@@ -745,19 +747,9 @@ export function createClankshopFeature() {
       </svg>`;
       for (const key of ['track','rails','lanes','encounters','car-trails','drift-car-svg','traffic-strips','storefronts','drift-city','drift-industrial'])
         fields.set(key,course.querySelector('.cs-'+key));
-      const route=el('select',{'aria-label':'Drift route'},
-        ...Object.entries(DRIFT_ROUTES).map(([value,text])=>el('option',{value,text})));
-      route.value=driftConfig().route;
-      route.addEventListener('change',()=>{
-        if (!Object.hasOwn(DRIFT_ROUTES,route.value)) return;
-        driftConfig().route=route.value;
-        draw();
-      });
-      fields.set('drift-route',route);
-      const note=el('p',{class:'cs-mode-summary',text:'Recent bursts drive speed and trigger drifts on sharp bends. Total calls make the road curvier.'});
-      const stats = el('div',{class:'cs-drift-stats'},el('h3',{text:'Drift'}),el('label',{class:'cs-drift-route'},'Route',route),note,
+      const stats = el('div',{class:'cs-drift-stats'},el('h3',{text:'Mega Highway'}),
         stat('Course speed','speed','0 / 100'),stat('Pickups','pickups','0'),stat('Hazards avoided','dodges','0'),stat('Drifts','drifts','0'),stat('Curviness','curviness','0%'),stat('Total tool calls','worker-calls','0'),stat('Time signature','meter','—'),stat('Tempo','music-bpm','—'),
-        el('p',{class:'cs-maneuver'},value('maneuver','Parked')),sources);
+        el('p',{class:'cs-maneuver'},value('maneuver','Parked')));
       toy.replaceChildren(course);
       playStatus.replaceChildren(stats);
       return;
@@ -773,10 +765,11 @@ export function createClankshopFeature() {
     const eye = el('img',{class:'cs-idle-eye',src:EYE_ASSET,alt:'Open Clank robo-eye',width:1024,height:1024,decoding:'async',draggable:false});
     const machine = el('div',{class:'cs-machine'},housing,eye);
     fields.set('machine',machine);
+    fields.set('satellites',new Map());
     toy.replaceChildren(machine);
     playStatus.replaceChildren(el('h3',{text:'Idle'}),el('div',{class:'cs-meter-panel'},
       meter('tools','Tool calls / s',14),meter('input','Input tokens / s',1300),meter('output','Output tokens / s',1300)),
-      el('p',{class:'cs-mode-summary'},value('totals','Usage unavailable')), sources);
+      el('p',{class:'cs-mode-summary'},value('totals','Usage unavailable')));
   }
 
   function setText(key, value) {
@@ -794,11 +787,12 @@ export function createClankshopFeature() {
     const mode = viewMode(), simulated = !!preview;
     root.dataset.clankshopMode = mode;
     root.toggleAttribute('data-clankshop-preview', simulated);
+    root.toggleAttribute('data-preview-paused', !!preview?.paused);
     toy.hidden = mode === 'workshop';
     stage.hidden = mode !== 'workshop';
     const still = reduced();
     root.classList.toggle('cs-reduced', still);
-    root.classList.toggle('cs-full', settings.motion === 'full');
+    root.classList.toggle('cs-full', viewPreferences().motion === 'full');
     mountMode(mode);
     const panel = presentation();
     const reading = panel.reading();
@@ -818,7 +812,6 @@ export function createClankshopFeature() {
         setText('drifts',String(road.driftCount));
         renderAudioTiming({meter:audio?.driftMeter(),bpm:audio?.driftBpm()});
         setText('curviness',Math.round(road.curviness/1.25*100)+'%');
-        fields.get('drift-route').value=driftConfig().route;
       }
       if (!still || lightFrame) paintRoad(panel,still);
     } else {
@@ -827,6 +820,24 @@ export function createClankshopFeature() {
       fields.get('machine').style.setProperty('--cs-tool-burst',String(burst));
     }
     if (mode === 'idle' && lightFrame) {
+      const satellites = fields.get('satellites');
+      const activeIds = new Set();
+      for (const unit of displayUnits()) {
+        if (!unit.live || !['working','starting','permission','question','waiting'].includes(unit.state)) continue;
+        activeIds.add(unit.id);
+        if (satellites.has(unit.id)) continue;
+        const eye = el('i',{class:'cs-agent-eye',title:unit.name});
+        eye.style.color = unit.colour;
+        // Give each identity a stable starting position, direction and speed.
+        let seed = 0;
+        for (const c of unit.id) seed = (Math.imul(seed,31) + c.charCodeAt(0)) >>> 0;
+        eye.style.setProperty('--slide-x',(11 + seed % 7)+'s');
+        eye.style.setProperty('--slide-y',(17 + (seed >>> 7) % 9)+'s');
+        eye.style.animationDelay = `-${seed % 2309 / 100}s, -${(seed >>> 8) % 3251 / 100}s`;
+        fields.get('machine').append(eye);
+        satellites.set(unit.id,eye);
+      }
+      for (const [id,eye] of satellites) if (!activeIds.has(id)) { eye.remove(); satellites.delete(id); }
       const readingValues = {tools:reading.pace,input:reading.usage.input,output:reading.usage.output};
       fields.get('tools-gauge').max=simulated ? PREVIEW_PACE_MAX : 14;
       for (const [key, number] of Object.entries(readingValues)) {
@@ -841,8 +852,8 @@ export function createClankshopFeature() {
         machine.toggleAttribute(`data-${key}-missing`,rate === null);
         machine.style.setProperty(`--cs-${key}-level`,String(Math.max(0,Math.min(1,(rate ?? 0) / 1300))));
       }
-      if (preview) setText('totals', 'Local preview · Usage rates follow the Debug inputs');
-      else {
+      fields.get('totals').parentElement.hidden = simulated;
+      if (!simulated) {
         const usage = [...model.usage.values()].flatMap(snapshot => snapshot.items || []);
         const events=[...model.activity.values()].flatMap(snapshot=>[...snapshot.events.values()]);
         const play=derivePlay(events,usage);
@@ -852,24 +863,18 @@ export function createClankshopFeature() {
       }
     }
     if (lightFrame) {
-      const sources = fields.get('sources');
-      const entries = displayUnits().filter(unit => unit.live).slice(0, settings.drawn_actor_limit);
-      const caption = mode==='drift'
-        ? visibleTraffic(panel).map(car=>{
-            const {id,colour,name,chatTitle,actorId}=car.unit;
-            return [id,colour,name,chatTitle,actorId,car.total,null,trafficRate(car)>0?'driving':'quiet',car.slot+1];
-          })
-        : entries.map(unit => {
-            const observed = panel.tracks.get(actorRunKey(unit));
-            return [unit.id,unit.colour,unit.name,unit.chatTitle,unit.actorId,observed?.calls || 0,unit.reportedTokens];
-          });
-      const markup = JSON.stringify(caption);
-      if (sources.dataset.rendered !== markup) {
-        sources.dataset.rendered = markup;
-        sources.replaceChildren(...caption.map(([,colour,name,chat,actor,calls,tokens,pace,number]) => el('li', {},
-          swatch(colour), el('strong',{text:number ? `${number} · ${name}` : name,title:`${chat} · ${actor}`}),
-          el('span',{text:mode==='drift' ? `${calls} calls · ${pace}`
-            : `${calls} new observed calls · ${Number.isSafeInteger(tokens) && tokens>=0 ? tokens.toLocaleString()+' reported tokens' : 'usage unavailable'}`}))));
+      if (mode === 'drift') {
+        for (const car of visibleTraffic(panel)) {
+          workerReadout(car.unit.id,`${car.total} calls · ${trafficRate(car)>0 ? 'Driving' : 'Quiet'}`);
+        }
+      } else {
+        for (const unit of displayUnits()) {
+          if (!unit.live) continue;
+          const calls=panel.tracks.get(actorRunKey(unit))?.calls || 0;
+          const usage=!simulated && Number.isSafeInteger(unit.reportedTokens) && unit.reportedTokens>=0
+            ? ` · ${unit.reportedTokens.toLocaleString()} tokens` : '';
+          workerReadout(unit.id,`${visibleAction(unit)} · ${calls} calls${usage}`);
+        }
       }
     }
   }
@@ -993,7 +998,7 @@ export function createClankshopFeature() {
     const driftShown=viewMode()==='drift', {pickups,dodges,driftCount}=panel.road;
     if (preview) previewClock(dt, paint);
     const multiplier=driftConfig().pace;
-    panel.advance(dt,settings.intensity,!!preview || driftShown,multiplier);
+    panel.advance(dt,viewPreferences().intensity,!!preview || driftShown,multiplier);
     if (preview || driftShown) advanceTraffic(panel,dt);
     const cues=panel.cues(), ambient=panel.ambientCues();
     if (!paint) return;
@@ -1003,7 +1008,7 @@ export function createClankshopFeature() {
       if (panel.road.pickups>pickups) cues.unshift({kind:'pickup',label:'Pickup collected',variation:panel.road.pickupCue});
       if (panel.road.driftCount>driftCount) cues.unshift({kind:'drift',duration:panel.road.driftDuration});
     }
-    if (audioArmed) for (const cue of cues.slice(0,audioPreferences().effects_budget)) audio?.hit(cue);
+    if (audioArmed) for (const cue of cues.slice(0,viewPreferences().effects_budget)) audio?.hit(cue);
     updateMode(frameNow);
   }
 
@@ -1311,26 +1316,30 @@ export function createClankshopFeature() {
     win = windowApi || null;
     root = el('div', { class: 'clankshop cs-still' });
     stage = el('div', { class: 'clankshop-stage' });
-    stage.innerHTML=`<svg class="cs-scene" viewBox="0 0 ${VIEW_W} ${VIEW_H}" role="img" focusable="false"
+    stage.innerHTML=`<svg class="cs-scene" viewBox="0 0 480 1036" role="img" focusable="false"
       aria-label="Robot factory with intake, assembly, calibration, workbench and service bays. Select workers in the controls panel." font-family="system-ui,sans-serif">
-      ${factoryBackdrop()}<g id="cs-units"></g><g id="cs-badge"></g></svg>`;
-    stationStatus=el('ul',{class:'cs-stations','aria-label':'Factory station activity'});
+      ${factoryBackdrop()}<g id="cs-units"></g><g id="cs-badge" transform="translate(-467 28) scale(.94)"></g></svg>`;
     playStatus=el('div',{class:'cs-play-status'});
     toy = el('section', {class:'clankshop-toy',hidden:true,'aria-label':'Activity presentation'});
     audio = createClankshopAudio({onTiming:renderAudioTiming}); audioArmed = false;
     unitsLayer = stage.querySelector('#cs-units');
     modeSelect = el('select', {'aria-label':'View mode'});
     for (const mode of ACTIVE_MODES) modeSelect.append(el('option',{value:mode,text:mode[0].toUpperCase()+mode.slice(1)}));
-    modeSelect.addEventListener('change',()=>{
-      const mode=activeMode(modeSelect.value);
+    const switchScene = choice => {
+      const mode=activeMode(choice);
       if (preview) { preview.mode=mode; draw(); return; }
-      saveSettings({mode}).then(()=>{
+      return saveSettings({mode}).then(()=>{
         if (!preview && mode!=='workshop' && settings.mode===mode && active())
           acknowledgeVisible(toy,'surface.visited',{surface:'clankshop-game',mode,visited:true,deliberate:true},{accountId:model.account});
       }).catch(()=>{ if (modeSelect) modeSelect.value=viewMode(); });
-    });
-    debugButton=el('button',{type:'button',class:'copal-btn',text:'Debug'});
-    debugButton.addEventListener('click',()=>{ if (preview) { releasePreview(); debugButton.focus(); } else enterPreview(); });
+    };
+    modeSelect.addEventListener('change',()=>switchScene(modeSelect.value));
+    debugButton=el('button',{type:'button',class:'copal-btn',text:'Debug',title:'Toggle simulated activity','aria-controls':'clankshop-debug-settings'});
+    const toggleDebug=()=>{
+      if(preview){releasePreview();debugMenu.open=false;}
+      else {debugMenu.open=true;enterPreview();}
+    };
+    debugButton.addEventListener('click',toggleDebug);
     previewTag=el('strong',{class:'cs-demo-tag',text:'Simulated',hidden:true});
     setupPreview();
     audioButton=el('button',{type:'button',class:'copal-btn',text:'Enable audio'});
@@ -1366,14 +1375,14 @@ export function createClankshopFeature() {
       (localAudio ? audioOptions : options).append(el('label',{},label,' ',control));
       if (kind==='range' && key.endsWith('_volume')) control.addEventListener('input',()=>{
         if (!audioArmed || preview?.paused) return;
-        audio?.configure({...audioPreferences(),[key]:Number(control.value),audio_enabled:true});
+        audio?.configure({...viewPreferences(),[key]:Number(control.value),audio_enabled:true});
         mixerSettings=null;
       });
       control.addEventListener('change',()=>{
         const value=kind==='checkbox'?control.checked:kind==='range'?Number(control.value):control.value;
-        if (preview && localAudio) {
-          preview.audioSettings={...preview.audioSettings,[key]:value};
-          draw();
+        if (preview) {
+          preview.viewSettings={...preview.viewSettings,[key]:value};
+          draw(); syncTimer();
         } else saveSettings({[key]:value}).catch(()=>draw());
       });
     }
@@ -1430,16 +1439,45 @@ export function createClankshopFeature() {
         await openAppDestination('clank://achievements',null,{sourceKind:'clankshop'});
     });
     const profile=el('details',{},el('summary',{text:'Profile card'}),profileActor,profileTheme,profileBadges,profilePreview,saveProfile);
-    liveOnly=el('div',{class:'cs-live-controls'},earnedLine,galleryButton,cardsEl,advanced,profile,
+    liveOnly=el('div',{class:'cs-live-controls'},earnedLine,galleryButton,cardsEl,profile,
       el('details',{},el('summary',{text:'Draft a chat message'}),el('div',{class:'clankshop-send'},sendChat,sendText,sendBtn)));
     const side=el('section',{class:'clankshop-side',tabIndex:0,'aria-label':'Clankshop controls and activity'},
-      lineEl,audioStatus,soundSettings,playStatus,stationStatus,previewPanel,el('h3',{text:'Workers'}),
+      lineEl,audioStatus,playStatus,el('h3',{text:'Workers'}),
       listEl,selectedDetail,selectedOpen,sendNote,liveOnly);
+    const debugMenu=el('details',{class:'cs-debug-menu',id:'clankshop-debug-settings'},el('summary',{text:'Debug settings'}),advanced,soundSettings,previewPanel);
     const visual=el('div',{class:'clankshop-visual'},stage,toy);
     const bar=el('div',{class:'clankshop-bar'},el('label',{},'View ',modeSelect),debugButton,previewTag,
       refreshBtn,el('label',{for:'clankshop-live'},liveBox,'Live'),audioButton);
-    root.append(bar,el('div',{class:'clankshop-body'},visual,side));
+    const chrome=el('header',{},bar);
+    root.append(chrome,el('div',{class:'clankshop-scroll'},el('div',{class:'clankshop-body'},visual,side),debugMenu));
     body.replaceChildren(root);
+    const showSettings=section=>{
+      debugMenu.open=true;
+      section.open=true;
+      section.querySelector('summary').focus();
+    };
+    menu=mountWorkbenchMenu({host:root,container:chrome,before:bar,id:'clankshop',kind:'clankshop',label:'Clankshop',
+      surface:{
+        capture:()=>({root,revision:scopeRevision,preview}),
+        isCurrent:captured=>captured.root===root && captured.revision===scopeRevision && captured.preview===preview,
+        commands:()=>[
+          ...Array.from(modeSelect.options,option=>({
+            id:'clankshop.scene-'+option.value,label:option.textContent,menu:'View',
+            checked:option.value===viewMode(),run:()=>switchScene(option.value),
+          })),
+          {id:'clankshop.debug',label:'Debug preview',menu:'View',checked:!!preview,run:toggleDebug},
+          {id:'clankshop.view-settings',label:'View settings…',menu:'View',run:()=>showSettings(advanced)},
+          {id:'clankshop.audio-settings',label:'Audio settings…',menu:'View',run:()=>showSettings(soundSettings)},
+        ],
+      },
+    });
+    if (win?.root && typeof ResizeObserver !== 'undefined') {
+      sizeObserver = new ResizeObserver(([entry])=>{
+        const height = entry.contentRect.height;
+        if (height) win.root.style.setProperty('--cs-play-height',height+'px');
+      });
+      sizeObserver.observe(visual);
+    }
     draw();
 
     listen(document, 'openclank:auth-context-changed', () => {
@@ -1487,15 +1525,17 @@ export function createClankshopFeature() {
   }
 
   function destroy() {
+    menu?.dispose();menu=null;
     epoch++; scopeRevision++; permissionCards.clear();
     abort?.abort(); abort = null;
     if (timer) { clearInterval(timer); timer = null; }
     stopAnimationFrame();
     arrival=0; lastObservation=null; wasActive=wasVisible=null;
     preview=null; livePresentation=createPresentation(); driftLayout={...DRIFT_DEFAULT}; fields.clear(); placed=[]; clearSelection();
-    previewPanel=updatePreviewControls=debugButton=previewTag=selectedOpen=stationStatus=playStatus=liveOnly=refreshBtn=null;
+    previewPanel=updatePreviewControls=debugButton=previewTag=selectedOpen=playStatus=liveOnly=refreshBtn=null;
     profileBadges=galleryButton=null; badgeSelection.clear();
     observer?.disconnect(); observer = null;
+    sizeObserver?.disconnect(); sizeObserver = null;
     profilePicker?.destroy(); profilePicker=null;
     profileActor=profileTheme=profilePreview=saveProfile=null; mascotData=null;
     audioAttempt=null; audioIssue=''; audioStatus=null; preferenceWrites=Promise.resolve();

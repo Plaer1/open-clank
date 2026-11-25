@@ -1,2431 +1,240 @@
 {
   "id": "batch-020",
-  "group": "docs",
-  "surface": "docs",
-  "entry_count": 258,
-  "character_count": 17996,
+  "group": "cookbook",
+  "surface": "cookbook",
+  "entry_count": 187,
+  "character_count": 17998,
   "complexity": "mixed",
   "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "ui.no.draft.id.returned",
-      "source": "No draft id returned",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:9529"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.edits.applied.blank.find.block.had.no.replacement.text",
-      "source": "No edits applied — blank FIND block had no replacement text",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "src/agent_tools/document_tools.py:550"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.edits.applied.find.text.cannot.be.blank",
-      "source": "No edits applied — FIND text cannot be blank",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "src/agent_tools/document_tools.py:584"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.edits.applied.none.of.the.find.blocks.matched.the",
-      "source": "No edits applied — none of the FIND blocks matched the document content (skipped {skipped})",
-      "placeholders": [
-        "skipped"
-      ],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "src/agent_tools/document_tools.py:611"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.files.match.your.search",
-      "source": "No files match your search.",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:544"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.files.yet",
-      "source": "No files yet",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:549"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.frontmatter",
-      "source": "No frontmatter.",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:958"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.headings",
-      "source": "No headings.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2485"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.incoming.graph.edges",
-      "source": "No incoming graph edges.",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/WikiView.tsx:286"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.inline.viewer.for.value",
-      "source": "No inline viewer for {0}.",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2213"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.linked.mentions",
-      "source": "No linked mentions.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2418"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.markdown.tasks",
-      "source": "No markdown tasks.",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:1054"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.match",
-      "source": "No match",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2239",
-        "static/js/copal/notesFeature.js:2240"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.matching.examples",
-      "source": "No matching examples.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1287"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.messages.yet",
-      "source": "No messages yet",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:2227"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.note.selected",
-      "source": "no note selected",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:744"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.notes",
-      "source": "No notes",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:2018"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.notes.found",
-      "source": "No notes found.",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:737",
-        "src/tools/notes.py:117"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.notes.yet",
-      "source": "No notes yet",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:2027"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.open.documents",
-      "source": "No open documents",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1387",
-        "static/js/copal/notesFeature.js:1388"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.outgoing.graph.edges",
-      "source": "No outgoing graph edges.",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/WikiView.tsx:281"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.outgoing.links",
-      "source": "No outgoing links.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2412"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.outline.yet",
-      "source": "No outline yet.",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:991"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.past.reminders.to.clear",
-      "source": "No past reminders to clear",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:1567"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.plugin.syntax.detected",
-      "source": "No plugin syntax detected.",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:1088"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.preview.available",
-      "source": "No preview available",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:3010"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.previous.version.to.compare",
-      "source": "No previous version to compare",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:5846"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.properties.yet",
-      "source": "No properties yet.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2393"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.readable.content",
-      "source": "No readable content",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "routes/document_routes.py:584"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.recent.documents",
-      "source": "No recent documents.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2511"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.recipient",
-      "source": "No recipient",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:2894"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.recipient.no.subject",
-      "source": "No recipient · No subject",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4949"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.report.text.is.available",
-      "source": "No report text is available.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:2101"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.research.yet",
-      "source": "No research yet",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:3128"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.selection",
-      "source": "no selection",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/WikiView.tsx:245"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.session.context.for.document.creation",
-      "source": "No session context for document creation",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "src/agent_tools/document_tools.py:379"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.subject",
-      "source": "No subject",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:2895"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.suggestions.matched.the.document.content",
-      "source": "No suggestions matched the document content",
-      "placeholders": [],
-      "kind": "server-string",
-      "status": "live",
-      "locations": [
-        "src/agent_tools/document_tools.py:689"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.tables.or.query.blocks",
-      "source": "No tables or query blocks.",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:1079"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.tags",
-      "source": "No tags.",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:1038",
-        "packages/Copal/src/components/views/WikiView.tsx:271"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.tags.in.current.note",
-      "source": "No tags in current note.",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:869"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.tags.yet",
-      "source": "No tags yet.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2505"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.templates.yet.set.a.note.s.type.property.to",
-      "source": "No templates yet. Set a note’s type property to template.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1046",
-        "static/js/copal/notesFeature.js:954"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.text.messages.in.this.bounded.view",
-      "source": "No text messages in this bounded view.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:2094"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.unlinked.mentions",
-      "source": "No unlinked mentions.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2421"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.uploaded.files.returned",
-      "source": "No uploaded files returned",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:3621"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.value",
-      "source": "No {0}",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:3430"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.no.wikilinks",
-      "source": "No wikilinks.",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:1030"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.node.value.63d6f00b",
-      "source": "Node {0}",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesModel.js:241"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.none.95b5af4a",
-      "source": "— (none) —",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:903"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.noopener",
-      "source": "noopener",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:2817",
-        "static/js/documentLibrary.js:3209"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.normalize",
-      "source": "normalize",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:627"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.normalize.table",
-      "source": "Normalize table",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:102"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.note.actions",
-      "source": "Note actions",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1784"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.note.reminder",
-      "source": "Note reminder",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:1022"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.note.request.failed",
-      "source": "note request failed",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:548"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.note.title",
-      "source": "Note Title",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:461"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.note.title.45e6c4d6",
-      "source": "Note title",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1773"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.notes.request.failed",
-      "source": "notes request failed",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:265"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.nothing.to.solve.item.is.empty",
-      "source": "Nothing to solve — item is empty",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:4608"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.nothing.to.solve.note.is.empty",
-      "source": "Nothing to solve — note is empty",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:4546"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.nothing.to.tidy",
-      "source": "Nothing to tidy",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:2555",
-        "static/js/documentLibrary.js:3312"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.nth.weekday",
-      "source": "Nth weekday",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:3391"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.nth.weekday.of.month",
-      "source": "Nth weekday of month",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:3396"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.numbered.list",
-      "source": "Numbered list",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:90"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.obsidian.callout",
-      "source": "Obsidian callout",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:103"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.odysseus.email.ai.reply.context.v1",
-      "source": "odysseus:email-ai-reply-context:v1:",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4149"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.an.editable.document.before.creating.a.template",
-      "source": "Open an editable document before creating a template.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:987"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.an.editable.document.before.inserting.a.template",
-      "source": "Open an editable document before inserting a template.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:950"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.cf9b7706",
-      "source": "Open",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/WikiView.tsx:293",
-        "static/js/codeEditor.js:1588",
-        "static/js/cookbookSchedule.js:366",
-        "static/js/copal/treehouse.js:460",
-        "static/js/documentLibrary.js:2261",
-        "static/js/documentLibrary.js:2376",
-        "static/js/documentLibrary.js:2643",
-        "static/js/documentLibrary.js:2731",
-        "static/js/documentLibrary.js:2817",
-        "static/js/documentLibrary.js:3031",
-        "static/js/documentLibrary.js:3205",
-        "static/js/documentLibrary.js:725",
-        "static/js/documentLibrary.js:793",
-        "static/js/emailInbox.js:1071",
-        "static/js/emailLibrary.js:6379",
-        "static/js/emailLibrary.js:6549",
-        "static/js/emailLibrary.js:7685",
-        "static/js/files.js:3010",
-        "static/js/memory.js:1279",
-        "static/js/notes.js:4504",
-        "static/js/sessions.js:3172",
-        "static/js/sessions.js:3405",
-        "static/js/sessions.js:3474"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.clank.attachments.zip",
-      "source": "open-clank-attachments.zip",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:3394"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.editor.tabs",
-      "source": "Open Editor tabs",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1655"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.in.new.tab",
-      "source": "Open in new tab",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1490",
-        "static/js/emailLibrary.js:7447",
-        "static/js/emailLibrary.js:7692"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.in.original.session",
-      "source": "Open in original session",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:916"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.in.the.editor",
-      "source": "Open in the editor",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:799",
-        "static/js/documentLibrary.js:921"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.note",
-      "source": "Open note",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1698",
-        "static/js/copal/notesFeature.js:1718",
-        "static/js/copal/planning.js:483"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.note.in.this.group",
-      "source": "Open note in this group",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1698"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.timeline",
-      "source": "Open Timeline",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1305",
-        "static/js/copal/notesFeature.js:1394",
-        "static/js/copal/notesFeature.js:1569",
-        "static/js/copal/notesFeature.js:2541"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.today.s.note",
-      "source": "Open today’s note",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1299"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.open.trash",
-      "source": "Open Trash",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1319"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.or.pick.a.specific.time",
-      "source": "Or pick a specific time",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4410"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.outgoing",
-      "source": "Outgoing",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/WikiView.tsx:279"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.outline",
-      "source": "outline",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesWorkspace.js:7"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.outline.cdd6290b",
-      "source": "Outline",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:597",
-        "static/js/copal/notesWorkspace.js:21"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.owner",
-      "source": "Owner",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:432"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.owner.579233b2",
-      "source": "owner",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:440"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.page.value",
-      "source": "Page {0}",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:816"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.path",
-      "source": "Path",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2400"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.path.3150ecd5",
-      "source": "path",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2400"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.pdf.ce9f44bc",
-      "source": "pdf",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4941"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.php",
-      "source": "php",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4938"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.pick.date.and.time",
-      "source": "Pick date and time",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:3515"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.pin.blocks.to.keep.them.in.this.lane",
-      "source": "Pin blocks to keep them in this lane.",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/WikiView.tsx:153"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.pin.tab",
-      "source": "Pin tab",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1661"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.pinned",
-      "source": "pinned",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/WikiView.tsx:122",
-        "packages/Copal/src/components/views/WikiView.tsx:237",
-        "static/js/chatRenderer.js:1701",
-        "static/js/cookbookServe.js:1158",
-        "static/js/cookbookServe.js:2559",
-        "static/js/copal.js:1009",
-        "static/js/copal/notesFeature.js:1659",
-        "static/js/memory.js:2373"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.pinned.f9312169",
-      "source": "Pinned",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/WikiView.tsx:138"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.planning",
-      "source": "planning",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/ui/js/views/notes.js:8"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.please.pick.a.time",
-      "source": "Please pick a time",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4474"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.plugin.syntax",
-      "source": "Plugin syntax",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:105",
-        "packages/Copal/src/components/views/NotesView.tsx:106",
-        "packages/Copal/src/components/views/NotesView.tsx:107"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.prepare.signed.reply.failed",
-      "source": "prepare-signed-reply failed:",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:9476"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.preparing.send",
-      "source": "Preparing send",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:3907"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.preparing.signed.reply",
-      "source": "Preparing signed reply…",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:9462"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.preview.ctrl.alt.m.to.toggle",
-      "source": "Preview (Ctrl+Alt+M to toggle)",
+      "key": "ui.mtp.speculative.decoding.is.supported.on.a.few.model.families",
+      "source": "MTP / speculative decoding is supported on a few model families only — turn it on when the model card explicitly recommends it. On supported models it can boost inference throughput up to ~3×; on unsupported models it will either be ignored or fail to launch.",
       "placeholders": [],
       "kind": "js-template-html-attribute",
       "status": "live",
       "locations": [
-        "static/js/document.js:4985"
+        "static/js/cookbookServe.js:1622"
       ],
       "context": "",
-      "complexity": "label"
+      "complexity": "prose"
     },
     {
-      "key": "ui.print.as.pdf",
-      "source": "Print as PDF",
+      "key": "ui.n.a",
+      "source": "N/A ?",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/document.js:9820"
+        "static/js/cookbook.js:1154"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.properties.d0449e86",
-      "source": "properties",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesWorkspace.js:219",
-        "static/js/copal/notesWorkspace.js:7",
-        "static/js/editor/entryModel.js:44"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.properties.unavailable",
-      "source": "Properties unavailable",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2319"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.property",
-      "source": "property",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2381"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.property.name.10599c49",
-      "source": "Property name",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2298"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.property.name.value",
-      "source": "Property name {0}",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2337"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.property.value",
-      "source": "Property value",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2300"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.public",
-      "source": "public",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:432",
-        "static/js/documentLibrary.js:441"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.public.dc5eb704",
-      "source": "Public",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:432"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.python.4235227b",
-      "source": "python",
+      "key": "ui.name.optional",
+      "source": "Name (optional)",
       "placeholders": [],
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/document.js:4917",
-        "static/js/langIcons.js:346"
+        "static/js/cookbook.js:3007",
+        "static/js/memory.js:4407"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.queries.2644b7d9",
-      "source": "Queries",
+      "key": "ui.name.this.config.so.you.can.recall.it.later",
+      "source": "Name this config so you can recall it later.",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:600"
+        "static/js/cookbookServe.js:2397"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.querying.live.redb.base",
-      "source": "Querying live Redb Base…",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2182"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.quick.presets",
-      "source": "Quick presets",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4403"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.quote",
-      "source": "quote",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:88",
-        "static/js/slashCommands.js:5706"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.re.run.agent",
-      "source": "Re-run agent",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:4458"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.read.only",
-      "source": "read only",
-      "placeholders": [],
-      "kind": "js-string-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:349"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.read.only.601dcc1c",
-      "source": "Read only",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:7532",
-        "static/js/documentLibrary.js:2064",
-        "static/js/documentLibrary.js:2071"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reading",
-      "source": "reading",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1788"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reading.mode",
-      "source": "Reading mode",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1309",
-        "static/js/copal/notesFeature.js:1788"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.ready.to.attach",
-      "source": "Ready to attach.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1922"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.recent.7a7d1b8a",
-      "source": "recent",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesWorkspace.js:6",
-        "static/js/gallery.js:2076"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.recent.documents",
-      "source": "Recent documents",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2510"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.refresh.blocks",
-      "source": "Refresh blocks",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/WikiView.tsx:124"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.refresh.notes",
-      "source": "Refresh notes",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:703"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.refresh.vault",
-      "source": "Refresh vault",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:673"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.region",
-      "source": "region",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1387",
-        "static/js/copal/treehouse.js:787"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reject.all",
-      "source": "Reject All",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:8847"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reject.change",
-      "source": "Reject change",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:8890"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.relative",
-      "source": "relative",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:4217"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reload.pdf.view",
-      "source": "Reload PDF view",
+      "key": "ui.nccl.p2p.disable.1",
+      "source": "NCCL_P2P_DISABLE=1",
       "placeholders": [],
       "kind": "js-template-html-attribute",
       "status": "live",
       "locations": [
-        "static/js/document.js:5011"
+        "static/js/cookbookServe.js:1550"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.remind.me.later",
-      "source": "Remind me later",
+      "key": "ui.negative.value",
+      "source": "Negative{0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1566"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.network.connection.failed.server.may.be.unreachable.or.huggingface.is",
+      "source": "Network connection failed. Server may be unreachable or HuggingFace is down.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:743"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.cached.adapters.found",
+      "source": "No cached adapters found",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:805"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.cached.model.scan.yet",
+      "source": "No cached model scan yet",
       "placeholders": [],
       "kind": "js-string-html-text",
       "status": "live",
       "locations": [
-        "static/js/notes.js:3339"
+        "static/js/cookbookServe.js:4107"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.remove.bookmark",
-      "source": "Remove bookmark",
+      "key": "ui.no.cached.models.found",
+      "source": "No cached models found",
       "placeholders": [],
-      "kind": "js-string",
+      "kind": "js-string-html-text",
       "status": "live",
       "locations": [
-        "static/js/copal/notesFeature.js:1767",
-        "static/js/copal/notesFeature.js:1797"
+        "static/js/cookbookServe.js:3958",
+        "static/js/cookbookServe.js:3960"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.remove.signature.from.this.field",
-      "source": "Remove signature from this field",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:838"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.remove.value.c9318bc7",
-      "source": "Remove {0}",
+      "key": "ui.no.cached.models.found.value",
+      "source": "No cached models found{host_str}.",
       "placeholders": [
-        "0"
+        "host_str"
       ],
-      "kind": "js-template",
+      "kind": "server-string",
       "status": "live",
       "locations": [
-        "static/js/copal/notesFeature.js:2286",
-        "static/js/copal/notesFeature.js:2377"
+        "src/tools/cookbook.py:1673"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.rename",
-      "source": "Rename",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:756",
-        "static/index.html:723",
-        "static/index.html:915",
-        "static/js/admin.js:169",
-        "static/js/admin.js:65",
-        "static/js/copal.js:1676",
-        "static/js/copal.js:1908",
-        "static/js/copal/notesFeature.js:1800",
-        "static/js/custom-context-menu.js:14",
-        "static/js/files.js:2334",
-        "static/js/files.js:775",
-        "static/js/gallery.js:605",
-        "static/js/sessions.js:1280",
-        "static/js/sessions.js:695"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.rename.or.move",
-      "source": "Rename or move",
+      "key": "ui.no.cached.scan.yet",
+      "source": "No cached scan yet",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/copal/notesFeature.js:1489"
+        "static/js/cookbook-hwfit.js:712"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.reopen.closed",
-      "source": "Reopen closed",
+      "key": "ui.no.complete.model.folders.were.found.on.this.server",
+      "source": "No complete model folders were found on this server.",
       "placeholders": [],
-      "kind": "js-string",
+      "kind": "js-string-html-text",
       "status": "live",
       "locations": [
-        "static/js/copal/notesFeature.js:1393"
+        "static/js/cookbookServe.js:3960"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.reopen.closed.note",
-      "source": "Reopen closed note",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1317"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.repeat.659eba12",
-      "source": "Repeat",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:3347",
-        "static/js/notes.js:3371",
-        "static/js/notes.js:3382"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.replace",
-      "source": "Replace",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2236",
-        "static/js/copal/notesFeature.js:2240"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.replace.all",
-      "source": "Replace all",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2241"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.replaced",
-      "source": "Replaced",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2240"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reply.6c2bb735",
-      "source": "Reply",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4358",
-        "static/js/document.js:4991",
-        "static/js/emailLibrary.js:5304",
-        "static/js/emailLibrary.js:6934",
-        "static/js/emailLibrary.js:7089"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reply.already.has.text",
-      "source": "Reply already has text",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4297"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reply.body.is.empty",
-      "source": "Reply body is empty",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:3933",
-        "static/js/document.js:4384"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reply.draft.ready.value.attached",
-      "source": "Reply draft ready — \"{0}\" attached",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:9554"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reply.to.the.sender.with.this.filled.file.attached",
-      "source": "Reply to the sender with this filled file attached",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:2119"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.report",
-      "source": "Report",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:3006"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.resize.value.editor.sidebar",
-      "source": "Resize {0} Editor sidebar",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1629"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.resize.value.split",
-      "source": "Resize {0} split",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1732"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.resource.021493f3",
-      "source": "Resource",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:2018"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.resource.closed",
-      "source": "Resource closed",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4670"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.resource.save.did.not.return.an.applied.receipt",
-      "source": "resource save did not return an applied receipt",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/documentBuffers.js:106"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.restart.recovery.unavailable.save.before.closing",
-      "source": "Restart recovery unavailable — save before closing",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2228"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.restore.doc.failed",
-      "source": "Restore doc failed:",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:6951"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.restore.e08e8491",
-      "source": "restore",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:3103",
-        "static/js/documentLibrary.js:857",
-        "static/js/documentLibrary.js:951",
-        "static/js/files.js:2337",
-        "static/js/files.js:2588",
-        "static/js/galleryEditor.js:372"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.restore.to.active.documents",
-      "source": "Restore to active documents",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:845",
-        "static/js/documentLibrary.js:941"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.restored",
-      "source": "Restored",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:3102",
-        "static/js/documentLibrary.js:3222",
-        "static/js/documentLibrary.js:3396",
-        "static/js/documentLibrary.js:856",
-        "static/js/documentLibrary.js:950"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.restored.to.v.value",
-      "source": "Restored to v{0}",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "js-template",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:11184"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.restored.unsaved.changes",
-      "source": "Restored unsaved changes",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:4725",
-        "static/js/notes.js:4820"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.restored.unsaved.note",
-      "source": "Restored unsaved note",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:4423"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reveal.in.editor",
-      "source": "Reveal in Editor",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1768",
-        "static/js/copal/notesFeature.js:1798"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.reveal.path",
-      "source": "Reveal path",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1491"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.revoke.e85a0f49",
-      "source": "revoke",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:444"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.right",
-      "source": "right",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1702",
-        "static/js/copal/planning.js:685",
-        "static/js/copal/tableModel.js:822",
-        "static/js/galleryEditor.js:363",
-        "static/js/models.js:219"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.row",
-      "source": "row",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:625",
-        "static/js/copal/planning.js:1180",
-        "static/js/copal/planning.js:1274",
-        "static/js/files.js:1188"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.rsaquo",
-      "source": "&rsaquo;",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:8531"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.ruby",
-      "source": "ruby",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4937"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.run.a.command",
-      "source": "Run a command…",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1327"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.run.again",
-      "source": "Run again",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:4508",
-        "static/js/tasks.js:2750"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.run.agent",
-      "source": "Run Agent",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:4508"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.run.preview.fee59281",
-      "source": "Run / Preview",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4910",
-        "static/js/document.js:4989",
-        "static/js/document.js:9362"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.rust",
-      "source": "rust",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4927"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.sad",
-      "source": "sad",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:2337"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.save",
-      "source": "Save",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:751",
-        "static/index.html:1249",
-        "static/index.html:1374",
-        "static/index.html:1545",
-        "static/index.html:591",
-        "static/js/assistant.js:231",
-        "static/js/chat.js:5814",
-        "static/js/chatRenderer.js:338",
-        "static/js/chatRenderer.js:349",
-        "static/js/codeEditor.js:1252",
-        "static/js/codeEditor.js:1302",
-        "static/js/codeEditor.js:708",
-        "static/js/compare/selector.js:224",
-        "static/js/compare/selector.js:231",
-        "static/js/compare/selector.js:301",
-        "static/js/cookbook.js:2966",
-        "static/js/cookbook.js:2969",
-        "static/js/cookbookSchedule.js:154",
-        "static/js/cookbookServe.js:2491",
-        "static/js/copal.js:2313",
-        "static/js/copal/notesFeature.js:1790",
-        "static/js/copal/notesFeature.js:2278",
-        "static/js/copal/planning.js:485",
-        "static/js/copal/planning.js:566",
-        "static/js/dialogPrimitives.js:15",
-        "static/js/document.js:5056",
-        "static/js/document.js:9372",
-        "static/js/editor/build/popups.js:40",
-        "static/js/editor/build/topbar.js:97",
-        "static/js/emailLibrary.js:169",
-        "static/js/emailLibrary.js:226",
-        "static/js/emailLibrary.js:8413",
-        "static/js/notes.js:3040",
-        "static/js/notes.js:3041",
-        "static/js/notes.js:3521",
-        "static/js/settings.js:3553",
-        "static/js/settings.js:4433",
-        "static/js/settings.js:4580",
-        "static/js/settings.js:4689",
-        "static/js/settings.js:4713",
-        "static/js/settings.js:4909",
-        "static/js/settings.js:5069",
-        "static/js/settings.js:5756",
-        "static/js/settings.js:5941",
-        "static/js/signature.js:402",
-        "static/js/skills.js:1911",
-        "static/js/tasks.js:1270",
-        "static/js/ui.js:712",
-        "static/style.css:4738"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.save.archive",
-      "source": "Save (archive)",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:1995"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.save.draft",
-      "source": "Save Draft",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:5041"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.save.new.version",
-      "source": "Save new version",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:2123",
-        "static/js/document.js:5056",
-        "static/js/document.js:7529"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.saved",
-      "source": "saved",
-      "placeholders": [],
-      "kind": "mixed",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:897",
-        "packages/Copal/ui/js/sync.js:41",
-        "packages/Copal/ui/js/sync.js:49",
-        "src/openclank/copal_manage.py:404",
-        "static/js/cookbook-hwfit.js:2570",
-        "static/js/cookbook-hwfit.js:2610",
-        "static/js/copal/documentBuffers.js:137",
-        "static/js/copal/documentBuffers.js:15",
-        "static/js/copal/documentBuffers.js:40",
-        "static/js/copal/notesFeature.js:1825",
-        "static/js/copal/notesFeature.js:1957",
-        "static/js/copal/notesFeature.js:2227",
-        "static/js/copal/notesFeature.js:574",
-        "static/js/copal/notesFeature.js:600",
-        "static/js/copal/notesFeature.js:813",
-        "static/js/document.js:1109",
-        "static/js/document.js:1887",
-        "static/js/document.js:1919",
-        "static/js/document.js:2009",
-        "static/js/memory.js:3011",
-        "static/js/memory.js:3833"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.saved.old.recovery.draft.could.not.be.cleared",
-      "source": "Saved; old recovery draft could not be cleared",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2228"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.saved.pdf.could.not.be.located",
-      "source": "Saved PDF could not be located",
+      "key": "ui.no.cookbook.servers.configured.downloads.serves.default.to.localhost",
+      "source": "No cookbook servers configured. Downloads/serves default to localhost.",
       "placeholders": [],
       "kind": "server-string",
       "status": "live",
       "locations": [
-        "routes/document_routes.py:273"
+        "src/tools/cookbook.py:1379"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.saved.value",
-      "source": "Saved {0}",
+      "key": "ui.no.download.log.available",
+      "source": "No download log available.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:3076",
+        "static/js/cookbookRunning.js:3084"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.downloads.in.progress",
+      "source": "No downloads in progress.",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/tools/cookbook.py:1136"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.exit.code",
+      "source": "no exit code",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:2368"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.finished.tasks.on.value",
+      "source": "No finished tasks on {0}.",
       "placeholders": [
         "0"
       ],
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:288"
+        "static/js/cookbookRunning.js:2279"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.saved.value.backup.value",
-      "source": "Saved {0}; backup {1}",
+      "key": "ui.no.finished.tasks.on.value.value.still.running.stop.them",
+      "source": "No finished tasks on {0} — {1} still running. Stop them first to clear.",
       "placeholders": [
         "0",
         "1"
@@ -2433,939 +242,2171 @@
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:288"
+        "static/js/cookbookRunning.js:2278"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.saved.version",
-      "source": "Saved version",
+      "key": "ui.no.gguf.quants.found",
+      "source": "No GGUF quants found",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/document.js:9579"
+        "static/js/cookbook.js:2428"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.saving.draft.timed.out",
-      "source": "Saving draft timed out",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4098"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.saving.e7912bf7",
-      "source": "saving",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/documentBuffers.js:93",
-        "static/js/copal/notesFeature.js:2227",
-        "static/js/copal/notesFeature.js:586",
-        "static/js/copal/planning.js:694",
-        "static/js/copal/planning.js:702",
-        "static/js/document.js:1101",
-        "static/js/document.js:1839",
-        "static/js/document.js:1995"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.schedule.0a8adac9",
-      "source": "Schedule",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4415",
-        "static/js/tasks.js:1236"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.schedule.send",
-      "source": "Schedule Send",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4399"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.schedule.send.53d602e4",
-      "source": "Schedule Send...",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:5042"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.scheduled",
-      "source": "scheduled",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:93",
-        "static/js/copal/planning.js:1061"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.scheduled.for.value",
-      "source": "Scheduled for {0}",
+      "key": "ui.no.gguf.source.is.configured.for.value.pick.a.model",
+      "source": "No GGUF source is configured for {0}. Pick a model with a GGUF source, or paste the GGUF repo in Download.",
       "placeholders": [
         "0"
       ],
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/document.js:4493"
+        "static/js/cookbookDownload.js:110"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.scheduled.today.marker",
-      "source": "Scheduled today marker",
+      "key": "ui.no.gpu",
+      "source": "No GPU",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:93"
+        "static/js/cookbook-hwfit.js:1126"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.scroll.left",
-      "source": "Scroll left",
+      "key": "ui.no.gpu.detected",
+      "source": "no GPU detected",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:2015"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.gpu.detected.41378847",
+      "source": "No GPU detected",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:3489"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.gpu.detected.on.value.value.needs.a.visible.cuda",
+      "source": "No GPU detected on {0}. {1} needs a visible CUDA/ROCm accelerator to start — launching now will most likely crash early. Launch anyway?",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:3488"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.no.gpu.memory.left.for.kv.cache.after.loading.model",
+      "source": "No GPU memory left for KV cache after loading model.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:269"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.gpu.memory.probe.available",
+      "source": "No GPU memory probe available",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_routes.py:3344"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.gpu.memory.probe.data.available",
+      "source": "No GPU memory probe data available",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:2940"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.gpu.on.local.target",
+      "source": "No GPU on local target",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:3605"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.gpu.processes.reported.vram.may.be.held.by.a",
+      "source": "No GPU processes reported. VRAM may be held by a zombie or another tenant.",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:2758"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.gpu.processes.to.clear",
+      "source": "No GPU processes to clear",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:2974"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.gpus.visible.check.your.gpu.selection.or.driver",
+      "source": "No GPUs visible. Check your GPU selection or driver.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:393"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.log.content.available.yet",
+      "source": "No log content available yet",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:2677",
+        "static/js/cookbookRunning.js:2848"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.matching.files.were.downloaded.the.model.repo.or.filename",
+      "source": "No matching files were downloaded. The model repo or filename/quant pattern may be wrong (for example a ':Q4_K_M' tag that does not exist in the repo). Check the repo and the include/quant pattern.",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_routes.py:4750"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.no.matching.models",
+      "source": "No matching models",
       "placeholders": [],
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/document.js:335",
-        "static/js/document.js:5017"
+        "static/js/cookbookServe.js:1172",
+        "static/js/modelPicker.js:806"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.scroll.right",
-      "source": "Scroll right",
-      "placeholders": [],
-      "kind": "mixed",
+      "key": "ui.no.mmap.value",
+      "source": "No mmap{1}",
+      "placeholders": [
+        "1"
+      ],
+      "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/document.js:369",
-        "static/js/document.js:5018"
+        "static/js/cookbookServe.js:1679"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.search.archive",
-      "source": "Search archive…",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:1772"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.search.attachments",
-      "source": "Search attachments",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:3502"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.search.chats.b0f96562",
-      "source": "Search chats…",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:1745"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.search.contents",
-      "source": "Search contents",
+      "key": "ui.no.model.info.on.this.task",
+      "source": "No model info on this task",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:679",
-        "packages/Copal/src/components/views/NotesView.tsx:709"
+        "static/js/cookbookRunning.js:1608",
+        "static/js/cookbookRunning.js:2506"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.search.documents",
-      "source": "Search documents",
+      "key": "ui.no.models",
+      "source": "No models",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2856"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.models.4d0713a1",
+      "source": "no models",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/copal/notesFeature.js:1304",
-        "static/js/copal/notesFeature.js:1585"
+        "static/js/cookbookRunning.js:627"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.search.documents.5bd83421",
-      "source": "Search documents…",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:1251"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.search.documents.and.properties",
-      "source": "Search documents and properties…",
+      "key": "ui.no.models.fit.the.hardware.probe.may.have.under.reported",
+      "source": "No models fit — the hardware probe may have under-reported. Try Rescan.",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/copal/notesFeature.js:1585"
+        "static/js/cookbook-hwfit.js:1346"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.search.failed.value",
-      "source": "search failed: {0}",
+      "key": "ui.no.models.fit.your.hardware",
+      "source": "No models fit your hardware",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1347"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.models.found.for.query.query.r",
+      "source": "No models found for query: {query!r}",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "src/tools/cookbook.py:1191"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.models.match.these.filters.try.clearing.the.search.use",
+      "source": "No models match these filters — try clearing the search, use-case, quant, or engine.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1345"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.output",
+      "source": "(no output)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookDownload.js:447",
+        "static/js/tasks.js:2602"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.packages.found",
+      "source": "No packages found",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1137"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.payload",
+      "source": "No payload",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:691"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.saved.configs.yet",
+      "source": "No saved configs yet",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:2440"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.saved.launch.configs.for.value.yet.click.save.to",
+      "source": "No saved launch configs for {0} yet — click Save to add one",
       "placeholders": [
         "0"
       ],
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:164"
+        "static/js/cookbookServe.js:1384",
+        "static/js/cookbookServe.js:2376"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.search.files.amp.document.content",
-      "source": "Search files &amp; document content…",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:1829"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.search.research",
-      "source": "Search research…",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:1800"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.search.results",
-      "source": "Search results",
+      "key": "ui.no.trending.models.found",
+      "source": "No trending models found",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:995"
+        "static/js/cookbook.js:2769"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.select.a.block.to.inspect.it",
-      "source": "Select a block to inspect it.",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/WikiView.tsx:309"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.select.a.note.to.inspect.linked.panes",
-      "source": "Select a note to inspect linked panes.",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:1095"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.select.a.vault.file",
-      "source": "Select a vault file",
+      "key": "ui.not.enough.cpu.ram.or.swap.space",
+      "source": "Not enough CPU RAM or swap space.",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:745"
+        "static/js/cookbook-diagnosis.js:370"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.select.date.and.time",
-      "source": "Select date and time",
+      "key": "ui.not.now",
+      "source": "Not now",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/notes.js:3280"
+        "static/js/cookbookServe.js:3834"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.select.documents",
-      "source": "Select documents",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:1826"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.select.documents.first",
-      "source": "Select documents first",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:3605"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.select.items.to.attach",
-      "source": "Select items to attach",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:3363"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.select.or.create.a.vault.file",
-      "source": "Select or create a vault file.",
-      "placeholders": [],
-      "kind": "jsx-text",
-      "status": "live",
-      "locations": [
-        "packages/Copal/src/components/views/NotesView.tsx:888"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.selected.9a976fc2",
-      "source": "Selected",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:2421",
-        "static/js/documentLibrary.js:2855",
-        "static/js/documentLibrary.js:3264"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.selected.email.account.is.receive.only.using.your.smtp.account",
-      "source": "Selected email account is receive-only; using your SMTP account.",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:160"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.selected.regions.type.in.chat.to.edit",
-      "source": "Selected regions — type in chat to edit",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:8111"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.send.email.ctrl.enter",
-      "source": "Send email (Ctrl+Enter)",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:5038"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.send.failed.value",
-      "source": "Send failed ({0})",
+      "key": "ui.nothing.running.on.value",
+      "source": "Nothing running on {0}",
       "placeholders": [
         "0"
       ],
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/document.js:3976",
-        "static/js/document.js:3978"
+        "static/js/cookbookRunning.js:2321"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.send.signed.reply",
-      "source": "Send signed reply",
+      "key": "ui.nvfp4",
+      "source": "NVFP4",
       "placeholders": [],
-      "kind": "js-template-html-text",
+      "kind": "js-string-html-text",
       "status": "live",
       "locations": [
-        "static/js/document.js:9385"
+        "static/js/cookbook.js:3219"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.sending.ceafde86",
-      "source": "Sending",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:3952",
-        "static/js/document.js:3955",
-        "static/js/settings.js:3326"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.separate",
-      "source": "Separate",
+      "key": "ui.ollama",
+      "source": "ollama",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/document.js:3382"
+        "static/js/cookbook-diagnosis.js:702",
+        "static/js/cookbookServe.js:1875"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.sessions.into",
-      "source": "sessions into",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:2551"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.set.to.today.s.date",
-      "source": "Set to today's date",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:1360",
-        "static/js/document.js:881"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.show",
-      "source": "show",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesWorkspace.js:88",
-        "static/js/settings.js:2014",
-        "static/js/settings.js:2085",
-        "static/js/slashCommands.js:1112",
-        "static/js/slashCommands.js:1537",
-        "static/js/slashCommands.js:5540",
-        "static/js/ui.js:253",
-        "static/js/ui.js:286",
-        "static/js/ui.js:357",
-        "static/js/ui.js:387",
-        "static/js/ui.js:397",
-        "static/js/ui.js:404",
-        "static/js/ui.js:427",
-        "static/js/ui.js:445",
-        "static/js/ui.js:467",
-        "static/js/ui.js:474",
-        "static/js/ui.js:846"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.show.active.documents",
-      "source": "Show active documents",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:3507"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.show.active.research",
-      "source": "Show active research",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:3330"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.show.archived.documents",
-      "source": "Show archived documents",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:3507"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.show.archived.research",
-      "source": "Show archived research",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:3330"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.show.cc.bcc",
-      "source": "Show Cc/Bcc",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:4956"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.show.email.fields",
-      "source": "Show email fields",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:2924"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.show.hidden.folders",
-      "source": "Show hidden folders",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1549"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.show.notes.without.tags",
-      "source": "Show notes without tags",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:1597"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.show.only.goals",
-      "source": "Show only goals",
-      "placeholders": [],
-      "kind": "js-template-html-attribute",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:1606"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.side.by.side.preview.layout",
-      "source": "Side-by-side preview layout",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1311"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.sidebar.19bd1503",
-      "source": "sidebar",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:234"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.sign",
-      "source": "sign",
-      "placeholders": [],
-      "kind": "js-template-html-text",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:5010"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.sign.here",
-      "source": "Sign here",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:1301",
-        "static/js/document.js:1455",
-        "static/js/document.js:1549",
-        "static/js/document.js:853",
-        "static/js/document.js:855"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.signature.76975a5b",
-      "source": "signature:",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:1455"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.signed.reply.b68a6959",
-      "source": "Signed reply",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:9522",
-        "static/js/document.js:9540"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.smooth",
-      "source": "smooth",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/document.js:390"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.solve.this.todo.with.the.agent",
-      "source": "Solve this todo with the agent",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/notes.js:1908"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.sort.files",
-      "source": "Sort files",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1561"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.sort.linked.views",
-      "source": "Sort linked views",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:2400"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.sorted",
-      "source": "Sorted",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/documentLibrary.js:2551"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.source",
-      "source": "source",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/copal/notesFeature.js:1786",
-        "static/js/copal/notesFeature.js:1787"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.source.6da13add",
-      "source": "Source",
+      "key": "ui.ollama.4d75d43c",
+      "source": "Ollama",
       "placeholders": [],
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "packages/Copal/src/components/views/WikiView.tsx:260",
-        "static/js/documentLibrary.js:2124",
-        "static/js/gallery.js:1447"
+        "static/js/cookbook.js:3197",
+        "static/js/cookbook.js:509"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.source.mode",
-      "source": "Source mode",
+      "key": "ui.ollama.534284cc",
+      "source": "ollama ↗",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2865"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ollama.is.not.installed.on.this.server.run.curl.fssl",
+      "source": "Ollama is not installed on this server. Run: curl -fsSL https://ollama.com/install.sh | sh",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/copal/notesFeature.js:1308",
-        "static/js/copal/notesFeature.js:1786",
-        "static/js/copal/notesFeature.js:1787"
+        "static/js/cookbook-diagnosis.js:650"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.source.value",
-      "source": "Source {0}",
+      "key": "ui.oom.during.warmup.lower.gpu.memory.or.max.sequences",
+      "source": "OOM during warmup. Lower GPU memory or max sequences.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:278"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.app",
+      "source": "Open Clank app",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1401"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.clank.cookbook.hardware.diagnostics",
+      "source": "Open Clank Cookbook hardware diagnostics",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1034"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.dependencies",
+      "source": "Open Dependencies",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:344",
+        "static/js/cookbook-diagnosis.js:505",
+        "static/js/cookbook-diagnosis.js:521",
+        "static/js/cookbook-diagnosis.js:528",
+        "static/js/cookbook-diagnosis.js:538",
+        "static/js/cookbook-diagnosis.js:547",
+        "static/js/cookbook-diagnosis.js:557",
+        "static/js/cookbook-diagnosis.js:645",
+        "static/js/cookbook-diagnosis.js:667",
+        "static/js/cookbook-diagnosis.js:677",
+        "static/js/cookbook-diagnosis.js:685",
+        "static/js/cookbook-diagnosis.js:693",
+        "static/js/cookbook-diagnosis.js:712",
+        "static/js/cookbook-diagnosis.js:719"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.in.launch",
+      "source": "Open in Launch",
+      "placeholders": [],
+      "kind": "js-string-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:2435"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.open.tmux.dependency",
+      "source": "Open tmux dependency",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:253"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.optional.packages.that.extend.open.clank.capabilities",
+      "source": "Optional packages that extend Open Clank capabilities.",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3303"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.org.lora.or.repo.file.safetensors",
+      "source": "org/lora or repo:file.safetensors",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1580"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.org.model.name.qwen2.5.14b.or.hf.url",
+      "source": "org/model-name, qwen2.5:14b, or HF URL",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3122"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.original.total.model.parameters.not.quantized.storage.size",
+      "source": "Original total model parameters, not quantized storage size.",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1427"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.other.generic.value.install",
+      "source": "Other (generic {0} install)",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1283"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.param",
+      "source": "Param",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1287"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.params.dc124689",
+      "source": "Params",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3189"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.path.adapter.safetensors.or.org.repo",
+      "source": "/path/adapter.safetensors or org/repo",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1567"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.personal.access.token.for.downloading.gated.and.private.models",
+      "source": "Personal access token for downloading gated and private models.",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3318"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pick.a.gguf.quant.first.open.clank.will.not.download",
+      "source": "Pick a GGUF quant first. Open Clank will not download the whole GGUF repo without an include pattern.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2520"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pick.the.gguf.quant.then.press.download.again",
+      "source": "Pick the GGUF quant, then press Download again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2523"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pip",
+      "source": "Pip",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1296"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pip.install.did.not.finish.with.a.success.marker.check",
+      "source": "Pip install did not finish with a success marker. Check the output for the underlying error.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:3013"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pip.install.llama.cpp.python.server",
+      "source": "pip install \"llama-cpp-python[server]\"",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:694"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pip.install.u.sglang.all",
+      "source": "pip install -U 'sglang[all]'",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1810",
+        "static/js/cookbook-hwfit.js:1824"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pkill.f.vllm",
+      "source": "pkill -f vllm",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:387",
+        "static/js/cookbook-diagnosis.js:834"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.port",
+      "source": "port",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:388"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.port.fe035157",
+      "source": "Port",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3010"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.port.is.already.in.use.another.server.may.be.running",
+      "source": "Port is already in use. Another server may be running.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:385"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.port.value.in.use",
+      "source": "Port {0} in use",
       "placeholders": [
         "0"
       ],
       "kind": "js-template",
       "status": "live",
       "locations": [
-        "static/js/documentLibrary.js:2993"
+        "static/js/cookbook-hwfit.js:1726",
+        "static/js/cookbookServe.js:3284"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.sources.bce16dd0",
-      "source": "sources",
+      "key": "ui.port.value.on.value.is.already.in.use.by.value",
+      "source": "Port {0} on {1} is already in use by {2}. Launching {3} now will fail with \"Address already in use\". Stop the existing process first, OR change the --port in the command above, OR launch anyway and watch it crash.",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:3534"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.port.value.taken",
+      "source": "Port {0} taken",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:3536"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.powershell.command.value",
+      "source": "powershell -Command \"{0}\"",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:1064"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.prefix.radix.cache.value",
+      "source": "Prefix / Radix Cache{1}",
+      "placeholders": [
+        "1"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1605"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preset.name",
+      "source": "Preset name:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookDownload.js:314"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.preset.saved",
+      "source": "Preset saved",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookDownload.js:320"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.probe.gpu.memory.and.running.gpu.processes",
+      "source": "Probe GPU memory and running GPU processes",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1720"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.probe.gpus",
+      "source": "Probe GPUs",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1720"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.probe.scope.value",
+      "source": "probe_scope={0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1035"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.registered.value.value",
+      "source": "Provider registered: {0}:{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:2640"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.python.m.pip.install.u.diffusers.torch.torchvision.accelerate.scipy",
+      "source": "python -m pip install -U \"diffusers[torch]\" torchvision accelerate scipy python-multipart",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-deps-recipes.js:124"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.python.m.pip.install.u.fastapi.uvicorn.python.multipart.mlx",
+      "source": "python -m pip install -U fastapi uvicorn python-multipart mlx mlx-vlm \"transformers>=4.57.0,<6.0\" huggingface_hub safetensors numpy pillow tqdm sentencepiece hf_transfer",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-deps-recipes.js:82"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.python.m.pip.install.u.fastapi.uvicorn.python.multipart.pillow",
+      "source": "python -m pip install -U fastapi uvicorn python-multipart pillow huggingface_hub",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-deps-recipes.js:108",
+        "static/js/cookbook-deps-recipes.js:92"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.python.m.pip.install.u.git.https.github.com.huggingface",
+      "source": "python -m pip install -U git+https://github.com/huggingface/diffusers.git torchvision accelerate scipy python-multipart",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-deps-recipes.js:132"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.python.m.pip.install.u.git.https.github.com.xocialize",
+      "source": "python -m pip install -U git+https://github.com/xocialize/boogu-image-mlx.git fastapi uvicorn python-multipart pillow",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-deps-recipes.js:74"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.python.traceback.detected.check.the.captured.output.below.for.the",
+      "source": "Python traceback detected — check the captured output below for the underlying error.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:846"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.python3",
+      "source": "python3",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:631",
+        "static/js/cookbook-diagnosis.js:642",
+        "static/js/cookbook-diagnosis.js:729",
+        "static/js/cookbook-diagnosis.js:754",
+        "static/js/cookbook-diagnosis.js:776",
+        "static/js/cookbook-diagnosis.js:795",
+        "static/js/cookbook-diagnosis.js:800"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.python3.m.pip.install.diffusers.torch.torchvision.accelerate.scipy.pytho",
+      "source": "python3 -m pip install \"diffusers[torch]\" torchvision accelerate scipy python-multipart",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:720"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.python3.m.pip.install.sglang.all",
+      "source": "python3 -m pip install \"sglang[all]\"",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:529"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.q2",
+      "source": "Q2",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3218"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.q3",
+      "source": "Q3",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3218"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.q4.awq",
+      "source": "Q4 / AWQ",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3216"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.q5",
+      "source": "Q5",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3217"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.q6",
+      "source": "Q6",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3217"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.q8.95eb6658",
+      "source": "Q8",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3216"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.quant.9bf3d0bc",
+      "source": "Quant",
       "placeholders": [],
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "packages/Copal/src/components/views/WikiView.tsx:165",
-        "static/js/researchSynapse.js:42",
-        "static/js/sessions.js:3511"
+        "static/js/cookbook-hwfit.js:1288",
+        "static/js/cookbook.js:3215"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.sources.value",
-      "source": "Sources ({0})",
+      "key": "ui.queued.efcc7714",
+      "source": "queued",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookDownload.js:568",
+        "static/js/cookbookRunning.js:2436"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.queued.value.waiting.for.current.download",
+      "source": "Queued {0} — waiting for current download",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookDownload.js:617"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ram",
+      "source": "ram",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1140"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ram.ac698b84",
+      "source": "RAM",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:276",
+        "static/js/cookbook.js:3231"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ram.value.value.gb",
+      "source": "ram={0} / {1} GB",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1042"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reachable",
+      "source": "Reachable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:2257",
+        "static/js/cookbookRunning.js:3711",
+        "static/js/cookbookRunning.js:3712"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reachable.value.ms.use.dependencies.to.check.tmux.hf.setup",
+      "source": "Reachable · {0} ms · use Dependencies to check tmux/HF setup",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:2364"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reasoning.parser.value.value",
+      "source": "Reasoning Parser{2}{3}",
+      "placeholders": [
+        "2",
+        "3"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1603"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rebuild",
+      "source": "Rebuild",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1818",
+        "static/js/cookbook.js:1825",
+        "static/js/cookbook.js:1866"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rebuild.llama.cpp.engine",
+      "source": "Rebuild llama.cpp engine",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1794"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconnect.4804f693",
+      "source": "reconnect",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:2609"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconnect.tmux",
+      "source": "Reconnect tmux",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:2609",
+        "static/js/cookbookRunning.js:3045"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reduce.ctx.to.value",
+      "source": "Reduce ctx to {0}",
       "placeholders": [
         "0"
       ],
       "kind": "js-template-html-text",
       "status": "live",
       "locations": [
-        "static/js/documentLibrary.js:3000"
+        "static/js/cookbookServe.js:3411"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.spinner",
-      "source": "spinner",
+      "key": "ui.refresh.cached.models.on.selected.server",
+      "source": "Refresh cached models on selected server",
+      "placeholders": [],
+      "kind": "js-string-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3271"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.refresh.failed",
+      "source": "Refresh failed:",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/document.js:3955",
-        "static/js/emailInbox.js:817",
-        "static/js/memory.js:3078"
+        "static/js/cookbook.js:1973"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.split.below",
-      "source": "Split below",
+      "key": "ui.refresh.selected.server.hardware.and.cached.models",
+      "source": "Refresh selected server hardware and cached models",
+      "placeholders": [],
+      "kind": "js-string-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3183"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.refreshed.selected.server",
+      "source": "Refreshed selected server",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/copal/notesFeature.js:1094",
-        "static/js/copal/notesFeature.js:1313",
-        "static/js/copal/notesFeature.js:1700",
-        "static/js/copal/notesFeature.js:1766",
-        "static/js/copal/notesFeature.js:1794"
+        "static/js/cookbook.js:1970"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.split.right",
-      "source": "Split right",
+      "key": "ui.refreshing",
+      "source": "refreshing…",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:560"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.register.failed.value",
+      "source": "Register failed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:2644"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.register.provider",
+      "source": "Register provider",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/copal/notesFeature.js:1094",
-        "static/js/copal/notesFeature.js:1312",
-        "static/js/copal/notesFeature.js:1699",
-        "static/js/copal/notesFeature.js:1765",
-        "static/js/copal/notesFeature.js:1793"
+        "static/js/cookbookRunning.js:2631"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.sql",
-      "source": "sql",
+      "key": "ui.reinstall",
+      "source": "Reinstall",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1196",
+        "static/js/cookbook.js:1198"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reinstall.value.on.value.runs.pip.install.force.reinstall.no",
+      "source": "Reinstall {0} on {1}? Runs \"pip install --force-reinstall --no-deps {2}\" as a tmux task. Watch progress in the Running tab.",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2243"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.reinstall.vllm.pulls.matching.torch",
+      "source": "Reinstall vLLM (pulls matching torch)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:791"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reinstalling.llama.cpp.python.with.cuda.wheels.on.value.1",
+      "source": "Reinstalling llama-cpp-python with CUDA wheels on {0} (~1-3 min)…",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1567"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remote",
+      "source": "remote",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1548",
+        "static/js/cookbook.js:1608"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remove.item.force.value.erroraction.silentlycontinue",
+      "source": "Remove-Item -Force {0} -ErrorAction SilentlyContinue",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:3740"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remove.item.recurse.force.value.erroraction.silentlycontinue",
+      "source": "Remove-Item -Recurse -Force {0} -ErrorAction SilentlyContinue",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:3742"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remove.this.chip",
+      "source": "Remove this chip",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1077",
+        "static/js/cookbook-hwfit.js:1121"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remove.value",
+      "source": "Remove \"{0}\"?",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:2623",
+        "static/js/cookbook-hwfit.js:2625",
+        "static/js/settings.js:5224"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.repair.kernel.package",
+      "source": "Repair kernel package",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:640"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.repair.sglang.kernel.42faf4fa",
+      "source": "Repair sglang-kernel",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:518"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.request.access.on.hf",
+      "source": "Request access on HF",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:408"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.request.access.to.base.model",
+      "source": "Request access to base model",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:424",
+        "static/js/cookbook-diagnosis.js:450"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rescan",
+      "source": "Rescan",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1009"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rescan.e8d68bea",
+      "source": "RESCAN",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:2232"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restart.b134bd55",
+      "source": "Restart",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:2611"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restarted",
+      "source": "restarted",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:3283"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.restarting",
+      "source": "restarting...",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:1474"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resume.download",
+      "source": "Resume download",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1211",
+        "static/js/cookbookServe.js:3834"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.ba143d8d",
+      "source": "↻ Retry",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:539"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.download",
+      "source": "Retry download",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:3073",
+        "static/js/cookbookRunning.js:3081"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.mem.0.80",
+      "source": "Retry mem 0.80",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:290",
+        "static/js/cookbook-diagnosis.js:314"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.mem.0.82",
+      "source": "Retry mem 0.82",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:291"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.on.port.8001",
+      "source": "retry on port 8001",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_helpers.py:1313",
+        "routes/cookbook_routes.py:496"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.context.2048",
+      "source": "Retry with context 2048",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:272"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.context.2048.afda4561",
+      "source": "retry with context 2048",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_helpers.py:1257",
+        "routes/cookbook_routes.py:450"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.context.4096",
+      "source": "Retry with context 4096",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:325",
+        "static/js/cookbook-diagnosis.js:596"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.context.4096.06ccbff2",
+      "source": "retry with context 4096",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_helpers.py:1264",
+        "routes/cookbook_helpers.py:1282",
+        "routes/cookbook_routes.py:457",
+        "routes/cookbook_routes.py:475"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.context.8192",
+      "source": "retry with context 8192",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_helpers.py:1281",
+        "routes/cookbook_routes.py:474"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.enforce.eager",
+      "source": "Retry with --enforce-eager",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:326",
+        "static/js/cookbook-diagnosis.js:595"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.enforce.eager.3bc85842",
+      "source": "retry with --enforce-eager",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_helpers.py:1266",
+        "routes/cookbook_routes.py:459"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.gpu.mem.0.80",
+      "source": "Retry with GPU mem 0.80",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:280",
+        "static/js/cookbook-diagnosis.js:324"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.gpu.mem.0.95",
+      "source": "Retry with GPU mem 0.95",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:271"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.gpu.memory.utilization.0.80",
+      "source": "retry with GPU memory utilization 0.80",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_helpers.py:1265",
+        "routes/cookbook_routes.py:458"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.gpu.memory.utilization.0.95",
+      "source": "retry with GPU memory utilization 0.95",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_helpers.py:1256",
+        "routes/cookbook_routes.py:449"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.hermes.tool.parser",
+      "source": "retry with Hermes tool parser",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_helpers.py:1288",
+        "routes/cookbook_routes.py:481"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.more.gpus.tp.8",
+      "source": "Retry with more GPUs (TP=8)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:273"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.swap.1",
+      "source": "Retry with swap 1",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:365"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.tensor.parallel.size.1",
+      "source": "retry with tensor parallel size 1",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_helpers.py:1273",
+        "routes/cookbook_routes.py:466"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.tensor.parallel.size.2",
+      "source": "retry with tensor parallel size 2",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_helpers.py:1274",
+        "routes/cookbook_routes.py:467"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.tp.1",
+      "source": "Retry with TP=1",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:355"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.tp.2",
+      "source": "Retry with TP=2",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:322",
+        "static/js/cookbook-diagnosis.js:335",
+        "static/js/cookbook-diagnosis.js:356"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.tp.4",
+      "source": "Retry with TP=4",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:323",
+        "static/js/cookbook-diagnosis.js:334",
+        "static/js/cookbook-diagnosis.js:357"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.trust.remote.code",
+      "source": "Retry with --trust-remote-code",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:619"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.trust.remote.code.3b2a18a7",
+      "source": "retry with --trust-remote-code",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/cookbook_helpers.py:1293",
+        "routes/cookbook_routes.py:486"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.with.vllm.use.flashinfer.sampler.0",
+      "source": "Retry with VLLM_USE_FLASHINFER_SAMPLER=0",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:770"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retry.without.swap",
+      "source": "Retry without swap",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:364",
+        "static/js/cookbook-diagnosis.js:372",
+        "static/js/cookbook-diagnosis.js:380"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retrying.download.progress.may.look.reset.while.huggingface.checks.cache",
+      "source": "Retrying download — progress may look reset while HuggingFace checks cached files, then it should resume.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:1487"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retrying.value.value.187510fa",
+      "source": "retrying ({0}/{1})…",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:3364"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retrying.with.value",
+      "source": "Retrying with {0}...",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:1593",
+        "static/js/cookbookRunning.js:1733"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retrying.with.value.value",
+      "source": "Retrying with {0} {1}...",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:1666"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.retrying.without.value",
+      "source": "Retrying without {0}...",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:1699"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rocm.0da0b5b2",
+      "source": "ROCm",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3235"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rule.of.thumb.gguf.on.single.gpu.cpu.ram.llama",
+      "source": "Rule of thumb: GGUF on single GPU / CPU+RAM → llama.cpp (or Ollama). Safetensors on multi-GPU NVIDIA → vLLM. SGLang is a vLLM-class alternative, sometimes faster on big-MoE / long-context.",
+      "placeholders": [],
+      "kind": "js-string-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3209"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.run",
+      "source": "Run",
       "placeholders": [],
       "kind": "mixed",
       "status": "live",
       "locations": [
-        "static/js/document.js:4926",
-        "static/js/langIcons.js:348"
+        "static/js/cookbook-hwfit.js:1642",
+        "static/js/cookbook-hwfit.js:1930",
+        "static/js/cookbook-hwfit.js:1967",
+        "static/js/document.js:2213",
+        "static/js/document.js:2274",
+        "static/js/document.js:9339",
+        "static/js/mediaJobFlow.js:200",
+        "static/js/tasks.js:911",
+        "static/style.css:4801"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.start.typing.or.paste.text.to.create.a.document",
-      "source": "Start typing or paste text to create a document...",
+      "key": "ui.run.failed",
+      "source": "Run failed:",
       "placeholders": [],
       "kind": "js-string",
       "status": "live",
       "locations": [
-        "static/js/document.js:604"
+        "static/js/cookbook.js:1776",
+        "static/js/cookbook.js:1783"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.image",
+      "source": "Run Image",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1640",
+        "static/js/cookbook-hwfit.js:1930",
+        "static/js/cookbook-hwfit.js:1967"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.inside.the.odysseus.app.itself",
+      "source": "Run inside the Odysseus app itself.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1378"
       ],
       "context": "",
       "complexity": "label"

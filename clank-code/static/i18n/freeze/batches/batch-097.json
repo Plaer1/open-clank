@@ -1,35 +1,1705 @@
 {
   "id": "batch-097",
-  "group": "docs.openclank-docs-treehouse",
-  "surface": "docs",
-  "entry_count": 2,
-  "character_count": 2949,
-  "complexity": "prose",
-  "instruction": "-quiet, but with all required info. Preserve section order and levels, code examples, link and embed targets, and locked product names. Translate visible labels when supported.",
+  "group": "themes",
+  "surface": "themes",
+  "entry_count": 140,
+  "character_count": 10813,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "docs.openclank-docs-treehouse.title",
-      "source": "TreeHouse",
+      "key": "ui.advanced.settings",
+      "source": "Advanced settings",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/theme.js:1092"
       ],
-      "context": "manual title",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "docs.openclank-docs-treehouse.body",
-      "source": "# TreeHouse\n\nOpen [TreeHouse](clank://treehouse) to continue a Main Quest in Programming, Games, AI or Open Clank. Your resume point follows your account across workspaces.\n\n## Explore a Quest\n\nChoose **Explore Quests** and open a Quest. **Connected lessons** shows where the idea is used again. A prerequisite for practice still leaves the lesson and conceptual response open.\n\n![The Recursive calls lesson links to Induction and recursive data under Related and labels Calls, parameters, scope as needed for practice.](/static/docs/media/manual-treehouse-linked-lesson/preview.webp)\n\n*TreeHouse example. Open Related to follow a connected topic. Needed for practice identifies a prerequisite for practical work.*\n\nUse **Your work** to check the task and its evidence. **Save draft** lets you resume. **Submit response** records your answer. For practical work, choose the outcome and **Save attempt**. A blocked or failed attempt stays pending. To record success, confirm **I achieved the stated outcome** and attach the required evidence. Self-reported work keeps that status until reviewed or verified.\n\n![A filled TreeHouse form shows Practical outcome, I achieved the stated outcome, Actual evidence or failure details, Save draft, and Save attempt.](/static/docs/media/manual-treehouse-practice-evidence/preview.webp)\n\n*TreeHouse example. Record what reopened, then choose Save attempt. The example shows an unsubmitted self-report.*\n\n## Progress and resets\n\n**Skills** shows required-work progress. **Library → Search learning** finds a lesson. After an update, review **Previous answer** before copying it into a new response.\n\nChoose the narrowest reset scope you want. A Main Quest reset includes its electives. Resets clear work, drafts and resume points in that scope. Historical awards and private courses are separate.\n\n## Achievements\n\nOpen **Copal → Achievements** and select an award. **How to earn it** gives its requirement. For earned awards, **Completion evidence** shows saved evidence counts and references where available. For a learning award, use **Library → Search learning** to find the lesson and check its submissions. **Settings → Advanced → Achievements** manages notifications and account-wide award reset.\n\n## Private courses and authoring\n\nOpen **Private courses** for your own courses and those shared with you. Eligible courses offer completion records under **Records**. **Author → Open source** uses your Files grant. Save in Editor and reload the lesson. Course sharing uses separate grants from sharing the source files.\n\nIf shared quests need activation, private learning stays available. Ask the operator to back up the store and follow the [upgrade guide](https://github.com/Plaer1/open-clank/blob/main/docs/upgrading.md). Then choose **Recheck shared quests**.\n",
+      "key": "ui.bad.hex.for",
+      "source": "Bad hex for",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/theme.js:3138"
       ],
-      "context": "manual body",
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.button.input.select.theme.opacity.wrap",
+      "source": "button, input, select, .theme-opacity-wrap",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:3291"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.character.variety",
+      "source": "Character variety",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1208"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.clanker.dark.e56eeab5",
+      "source": "Clanker Dark",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:65"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.clanker.light",
+      "source": "Clanker Light",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:66"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.custom.themes.delete.one.first",
+      "source": "custom themes. Delete one first.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:2709",
+        "static/js/theme.js:3156"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.delete.theme",
+      "source": "Delete theme",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:2497"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.delete.theme.value",
+      "source": "Delete theme \"{0}\"?",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:2553"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.drift.speed",
+      "source": "Drift speed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1172"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.drift.speed.variation",
+      "source": "Drift speed variation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.emoji.rarity.1.in",
+      "source": "Emoji rarity (1 in)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1227"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.enter.a.name",
+      "source": "Enter a name.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:2692"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.flicker",
+      "source": "Flicker",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1203"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.glow.likelihood",
+      "source": "Glow likelihood",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1178"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.gpt.bacef3aa",
+      "source": "GPT",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:68"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.hamburger.menu.04ea4d9c",
+      "source": "Hamburger Menu",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:441"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.intensity.variation",
+      "source": "Intensity variation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1175"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.json",
+      "source": "Invalid JSON.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:3130"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.name",
+      "source": "Invalid name.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:2694"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.logo.gradient.end",
+      "source": "Logo Gradient End",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:440"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.long.snake.lifetime.scale",
+      "source": "Long snake lifetime scale",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1124"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.longer.snakes.disappear.sooner",
+      "source": "Longer snakes disappear sooner",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1123"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.max",
+      "source": "Max",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:2709",
+        "static/js/theme.js:3156",
+        "static/style.css:40722"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.maximum.opacity",
+      "source": "Maximum opacity",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1210"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.middle.intensity",
+      "source": "Middle intensity",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1176"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.minimum.opacity",
+      "source": "Minimum opacity",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.missing.feb2bbaa",
+      "source": "Missing:",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:3135"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.monospace.43ad9037",
+      "source": "monospace",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme/deliverableAppearance.js:32"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.number.of.snakes",
+      "source": "Number of snakes",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1114"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.paint.trail.on.grid",
+      "source": "Paint trail on grid",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1118"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rain.downward",
+      "source": "Rain downward",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1205"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rain.speed",
+      "source": "Rain speed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1202"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rare.emoji.mix",
+      "source": "Rare emoji mix",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1226"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reverse.chance",
+      "source": "Reverse chance",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1206"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rotation.likelihood",
+      "source": "Rotation likelihood",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1179"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rotation.speed",
+      "source": "Rotation speed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rotation.speed.variation",
+      "source": "Rotation speed variation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1181"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rtl",
+      "source": "rtl",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1152"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.short.snake.lifetime.scale",
+      "source": "Short snake lifetime scale",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1122"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shorter.snakes.last.longer",
+      "source": "Shorter snakes last longer",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1121"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sidebar.bg",
+      "source": "Sidebar Bg",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:438"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.size.variance",
+      "source": "Size variance",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1211"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.size.variation",
+      "source": "Size variation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1174"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.snake.length.variation",
+      "source": "Snake length variation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1119"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.snake.lifetime.variation",
+      "source": "Snake lifetime variation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1120"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.snake.speed",
+      "source": "Snake speed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1115"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.spawn.in.waves",
+      "source": "Spawn in waves",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1207"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.speed.variation.amount",
+      "source": "Speed variation amount",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1117"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.spread",
+      "source": "Spread",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1204"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.total.quantity",
+      "source": "Total quantity",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1177"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vary.speed.per.snake",
+      "source": "Vary speed per snake",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1116"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.allow",
+      "source": "Allow",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1945"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.allow.theme.emoji.artwork.on.this.machine.downloads.and.weekly",
+      "source": "Allow theme emoji artwork on this machine? Downloads and weekly updates are unavailable; installed artwork may be used.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1944"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.allow.this.machine.to.download.original.theme.emoji.artwork.and",
+      "source": "Allow this machine to download original theme emoji artwork and check for updates weekly? {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1943"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.artwork.could.not.be.loaded",
+      "source": "Artwork could not be loaded.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:987"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.artwork.download.in.progress",
+      "source": "Artwork download in progress.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:988"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.artwork.downloads.and.weekly.updates.are.unavailable",
+      "source": "Artwork downloads and weekly updates are unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:983"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.artwork.inventory.is.unavailable.or.not.yet.discovered",
+      "source": "Artwork inventory is unavailable or not yet discovered.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:994"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.artwork.is.shared.busy.or.needs.review.deletion.was.not",
+      "source": "Artwork is shared, busy or needs review; deletion was not confirmed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1050"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.artwork.update.could.not.be.cancelled",
+      "source": "Artwork update could not be cancelled.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1025"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.background.intensity",
+      "source": "Background intensity",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1108"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.cancel.artwork.update",
+      "source": "Cancel artwork update",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1020"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.classic",
+      "source": "classic",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1138"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.classic.130cd7fe",
+      "source": "Classic",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1138"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.comfortable.2b867d92",
+      "source": "comfortable",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme/deliverableAppearance.js:32"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.delete.local.artwork",
+      "source": "Delete local artwork",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1040"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.delete.local.emoji.artwork",
+      "source": "Delete local emoji artwork…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1036"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.delete.the.shared.local.artwork.this.is.refused.while.another",
+      "source": "Delete the shared local artwork? This is refused while another account has consented. The packaged artwork remains, and disk block reclamation cannot be confirmed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1040"
+      ],
+      "context": "",
       "complexity": "prose"
+    },
+    {
+      "key": "ui.disable.emoji.artwork.consent.first",
+      "source": "Disable emoji artwork consent first",
+      "placeholders": [],
+      "kind": "server-string",
+      "status": "live",
+      "locations": [
+        "routes/theme_emoji_routes.py:171"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.emoji.artwork.image.could.not.be.decoded",
+      "source": "Emoji artwork image could not be decoded",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/themeEmojiAssets.js:216"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.emoji.kitchen.likelihood",
+      "source": "Emoji Kitchen likelihood",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1187"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.extra.palette.variation",
+      "source": "Extra palette variation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1215"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.extra.palette.variation.amount",
+      "source": "Extra palette variation amount",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1216"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.fira.code.monospace",
+      "source": "'Fira Code', monospace",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme/deliverableAppearance.js:68"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.flags",
+      "source": "Flags",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:998"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.georgia.serif",
+      "source": "Georgia, serif",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme/deliverableAppearance.js:69"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.grid.density",
+      "source": "Grid density",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1100"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.grid.resolution",
+      "source": "Grid resolution",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1130"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.kitchen",
+      "source": "Kitchen",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:998"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.last.check.value.utc",
+      "source": "Last check: {0} UTC.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:991"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.left.to.right",
+      "source": "Left to right",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1151"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.liga.comic.mono.fira.code.monospace",
+      "source": "'Liga Comic Mono', 'Fira Code', monospace",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme/deliverableAppearance.js:67"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.local.artwork.removed.disk.reclamation.is.unconfirmed",
+      "source": "Local artwork removed; disk reclamation is unconfirmed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1047"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.local.emoji.catalogue.request.failed.value",
+      "source": "Local emoji catalogue request failed ({0})",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/themeEmojiAssets.js:78"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.local.emoji.catalogue.request.was.interrupted",
+      "source": "Local emoji catalogue request was interrupted",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/themeEmojiAssets.js:72"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.ltr",
+      "source": "ltr",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1151"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.next.check.value.utc",
+      "source": "Next check: {0} UTC.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:990"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.artwork.is.available.yet",
+      "source": "No artwork is available yet.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:989"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.local.artwork.was.present",
+      "source": "No local artwork was present.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1047"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.noto",
+      "source": "Noto",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:998"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.opendyslexic.sans.serif",
+      "source": "'OpenDyslexic', sans-serif",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme/deliverableAppearance.js:69"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pause.weekly.artwork.updates",
+      "source": "Pause weekly artwork updates",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1007"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pulse.background",
+      "source": "Pulse background",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1110"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pulse.snakes",
+      "source": "Pulse snakes",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1111"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pulse.speed",
+      "source": "Pulse speed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1113"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.pulse.variation",
+      "source": "Pulse variation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1112"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.rare.upward.drop.1.in.10.000",
+      "source": "Rare upward drop (1 in 10,000)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1219"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.refresh.artwork.status",
+      "source": "Refresh artwork status",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:972"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.resume.weekly.artwork.updates",
+      "source": "Resume weekly artwork updates",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1007"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.review.emoji.artwork.consent",
+      "source": "Review emoji artwork consent",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:965"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.revoke.emoji.artwork.consent",
+      "source": "Revoke emoji artwork consent",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1031"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.revoke.theme.emoji.artwork.consent.on.this.machine",
+      "source": "Revoke theme emoji artwork consent on this machine?",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1961"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.right.to.left",
+      "source": "Right to left",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1152"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.saved.for.this.account",
+      "source": "Saved for this account.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:2013"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.signal.activity",
+      "source": "Signal activity",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1101"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.signal.speed",
+      "source": "Signal speed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1102"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.signal.traffic",
+      "source": "Signal traffic",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1131"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.snake.intensity",
+      "source": "Snake intensity",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1109"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.some.source.metadata.could.not.be.refreshed",
+      "source": "Some source metadata could not be refreshed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:993"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.status.sweep",
+      "source": "Status Sweep",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1139"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sweep.direction",
+      "source": "Sweep direction",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1149"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sweep.speed",
+      "source": "Sweep speed",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1144"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.system.ui.sans.serif",
+      "source": "system-ui, sans-serif",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme/deliverableAppearance.js:68"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.last.update.failed",
+      "source": "The last update failed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:992"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.theme.emoji.artwork",
+      "source": "Theme emoji artwork",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1945",
+        "static/js/theme.js:1962"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.track.brightness",
+      "source": "Track brightness",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1103"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.one.emoji.pool",
+      "source": "Use one emoji pool",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1185"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.weekly.artwork.update.status.is.unavailable",
+      "source": "Weekly artwork update status is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:986"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.weekly.artwork.updates.are.off",
+      "source": "Weekly artwork updates are off.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:985"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.weekly.artwork.updates.could.not.be.changed",
+      "source": "Weekly artwork updates could not be changed.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:1013"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.weekly.artwork.updates.enabled",
+      "source": "Weekly artwork updates enabled.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:984"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.clanker-dark",
+      "source": "Clanker Dark",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:65"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.clanker-light",
+      "source": "Clanker Light",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:66"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.dark",
+      "source": "Original",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:67"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.light",
+      "source": "Light",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:68"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.midnight",
+      "source": "Midnight",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:69"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.paper",
+      "source": "Paper",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:70"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.cyberpunk",
+      "source": "Cyberpunk",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:71"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.retrowave",
+      "source": "Retrowave",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:72"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.forest",
+      "source": "Forest",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:73"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.ocean",
+      "source": "Ocean",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:74"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.ume",
+      "source": "Ume",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:75"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.copper",
+      "source": "Copper",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:76"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.terminal",
+      "source": "Terminal",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:77"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.organs",
+      "source": "Giblets",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:78"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.lavender",
+      "source": "Lavender",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:79"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.gpt",
+      "source": "GPT",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:80"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.claude",
+      "source": "Claude",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:81"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.preset.cute",
+      "source": "Cute",
+      "placeholders": [],
+      "kind": "theme-preset",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:82"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

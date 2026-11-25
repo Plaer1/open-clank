@@ -20,7 +20,7 @@ from pathlib import Path
 
 from core.atomic_io import atomic_write_json, atomic_write_text
 from core.auth import AuthManager, SetAdminResult, TOKEN_TTL, is_reserved_username
-from src.auth_helpers import copal_owner_for_user
+from src.auth_helpers import allowed_model_ids, copal_owner_for_user
 from src.constants import DEEP_RESEARCH_DIR, MEMORY_FILE, PASSWORD_MIN_LENGTH, SKILLS_DIR
 from src.rate_limiter import RateLimiter
 from src.settings_scrub import scrub_settings
@@ -129,7 +129,6 @@ _MODEL_SETTING_PAIRS = (
 
 
 def _validate_model_settings_update(body: dict, current: dict, request: Request, owner: str) -> None:
-    del request
     from src.openclank.chat_routing import (
         ChatRouteUnavailable,
         normalized_provider_owner,
@@ -237,12 +236,17 @@ def _validate_model_settings_update(body: dict, current: dict, request: Request,
         if endpoint_id or model_id:
             if not endpoint_id or not model_id:
                 raise HTTPException(400, f"{endpoint_key} and {model_key} must be selected together")
-            _route(
+            selected = _route(
                 selector=model_id,
                 endpoint_id=endpoint_id,
                 operations={"chat.complete", "chat.stream"},
                 label=model_key,
             )
+            allowed = allowed_model_ids(request, owner, provider_store=store)
+            if allowed is not None:
+                route_id = getattr(selected, "model_route_id", None) or selected.id
+                if not {route_id, selected.provider_model_id}.intersection(allowed):
+                    raise HTTPException(403, "Model access is restricted for this account")
 
     for fallback_key in (
         "default_model_fallbacks",

@@ -451,75 +451,75 @@ async function loadFolders() {
     const data = await res.json();
     const select = document.getElementById('email-folder-select');
     if (!select || !data.folders) return;
-    _populateFolderSelect(select, data.folders);
+    populateFolderSelect(select, data.folders, _currentFolder);
   } catch (e) {
     console.error('Failed to load folders:', e);
   }
 }
 
+// The folders endpoint returns mailbox names without IMAP SPECIAL-USE flags.
+// Recognize conventional names only within common provider namespaces.
+const mailboxAliases = new Map();
+for (const [role, label, key, aliases] of [
+  ['inbox', 'Inbox', 'ui.inbox.44caf746', ['inbox']],
+  ['sent', 'Sent Mail', 'ui.sent.mail', ['sent', 'sent mail', 'sent items', 'sent messages']],
+  ['starred', 'starred', 'ui.starred', ['starred', 'flagged']],
+  ['archive', 'Archived', 'ui.archived.eddc813f', ['archive', 'archives']],
+  ['archive', 'All Mail', 'ui.all.mail', ['all mail']],
+  ['junk', 'Spam', 'ui.spam.d8628a52', ['spam']],
+  ['junk', 'Junk', 'ui.junk.86c7d94c', ['junk', 'junk mail', 'junk email', 'junk e-mail']],
+  ['trash', 'Trash', 'ui.trash.e3bf62bb', ['trash', 'bin', 'deleted items', 'deleted messages']],
+  ['drafts', 'Drafts', 'ui.drafts', ['draft', 'drafts']],
+]) {
+  for (const alias of aliases) mailboxAliases.set(alias, { role, label, key });
+}
+
+function mailboxInfo(folder) {
+  const name = String(folder ?? '').toLowerCase().replace(/^(?:inbox[./]|\[(?:gmail|google mail)\]\/)/, '');
+  return mailboxAliases.get(name);
+}
+
+export function isSentMailbox(folder) {
+  return mailboxInfo(folder)?.role === 'sent';
+}
+
+export function setFolderLabel(element, folder) {
+  const info = mailboxInfo(folder);
+  if (info) element.setAttribute('data-i18n-key', info.key);
+  else element.setAttribute('data-i18n-skip', '');
+  element.textContent = info?.label ?? folder;
+}
+
 export function sortedFolders(folders) {
-  const roleOf = (folder) => {
-    const f = String(folder || '').toLowerCase();
-    if (f === 'inbox') return 'inbox';
-    if (f.includes('sent')) return 'sent';
-    if (f.includes('starred') || f.includes('flagged')) return 'starred';
-    if (f.includes('draft')) return 'drafts';
-    if (f.includes('all mail') || f.includes('archive')) return 'archive';
-    if (f.includes('spam') || f.includes('junk')) return 'junk';
-    if (f.includes('trash') || f.includes('bin') || f.includes('deleted')) return 'trash';
-    return '';
-  };
   const roleOrder = ['inbox', 'sent', 'starred', 'archive', 'junk', 'trash', 'drafts'];
   const found = new Map();
   const others = [];
-  for (const f of folders) {
-    const role = roleOf(f);
-    if (role && !found.has(role)) found.set(role, f);
-    else others.push(f);
+  for (const folder of folders) {
+    const role = mailboxInfo(folder)?.role;
+    if (role && !found.has(role)) found.set(role, folder);
+    else others.push(folder);
   }
   return { priority: roleOrder.map(role => found.get(role)).filter(Boolean), others };
 }
 
-export function folderDisplayName(folder) {
-  const raw = String(folder || '');
-  const f = raw.toLowerCase();
-  if (f === 'inbox') return 'INBOX';
-  if (f.includes('all mail')) return 'Archive / All Mail';
-  if (f.includes('archive')) return 'Archive';
-  if (f.includes('spam')) return 'Spam';
-  if (f.includes('junk')) return 'Junk';
-  if (f.includes('trash') || f.includes('bin') || f.includes('deleted')) return 'Trash';
-  if (f.includes('sent')) return 'Sent';
-  if (f.includes('draft')) return 'Drafts';
-  return raw;
-}
-
-function _populateFolderSelect(select, folders) {
-  select.innerHTML = '';
+export function populateFolderSelect(select, folders, selectedFolder) {
+  select.replaceChildren();
   const { priority, others } = sortedFolders(folders);
-
-  for (const folder of priority) {
+  const addOption = (folder) => {
     const opt = document.createElement('option');
     opt.value = folder;
-    opt.textContent = folderDisplayName(folder);
-    if (folder === _currentFolder) opt.selected = true;
+    setFolderLabel(opt, folder);
+    opt.selected = folder === selectedFolder;
     select.appendChild(opt);
-  }
-
-  if (priority.length > 0 && others.length > 0) {
+  };
+  priority.forEach(addOption);
+  if (priority.length && others.length) {
     const sep = document.createElement('option');
     sep.disabled = true;
     sep.textContent = '─────────';
     select.appendChild(sep);
   }
-
-  for (const folder of others) {
-    const opt = document.createElement('option');
-    opt.value = folder;
-    opt.textContent = folderDisplayName(folder);
-    if (folder === _currentFolder) opt.selected = true;
-    select.appendChild(opt);
-  }
+  others.forEach(addOption);
 }
 
 function _renderList() {

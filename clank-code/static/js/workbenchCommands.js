@@ -11,6 +11,7 @@ import {
 
 export const WORKBENCH_MENUS = Object.freeze(['File', 'Edit', 'Selection', 'View', 'Go', 'Tools', 'Window', 'Help']);
 export const IMAGE_WORKBENCH_MENUS = Object.freeze(['Image', 'Layer', 'Filter']);
+export const CLANKSHOP_WORKBENCH_MENUS = Object.freeze(['File', 'View', 'Window', 'Help']);
 export const GRAPH_WORKBENCH_MENUS = Object.freeze(['File', 'View', 'Graph']);
 export const FILES_WORKBENCH_MENUS = Object.freeze(['File', 'Edit', 'View', 'Go', 'Window', 'Help']);
 const surfaces = new WeakMap();
@@ -89,7 +90,8 @@ const editorSlots = [
 ];
 
 export function workbenchCommandDescriptors(captured) {
-  const graph=captured.kind==='graph',allowedMenus=graph?GRAPH_WORKBENCH_MENUS:captured.kind === 'editor' && captured.surfaceTarget?.image ? [...WORKBENCH_MENUS,...IMAGE_WORKBENCH_MENUS] : WORKBENCH_MENUS;
+  const clankshop=captured.kind==='clankshop';
+  const graph=captured.kind==='graph',allowedMenus=clankshop?CLANKSHOP_WORKBENCH_MENUS:graph?GRAPH_WORKBENCH_MENUS:captured.kind === 'editor' && captured.surfaceTarget?.image ? [...WORKBENCH_MENUS,...IMAGE_WORKBENCH_MENUS] : WORKBENCH_MENUS;
   const byId = new Map();
   const add = (descriptor) => {
     if (!descriptor?.id || !descriptor.label || !allowedMenus.includes(descriptor.menu)) return;
@@ -113,7 +115,7 @@ export function workbenchCommandDescriptors(captured) {
     for (const descriptor of captured.surface.provider.commands(captured.surfaceTarget) || []) {
       // Applet descriptors retain their own context/selection authority.
       // They cannot replace app-wide launchers or captured window controls.
-      if (!String(descriptor.id || '').startsWith(graph ? 'graph.' : files ? 'files.' : 'editor.')) continue;
+      if (!String(descriptor.id || '').startsWith(clankshop ? 'clankshop.' : graph ? 'graph.' : files ? 'files.' : 'editor.')) continue;
       if (files && textEditing && ['files.copy', 'files.cut', 'files.paste', 'files.paste-plain', 'files.delete', 'files.select-all'].includes(descriptor.id)) continue;
       const current = descriptor.current;
       add({ ...descriptor, targeted:true, current:() => isSurfaceCurrent(captured) && (!current || current(captured.surfaceTarget)) });

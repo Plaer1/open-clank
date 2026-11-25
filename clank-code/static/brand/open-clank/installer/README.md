@@ -2,7 +2,7 @@
 Open index.html to walk through the offline design. Switch platform or scenario below the window. On Linux choose desktop integration or a portable launch. On macOS the final commit copies the app bundle to Applications. The preview simulates progress, errors, retries, cancellation and completion.
 
 ## Reuse the theme
-Load theme.css and setup.js, supply a container with class oc-setup, then mount one view. The host owns state, localization for host messages, package discovery, and OS operations. The preview toolbar and preview.js belong to the demo only.
+Load theme.css and setup.js, supply a container with class oc-setup, then mount one view. The host owns state, package discovery, and OS operations. Linux and macOS builds run scripts/installer_languages.py and load the resulting languages.js before setup.js. The wizard selects a released language from the system language preferences. It translates known host messages and preserves filenames, technical details and original license texts. The preview toolbar and preview.js belong to the demo only.
 
 ```js
 const view = OpenClankSetup(container, handleIntent);

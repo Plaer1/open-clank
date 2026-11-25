@@ -473,12 +473,13 @@ def _resolve_mail_folder(conn, preferred: str, role: str = "") -> str:
 
 
 def _folder_role_from_name(name: str) -> str:
-    lower = (name or "").lower()
-    if "trash" in lower or "bin" in lower or "deleted" in lower:
+    # A missing custom destination must never silently become a system mailbox.
+    leaf = re.sub(r"^(?:inbox[./]|\[(?:gmail|google mail)\]/)", "", (name or "").lower())
+    if leaf in {"trash", "bin", "deleted items", "deleted messages"}:
         return "trash"
-    if "spam" in lower or "junk" in lower:
+    if leaf in {"spam", "junk", "junk mail", "junk email", "junk e-mail"}:
         return "junk"
-    if "archive" in lower or "all mail" in lower:
+    if leaf in {"archive", "archives", "all mail"}:
         return "archive"
     return ""
 

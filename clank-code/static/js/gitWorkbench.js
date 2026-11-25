@@ -1,3 +1,4 @@
+import { uiMessage } from './util/uiMessage.js';
 import { createOpenClankWindow } from './copal/windows.js';
 import { filesFacadeClient } from './filesFacadeClient.js';
 
@@ -113,18 +114,37 @@ export function createGitWorkbench({rootRef, chatID, activeFile, activeFileRef, 
   const list = document.createElement('div'); const detail = document.createElement('pre')
   detail.style.cssText = 'max-height:18rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere'
   const review = document.createElement('div'); pane.append(heading, refresh, status, list, detail, review)
+  // Git values are evidence: even a branch or commit message named "Save"
+  // must retain its original spelling when the surrounding labels change.
+  function reviewFields(fields) {
+    const summary = document.createElement('div')
+    summary.style.cssText = detail.style.cssText
+    for (const [label, value, localizeValue = false] of fields) {
+      const row = document.createElement('div')
+      const name = document.createElement('span')
+      name.textContent = label
+      row.append(name)
+      if (value !== undefined) {
+        const data = document.createElement(localizeValue ? 'span' : 'code')
+        data.textContent = value
+        row.append(': ', data)
+      }
+      summary.append(row)
+    }
+    return summary
+  }
   const repositoryReads = document.createElement('div'); pane.append(repositoryReads)
   for (const [operation, label] of [['branches','Branches'], ['log','Commit log'], ['worktrees','Worktrees']]) {
     const button = document.createElement('button'); button.type = 'button'; button.textContent = label
     button.addEventListener('click', async () => {
       if (issued || !isCurrent()) return
-      const turn = ++serial; detail.textContent = `Reading ${label.toLowerCase()}…`
+      const turn = ++serial; showMessage(detail, () => uiMessage('Reading {0}…', uiMessage(label)))
       try {
         const value = await read({operation}); if (turn !== serial || !isCurrent()) return
         if (value.version !== 1 || value.state !== 'ready' || value.operation !== operation || !Array.isArray(value.items) || value.items.length > 100 || typeof value.partial !== 'boolean') throw Error('invalid')
-        detail.textContent = value.items.map(item => operation === 'branches' ? `${item.current ? '* ' : '  '}${item.name} · ${item.oid}` : operation === 'log' ? `${item.oid} · ${item.subject}` : `${item.relativePath} · ${item.branch || (item.detached ? 'detached' : 'branch unavailable')} · ${item.headOID}${item.locked ? ' · locked' : ''}${item.prunable ? ' · prunable' : ''}`).join('\n') || '(None)'
-        status.textContent = value.partial ? `${label}: partial result.` : `${label}: current observation.`
-      } catch { if (turn === serial && isCurrent()) detail.textContent = `${label} unavailable.` }
+        showMessage(detail, () => value.items.map(item => operation === 'branches' ? `${item.current ? '* ' : '  '}${item.name} · ${item.oid}` : operation === 'log' ? `${item.oid} · ${item.subject}` : `${item.relativePath} · ${item.branch || uiMessage(item.detached ? 'detached' : 'branch unavailable')} · ${item.headOID}${item.locked ? ' · ' + uiMessage('locked') : ''}${item.prunable ? ' · ' + uiMessage('prunable') : ''}`).join('\n') || uiMessage('(None)'))
+        showMessage(status, () => uiMessage(value.partial ? '{0}: partial result.' : '{0}: current observation.', uiMessage(label)))
+      } catch { if (turn === serial && isCurrent()) showMessage(detail, () => uiMessage('{0} unavailable.', uiMessage(label))) }
     }); repositoryReads.append(button)
   }
   let serial = 0, snapshot = null, controller = new AbortController(), selection = activeFileRef || '', folderSelection = '', pending = null, issued = false, statusOnly = false
@@ -136,16 +156,65 @@ export function createGitWorkbench({rootRef, chatID, activeFile, activeFileRef, 
     return response.json()
   }
   const read = payload => post('read', {rootRef, chatID, ...payload})
+  // Re-render only the composed messages still on screen when the language changes.
+  // Replacing a message removes its binding with it, including during an async read.
+  const messageBindings = new WeakMap()
+  function showMessage(container, render) {
+    const span = container.tagName === 'OPTION' ? container : document.createElement('span')
+    span.dataset.gitMessage = ''
+    span.setAttribute('data-i18n-skip', '')
+    span.textContent = render()
+    messageBindings.set(span, render)
+    if (span !== container) container.replaceChildren(span)
+  }
+  document.addEventListener('openclank:languagechange', () => {
+    for (const span of pane.querySelectorAll('[data-git-message]')) {
+      span.textContent = messageBindings.get(span)()
+    }
+  }, {signal: controller.signal})
+
   const side = (label, value) => {
     const title = document.createElement('strong'); title.textContent = label
     const body = document.createElement('pre')
     body.style.cssText = detail.style.cssText
-    body.textContent = !value.exists ? 'Absent' : `${value.mode || 'unknown mode'} · ${value.size} bytes · SHA-256 ${value.sha256}\n${value.binary ? '(Binary content)' : value.text ?? '(Content unavailable)'}`
+    showMessage(body, () => {
+      if (!value.exists) return uiMessage('Absent')
+      const content = value.binary ? uiMessage('(Binary content)') : value.text ?? uiMessage('(Content unavailable)')
+      return uiMessage('{0} · {1} bytes · SHA-256 {2}', value.mode || uiMessage('unknown mode'), value.size, value.sha256) + '\n' + content
+    })
     review.append(title, body)
   }
   const renderStatus = value => {
     review.replaceChildren(); const message = document.createElement('div')
-    message.textContent = `Operation: ${value.state}.${value.cleanup ? ` Custody: ${value.cleanup}.` : ''}${pending?.kind === 'commit' ? ` Reviewed branch: ${pending.branch}.` : ''} ${value.state === 'pending' || value.state === 'unknown' || value.state === 'status_only' ? 'Check status before taking another action.' : ''}${value.effect ? (pending?.kind === 'checkout' ? ` Outcome: ${value.effect.outcome}; cleanup: ${value.effect.cleanup}.` : pending?.kind === 'push' ? ` Remote: ${value.effect.remote}; cleanup: ${value.effect.cleanup}.` : pending?.kind === 'fetch' ? ` Transfer: ${value.effect.transfer}; ref: ${value.effect.ref}; cleanup: ${value.effect.cleanup}.` : pending?.kind === 'branch' ? ` Ref: ${value.effect.ref}; cleanup: ${value.effect.cleanup}.` : pending?.kind === 'cleanup' ? ` Host retirement: ${value.effect.hostRetirement}; native retirement: ${value.effect.nativeRetirement}; removal: ${value.effect.removal}; child: ${value.effect.child}; branch: ${value.effect.branch}.` : pending?.kind === 'commit' ? ` Tree: ${value.effect.tree}; commit: ${value.effect.commit}; ref: ${value.effect.ref}; cleanup: ${value.effect.cleanup}${value.effect.commitOID ? `; commit ID: ${value.effect.commitOID}` : ''}.` : ` Object: ${value.effect.object}; candidate retained: ${value.effect.candidateRetained ? 'yes' : 'no'}.`) : ''}`
+    const { kind, branch } = pending || {}
+    const effect = value.effect
+    const stateLabel = state => uiMessage((state || 'unknown').replaceAll('_', ' '))
+    showMessage(message, () => {
+      const parts = [uiMessage('Operation: {0}.', stateLabel(value.state))]
+      if (value.cleanup) parts.push(uiMessage('Custody: {0}.', stateLabel(value.cleanup)))
+      if (kind === 'commit') parts.push(uiMessage('Reviewed branch: {0}.', branch))
+      if (['pending', 'unknown', 'status_only'].includes(value.state)) {
+        parts.push(uiMessage('Check status before taking another action.'))
+      }
+      if (effect) {
+        const cleanup = stateLabel(effect.cleanup)
+        switch (kind) {
+          case 'checkout': parts.push(uiMessage('Outcome: {0}; cleanup: {1}.', stateLabel(effect.outcome), cleanup)); break
+          case 'push': parts.push(uiMessage('Remote: {0}; cleanup: {1}.', stateLabel(effect.remote), cleanup)); break
+          case 'fetch': parts.push(uiMessage('Transfer: {0}; ref: {1}; cleanup: {2}.', stateLabel(effect.transfer), stateLabel(effect.ref), cleanup)); break
+          case 'branch': parts.push(uiMessage('Ref: {0}; cleanup: {1}.', stateLabel(effect.ref), cleanup)); break
+          case 'cleanup': parts.push(uiMessage('Host retirement: {0}; native retirement: {1}; removal: {2}; child: {3}; branch: {4}.',
+            ...[effect.hostRetirement, effect.nativeRetirement, effect.removal, effect.child, effect.branch].map(stateLabel))); break
+          case 'commit':
+            parts.push(effect.commitOID
+              ? uiMessage('Tree: {0}; commit: {1}; ref: {2}; cleanup: {3}; commit ID: {4}.', stateLabel(effect.tree), stateLabel(effect.commit), stateLabel(effect.ref), cleanup, effect.commitOID)
+              : uiMessage('Tree: {0}; commit: {1}; ref: {2}; cleanup: {3}.', stateLabel(effect.tree), stateLabel(effect.commit), stateLabel(effect.ref), cleanup))
+            break
+          default: parts.push(uiMessage('Object: {0}; candidate retained: {1}.', stateLabel(effect.object), uiMessage(effect.candidateRetained ? 'yes' : 'no')))
+        }
+      }
+      return parts.join(' ')
+    })
     review.append(message)
     if (pending && (['pending','unknown','status_only','unavailable'].includes(value.state) || ['pending','unknown'].includes(value.cleanup))) {
       const check = document.createElement('button'); check.type = 'button'; check.textContent = 'Check status'
@@ -172,9 +241,12 @@ export function createGitWorkbench({rootRef, chatID, activeFile, activeFileRef, 
           if (displayBytes > 65536) throw new Error('Invalid review')
           const label = document.createElement('label'), checkbox = document.createElement('input'), text = document.createElement('pre')
           checkbox.type = 'checkbox'; selected.push({id:group.id, checkbox})
-          const lines = ([start, end]) => start === end ? `before line ${start + 1}` : end === start + 1 ? `line ${start + 1}` : `lines ${start + 1}–${end}`
+          const lines = ([start, end]) => start === end ? uiMessage('before line {0}', start + 1) : end === start + 1 ? uiMessage('line {0}', start + 1) : uiMessage('lines {0}–{1}', start + 1, end)
           const target = operation === 'stage_hunks' ? 'Saved file' : 'HEAD'
-          text.textContent = `Index ${lines(group.beforeRange)} → ${target} ${lines(group.afterRange)}\nBefore:\n${group.before}\nAfter:\n${group.after}`
+          showMessage(text, () => [
+            uiMessage('Index {0} → {1} {2}', lines(group.beforeRange), uiMessage(target), lines(group.afterRange)),
+            uiMessage('Before:'), group.before, uiMessage('After:'), group.after,
+          ].join('\n'))
           label.append(checkbox, text); review.append(label)
         }
         const next = document.createElement('button'); next.type = 'button'; next.textContent = 'Review selected changes'
@@ -183,7 +255,8 @@ export function createGitWorkbench({rootRef, chatID, activeFile, activeFileRef, 
       }
       if (result.state !== 'ready') { status.textContent = 'Review unavailable or the selection changed.'; return }
       pending = {requestID:result.requestID,expectedDigest:result.expectedDigest}
-      status.textContent = `${operation.startsWith('stage') ? 'Stage' : 'Unstage'} ${result.displayName}: raw bytes; Git filters and conversion are not run. Staging uses saved file bytes, not unsaved editor text.`
+      showMessage(status, () => uiMessage('{0} {1}: raw bytes; Git filters and conversion are not run. Staging uses saved file bytes, not unsaved editor text.',
+        uiMessage(operation.startsWith('stage') ? 'Stage' : 'Unstage'), result.displayName))
       side('Current index', result.before); side('Proposed index', result.after)
       const confirm = document.createElement('button'); confirm.type = 'button'; confirm.textContent = operation.startsWith('stage') ? 'Stage selection' : 'Unstage selection'
       const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = 'Cancel review'
@@ -218,10 +291,15 @@ export function createGitWorkbench({rootRef, chatID, activeFile, activeFileRef, 
       if(value.version!==1 || value.state!=='ready' || typeof value.requestID!=='string' || typeof value.expectedDigest!=='string' || !Number.isSafeInteger(value.reviewTime) || !r || r.coverage!=='staged_tree_metadata' || r.unsigned!==true || r.hooks!==false || typeof r.message!=='string' || !identity(r.author) || !identity(r.committer) || typeof r.branch!=='string' || typeof r.parentOID!=='string' || !Array.isArray(r.changes) || r.changes.length>65536)throw Error('Invalid review')
       pending={kind:'commit',requestID:value.requestID,expectedDigest:value.expectedDigest,branch:r.branch}; status.textContent='Review the complete staged-tree metadata. The commit is unsigned and hooks are skipped; blob contents are not reviewed here.'
       const utc=x=>{const date=new Date(x.seconds*1000);if(x.timezone!=='+0000' || !Number.isFinite(date.getTime()))throw Error('Invalid review date');return date.toISOString().replace('T',' ').replace('.000Z',' UTC')}
-      const summary=document.createElement('pre');summary.style.cssText=detail.style.cssText;summary.textContent=`Branch: ${r.branch}\nParent: ${r.parentOID}\nAuthor: ${r.author.name} <${r.author.email}> · ${utc(r.author)}\nCommitter: ${r.committer.name} <${r.committer.email}> · ${utc(r.committer)}\n\nMessage:\n${r.message}`;review.append(summary)
+      review.append(reviewFields([
+        ['Branch', r.branch], ['Parent', r.parentOID],
+        ['Author', `${r.author.name} <${r.author.email}> · ${utc(r.author)}`],
+        ['Committer', `${r.committer.name} <${r.committer.email}> · ${utc(r.committer)}`],
+        ['Message', r.message],
+      ]))
       if(r.changes.some(change=>!change || typeof change.path!=='string' || !['added','modified','deleted'].includes(change.kind)))throw Error('Invalid change')
       const changes=document.createElement('div'), range=document.createElement('span'), prev=document.createElement('button'), next=document.createElement('button');changes.style.cssText='max-height:18rem;overflow:auto;overflow-wrap:anywhere';prev.type=next.type='button';prev.textContent='Previous changes';next.textContent='Next changes';let page=0
-      const renderPage=()=>{changes.replaceChildren();const start=page*100,end=Math.min(start+100,r.changes.length);range.textContent=`Changes ${r.changes.length?start+1:0}–${end} of ${r.changes.length}`;prev.disabled=page===0;next.disabled=end>=r.changes.length;for(const change of r.changes.slice(start,end)){const row=document.createElement('div');const side=x=>x?`${x.mode} ${x.oid}`:'absent';row.textContent=`${change.kind}: ${change.path} · ${side(change.before)} → ${side(change.after)}`;changes.append(row)}}
+      const renderPage=()=>{changes.replaceChildren();const start=page*100,end=Math.min(start+100,r.changes.length);showMessage(range, () => uiMessage('Changes {0}–{1} of {2}', r.changes.length?start+1:0, end, r.changes.length));prev.disabled=page===0;next.disabled=end>=r.changes.length;for(const change of r.changes.slice(start,end)){const row=document.createElement('div');const side=x=>x?`${x.mode} ${x.oid}`:uiMessage('absent');showMessage(row, () => `${uiMessage(change.kind)}: ${change.path} · ${side(change.before)} → ${side(change.after)}`);changes.append(row)}}
       prev.addEventListener('click',()=>{if(page>0){page--;renderPage()}});next.addEventListener('click',()=>{if((page+1)*100<r.changes.length){page++;renderPage()}});renderPage();review.append(range,changes,prev,next)
       const confirm=document.createElement('button'),cancel=document.createElement('button');confirm.type=cancel.type='button';confirm.textContent='Commit staged tree';cancel.textContent='Cancel review'
       cancel.addEventListener('click',()=>{if(!issued){pending=null;review.replaceChildren();status.textContent='Review cancelled.'}})
@@ -237,9 +315,13 @@ export function createGitWorkbench({rootRef, chatID, activeFile, activeFileRef, 
       const r=value.review
       if(value.version!==1 || value.state!=='ready' || typeof value.requestID!=='string' || !value.requestID || typeof value.expectedDigest!=='string' || !value.expectedDigest || !r || typeof r.targetPath!=='string' || typeof r.branch!=='string' || typeof r.headOID!=='string' || r.clean!==true || r.branchRetained!==true || r.historyRetained!==true || !Number.isSafeInteger(r.nativeSessions) || r.nativeSessions<0 || !Number.isSafeInteger(r.nativeActors) || r.nativeActors<0 || !Array.isArray(r.hostScopes) || r.hostScopes.length>512 || r.hostScopes.some(x=>!x || typeof x.chatID!=='string' || !x.chatID))throw Error('Invalid cleanup review')
       pending={kind:'cleanup',requestID:value.requestID,expectedDigest:value.expectedDigest};status.textContent='Review this clean linked worktree. Its branch and history are retained.'
-      const summary=document.createElement('pre');summary.style.cssText=detail.style.cssText;summary.textContent=`Worktree: ${r.targetPath}\nBranch: ${r.branch}\nHEAD: ${r.headOID}\nClean at observation: yes\nBranch retained: yes\nHistory retained: yes\nNative sessions: ${r.nativeSessions} · actors: ${r.nativeActors}`;review.append(summary)
+      review.append(reviewFields([
+        ['Worktree', r.targetPath], ['Branch', r.branch], ['HEAD', r.headOID],
+        ['Clean at observation', 'yes', true], ['Branch retained', 'yes', true],
+        ['History retained', 'yes', true], ['Native sessions', r.nativeSessions], ['Actors', r.nativeActors],
+      ]))
       const scopes=document.createElement('div'), range=document.createElement('span'),prev=document.createElement('button'),next=document.createElement('button');scopes.style.cssText='max-height:18rem;overflow:auto;overflow-wrap:anywhere';prev.type=next.type='button';prev.textContent='Previous chats';next.textContent='Next chats';let page=0
-      const renderPage=()=>{scopes.replaceChildren();const start=page*100,end=Math.min(start+100,r.hostScopes.length);range.textContent=`Affected chats ${r.hostScopes.length?start+1:0}–${end} of ${r.hostScopes.length}`;prev.disabled=page===0;next.disabled=end>=r.hostScopes.length;for(const scope of r.hostScopes.slice(start,end)){const row=document.createElement('div');row.textContent=scope.chatID;scopes.append(row)}}
+      const renderPage=()=>{scopes.replaceChildren();const start=page*100,end=Math.min(start+100,r.hostScopes.length);showMessage(range, () => uiMessage('Affected chats {0}–{1} of {2}', r.hostScopes.length?start+1:0, end, r.hostScopes.length));prev.disabled=page===0;next.disabled=end>=r.hostScopes.length;for(const scope of r.hostScopes.slice(start,end)){const row=document.createElement('div');row.setAttribute('data-i18n-skip','');row.textContent=scope.chatID;scopes.append(row)}}
       prev.addEventListener('click',()=>{if(page>0){page--;renderPage()}});next.addEventListener('click',()=>{if((page+1)*100<r.hostScopes.length){page++;renderPage()}});renderPage();review.append(range,scopes,prev,next)
       const confirm=document.createElement('button'),cancel=document.createElement('button');confirm.type=cancel.type='button';confirm.textContent='Remove reviewed worktree';cancel.textContent='Cancel review'
       cancel.addEventListener('click',()=>{if(!issued){pending=null;review.replaceChildren();status.textContent='Review cancelled.'}})
@@ -258,7 +340,9 @@ export function createGitWorkbench({rootRef, chatID, activeFile, activeFileRef, 
       const r=value.review
       if(value.version!==1 || value.state!=='ready' || typeof value.requestID!=='string' || typeof value.expectedDigest!=='string' || !r || r.ref!==body.ref || typeof r.targetOID!=='string' || typeof r.sourceRef!=='string' || r.mustBeAbsent!==true || r.switches!==false)throw Error('Invalid branch review')
       pending={kind:'branch',requestID:value.requestID,expectedDigest:value.expectedDigest};status.textContent='Review the new branch at the current commit. It is created only if the name is absent; the worktree does not switch.'
-      const summary=document.createElement('pre');summary.style.cssText=detail.style.cssText;summary.textContent=`New branch: ${r.ref}\nTarget commit: ${r.targetOID}\nSource branch observed at review: ${r.sourceRef}`;review.append(summary)
+      review.append(reviewFields([
+        ['New branch', r.ref], ['Target commit', r.targetOID], ['Source branch observed at review', r.sourceRef],
+      ]))
       const confirm=document.createElement('button'),cancel=document.createElement('button');confirm.type=cancel.type='button';confirm.textContent='Create branch';cancel.textContent='Cancel review'
       cancel.addEventListener('click',()=>{if(!issued){pending=null;review.replaceChildren();status.textContent='Review cancelled.'}})
       confirm.addEventListener('click',async()=>{if(issued || turn!==serial || !isCurrent() || pending?.requestID!==value.requestID)return;confirm.disabled=cancel.disabled=true;issued=true;choose.disabled=operationChoice.disabled=reviewButton.disabled=refresh.disabled=branchName.disabled=true
@@ -274,8 +358,9 @@ export function createGitWorkbench({rootRef, chatID, activeFile, activeFileRef, 
       const value=await post('checkout-preview',body);if(turn!==serial || !isCurrent())return
       if(value.state!=='ready' || !value.requestID || !value.expectedDigest || !value.review){status.textContent='Checkout is unavailable, changed, or includes an unsupported file.';return}
       pending={kind:'checkout',requestID:value.requestID,expectedDigest:value.expectedDigest};status.textContent='Review the exact files and target before confirming.'
-      const heading=document.createElement('div');heading.textContent=`${operation==='pull'?'Fast-forward to':'Switch to'} ${value.review.targetRef} at ${value.review.targetOID}. Current branch: ${value.review.sourceRef}. Only the reviewed plain Git blob bytes are applied.`;review.append(heading)
-      for(const file of value.review.files || []){const title=document.createElement('div'),diff=document.createElement('pre');title.textContent=`${file.path}: ${file.before} → ${file.after}`;diff.textContent=file.diff ?? 'Diff unavailable or too large; exact content hashes remain bound to this review.';review.append(title,diff)}
+      const heading=document.createElement('div');showMessage(heading, () => uiMessage('{0} {1} at {2}. Current branch: {3}. Only the reviewed plain Git blob bytes are applied.',
+        uiMessage(operation === 'pull' ? 'Fast-forward to' : 'Switch to'), value.review.targetRef, value.review.targetOID, value.review.sourceRef));review.append(heading)
+      for(const file of value.review.files || []){const title=document.createElement('div'),diff=document.createElement('pre');title.setAttribute('data-i18n-skip','');title.textContent=`${file.path}: ${file.before} → ${file.after}`;if (file.diff != null) diff.textContent=file.diff; else showMessage(diff, () => uiMessage('Diff unavailable or too large; exact content hashes remain bound to this review.'));review.append(title,diff)}
       const confirm=document.createElement('button'),cancel=document.createElement('button');confirm.type=cancel.type='button';confirm.textContent=operation==='pull'?'Apply fast-forward':'Switch branch';cancel.textContent='Cancel review'
       cancel.addEventListener('click',()=>{if(!issued){pending=null;review.replaceChildren();status.textContent='Review cancelled.'}})
       confirm.addEventListener('click',async()=>{if(issued || turn!==serial || !isCurrent() || pending?.requestID!==value.requestID)return;confirm.disabled=cancel.disabled=true;issued=true;choose.disabled=operationChoice.disabled=reviewButton.disabled=refresh.disabled=checkoutRef.disabled=true
@@ -299,7 +384,12 @@ export function createGitWorkbench({rootRef, chatID, activeFile, activeFileRef, 
       const r=value.review
       if(value.version!==1 || value.state!=='ready' || typeof value.requestID!=='string' || typeof value.expectedDigest!=='string' || !r || r.remoteName!==body.remoteName || r.branch!==body.branch || typeof r.targetOID!=='string' || !(r.oldOID===null || typeof r.oldOID==='string') || !['local','https'].includes(r.transport) || r.remoteMayMove!==true)throw Error('Invalid fetch review')
       pending={kind:'fetch',requestID:value.requestID,expectedDigest:value.expectedDigest};status.textContent='Review the observed remote commit. Fetch transfers that exact commit; the remote may move afterward. Private authenticated remotes are unavailable.'
-      const summary=document.createElement('pre');summary.style.cssText=detail.style.cssText;summary.textContent=`Remote: ${r.remoteName}${r.transport==='https' && r.host ? ' · '+r.host : ' · local folder'}\nBranch: ${r.branch}\nObserved commit: ${r.targetOID}\nCurrent tracking commit: ${r.oldOID || 'absent'}`;review.append(summary)
+      review.append(reviewFields([
+        ['Remote', r.remoteName],
+        r.transport === 'https' && r.host ? ['Host', r.host] : ['Local folder'],
+        ['Branch', r.branch], ['Observed commit', r.targetOID],
+        ['Current tracking commit', r.oldOID || 'absent', !r.oldOID],
+      ]))
       const confirm=document.createElement('button'),cancel=document.createElement('button');confirm.type=cancel.type='button';confirm.textContent='Fetch reviewed commit';cancel.textContent='Cancel review'
       cancel.addEventListener('click',()=>{if(!issued){pending=null;review.replaceChildren();status.textContent='Review cancelled.'}})
       confirm.addEventListener('click',async()=>{if(issued || turn!==serial || !isCurrent() || pending?.requestID!==value.requestID)return;confirm.disabled=cancel.disabled=true;issued=true;choose.disabled=operationChoice.disabled=reviewButton.disabled=refresh.disabled=remoteName.disabled=remoteBranch.disabled=remoteFolder.disabled=true
@@ -323,7 +413,12 @@ export function createGitWorkbench({rootRef, chatID, activeFile, activeFileRef, 
       const r=value.review
       if(value.version!==1 || value.state!=='ready' || typeof value.requestID!=='string' || typeof value.expectedDigest!=='string' || !r || r.remoteName!==body.remoteName || r.branch!==body.branch || typeof r.targetOID!=='string' || !(r.observedOID===null || typeof r.observedOID==='string') || !['local','https'].includes(r.transport) || r.remoteMayMove!==true || r.force!==false)throw Error('Invalid push review')
       pending={kind:'push',requestID:value.requestID,expectedDigest:value.expectedDigest};status.textContent='Push this exact commit without force. The observed remote commit may change; the server checks fast-forward. Private authenticated remotes are unavailable.'
-      const summary=document.createElement('pre');summary.style.cssText=detail.style.cssText;summary.textContent=`Remote: ${r.remoteName}${r.transport==='https' && r.host ? ' · '+r.host : ' · local folder'}\nBranch: ${r.branch}\nCommit to push: ${r.targetOID}\nRemote commit observed at review: ${r.observedOID || 'absent'}`;review.append(summary)
+      review.append(reviewFields([
+        ['Remote', r.remoteName],
+        r.transport === 'https' && r.host ? ['Host', r.host] : ['Local folder'],
+        ['Branch', r.branch], ['Commit to push', r.targetOID],
+        ['Remote commit observed at review', r.observedOID || 'absent', !r.observedOID],
+      ]))
       const confirm=document.createElement('button'),cancel=document.createElement('button');confirm.type=cancel.type='button';confirm.textContent='Push reviewed commit';cancel.textContent='Cancel review'
       cancel.addEventListener('click',()=>{if(!issued){pending=null;review.replaceChildren();status.textContent='Review cancelled.'}})
       confirm.addEventListener('click',async()=>{if(issued || turn!==serial || !isCurrent() || pending?.requestID!==value.requestID)return;confirm.disabled=cancel.disabled=true;issued=true;choose.disabled=operationChoice.disabled=reviewButton.disabled=refresh.disabled=pushRemote.disabled=pushBranch.disabled=pushFolder.disabled=true
@@ -339,7 +434,11 @@ export function createGitWorkbench({rootRef, chatID, activeFile, activeFileRef, 
       const r=value.review
       if(value.version!==1 || value.state!=='ready' || typeof value.requestID!=='string' || typeof value.expectedDigest!=='string' || !r || typeof r.name!=='string' || typeof r.indexOID!=='string' || typeof r.before!=='string' || typeof r.after!=='string' || !/^[0-9a-f]{64}$/.test(r.beforeSHA256) || !/^[0-9a-f]{64}$/.test(r.afterSHA256) || ['beforeCR','afterCR','beforeBOM','afterBOM'].some(k=>typeof r[k]!=='boolean') || r.indexObserved!==true || r.atomicIndex!==false)throw Error('Invalid discard review')
       pending={kind:'discard',requestID:value.requestID,expectedDigest:value.expectedDigest,fileRef};status.textContent='Restore the exact reviewed index bytes. History captures the current file; a later index change may leave unstaged differences.'
-      const info=document.createElement('pre');info.style.cssText=detail.style.cssText;info.textContent=`File: ${r.name}\nIndex blob observed: ${r.indexOID}\nCurrent SHA-256: ${r.beforeSHA256} · CR: ${r.beforeCR?'yes':'no'} · BOM: ${r.beforeBOM?'yes':'no'}\nReviewed SHA-256: ${r.afterSHA256} · CR: ${r.afterCR?'yes':'no'} · BOM: ${r.afterBOM?'yes':'no'}`;review.append(info)
+      review.append(reviewFields([
+        ['File', r.name], ['Index blob observed', r.indexOID],
+        ['Current SHA-256', r.beforeSHA256], ['CR', r.beforeCR ? 'yes' : 'no', true], ['BOM', r.beforeBOM ? 'yes' : 'no', true],
+        ['Reviewed SHA-256', r.afterSHA256], ['CR', r.afterCR ? 'yes' : 'no', true], ['BOM', r.afterBOM ? 'yes' : 'no', true],
+      ]))
       for(const [label,text] of [['Current file',r.before],['Reviewed index version',r.after]]){const head=document.createElement('strong'),content=document.createElement('pre');head.textContent=label;content.style.cssText=detail.style.cssText;content.textContent=text;review.append(head,content)}
       const confirm=document.createElement('button'),cancel=document.createElement('button');confirm.type=cancel.type='button';confirm.textContent='Restore reviewed index version';cancel.textContent='Cancel review'
       cancel.addEventListener('click',()=>{if(!issued){pending=null;review.replaceChildren();status.textContent='Review cancelled.'}})
@@ -366,15 +465,19 @@ export function createGitWorkbench({rootRef, chatID, activeFile, activeFileRef, 
   let worktreeDestination='';worktreeForm.append(worktreeSupport,worktreeTarget,worktreeName,worktreeFolder,worktreeOwned);pane.insertBefore(worktreeForm,status)
   worktreeFolder.addEventListener('click',async()=>{if(issued || !isCurrent())return;const turn=++serial;try{const value=await selectFolder?.();if(value && turn===serial && isCurrent()){worktreeDestination=value;status.textContent='Destination selected.'}}catch{if(turn===serial && isCurrent())status.textContent='Destination unavailable.'}})
   const loadOwnedWorktrees=async(kind)=>{const turn=serial;worktreeOwned.replaceChildren();try{const value=await post('worktree-owned',{version:1,chatID,rootRef});if(turn!==serial || !isCurrent())return
-    if(value.state!=='ready' || !Array.isArray(value.items))throw Error('unavailable');for(const item of value.items.filter(item=>item.action===kind)){const option=document.createElement('option');option.value=item.operationID;option.textContent=`${kind==='undo'?'Undo':'Redo'} · ${item.targetOID}`;worktreeOwned.append(option)}
+    if(value.state!=='ready' || !Array.isArray(value.items))throw Error('unavailable');for(const item of value.items.filter(item=>item.action===kind)){const option=document.createElement('option');option.value=item.operationID;showMessage(option, () => uiMessage(kind==='undo'?'Undo':'Redo')+' · '+item.targetOID);worktreeOwned.append(option)}
     status.textContent=value.partial?'Owned operations: partial result.':'Select an owned operation.'
   }catch{if(turn===serial && isCurrent())status.textContent='Owned worktrees unavailable.'}}
   const previewWorktree=async(kind)=>{const turn=++serial;review.replaceChildren();status.textContent='Preparing worktree review…'
     const body={version:1,operation:kind,chatID,rootRef,...(kind==='create'?{destinationRef:worktreeDestination,name:worktreeName.value,targetOID:worktreeTarget.value.trim()}:{selectedOperationID:worktreeOwned.value})}
     try{const value=await post('worktree-preview',body);if(turn!==serial || !isCurrent())return
       if(value.state!=='ready' || !value.requestID || !value.expectedDigest || !value.review){status.textContent='Worktree review unavailable or unsupported.';return}
-      pending={kind:'worktree',requestID:value.requestID,expectedDigest:value.expectedDigest};const summary=document.createElement('pre');summary.style.cssText=detail.style.cssText
-      summary.textContent=`${kind==='create'?'Create detached worktree':kind==='undo'?'Undo unchanged owned worktree':'Redo owned worktree'}\nCommit: ${value.review.targetOID}\nFiles: ${value.review.files} · bytes: ${value.review.bytes}\n${kind==='create'?'The selected folder name must remain absent.':'Changed or occupied destinations are refused.'}`;review.append(summary)
+      pending={kind:'worktree',requestID:value.requestID,expectedDigest:value.expectedDigest}
+      review.append(reviewFields([
+        [kind === 'create' ? 'Create detached worktree' : kind === 'undo' ? 'Undo unchanged owned worktree' : 'Redo owned worktree'],
+        ['Commit', value.review.targetOID], ['Files', value.review.files], ['Bytes', value.review.bytes],
+        [kind === 'create' ? 'The selected folder name must remain absent.' : 'Changed or occupied destinations are refused.'],
+      ]))
       const confirm=document.createElement('button'),cancel=document.createElement('button');confirm.type=cancel.type='button';confirm.textContent='Confirm reviewed worktree';cancel.textContent='Cancel review'
       cancel.addEventListener('click',()=>{if(!issued){pending=null;review.replaceChildren();status.textContent='Review cancelled.'}})
       confirm.addEventListener('click',async()=>{if(issued || turn!==serial || !isCurrent() || pending?.requestID!==value.requestID)return;confirm.disabled=cancel.disabled=true;issued=true;choose.disabled=operationChoice.disabled=reviewButton.disabled=refresh.disabled=worktreeFolder.disabled=worktreeTarget.disabled=worktreeName.disabled=worktreeOwned.disabled=true
@@ -394,14 +497,14 @@ export function createGitWorkbench({rootRef, chatID, activeFile, activeFileRef, 
     const rows = [...(activeFile ? [{path:activeFile, index:'', worktree:'', active:true}] : []), ...result.items.filter(item => item.path !== activeFile)]
     for (const item of rows) {
       const row = document.createElement('div'); const label = document.createElement('span')
-      label.textContent = item.active ? `Active file: ${item.path} ` : `${item.index}${item.worktree} ${item.path} `; row.append(label)
+      showMessage(label, () => item.active ? uiMessage('Active file: {0}', item.path) : `${item.index}${item.worktree} ${item.path}`); row.append(label)
       for (const [operation, name] of [['worktree','Working'],['staged','Staged'],['headDiff','HEAD']]) {
         const button = document.createElement('button'); button.type = 'button'; button.textContent = name
         button.addEventListener('click', async () => {
           if (issued || !isCurrent()) return
-          const turn = ++serial; detail.textContent = 'Reading diff…'
-          try { const value = await read({operation, path:item.path, expected:snapshot}); if (turn === serial && isCurrent()) detail.textContent = value.state === 'ready' ? (value.diff || '(No textual diff)') : value.state === 'stale' ? 'Changed since refresh. Refresh to continue.' : 'Diff unavailable or unsupported.' }
-          catch { if (turn === serial && isCurrent()) detail.textContent = 'Diff unavailable.' }
+          const turn = ++serial; showMessage(detail, () => uiMessage('Reading diff…'))
+          try { const value = await read({operation, path:item.path, expected:snapshot}); if (turn === serial && isCurrent()) showMessage(detail, () => value.state === 'ready' ? (value.diff || uiMessage('(No textual diff)')) : uiMessage(value.state === 'stale' ? 'Changed since refresh. Refresh to continue.' : 'Diff unavailable or unsupported.')) }
+          catch { if (turn === serial && isCurrent()) showMessage(detail, () => uiMessage('Diff unavailable.')) }
         }); row.append(button)
       }
       list.append(row)

@@ -1,0 +1,2090 @@
+{
+  "id": "batch-151",
+  "group": "imps",
+  "surface": "imps",
+  "entry_count": 161,
+  "character_count": 17951,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.a.handler.associated.memory.must.keep.the.user.subject.token",
+      "source": "A Handler-associated memory must keep the %USER% subject token.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:467"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.newer.retry.already.exists.for.this.file.refresh.its",
+      "source": "A newer retry already exists for this file. Refresh its status before retrying again.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2222"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.reviewed.memory.must.contain.1.to.5000.characters",
+      "source": "A reviewed memory must contain 1 to 5000 characters.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:441"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.a.saved.memory.reference.is.required.for.this.review",
+      "source": "A saved Memory reference is required for this review.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2967"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.an.assistant.self.memory.must.keep.explicit.first.person.wording",
+      "source": "An assistant-self memory must keep explicit first-person wording.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:475"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.an.authenticated.memory.scope.is.required",
+      "source": "An authenticated Memory scope is required.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1489",
+        "services/memory/import_batch.py:1698",
+        "services/memory/import_batch.py:996"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.auto.match.failed.cannot.read.pixels",
+      "source": "Auto match failed: cannot read pixels",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/imps.js:2545"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.both.import.owners.contain.staged.source.bytes",
+      "source": "Both import owners contain staged source bytes.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1502"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.choose.between.1.and.value.files.per.import",
+      "source": "Choose between 1 and {0} files per import.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1702"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.direct.image.endpoints.are.retired.choose.a.managed.model.route",
+      "source": "Direct image endpoints are retired; choose a managed model route.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/imps_routes.py:52"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.github.url.must.include.value.or.value",
+      "source": "GitHub URL must include {0} or {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:470"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.github.url.must.not.contain.a.fragment",
+      "source": "GitHub URL must not contain a fragment",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:249"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.github.url.must.not.contain.a.query.string",
+      "source": "GitHub URL must not contain a query string",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:247"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.github.blob.url.must.point.to.skill.md",
+      "source": "GitHub blob URL must point to SKILL.md",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:686"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.github.listing.escaped.the.skill.directory",
+      "source": "GitHub listing escaped the skill directory",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:666"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.github.request.failed.value",
+      "source": "GitHub request failed ({0})",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:542"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.github.request.failed.value.value",
+      "source": "GitHub request failed ({0}): {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:541"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.github.returned.a.duplicate.skill.file",
+      "source": "GitHub returned a duplicate skill file",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:669"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.github.returned.an.invalid.commit.revision",
+      "source": "GitHub returned an invalid commit revision",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:592",
+        "services/memory/skill_importer.py:596"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.github.returned.an.invalid.directory.listing",
+      "source": "GitHub returned an invalid directory listing",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:628",
+        "services/memory/skill_importer.py:632"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.github.returned.an.unsafe.directory.entry",
+      "source": "GitHub returned an unsafe directory entry",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:641"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.github.returned.an.unsupported.directory.entry",
+      "source": "GitHub returned an unsupported directory entry",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:657"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.github.source.is.not.pinned.to.an.immutable.commit",
+      "source": "GitHub source is not pinned to an immutable commit",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:86"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.github.url",
+      "source": "Invalid GitHub URL",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:457"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.denoise.strength",
+      "source": "Invalid denoise strength",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/imps_routes.py:113"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.harmonize.options",
+      "source": "Invalid harmonize options",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/imps_routes.py:89"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.hint.mask",
+      "source": "Invalid hint mask",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/imps_routes.py:164"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.image",
+      "source": "Invalid image",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/imps_routes.py:143"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.import.receipt",
+      "source": "Invalid import receipt.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:3121"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.inpaint.options",
+      "source": "Invalid inpaint options",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/imps_routes.py:82"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.raw.github.url",
+      "source": "Invalid raw GitHub URL",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:441"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.value",
+      "source": "Invalid {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/imps_routes.py:28"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.imps.image.value.failed",
+      "source": "Managed Imps image {0} failed",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/imps_routes.py:63"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.segmentation.returned.an.invalid.mask",
+      "source": "Managed segmentation returned an invalid mask",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/imps_routes.py:132"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.missing.value",
+      "source": "Missing {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/imps_routes.py:30"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.skill.md.found.link.to.a.skill.folder.or",
+      "source": "No SKILL.md found — link to a skill folder or SKILL.md on GitHub",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:694"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.managed.imps.route.supports.value.badf93b7",
+      "source": "No managed Imps route supports {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/imps_routes.py:61"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.a.failed.import.item.can.be.retried",
+      "source": "Only a failed import item can be retried.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.accepted.memory.reviews.may.include.a.saved.reference",
+      "source": "Only accepted Memory reviews may include a saved reference.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2969"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.only.an.import.batch.waiting.for.review.can.be.dismissed",
+      "source": "Only an import batch waiting for review can be dismissed.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:3185"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.prepare.this.import.suggestion.before.saving.it",
+      "source": "Prepare this import suggestion before saving it.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2937",
+        "services/memory/import_batch.py:2957"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provide.at.least.one.point.box.or.object.text",
+      "source": "Provide at least one point, box, or object text",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/imps_routes.py:126"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.request.body.must.be.an.object",
+      "source": "Request body must be an object",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/imps_routes.py:75"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.run.a.full.image.prompt.edit",
+      "source": "Run a full-image prompt edit",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/imps.js:496"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.snapshot.review.is.private",
+      "source": "Snapshot review is private.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2103"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.snapshot.review.is.unavailable",
+      "source": "Snapshot review is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2085",
+        "services/memory/import_batch.py:2464",
+        "services/memory/import_batch.py:2511",
+        "services/memory/import_batch.py:2516",
+        "services/memory/import_batch.py:257",
+        "services/memory/import_batch.py:261",
+        "services/memory/import_batch.py:263",
+        "services/memory/import_batch.py:2763",
+        "services/memory/import_batch.py:2765",
+        "services/memory/import_batch.py:2932",
+        "services/memory/import_batch.py:2934"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.snapshot.review.remains.pending",
+      "source": "Snapshot review remains pending.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:3039"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.snapshot.staging.claim.unavailable",
+      "source": "Snapshot staging claim unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2099",
+        "services/memory/import_batch.py:2493"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.snapshot.staging.inventory.exceeds.its.bound",
+      "source": "Snapshot staging inventory exceeds its bound.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2496"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.snapshot.staging.inventory.unavailable",
+      "source": "Snapshot staging inventory unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2483",
+        "services/memory/import_batch.py:2488"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.snapshot.staging.is.unavailable",
+      "source": "Snapshot staging is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1987"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.snapshot.staging.rows.remain",
+      "source": "Snapshot staging rows remain.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2503"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.some.staged.import.sources.remain.after.reset",
+      "source": "Some staged import sources remain after reset.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1673"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.staged.import.source.is.unavailable",
+      "source": "Staged import source is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:908",
+        "services/memory/import_batch.py:954"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.markdown.import.provenance.changed",
+      "source": "The Markdown import provenance changed.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2045",
+        "services/memory/import_batch.py:394"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.memory.import.job.could.not.be.recorded",
+      "source": "The Memory import job could not be recorded.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1950"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.memory.import.job.substrate.is.unavailable.try.again.shortly",
+      "source": "The Memory import job substrate is unavailable; try again shortly.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1806"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.account.is.unavailable",
+      "source": "The import account is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:535",
+        "services/memory/import_batch.py:541",
+        "services/memory/import_batch.py:551",
+        "services/memory/import_batch.py:559"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.action.identity.is.invalid",
+      "source": "The import action identity is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1781"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.batch.cannot.accept.that.update",
+      "source": "The import batch cannot accept that update.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:708"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.batch.could.not.be.dismissed",
+      "source": "The import batch could not be dismissed.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:3203"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.batch.is.not.available",
+      "source": "The import batch is not available.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2002",
+        "services/memory/import_batch.py:2188",
+        "services/memory/import_batch.py:2533",
+        "services/memory/import_batch.py:3181",
+        "services/memory/import_batch.py:3216",
+        "services/memory/import_batch.py:693"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.batch.list.is.unavailable",
+      "source": "The import batch list is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:3158"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.identity.context.is.invalid",
+      "source": "The import identity context is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1746"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.item.is.not.available",
+      "source": "The import item is not available.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2008",
+        "services/memory/import_batch.py:2011",
+        "services/memory/import_batch.py:2200",
+        "services/memory/import_batch.py:2205"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.item.state.is.invalid",
+      "source": "The import item state is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1989",
+        "services/memory/import_batch.py:2034"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.job.record.is.unavailable",
+      "source": "The import job record is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:130",
+        "services/memory/import_batch.py:132"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.manifest.is.invalid",
+      "source": "The import manifest is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1715",
+        "services/memory/import_batch.py:1722"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.result.could.not.be.recorded",
+      "source": "The import result could not be recorded.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2158"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.retry.could.not.be.recorded",
+      "source": "The import retry could not be recorded.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2308"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.source.identity.is.invalid",
+      "source": "The import source identity is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:781"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.source.is.unavailable",
+      "source": "The import source is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:761"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.staging.authority.changed",
+      "source": "The import staging authority changed.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1176"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.staging.authority.is.unavailable",
+      "source": "The import staging authority is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1151"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.staging.inventory.is.ambiguous",
+      "source": "The import staging inventory is ambiguous.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1059",
+        "services/memory/import_batch.py:1070",
+        "services/memory/import_batch.py:1113"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.staging.inventory.is.too.large",
+      "source": "The import staging inventory is too large.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1065"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.staging.inventory.is.unavailable",
+      "source": "The import staging inventory is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1036",
+        "services/memory/import_batch.py:1041",
+        "services/memory/import_batch.py:1045",
+        "services/memory/import_batch.py:1048",
+        "services/memory/import_batch.py:1056",
+        "services/memory/import_batch.py:1063",
+        "services/memory/import_batch.py:1138",
+        "services/memory/import_batch.py:1395"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.staging.migration.preview.is.stale",
+      "source": "The import staging migration preview is stale.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1509"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.staging.move.is.unavailable",
+      "source": "The import staging move is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1466"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.staging.path.is.invalid",
+      "source": "The import staging path is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1002",
+        "services/memory/import_batch.py:1011",
+        "services/memory/import_batch.py:1017",
+        "services/memory/import_batch.py:1540",
+        "services/memory/import_batch.py:1657",
+        "services/memory/import_batch.py:1666"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.staging.platform.is.unavailable",
+      "source": "The import staging platform is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1073",
+        "services/memory/import_batch.py:1380",
+        "services/memory/import_batch.py:1401",
+        "services/memory/import_batch.py:1571",
+        "services/memory/import_batch.py:807"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.staging.purge.is.unavailable",
+      "source": "The import staging purge is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1628"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.staging.reset.preview.is.stale",
+      "source": "The import staging reset preview is stale.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1641"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.staging.source.is.unavailable",
+      "source": "The import staging source is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:855"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.import.status.is.unavailable",
+      "source": "The import status is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:3258"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.import.identity.is.ambiguous",
+      "source": "The original import identity is ambiguous.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1841"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.import.review.changed",
+      "source": "The original import review changed.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2614",
+        "services/memory/import_batch.py:2701",
+        "services/memory/import_batch.py:2945",
+        "services/memory/import_batch.py:3046"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.import.review.is.unavailable",
+      "source": "The original import review is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2609",
+        "services/memory/import_batch.py:2621",
+        "services/memory/import_batch.py:2636",
+        "services/memory/import_batch.py:2645",
+        "services/memory/import_batch.py:2656",
+        "services/memory/import_batch.py:2709",
+        "services/memory/import_batch.py:2908",
+        "services/memory/import_batch.py:3026",
+        "services/memory/import_batch.py:3053"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.review.history.is.full",
+      "source": "The original review history is full.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2829"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.original.staging.inventory.is.unavailable",
+      "source": "The original staging inventory is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1405",
+        "services/memory/import_batch.py:1575"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.published.memory.reference.is.invalid",
+      "source": "The published Memory reference is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:509"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.review.actor.is.invalid",
+      "source": "The review actor is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2739"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.review.decision.changed.refresh.before.retrying.it",
+      "source": "The review decision changed; refresh before retrying it.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:3048"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.review.decision.changed.refresh.before.saving.it",
+      "source": "The review decision changed; refresh before saving it.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2947"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.review.decision.changed.use.a.new.action",
+      "source": "The review decision changed; use a new action.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2602",
+        "services/memory/import_batch.py:2787",
+        "services/memory/import_batch.py:2818"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.review.decision.could.not.be.recorded",
+      "source": "The review decision could not be recorded.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2874"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.review.decision.is.invalid",
+      "source": "The review decision is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2735"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.review.failure.could.not.be.recorded",
+      "source": "The review failure could not be recorded.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:3085"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.review.failure.is.invalid",
+      "source": "The review failure is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:517"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.review.idempotency.key.is.invalid",
+      "source": "The review idempotency key is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:493"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.review.outcome.does.not.match.its.decision",
+      "source": "The review outcome does not match its decision.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2965"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.review.outcome.is.invalid",
+      "source": "The review outcome is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2901"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.review.payload.is.invalid",
+      "source": "The review payload is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:142"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.review.result.could.not.be.recorded",
+      "source": "The review result could not be recorded.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2998"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.reviewed.memory.category.is.invalid",
+      "source": "The reviewed memory category is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:444"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.reviewed.memory.proposal.is.invalid",
+      "source": "The reviewed memory proposal is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:438"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.reviewed.question.association.is.invalid",
+      "source": "The reviewed question association is invalid.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:450"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.selected.route.cannot.perform.value",
+      "source": "The selected route cannot perform {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/imps_routes.py:59"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.selective.staging.cleanup.is.unavailable",
+      "source": "The selective staging cleanup is unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1333"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.staged.import.changed",
+      "source": "The staged import changed.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1110",
+        "services/memory/import_batch.py:1118",
+        "services/memory/import_batch.py:1124"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.staged.import.owner.migration.did.not.converge",
+      "source": "The staged import owner migration did not converge.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1562"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.staged.import.sources.could.not.be.moved",
+      "source": "The staged import sources could not be moved.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1554"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.staged.import.sources.disappeared.during.owner.migration",
+      "source": "The staged import sources disappeared during owner migration.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1528"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.target.import.owner.already.has.staged.source.bytes",
+      "source": "The target import owner already has staged source bytes.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1545"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.target.import.staging.preview.is.stale",
+      "source": "The target import staging preview is stale.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1519"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.finalized.import.batch.cannot.retry.that.item.upload.it",
+      "source": "This finalized import batch cannot retry that item; upload it again.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2192"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.import.action.has.different.content",
+      "source": "This import action has different content.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1839"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.import.batch.changed.while.it.was.being.created.retry",
+      "source": "This import batch changed while it was being created; retry it.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1944"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.import.cannot.be.retried.check.the.original.import.status",
+      "source": "This import cannot be retried. Check the original import status.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2217"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.import.item.is.already.final.retry.it.to.create",
+      "source": "This import item is already final. Retry it to create a new attempt.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2026"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.import.item.is.already.waiting.for.review",
+      "source": "This import item is already waiting for review.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2031"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.import.item.is.no.longer.available.upload.it.again",
+      "source": "This import item is no longer available; upload it again.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:984"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.import.item.is.not.waiting.for.review",
+      "source": "This import item is not waiting for review.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2820"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.import.suggestion.is.already.being.saved",
+      "source": "This import suggestion is already being saved.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2814"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.import.suggestion.is.not.being.saved",
+      "source": "This import suggestion is not being saved.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:3061"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.import.suggestion.was.already.reviewed",
+      "source": "This import suggestion was already reviewed.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2802",
+        "services/memory/import_batch.py:2955"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.staged.import.item.expired.upload.it.again",
+      "source": "This staged import item expired; upload it again.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:987"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.transfer.account.unavailable",
+      "source": "Transfer account unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2316",
+        "services/memory/import_batch.py:2349",
+        "services/memory/import_batch.py:2352",
+        "services/memory/import_batch.py:2359",
+        "services/memory/import_batch.py:2383",
+        "services/memory/import_batch.py:2405"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.transfer.import.unavailable",
+      "source": "Transfer import unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1692",
+        "services/memory/import_batch.py:1694",
+        "services/memory/import_batch.py:1770"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.transfer.intake.changed",
+      "source": "Transfer intake changed.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2067",
+        "services/memory/import_batch.py:2343",
+        "services/memory/import_batch.py:2435",
+        "services/memory/import_batch.py:2456",
+        "services/memory/import_batch.py:2923"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.transfer.intake.is.private",
+      "source": "Transfer intake is private.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1985",
+        "services/memory/import_batch.py:2013",
+        "services/memory/import_batch.py:2015",
+        "services/memory/import_batch.py:2203",
+        "services/memory/import_batch.py:2593",
+        "services/memory/import_batch.py:2667",
+        "services/memory/import_batch.py:2750",
+        "services/memory/import_batch.py:2920",
+        "services/memory/import_batch.py:3037",
+        "services/memory/import_batch.py:967"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.transfer.intake.unavailable",
+      "source": "Transfer intake unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:1886",
+        "services/memory/import_batch.py:1917",
+        "services/memory/import_batch.py:2070",
+        "services/memory/import_batch.py:2079",
+        "services/memory/import_batch.py:2110",
+        "services/memory/import_batch.py:2313",
+        "services/memory/import_batch.py:2328",
+        "services/memory/import_batch.py:2334",
+        "services/memory/import_batch.py:2419",
+        "services/memory/import_batch.py:2670",
+        "services/memory/import_batch.py:2753",
+        "services/memory/import_batch.py:2858",
+        "services/memory/import_batch.py:2925",
+        "services/memory/import_batch.py:969"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.transfer.original.changed",
+      "source": "Transfer original changed.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2372",
+        "services/memory/import_batch.py:2398"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.transfer.original.unavailable",
+      "source": "Transfer original unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2375",
+        "services/memory/import_batch.py:3222",
+        "services/memory/import_batch.py:3232",
+        "services/memory/import_batch.py:3243"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.transfer.outcome.changed",
+      "source": "Transfer outcome changed.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2451"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.transfer.outcome.unavailable",
+      "source": "Transfer outcome unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2447"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.transfer.package.unavailable",
+      "source": "Transfer package unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2363",
+        "services/memory/import_batch.py:2387",
+        "services/memory/import_batch.py:2411"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.transfer.review.changed",
+      "source": "Transfer review changed.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2365",
+        "services/memory/import_batch.py:2389"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.transfer.review.identity.unavailable",
+      "source": "Transfer review identity unavailable.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2431",
+        "services/memory/import_batch.py:2440"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.transfer.text.changed",
+      "source": "Transfer text changed.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2074",
+        "services/memory/import_batch.py:2778"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.turn.the.image.counter.clockwise",
+      "source": "Turn the image counter-clockwise",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/imps.js:487"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.the.snapshot.review.action",
+      "source": "Use the snapshot review action.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/import_batch.py:2758",
+        "services/memory/import_batch.py:2928"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bundle.has.no.skill.md",
+      "source": "bundle has no SKILL.md",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:705"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.compressed.response.cannot.be.safely.bounded.value",
+      "source": "compressed response cannot be safely bounded: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:348",
+        "services/memory/skill_importer.py:374"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.expected.a.directory.on.github",
+      "source": "expected a directory on GitHub",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:626"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.host.does.not.resolve.to.an.ip",
+      "source": "host does not resolve to an IP",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:292"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.host.does.not.resolve.value",
+      "source": "host does not resolve: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.github.owner",
+      "source": "invalid GitHub owner",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:485"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.github.repository",
+      "source": "invalid GitHub repository",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:487"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.invalid.github.revision",
+      "source": "invalid GitHub revision",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:494"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.non.text.file.value",
+      "source": "non-text file: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:572"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.path.not.found.on.github",
+      "source": "path not found on GitHub",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:539"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.response.too.large.value",
+      "source": "response too large: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:339",
+        "services/memory/skill_importer.py:353",
+        "services/memory/skill_importer.py:383",
+        "services/memory/skill_importer.py:386",
+        "services/memory/skill_importer.py:563"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skill.bundle.exceeds.directory.depth.limit",
+      "source": "skill bundle exceeds directory depth limit",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:610",
+        "services/memory/skill_importer.py:646"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skill.bundle.exceeds.file.count.limit",
+      "source": "skill bundle exceeds file count limit",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:661"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skill.bundle.exceeds.size.limit",
+      "source": "skill bundle exceeds size limit",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:673"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skills.sh.url.must.not.contain.a.fragment",
+      "source": "skills.sh URL must not contain a fragment",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:263"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skills.sh.url.must.not.contain.a.query.string",
+      "source": "skills.sh URL must not contain a query string",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:261"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skills.sh.page.did.not.link.to.a.github.skill",
+      "source": "skills.sh page did not link to a GitHub skill",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:427"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.skills.sh.redirect.must.stay.on.skills.sh.or.github",
+      "source": "skills.sh redirect must stay on skills.sh or GitHub (got {0})",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:430"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.too.many.redirects.while.fetching.skill.bundle",
+      "source": "too many redirects while fetching skill bundle",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "services/memory/skill_importer.py:394"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

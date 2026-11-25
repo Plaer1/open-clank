@@ -1,45 +1,1117 @@
 {
   "id": "batch-022",
-  "group": "docs.openclank-docs-accounts-models",
-  "surface": "docs",
-  "entry_count": 3,
-  "character_count": 3582,
-  "complexity": "prose",
-  "instruction": "-quiet, but with all required info. Preserve section order and levels, code examples, link and embed targets, and locked product names. Translate visible labels when supported.",
+  "group": "cookbook",
+  "surface": "cookbook",
+  "entry_count": 81,
+  "character_count": 8063,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "docs.openclank-docs-accounts-models.body",
-      "source": "# Accounts and Models\n\nSign in to the Open Clank account that owns your chats and journal pages. Connect a model for that account in [Settings](clank://settings) → **Add Provider**.\n\n## Connect a model\n\n- **Local** connects to a model server running at an address Open Clank can reach. See [[Compare and Cookbook]] for serving a downloaded model.\n- **API** takes a supported endpoint and its credential. The provider’s API quota and billing apply.\n- **Subscription** uses a sign-in method offered by the provider. Model availability follows that account’s entitlements.\n\nIf **Provider login** is waiting, choose **Open current sign-in**. Enter the **Sign-in code** if offered. For manual callbacks, use the authorization-code field and **Complete login** on the original flow. Return to **Add Provider** or **Model Management** to resume an unfinished sign-in. Use **Cancel login** to abandon it. If the result is unclear, check Model Management before starting again.\n\n## Check the inventory and use the route\n\nIn [Model Management](clank://settings/added-models), expand the connection and check **Models**. An empty list can mean the local server is unreachable, the API credential or endpoint needs correction, or the subscription still needs sign-in under **Account & advanced**. Use **Refresh models** after correcting it. A failed refresh can leave the last known list visible.\n\nSelect an available model in Chat. Its response label and [[Usage and Stats|Usage]] show which model answered. Switching models keeps the chat intact.\n\nOn the connection, **Disable** pauses the route and **Delete** removes the connection and its accounts. Use **Remove** on an individual account to detach it. On eligible models, **Share** lets you choose or remove named recipients. Models shared with you appear in Model Management.\n",
+      "key": "ui.using.manual.hardware",
+      "source": "Using manual hardware",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "js-template-html-attribute",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/cookbook-hwfit.js:1134"
       ],
-      "context": "manual body",
-      "complexity": "prose"
-    },
-    {
-      "key": "docs.openclank-docs-accounts-models.title",
-      "source": "Accounts and Models",
-      "placeholders": [],
-      "kind": "structured-label",
-      "status": "live",
-      "locations": [
-        "src/openclank/official_docs_content.py"
-      ],
-      "context": "manual title",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "docs.openclank-docs-accounts-models.body.compat-7024ed5d4ec7",
-      "source": "# Accounts and Models\n\nOpen Clank is multi-account. Each account owns its own chats, documents, files\nand settings, so two people can share one installation without seeing each\nother's work.\n\n## Your account\n\nYour account is chosen at sign-in. Documents, tasks, memory and settings are\nscoped to that account. If you sign in as someone else you get their\nworkspace, not yours — nothing is merged.\n\nLocal installs without authentication map to a single local account. The\nCopal document store is still scoped per owner internally, so enabling\nauthentication later does not scramble existing data.\n\n## Choosing a model\n\nModels are configured in [Settings](clank://settings/providers). A provider is\nthe service that runs a model — a local runtime, or a hosted API you bring a\nkey for.\n\nPractical guidance:\n\n- Pick a small, fast model for quick edits and summaries.\n- Pick a stronger model for long reasoning, code or research.\n- Switch mid-conversation if a task grows; the transcript keeps both.\n\nCompare is available for side-by-side answers from two models on the same\nprompt. It is useful when you are deciding which model to keep.\n\n## What Open Clank does not do\n\n- It does not choose a model for you or silently fall back to a different\n  provider without telling you.\n- It does not send your documents to a provider unless a tool call or prompt\n  needs them.\n- It does not store provider API keys in your documents or in first-party\n  source.\n\nSee [[Limits and Platform Support]] for what runs where.",
+      "key": "ui.uv.pip.install.u.sglang.all.torch.backend.auto",
+      "source": "uv pip install -U \"sglang[all]\" --torch-backend auto",
       "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "previous manual wording and translations retained outside the live guide",
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-deps-recipes.js:47"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vae.slicing.value",
+      "source": "VAE Slicing{1}",
+      "placeholders": [
+        "1"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1687"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.bin.python3",
+      "source": "{0}/bin/python3",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:631",
+        "static/js/cookbook-diagnosis.js:642",
+        "static/js/cookbook-diagnosis.js:729",
+        "static/js/cookbook-diagnosis.js:754",
+        "static/js/cookbook-diagnosis.js:776",
+        "static/js/cookbook-diagnosis.js:795",
+        "static/js/cookbook-diagnosis.js:800"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.failed",
+      "source": "{0} failed:",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1818",
+        "static/js/cookbook.js:1825"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.full.storage.format",
+      "source": "{0} — full storage format",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1422"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.g.9cc672f0",
+      "source": "{4}G",
+      "placeholders": [
+        "4"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:2764"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.gpu.value",
+      "source": "{2} GPU{3}",
+      "placeholders": [
+        "2",
+        "3"
+      ],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:281"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.has.multiple.gguf.files.pick.what.to.delete",
+      "source": "{0} has multiple GGUF files. Pick what to delete.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1020"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.is.already.value",
+      "source": "{0} is already {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookDownload.js:568"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.is.not.finished.downloading.resume.the.download.on.the",
+      "source": "{0} is not finished downloading. Resume the download on the selected cache server?",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:3833"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.is.still.downloading.was.marked.finished.after.a.restart",
+      "source": "{0} is still downloading (was marked finished after a restart — revived)",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookDownload.js:604"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.llama.cpp.build.on.value.re.launch.the.serve",
+      "source": "{0} llama.cpp build on {1}. Re-launch the serve task to rebuild.",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1822"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.m.pip.install.force.reinstall.vllm",
+      "source": "{0} -m pip install --force-reinstall vllm",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:796"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.m.pip.install.u.torch",
+      "source": "{0} -m pip install -U torch",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:801"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.m.pip.install.u.triton.triton.kernels",
+      "source": "{0} -m pip install -U triton triton-kernels",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:730"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.m.pip.install.u.vllm",
+      "source": "{0} -m pip install -U vllm",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:755"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.m.pip.install.u.vllm.transformers",
+      "source": "{0} -m pip install -U vllm transformers",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:632"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.m.pip.install.user.break.system.packages.kernels.0",
+      "source": "{0} -m pip install --user --break-system-packages \"kernels<0.15\"",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:643"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.m.pip.uninstall.flashinfer.python.y",
+      "source": "{0} -m pip uninstall flashinfer-python -y",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:777"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.model.value.already.serving.on.value.value.value.stop.002186d9",
+      "source": "{0} model{1} already serving on {2} ({3}){4}. Stop it first, or launch anyway?",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:3283"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.not.installed.on.value.opening.dependencies.pick.your.model",
+      "source": "{0} not installed on {1}. Opening Dependencies — pick your model and click Run.",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:125"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.on.value.value",
+      "source": "{0} on {1}? {2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1798"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.process.es.survived.sigterm.value.force.kill.with.sigkill",
+      "source": "{0} process(es) survived SIGTERM: {1} Force-kill with SIGKILL?",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:3004"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.saved.launch.config.value.for.value.click.to.load",
+      "source": "{0} saved launch config{1} for {2} — click ▾ to load or delete",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1383",
+        "static/js/cookbookServe.js:2375"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.on.value",
+      "source": "{0} {1} on {2}...",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1507"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.provider.is.ready",
+      "source": "{0}:{1} provider is ready",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:3866"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.venv.or.conda.env",
+      "source": "~/venv or conda-env",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1447"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vertical.align.middle",
+      "source": "vertical-align:middle;",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:2715"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.view.download.source.on.huggingface",
+      "source": "View download source on HuggingFace",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1635"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vision.is.checked.but.no.mmproj.projector.is.in.the",
+      "source": "Vision is checked, but no mmproj projector is in the launch command. Refresh cached models after downloading mmproj, or add --mmproj manually.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:3250"
+      ],
+      "context": "",
       "complexity": "prose"
+    },
+    {
+      "key": "ui.vision.is.enabled.but.no.mmproj.gguf.projector.was.found",
+      "source": "Vision is enabled, but no mmproj GGUF projector was found in the cached model scan. Download an mmproj-*.gguf for this model, then refresh the cached model list before launching.",
+      "placeholders": [],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1411"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.vision.value",
+      "source": "Vision{1}",
+      "placeholders": [
+        "1"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1678"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vllm",
+      "source": "vllm",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:344",
+        "static/js/cookbook-diagnosis.js:505",
+        "static/js/cookbook-hwfit.js:1772",
+        "static/js/cookbook-hwfit.js:1808",
+        "static/js/cookbook-hwfit.js:1822"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vllm.engine.failed.to.start.check.the.error.above",
+      "source": "vLLM engine failed to start. Check the error above.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:593"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vllm.is.not.installed.or.not.in.path",
+      "source": "vLLM is not installed or not in PATH.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:503"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vllm.needs.a.visible.cuda.rocm.gpu",
+      "source": "vLLM needs a visible CUDA/ROCm GPU.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:584"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vllm.speculative.config.method",
+      "source": "vLLM --speculative-config method",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1622"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vllm.use.flashinfer.sampler.0",
+      "source": "VLLM_USE_FLASHINFER_SAMPLER=0",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:770"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vllm.was.built.against.a.newer.torch.than.what.is",
+      "source": "vLLM was built against a newer torch than what is installed. Reinstall vLLM so pip pulls a compatible torch (or upgrade torch directly).",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-diagnosis.js:789"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.vram.5ca61a69",
+      "source": "VRAM",
+      "placeholders": [],
+      "kind": "mixed",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:1286",
+        "static/js/cookbook.js:3188"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.vram.per.gpu",
+      "source": "VRAM per GPU",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3233"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.which.gpu.pool.to.serve.from.vllm.can.only.tensor",
+      "source": "Which GPU pool to serve from — vLLM can only tensor-parallel across identical GPUs",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:251"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.whole.repo",
+      "source": "Whole repo",
+      "placeholders": [],
+      "kind": "js-string-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1003"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.width.value.75047159",
+      "source": "Width{0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1561"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.windows",
+      "source": "windows",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook-hwfit.js:2671"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.inspect.processes",
+      "source": "Inspect processes",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:2844"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.dblclick",
+      "source": "dblclick",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:2849"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.delete.saved.launch.configuration",
+      "source": "Delete saved launch configuration",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:2457"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.existing.local.hub.cache.directory",
+      "source": "Existing local Hub cache directory",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2658"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.files.value.shown.coverage.value.value",
+      "source": "Files: {0} shown; coverage {1}{2}.",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2652"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.hashes.and.sizes.are.hub.metadata.not.verified.payloads",
+      "source": "Hashes and sizes are Hub metadata, not verified payloads.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2653"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.license.value.hub.declaration.gating.value",
+      "source": "License: {0} (Hub declaration) · gating: {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2651"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.pinned.downloads",
+      "source": "No pinned downloads.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:2184"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.outcome.unknown.value.refresh.status.do.not.start.again",
+      "source": "Outcome unknown: {0}. Refresh status; do not start again.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2671"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.public.hub.metadata.is.unavailable",
+      "source": "Public Hub metadata is unavailable.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookHubDiscovery.js:27"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.refresh.pinned.download.status",
+      "source": "Refresh pinned download status",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2670"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.refresh.pinned.downloads",
+      "source": "Refresh pinned downloads",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:2175"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.review.pinned.download",
+      "source": "Review pinned download",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2661"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.search.public.hub.models.press.enter",
+      "source": "Search public Hub models; press Enter",
+      "placeholders": [],
+      "kind": "js-template-html-attribute",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3146"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.start.reviewed.download",
+      "source": "Start reviewed download",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2669"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.status.unavailable.value",
+      "source": "Status unavailable: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2672"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.status.value.value",
+      "source": "Status: {0}{1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2672"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.task.value.library.value",
+      "source": "Task: {0} · library: {1}",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2650"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.existing.download.action.is.separate.and.does.not.pin",
+      "source": "The existing Download action is separate and does not pin this revision.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2654"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.repository.in.download.unpinned",
+      "source": "Use repository in Download (unpinned)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2655"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.cancel.6e7e7640",
+      "source": "{2}Cancel",
+      "placeholders": [
+        "2"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3001"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.cancel.c2f31302",
+      "source": "{0}Cancel",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1715"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.check",
+      "source": "{0}Check",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2993"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.clear.finished",
+      "source": "{10}Clear finished",
+      "placeholders": [
+        "10"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:2259"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.delete.340a28fa",
+      "source": "{1}Delete",
+      "placeholders": [
+        "1"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3036"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.key",
+      "source": "{0}Key",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2992"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.launch",
+      "source": "{0}Launch",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1725"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.omitted.from.returned.declarations",
+      "source": "; {0} omitted from returned declarations",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2652"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.preset",
+      "source": "{0}Preset",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookServe.js:1386"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.run",
+      "source": "{19}Run",
+      "placeholders": [
+        "19"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:1305"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.save",
+      "source": "{1}Save",
+      "placeholders": [
+        "1"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:3034",
+        "static/js/cookbook.js:3037"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.stop.all",
+      "source": "{8}Stop all",
+      "placeholders": [
+        "8"
+      ],
+      "kind": "js-template-html-text",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:2259"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.bytes.8569163a",
+      "source": "{0} ({1} bytes)",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2660"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.bytes.declared.lfs.sha.256.value",
+      "source": "{0} · {1} bytes · declared LFS SHA-256 {2}",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2668"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.verified.files",
+      "source": "· {0} verified files",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/cookbook.js:2672"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

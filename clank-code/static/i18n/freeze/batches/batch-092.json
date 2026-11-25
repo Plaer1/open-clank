@@ -1,35 +1,2169 @@
 {
   "id": "batch-092",
-  "group": "docs.openclank-docs-desktop-host",
-  "surface": "docs",
-  "entry_count": 2,
-  "character_count": 1922,
-  "complexity": "prose",
-  "instruction": "-quiet, but with all required info. Preserve section order and levels, code examples, link and embed targets, and locked product names. Translate visible labels when supported.",
+  "group": "settings",
+  "surface": "settings",
+  "entry_count": 168,
+  "character_count": 17940,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "docs.openclank-docs-desktop-host.title",
-      "source": "Desktop Capture and Host Opening",
+      "key": "ui.legacy.automatic.sharing.name",
+      "source": "Legacy automatic sharing name",
       "placeholders": [],
-      "kind": "structured-label",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/nativeSettingsReference.js:4217"
       ],
-      "context": "manual title",
+      "context": "",
       "complexity": "label"
     },
     {
-      "key": "docs.openclank-docs-desktop-host.body",
-      "source": "# Desktop Capture and Host Opening\n\nCapture a screen or window into Files, then point feedback at a **moment in the recording**. The assistant can receive the selected frame or time range in the original task. See [[OpenClank/Deliverables#Review a recording|Review a recording]].\n\n## Capture and OCR\n\nEnable **Settings → AI Defaults → Desktop → Allow screen capture and recording**. Ask for the display, window or region you need and select it in the system chooser. If OCR is available, check its text and bounding boxes against the retained image.\n\nLinux uses the desktop portal and capture helper. macOS needs Screen Recording permission. Windows capture requires its native helper and an interactive desktop.\n\n## Record a screen or window\n\nOn a supported Linux desktop, choose **Record screen…** in Files, set the destination, then select the source. Audio starts off. **Media jobs…** lets you stop early or recover the original job’s status.\n\n## Start and stop desktop control\n\nFor a supported managed chat, an administrator can enable **Allow the assistant to control this desktop (experimental)** in Desktop settings. Choose the target and review any approval. Linux pointer control needs Wayland and the desktop portal. macOS input needs the native helper and Accessibility permission; Windows x64 needs its helper and an interactive desktop.\n\nChat shows the active control session. Use its takeover shortcut when offered, or **Stop desktop control on this host**.\n\n## Open a resource on the host\n\n**Files → Open with** hands an eligible file to the host’s default app or an installed app you choose. For an HTML report inside Open Clank, use **Open in Browser**; see [[OpenClank/Deliverables#Keep report or widget progress|report progress]].\n",
+      "key": "ui.legacy.boolean.tool.authorization.rules",
+      "source": "Legacy boolean tool authorization rules",
       "placeholders": [],
-      "kind": "structured-prose",
+      "kind": "js-string",
       "status": "live",
       "locations": [
-        "src/openclank/official_docs_content.py"
+        "static/js/nativeSettingsReference.js:1707"
       ],
-      "context": "manual body",
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.legacy.checkpoint.writer.failure.limit",
+      "source": "Legacy checkpoint writer failure limit",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2637"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.legacy.git.snapshot.option",
+      "source": "Legacy Git snapshot option",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3334"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.legacy.name.for.task.archive.age",
+      "source": "Legacy name for task archive age",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2909"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.legacy.native.agent.configuration.name",
+      "source": "Legacy native agent configuration name",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1503"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.legacy.rounds.message.not.native.agent.steps",
+      "source": "legacy rounds/message (not native agent steps)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2671",
+        "static/js/settings.js:2684"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.legacy.saved.value.value.is.not.active.choose.a.value",
+      "source": "Legacy saved value {0} is not active; choose a value or reset explicitly",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:217"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.legacy.terminal.layout.name",
+      "source": "Legacy terminal layout name",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4268"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.let.several.agents.use.the.same.application.at.once.experimental",
+      "source": "Let several agents use the same application at once (experimental)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1746"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.loading.file.access",
+      "source": "Loading file access…",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7911"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.local.mcp.connection.type",
+      "source": "Local MCP connection type",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3588"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.local.mcp.enabled.state",
+      "source": "Local MCP enabled state",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3639"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.local.mcp.environment.variable.names.and.values",
+      "source": "Local MCP environment variable names and values",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3622"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.local.mcp.launch.command.and.arguments",
+      "source": "Local MCP launch command and arguments",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3605"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.local.mcp.mcp.sampling.permission.deny.ask.or.allow",
+      "source": "Local MCP mcp sampling permission (deny, ask or allow)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4064"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.local.mcp.request.timeout",
+      "source": "Local MCP request timeout",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3656"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.local.process.network.behavior.unknown",
+      "source": "local process; network behavior unknown",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:6594"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.location.restored.choose.any.people.or.agent.access.explicitly",
+      "source": "Location restored. Choose any People or agent access explicitly.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7602"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.logging.timezone",
+      "source": "Logging timezone",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:66"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.long.context.input.pricing",
+      "source": "Long-context input pricing",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:466"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.long.context.output.pricing",
+      "source": "Long-context output pricing",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:483"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.managed.hosted.search.select.a.search.purpose.binding.in.provider",
+      "source": "Managed hosted search. Select a Search purpose binding in Provider Control; no browser credential is used.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2104"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.manual.ratings.are.available.collection.and.visibility.are.separate",
+      "source": "Manual ratings are available; collection and visibility are separate.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1365"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.matrix.unencrypted.rooms",
+      "source": "Matrix (unencrypted rooms)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js:2"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.max.indexed.files.per.code.folder",
+      "source": "Max indexed files per code folder",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.maximum.active.workflow.agents.across.the.native.process",
+      "source": "Maximum active workflow agents across the native process",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4591"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.maximum.agents.created.during.one.workflow.run",
+      "source": "Maximum agents created during one workflow run",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4625"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.maximum.workflow.nesting.depth",
+      "source": "Maximum workflow nesting depth",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4608"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.memory.consolidation",
+      "source": "Memory consolidation",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:172"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mention.detection.is.implemented.live.delivery.is.not.verified",
+      "source": "Mention detection is implemented; live delivery is not verified.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/channelSettings.js:118"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.minimum.native.memory.search.match.score",
+      "source": "Minimum native memory search match score",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2943"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.cache.read.pricing",
+      "source": "Model cache read pricing",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:415"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.cache.write.pricing",
+      "source": "Model cache write pricing",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:432"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.choice.unavailable.or.stale.refresh.and.review.it",
+      "source": "Model choice unavailable or stale. Refresh and review it.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1323"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.choices.unavailable.refresh.and.try.again",
+      "source": "Model choices unavailable. Refresh and try again.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:1297"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.context.over.200k.pricing",
+      "source": "Model context over 200k pricing",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:449"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.context.window.limit",
+      "source": "Model context window limit",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:551"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.fidelity.and.savings.are.unqualified",
+      "source": "· Model fidelity and savings are unqualified",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:159"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.groups",
+      "source": "Model groups",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:172"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.input.limit",
+      "source": "Model input limit",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:568"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.input.modalities",
+      "source": "Model input modalities",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:619"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.input.pricing",
+      "source": "Model input pricing",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:381"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.output.limit",
+      "source": "Model output limit",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:585"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.output.modalities",
+      "source": "Model output modalities",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:636"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.output.pricing",
+      "source": "Model output pricing",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:398"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.token.pricing.metadata",
+      "source": "Model token pricing metadata",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:364"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.more.maintenance.is.required",
+      "source": "; more maintenance is required",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/loggingSettings.js:53"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.more.recorded.memery.changes",
+      "source": "More recorded Memery changes",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:159"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.move.panel.down",
+      "source": "Move panel down",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2880"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.move.panel.up",
+      "source": "Move panel up",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2879"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.agent.option.values.follow.that.extension.or.sdk.schema",
+      "source": "Named agent option; values follow that extension or SDK schema",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2044"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.agent.profiles",
+      "source": "Named agent profiles",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeAgentSettings.js:172"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.model.groups",
+      "source": "Named model groups",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:92"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.model.option.values.follow.that.extension.or.sdk.schema",
+      "source": "Named model option; values follow that extension or SDK schema",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1418",
+        "static/js/nativeSettingsReference.js:1452"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.model.variant.definitions",
+      "source": "Named model variant definitions",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:755"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.native.agent.definitions",
+      "source": "Named native agent definitions",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1554"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.native.agent.entry",
+      "source": "Named native agent entry",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2060"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.native.command.definitions",
+      "source": "Named native command definitions",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3249"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.native.command.entry",
+      "source": "Named native command entry",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3996"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.native.mode.entry",
+      "source": "Named native mode entry",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2076"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.native.tools.entry",
+      "source": "Named native tools entry",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2161"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.plugin.option.values.follow.that.extension.or.sdk.schema",
+      "source": "Named plugin option; values follow that extension or SDK schema",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4115"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.named.provider.option.values.follow.that.extension.or.sdk.schema",
+      "source": "Named provider option; values follow that extension or SDK schema",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1401"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.agent.disabled.state",
+      "source": "Native agent agent disabled state",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1876"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.agent.instructions",
+      "source": "Native agent agent instructions",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1843"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.agent.step.limit",
+      "source": "Native agent agent step limit",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1977"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.agent.tool.allowlist",
+      "source": "Native agent agent tool allowlist",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1994"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.agent.visibility.in.suggestions",
+      "source": "Native agent agent visibility in suggestions",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1927"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.build",
+      "source": "Native agent build",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1588"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.compaction",
+      "source": "Native agent compaction",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1673"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.description",
+      "source": "Native agent description",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1893"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.explore",
+      "source": "Native agent explore",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1622"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.general",
+      "source": "Native agent general",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1605"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.legacy.agent.step.limit",
+      "source": "Native agent legacy agent step limit",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2011"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.mode",
+      "source": "Native agent mode",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1910"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.model.route",
+      "source": "Native agent model route",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1775"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.model.variant",
+      "source": "Native agent model variant",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1792"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.native.agent.display.color",
+      "source": "Native agent native agent display color",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1960"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.permission",
+      "source": "Native agent permission",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2028"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.plan",
+      "source": "Native agent plan",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1571"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.provider.or.extension.options",
+      "source": "Native agent provider or extension options",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1944"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.sampling.temperature",
+      "source": "Native agent sampling temperature",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1809"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.summary",
+      "source": "Native agent summary",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1656"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.title",
+      "source": "Native agent title",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1639"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.agent.tools",
+      "source": "Native agent tools",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1860"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.actor",
+      "source": "Native allow, ask or deny policy for actor",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2314"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.bash",
+      "source": "Native allow, ask or deny policy for bash",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2280"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.codesearch",
+      "source": "Native allow, ask or deny policy for codesearch",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2399"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.doom.loop",
+      "source": "Native allow, ask or deny policy for doom loop",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2433"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.edit",
+      "source": "Native allow, ask or deny policy for edit",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2212"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.external.directory",
+      "source": "Native allow, ask or deny policy for external directory",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2331"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.glob",
+      "source": "Native allow, ask or deny policy for glob",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2229"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.grep",
+      "source": "Native allow, ask or deny policy for grep",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2246"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.list",
+      "source": "Native allow, ask or deny policy for list",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2263"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.lsp",
+      "source": "Native allow, ask or deny policy for lsp",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2416"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.question",
+      "source": "Native allow, ask or deny policy for question",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2348"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.read",
+      "source": "Native allow, ask or deny policy for read",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2195"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.skill",
+      "source": "Native allow, ask or deny policy for skill",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2450"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.task",
+      "source": "Native allow, ask or deny policy for task",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2297"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.tool.or.pattern",
+      "source": "Native allow, ask or deny policy for tool or pattern",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2093",
+        "static/js/nativeSettingsReference.js:2127"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.webfetch",
+      "source": "Native allow, ask or deny policy for webfetch",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2365"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.allow.ask.or.deny.policy.for.websearch",
+      "source": "Native allow, ask or deny policy for websearch",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2382"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.command.agent.selection",
+      "source": "Native command agent selection",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3469"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.command.command.template",
+      "source": "Native command command template",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3435"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.command.description",
+      "source": "Native command description",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3452"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.command.model.route",
+      "source": "Native command model route",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3486"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.command.run.as.a.delegated.task",
+      "source": "Native command run as a delegated task",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3503"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.compose.absolute.compose.document.paths",
+      "source": "Native compose absolute compose document paths",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3571"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.compose.compose.document.location",
+      "source": "Native compose compose document location",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3554"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.compose.document.paths",
+      "source": "Native Compose document paths",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3283"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.context.checkpoint.policy",
+      "source": "Native context checkpoint policy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2586"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.context.compaction.policy",
+      "source": "Native context compaction policy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2467"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.default.agent.distinct.from.chat.plan.and.agent.interaction",
+      "source": "Native default agent (distinct from Chat, Plan and Agent interaction modes)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1486"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.diagnostic.error.payload.outside.config.info.settings",
+      "source": "Native diagnostic error payload, outside Config.Info settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:5125"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.diagnostic.log.level",
+      "source": "Native diagnostic log level",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4149"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.enterprise.service.settings",
+      "source": "Native enterprise service settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4285"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.experimental.action.streak",
+      "source": "Native experimental action streak",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4489"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.experimental.batch.tool",
+      "source": "Native experimental batch tool",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4353"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.experimental.continue.loop.on.deny",
+      "source": "Native experimental continue loop on deny",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4404"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.experimental.disable.paste.summary",
+      "source": "Native experimental disable paste summary",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4336"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.experimental.edit.matches",
+      "source": "Native experimental edit matches",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4472"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.experimental.edit.similarity",
+      "source": "Native experimental edit similarity",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4455"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.experimental.edit.window",
+      "source": "Native experimental edit window",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4438"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.experimental.feature.settings",
+      "source": "Native experimental feature settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4319"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.experimental.mcp.timeout",
+      "source": "Native experimental mcp timeout",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4506"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.experimental.open.telemetry",
+      "source": "Native experimental open telemetry",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4370"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.experimental.try.best",
+      "source": "Native experimental try best",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4421"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.hard.quotas.unavailable.saved.limits.remain.pending",
+      "source": "Native hard quotas unavailable; saved limits remain pending.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js:109"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.hard.resource.ceilings.value.read.only.quotas.value.queued",
+      "source": "Native hard resource ceilings: {0}. Read-only quotas: {1} queued jobs; {2} descriptor bytes; {3} retained data bytes (not process RSS); {4} evidence records; {5} resolution records.",
+      "placeholders": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "kind": "js-template",
+      "status": "live",
+      "locations": [
+        "static/js/codeIndexSettings.js:109"
+      ],
+      "context": "",
       "complexity": "prose"
+    },
+    {
+      "key": "ui.native.history.search.policy",
+      "source": "Native history search policy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3113"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.llm.server.absolute.credential.lifetime",
+      "source": "Native llm server absolute credential lifetime",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4761"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.llm.server.sliding.credential.lifetime",
+      "source": "Native llm server sliding credential lifetime",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4744"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.mcp.connection.definitions",
+      "source": "Native MCP connection definitions",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3368"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.mcp.enabled.state",
+      "source": "Native mcp enabled state",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4013"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.memory.backend.choice.host.memory.routing.remains.separate",
+      "source": "Native memory backend choice (host memory routing remains separate)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3011"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.memory.consolidation.policy",
+      "source": "Native memory consolidation policy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3130"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.memory.graph.declarations",
+      "source": "Native memory graph declarations",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3028"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.memory.policy",
+      "source": "Native memory policy",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:2960"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.mode.build",
+      "source": "Native mode build",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1520"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.mode.plan",
+      "source": "Native mode plan",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1537"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.parallel.inference.candidates",
+      "source": "Native parallel inference candidates",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4540"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.plugin.declarations",
+      "source": "Native plugin declarations",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3351"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.plugin.plugin",
+      "source": "Native plugin[] plugin[]",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4098"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.provider.definitions",
+      "source": "Native provider definitions",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:126"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.server.allowed.browser.origins",
+      "source": "Native server allowed browser origins",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4727"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.server.listener.hostname",
+      "source": "Native server listener hostname",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4676"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.server.listener.port",
+      "source": "Native server listener port",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4659"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.server.listener.settings",
+      "source": "Native server listener settings",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4166"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.server.local.discovery.domain",
+      "source": "Native server local discovery domain",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4710"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.server.local.service.discovery",
+      "source": "Native server local service discovery",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4693"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.settings.reference",
+      "source": "Native settings reference",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReferenceUI.js:25"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.sharing.policy.publishing.requires.its.existing.owner.and.consent",
+      "source": "Native sharing policy (publishing requires its existing owner and consent)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4200"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.skill.discovery.sources",
+      "source": "Native skill discovery sources",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3266"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.skills.skill.search.paths",
+      "source": "Native skills skill search paths",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3520"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.skills.skill.source.urls",
+      "source": "Native skills skill source urls",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:3537"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.terminal.display.name.separate.from.account.identity",
+      "source": "Native terminal display name (separate from account identity)",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4251"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.tool.invocation.formats",
+      "source": "Native tool invocation formats",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1724"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.voice.model.choices",
+      "source": "Native voice model choices",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:143"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.native.workflow.limits",
+      "source": "Native workflow limits",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:4574"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.agent.file.access.is.configured",
+      "source": "No agent file access is configured.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7658"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.file.access",
+      "source": "No file access",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7402"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.files.or.folders.are.currently.shared.with.your.account",
+      "source": "No files or folders are currently shared with your account. Ask a manager to share a folder.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7525"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.files.or.folders.are.shared.with.your.account.yet",
+      "source": "No files or folders are shared with your account yet. Use Add folder below to choose one.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7524"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.locations.have.been.shared.with.other.accounts",
+      "source": "No Locations have been shared with other accounts.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7578"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.open.clank.control.is.available.for.this.native.setting",
+      "source": "No Open Clank control is available for this native setting yet.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/nativeSettingsReference.js:1493",
+        "static/js/nativeSettingsReference.js:1561",
+        "static/js/nativeSettingsReference.js:1578",
+        "static/js/nativeSettingsReference.js:1595",
+        "static/js/nativeSettingsReference.js:1612",
+        "static/js/nativeSettingsReference.js:1629",
+        "static/js/nativeSettingsReference.js:1646",
+        "static/js/nativeSettingsReference.js:1663",
+        "static/js/nativeSettingsReference.js:1680",
+        "static/js/nativeSettingsReference.js:1697",
+        "static/js/nativeSettingsReference.js:1731",
+        "static/js/nativeSettingsReference.js:1748",
+        "static/js/nativeSettingsReference.js:1765",
+        "static/js/nativeSettingsReference.js:1782",
+        "static/js/nativeSettingsReference.js:1799",
+        "static/js/nativeSettingsReference.js:1816",
+        "static/js/nativeSettingsReference.js:1833",
+        "static/js/nativeSettingsReference.js:1850",
+        "static/js/nativeSettingsReference.js:1883",
+        "static/js/nativeSettingsReference.js:1900",
+        "static/js/nativeSettingsReference.js:1917",
+        "static/js/nativeSettingsReference.js:1934",
+        "static/js/nativeSettingsReference.js:1967",
+        "static/js/nativeSettingsReference.js:1984",
+        "static/js/nativeSettingsReference.js:2001",
+        "static/js/nativeSettingsReference.js:2100",
+        "static/js/nativeSettingsReference.js:2117",
+        "static/js/nativeSettingsReference.js:2134",
+        "static/js/nativeSettingsReference.js:2151",
+        "static/js/nativeSettingsReference.js:2202",
+        "static/js/nativeSettingsReference.js:2219",
+        "static/js/nativeSettingsReference.js:2236",
+        "static/js/nativeSettingsReference.js:2253",
+        "static/js/nativeSettingsReference.js:2270",
+        "static/js/nativeSettingsReference.js:2287",
+        "static/js/nativeSettingsReference.js:2304",
+        "static/js/nativeSettingsReference.js:2321",
+        "static/js/nativeSettingsReference.js:2338",
+        "static/js/nativeSettingsReference.js:2355",
+        "static/js/nativeSettingsReference.js:2372",
+        "static/js/nativeSettingsReference.js:2389",
+        "static/js/nativeSettingsReference.js:2406",
+        "static/js/nativeSettingsReference.js:2423",
+        "static/js/nativeSettingsReference.js:2440",
+        "static/js/nativeSettingsReference.js:2457",
+        "static/js/nativeSettingsReference.js:2474",
+        "static/js/nativeSettingsReference.js:2491",
+        "static/js/nativeSettingsReference.js:2508",
+        "static/js/nativeSettingsReference.js:2525",
+        "static/js/nativeSettingsReference.js:2542",
+        "static/js/nativeSettingsReference.js:2559",
+        "static/js/nativeSettingsReference.js:2576",
+        "static/js/nativeSettingsReference.js:2593",
+        "static/js/nativeSettingsReference.js:2610",
+        "static/js/nativeSettingsReference.js:2627",
+        "static/js/nativeSettingsReference.js:2661",
+        "static/js/nativeSettingsReference.js:2678",
+        "static/js/nativeSettingsReference.js:2695",
+        "static/js/nativeSettingsReference.js:2712",
+        "static/js/nativeSettingsReference.js:2729",
+        "static/js/nativeSettingsReference.js:2746",
+        "static/js/nativeSettingsReference.js:2763",
+        "static/js/nativeSettingsReference.js:2780",
+        "static/js/nativeSettingsReference.js:2797",
+        "static/js/nativeSettingsReference.js:2814",
+        "static/js/nativeSettingsReference.js:2831",
+        "static/js/nativeSettingsReference.js:2848",
+        "static/js/nativeSettingsReference.js:2865",
+        "static/js/nativeSettingsReference.js:2882",
+        "static/js/nativeSettingsReference.js:2899",
+        "static/js/nativeSettingsReference.js:2933",
+        "static/js/nativeSettingsReference.js:2950",
+        "static/js/nativeSettingsReference.js:2967",
+        "static/js/nativeSettingsReference.js:2984",
+        "static/js/nativeSettingsReference.js:3001",
+        "static/js/nativeSettingsReference.js:3018",
+        "static/js/nativeSettingsReference.js:3120",
+        "static/js/nativeSettingsReference.js:3137",
+        "static/js/nativeSettingsReference.js:3154",
+        "static/js/nativeSettingsReference.js:3171",
+        "static/js/nativeSettingsReference.js:3188",
+        "static/js/nativeSettingsReference.js:3205",
+        "static/js/nativeSettingsReference.js:3222",
+        "static/js/nativeSettingsReference.js:3239",
+        "static/js/nativeSettingsReference.js:3256",
+        "static/js/nativeSettingsReference.js:3273",
+        "static/js/nativeSettingsReference.js:3290",
+        "static/js/nativeSettingsReference.js:3307",
+        "static/js/nativeSettingsReference.js:3324",
+        "static/js/nativeSettingsReference.js:3392",
+        "static/js/nativeSettingsReference.js:3409",
+        "static/js/nativeSettingsReference.js:3442",
+        "static/js/nativeSettingsReference.js:3459",
+        "static/js/nativeSettingsReference.js:3476",
+        "static/js/nativeSettingsReference.js:3493",
+        "static/js/nativeSettingsReference.js:3510",
+        "static/js/nativeSettingsReference.js:3527",
+        "static/js/nativeSettingsReference.js:3544",
+        "static/js/nativeSettingsReference.js:3561",
+        "static/js/nativeSettingsReference.js:3578",
+        "static/js/nativeSettingsReference.js:3850",
+        "static/js/nativeSettingsReference.js:3867",
+        "static/js/nativeSettingsReference.js:3901",
+        "static/js/nativeSettingsReference.js:3918",
+        "static/js/nativeSettingsReference.js:3935",
+        "static/js/nativeSettingsReference.js:3952",
+        "static/js/nativeSettingsReference.js:3969",
+        "static/js/nativeSettingsReference.js:3986",
+        "static/js/nativeSettingsReference.js:4003",
+        "static/js/nativeSettingsReference.js:4105",
+        "static/js/nativeSettingsReference.js:4122",
+        "static/js/nativeSettingsReference.js:4207",
+        "static/js/nativeSettingsReference.js:4326",
+        "static/js/nativeSettingsReference.js:4343",
+        "static/js/nativeSettingsReference.js:4360",
+        "static/js/nativeSettingsReference.js:4377",
+        "static/js/nativeSettingsReference.js:4411",
+        "static/js/nativeSettingsReference.js:4428",
+        "static/js/nativeSettingsReference.js:4445",
+        "static/js/nativeSettingsReference.js:4462",
+        "static/js/nativeSettingsReference.js:4479",
+        "static/js/nativeSettingsReference.js:4496",
+        "static/js/nativeSettingsReference.js:4513",
+        "static/js/nativeSettingsReference.js:4530",
+        "static/js/nativeSettingsReference.js:4547",
+        "static/js/nativeSettingsReference.js:4564",
+        "static/js/nativeSettingsReference.js:4581",
+        "static/js/nativeSettingsReference.js:4598",
+        "static/js/nativeSettingsReference.js:4615",
+        "static/js/nativeSettingsReference.js:4632",
+        "static/js/nativeSettingsReference.js:4649"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.recent.capture.reported",
+      "source": "No recent capture reported.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/historySettings.js:240"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.no.registered.locations.are.available.to.this.account",
+      "source": "No registered Locations are available to this account.",
+      "placeholders": [],
+      "kind": "js-string",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:7617"
+      ],
+      "context": "",
+      "complexity": "label"
     }
   ]
 }

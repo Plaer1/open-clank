@@ -1,0 +1,1396 @@
+{
+  "id": "batch-158",
+  "group": "providers",
+  "surface": "providers",
+  "entry_count": 108,
+  "character_count": 12021,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.provider.removed",
+      "source": "Provider removed.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:3138"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.request.failed.value",
+      "source": "Provider request failed ({0})",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:674"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.returned.an.unsafe.authorization.url",
+      "source": "Provider returned an unsafe authorization URL",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/mimo_provider_routes.py:443"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.share.recipient.does.not.exist",
+      "source": "Provider share recipient does not exist",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:962"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.share.recipient.is.invalid",
+      "source": "Provider share recipient is invalid",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:3572"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.share.recipient.must.differ.from.owner",
+      "source": "Provider share recipient must differ from owner",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:3574"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.shares.are.active.immediately",
+      "source": "Provider shares are active immediately",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:3811"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.sign.in.methods.returned.an.invalid.response",
+      "source": "Provider sign-in methods returned an invalid response.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:555"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.sign.in.methods.returned.for.a.different.family",
+      "source": "Provider sign-in methods returned for a different family.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2059"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.store.operation.failed",
+      "source": "Provider store operation failed",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:376"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.read.only.9af25064",
+      "source": "READ ONLY",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:3352"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.recipient.directory.is.unavailable",
+      "source": "Recipient directory is unavailable",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:955",
+        "routes/provider_v1_routes.py:973"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reconnect.with.value",
+      "source": "Reconnect with {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1997"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remote.browser.login.requires.https",
+      "source": "Remote browser login requires HTTPS",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/mimo_provider_routes.py:305"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.remote.provider.login.requires.https",
+      "source": "Remote provider login requires HTTPS",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:1250"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.replace.key",
+      "source": "Replace key",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2002"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.replace.reviewed.installation",
+      "source": "Replace reviewed installation",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:3178"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.replace.value.0048c307",
+      "source": "Replace {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1997"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reviewed.local.installation",
+      "source": "Reviewed local installation",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:1422"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.round.robin",
+      "source": "Round robin",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:3198"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.route.and.profile.are.ready",
+      "source": "Route and profile are ready.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2856"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.route.binding.cannot.contain.duplicates",
+      "source": "Route binding cannot contain duplicates",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:3472"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.runtime.is.available",
+      "source": "Runtime is available.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2857"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.runtime.is.unavailable",
+      "source": "Runtime is unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2857"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.account",
+      "source": "Save account",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2120"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.alternative",
+      "source": "Save alternative",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2912"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.selected.model",
+      "source": "Save selected model",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:3556"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.save.selection.policy",
+      "source": "Save selection policy",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:3216"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.secret.bearing.provider.settings.must.be.stored.as.account.credentials",
+      "source": "Secret-bearing provider settings must be stored as account credentials",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:386"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.select.the.regional.openai.compatible.endpoint.for.this.subscription.key",
+      "source": "Select the regional OpenAI-compatible endpoint for this subscription key.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:1442"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selected.method.is.not.value",
+      "source": "Selected method is not {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/mimo_provider_routes.py:508"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.selected.provider.sign.in.method.does.not.support.this.billing",
+      "source": "Selected provider sign-in method does not support this billing lane",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:2025"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.set.app.public.url.before.using.remote.browser.login",
+      "source": "Set APP_PUBLIC_URL before using remote browser login",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/mimo_provider_routes.py:293"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.set.app.public.url.before.using.remote.provider.login",
+      "source": "Set APP_PUBLIC_URL before using remote provider login",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:1229"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.set.a.supported.token.plan.endpoint.on.this.connection.before",
+      "source": "Set a supported Token Plan endpoint on this connection before adding a key.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2154"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.by.value",
+      "source": "Shared by {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/modelSharing.js:203"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.model",
+      "source": "Shared model",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:3364"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.model.not.found",
+      "source": "Shared model not found",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/model_routes.py:3438"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.account.preferences.are.no.longer.supported",
+      "source": "Shared-account preferences are no longer supported",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:3817"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.shared.model.cleanup.failed.provider.was.not.disconnected",
+      "source": "Shared-model cleanup failed; provider was not disconnected",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/mimo_provider_routes.py:998"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sign.in.again.to.refresh.this.provider.s.models",
+      "source": "Sign in again to refresh this provider’s models",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:3109"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sign.in.to.mimo.token.plan",
+      "source": "Sign in to MiMo Token Plan.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:1664"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sign.in.to.this.provider.to.refresh.its.models",
+      "source": "Sign in to this provider to refresh its models",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:3103"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sign.in.under.account.advanced.to.load.subscription.models",
+      "source": "Sign in under Account & advanced to load subscription models.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2985"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sign.in.with.xiaomi",
+      "source": "Sign in with Xiaomi",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/mimoProviders.js",
+        "static/js/mimoProviders.js:219"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sign.in.with.value",
+      "source": "Sign in with {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/mimoProviders.js:221"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sign.in.code",
+      "source": "Sign-in code",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2407"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sign.in.methods.are.unavailable",
+      "source": "Sign-in methods are unavailable.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:1803"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sign.in.methods.could.not.be.loaded",
+      "source": "Sign-in methods could not be loaded.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:1628"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.sign.in.timed.out.start.a.new.sign.in.to",
+      "source": "Sign-in timed out. Start a new sign-in to try again.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:680"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.speech.to.text",
+      "source": "Speech to text",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:54"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.stored.securely.and.never.shown.again",
+      "source": "Stored securely and never shown again.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/mimoProviders.js",
+        "static/js/mimoProviders.js:343"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.subscription",
+      "source": "Subscription",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:834"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.subscriptions",
+      "source": "Subscriptions",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:3494"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.text.to.speech.d0f1029e",
+      "source": "Text to speech",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:53"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.that.is.open.clank.not.a.model.server.use.the",
+      "source": "That is Open Clank, not a model server. Use the Ollama URL, usually http://host.docker.internal:11434/v1 in Docker.",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/model_routes.py:1904"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.local.engine.could.not.confirm.support.for.this.sign",
+      "source": "The local engine could not confirm support for this sign-in method.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2695"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.local.provider.engine.timed.out.while.starting.sign.in",
+      "source": "The local provider engine timed out while starting sign-in.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2697"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.local.provider.worker.is.unavailable.try.again.when.the",
+      "source": "The local provider worker is unavailable. Try again when the engine is ready.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2694"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.the.provider.declined.this.sign.in.start.a.new.login",
+      "source": "The provider declined this sign-in. Start a new login to reconnect the account.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:686"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.these.models.refresh.automatically.with.the.provider.connection",
+      "source": "These models refresh automatically with the provider connection",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/model_routes.py:4084"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.thinking.from.account.discovery",
+      "source": "Thinking from account discovery",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/modelPicker.js",
+        "static/js/modelPicker.js:617"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.thinking.from.the.engine.catalog",
+      "source": "Thinking from the engine catalog",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/modelPicker.js",
+        "static/js/modelPicker.js:618"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.thinking.option.is.not.supported.by.this.model.route",
+      "source": "Thinking option is not supported by this model route.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/modelRequestOptions.js",
+        "static/js/modelRequestOptions.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.thinking.options.are.unavailable.for.this.model.route",
+      "source": "Thinking options are unavailable for this model route.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/modelRequestOptions.js",
+        "static/js/modelRequestOptions.js:37"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.thinking.values.declared",
+      "source": "Thinking values declared",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:3014"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.thinking.values.undeclared",
+      "source": "Thinking values undeclared",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/modelPicker.js",
+        "static/js/modelPicker.js:619",
+        "static/js/providerControl.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.account.is.not.allowed.to.use.that.model",
+      "source": "This account is not allowed to use that model",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/model_routes.py:3441"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.accounts.original.sign.in.method.is.unknown.choose.how",
+      "source": "This account’s original sign-in method is unknown. Choose how to reconnect; it will be recorded after a successful update.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1992"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.this.client.token.cannot.use.the.chat.api",
+      "source": "This client token cannot use the chat API",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:3829"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.client.token.cannot.use.the.provider.api",
+      "source": "This client token cannot use the provider API",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:317"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.connection.does.not.accept.credential.accounts",
+      "source": "This connection does not accept credential accounts.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2195"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.document.is.read.only.table.structure.and.cells.cannot",
+      "source": "This document is read-only. Table structure and cells cannot be changed.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/tableModel.js",
+        "static/js/copal/tableModel.js:1327"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.local.lane.does.not.require.an.account",
+      "source": "This local lane does not require an account.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:3259"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.login.returned.a.credential.type.the.selected.method.does",
+      "source": "This login returned a credential type the selected method does not support. Choose another sign-in method and retry.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:682"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.model.was.not.shared.with.your.account",
+      "source": "This model was not shared with your account",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/model_routes.py:3447"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.provider.changed.during.confirmation.review.it.and.select.delete",
+      "source": "This provider changed during confirmation. Review it and select Delete again.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:3141"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.provider.has.no.compatible.sign.in.method",
+      "source": "This provider has no compatible sign-in method.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:1652"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.provider.is.managed.through.its.connection.in.added.models",
+      "source": "This provider is managed through its connection in Added Models",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/model_routes.py:4399"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.this.resource.cannot.be.read.by.the.current.account",
+      "source": "This resource cannot be read by the current account.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/copal/planningModel.js",
+        "static/js/copal/treehouse.js:76"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.timed.out.value.s",
+      "source": "Timed out ({0}s)",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/model_routes.py:1438"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.token.plan.subscription.key.choose.a.supported.regional.endpoint.below",
+      "source": "Token Plan subscription key. Choose a supported regional endpoint below.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:1665"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.too.many.provider.oauth.prompt.values",
+      "source": "Too many provider OAuth prompt values",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:1418"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.transport.is.outside.this.catalog.choose.a.supported.connection",
+      "source": "Transport is outside this catalog. Choose a supported connection.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:3156"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.unknown.share.recipient.value",
+      "source": "Unknown share recipient: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/model_routes.py:3314"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.use.value.instead",
+      "source": "Use {0} instead",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1589"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.waiting.for.sign.in",
+      "source": "Waiting for sign-in…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2435"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.waiting.for.the.provider.to.return.to.open.clank",
+      "source": "Waiting for the provider to return to Open Clank…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/mimoProviders.js",
+        "static/js/mimoProviders.js:304"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.waiting.for.you.to.finish.the.device.login",
+      "source": "Waiting for you to finish the device login…",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/mimoProviders.js",
+        "static/js/mimoProviders.js:303"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.write.only.the.current.key.remains.active.unless.the.new",
+      "source": "Write-only. The current key remains active unless the new key is accepted.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2028"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.write.only.uses.this.connection.endpoint.value",
+      "source": "Write-only. Uses this connection endpoint: {0}.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:2153"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.write.only.the.browser.clears.this.field.immediately.after.submission",
+      "source": "Write-only: the browser clears this field immediately after submission.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2155"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.wrong.completion.method.for.provider.login",
+      "source": "Wrong completion method for provider login",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/mimo_provider_routes.py:161"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.your.browser.session.or.permissions.could.not.authorize.sign.in",
+      "source": "Your browser session or permissions could not authorize sign-in.",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2687"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.another.user",
+      "source": "another user",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/modelSharing.js",
+        "static/js/modelSharing.js:91"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.api.key.cannot.be.null",
+      "source": "api_key cannot be null",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/provider_v1_routes.py:2638"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.browser.login.8d603733",
+      "source": "browser login",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2039"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.catalog.entry.is.stale",
+      "source": "catalog entry is stale",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/modelPicker.js",
+        "static/js/modelPicker.js:385"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.device.login",
+      "source": "device login",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js",
+        "static/js/providerControl.js:2039"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.endpoint.id.and.model.id.are.required",
+      "source": "endpoint_id and model_id are required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/model_routes.py:3297"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.hidden.must.be.a.list.of.model.ids",
+      "source": "hidden must be a list of model IDs",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/model_routes.py:4256"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.local.server.appears.offline",
+      "source": "local server appears offline",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/modelPicker.js",
+        "static/js/modelPicker.js:331"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.management.snapshot.value",
+      "source": "management snapshot: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:1105"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.model.id.is.required",
+      "source": "model_id is required",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/model_routes.py:4351",
+        "routes/model_routes.py:4377"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.provider.route.offline",
+      "source": "provider route offline",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/modelPicker.js",
+        "static/js/modelPicker.js:386"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.show.more.f5bdd17d",
+      "source": "show more",
+      "placeholders": [],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/models.js:532",
+        "static/js/sessions.js:34"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.tools.declared.must.be.boolean",
+      "source": "tools_declared must be boolean",
+      "placeholders": [],
+      "kind": "server-error",
+      "status": "live",
+      "locations": [
+        "routes/model_routes.py:4354"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.value.value.model.route.value.eligible",
+      "source": "{0}/{1} model route{2} eligible",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "ui-copy",
+      "status": "live",
+      "locations": [
+        "static/js/providerControl.js:989"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}
