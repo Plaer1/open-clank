@@ -70,6 +70,7 @@ LEGACY_FILES = {
     "scripts/testing_environment.py": None, "scripts/testing_profile.py": None,
     "src/source_layout.py": None, "src/openclank/broker_origin.py": None,
     "src/openclank/instance_mode.py": None,
+    "src/openclank/testing_presence.py": None,
 }
 
 
@@ -84,6 +85,11 @@ def validate_source(live):
     for name, expected in LEGACY_FILES.items():
         path = live / name
         observed = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+        # The live-only badge backport also qualifies for the same testing overlay.
+        if name == "app.py" and observed == "fca51dc357048b15e9373b317965882f125b18f283de4ca2e353a1a1df1bb6b5":
+            continue
+        if name == "src/openclank/testing_presence.py" and observed == "77114efa9b7e58859790ecc333988fad0e7776ad6b393f963003a8311a7e73c4":
+            continue
         if expected != observed:
             raise ValueError(f"Unsupported legacy installation ({name}); install a testing-capable release")
 

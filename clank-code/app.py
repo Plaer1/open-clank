@@ -4118,11 +4118,16 @@ async def get_version(request: Request):
         },
     }
 
+from src.openclank.testing_presence import testing_instance_running
+
+
 @app.get("/api/health")
-async def health_check() -> Dict[str, str]:
+async def health_check() -> dict[str, str | bool]:
     result = {"status": "healthy", "timestamp": datetime.now(timezone.utc).isoformat()}
     if _TESTING_SERVER:
         result["mode"] = "testing"
+    else:
+        result["testing_instance_running"] = testing_instance_running()
     return result
 
 
