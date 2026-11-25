@@ -25,6 +25,7 @@ if _OPEN_CLANK_ROOT.exists() and str(_OPEN_CLANK_ROOT) not in sys.path:
 from mcp.server.stdio import stdio_server
 from mcp.types import CallToolResult, Tool, TextContent, ImageContent
 
+from src.openclank.broker_origin import is_instance_broker_url
 from src.openclank.mcp_tool_server import ToolServer
 
 from src.tool_schemas import (
@@ -50,6 +51,7 @@ _ALL_EXCLUDED = OPENTHESIUS_BRIDGE_EXCLUDED_TOOLS | _BRIDGE_EXTRA_EXCLUDED | {"m
 # Session context from env (baked at spawn time)
 _SESSION_ID = os.environ.get("SESSION_ID", "")
 _OWNER = os.environ.get("OWNER", "")
+_TESTING_BROKERS = os.environ.get("OPEN_CLANK_TESTING_BROKERS") == "1"
 _SKILL_OWNER = (
     os.environ.get("OPEN_CLANK_SKILL_OWNER", "").strip()
     if "OPEN_CLANK_SKILL_OWNER" in os.environ
@@ -136,7 +138,7 @@ async def _ensure_code_provider():
             from src.ai_interaction import set_memory_manager
 
             workspace = os.environ.get("FM_WORKSPACE_ID", "").strip() or chat_workspace()
-            provider = MemeryProvider(workspace_id=workspace,
+            provider = MemeryProvider(workspace_id=workspace, testing_broker=_TESTING_BROKERS,
                 env={"FM_SCOPE_AUTHORITY": "trusted-caller", "FM_OWNER": _OWNER, "FM_WORKSPACE_ID": workspace})
             await provider.initialize()
             set_memory_manager(None, provider=provider)
@@ -222,7 +224,6 @@ _PYTHON_KERNEL_TOOL = Tool(
 async def _qualify_project_policy(meta: Any) -> Optional[dict[str, Any]]:
     """Optional policy-only use of the existing authenticated loopback broker."""
     try:
-        from urllib.parse import urlparse
         import httpx
         from core.middleware import INTERNAL_TOOL_HEADER, INTERNAL_TOOL_OWNER_HEADER, INTERNAL_TOOL_WORKSPACE_HEADER
         from src.memory_scope import chat_workspace
@@ -230,8 +231,7 @@ async def _qualify_project_policy(meta: Any) -> Optional[dict[str, Any]]:
         url=os.environ.get('OPEN_CLANK_MEMORY_BROKER_URL','').strip()
         token=os.environ.get('OPEN_CLANK_MEMORY_BROKER_TOKEN','').strip()
         workspace_id=os.environ.get('FM_WORKSPACE_ID','').strip() or chat_workspace()
-        parsed=urlparse(url)
-        if parsed.scheme!='http' or parsed.hostname not in {'127.0.0.1','::1','localhost'} or not token: return None
+        if not token or not is_instance_broker_url(url, testing=_TESTING_BROKERS): return None
         async with httpx.AsyncClient(timeout=3.0,trust_env=False,follow_redirects=False) as client:
             response=await client.post(url,headers={INTERNAL_TOOL_HEADER:token,INTERNAL_TOOL_OWNER_HEADER:_OWNER.strip(),
                 INTERNAL_TOOL_WORKSPACE_HEADER:workspace_id},json={'name':'qualified_project_policy',
@@ -247,7 +247,6 @@ async def _qualify_project_policy(meta: Any) -> Optional[dict[str, Any]]:
 async def _qualify_skill_use(meta: Any) -> Optional[dict[str, Any]]:
     """Optional policy-only use of the existing authenticated loopback broker."""
     try:
-        from urllib.parse import urlparse
         import httpx
         from core.middleware import INTERNAL_TOOL_HEADER, INTERNAL_TOOL_OWNER_HEADER, INTERNAL_TOOL_WORKSPACE_HEADER
         from src.memory_scope import chat_workspace
@@ -255,8 +254,7 @@ async def _qualify_skill_use(meta: Any) -> Optional[dict[str, Any]]:
         url=os.environ.get('OPEN_CLANK_MEMORY_BROKER_URL','').strip()
         token=os.environ.get('OPEN_CLANK_MEMORY_BROKER_TOKEN','').strip()
         workspace_id=os.environ.get('FM_WORKSPACE_ID','').strip() or chat_workspace()
-        parsed=urlparse(url)
-        if parsed.scheme!='http' or parsed.hostname not in {'127.0.0.1','::1','localhost'} or not token: return None
+        if not token or not is_instance_broker_url(url, testing=_TESTING_BROKERS): return None
         async with httpx.AsyncClient(timeout=3.0,trust_env=False,follow_redirects=False) as client:
             response=await client.post(url,headers={INTERNAL_TOOL_HEADER:token,INTERNAL_TOOL_OWNER_HEADER:_OWNER.strip(),
                 INTERNAL_TOOL_WORKSPACE_HEADER:workspace_id},json={'name':'qualified_skill_use',
@@ -272,7 +270,6 @@ async def _qualify_skill_use(meta: Any) -> Optional[dict[str, Any]]:
 async def _broker_control(op: str, identity: Any, extra: dict) -> Any:
     """POST one desktop-control op to the Host loopback broker; the parsed JSON object or None (fail closed)."""
     try:
-        from urllib.parse import urlparse
         import httpx
         from core.middleware import INTERNAL_TOOL_HEADER, INTERNAL_TOOL_OWNER_HEADER, INTERNAL_TOOL_WORKSPACE_HEADER
         from src.memory_scope import chat_workspace
@@ -282,8 +279,7 @@ async def _broker_control(op: str, identity: Any, extra: dict) -> Any:
         url = os.environ.get('OPEN_CLANK_MEMORY_BROKER_URL', '').strip()
         token = os.environ.get('OPEN_CLANK_MEMORY_BROKER_TOKEN', '').strip()
         workspace_id = os.environ.get('FM_WORKSPACE_ID', '').strip() or chat_workspace()
-        parsed = urlparse(url)
-        if parsed.scheme != 'http' or parsed.hostname not in {'127.0.0.1', '::1', 'localhost'} or not token: return None
+        if not token or not is_instance_broker_url(url, testing=_TESTING_BROKERS): return None
         async with httpx.AsyncClient(timeout=40.0 if op == "control_selected_snapshot" else 25.0 if op == "control_capture_observation" else 5.0, trust_env=False, follow_redirects=False) as client:
             response = await client.post(url, headers={INTERNAL_TOOL_HEADER: token, INTERNAL_TOOL_OWNER_HEADER: _OWNER.strip(),
                 INTERNAL_TOOL_WORKSPACE_HEADER: workspace_id}, json={'name': op, 'arguments': {'identity': identity, **extra}})
@@ -474,7 +470,6 @@ async def _control_settings(identity: Any) -> dict | None:
 async def _publish_requirement_check(identity: Any) -> dict[str, Any] | None:
     """Ask the Host (loopback broker) whether a standing requirement denies a public link; None = unavailable."""
     try:
-        from urllib.parse import urlparse
         import httpx
         from core.middleware import INTERNAL_TOOL_HEADER, INTERNAL_TOOL_OWNER_HEADER, INTERNAL_TOOL_WORKSPACE_HEADER
         from src.memory_scope import chat_workspace
@@ -484,8 +479,7 @@ async def _publish_requirement_check(identity: Any) -> dict[str, Any] | None:
         url = os.environ.get('OPEN_CLANK_MEMORY_BROKER_URL', '').strip()
         token = os.environ.get('OPEN_CLANK_MEMORY_BROKER_TOKEN', '').strip()
         workspace_id = os.environ.get('FM_WORKSPACE_ID', '').strip() or chat_workspace()
-        parsed = urlparse(url)
-        if parsed.scheme != 'http' or parsed.hostname not in {'127.0.0.1', '::1', 'localhost'} or not token: return None
+        if not token or not is_instance_broker_url(url, testing=_TESTING_BROKERS): return None
         async with httpx.AsyncClient(timeout=5.0, trust_env=False, follow_redirects=False) as client:
             response = await client.post(url, headers={INTERNAL_TOOL_HEADER: token, INTERNAL_TOOL_OWNER_HEADER: _OWNER.strip(),
                 INTERNAL_TOOL_WORKSPACE_HEADER: workspace_id}, json={'name': 'publish_requirement_check',

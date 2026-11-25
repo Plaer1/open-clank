@@ -326,6 +326,9 @@ def lifetools_mcp_descriptor(
         "OPEN_CLANK_SESSION_MAPPING_REVISION": str(max(0, int(mapping_revision))),
         **memery_child_env(),
     }
+    from src.openclank.instance_mode import testing_server
+    if testing_server():
+        child_env["OPEN_CLANK_TESTING_BROKERS"] = "1"
     # The managed engine and its lifetools process use an owner-private data
     # directory. Stable Workspace authority, however, lives in the app's
     # canonical policy/auth stores. Project their paths explicitly so the

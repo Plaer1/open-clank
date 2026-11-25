@@ -120,6 +120,10 @@ chmod +x Open-Clank-Beta-3-Setup-x86_64.AppImage
 
 Choose **Add to my applications** or **Run this AppImage once**. The graphical setup uses system Python 3, PyGObject, GTK 3 and WebKitGTK 4.1.
 
+On a Linux desktop with the testing launcher installed, choose **Open Clank Testing** or run `openclank -testing`. The first launch copies the installed app, databases and journal. Later launches reopen that private copy. Sign in with your usual account. The testing tray has a blue exclamation mark and opens `http://127.0.0.2:7787`.
+
+Testing starts as a separate service. Its mode is fixed for the life of that process. It starts with fresh History and sign-in sessions, disconnected host folders, and background integrations paused. Changes to the testing copy stay there. Each tray’s Quit action stops its own instance.
+
 For manual installation, download the [Beta 3 tarball](https://github.com/Plaer1/open-clank/releases/download/v1.0.3-beta.3/Open-Clank-Beta-3-linux-x86_64.tar.gz) and run these commands in a fresh directory containing the download:
 
 ```sh

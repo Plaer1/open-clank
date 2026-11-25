@@ -1,0 +1,8 @@
+[Unit]
+Description=Open Clank Testing tray
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart="%h/.local/bin/open-clank-testing-tray" -testing

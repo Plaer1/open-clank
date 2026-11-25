@@ -8,7 +8,7 @@ import hmac
 import json
 import os
 import threading
-from urllib.parse import urlparse
+from src.openclank.broker_origin import is_instance_broker_url
 
 
 BROKER_URL_ENV = "OPEN_CLANK_BROWSER_CONTROL_BROKER_URL"
@@ -19,6 +19,7 @@ BROKER_WORKSPACE_ENV = "OPEN_CLANK_BROWSER_CONTROL_WORKSPACE_ID"
 BROKER_BINDING_ENV = "OPEN_CLANK_BROWSER_CONTROL_BINDING_REVISION"
 BROKER_ENABLED_ENV = "OPEN_CLANK_BROWSER_CONTROL_ENABLED"
 BROKER_MUTATIONS_ENV = "OPEN_CLANK_BROWSER_CONTROL_MUTATIONS_ENABLED"
+_CHILD_TESTING_BROKERS = os.environ.get("OPEN_CLANK_TESTING_BROKERS") == "1"
 _CONFIG_LOCK = threading.RLock()
 _CONFIGURED_URL = ""
 _CONFIGURED_SECRET = ""
@@ -32,8 +33,7 @@ def configure_browser_control_broker(url: str, secret: str) -> None:
     if bool(normalized_url) != bool(normalized_secret):
         raise ValueError("Browser broker URL and secret must be configured together")
     if normalized_url:
-        parsed = urlparse(normalized_url)
-        if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "::1", "localhost"}:
+        if not is_instance_broker_url(normalized_url):
             raise ValueError("Browser broker must use plain HTTP on loopback")
     with _CONFIG_LOCK:
         _CONFIGURED_URL = normalized_url
@@ -133,6 +133,7 @@ class BrowserControlBrokerClient:
 
     def __init__(self, environ=None, *, timeout: float = 12.0, response_limit: int = 16 * 1024 * 1024, transport=None):
         env = os.environ if environ is None else environ
+        self.testing = _CHILD_TESTING_BROKERS if environ is None else env.get("OPEN_CLANK_TESTING_BROKERS") == "1"
         self.url = str(env.get(BROKER_URL_ENV) or "").strip()
         self.token = str(env.get(BROKER_TOKEN_ENV) or "").strip()
         self.owner = str(env.get(BROKER_OWNER_ENV) or "").strip()
@@ -159,8 +160,7 @@ class BrowserControlBrokerClient:
         return await self._post(body, tool_name=tool_name)
 
     async def _post(self, body: bytes, *, tool_name: str) -> dict:
-        parsed = urlparse(self.url)
-        if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "::1", "localhost"}:
+        if not is_instance_broker_url(self.url, testing=self.testing):
             return {"error": "Browser broker is unavailable", "exit_code": 1}
         headers = {
             "Content-Type": "application/json",

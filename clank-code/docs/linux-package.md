@@ -126,3 +126,17 @@ new process. Use `server start --open-browser` for initial launch and restart;
 that supported browser-app path admits the owned authentication endpoint.
 `server status` may report running with readiness unavailable without
 authentication. Authenticated application routes remain protected.
+
+## Private testing instance
+
+On a Linux desktop with a registered standalone `openclank.service`, use **Open Clank Testing** in Applications or run `openclank -testing`. The first launch copies the installed app and seeds a private profile from the live data. Later launches resume the testing copy. Its browser origin is `http://127.0.0.2:7787`. The gold tray Eyecon with the blue exclamation mark controls this instance.
+
+To register the launcher from `clank-code/`, build the Qt tray and install the user units:
+
+```sh
+cmake -S native/linux -B /tmp/openclank-native-build
+cmake --build /tmp/openclank-native-build --target openclank-tray
+python3 -B native/linux/install-testing.py --tray-bin /tmp/openclank-native-build/openclank-tray
+```
+
+This entry point supports standalone Linux installations with the bundled Python runtime and a live server on port 7777. It requires systemd user mount and PID namespaces, Qt 6, KF6 KIO build headers and Linux Landlock ABI 9 or newer. A compatible Beta 3 installation receives the testing bootstrap in its private copy. The setup reports unsupported storage layouts or kernels before serving. Use `journalctl --user -u openclank-testing-seed -u openclank-testing` to inspect startup.

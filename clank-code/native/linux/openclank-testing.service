@@ -1,0 +1,23 @@
+[Unit]
+Description=Open Clank Testing
+Requires=openclank-testing-seed.service
+After=openclank-testing-seed.service graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+UMask=0077
+Environment=XDG_DATA_HOME=%h/.local/share
+WorkingDirectory=%h/.local/opt/open-clank-testing/app
+ExecStart=/usr/bin/python3 -I -B "%h/.local/lib/open-clank-testing/testing-network.py" "%h/.local/opt/open-clank-testing/app/python/bin/python3" -B "%h/.local/opt/open-clank-testing/app/scripts/openclank_bootstrap.py" --resume-testing --data-dir "%h/.local/share/open-clank-testing/data" -testing serve
+TimeoutStopSec=45
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindReadOnlyPaths="%h/.local/opt/open-clank-testing/app" "%h/.local/lib/open-clank-testing/testing-network.py"
+TemporaryFileSystem=/run:ro
+BindPaths="%h/.local/share/open-clank-testing"
+PrivateTmp=yes
+PrivatePIDs=yes
+PrivateIPC=yes
+PrivateDevices=yes
+NoNewPrivileges=yes

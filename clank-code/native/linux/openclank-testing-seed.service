@@ -1,0 +1,14 @@
+[Unit]
+Description=Seed Open Clank Testing from the installed application and profile
+ConditionPathExists=!%h/.local/share/open-clank-testing/data/.openclank-testing-profile.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B "%h/.local/lib/open-clank-testing/testing-service.py"
+TimeoutStartSec=infinity
+UMask=0077
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+NoNewPrivileges=yes
+ReadWritePaths="%h/.local/share/open-clank-testing" "%h/.local/opt/open-clank-testing"

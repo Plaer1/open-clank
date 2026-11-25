@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from datetime import datetime
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Optional
-from urllib.parse import urlparse
+from src.openclank.broker_origin import is_instance_broker_url
 
 from core.middleware import (
     INTERNAL_TOOL_HEADER,
@@ -817,6 +817,7 @@ class MemeryProvider(MemoryProvider):
         guarded_v17: bool = False,
         guarded_preparation=None,
         host_worker=False,
+        testing_broker: bool | None = None,
     ):
         if guarded_v17 and guarded_preparation is None:
             raise ValueError("guarded memory requires host preparation")
@@ -862,12 +863,7 @@ class MemeryProvider(MemoryProvider):
         if self._broker_url:
             if self._guarded_v17:
                 raise ValueError("guarded memory cannot use a broker")
-            parsed = urlparse(self._broker_url)
-            if (
-                parsed.scheme != "http"
-                or parsed.hostname not in {"127.0.0.1", "::1", "localhost"}
-                or not self._broker_token
-            ):
+            if not is_instance_broker_url(self._broker_url, testing=testing_broker) or not self._broker_token:
                 raise ValueError(
                     "Memery broker must be authenticated plain HTTP on loopback"
                 )

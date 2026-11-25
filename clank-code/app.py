@@ -44,7 +44,9 @@ if os.name == "nt":
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 from src.source_layout import load_source_environment
+from src.openclank.instance_mode import testing_server
 
+_TESTING_SERVER = testing_server()
 load_source_environment()
 
 # Resolve the host-owned worker before consumers bind their process configuration.
@@ -4118,7 +4120,10 @@ async def get_version(request: Request):
 
 @app.get("/api/health")
 async def health_check() -> Dict[str, str]:
-    return {"status": "healthy", "timestamp": datetime.now(timezone.utc).isoformat()}
+    result = {"status": "healthy", "timestamp": datetime.now(timezone.utc).isoformat()}
+    if _TESTING_SERVER:
+        result["mode"] = "testing"
+    return result
 
 
 @app.get(DESKTOP_SHELL_READY_PATH, include_in_schema=False)
@@ -4371,7 +4376,8 @@ async def _startup_event():
     # job (#!bg) finishes — re-invokes the turn with the job output.
     try:
         from src.bg_monitor import start_bg_monitor
-        _startup_tasks.append(start_bg_monitor())
+        if not _TESTING_SERVER:
+            _startup_tasks.append(start_bg_monitor())
     except Exception as _e:
         logger.warning("Failed to start background-job monitor: %s", _e)
     # MCP servers can be slow or blocked by local tooling. Connect them after
@@ -4389,7 +4395,8 @@ async def _startup_event():
         except BaseException as e:
             logger.warning(f"MCP startup failed (non-critical): {type(e).__name__}: {e}")
 
-    _startup_tasks.append(asyncio.create_task(_startup_mcp_connections()))
+    if not _TESTING_SERVER:
+        _startup_tasks.append(asyncio.create_task(_startup_mcp_connections()))
 
     # Startup warmups are opt-in. They make later requests a little warmer, but
     # they also compete with the first seconds of real UI use on slow or busy
@@ -4504,15 +4511,16 @@ async def _startup_event():
     _tasks_inprocess = os.environ.get("OPEN_CLANK_INPROCESS_TASKS", "1").strip().lower()
     if _tasks_inprocess not in ("0", "false", "no", "off", ""):
         await task_scheduler.start()
-    try:
-        await app.state.channel_runner.reload()      # builds nothing unless channels are switched on and configured
-    except Exception as _channel_exc:
-        logger.warning("Chat channels did not start: %s", type(_channel_exc).__name__)
     else:
         logger.info(
             "In-process task scheduler disabled (OPEN_CLANK_INPROCESS_TASKS=0); "
             "drive task firing externally (e.g. cron)."
         )
+    if not _TESTING_SERVER:
+        try:
+            await app.state.channel_runner.reload()
+        except Exception as _channel_exc:
+            logger.warning("Chat channels did not start: %s", type(_channel_exc).__name__)
 
 
     # Nightly skill audit — at ~02:00 local, test + judge a batch of the
@@ -4546,7 +4554,8 @@ async def _startup_event():
             except Exception as e:
                 logger.warning(f"Nightly skill audit failed: {e}")
 
-    _startup_tasks.append(asyncio.create_task(_skill_audit_nightly_loop()))
+    if not _TESTING_SERVER:
+        _startup_tasks.append(asyncio.create_task(_skill_audit_nightly_loop()))
 
     # Cookbook serve lifecycle — kills scheduler-launched serves whose
     # window-end has passed. Paired with the cookbook_serve builtin
@@ -4555,7 +4564,8 @@ async def _startup_event():
     # cookbook_serve entry in BUILTIN_ACTIONS + src/cookbook_serve_lifecycle.py
     # removes the feature.
     from src.cookbook_serve_lifecycle import cookbook_serve_lifecycle_loop
-    _startup_tasks.append(asyncio.create_task(cookbook_serve_lifecycle_loop()))
+    if not _TESTING_SERVER:
+        _startup_tasks.append(asyncio.create_task(cookbook_serve_lifecycle_loop()))
 
     # ── One installation history writer ──
     # The app supervisor mints one immutable credential per authenticated
@@ -4959,7 +4969,8 @@ async def _startup_event():
                             logger.warning('S05 qualification unavailable; ordinary foreground remains available')
                         else:
                             logger.warning('S05 qualification outcome uncertain; foreground fence retained')
-                _reap_orphaned_mimo_workers()
+                if not _TESTING_SERVER:
+                    _reap_orphaned_mimo_workers()
                 await _sup.start()
                 app.state.agent_supervisor = _sup
                 app.state.mimo_supervisor = _sup

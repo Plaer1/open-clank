@@ -1,37 +1,65 @@
 #include <QApplication>
+#include <QCommandLineParser>
 #include <QDBusConnection>
 #include <QDesktopServices>
-#include <QFileInfo>
+#include <QDir>
 #include <QMenu>
 #include <QProcess>
 #include <QSystemTrayIcon>
 #include <QUrl>
 
+static QIcon eyecon(bool testing)
+{
+    // The status notifier sends raster sizes to the shell over D-Bus.
+    const QIcon mark(testing ? ":/open-clank-testing.svg" : ":/open-clank-mark.svg");
+    QIcon icon;
+    for (int size : {16, 22, 24, 32, 48, 64, 128}) {
+        QPixmap image = mark.pixmap(size, size);
+        if (image.isNull())
+            continue;
+        icon.addPixmap(image);
+    }
+    return icon;
+}
+
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
     app.setApplicationName("Open Clank");
+    QCommandLineParser parser;
+    parser.setSingleDashWordOptionMode(QCommandLineParser::ParseAsLongOptions);
+    parser.addHelpOption();
+    parser.addOption({"testing", "Control the private Open Clank testing instance."});
+    parser.process(app);
+    const bool testing = parser.isSet("testing");
+    const QString name = testing ? "Open Clank Testing" : "Open Clank";
+    const QString unit = testing ? "openclank-testing.service" : "openclank.service";
+    const QUrl url(testing ? "http://127.0.0.2:7787" : "http://127.0.0.1:7777");
+    app.setApplicationName(name);
     app.setQuitOnLastWindowClosed(false);
-    if (!QDBusConnection::sessionBus().registerService("org.openclank.Tray"))
+    if (!QDBusConnection::sessionBus().registerService(testing ? "org.openclank.TestingTray" : "org.openclank.Tray"))
         return 1;
 
-    const QString icon = app.applicationDirPath() + "/openclank.png";
-    if (!QFileInfo::exists(icon))
+    const QIcon icon = eyecon(testing);
+    if (icon.isNull())
         return 1;
-    QSystemTrayIcon tray{QIcon(icon)};
-    tray.setToolTip("Open Clank — http://127.0.0.1:7777");
+    QSystemTrayIcon tray(icon);
+    tray.setToolTip(name + " — " + url.toString());
     QMenu menu;
     const auto open = [&] {
-        if (!QDesktopServices::openUrl(QUrl("http://127.0.0.1:7777")))
-            tray.showMessage("Open Clank", "Could not open the local app in your browser.");
+        const bool launched = testing
+            ? QProcess::startDetached(QDir::home().filePath(".local/bin/open-clank-launch-testing"), {"-testing"})
+            : QDesktopServices::openUrl(url);
+        if (!launched)
+            tray.showMessage(name, "Could not open the local app in your browser.");
     };
-    menu.addAction("Open Clank", open);
+    menu.addAction(name, open);
     menu.addSeparator();
     QAction *start = menu.addAction("Start server");
     QAction *stop = menu.addAction("Stop server");
     menu.addSeparator();
     QAction *trayOnly = menu.addAction("Quit tray only (server keeps running)");
-    QAction *quit = menu.addAction("Quit Open Clank");
+    QAction *quit = menu.addAction("Quit " + name);
 
     QProcess service;
     bool quitAfterStop = false;
@@ -44,12 +72,12 @@ int main(int argc, char **argv)
             return;
         quitAfterStop = exitOnSuccess;
         setBusy(true);
-        service.start("/usr/bin/systemctl", {"--user", command, "openclank.service"});
+        service.start("/usr/bin/systemctl", {"--user", command, unit});
     };
     const auto failed = [&] {
         quitAfterStop = false;
         setBusy(false);
-        tray.showMessage("Open Clank", "Server control failed. Check openclank.service logs.");
+        tray.showMessage(name, "Server control failed. Check " + unit + " logs.");
     };
     QObject::connect(&service, &QProcess::errorOccurred, [&](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart)

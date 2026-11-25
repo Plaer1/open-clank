@@ -55,6 +55,8 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="openclank", description="Open Clank terminal client and service manager")
     parser.add_argument("--profile", dest="global_profile", help="use a named client profile")
     parser.add_argument("--version", action="store_true")
+    parser.add_argument("-testing", "--testing", action="store_true",
+                        help="open the independent Linux testing installation")
     sub = parser.add_subparsers(dest="command")
 
     run = sub.add_parser("run", help="run one prompt in an existing chat")
@@ -410,6 +412,16 @@ def main(argv: list[str] | None = None) -> int:
     if private is not None:
         return private
     args = _parser().parse_args(values)
+    if args.testing:
+        if args.command or args.global_profile or args.version:
+            _parser().error("use openclank -testing on its own")
+        if sys.platform != "linux":
+            _parser().error("the testing desktop launcher requires Linux")
+        try:
+            return subprocess.call(["open-clank-launch-testing", "-testing"])
+        except OSError as exc:
+            _terminal_print(f"openclank: could not start the testing desktop launcher: {exc}", file=sys.stderr)
+            return 1
     if args.version:
         _terminal_print(f"Open Clank {_version()}")
         return 0

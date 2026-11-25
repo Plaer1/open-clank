@@ -30,6 +30,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from core.middleware import require_admin
 from src.auth_helpers import allowed_model_ids, effective_user, require_user
 from src.model_catalog import build_model_catalog
+from src.openclank.instance_mode import testing_server
 from src.openclank.provider_control import (
     BoundProviderEngine,
     ManagedProviderEngineControl,
@@ -1215,6 +1216,9 @@ def _raise_engine_error(exc: Exception) -> None:
 
 
 def _provider_public_origin(request: Request) -> str:
+    local_hosts = {"localhost", "127.0.0.1", "::1", "testserver"}
+    if testing_server():
+        local_hosts.add("127.0.0.2")
     configured = (
         os.getenv("OAUTH_REDIRECT_BASE_URL", "").strip()
         or os.getenv("APP_PUBLIC_URL", "").strip()
@@ -1223,7 +1227,7 @@ def _provider_public_origin(request: Request) -> str:
         parsed = urlsplit(configured.rstrip("/"))
     else:
         request_url = urlsplit(str(request.url))
-        if request_url.hostname not in {"localhost", "127.0.0.1", "::1", "testserver"}:
+        if request_url.hostname not in local_hosts:
             raise HTTPException(
                 400,
                 "Set APP_PUBLIC_URL before using remote provider login",
@@ -1241,12 +1245,7 @@ def _provider_public_origin(request: Request) -> str:
         or parsed.path not in {"", "/"}
     ):
         raise HTTPException(400, "Invalid configured Open Clank public URL")
-    if parsed.scheme != "https" and parsed.hostname not in {
-        "localhost",
-        "127.0.0.1",
-        "::1",
-        "testserver",
-    }:
+    if parsed.scheme != "https" and parsed.hostname not in local_hosts:
         raise HTTPException(400, "Remote provider login requires HTTPS")
     return f"{parsed.scheme}://{parsed.netloc}"
 

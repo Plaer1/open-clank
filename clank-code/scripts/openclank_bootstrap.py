@@ -4,10 +4,12 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import os
 import re
+import socket
 import sys
 from collections.abc import MutableMapping
 from pathlib import Path, PurePosixPath
@@ -365,6 +367,9 @@ def _parser() -> argparse.ArgumentParser:
         description="Verify the private engine and validate the current store before app import",
     )
     parser.add_argument("--data-dir", type=Path)
+    parser.add_argument("-testing", "--testing", action="store_true",
+                        help="seed and run the private testing profile from the selected live data")
+    parser.add_argument("--resume-testing", action="store_true", help=argparse.SUPPRESS)
     sub = parser.add_subparsers(dest="command")
 
     serve = sub.add_parser("serve", help="validate the current store and start the complete service")
@@ -373,6 +378,7 @@ def _parser() -> argparse.ArgumentParser:
     serve.add_argument("uvicorn_args", nargs=argparse.REMAINDER)
 
     check = sub.add_parser("check", help="verify engine and current provider store")
+    sub.add_parser("seed", help="prepare the private testing profile without starting a server")
 
     runtime = sub.add_parser(
         "runtime",
@@ -390,14 +396,16 @@ def _report(result, engine) -> dict:
 
 def prepare_service(
     data_dir: Path | None = None,
+    *, testing: bool = False,
 ):
     """Verify the engine and read-only provider state before importing app."""
 
     _normalize_application_environment()
     verify_portable_payload()
-    from src.constants import APP_VERSION
-
     data = _data_dir(data_dir)
+    if not testing and os.path.lexists(data / ".openclank-testing-profile.json"):
+        raise BootstrapError("This private testing profile requires a testing launch")
+    from src.constants import APP_VERSION
     database_url = str(os.environ.get("DATABASE_URL") or "").strip()
     expected_url = f"sqlite:///{data / 'app.db'}"
     if database_url and database_url != expected_url:
@@ -416,9 +424,27 @@ def prepare_service(
     return data, result, engine
 
 
+def _require_testing_service() -> None:
+    """Never serve a clone from an ordinary shell lacking the desktop unit's isolation."""
+    groups = Path("/proc/self/cgroup").read_text().splitlines()
+    if not any(line.endswith("/openclank-testing.service") for line in groups):
+        raise BootstrapError("Start the isolated service with openclank -testing")
+    with socket.socket() as probe:
+        probe.settimeout(1)
+        if probe.connect_ex(("127.0.0.1", 7777)) != errno.EACCES:
+            raise BootstrapError("Testing server requires the live-port access restriction")
+
+
 def main(argv: list[str] | None = None) -> int:
-    load_source_environment()
-    args = _parser().parse_args(argv)
+    values = list(sys.argv[1:] if argv is None else argv)
+    os.environ.pop("OPEN_CLANK_TESTING", None)
+    os.environ.pop("OPEN_CLANK_TESTING_LAUNCH_FD", None)
+    testing = "-testing" in values or "--testing" in values
+    if testing:
+        values = ["--testing", *[arg for arg in values if arg not in {"-testing", "--testing"}]]
+    else:
+        load_source_environment()
+    args = _parser().parse_args(values)
     command = args.command or "serve"
     if args.command is None:
         args.host = os.environ.get("APP_BIND", "127.0.0.1")
@@ -426,6 +452,37 @@ def main(argv: list[str] | None = None) -> int:
         args.uvicorn_args = []
     try:
         verify_portable_payload()
+        if not testing and (args.resume_testing or command == "seed"):
+            raise BootstrapError("This operation requires -testing at startup")
+        if testing:
+            if command not in {"serve", "check", "seed"}:
+                raise BootstrapError("testing mode supports serve, check and seed")
+            if getattr(args, "uvicorn_args", []):
+                raise BootstrapError("the testing listener does not accept Uvicorn overrides")
+            if command == "serve":
+                if not args.resume_testing:
+                    raise BootstrapError("Start the isolated service with openclank -testing")
+                _require_testing_service()
+            from scripts.testing_environment import configure_testing_environment
+            from scripts.testing_profile import prepare_testing_profile
+
+            root = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "open-clank-testing"
+            if args.resume_testing:
+                from scripts.testing_profile import MARKER
+                if not args.data_dir or args.data_dir != root / "data" or command == "seed":
+                    raise BootstrapError("Testing resume requires its private data directory")
+                marker = args.data_dir / MARKER
+                if marker.is_symlink() or not marker.is_file():
+                    raise BootstrapError("The testing profile has not been seeded")
+                manifest = json.loads(marker.read_text())
+                if manifest.get("version") != 1 or not re.fullmatch("[a-f0-9]{64}", str(manifest.get("source_id", ""))):
+                    raise BootstrapError("Invalid testing profile marker")
+            else:
+                args.data_dir = prepare_testing_profile(_data_dir(args.data_dir), root / "data")
+            if command == "seed":
+                return 0
+            configure_testing_environment(root, args.data_dir, REPO_ROOT)
+            args.host, args.port = "127.0.0.2", 7787
         if command == "runtime":
             from src.runtime_paths import RuntimeResolutionError, resolve_runtime_bundle
 
@@ -447,7 +504,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"ok": True, **report}, sort_keys=True))
             return 0
         data = _data_dir(args.data_dir)
-        data, result, engine = prepare_service(data)
+        data, result, engine = prepare_service(data, testing=True) if testing else prepare_service(data)
         report = _report(result, engine)
 
         if command == "check":
@@ -476,11 +533,15 @@ def main(argv: list[str] | None = None) -> int:
             "10",
             *list(args.uvicorn_args or []),
         ]
+        if testing:
+            from src.openclank.instance_mode import pass_testing_launch
+            pass_testing_launch(environment)
         os.execvpe(command_line[0], command_line, environment)
         return 0
     except (
         BootstrapError,
         EngineBuildError,
+        ValueError,
         OSError,
     ) as exc:
         print(f"openclank bootstrap: {exc}", file=sys.stderr)
