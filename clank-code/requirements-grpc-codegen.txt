@@ -2,4 +2,4 @@
 # this file as constraints when installing its runtime alone.
 grpcio-tools==1.86.0
 grpcio==1.86.0
-protobuf==7.36.2
+protobuf==7.37.0
