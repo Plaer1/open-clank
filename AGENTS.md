@@ -84,6 +84,7 @@ AGENTS.md                         durable working agreements
       00-index.md                 current status, decisions, links
       <concern>.md                focused findings / implementation evidence
   references/                    temporary external study material
+  graphs/                        compressed graph cache, local to each workspace
   artifacts/                     builds, screenshots, receipts, raw logs
   archive/                       deliberately retired material
   hexes/                         optional Open Clank policy configuration
@@ -106,6 +107,8 @@ Lore is software used by Open Clank. Leave Lore directories to Open Clank. All a
 Resume existing tasks and the **same workers** after interruptions; resend their unfinished assignments when needed. Don't replace them, redo finished work, or silently switch models. Report a specific recovery failure. Never create automatic worker-restart loops. An explicit pause persists until I authorize resumption.
 
 Use one agreed integration branch. Give workers disjoint ownership; create extra branches/worktrees only when necessary and track their integration/retirement. Preserve existing user work. Don't claim everything is consolidated without evidence.
+
+After Open Clank dogfooding, restore regular mode as part of finishing the task, including after a failed test. Stop the Testing server and tray, preserve the Testing profile, restart and open the regular installation, and verify regular health, an inactive Testing listener, and a cleared Testing badge before reporting back. Leave Testing running only when the owner asks.
 
 Run focused checks appropriate to actual changes. Don't create a sprawling test campaign, repeatedly rerun passing checks, or turn debugging the test machinery into the project. Clearly distinguish implemented, checked, built, deployed and published.
 

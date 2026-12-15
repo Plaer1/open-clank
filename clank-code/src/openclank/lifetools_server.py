@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -28,30 +29,14 @@ from mcp.types import CallToolResult, Tool, TextContent, ImageContent
 from src.openclank.broker_origin import is_instance_broker_url
 from src.openclank.mcp_tool_server import ToolServer
 
-from src.tool_schemas import (
-    FUNCTION_TOOL_SCHEMAS,
-    OPENTHESIUS_BRIDGE_EXCLUDED_TOOLS,
-)
-from src.memery_provider import BROKER_MEMORY_TOOLS
+from src.openclank.lifetools_catalog import LIFETOOL_EXCLUSIONS, lifetool_functions
 
 logger = logging.getLogger(__name__)
 
-# Additional tools excluded from the bridge beyond the 9 coding-overlap.
-# These overlap with mimo native capabilities or are ACP-internal.
-_BRIDGE_EXTRA_EXCLUDED = {
-    "web_search",    # mimo has its own web_search
-    "manage_rag",    # document administration executes in the authenticated host
-    "web_fetch",     # mimo has its own web_fetch
-    "ask_user",      # mimo handles via ACP permission ask
-    "update_plan",   # mimo plan agent handles natively
-}
-
-_ALL_EXCLUDED = OPENTHESIUS_BRIDGE_EXCLUDED_TOOLS | _BRIDGE_EXTRA_EXCLUDED | {"manage_memory", "recall_memory"} | set(BROKER_MEMORY_TOOLS)
 
 # Session context from env (baked at spawn time)
 _SESSION_ID = os.environ.get("SESSION_ID", "")
 _OWNER = os.environ.get("OWNER", "")
-_TESTING_BROKERS = os.environ.get("OPEN_CLANK_TESTING_BROKERS") == "1"
 _SKILL_OWNER = (
     os.environ.get("OPEN_CLANK_SKILL_OWNER", "").strip()
     if "OPEN_CLANK_SKILL_OWNER" in os.environ
@@ -85,15 +70,10 @@ server = ToolServer("lifetools")
 def _build_tool_list() -> list[Tool]:
     """Convert FUNCTION_TOOL_SCHEMAS minus exclusion set to mcp.types.Tool."""
     tools = []
-    for schema in FUNCTION_TOOL_SCHEMAS:
-        func = schema.get("function", {})
-        name = func.get("name", "")
-        if not name or name in _ALL_EXCLUDED:
-            continue
-        if name in {"browser_status", "browser_observe"} and not _BROWSER_CONTROL_ENABLED:
-            continue
-        if name == "browser_control" and not (_BROWSER_CONTROL_ENABLED and _BROWSER_MUTATIONS_ENABLED):
-            continue
+    for func in lifetool_functions(
+        browser_enabled=_BROWSER_CONTROL_ENABLED, browser_mutations=_BROWSER_MUTATIONS_ENABLED,
+    ):
+        name = func["name"]
         tools.append(
             Tool(
                 name=name,
@@ -138,7 +118,7 @@ async def _ensure_code_provider():
             from src.ai_interaction import set_memory_manager
 
             workspace = os.environ.get("FM_WORKSPACE_ID", "").strip() or chat_workspace()
-            provider = MemeryProvider(workspace_id=workspace, testing_broker=_TESTING_BROKERS,
+            provider = MemeryProvider(workspace_id=workspace,
                 env={"FM_SCOPE_AUTHORITY": "trusted-caller", "FM_OWNER": _OWNER, "FM_WORKSPACE_ID": workspace})
             await provider.initialize()
             set_memory_manager(None, provider=provider)
@@ -221,7 +201,7 @@ _PYTHON_KERNEL_TOOL = Tool(
 )
 
 
-async def _qualify_project_policy(meta: Any) -> Optional[dict[str, Any]]:
+async def _qualify_project_policy(meta: Any) -> dict[str, Any] | None:
     """Optional policy-only use of the existing authenticated loopback broker."""
     try:
         import httpx
@@ -231,7 +211,7 @@ async def _qualify_project_policy(meta: Any) -> Optional[dict[str, Any]]:
         url=os.environ.get('OPEN_CLANK_MEMORY_BROKER_URL','').strip()
         token=os.environ.get('OPEN_CLANK_MEMORY_BROKER_TOKEN','').strip()
         workspace_id=os.environ.get('FM_WORKSPACE_ID','').strip() or chat_workspace()
-        if not token or not is_instance_broker_url(url, testing=_TESTING_BROKERS): return None
+        if not token or not is_instance_broker_url(url): return None
         async with httpx.AsyncClient(timeout=3.0,trust_env=False,follow_redirects=False) as client:
             response=await client.post(url,headers={INTERNAL_TOOL_HEADER:token,INTERNAL_TOOL_OWNER_HEADER:_OWNER.strip(),
                 INTERNAL_TOOL_WORKSPACE_HEADER:workspace_id},json={'name':'qualified_project_policy',
@@ -244,7 +224,7 @@ async def _qualify_project_policy(meta: Any) -> Optional[dict[str, Any]]:
         return None
 
 
-async def _qualify_skill_use(meta: Any) -> Optional[dict[str, Any]]:
+async def _qualify_skill_use(meta: Any) -> dict[str, Any] | None:
     """Optional policy-only use of the existing authenticated loopback broker."""
     try:
         import httpx
@@ -254,7 +234,7 @@ async def _qualify_skill_use(meta: Any) -> Optional[dict[str, Any]]:
         url=os.environ.get('OPEN_CLANK_MEMORY_BROKER_URL','').strip()
         token=os.environ.get('OPEN_CLANK_MEMORY_BROKER_TOKEN','').strip()
         workspace_id=os.environ.get('FM_WORKSPACE_ID','').strip() or chat_workspace()
-        if not token or not is_instance_broker_url(url, testing=_TESTING_BROKERS): return None
+        if not token or not is_instance_broker_url(url): return None
         async with httpx.AsyncClient(timeout=3.0,trust_env=False,follow_redirects=False) as client:
             response=await client.post(url,headers={INTERNAL_TOOL_HEADER:token,INTERNAL_TOOL_OWNER_HEADER:_OWNER.strip(),
                 INTERNAL_TOOL_WORKSPACE_HEADER:workspace_id},json={'name':'qualified_skill_use',
@@ -279,7 +259,7 @@ async def _broker_control(op: str, identity: Any, extra: dict) -> Any:
         url = os.environ.get('OPEN_CLANK_MEMORY_BROKER_URL', '').strip()
         token = os.environ.get('OPEN_CLANK_MEMORY_BROKER_TOKEN', '').strip()
         workspace_id = os.environ.get('FM_WORKSPACE_ID', '').strip() or chat_workspace()
-        if not token or not is_instance_broker_url(url, testing=_TESTING_BROKERS): return None
+        if not token or not is_instance_broker_url(url): return None
         async with httpx.AsyncClient(timeout=40.0 if op == "control_selected_snapshot" else 25.0 if op == "control_capture_observation" else 5.0, trust_env=False, follow_redirects=False) as client:
             response = await client.post(url, headers={INTERNAL_TOOL_HEADER: token, INTERNAL_TOOL_OWNER_HEADER: _OWNER.strip(),
                 INTERNAL_TOOL_WORKSPACE_HEADER: workspace_id}, json={'name': op, 'arguments': {'identity': identity, **extra}})
@@ -479,7 +459,7 @@ async def _publish_requirement_check(identity: Any) -> dict[str, Any] | None:
         url = os.environ.get('OPEN_CLANK_MEMORY_BROKER_URL', '').strip()
         token = os.environ.get('OPEN_CLANK_MEMORY_BROKER_TOKEN', '').strip()
         workspace_id = os.environ.get('FM_WORKSPACE_ID', '').strip() or chat_workspace()
-        if not token or not is_instance_broker_url(url, testing=_TESTING_BROKERS): return None
+        if not token or not is_instance_broker_url(url): return None
         async with httpx.AsyncClient(timeout=5.0, trust_env=False, follow_redirects=False) as client:
             response = await client.post(url, headers={INTERNAL_TOOL_HEADER: token, INTERNAL_TOOL_OWNER_HEADER: _OWNER.strip(),
                 INTERNAL_TOOL_WORKSPACE_HEADER: workspace_id}, json={'name': 'publish_requirement_check',
@@ -499,10 +479,23 @@ async def list_tools() -> list[Tool]:
     return _BRIDGED_TOOLS + [_RECORD_USAGE_TOOL] + ([_PYTHON_KERNEL_TOOL] if os.environ.get("OPEN_CLANK_MANAGED_PYTHON_KERNEL") == "1" else [])
 
 
+@dataclass(frozen=True)
+class LifetoolsCallScope:
+    owner: str
+    session_id: str
+    workspace: str | None
+    authority_workspace_id: str
+    copal_workspace: str | None = None
+    root_operation_id: str | None = None
+    disabled_tools: frozenset[str] = frozenset()
+    browser_call: Any = None
+
+
 @server.call_tool()
 async def call_tool(
-    name: str, arguments: dict
+    name: str, arguments: dict, *, scope: LifetoolsCallScope | None = None,
 ) -> list[TextContent] | CallToolResult:
+    in_process = scope is not None
     if name == "shared_text":
         # Only the managed Host interception carries the original actor authority.
         return [TextContent(type="text", text=json.dumps({"error":"Managed shared text unavailable", "exit_code":1}))]
@@ -526,19 +519,30 @@ async def call_tool(
     if name == "_host_candidate_review":
         return CallToolResult(content=[TextContent(type="text", text=json.dumps({"error": "host-private operation unavailable", "exit_code": 1}))], isError=True)
     if name in {"browser_status", "browser_observe", "browser_control"}:
-        if name in {"browser_status", "browser_observe"} and not _BROWSER_CONTROL_ENABLED:
+        if scope is not None and scope.browser_call is None:
             return [TextContent(type="text", text=json.dumps({"error": "Browser is unavailable for this managed session", "exit_code": 1}))]
-        if name == "browser_control" and not (_BROWSER_CONTROL_ENABLED and _BROWSER_MUTATIONS_ENABLED):
+        if scope is None and name in {"browser_status", "browser_observe"} and not _BROWSER_CONTROL_ENABLED:
+            return [TextContent(type="text", text=json.dumps({"error": "Browser is unavailable for this managed session", "exit_code": 1}))]
+        if scope is None and name == "browser_control" and not (_BROWSER_CONTROL_ENABLED and _BROWSER_MUTATIONS_ENABLED):
             return [TextContent(type="text", text=json.dumps({"error": "Browser actions are disabled for this managed session", "exit_code": 1, "blocked": True}))]
         try:
-            from src.openclank.browser_control_broker import BrowserControlBrokerClient
-            meta = server.request_context.meta
-            payload = (getattr(meta, "model_extra", None) or {}).get("com.xiaomi.mimo/turn-lifecycle")
-            fields = ("sessionID", "rootOperationID", "actorID", "executionRevision", "innerTurnID")
-            identity = {key: payload[key] for key in fields} if isinstance(payload, dict) and all(key in payload for key in fields) else None
-            result = await BrowserControlBrokerClient().call(name, dict(arguments or {}), managed_identity=identity)
-        except Exception:
-            result = {"error": "Browser broker is unavailable", "exit_code": 1}
+            if scope is not None:
+                result = await scope.browser_call(name, dict(arguments or {}))
+            else:
+                from src.openclank.browser_control_broker import BrowserControlBrokerClient
+                meta = server.request_context.meta
+                payload = (getattr(meta, "model_extra", None) or {}).get("com.xiaomi.mimo/turn-lifecycle")
+                fields = ("sessionID", "rootOperationID", "actorID", "executionRevision", "innerTurnID")
+                identity = {key: payload[key] for key in fields} if isinstance(payload, dict) and all(key in payload for key in fields) else None
+                result = await BrowserControlBrokerClient().call(name, dict(arguments or {}), managed_identity=identity)
+        except Exception as exc:
+            from src.openclank.browser_control_service import BrowserActionOutcomeUnknown, BrowserControlRejected
+            if isinstance(exc, BrowserActionOutcomeUnknown):
+                result = {"error": str(exc), "code": "browser_outcome_unknown", "outcome_unknown": True, "exit_code": 1}
+            elif isinstance(exc, BrowserControlRejected):
+                result = {"error": str(exc), "code": "browser_rejected", "outcome_unknown": False, "exit_code": 1}
+            else:
+                result = {"error": "Browser broker is unavailable", "exit_code": 1}
         images = []
         if isinstance(result, dict):
             result = dict(result)
@@ -559,6 +563,7 @@ async def call_tool(
     # absent from list_tools(): the model cannot select scope or invoke policy;
     # the session-bound tool implementations submit exact candidate bytes.
     if name == _PROJECT_MUTATION_POLICY_TOOL:
+        from src.project_hex import HexResolutionError
         try:
             if not _OWNER.strip() or not _WORKSPACE.strip():
                 raise PermissionError(
@@ -642,6 +647,10 @@ async def call_tool(
                     db_path=FM_DB_PATH,
                 ),
             }
+        except HexResolutionError as exc:
+            return [TextContent(type="text", text=json.dumps({
+                "allowed": False, "reason": f"Workspace Hex policy blocked this operation: {exc}"
+            }))]
         except Exception as exc:
             logger.error("lifetools project policy dispatch failed: %s", exc)
             return CallToolResult(
@@ -675,20 +684,34 @@ async def call_tool(
         return [TextContent(type="text", text=json.dumps(result))]
 
     if name in {"read_copal", "manage_copal"}:
+        copal_workspace = _COPAL_WORKSPACE if scope is None else scope.copal_workspace
+        if not copal_workspace:
+            return [TextContent(type="text", text=json.dumps({"error": "Copal workspace unavailable", "exit_code": 1}))]
         scoped = dict(arguments or {})
         requested_workspace = str(scoped.get("workspace") or "").strip()
-        if requested_workspace and requested_workspace != _COPAL_WORKSPACE:
+        if requested_workspace and requested_workspace != copal_workspace:
             return [TextContent(text=json.dumps({
                 "error": "Copal workspace does not match the execution's pinned workspace",
                 "code": "copal_workspace_mismatch",
-                "expected": _COPAL_WORKSPACE,
+                "expected": copal_workspace,
                 "received": requested_workspace,
                 "exit_code": 1,
             }))]
-        scoped["workspace"] = _COPAL_WORKSPACE
+        scoped["workspace"] = copal_workspace
         arguments = scoped
 
     if name in {"control_desktop", "control_desktop_status", "inspect_desktop"}:
+        if in_process:
+            from src.settings import get_user_setting
+
+            setting = "desktop_accessibility_enabled" if name == "inspect_desktop" else "desktop_control_enabled"
+            enabled = get_user_setting(setting, scope.owner, False)
+            code = "isolated_desktop_worker_unavailable" if enabled else "opt_in_required"
+            message = ("This native turn has no authorized desktop worker." if enabled else
+                       "Desktop access is disabled for this owner in Settings.")
+            return [TextContent(type="text", text=json.dumps({
+                "error": message, "code": code, "state": "unavailable", "exit_code": 1,
+            }))]
         from src.openclank.computer_control import linux as control
         if name == "control_desktop_status":
             result = await control.control_status(arguments)
@@ -708,7 +731,7 @@ async def call_tool(
 
     from src.tool_execution import execute_tool_block
 
-    if name in _ALL_EXCLUDED:
+    if name in LIFETOOL_EXCLUSIONS and not (in_process and name == "web_search"):
         return [TextContent(
             type="text",
             text=json.dumps({"error": f"Tool '{name}' is not available via the bridge.", "exit_code": 1}),
@@ -716,7 +739,7 @@ async def call_tool(
 
     outline_holder = outline_token = publish_token = None
     try:
-        if name == "publish_file":
+        if scope is None and name == "publish_file":
             # Only a public link is ever checked (PublishFileTool); the identity is the engine's, never the model's.
             from src.tool_execution import PUBLISH_REQUIREMENT_CHECKER
             payload = (getattr(server.request_context.meta, "model_extra", None) or {}).get("com.xiaomi.mimo/turn-lifecycle")
@@ -724,10 +747,21 @@ async def call_tool(
                 return await _publish_requirement_check(payload)
             publish_token = PUBLISH_REQUIREMENT_CHECKER.set(_publish_check)
         from src.agent_tools import ToolBlock
-        block = ToolBlock(tool_type=name, content=json.dumps(arguments))
+        if name in {"ask_teacher", "chat_with_model", "search_chats"}:
+            from src.tool_schemas import function_call_to_tool_block
+
+            block = function_call_to_tool_block(name, json.dumps(arguments))
+            if block is None:
+                raise ValueError("Invalid tool arguments")
+        else:
+            block = ToolBlock(tool_type=name, content=json.dumps(arguments))
         if name == "search_code":
-            await _ensure_code_provider()
-            meta = getattr(server.request_context.meta, "model_extra", None) or {}
+            # The in-process Host already owns its canonical source provider.
+            if scope is None:
+                await _ensure_code_provider()
+                meta = getattr(server.request_context.meta, "model_extra", None) or {}
+            else:
+                meta = {}
             requested = meta.get("openclank.source-outline-request.v1")
             if isinstance(requested, dict):
                 from src.agent_tools.code_tools import begin_source_outline_request
@@ -735,17 +769,24 @@ async def call_tool(
         frame_context_token=None
         if name == "capture_desktop" and sys.platform.startswith("linux"):
             from src.desktop_capture import CONTROL_FRAME_CAPTURE
-            frame_identity=(getattr(server.request_context.meta, "model_extra", None) or {}).get("com.xiaomi.mimo/turn-lifecycle")
-            frame_context_token=CONTROL_FRAME_CAPTURE.set(lambda: _control_stream_capture(frame_identity))
+            if in_process:
+                frame_context_token = CONTROL_FRAME_CAPTURE.set(None)
+            else:
+                frame_identity = (getattr(server.request_context.meta, "model_extra", None) or {}).get("com.xiaomi.mimo/turn-lifecycle")
+                frame_context_token = CONTROL_FRAME_CAPTURE.set(lambda: _control_stream_capture(frame_identity))
         try:
-            description, result = await execute_tool_block(
+            scope = scope or LifetoolsCallScope(
+                _OWNER, _SESSION_ID, _WORKSPACE, _AUTHORITY_WORKSPACE_ID, _COPAL_WORKSPACE,
+            )
+            _, result = await execute_tool_block(
             block,
-            session_id=_SESSION_ID,
-            disabled_tools=set(),  # mimo is the sole permission gate
-            owner=_OWNER,
-            workspace=_WORKSPACE,
-            authority_workspace_id=_AUTHORITY_WORKSPACE_ID,
-            copal_workspace=_COPAL_WORKSPACE,
+                session_id=scope.session_id,
+                disabled_tools=scope.disabled_tools,
+                owner=scope.owner,
+                workspace=scope.workspace,
+                authority_workspace_id=scope.authority_workspace_id,
+                copal_workspace=scope.copal_workspace,
+                root_operation_id=scope.root_operation_id,
             )
         finally:
             if frame_context_token is not None:
@@ -765,7 +806,7 @@ async def call_tool(
             logger.error("lifetools dispatch error for %s: %s", name, e, exc_info=True)
             result = {"error": str(e), "exit_code": 1}
 
-    if name == "capture_desktop":
+    if name == "capture_desktop" and not in_process:
         result = await _note_capture_observation(result, (getattr(server.request_context.meta, "model_extra", None) or {}).get("com.xiaomi.mimo/turn-lifecycle"))
     search_hits = []
     if name == "grep" and result.get("exit_code") == 0:
@@ -776,7 +817,10 @@ async def call_tool(
                 if hit is not None:
                     search_hits.append({"label": hit["label"], "ref": hit["ref"],
                                         "line": hit["line"], "fingerprint": hit["revision"]["value"]})
-    text = json.dumps(result)
+    if name == "web_search" and in_process:
+        # The native engine already receives the cited output and its integrity digest.
+        result.pop("preview", None)
+    text = json.dumps(result, ensure_ascii=name != "web_search")
     if search_hits:
         # MCP _meta stays out of the tool's model-facing text. The renderer
         # receives only opaque Files refs; opening still reauthorizes the hit.

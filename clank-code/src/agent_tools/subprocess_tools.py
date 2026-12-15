@@ -449,6 +449,9 @@ class BashTool:
                 containment=containment,
                 network=network_mode,
             )
+            execution_current = ctx.get("execution_current")
+            if execution_current is not None and (not callable(execution_current) or not await execution_current()):
+                raise ShellApprovalError("shell execution authority changed")
             sudo_secret = pop_sudo_secret(approval_binding)
             rec = bg_jobs.launch(
                 content,

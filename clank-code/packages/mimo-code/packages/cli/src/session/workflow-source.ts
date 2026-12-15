@@ -4,9 +4,29 @@ import { Database, sql } from '@/storage'
 import type { ActorExecutionIdentity } from '@/actor/turn'
 import * as ManagedProvider from '@/acp/managed-provider'
 import { admittedToolTimingGeneration } from './tool-timing'
+import { pinNativeTaskAssignment } from '@/task/native-assignment-pin'
 
 type Turn = { sessionID: string; actorID: string; executionRevision: number; rootOperationID: string; innerTurnID: string }
 type TaskRef = {kind:'native-task';sessionID:string;taskID:string;assignmentEventID:number}
+export type NativeWorkflowAssignment = {
+  source: Readonly<TaskRef>
+  current: () => boolean
+  pin: () => (() => void) | undefined
+  record: (output: string) => void
+}
+
+export function nativeWorkflowCommit(output: string): string | undefined {
+  let result
+  try { result = JSON.parse(output) } catch { return }
+  if (result?.state !== 'complete' || Object.keys(result).sort().join(',') !== 'operationID,resourceRef,revision,state' ||
+      typeof result.operationID !== 'string' || !/^workflowop_[\da-f]{64}$/.test(result.operationID) ||
+      typeof result.resourceRef !== 'string' || !result.resourceRef || !result.resourceRef.isWellFormed() ||
+      Buffer.byteLength(result.resourceRef, 'utf8') > 16_384 || /[\/\\\0]/.test(result.resourceRef) ||
+      result.revision?.kind !== 'hostFingerprint' ||
+      Object.keys(result.revision).sort().join(',') !== 'kind,value' || typeof result.revision.value !== 'string' ||
+      !/^sha256:[\da-f]{64}:(0|[1-9][0-9]*)$/.test(result.revision.value)) return
+  return result.operationID
+}
 type Source = Turn & { version: 1; source: { kind: 'root-operation'; rootOperationID: string } | TaskRef }
 type TaskAssignment = {sessionID:string;actorID:string;executionRevision:number;rootOperationID:string;task:TaskRef;progressOperationID?:string}
 type Witness = { identity: ActorExecutionIdentity; admission: object; turn: Turn; scope: NonNullable<ReturnType<typeof ManagedProvider.currentScope>>;
@@ -74,6 +94,25 @@ export function releaseWorkflowTaskAssignment(sessionID:string,actorID:string,ex
     assignments.delete(key)
     for (const [token,record] of records) if (record.task===item) records.delete(token)
   }
+}
+
+/** Expose the existing live TaskRegistry assignment to an already-admitted native worker. */
+export function nativeWorkflowAssignment(identity: ActorExecutionIdentity, turn: Turn, turnCurrent: () => boolean): NativeWorkflowAssignment | undefined {
+  const actual = tuple(identity)
+  if (!actual || actual.actorID === 'main' || actual.sessionID !== turn.sessionID || actual.actorID !== turn.actorID ||
+      actual.executionRevision !== turn.executionRevision || actual.rootOperationID !== turn.rootOperationID ||
+      actual.innerTurnID !== turn.innerTurnID) return
+  const key = assignmentKey(actual.sessionID, actual.actorID)
+  const item = assignments.get(key)
+  if (!item || item.rootOperationID !== actual.rootOperationID || item.executionRevision !== actual.executionRevision) return
+  const current = () => turnCurrent() && assignments.get(key) === item && taskCurrent(item)
+  if (!current()) return
+  const source = Object.freeze({ ...item.task })
+  return { source, current, pin: () => current() ? pinNativeTaskAssignment(source.sessionID, source.taskID) : undefined, record(output) {
+    if (!current()) return
+    const operationID = nativeWorkflowCommit(output)
+    if (operationID && (!item.progressOperationID || item.progressOperationID === operationID)) item.progressOperationID = operationID
+  } }
 }
 /** A fresh invocation requires the original accepted turn object, not serialized identity. */
 export function captureWorkflowSource(identity: ActorExecutionIdentity): WorkflowSource | undefined {

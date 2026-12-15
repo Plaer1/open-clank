@@ -604,12 +604,12 @@ export function hasPendingAfterTurn(sessionID: SessionID, actorID: string, bindi
 /** Recheck the safe finalization seam for input admitted to this exact live
  * execution. A true result lets the same runner process the receipt before it
  * settles; idle receipts require an explicit handoff and do not qualify. */
-export function hasDeliverable(sessionID: SessionID, actorID: string, binding: Binding) {
+export function hasDeliverable(sessionID: SessionID, actorID: string, binding: Binding, expectedRevision?: number) {
   return Database.use((db) => {
     const actor = db.select().from(ActorRegistryTable).where(and(
       eq(ActorRegistryTable.session_id, sessionID), eq(ActorRegistryTable.actor_id, actorID),
     )).get()
-    if (!actor || actor.status !== "running") return false
+    if (!actor || actor.status !== "running" || (expectedRevision !== undefined && actor.execution_revision !== expectedRevision)) return false
     return db.select().from(UserInputReceiptTable).where(and(
       eq(UserInputReceiptTable.session_id, sessionID),
       eq(UserInputReceiptTable.actor_id, actorID),
@@ -643,7 +643,7 @@ export function snapshotBoundary(input: {
   actorID: string
   binding: Binding
   afterTurnReady: boolean
-  prepared?: { expectedExecutionRevision: number; requestID: string }
+  prepared?: { expectedExecutionRevision: number; requestID?: string }
 }): BoundaryReceipt[] {
   return Database.use((db) => {
     const actor = db.select().from(ActorRegistryTable).where(and(
@@ -652,16 +652,17 @@ export function snapshotBoundary(input: {
     if (!actor || (input.prepared
       ? actor.status !== "idle" || actor.execution_revision !== input.prepared.expectedExecutionRevision
       : actor.status !== "running")) return []
+    // SQLite serializes receipt inserts. Wall-clock milliseconds can tie or go backwards.
     const rows = db.select().from(UserInputReceiptTable).where(and(
       eq(UserInputReceiptTable.session_id, input.sessionID),
       eq(UserInputReceiptTable.actor_id, input.actorID),
       eq(UserInputReceiptTable.owner, input.binding.owner),
       eq(UserInputReceiptTable.stable_chat_id, input.binding.stableChatID),
       inArray(UserInputReceiptTable.state, ["persisted", "pending-boundary"]),
-    )).orderBy(UserInputReceiptTable.created_at).all()
+    )).orderBy(sql`rowid`).all()
     // Stop at the first unavailable or incompatible row: later inputs cannot
     // overtake an earlier receipt, nor inherit its route or workflow choices.
-    if (input.prepared && rows[0]?.request_id !== input.prepared.requestID) return []
+    if (input.prepared?.requestID && rows[0]?.request_id !== input.prepared.requestID) return []
     const eligible: typeof rows = []
     let compatibility: string | undefined
     for (const row of rows) {
@@ -802,7 +803,7 @@ export function consumeBoundary(input: {
           inArray(UserInputReceiptTable.state, ["persisted", "pending-boundary"]),
         ),
       )
-      .orderBy(UserInputReceiptTable.created_at)
+      .orderBy(sql`rowid`)
       .all()
     const expected = input.expectedReceipts
     const expectedByID = expected ? new Map(expected.map((item) => [item.requestID, item])) : undefined
@@ -1221,8 +1222,8 @@ export function cancel(input: {
   actorID: string
   requestID: string
 }) {
-  return Database.transaction((db) =>
-    db
+  return Database.transaction((db) => {
+    const changed = db
       .update(UserInputReceiptTable)
       .set({ state: "cancelled", updated_at: Date.now() })
       .where(
@@ -1234,8 +1235,18 @@ export function cancel(input: {
         ),
       )
       .returning({ request_id: UserInputReceiptTable.request_id })
-      .get() !== undefined,
-  { behavior: "immediate" })
+      .get()
+    if (!changed) return false
+    db.update(QuestionRequestTable).set({
+      state: "pending", answer_payload: null, answer_disposition: null, answer_request_id: null,
+      answer_message_id: null, updated_at: Date.now(),
+    }).where(and(
+      eq(QuestionRequestTable.owner, input.owner), eq(QuestionRequestTable.stable_chat_id, input.stableChatID),
+      eq(QuestionRequestTable.session_id, input.sessionID), eq(QuestionRequestTable.actor_id, input.actorID),
+      eq(QuestionRequestTable.answer_request_id, input.requestID), eq(QuestionRequestTable.state, "answer-queued"),
+    )).run()
+    return true
+  }, { behavior: "immediate" })
 }
 
 export function exportReceipts(input: {
@@ -1259,7 +1270,7 @@ export function exportReceipts(input: {
           ...(input.requestID !== undefined ? [eq(UserInputReceiptTable.request_id, input.requestID)] : []),
         ),
       )
-      .orderBy(UserInputReceiptTable.created_at)
+      .orderBy(sql`rowid`)
       .all().map((row) => ({ ...withFirstIngress(db, row), queueDisposition: queueDisposition(db, { owner: row.owner, stableChatID: row.stable_chat_id,
         requestID: row.request_id, sessionID: row.session_id, actorID: row.actor_id, messageID: row.message_id }) })),
   )
@@ -1300,12 +1311,16 @@ export function consumedOriginSources(input: { binding: Binding; sessionID: Sess
 }
 
 /** Passive selected-actor projection. Never loads receipt text or attachments. */
-export function observeReceipts(input: Binding & { sessionID: SessionID; actorID: string; after?: string; limit: number }) {
+export function observeReceipts(input: Binding & { sessionID: SessionID; actorID: string; after?: string; limit: number; includeSteerText?: boolean }) {
   if (!Number.isSafeInteger(input.limit) || input.limit < 1 || input.limit > 20 ||
       (input.after !== undefined && (!input.after || Buffer.byteLength(input.after, "utf8") > 256)))
     throw new Error("invalid receipt observation page")
   return Database.transaction((db) => {
     const rows = db.select({ requestID: UserInputReceiptTable.request_id, state: UserInputReceiptTable.state,
+      ...(input.includeSteerText ? {
+        text: sql<string | null>`CASE WHEN ${UserInputReceiptTable.mode}='steer' AND json_array_length(${UserInputReceiptTable.question_refs})=0 THEN substr(${UserInputReceiptTable.text},1,8192) END`,
+        createdAt: UserInputReceiptTable.created_at,
+      } : {}),
       mode: UserInputReceiptTable.mode, executionRevision: UserInputReceiptTable.execution_revision,
       failureReason: UserInputReceiptTable.failure_reason,
       claimedExecutionRevision: UserInputReceiptTable.claimed_execution_revision, messageID: UserInputReceiptTable.message_id })

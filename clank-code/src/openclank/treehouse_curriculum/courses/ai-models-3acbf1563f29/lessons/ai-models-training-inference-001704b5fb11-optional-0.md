@@ -1,1 +1,3 @@
-Keep evaluation examples separate from training when measuring generalization. Repeatedly tuning against the same test examples can make that test less informative. A realistic check also asks whether deployment inputs differ from the training data.
+To check performance on new examples, set some examples aside before training. If you repeatedly adjust the model based on those particular test results, they become less informative about new cases.
+
+Check whether the examples you set aside resemble the inputs you expect after deployment.

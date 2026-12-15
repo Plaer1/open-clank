@@ -1,6 +1,8 @@
-# Run an owned one-step movement toy
+# Running a one-step movement program
 
 Optional practice.
+
+The small program below lets you compare text stored in a program with what the program actually does. It prints a starting position, the speed it used, and the position one second later. Exit status is the number the program returns when it finishes.
 
 - Save the complete source below as trace_toy.c in a fresh owned folder. It prints a one-step model; it writes no game save or network state.
 
@@ -18,6 +20,6 @@ int main(int argc, char **argv) {
 ```
 
 - With a local C compiler on macOS/Linux: `cc trace_toy.c -o trace-toy`; then run `./trace-toy 2`, `./trace-toy 8`, `./trace-toy 11`. Record compiler/version, commands, stdout and exit status (`echo $?` immediately after each run). Other platforms need a qualified compiler invocation.
-- Predict effective/x1 values2 and8; argument11 should exit2 with no stdout. These are expectations, not your observations. Unchecked strtol turns `pear` into0: this is deliberately not a validated parser.
+- Predict effective/x1 values 2 and 8; argument 11 should exit with status 2 with no stdout. These are expectations, not your observations. Unchecked strtol turns `pear` into 0: this is deliberately not a validated parser.
 
-**Self-check:** Build and run the supplied cases. Submit actual stdout/exit status and explain why literal speed=5 does not establish effective movement speed.
+**Self-check:** Build and run the three supplied cases. Report the text each run actually printed and its exit status. Why can the file contain speed=5 while the movement you measure uses a different speed?

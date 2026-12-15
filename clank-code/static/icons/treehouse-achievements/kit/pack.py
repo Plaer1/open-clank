@@ -25,8 +25,8 @@ for path in sorted(args.folder.glob('*.png')):
     if len(data) > 192*1024 or len(data) < 33 or data[:8] != b'\x89PNG\r\n\x1a\n' or data[12:16] != b'IHDR' or struct.unpack('>II', data[16:24]) != (256,256):
         parser.error(f'Expected a 256×256 PNG under 192 KiB: {path.name}')
     icons[path.stem] = 'data:image/png;base64,' + base64.b64encode(data).decode('ascii')
-if not icons or len(icons) > 37:
-    parser.error('Include between 1 and 37 PNG artwork slots')
+if not icons:
+    parser.error('Include at least one PNG artwork slot')
 result = json.dumps({'schemaVersion':1,'kitVersion':'1','name':args.name.strip(),'icons':icons},separators=(',',':'))
 if len(result) > 4*1024*1024:
     parser.error('Pack exceeds 4 MiB; export smaller PNGs')

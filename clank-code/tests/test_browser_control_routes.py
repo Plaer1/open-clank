@@ -18,6 +18,9 @@ class _Auth:
     def is_account_lifecycle_fenced(self, _owner):
         return False
 
+    def get_privileges(self, owner):
+        return {"can_use_browser": owner == "alice"}
+
 
 class _Session:
     owner = "alice"
@@ -73,6 +76,7 @@ class BrowserControlPublicRouteTests(unittest.IsolatedAsyncioTestCase):
         self.binding = {"owner": "alice", "stableChatID": "chat-1", "authorityWorkspaceID": "workspace-1", "workspaceRevision": 7, "transition": None}
         self.service = _Service()
         self.app = FastAPI()
+        self.app.state.auth_manager = _Auth()
         async def identity(request, call_next):
             request.state.current_user = "alice"
             request.state.authenticated = True
@@ -81,7 +85,7 @@ class BrowserControlPublicRouteTests(unittest.IsolatedAsyncioTestCase):
         self.app.middleware("http")(identity)
         self.app.state.browser_session_owner_verifier = lambda *_args: None
         self.app.include_router(setup_browser_control_routes(
-            dispatch=lambda **_kwargs: {"ok": True}, auth_manager=_Auth(), session_manager=_Sessions(),
+            dispatch=lambda **_kwargs: {"ok": True}, auth_manager=self.app.state.auth_manager, session_manager=_Sessions(),
             account_request_barrier=_Barrier(), internal_secret="unused",
             trusted_loopback=lambda _request: True,
             binding_resolver=lambda _sid, owner=None: dict(self.binding) if owner == "alice" else {},

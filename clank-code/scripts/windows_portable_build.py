@@ -42,8 +42,8 @@ def dependencies(output):
         if version not in requirement.specifier:
             raise RuntimeError('Installed dependency does not satisfy requirements: ' + requirement.name)
         requirements.append({'name': requirement.name, 'version': version})
-    if metadata.version('pyinstaller') != '6.16.0':
-        raise RuntimeError('The release requires PyInstaller 6.16.0')
+    if metadata.version('pyinstaller') != '6.22.3':
+        raise RuntimeError('The release requires PyInstaller 6.22.3')
     subprocess.run([sys.executable, '-m', 'pip', 'check'], check=True)
     output.write_text(json.dumps({'requirements_sha256': digest(ROOT / 'requirements.txt'),
                                  'python': sys.version, 'packages': sorted(requirements, key=lambda r: r['name'])},
@@ -68,7 +68,8 @@ def stage_data(destination):
     # Deliberate source/resource closure. Never traverse native compiler output
     # or copy ambient application state. Python sources support child runtimes.
     for name in ('static', 'scripts', 'mcp_servers', 'services', 'config', 'contracts',
-                 'src', 'core', 'routes', 'companion', 'licenses'):
+                 'src', 'core', 'routes', 'companion', 'licenses', 'execution', 'harness',
+                 'integrations', 'docs'):
         source = ROOT / name
         if not source.is_dir():
             raise RuntimeError('Missing release resource directory: ' + name)
@@ -97,9 +98,16 @@ def stage_data(destination):
         raise RuntimeError('Memery schema resources are missing')
     sql_resources = sorted(path.relative_to(ROOT) for path in memery_schema.glob('*.sql'))
     shutil.copyfile(ROOT.parent / 'LICENSE', destination / 'LICENSE')
-    for name in ('requirements.txt', 'app.py',
+    for name in ('ACKNOWLEDGMENTS.md', 'requirements.txt', 'app.py', 'launcher.py', 'openclank_entry.py',
                  'packages/openclank-agent-supervisor/proto/openclank_agent_supervisor_v1.proto', *sql_resources):
         target = destination / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, target)
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from src.openclank.official_credits import SOURCE_NOTICES
+    for name in SOURCE_NOTICES:
+        target = destination / "licenses/upstream" / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / name, target)
     # Creating a partial packages/mimo-code directory would make startup treat the
@@ -239,7 +247,7 @@ def stage_python(destination, target):
                 raise RuntimeError('Private runtime refuses absolute site path injection')
     # Isolate child module search from the host registry/PATH/site settings.
     # The parent directory is the sealed first-party source/resource root.
-    (destination / 'python313._pth').write_text('Lib\nDLLs\nLib/site-packages\n..\nimport site\n', encoding='ascii')
+    (destination / f'python{sys.version_info.major}{sys.version_info.minor}._pth').write_text('Lib\nDLLs\nLib/site-packages\n..\nimport site\n', encoding='ascii')
     startup = destination / 'Lib/sitecustomize.py'
     if startup.exists():
         raise RuntimeError('Private runtime already contains a sitecustomize module')

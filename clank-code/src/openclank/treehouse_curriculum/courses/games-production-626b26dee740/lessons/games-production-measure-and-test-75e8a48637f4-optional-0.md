@@ -1,1 +1,1 @@
-The cases have observable pass/fail conditions and identify the tested build/environment; performance and usability claims are not conflated.
+For each case, give an action and a result you can observe. Record the build and device used. A frame-time spike can show a performance problem. Learning whether a player understood the rule requires observing play.

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import path from "path"
 import { Effect, Layer } from "effect"
-import { FetchHttpClient } from "effect/unstable/http"
+import { FetchHttpClient } from "effect/http"
 import { Agent } from "../../src/agent/agent"
 import { Truncate } from "../../src/tool"
 import { Instance } from "../../src/project/instance"

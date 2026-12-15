@@ -2,7 +2,7 @@ Load a specialized skill when the task at hand matches one of the skills listed 
 
 Use this tool to inject the skill's instructions and resources into current conversation. The output may contain detailed workflow guidance as well as references to scripts, files, etc in the same directory as the skill.
 
-The skill name must match one of the skills listed in your system prompt.
+The skill name must match a skill in the current catalog.
 
 invocation: "explicit" takes effect only when the user themselves requested this skill by name
 this turn (a /slash-command or user mention) or the host issued a user-explicit token. A model

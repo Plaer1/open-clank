@@ -32,7 +32,7 @@
     if (phase !== 'error') delete state.details;
     state.message = message;
     wizard.render(state);
-    bar.querySelector('.oc-platform').textContent = wizard.t('Beta 3 · macOS');
+    bar.querySelector('.oc-platform').textContent = wizard.t('Beta 4 · macOS');
     controls.lastElementChild.disabled = phase === 'working';
     const first = root.querySelector('.oc-actions button');
     if (first?.dataset.intent === 'close') first.remove();

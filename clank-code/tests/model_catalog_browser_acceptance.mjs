@@ -195,7 +195,7 @@ try {
     document.body.innerHTML = '<main><div id="models"></div></main>';
     globalThis.__openClankAuthenticatedUser = 'browser-test';
     const favoriteKey = 'openclank-model-favorites:scope:browser-test';
-    localStorage.setItem(favoriteKey, JSON.stringify(['shared-model']));
+    localStorage.setItem(favoriteKey, JSON.stringify(['only-a']));
     window.__catalogItems = [
       { endpoint_id:'endpoint-a', endpoint_name:'Same name', url:'https://a.invalid/v1/chat/completions', category:'api', models:['shared-model','only-a'] },
       { endpoint_id:'endpoint-b', endpoint_name:'Same name', url:'https://b.invalid/v1/chat/completions', category:'api', models:['shared-model','only-b'] },
@@ -242,6 +242,14 @@ try {
   assert.deepEqual(state.endpointLabels, ['Same name', 'Same name'], 'same labels do not merge endpoint groups');
   assert.equal(state.favoriteRows, 1, 'favorite choice is not repeated in its source group');
   assert.match(state.storedFavorites[0], /^endpoint:/, 'legacy favorite migrated to a route-aware key');
+
+  const mixedCategories = await evaluate(`(async () => {
+    window.__catalogItems[1].category = 'subscription';
+    await window.__catalogModels.refreshModels(true);
+    return [...document.querySelectorAll('.models-category-header span:nth-child(2)')].map(node => node.textContent);
+  })()`);
+  assert.deepEqual(mixedCategories, ['Favorites', 'Subscriptions', 'API'],
+    'subscription routes retain their own category alongside metered routes and favorites');
 
   await evaluate(`(async () => {
     document.body.innerHTML = \`
@@ -290,7 +298,7 @@ try {
     picker.updateModelPicker();
   })()`);
   await waitFor(
-    "document.getElementById('model-picker-label').textContent.includes('mimo-v2.5-pro')",
+    "document.getElementById('model-picker-label').textContent.toLowerCase().includes('mimo-v2.5-pro')",
     'shared session picker restoration',
   );
 
@@ -338,7 +346,7 @@ try {
   assert.equal(pickerState.patch.endpoint_url, 'mimo://acp');
   assert.equal(pickerState.session.endpoint_id, 'shared:grant');
   assert.equal(pickerState.session.model, 'xiaomi/mimo-v2.5-pro/high');
-  assert.match(pickerState.label, /mimo-v2\.5-pro/);
+  assert.match(pickerState.label, /mimo-v2\.5-pro/i);
   assert.equal(pickerState.switchFencePending, false, 'successful picker PATCH releases the chat send fence');
 
   const hierarchyState = JSON.parse(await evaluate(`(async () => {

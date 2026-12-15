@@ -1,12 +1,14 @@
 import { wireDialog } from './copal/overlays.js';
+import { createRequestClient, requestClient, isAborted } from './util/request.js';
 
 /** Current-account discovery only; publication IDs are selectors, not grants. */
-export function openSharedResources({isCurrent, openSharedText, fetchImpl = fetch, wire = wireDialog} = {}) {
+export function openSharedResources({isCurrent, openSharedText, fetchImpl = null, wire = wireDialog} = {}) {
   if (typeof isCurrent !== 'function' || typeof openSharedText !== 'function' || isCurrent() !== true)
     throw new Error('Shared files unavailable.');
   const account = document.body.dataset.accountId;
   if (!account) throw new Error('Shared files unavailable.');
   const originalAuth = window.chatModule?.ratingAccountScope?.();
+  const client = fetchImpl ? createRequestClient({fetch: fetchImpl}) : requestClient;
   let closed = false, busy = false, cursor = null, pageCount = 0;
   const abort = new AbortController(), seen = new Set(), seenCursors = new Set();
   const dialog = document.createElement('dialog'); dialog.className = 'styled-dialog'; dialog.setAttribute('aria-label','Shared with me');
@@ -47,9 +49,9 @@ export function openSharedResources({isCurrent, openSharedText, fetchImpl = fetc
     if (!current() || busy) return; busy=true;more.disabled=true;status.textContent='Loading shared files…';
     try {
       const query=cursor ? '?cursor='+encodeURIComponent(cursor) : '';
-      const response=await fetchImpl('/api/files/shared-with-me'+query,{credentials:'same-origin',cache:'no-store',signal:abort.signal});
-      const value=await response.json(); if(!current())return;
-      if(!response.ok || !value || !Array.isArray(value.items) || value.items.length>20 || typeof value.partial!=='boolean' ||
+      const value=await client.request('/api/files/shared-with-me'+query,{cache:'no-store',signal:abort.signal})
+        .catch(error=>{if(isAborted(error))throw error;throw new Error('Shared files unavailable.');}); if(!current())return;
+      if(!value || !Array.isArray(value.items) || value.items.length>20 || typeof value.partial!=='boolean' ||
           !(value.next_cursor===null || (typeof value.next_cursor==='string' && /^sw1\.[A-Za-z0-9_-]{1,4092}={0,2}$/.test(value.next_cursor)))) throw new Error('Shared files unavailable.');
       const next=value.next_cursor;if(next && seenCursors.has(next))throw new Error('Shared files changed. Reopen the list.');
       for(const item of value.items) {

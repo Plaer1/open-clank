@@ -358,7 +358,7 @@ describe("structured-output.createStructuredOutputTool", () => {
     const testArgs = { name: "Test Company" }
     const result = await tool.execute!(testArgs, {
       toolCallId: "test-call-id",
-      messages: [],
+      messages: [], context: {},
       abortSignal: undefined as any,
     })
 
@@ -439,7 +439,7 @@ describe("structured-output.createStructuredOutputTool", () => {
       { user: { name: "John", email: "john@test.com" } },
       {
         toolCallId: "test-call-id",
-        messages: [],
+        messages: [], context: {},
         abortSignal: undefined as any,
       },
     )
@@ -478,7 +478,7 @@ describe("structured-output.createStructuredOutputTool", () => {
       { tags: ["a", "b", "c"] },
       {
         toolCallId: "test-call-id",
-        messages: [],
+        messages: [], context: {},
         abortSignal: undefined as any,
       },
     )

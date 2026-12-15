@@ -1060,6 +1060,7 @@ function codeTreeIdentityStillCurrent(identity) {
   if (!state.nativeWindow?.visible || !identity?.row?.isConnected || state.workspaceOwner !== identity.owner || state.workspaceEpoch !== identity.workspaceEpoch
     || state.fileGeneration !== identity.fileGeneration || state.requestGeneration !== identity.requestGeneration
     || state.rootResourceRef !== identity.rootResourceRef) return false;
+  if (identity.rootTarget) return state.shell?.querySelector('[data-code-tree]') === identity.row;
   const node = state.explorerTree?.getNode(identity.treeId);
   return node?.data === identity.entry;
 }
@@ -1101,6 +1102,13 @@ async function refreshCodeTreeResource(identity, { includeDestination = false } 
 function codeTreeCommands(identity) {
   const resource = identity.resource;
   const commands = [];
+  if (codeTreeIsFolderResource(resource)) {
+    if (codeTreeHasCapability(resource, 'write')) {
+      commands.push({ id:'code-tree-new-folder', label:'New folder…' }, { id:'code-tree-new-file', label:'New Markdown file…' });
+    }
+    if (codeTreeHasCapability(resource, 'stat')) commands.push({ id:'code-tree-favorite', label:'Add location to Favorites' });
+    if (identity.rootTarget) return commands;
+  }
   if (fileResourceCanOpenCodeGraph(resource)) commands.push({id:'editor.code-graph',label:CODE_GRAPH_LABEL,menu:'Tools'});
   if (resource?.provider==='host' && resource?.kind==='file' && codeTreeHasCapability(resource,'download') && resource.resourceId) {
     commands.push({id:'editor.analysis-note',label:'Human analysis note…',menu:'Tools'});
@@ -1109,7 +1117,7 @@ function codeTreeCommands(identity) {
   }
   if (entryIsDirectory(identity.entry) && codeTreeHasCapability(resource, 'children')) commands.push({ id:'code-tree-open-folder', label:'Open folder' });
   else if (!entryIsDirectory(identity.entry) && codeTreeHasCapability(resource, 'open') && codeTreeHasCapability(resource, 'read')) commands.push({ id:'code-tree-open-file', label:'Open file' });
-  if (codeTreeHasCapability(resource, 'rename')) commands.push({ id:'code-tree-rename', label:'Rename' });
+  if (codeTreeHasCapability(resource, 'rename')) commands.push({ id:'code-tree-rename', label:entryIsDirectory(identity.entry) ? 'Rename folder…' : 'Rename file…' });
   if (codeTreeCanMove(identity.entry, resource)) commands.push({ id:'code-tree-move', label:'Move' });
   if (codeTreeCanCopy(resource) && codeTreeIsFolderResource(identity.destination) && codeTreeCanCreate(identity.destination)) commands.push({ id:'code-tree-copy', label:'Copy' });
   if (codeTreeHasCapability(resource, 'trash')) commands.push({ id:'code-tree-trash', label:'Move to Trash' });
@@ -1122,6 +1130,18 @@ async function executeCodeTreeAction(action, identity, treeContext) {
   if (!codeTreeIdentityStillCurrent(identity)) throw new Error('This Editor item changed. Reopen its menu and try again.');
   const entry = identity.entry;
   const child = identity.path;
+  if (action === 'new-folder' || action === 'new-file') {
+    const destination = { ref:identity.resource.ref, path:child, current:() => codeTreeIdentityStillCurrent(identity) };
+    if (action === 'new-folder') await createWorkspaceDirectory(destination);
+    else await createWorkspaceFile(destination);
+    return true;
+  }
+  if (action === 'favorite') {
+    await filesFacadeClient.savePlace(identity.resource.ref);
+    window.dispatchEvent(new CustomEvent('openclank:files-places-changed', {detail:{ owner:identity.owner, source:'code-editor' }}));
+    if (codeTreeIdentityStillCurrent(identity)) setStatus(`Added ${entry.name} to Favorites`);
+    return true;
+  }
   if (action === 'open-folder') {
     if (!entryIsDirectory(entry) || !codeTreeHasCapability(identity.resource, 'children')) throw new Error('Files did not authorize this folder for browsing.');
     state.activeDirectory = child;
@@ -1223,14 +1243,14 @@ async function handleCodeTreeContextMenu(event, entry, treeContext) {
   const contextMenu = window.openClankContextMenu;
   if (!contextMenu?.enabled?.() || typeof contextMenu.registerAdapter !== 'function') return;
   const row = event.currentTarget;
-  if (event.target.closest?.('button,input,summary')) return;
+  if (event.target.closest?.('button:not([data-explorer-toggle]),input,summary')) return;
   if (hydratedCodeTreeContextEvents.has(event)) {
     hydratedCodeTreeContextEvents.delete(event);
     const identity = codeTreeContextHydration.get(row);
     if (!identity || !codeTreeIdentityStillCurrent(identity)) return;
     registerAdapter(row, {
       capture:() => identity,
-      hitTest:node => node.closest('button,input,summary') ? 'native' : true,
+      hitTest:node => identity.rootTarget ? !node.closest('[data-code-tree-path],button,input,summary') : true,
       isCurrent:request => request.adapterContext === identity && codeTreeIdentityStillCurrent(identity),
       ownsObjectCommands:true,
       commands:() => codeTreeCommands(identity),
@@ -1267,6 +1287,7 @@ async function handleCodeTreeContextMenu(event, entry, treeContext) {
           return true;
         }
         const action = {
+          'code-tree-new-folder':'new-folder', 'code-tree-new-file':'new-file', 'code-tree-favorite':'favorite',
           'code-tree-open-folder':'open-folder', 'code-tree-open-file':'open-file',
           'code-tree-rename':'rename', 'code-tree-move':'move', 'code-tree-copy':'copy', 'code-tree-trash':'trash',
         }[command];
@@ -1284,7 +1305,7 @@ async function handleCodeTreeContextMenu(event, entry, treeContext) {
   const requestId = ++codeTreeContextRequestSequence;
   const treeId = String(entry.resource_id || entry.resource_ref || entry.path || '');
   const scope = {
-    row, entry, treeId, path:String(entry.path || ''), owner:state.workspaceOwner,
+    row, entry, treeId, rootTarget:!treeContext, path:String(entry.path || ''), owner:state.workspaceOwner,
     workspaceEpoch:state.workspaceEpoch, fileGeneration:state.fileGeneration,
     requestGeneration:state.requestGeneration, rootResourceRef:state.rootResourceRef,
   };
@@ -1297,11 +1318,11 @@ async function handleCodeTreeContextMenu(event, entry, treeContext) {
   const pending = () => !controller.signal.aborted
     && requestId === codeTreeContextRequestSequence && codeTreeIdentityStillCurrent(scope);
   try {
-    const listed = normalizeCodeTreeResource(entry, entry.parent_resource_ref);
+    const listed = treeContext && normalizeCodeTreeResource(entry, entry.parent_resource_ref);
     const sourceResponse = await filesFacadeClient.stat(resourceRef, { signal:controller.signal });
     if (!pending()) return;
     const resource = normalizeCodeTreeResource(sourceResponse?.resource || sourceResponse, entry.parent_resource_ref);
-    if (resource.resourceKey !== listed.resourceKey || entryIsDirectory(entry) !== (resource.kind === 'folder')) {
+    if ((listed && resource.resourceKey !== listed.resourceKey) || entryIsDirectory(entry) !== codeTreeIsFolderResource(resource)) {
       throw new Error('Files returned a different Editor resource. Refresh the folder and try again.');
     }
     entry.resource_ref = resource.ref;
@@ -1309,7 +1330,7 @@ async function handleCodeTreeContextMenu(event, entry, treeContext) {
     entry.revision = resource.revision || entry.revision;
     const destinationRef = String(entry.parent_resource_ref || state.rootResourceRef || '').trim();
     let destination = null;
-    if (destinationRef && codeTreeCanCopy(resource)) {
+    if (treeContext && destinationRef && codeTreeCanCopy(resource)) {
       try {
         const destinationResponse = await filesFacadeClient.stat(destinationRef, { signal:controller.signal });
         if (!pending()) return;
@@ -1325,14 +1346,14 @@ async function handleCodeTreeContextMenu(event, entry, treeContext) {
       destinationRef, resourceRef:resource.ref,
     });
     codeTreeContextHydration.set(row, identity);
-    if (!contextMenu.enabled?.() || !event.target?.isConnected) return;
+    if (!contextMenu.enabled?.() || !row.isConnected) return;
     const synthetic = new MouseEvent('contextmenu', {
       bubbles:true, cancelable:true, button:event.button, clientX:event.clientX, clientY:event.clientY,
       detail:event.detail, shiftKey:event.shiftKey, ctrlKey:event.ctrlKey,
       metaKey:event.metaKey, altKey:event.altKey,
     });
     hydratedCodeTreeContextEvents.add(synthetic);
-    event.target.dispatchEvent(synthetic);
+    row.dispatchEvent(synthetic);
   } catch (error) {
     if (pending()) setStatus(error.message || 'Files could not authorize this Editor item.', true);
   } finally { controller.abort(); }
@@ -1350,7 +1371,7 @@ function mountCodeExplorer(entries = [], nextCursor = null, rootPath = state.roo
     isBranch: entryIsDirectory,
     ariaLabel: 'Workspace files',
     emptyLabel: state.root ? 'This folder is empty' : 'No user-visible folder has been assigned.',
-    loadPage: (entry, { cursor, signal }) => listCodeDirectory(entry.resource_ref || entry.path, { cursor, signal }),
+    loadPage: (entry, { cursor, signal }) => listCodeDirectory(entry.resource_ref || entry.path, { cursor, signal, directory:entry.path }),
     loadRootPage: rootPath ? ({ cursor, signal }) => listCodeDirectory(state.rootResourceRef || rootPath, { cursor, signal }) : null,
     rootNextCursor: nextCursor,
     onActivate: async (entry, context) => {
@@ -1736,17 +1757,28 @@ function openWorkspaceFolder() {
   });
 }
 
-async function createWorkspaceFile() {
+function captureCreateWorkspace() {
+  const { workspaceEpoch, workspaceOwner, rootResourceRef, fileGeneration } = state;
+  return () => state.workspaceEpoch === workspaceEpoch && state.workspaceOwner === workspaceOwner
+    && state.rootResourceRef === rootResourceRef && state.fileGeneration === fileGeneration;
+}
+
+async function createWorkspaceFile(destination = null) {
   if (!state.root) { setStatus('Open a workspace folder first', true); return; }
-  const name = validChildName(await styledPrompt('New file name', { title: 'New file', defaultValue: 'untitled.txt', confirmText: 'Create', maxLength: 240 }));
+  const directory = destination?.path || state.activeDirectory || state.root;
+  const parentRef = destination?.ref || state.activeDirectoryRef || state.rootResourceRef;
+  const current = captureCreateWorkspace();
+  const input = await styledPrompt('New file name', { title: 'New file', defaultValue: 'untitled.md', confirmText: 'Create', maxLength: 240 });
+  if (input == null || !current() || (destination && !destination.current())) return;
+  const name = validChildName(input);
   if (!name) { setStatus('A simple file name is required', true); return; }
-  const directory = state.activeDirectory || state.root;
   try {
-    const parentRef = state.activeDirectoryRef || state.rootResourceRef;
     if (!parentRef) throw new Error('Choose an authorized Editor folder before creating a file.');
     if (!/\.(?:md|markdown)$/i.test(name)) throw new Error('The Files facade currently creates Markdown files only.');
     const created = await filesFacadeClient.createResource(parentRef, { name, text: '', actionId: operationId('editor-create') });
+    if (!current()) return;
     try { await refreshExplorer(); } catch (error) { if (created?.outcome !== 'created') throw error; }
+    if (!current()) return;
     const createdRef = String(created?.resource?.ref || '').trim();
     if (!createdRef && created?.outcome === 'created') {
       setStatus(`Created ${name}, but its current contents could not be opened. Refresh before further changes.`, true);
@@ -1755,26 +1787,30 @@ async function createWorkspaceFile() {
     if (!createdRef) throw new Error('Files did not return the created resource reference.');
     try { await openFile(childPath(directory, name), null, createdRef); }
     catch (error) { if (created?.outcome !== 'created') throw error; setStatus(`Created ${name}, but could not open it.`, true); return; }
+    if (!current()) return;
     setStatus(created?.outcome === 'created' && created?.history?.state !== 'complete'
       ? `Created ${name}; History completion is unavailable.` : `Created ${name}`);
-  } catch (error) { setStatus(error.message || 'Create file failed', true); }
+  } catch (error) { if (current()) setStatus(error.message || 'Create file failed', true); }
 }
 
-async function createWorkspaceDirectory() {
+async function createWorkspaceDirectory(destination = null) {
   if (!state.root) { setStatus('Open a workspace folder first', true); return; }
-  const name = validChildName(await styledPrompt('New folder name', { title: 'New folder', defaultValue: 'folder', confirmText: 'Create', maxLength: 240 }));
+  const parentRef = destination?.ref || state.activeDirectoryRef || state.rootResourceRef;
+  const current = captureCreateWorkspace();
+  const input = await styledPrompt('New folder name', { title: 'New folder', defaultValue: 'folder', confirmText: 'Create', maxLength: 240 });
+  if (input == null || !current() || (destination && !destination.current())) return;
+  const name = validChildName(input);
   if (!name) { setStatus('A simple folder name is required', true); return; }
-  const directory = state.activeDirectory || state.root;
   try {
-    const parentRef = state.activeDirectoryRef || state.rootResourceRef;
     if (!parentRef) throw new Error('Choose an authorized Editor folder before creating a folder.');
     if (typeof filesFacadeClient.createDirectory !== 'function') {
       throw new Error('Folder creation is awaiting the Files facade create-directory contract.');
     }
     await filesFacadeClient.createDirectory(parentRef, { name, operationId: operationId('editor-create-directory'), generation: Number(state.fileGeneration) });
+    if (!current()) return;
     await refreshExplorer();
-    setStatus(`Created ${name}`);
-  } catch (error) { setStatus(error.message || 'Create folder failed', true); }
+    if (current()) setStatus(`Created ${name}`);
+  } catch (error) { if (current()) setStatus(error.message || 'Create folder failed', true); }
 }
 
 async function openFile(path, viewState = null, resourceRef = '') {
@@ -2430,12 +2466,18 @@ function createShell() {
   reopenClosed.disabled = true;
   filesHead.append(
     toolButton('Open workspace folder', 'folder', openWorkspaceFolder),
-    toolButton('New file', 'file', createWorkspaceFile),
-    toolButton('New folder', 'folder-plus', createWorkspaceDirectory),
+    toolButton('New file', 'file', () => createWorkspaceFile()),
+    toolButton('New folder', 'folder-plus', () => createWorkspaceDirectory()),
     reopenClosed,
     toolButton('Refresh', 'refresh', refreshExplorer),
   );
   const files = el('aside', { class: 'code-editor-files', 'aria-label': 'Workspace files' }, filesHead, el('div', { class: 'code-editor-root', 'data-code-root': true }), el('div', { class: 'code-tree', role: 'tree', 'aria-label': 'Workspace files', 'data-code-tree': true }));
+  const treeHost = files.querySelector('[data-code-tree]');
+  treeHost.addEventListener('contextmenu', event => {
+    if (!state.rootResourceRef || event.target.closest('[data-code-tree-path],button,input,summary')) return;
+    void handleCodeTreeContextMenu(event, { resource_ref:state.rootResourceRef, path:state.root,
+      name:displayName(state.root), kind:'directory' }, null);
+  });
   let ownGitPolicyView = null;
   let gitOpening = 0;
   async function openGitWorkbench() {

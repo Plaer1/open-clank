@@ -7,6 +7,8 @@ import { Skill } from "../skill"
 import { searchSkills } from "../skill/search"
 import * as Tool from "./tool"
 import { renderSkillContent } from "./skill-content"
+import { nativeInstalledSkills } from "@/openclank-runtime/native-skills"
+import { Permission } from "@/permission"
 
 const Parameters = z.object({
   query: z
@@ -32,9 +34,22 @@ export const SkillSearchTool = Tool.define(
       parameters: Parameters,
       execute: (params: z.infer<typeof Parameters>, ctx: Tool.Context) =>
         Effect.gen(function* () {
-          const agent = yield* agents.get(ctx.agent)
-          const available = yield* skill.modelInvocable(agent)
-          const results = searchSkills(params.query, available)
+          // A miss may come from a skill created since this turn's rescan: rescan
+          // once before reporting no match.
+          let agent = yield* agents.get(ctx.agent)
+          const installed = nativeInstalledSkills(ctx)
+          const catalogue = installed ? yield* Effect.promise(() => installed.list()) : []
+          const merge = (rows: Skill.Info[]) => [...rows.filter((item) => item.bundled || !catalogue.some((entry) => entry.name === item.name)),
+            ...catalogue.filter((item) => !rows.some((entry) => entry.bundled && entry.name === item.name) &&
+              Permission.evaluate("skill", item.name, agent.permission).action !== "deny")]
+          let available = merge(yield* skill.modelInvocable(agent))
+          let results = searchSkills(params.query, available)
+          if (results.length === 0) {
+            yield* skill.reload()
+            agent = yield* agents.get(ctx.agent)
+            available = merge(yield* skill.modelInvocable(agent))
+            results = searchSkills(params.query, available)
+          }
           if (results.length === 0) {
             return {
               title: "No matching skill",
@@ -64,11 +79,13 @@ export const SkillSearchTool = Tool.define(
             always: [loaded.name],
             metadata: {},
           })
-          const rendered = yield* renderSkillContent(loaded, rg, ctx.abort)
+          const output = installed && catalogue.includes(loaded)
+            ? yield* Effect.promise(() => installed.load(loaded, false))
+            : (yield* renderSkillContent(loaded, rg, ctx.abort)).output
 
           return {
             title: `Loaded skill: ${loaded.name}`,
-            output: [JSON.stringify(payload, null, 2), "", rendered.output].join("\n"),
+            output: [JSON.stringify(payload, null, 2), "", output].join("\n"),
             metadata: { status: "matched", loadedSkillID: loaded.name },
           }
         }).pipe(Effect.orDie),

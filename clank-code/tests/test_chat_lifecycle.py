@@ -1,3 +1,4 @@
+import sqlite3
 from types import SimpleNamespace
 
 import pytest
@@ -6,12 +7,50 @@ from sqlalchemy.orm import sessionmaker
 
 from core.database import Base, Session as DbSession
 from src.openclank.chat_lifecycle import ChatLifecycleError, ChatLifecycleService
+from src.openclank.session_deletion import attachment_scope
 
 
 def _factory(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'chat-lifecycle.db'}")
     Base.metadata.create_all(engine)
     return sessionmaker(bind=engine)
+
+
+@pytest.mark.parametrize("has_upload", [False, True])
+def test_attachment_scope_reads_other_chats_only_for_known_uploads(tmp_path, has_upload):
+    database_path = tmp_path / "archive.db"
+    upload_id = "a" * 32 + ".png"
+    with sqlite3.connect(database_path) as conn:
+        conn.executescript("""
+            CREATE TABLE conversation_parts (owner TEXT, chat_id TEXT, content TEXT);
+            CREATE TABLE conversation_part_assets (owner TEXT, chat_id TEXT, asset_id TEXT, provenance TEXT);
+            CREATE TABLE conversation_archive_migration_envelopes (owner TEXT, chat_id TEXT, payload_json TEXT);
+        """)
+        conn.execute("INSERT INTO conversation_parts VALUES (?, ?, ?)", ("other-account", "chat-a", f"/api/upload/{upload_id}"))
+        if has_upload:
+            conn.execute("INSERT INTO conversation_part_assets VALUES (?, ?, ?, ?)", ("account", "chat-a", f"upload:{upload_id}", None))
+
+    queries = []
+
+    def connect():
+        connection = sqlite3.connect(database_path)
+        connection.set_trace_callback(queries.append)
+        return connection
+
+    archive = SimpleNamespace(resolve_owner=lambda owner: "account", _connect=connect)
+    uploads = SimpleNamespace(
+        conversation_attachment_intent=lambda **kwargs: {"candidate_ids": [], "image_ids": []},
+        attachment_inventory_status=lambda: {"complete": True},
+    )
+    factory = _factory(tmp_path)
+    with factory() as db:
+        candidates, shared, hashes, unknown = attachment_scope(
+            db, owner="alice", session_id="chat-a", archive=archive, upload_handler=uploads,
+        )
+
+    expected = {upload_id} if has_upload else set()
+    assert (candidates, shared, hashes, unknown) == (expected, expected, set(), set())
+    assert any("WHERE NOT" in query for query in queries) is has_upload
 
 
 @pytest.mark.asyncio

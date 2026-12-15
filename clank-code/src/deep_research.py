@@ -580,7 +580,9 @@ class DeepResearcher:
             from src.search.providers import _get_search_settings
             from src.search.core import _call_provider, _build_provider_chain
 
-            settings = _get_search_settings()
+            from services.search.service import SearchService, account_search_settings
+            owner = getattr(self, "owner", None) or ""
+            settings = account_search_settings(owner, _get_search_settings())
             provider = (self.search_provider_override or "").strip()
             if not provider:
                 provider = (settings.get("research_search_provider") or "").strip()
@@ -590,6 +592,16 @@ class DeepResearcher:
             if provider == "disabled":
                 logger.info("Search is disabled for research")
                 return []
+
+            if provider == "antigravity":
+                result = await SearchService().search(query, caller="research", provider=provider, mode="results",
+                                                      count=10, owner=owner, deadline=120)
+                if result.error or not result.results:
+                    self._last_search_error = (result.error or {}).get("message") or "No sources from Antigravity."
+                    return []
+                if provider not in self.providers_used:
+                    self.providers_used.append(provider)
+                return [row.as_dict() for row in result.results]
 
             # Try primary provider, then fallbacks
             chain = _build_provider_chain(provider)

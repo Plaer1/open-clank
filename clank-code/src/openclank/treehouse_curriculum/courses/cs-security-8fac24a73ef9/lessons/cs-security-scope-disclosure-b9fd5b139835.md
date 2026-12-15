@@ -1,15 +1,18 @@
 # Scope and factual reporting
 
+A factual report says what the evidence supports and where it came from. In a fictional service incident, record the supplied observation separately from anything someone would still need to verify.
+
 - Specify the owned target, permitted actions, data, limits, and stop condition before an experiment.
 - Record minimal reproduction, actual result, expected result, affected version, and conservative impact. Keep secrets and unrelated data out.
 - Use the responsible party's stated reporting process when appropriate; this exercise drafts a report and sends nothing.
 
-**Fictional incident card — parser-crash-v1.** All observations below are supplied teaching data, not a run you performed.
+**Fictional incident card — parser-crash-v1**
 
-- Owned target: TinyCounts-native0.1 in an isolated local test harness; no network/service or real user data.
-- Input: ASCII bytes `1,,2`. Intended contract: reject an empty numeric field with a handled validation error.
-- Reproduction steps supplied by the fictional tester: (1) select a fresh TinyCounts-native0.1 harness with that exact four-byte input; (2) invoke parse once and capture its result/error.
-- Supplied transcript: `fatal: field index 2 outside buffer length 2`; harness reports an unhandled parser failure, no parsed result. The same two-step attempt was reported twice.
-- Limits: no memory-sanitizer trace, source diagnosis, remote reachability, data read/write or code-execution evidence. These reproduction instructions describe the fictional case; there is no downloadable executable.
+A tester reviewed TinyCounts-native 0.1, a parser that reads numeric fields. The record covers an isolated test harness using fabricated data. A harness is the small program used to exercise the component.
 
-**Try:** Draft a report from this fictional incident: scope/version, the two supplied steps, expected versus supplied result, unknown impact and a proposed next check. Attribute the evidence to the card; do not claim your own run.
+1. The tester checked the written contract. An empty numeric field should produce a handled validation error.
+2. The tester reviewed two recorded attempts. Both ended with a fatal indexing error and produced no parsed result.
+
+The record contains no source diagnosis or evidence of data access or effects outside the harness. A reviewer could inspect whether the parser validates a field before using its position.
+
+**Try:** Draft a report from this fictional incident: scope/version, the two review steps, expected versus supplied result, unknown impact and a proposed next check. Attribute the evidence to the card; do not claim your own run.

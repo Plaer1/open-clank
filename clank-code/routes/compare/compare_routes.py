@@ -31,6 +31,16 @@ class RecordVoteRequest(BaseModel):
     is_blind: bool = True
 
 
+def _record_vote_achievement(request, comparison_id):
+    from src.auth_helpers import is_internal_tool_identity
+    from src.openclank.achievement_producers import record_activity
+
+    user = get_current_user(request)
+    if (getattr(request.state, "authenticated", False) and user and not is_internal_tool_identity(user) and not getattr(request.state, "api_token", False)
+            and not getattr(request.state, "internal_tool_authenticated", False)):
+        record_activity(request, "compare.vote.recorded", comparison_id, {})
+
+
 def setup_compare_routes(session_manager: SessionManager):
     """Setup comparison routes."""
 
@@ -199,6 +209,8 @@ def setup_compare_routes(session_manager: SessionManager):
 
             comp.voted_at = datetime.utcnow()
             db.commit()
+            if (comp.model_a, comp.endpoint_a) != (comp.model_b, comp.endpoint_b):
+                _record_vote_achievement(request, comp_id)
 
             return {
                 "winner": comp.winner,
@@ -247,6 +259,9 @@ def setup_compare_routes(session_manager: SessionManager):
         finally:
             db.close()
 
+        models = {name for name in body.models if name.strip()}
+        if len(models) >= 2 and (body.winner == "tie" or body.winner in models):
+            _record_vote_achievement(request, comp_id)
         return {"status": "ok", "id": comp_id}
 
     @router.get("/history")

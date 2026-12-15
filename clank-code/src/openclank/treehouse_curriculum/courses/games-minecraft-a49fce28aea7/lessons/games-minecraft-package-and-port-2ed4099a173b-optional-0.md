@@ -1,1 +1,1 @@
-The response contains actual packaged-mod observations and distinguishes source, mod artifact and base-game files.
+Record what happened with the packaged mod installed and after removing it from the disposable profile. Name the authored mod JAR separately from your editable source and the game's own files.

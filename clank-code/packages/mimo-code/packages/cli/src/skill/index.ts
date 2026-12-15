@@ -1154,9 +1154,9 @@ export const defaultLayer = layer.pipe(
   Layer.provide(AppFileSystem.defaultLayer),
 )
 
-export function fmt(list: Info[], opts: { verbose: boolean }) {
+export function fmt(list: ReadonlyArray<Omit<Info, "content">>, opts: { verbose: boolean }) {
   if (list.length === 0) return "No skills are currently available."
-  const domains = (skill:Info) => {
+  const domains = (skill: Pick<Info, "domainRefs">) => {
     if (!skill.domainRefs) return ""
     const refs=skill.domainRefs.slice(0,8).map(({block_id,revision})=>({block_id,revision}))
     const encoded=JSON.stringify(refs).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
@@ -1192,7 +1192,7 @@ export function fmt(list: Info[], opts: { verbose: boolean }) {
           `    <last_audit>${skill.lastAudit ?? ""}</last_audit>`,
           `    <platforms>${(skill.platforms ?? []).join(",")}</platforms>`,
           `    <required_tools>${(skill.requiresToolsets ?? []).join(",")}</required_tools>`,
-          `    <location>${pathToFileURL(skill.location).href}</location>`,
+          `    <location>${skill.location.startsWith("openclank://skills/") ? skill.location : pathToFileURL(skill.location).href}</location>`,
           "  </skill>",
         ]),
       ...(omitted ? [marker] : []),

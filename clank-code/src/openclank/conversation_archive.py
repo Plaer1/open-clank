@@ -2435,6 +2435,7 @@ class ConversationArchive:
         *,
         consumer_hint: str = "managed-history",
         _qualified_tool: Any = None,
+        current: Optional[Callable[[], bool]] = None,
     ) -> dict[str, Any]:
         """Host-assign revisions for managed engine events.
 
@@ -2447,7 +2448,8 @@ class ConversationArchive:
         """
         if _qualified_tool is not None:
             from src.openclank.tool_timing_proof import QualifiedToolTiming, QualifiedToolActivity
-            if not isinstance(_qualified_tool, (QualifiedToolTiming, QualifiedToolActivity)) or len(parts) != 1:
+            from src.openclank.native_history_publisher import NativeToolOutputSource
+            if not isinstance(_qualified_tool, (QualifiedToolTiming, QualifiedToolActivity, NativeToolOutputSource)) or len(parts) != 1:
                 raise ValueError("qualified tool evidence requires one exact part")
             qualified_projection = _qualified_tool.projection()
         else:
@@ -2456,7 +2458,7 @@ class ConversationArchive:
         part_ids: list[str] = []
         source_ack = None
         def qualified_ack(part, revision, digest):
-            if qualified_projection is None or qualified_projection.get('version') != 1 or part.tombstone or part.role != 'assistant' or part.part_type != 'tool' or type(part.content) is not str:
+            if qualified_projection is None or qualified_projection.get('version') not in {1, 3} or part.tombstone or part.role != 'assistant' or part.part_type != 'tool' or type(part.content) is not str:
                 return None
             try:
                 proof = qualified_projection['evidence']
@@ -2482,6 +2484,8 @@ class ConversationArchive:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 timing_column = "qualified_tool_json" in {r[1] for r in conn.execute("PRAGMA table_info(conversation_parts)")}
+                if current is not None and not current():
+                    raise ValueError("History source authority changed")
                 for raw_part in parts:
                     part = self._coerce_part(raw_part)
                     self._reject_erased_chat(conn, part.owner, part.chat_id)
@@ -2602,6 +2606,8 @@ class ConversationArchive:
                         event_kind=EVENT_PART_TOMBSTONE if assigned.tombstone else EVENT_PART_UPSERT,
                         now=now,
                     )
+                if current is not None and not current():
+                    raise ValueError("History source authority changed")
                 conn.execute("COMMIT")
             except Exception:
                 conn.execute("ROLLBACK")
@@ -3424,7 +3430,7 @@ class ConversationArchive:
 
     def get_qualified_tool_output(self, *, account_id: str, chat_id: str, actor_id: str,
                                   message_id: str, part_id: str, revision: int,
-                                  content_hash: str, offset: int, limit: int) -> dict[str, Any] | None:
+                                  content_hash: str, offset: int, limit: int, require_gcf: bool = False) -> dict[str, Any] | None:
         """Read a bounded exact output; caller separately authorizes the current actor."""
         if (not all(type(v) is str and v and len(v) <= 256 for v in
                     (account_id, chat_id, actor_id, message_id, part_id))
@@ -3455,7 +3461,7 @@ class ConversationArchive:
             proof, part = json.loads(row['proof']), json.loads(row['content'])
             evidence = proof['evidence']
             state = part['state']
-            if (proof['version'] != 1 or proof['account'] != account_id or proof['chat'] != chat_id
+            if (proof['version'] not in {1, 3} or proof['account'] != account_id or proof['chat'] != chat_id
                     or evidence['actorID'] != actor_id or evidence['messageID'] != message_id
                     or evidence['partID'] != part_id or evidence['contentSHA256'] != content_hash
                     or part['type'] != 'tool' or part['id'] != part_id or part['messageID'] != message_id
@@ -3465,6 +3471,14 @@ class ConversationArchive:
                     or state.get('metadata', {}).get('outputPath') is not None):
                 return None
             data = state['output'].encode('utf-8', 'strict')
+            if require_gcf and (proof["version"] != 3 or evidence.get("gcfSource") is not True
+                    or state["metadata"].get("mcp", {}).get("isError") is not False
+                    or not 100 <= len(data) <= 51200):
+                return None
+            if proof['version'] == 3 and (part.get('sessionID') != evidence.get('sessionID')
+                    or part.get('callID') != evidence.get('callID')
+                    or evidence.get('outputSHA256') != hashlib.sha256(data).hexdigest()):
+                return None
             if len(data) > 51200 or offset > len(data):
                 return None
             data[:offset].decode('utf-8', 'strict')

@@ -8,7 +8,7 @@
     "schema_version": {"const": 1},
     "request_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
     "ok": {"type": "boolean"},
-    "event": {"type": "string", "enum": ["hello_ack", "activated", "accepted", "session_closed", "shutdown_ack"]},
+    "event": {"type": "string", "enum": ["hello_ack", "activated", "accepted", "session_closed", "shutdown_ack", "turn_delta", "turn_completed", "turn_failed", "turn_cancelled", "question_request", "file_read_request", "permission_request", "tool_roster"]},
     "payload": {
       "type": "object",
       "maxProperties": 128,
@@ -33,6 +33,132 @@
   },
   "additionalProperties": false,
   "allOf": [
+    {
+      "if": {"required": ["event"], "properties": {"event": {"const": "tool_roster"}}},
+      "then": {"properties": {"payload": {
+        "required": ["registry_revision", "tools"],
+        "properties": {
+          "registry_revision": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "tools": {"type": "array", "maxItems": 256, "items": {
+            "type": "object", "required": ["name", "canonical_name", "action", "native_authority"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1, "maxLength": 128},
+              "canonical_name": {"type": "string", "minLength": 1, "maxLength": 128},
+              "action": {"enum": ["allow", "ask", "deny"]},
+              "native_authority": {"type": "boolean"}
+            },
+            "additionalProperties": false
+          }}
+        },
+        "additionalProperties": false
+      }}}
+    },
+    {
+      "if": {"required": ["event"], "properties": {"event": {"enum": ["turn_delta", "turn_completed", "turn_failed", "turn_cancelled", "question_request", "file_read_request", "permission_request"]}}},
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["session_id", "run_id", "turn_id", "sequence"],
+            "properties": {
+              "session_id": {"type": "string", "minLength": 1},
+              "run_id": {"type": "string", "minLength": 1},
+              "turn_id": {"type": "string", "minLength": 1},
+              "sequence": {"type": "integer", "minimum": 1, "maximum": 65536}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {"required": ["event"], "properties": {"event": {"const": "permission_request"}}},
+      "then": {"properties": {"payload": {
+        "required": ["permission_id", "tool_call_id", "tool_name", "assistant_message_id", "receipt_id", "arguments_sha256", "permission", "patterns"],
+        "maxProperties": 12,
+        "properties": {
+          "permission_id": {"type": "string", "pattern": "^per_[A-Za-z0-9_-]{1,124}$"},
+          "tool_call_id": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{1,128}$"},
+          "tool_name": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{1,128}$"},
+          "assistant_message_id": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{1,128}$"},
+          "receipt_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+          "arguments_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "permission": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{1,128}$"},
+          "patterns": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"type": "string", "minLength": 1, "maxLength": 1024}}
+        }
+      }}}
+    },
+    {
+      "if": {"required": ["event"], "properties": {"event": {"const": "file_read_request"}}},
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["file_request_id", "relative_path"],
+            "properties": {
+              "file_request_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+              "relative_path": {"type": "string", "minLength": 1, "maxLength": 1024}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {"required": ["event"], "properties": {"event": {"const": "question_request"}}},
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["question_id", "questions"],
+            "properties": {
+              "question_id": {"type": "string", "pattern": "^que_[A-Za-z0-9_-]{1,124}$"},
+              "questions": {"type": "array", "minItems": 1, "maxItems": 4, "items": {
+                "type": "object",
+                "required": ["header", "question", "options"],
+                "properties": {
+                  "header": {"type": "string", "minLength": 1, "maxLength": 60},
+                  "question": {"type": "string", "minLength": 1, "maxLength": 1024},
+                  "multiple": {"type": "boolean"},
+                  "options": {"type": "array", "minItems": 2, "maxItems": 8, "items": {
+                    "type": "object", "required": ["label", "description"],
+                    "properties": {
+                      "label": {"type": "string", "minLength": 1, "maxLength": 128},
+                      "description": {"type": "string", "maxLength": 512}
+                    }
+                  }}
+                }
+              }}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {"required": ["event"], "properties": {"event": {"const": "turn_delta"}}},
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["kind", "part_id", "text"],
+            "properties": {
+              "kind": {"enum": ["text", "reasoning"]},
+              "part_id": {"type": "string", "minLength": 1, "maxLength": 128},
+              "text": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {"required": ["event"], "properties": {"event": {"const": "turn_failed"}}},
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["code", "safe_message", "retryable"],
+            "properties": {
+              "code": {"type": "string", "pattern": "^[a-z0-9_]{1,64}$"},
+              "safe_message": {"type": "string", "minLength": 1, "maxLength": 256},
+              "retryable": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    },
     {"if": {"properties": {"ok": {"const": true}}}, "then": {"required": ["event", "payload"], "not": {"required": ["error"]}}},
     {"if": {"properties": {"ok": {"const": false}}}, "then": {"required": ["error"], "not": {"anyOf": [{"required": ["event"]}, {"required": ["payload"]}]}}}
   ]

@@ -167,6 +167,16 @@ function part(part: MessageV2.Part): MessageV2.Part {
         ...part,
         snapshot: part.snapshot === undefined ? undefined : redact("snapshot", part.id, part.snapshot),
       }
+    case "elicitation":
+      return {
+        ...part,
+        message: redact("elicitation-message", part.id, part.message),
+        requestedSchema: data("elicitation-schema", part.id, part.requestedSchema) ?? {},
+        meta: data("elicitation-meta", part.id, part.meta),
+        content: data("elicitation-content", part.id, part.content) as typeof part.content,
+        reason: part.reason === undefined ? undefined : redact("elicitation-reason", part.id, part.reason),
+        error: part.error === undefined ? undefined : redact("elicitation-error", part.id, part.error),
+      }
     case "agent":
       return {
         ...part,

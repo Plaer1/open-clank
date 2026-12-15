@@ -11,7 +11,8 @@ import zlib
 SCHEMA_VERSION = 2
 MAX_IMAGE_BYTES = 4 * 1024 * 1024
 MAX_METADATA_BYTES = 8 * 1024 * 1024
-IDENTITY = re.compile(r"^[gk]:[0-9a-f]+(?:-[0-9a-f]+)*(?:_[0-9a-f]+(?:-[0-9a-f]+)*)?$")
+_STEM = r"[0-9a-f]+(?:-[0-9a-f]+)*"
+IDENTITY = re.compile(rf"^(?:[gk]:{_STEM}(?:_{_STEM})?|k:{_STEM}_(?:kek|snig|thonk))$")
 MIME = {"svg": "image/svg+xml", "webp": "image/webp"}
 
 

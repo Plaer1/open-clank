@@ -31,7 +31,7 @@ function setup(handler, over = {}) {
   const view = openAgentRunInspector({ container, doc, fetchImpl, scope: { chat: 'c1', mapRevision: 3 }, row: { sourceRef: ref, title: 'Worker A', nativeStatus: 'running', links: [] },
     relations: () => ({ rootSessionId: 'root', actors: [], tasks: [], workflows: [] }), current: () => true,
     renderAccounting: (wrap, acc) => { events.push(['accounting', acc]); wrap.textContent = `Sub-agents: ${acc.total}` },
-    sendFollowUp: async args => { sent.push(args) }, onSelectActor: e => events.push(['select', e.row.sourceRef.nativeId]),
+    sendFollowUp: async args => { sent.push(args); return {deliveryState:'pending-boundary'} }, onSelectActor: e => events.push(['select', e.row.sourceRef.nativeId]),
     onReturnToChat: () => events.push(['root']), onRefresh: () => events.push(['refresh']), onClose: () => events.push(['close']), opener: { focus() { events.push(['focus']) } }, ...over })
   return { container, calls, view, sent, events }
 }
@@ -60,17 +60,17 @@ function setup(handler, over = {}) {
 // 2) mixed edges from verified links with explicit types; child navigation distinct from root navigation
 {
   const link = (kind, target, provenance) => ({ kind, target, provenance })
-  const rel = { rootSessionId: 'root',
+  const rel = { rootSessionId: 's1',
     actors: [{ row: actorRow('a1', { links: [link('actor_parent', { kind: 'native_actor', sessionId: 's1', nativeId: 'main' }, 'native_actor.parentActorID')], linkCoverage: 'observed' }), peer: false },
       { row: actorRow('main'), peer: false },
       { row: actorRow('kid', { links: [link('actor_parent', { kind: 'native_actor', sessionId: 's1', nativeId: 'a1' }, 'native_actor.parentActorID')], linkCoverage: 'observed' }), peer: false },
       { row: actorRow('peer1', {}, 'p9'), peer: true }],
     tasks: [{ sourceRef: { kind: 'native_task', sessionId: 's1', nativeId: 't2' }, linkCoverage: 'observed', links: [
       link('assigned_to', { kind: 'native_actor', sessionId: 's1', nativeId: 'a1' }, 'native_task.owner'), link('task_parent', { kind: 'native_task', sessionId: 's1', nativeId: 't1' }, 'native_task.parent_task_id')] }],
-    workflows: [{ sourceRef: { kind: 'workflow', sessionId: 'root', nativeId: 'w1' } }] }
+    workflows: [{ sourceRef: { kind: 'workflow', sessionId: 's1', nativeId: 'w1' } }] }
   const kinds = observedEdges(rel, 'a1', 's1').edges.map(e => e.kind).sort()
   assert.deepEqual(kinds, ['actor_parent', 'actor_parent', 'assigned_to', 'task_parent', 'workflow_session'])
-  const s = setup(() => json(page()), { relations: () => rel })
+  const s = setup(() => json(page()), { relations: () => rel, row:rel.actors[0].row })
   await tick()
   const text = s.container.textContent
   for (const kind of ['actor_parent', 'assigned_to', 'task_parent', 'workflow_session']) assert.match(text, new RegExp(kind))
@@ -81,7 +81,7 @@ function setup(handler, over = {}) {
   assert.deepEqual(selected[0], ['root']); assert.equal(selected.length, 2)
   assert.ok(['main', 'kid'].includes(selected[1][1]))
   // unknown link coverage is shown as such; no edge is invented for an unverified parent
-  const open = setup(() => json(page()), { relations: () => ({ rootSessionId: 'root', actors: [{ row: actorRow('a1', { linkCoverage: 'unknown' }), peer: false }], tasks: [], workflows: [] }) })
+  const open = setup(() => json(page()), { row:actorRow('a1', {sourceRef:ref,linkCoverage:'unknown'}), relations: () => ({ rootSessionId: 'root', actors: [{ row: actorRow('a1', { linkCoverage: 'unknown' }), peer: false }], tasks: [], workflows: [] }) })
   await tick()
   assert.match(open.container.textContent, /Link coverage: unknown/); assert.equal(open.container.find(e => e.className === 'ari-edge ari-edge-actor_parent').length, 0)
   assert.equal(observedEdges({ rootSessionId: 'root', actors: [{ row: actorRow('peer1', {}, 'p9'), peer: true }] }, 'peer1', 'p9').edges[0].kind, 'peer_session')
@@ -93,21 +93,21 @@ function setup(handler, over = {}) {
     relations: () => ({ rootSessionId: 'root', actors: [{ row: actorRow('a1', { requestedModel: 'p/big', effectiveModel: { providerID: 'p', modelID: 'small' } }), peer: false }], tasks: [], workflows: [] }) })
   await tick()
   assert.match(s.container.textContent, /Execution status: idle · revision 4 · last outcome: interrupted/)
-  assert.match(s.container.textContent, /requested p\/big; effective p\/small/)
+  assert.match(s.container.textContent, /Requested model p\/big · Effective model p\/small/)
   const acc = s.events.find(e => e[0] === 'accounting')[1]
   assert.equal(acc.actors[0].requested_model, 'p/big'); assert.deepEqual(acc.actors[0].effective_model, { provider_id: 'p', model_id: 'small' })
   assert.equal(s.container.find(e => e.tag === 'select').length, 0) // no model picker
   // the raw actor shape (providerID/modelID) is accepted and shown as effective model
   const raw = setup(() => json(page()), { row: { sourceRef: ref, title: 'W', nativeStatus: 'idle', links: [], effectiveModel: { providerID: 'p', modelID: 'raw' } } })
-  await tick(); assert.match(raw.container.textContent, /requested not set; effective p\/raw/)
+  await tick(); assert.match(raw.container.textContent, /Requested model unreported · Effective model p\/raw/)
   const plain = setup(() => json(page()))
-  await tick(); assert.match(plain.container.textContent, /Model: not reported by this observation/)
+  await tick(); assert.match(plain.container.textContent, /Requested and effective models unavailable/)
 }
 
 // 4) missing transcript, and a retired/unknown worker disables follow-up with a recoverable reason
 {
   const empty = setup(() => json(page({ messages: [] })))
-  await tick(); assert.match(empty.container.textContent, /No transcript text is available for this worker/)
+  await tick(); assert.match(empty.container.textContent, /No public text or tool states available/)
   const gone = setup(() => json({ detail: { code: 'ACTOR_NOT_FOUND', message: 'x' } }, 404))
   await tick()
   assert.match(gone.container.textContent, /no longer registered\. Nothing was sent and no replacement worker was started/)
@@ -144,12 +144,12 @@ function setup(handler, over = {}) {
   assert.equal(s.calls.length, before + 1); assert.match(s.calls.at(-1).url, /execution_revision=4/)
   assert.deepEqual(s.sent, [{ actorID: 'a1', actorSessionID: 's1', text: 'keep going', chat: 'c1', mapRevision: 3, executionRevision: 4 }])
   assert.ok(!('modelOptions' in s.sent[0]) && !('model' in s.sent[0]))
-  assert.match(s.container.textContent, /Follow-up queued for actor a1/)
+  assert.match(s.container.textContent, /Input queued for the next turn boundary/)
   // a failing send keeps the draft guidance and never reports success
   const f = setup(() => json(page()), { sendFollowUp: async () => { throw new Error('boom') } })
   await tick(); f.container.find(e => e.tag === 'textarea')[0].value = 'x'
   await btn(f.container, 'Send follow-up').click(); await tick()
-  assert.match(f.container.textContent, /not confirmed: boom/); assert.doesNotMatch(f.container.textContent, /queued for actor/)
+  assert.match(f.container.textContent, /Delivery is unconfirmed/); assert.doesNotMatch(f.container.textContent, /queued for actor/)
 }
 
 // 7) scope change/dispose discards a late response

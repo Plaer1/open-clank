@@ -1,13 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@mimo-ai/plugin",
-  "version": "0.1.16",
+  "version": "0.1.18",
   "description": "Plugin SDK for extending Open Clank",
   "keywords": ["mimo", "openclank", "ai", "plugin", "coding-assistant"],
-  "type": "module",
-  "license": "MIT",
-  "author": "Xiaomi MiMo Team",
-  "homepage": "https://mimo.xiaomi.com/coder",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/XiaomiMiMo/MiMo-Code.git",
@@ -49,8 +45,8 @@
     }
   },
   "devDependencies": {
-    "@opentui/core": "0.1.101",
-    "@opentui/solid": "0.1.101",
+    "@opentui/core": "0.9.10",
+    "@opentui/solid": "0.9.10",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
     "@typescript/native-preview": "catalog:",

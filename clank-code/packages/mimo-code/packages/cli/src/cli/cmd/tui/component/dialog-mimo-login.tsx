@@ -215,7 +215,7 @@ function MimoOAuthFlow(props: { url: string; instructions: string }) {
       placeholder={t("tui.dialog.login.flow.placeholder")}
       busy={busy()}
       busyText={t("tui.dialog.login.flow.busy")}
-      description={
+      description={() => (
         <box gap={1}>
           <Show when={props.url}>
             <text fg={theme.textMuted}>
@@ -237,7 +237,7 @@ function MimoOAuthFlow(props: { url: string; instructions: string }) {
           </Show>
           <text fg={theme.textMuted}>{t("tui.dialog.login.flow.waiting")}</text>
         </box>
-      }
+      )}
       onConfirm={async (value) => {
         if (!value) return
         setBusy(true)

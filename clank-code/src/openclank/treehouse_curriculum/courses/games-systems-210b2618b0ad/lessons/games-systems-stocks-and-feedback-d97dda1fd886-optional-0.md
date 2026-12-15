@@ -1,1 +1,1 @@
-The stocks are 11,12,12; the answer states the update order and one omitted behavior such as players delaying spending.
+The balances after the three turns are 11, 12, and 12. On the first turn, 10 coins give a fee of 2, so 10+3−2=11. On the third, the starting balance of 12 gives a fee of 3. A real player might delay spending, which this rule leaves out.

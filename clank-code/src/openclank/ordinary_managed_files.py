@@ -15,7 +15,6 @@ async def read_existing(*, provider, context, repository, workspace, chat, reque
                         action, args, current):
     from src.agent_tools.filesystem_tools import _agent_fingerprint, _agent_newline, _dominant_newline, _preserve_newline_style
     from src.openclank.workflow_agent_client import RootedAgentFilesClient
-    from src.openclank.workflow_file_access import authorize_workflow_agent_root
     from src.openclank.files_service_client import FilesServiceError
     from src.openclank.filesystem_registry import FilesystemRootRegistry
 
@@ -28,53 +27,44 @@ async def read_existing(*, provider, context, repository, workspace, chat, reque
     if os.path.realpath(path) != path:
         raise ValueError('ordinary file unavailable')
     registry = FilesystemRootRegistry(repository=repository)
-    scope = registry.agent_scope(context.owner_username, workspace, workspace_id=context.workspace_id, chat_id=chat)
+    scope = registry.agent_scope(context.owner_username, workspace, workspace_id=context.workspace_id, chat_id=chat, workspace_focus=True)
     if scope.get('generation') != context.policy_generation:
         raise ValueError('ordinary file authority changed')
-    broad_roots = scope.get('full_agent_roots') or {}
+    # Only signed, current Agent grants participate in target selection.
+    records = scope.get('full_agent_roots') or {
+        row['id']: row for row in registry.list(context.owner_username)
+    }
     choices = []
-    for location in repository.list_locations():
-        root = os.path.realpath(str(getattr(location, 'canonical_path', '') or ''))
-        if getattr(location, 'kind', None) != 'directory' or not getattr(location, 'enabled', False) or not os.path.isabs(root):
+    for root_id in scope['approved_root_ids']:
+        record = records.get(root_id)
+        if not record:
             continue
-        try:
-            if os.path.commonpath((root, os.path.realpath(workspace))) != root or os.path.commonpath((root, path)) != root or path == root:
-                continue
-            candidate = await authorize_workflow_agent_root(provider, context, path=root, current=current,
-                                                            workspace_root=workspace, chat_id=chat)
-            choices.append(candidate)
-        except Exception:
-            continue
-    choices.sort(key=lambda item: len(item['root']), reverse=True)
-    if choices:
-        if len(choices) > 1 and len(choices[0]['root']) == len(choices[1]['root']):
-            raise ValueError('ordinary file unavailable')
-        root = dict(choices[0])
-    elif broad_roots:
-        active = scope.get('active_folder') or {}
-        root_id = active.get('root_id')
-        if (len(broad_roots) != 1 or root_id not in broad_roots or active.get('canonical_path') != workspace
-                or os.path.commonpath((workspace, path)) != workspace or path == workspace):
-            raise ValueError('ordinary file unavailable')
-        root = {'root_id':root_id,'root':broad_roots[root_id]['canonical_path'],'filesystem_access':'agent'}
-    else:
+        anchor = record['canonical_path']
+        if (record['kind'] == 'exact_file' and path == anchor or
+                record['kind'] == 'recursive_directory' and path != anchor and os.path.commonpath((anchor, path)) == anchor):
+            choices.append((len(anchor), root_id, anchor))
+    choices.sort(reverse=True)
+    if not choices or (len(choices) > 1 and choices[0][0] == choices[1][0]):
         raise ValueError('ordinary file unavailable')
+    _, root_id, anchor = choices[0]
+    if not {'read', 'write'} <= set(scope['root_capabilities'][root_id]):
+        raise ValueError('ordinary file unavailable')
+    root = {'root_id': root_id, 'root': anchor}
     client = RootedAgentFilesClient(context.owner_username, workspace, workspace_id=context.workspace_id,
-        chat_id=chat, history_root_id=root['root_id'], history_root_path=root['root'])
+        chat_id=chat, workspace_focus=True, history_root_id=root['root_id'], history_root_path=root['root'])
     try:
         scope = client.app_scope
         if ('read' not in set((scope.get('root_capabilities') or {}).get(root['root_id']) or [])
                 or 'write' not in set((scope.get('root_capabilities') or {}).get(root['root_id']) or [])):
             raise ValueError('ordinary file unavailable')
-        if root.get('filesystem_access') == 'agent':
-            env = client.history_binding_environment()
-            if (env.get('OPENCLANK_HISTORY_ACCOUNT_ID') != context.owner_subject_id
-                    or env.get('OPENCLANK_HISTORY_ACTOR_ID') != 'agent:' + context.owner_username
-                    or not env.get('OPENCLANK_HISTORY_SOCKET') or not env.get('OPENCLANK_HISTORY_WORKSPACE_ID')
-                    or await current() is not True):
-                raise ValueError('ordinary file capture unavailable')
-            root.update(history_actor=env['OPENCLANK_HISTORY_ACTOR_ID'],
-                        history_workspace=env['OPENCLANK_HISTORY_WORKSPACE_ID'])
+        env = client.history_binding_environment()
+        if (env.get('OPENCLANK_HISTORY_ACCOUNT_ID') != context.owner_subject_id
+                or env.get('OPENCLANK_HISTORY_ACTOR_ID') != 'agent:' + context.owner_username
+                or not env.get('OPENCLANK_HISTORY_SOCKET') or not env.get('OPENCLANK_HISTORY_WORKSPACE_ID')
+                or await current() is not True):
+            raise ValueError('ordinary file capture unavailable')
+        root.update(history_actor=env['OPENCLANK_HISTORY_ACTOR_ID'],
+                    history_workspace=env['OPENCLANK_HISTORY_WORKSPACE_ID'])
         try:
             response = await client.request('read_lines', path, {})
         except FilesServiceError as error:
@@ -112,7 +102,7 @@ async def read_existing(*, provider, context, repository, workspace, chat, reque
         desired = rendered.encode('utf-8', 'strict')
         if len(desired) > 262144 or b'\x00' in desired or await current() is not True:
             raise ValueError('ordinary file unavailable')
-        return {'kind':'replace', 'path':path, 'root':root, 'expected':fingerprint, 'content':desired,
+        return {'kind':'replace', 'path':path, 'root':root, 'expected':fingerprint, 'content':desired, 'prior_text':text,
                 'newline':{'\n':'lf','\r\n':'crlf','\r':'cr'}[_dominant_newline(rendered)], 'lines':len(rendered.splitlines())}
     finally:
         client.close()
@@ -121,17 +111,15 @@ async def read_existing(*, provider, context, repository, workspace, chat, reque
 async def qualified_locator(*, provider, context, workspace, chat, root, path, action_id, origin,
                             expected, fingerprint, operation, tool, history_supervisor, current):
     """Read the real action, then ask the authorized History owner for its locator."""
-    from src.openclank.files_host_provider import _origin
     from src.openclank.files_service_client import _checkpoint_owned_thread
     from src.openclank.history_change_sets import parse_locator
     from src.openclank.history_client import HistoryClient, registered_resource_pages
     from src.openclank.workflow_agent_client import RootedAgentFilesClient
-    from src.openclank.workflow_file_access import lookup_workflow_history_identity
 
     if await current() is not True:
         raise ValueError('ordinary capture unavailable')
     client = RootedAgentFilesClient(context.owner_username, workspace, workspace_id=context.workspace_id,
-        chat_id=chat, history_root_id=root['root_id'], history_root_path=root['root'])
+        chat_id=chat, workspace_focus=True, history_root_id=root['root_id'], history_root_path=root['root'])
     try:
         env = client.history_binding_environment()
         if (env.get('OPENCLANK_HISTORY_ACCOUNT_ID') != context.owner_subject_id
@@ -168,37 +156,30 @@ async def qualified_locator(*, provider, context, workspace, chat, root, path, a
                 or not isinstance(live, Mapping) or live.get('status') != 'Committed' or live.get('fingerprint') != fingerprint
                 or await current() is not True):
             raise ValueError('ordinary capture unavailable')
-        if root.get('filesystem_access') == 'agent':
-            # The capture belongs to the exact Agent actor. A Human Off
-            # account can receive the committed action without browsing it.
-            relative = os.path.relpath(path, root['root'])
-            resource = key['resource_id']
-            matches = 0
-            process = history_supervisor.process
+        # The capture belongs to the exact Agent actor. A Human Off
+        # account can receive the committed action without browsing it.
+        relative = os.path.relpath(path, root['root'])
+        resource = key['resource_id']
+        matches = 0
+        process = history_supervisor.process
 
-            async def fetch(cursor):
-                return await _checkpoint_owned_thread(lambda: capture.list_registered_resources(cursor=cursor, limit=100))
+        async def fetch(cursor):
+            return await _checkpoint_owned_thread(lambda: capture.list_registered_resources(cursor=cursor, limit=100))
 
-            async for page in registered_resource_pages(fetch):
-                if await current() is not True or history_supervisor.process is not process:
-                    raise ValueError('ordinary capture unavailable')
-                matches += sum(
-                    row.get('resource_id') == resource and row.get('active') is True
-                    and row.get('account_id') == context.owner_subject_id and row.get('workspace_id') == root['history_workspace']
-                    and row.get('root_id') == root['root_id'] and row.get('root_path') == root['root']
-                    and row.get('actor_ids') == [root['history_actor']] and row.get('relative_path') == relative
-                    for row in page['items']
-                )
-            if matches != 1 or await current() is not True or history_supervisor.process is not process:
+        async for page in registered_resource_pages(fetch):
+            if await current() is not True or history_supervisor.process is not process:
                 raise ValueError('ordinary capture unavailable')
-            reader = capture
-        else:
-            resource = await lookup_workflow_history_identity(provider, context, root_origin_id=_origin(root['root']),
-                root_revision=root['location_revision'], path=path, history_supervisor=history_supervisor,
-                current=current, workspace_root=workspace, chat_id=chat)
-            if resource != key['resource_id'] or await current() is not True:
-                raise ValueError('ordinary capture unavailable')
-            reader = history_supervisor.client_for(context.owner_username, context.owner_subject_id)
+            matches += sum(
+                row.get('resource_id') == resource and row.get('active') is True
+                and row.get('account_id') == context.owner_subject_id and row.get('workspace_id') == root['history_workspace']
+                and row.get('root_id') == root['root_id'] and row.get('root_path') == root['root']
+                and isinstance(row.get('actor_ids'), list) and (not row['actor_ids'] or root['history_actor'] in row['actor_ids'])
+                and row.get('relative_path') == relative
+                for row in page['items']
+            )
+        if matches != 1 or await current() is not True or history_supervisor.process is not process:
+            raise ValueError('ordinary capture unavailable')
+        reader = capture
         locator = await _checkpoint_owned_thread(lambda: reader.get_managed_action_locator(
             resource_id=resource, action_id=action_id, origin=origin))
         parsed = parse_locator(locator)

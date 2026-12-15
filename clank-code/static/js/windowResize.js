@@ -22,6 +22,8 @@
 //     onResizeEnd,  // ({rect}) => void
 //   })
 
+import { frameTask } from './frameTask.js';
+
 const EDGE = 7;
 const CORNER = 24;
 const TOUCH_CORNER = 32;
@@ -103,7 +105,7 @@ export function markAppletFrame(modal, content) {
 // One bounded observer publishes centering properties and notifies the existing
 // geometry owners. Observers follow nav mount/unmount; no polling is required.
 const workspaceListeners = new Set();
-let workspaceObserverStarted = false, workspaceFrame = 0, workspaceSignature = '';
+let workspaceObserverStarted = false, workspaceSignature = '';
 export function observeWindowWorkspace(listener) {
   workspaceListeners.add(listener);
   startWorkspaceObserver();
@@ -117,19 +119,17 @@ function startWorkspaceObserver() {
   }
   workspaceObserverStarted = true;
   let watched = [];
-  const schedule = () => {
-    if (workspaceFrame) return;
-    workspaceFrame = requestAnimationFrame(() => {
-      workspaceFrame = 0;
-      const bounds = windowViewportBounds();
-      const signature = JSON.stringify(bounds);
-      if (signature === workspaceSignature) return;
-      workspaceSignature = signature;
-      for (const key of ['left', 'top', 'width', 'height']) document.documentElement.style.setProperty('--oc-workspace-' + key, bounds[key] + 'px');
-      document.documentElement.style.setProperty('--oc-workspace-right', (window.innerWidth - bounds.right) + 'px');
-      for (const callback of workspaceListeners) { try { callback(bounds); } catch (error) { console.warn('Applet workspace update failed', error); } }
-    });
-  };
+  // One pass per frame on the frame clock, and none while the tab is hidden.
+  const workspaceTask = frameTask(() => {
+    const bounds = windowViewportBounds();
+    const signature = JSON.stringify(bounds);
+    if (signature === workspaceSignature) return;
+    workspaceSignature = signature;
+    for (const key of ['left', 'top', 'width', 'height']) document.documentElement.style.setProperty('--oc-workspace-' + key, bounds[key] + 'px');
+    document.documentElement.style.setProperty('--oc-workspace-right', (window.innerWidth - bounds.right) + 'px');
+    for (const callback of workspaceListeners) { try { callback(bounds); } catch (error) { console.warn('Applet workspace update failed', error); } }
+  });
+  const schedule = () => workspaceTask.request();
   const navObserver = new MutationObserver(schedule);
   const sizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
   const sync = () => {
@@ -412,20 +412,15 @@ export function makeWindowResizable(content, options = {}) {
     clampFloatingWindow(content, { minWidth:minW, minHeight:minH });
   }
 
-  let clampFrame = 0;
-  const scheduleClamp = () => {
-    cancelAnimationFrame(clampFrame);
-    clampFrame = requestAnimationFrame(clampToViewport);
-  };
-  window.addEventListener('resize', scheduleClamp);
-  const stopWorkspaceWatch = observeWindowWorkspace(() => {
-    if (!content.isConnected) { stopWorkspaceWatch(); return; }
-    scheduleClamp();
-  });
-  window.addEventListener('odysseus:modal-opened', event => { if (event.detail?.modal === modal) scheduleClamp(); });
-  window.visualViewport?.addEventListener('resize', scheduleClamp);
+  // The workspace observer already runs once per frame for every viewport or
+  // navigation change, so this window clamps inside that pass and adds no
+  // window listener of its own. Opening the window asks for one more pass.
+  const clampTask = frameTask(clampToViewport);
+  workspaceClamps.set(content, clampToViewport);
+  clampWithWorkspace(content);
+  if (modal) clampOnOpen(modal, clampTask);
 
-  requestAnimationFrame(() => {
+  frameTask(() => {
     if (isLocked() || !content.isConnected) return;
     if (storageKey && !_skip()) {
       try {
@@ -445,6 +440,34 @@ export function makeWindowResizable(content, options = {}) {
         }
       } catch (_) {}
     }
-    scheduleClamp();
+    clampTask.request();
+  }).request();
+}
+
+// The workspace observer must not keep a removed window alive, so its listener
+// holds the window weakly and is created here, outside makeWindowResizable's
+// scope (a closure made there would retain the window with everything else).
+const workspaceClamps = new WeakMap();
+function clampWithWorkspace(content) {
+  const reference = new WeakRef(content);
+  const stop = observeWindowWorkspace(() => {
+    const live = reference.deref();
+    if (!live?.isConnected) { stop(); return; }
+    workspaceClamps.get(live)?.();
   });
+}
+
+// One listener for every window: an opened modal clamps on the next frame.
+const clampTasksByModal = new WeakMap();
+let clampOnOpenListening = false;
+function clampOnOpen(modal, task) {
+  if (!clampOnOpenListening) {
+    clampOnOpenListening = true;
+    window.addEventListener('odysseus:modal-opened', event => {
+      for (const item of clampTasksByModal.get(event.detail?.modal) || []) item.request();
+    });
+  }
+  const tasks = clampTasksByModal.get(modal) || [];
+  tasks.push(task);
+  clampTasksByModal.set(modal, tasks);
 }

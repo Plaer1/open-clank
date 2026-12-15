@@ -2,7 +2,11 @@
 
 From the repository root, enter `clank-code/` before running the commands below.
 
-Run a focused module with the project Python environment and `python -m pytest tests/test_name.py -q`. The root conftest provides a disposable data directory and an in-memory database when no explicit locations are set. Use a disposable environment for any override.
+Install the application and test dependencies into your development environment with `python -m pip install -r requirements-dev.txt`.
+
+Install the gRPC generator with `python -m pip install -r requirements-grpc-codegen.txt` to run the full suite or reproduce the checked-in supervisor stubs.
+
+Run a focused module with `python -m pytest tests/test_name.py -q`. The root conftest provides a disposable data directory and an in-memory database when no explicit locations are set. Use a disposable environment for any override.
 
 Select by area with `python tests/run_focus.py --help` or pytest's registered markers. Use `--durations=10` to identify expensive cases. To reproduce an order-dependent failure, run `python tests/run_order_report.py --seed 123 -- tests/cli/ -q`.
 

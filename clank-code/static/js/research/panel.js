@@ -372,9 +372,9 @@ function _restorePanelFromDock() {
 }
 
 function _buildPanelHTML() {
-  const searchProviders = ['', 'searxng', 'duckduckgo', 'tavily', 'brave', 'google', 'serper'];
+  const searchProviders = ['', 'antigravity', 'searxng', 'duckduckgo', 'tavily', 'brave', 'google', 'serper'];
   const providerOpts = searchProviders.map(p =>
-    `<option value="${p}">${p || 'Default'}</option>`
+    `<option value="${p}">${p === 'antigravity' ? 'Google Antigravity' : p || 'Default'}</option>`
   ).join('');
 
   let roundOpts = '<option value="0" selected>Auto</option>';

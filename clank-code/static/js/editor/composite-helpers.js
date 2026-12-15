@@ -40,7 +40,10 @@ export function buildThumbnail(layers, imgW, imgH, offsets, maxDim, quality = 0.
       );
     }
     ctx.globalAlpha = 1;
-    return c.toDataURL('image/jpeg', quality);
+    const url = c.toDataURL('image/jpeg', quality);
+    // Encoded: free the scratch canvas (a thumbnail is built on every draft save).
+    c.width = c.height = 0;
+    return url;
   } catch (_) {
     return null;
   }

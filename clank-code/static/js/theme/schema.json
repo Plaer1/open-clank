@@ -1,0 +1,83 @@
+{
+  "themes": [
+    "clanker-dark",
+    "clanker-light",
+    "dark",
+    "light",
+    "midnight",
+    "paper",
+    "cyberpunk",
+    "retrowave",
+    "forest",
+    "ocean",
+    "ume",
+    "copper",
+    "terminal",
+    "organs",
+    "lavender",
+    "gpt",
+    "claude",
+    "cute"
+  ],
+  "defaultTheme": "clanker-dark",
+  "colorRoles": [
+    "bg",
+    "fg",
+    "panel",
+    "border",
+    "red"
+  ],
+  "advancedColors": [
+    "userBubbleBg",
+    "aiBubbleBg",
+    "bubbleBorder",
+    "sidebarBg",
+    "brandColor",
+    "brandMixTo",
+    "hamburgerColor",
+    "inputBg",
+    "inputBorder",
+    "sendBtnBg",
+    "sendBtnHover",
+    "codeBg",
+    "codeFg",
+    "toggleActive",
+    "accentPrimary",
+    "accentHover",
+    "accentFocus",
+    "accentDisabled",
+    "accentError",
+    "successColor"
+  ],
+  "fonts": [
+    "comic-clank",
+    "mono",
+    "sans",
+    "serif",
+    "opendyslexic"
+  ],
+  "densities": [
+    "compact",
+    "comfortable",
+    "spacious"
+  ],
+  "bounds": {
+    "effectIntensity": [
+      0,
+      1
+    ],
+    "effectSize": [
+      0.2,
+      5
+    ],
+    "edgeHardness": [
+      0,
+      100
+    ]
+  },
+  "customThemes": {
+    "max": 8,
+    "name": "^[a-z0-9-]{1,32}$",
+    "fontMaxLength": 64
+  }
+}

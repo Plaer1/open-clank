@@ -13,7 +13,7 @@
 
 export const JUNCTION_RAIN_DEFAULTS = Object.freeze({
   quantity: 4, // Junction registry is 6.3; its source clamp makes 4 effective.
-  speed: 1.6,
+  speed: .33,
   flicker: .27,
   spread: 1,
   rainDown: true,
@@ -136,6 +136,10 @@ function assignSplashStyle(drop, scene, controls, random) {
 
 function resetSplashDrop(drop, scene, controls, random) {
   drop._achievementPainted = false;
+  drop.trail.length = 0;
+  drop.paintedAsset = null;
+  drop.themeEmojiAssetAssigned = false;
+  drop.emojiAssetId = null;
   drop.x = drop.laneX + (random() - .5) * scene.fontSize * .12;
   const heading = directionForSpawn(controls, random);
   drop.direction = heading.direction;
@@ -151,6 +155,8 @@ function initialSplashDrop(index, scene, controls, random) {
   const heading = directionForSpawn(controls, random);
   const drop = {
     index,
+    trail: [],
+    paintedAsset: null,
     x: laneX,
     laneX,
     y: random() * scene.height,
@@ -206,6 +212,7 @@ export function stepJunctionRain(scene, { controls: rawControls = scene.controls
     if (!scene.reducedFrameSeeded) {
       scene.drops.forEach((drop, index) => {
         const column = (index + .5) / scene.columns;
+        drop.trail.length = 0;
         drop.x = scene.width * column;
         drop.y = scene.height * (.12 + random() * .76);
       });
@@ -221,13 +228,27 @@ export function stepJunctionRain(scene, { controls: rawControls = scene.controls
   }
   const controls = scene.controls;
   const distance = elapsed * scene.fontSize * 18 * controls.speed;
-  const flicker = scene.mode === 'emoji' ? 0 : 1 - (1 - controls.flicker) ** (elapsed * 60);
+  const flicker = 1 - (1 - controls.flicker) ** (elapsed * (scene.mode === 'emoji' ? 10 : 60));
   for (const drop of scene.drops) {
+    const trail = drop.trail;
+    const spacing = drop.drawSize;
+    if (drop.y >= 0 && drop.y <= scene.height + spacing &&
+        (!trail.length || Math.abs(drop.y - trail[trail.length - 1].y) >= spacing)) {
+      // Sample the previous paint before the head moves or changes identity.
+      const sample = trail.length === 4 ? trail.shift() : {};
+      sample.y = drop.y;
+      sample.ch = drop.ch;
+      sample.emoji = drop.emoji;
+      sample.asset = drop.paintedAsset;
+      trail.push(sample);
+    }
     drop.y += drop.direction * drop.rate * distance;
-    if (drop.direction > 0 ? drop.y > scene.height + drop.drawSize : drop.y < -drop.drawSize) {
+    if (drop.direction > 0 ? drop.y > scene.height + 5 * spacing : drop.y < -5 * spacing) {
       resetSplashDrop(drop, scene, controls, random);
     } else if (flicker && random() < flicker) {
       drop.ch = randomSplashChar(scene, controls, random);
+      drop.themeEmojiAssetAssigned = false;
+      drop.emojiAssetId = null;
       setSplashEmoji(drop, scene);
     }
   }

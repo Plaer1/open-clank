@@ -78,7 +78,7 @@ $pyVersion = $null
 
 $pyLauncher = Get-Command py -ErrorAction SilentlyContinue
 if ($pyLauncher) {
-    foreach ($v in @("-3.13", "-3.12", "-3.11")) {
+    foreach ($v in @("-3.14", "-3.13", "-3.12", "-3.11")) {
         $ver = Get-PythonVersionText $pyLauncher.Source @($v)
         if ($ver) {
             $pyExe = $pyLauncher.Source
@@ -97,7 +97,7 @@ if (-not $pyExe) {
             $versionParts = $ver.Split('.')
             $major = [int]$versionParts[0]
             $minor = [int]$versionParts[1]
-            if ($major -gt 3 -or ($major -eq 3 -and $minor -ge 11)) {
+            if ($major -eq 3 -and $minor -ge 11 -and $minor -le 14) {
                 $pyExe = $pythonCmd.Source
                 $pyVersion = $ver
             }
@@ -109,12 +109,12 @@ if ($pyExe -like "*WindowsApps*python.exe") {
     $pyCmd = Get-Command py -ErrorAction SilentlyContinue
     if ($pyCmd) {
         $pyExe = $pyCmd.Source
-        $pyArgs = @("-3.11")
+        $pyArgs = @("-3.14")
     }
 }
 
 if (-not $pyExe) {
-    Fail "Couldn't find Python 3.11+ for Windows setup. Install Python 3.11+ (or open the Python launcher with 'py -3.11') from https://www.python.org/downloads/, then re-run this script."
+    Fail "Couldn't find Python 3.11-3.14 for Windows setup. Install Python 3.11-3.14 (or open the Python launcher with 'py -3.14') from https://www.python.org/downloads/, then re-run this script."
 }
 $pythonLabel = ("Using Python {0}: {1} {2}" -f $pyVersion, $pyExe, ($pyArgs -join ' ')).TrimEnd()
 Write-Host $pythonLabel

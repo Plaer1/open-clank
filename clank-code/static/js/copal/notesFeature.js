@@ -1,18 +1,9 @@
 import { hostRasterMime, hostRasterTrail, hostRasterFingerprint, writeHostRaster } from '../editor/hostRasterOriginal.js';
-import {mountVideoReview,normalizeRecordingCoverage} from '../editor/videoReview.js';
 import { CANVAS_MAX_IMPORT_BYTES, readBoundedImportBlob } from '../editor/clipboard-and-drop.js';
-import {mountHtmlVisualPanel} from '../editor/htmlVisualPanel.js';
-import {openDesignHandoff} from '../editor/designHandoff.js';
-import { mountVisualSourcePanel } from '../editor/visualSourcePanel.js';
 import { extractDocumentReferences, mountInlinePreviewHydration } from './markdownResources.js';
-import { runSlidePdfFiles } from '../editor/slidePdfFiles.js';
-import { runWorkbookPdfFiles } from '../editor/workbookPdfFiles.js';
-import { acquireSlideAssets } from '../editor/slideAssets.js';
 import { newSlideDeckSource, parseSlideDeck, serializeSlideDeck } from '../editor/slideModel.js';
 import { newWorkbookSource, parseWorkbook, serializeWorkbook } from '../editor/workbookModel.js';
-import { mountSlideView } from '../editor/slideView.js';
 import { captureFeedbackScope } from '../editor/feedbackScope.js';
-import { mountWorkbookView } from '../editor/workbookView.js';
 import { captureDeliverableAppearance } from '../theme.js';
 import { showExplorerCustomization } from '../editor/explorerLayout.js';
 import {mountImageRegion} from '../graphics/imageRegion.js';
@@ -21,7 +12,7 @@ import { recordPresentation, acknowledgeVisible, achievementOwner } from '../ach
 import {
   NOTES_PANELS,
   activateWorkspaceLeaf,
-  canRetainClosedImageRecovery, stageWorkspaceClose, stageWorkspaceImageReopen, commitWorkspaceClose, clearExplorerBinding,
+  stageWorkspaceImageReopen, commitWorkspaceClose, clearExplorerBinding,
   findWorkspaceGroup,
   findWorkspaceLeaf,
   groupForLeaf,
@@ -29,7 +20,7 @@ import {
   navigationIntentFromEvent,
   normalizeNotesSettings,
   normalizeNotesWorkspace,
-  noteViewType,
+  noteViewType, editorTabView,
   openWorkspaceDocument,
   openWorkspaceImage,
   refreshWorkspaceImage,
@@ -37,13 +28,12 @@ import {
   serializeNotesWorkspace,
   setWorkspaceLeafMode,
   setWorkspacePanelPlacement,
-  splitWorkspaceGroup,
+  splitWorkspaceLeaf,
   workspaceGroups,
   workspaceLeaves,
   workspacePanelsForSide,
 } from './notesWorkspace.js';
 import { showResourceInFiles } from '../showInFiles.js';
-import { getActiveInputContext } from './inputContext.js';
 import { CODE_GRAPH_LABEL, graphResource, graphDisabledReason, executeCodeGraphNavigation } from './resourceGraphCommands.js';
 import {
   coercePropertyValue,
@@ -69,7 +59,7 @@ import { classifyWikiPages, planWikiAppend } from './wikiGenerate.js';
 import { LANGUAGE_REGISTRY } from '../editor/languageRegistry.js';
 import { copalStorageKey } from './storage.js';
 import { registerMenuDismiss } from '../escMenuStack.js';
-import { parseTable, createTableWidget, applyTableEdit, evaluateFormula } from './tableModel.js';
+import { parseTable, createTableWidget, applyTableEdit } from './tableModel.js';
 import { createBufferRegistry } from './documentBuffers.js';
 import { changedTextRange, createHostFileWatch, replaceEditorTextPreservingView } from '../editor/hostFileUpdates.js';
 import { createSheetController } from './sheetController.js';
@@ -84,10 +74,18 @@ import { languageForPath, languageDialectForPath } from '../editor/entryModel.js
 import { styledPrompt, styledConfirm } from '../dialogPrimitives.js';
 import { filesFacadeClient } from '../filesFacadeClient.js';
 import { fileResourceCanCopyPath, fileResourceCanOpenCodeGraph, fileResourceCanReveal, fileResourceCopyPath } from '../filesResourceActions.js';
-import { readIwiPreview, metadataFormatForName, metadataFormatId, metadataDetails, metadataLabel } from '../editor/previewModel.js';
+import { metadataFormatForName, metadataFormatId, normalizeRecordingCoverage } from '../editor/previewModel.js';
 import { attachDerivedImage } from '../fileHandler.js';
 import { createResourcePicker, normalizeAuthorizedResource } from './resourcePicker.js';
 import { filesBrowserResource, installEditorFilesStyles, mountEditorFilesBrowser, resolveEditorHostFolder, runFilesNavigation } from './editorFilesBrowser.js';
+import { createImagePersistence } from '../editor/imagePersistence.js';
+import { createJournalDocuments } from './journalDocuments.js';
+import { createNotesMedia, disposeMediaLeaf } from './notesMedia.js';
+import { createNotesDocumentBuffers } from './notesDocumentBuffers.js';
+import { createNotesCloseTransactions } from './notesCloseTransactions.js';
+import { canonicalEditorResourceKey, createNotesResourceNavigation } from './notesResourceNavigation.js';
+import { createNotesSaveTransactions } from './notesSaveTransactions.js';
+import { createNotesTabSelection } from './notesTabSelection.js';
 import { fileIcon, uiIcon } from '../langIcons.js';
 import {
   expandTemplate as expandTemplateModel,
@@ -97,13 +95,11 @@ import {
 } from './templateModel.js';
 import { FILES_TRANSFER_MIME, parseInternalDragPayload, validateDropTarget, resourceKey, scopeKey } from '../filesSelectionModel.js';
 import { createWindowNavigation } from './navigation.js';
+import { createDisposer } from './disposer.js';
 import { isOfficialDocument } from './graphModel.js';
 import { openResourceHistory } from '../historyView.js';
 import { visibleWindowBounds } from '../windowResize.js';
 import { createImageSessionRegistry, saveDistinctImageSessions, admitRecoveredBlank } from '../editor/imageSession.js';
-import { createEditorLifetime } from '../editor/state.js';
-import { createImagePersistence } from '../editor/imagePersistence.js';
-import { closeImageTransaction, captureImageCloseTargets } from '../editor/imageCloseTransaction.js';
 
 // Existing dismissal/keyboard ownership stays in overlays; only presentation
 // is clamped to the owning applet when its local action menu opens.
@@ -157,22 +153,7 @@ const TEMPLATE_TOKENS = Object.freeze({
   datetime: ({ datetime }) => String(datetime ?? ''),
 });
 
-function canonicalEditorResourceKey(value = {}, fallbackProvider = '') {
-  // ResourceKey is owned by the Files selection model. Preserve its complete
-  // account/workspace/provider identity and never stringify an object into the
-  // ambiguous "[object Object]" form. A bare sealed ref is only a bounded
-  // compatibility key for restored legacy state; it is revalidated through
-  // the provider's exact authorized flow before use.
-  if (typeof value === 'string' && value.trim()) return value.trim();
-  const source = value && typeof value === 'object' ? value : { id:String(value || '') };
-  const provider = String(source.provider || source.provider_id || fallbackProvider || '').trim();
-  const account = String(source.accountId || source.account_id || source.owner || source.account || '').trim();
-  const workspace = String(source.workspaceId || source.workspace_id || source.workspace || '').trim();
-  const id = String(source.resourceId || source.resource_id || source.id || source.key || '').trim();
-  if (!provider || !id) return '';
-  const scope = [account, workspace].filter(Boolean).join('|');
-  return `${scope ? `${scope}|` : ''}${provider}:${id}`;
-}
+const EDITOR_IDLE_MS = 1200;
 
 function isHostDocument(doc) {
   return doc?.sourceKind === 'host' || (doc?.resource?.key || doc?.resourceKey)?.provider === 'host';
@@ -396,10 +377,11 @@ export function createNotesFeature({
   h, api, state, createMarkdownEditor, createSourceEditor = createMarkdownEditor, renderMarkdown, renderPreview = null, renderComment = null, formatBaseCell,
   saveDocument, showDocumentConflict, renameNote, deleteDocument, showHistory, showTrash, showForm,
   importVault, loadDocuments, openDocument:openOtherView, mountEditorActivity = null, persistActiveContext, deleteDocuments,
-  activateNotes, renderTimeline, openEventEditor, renderBaseEditor = null, baseAdapter = null, resourceBufferRegistry = null, saveResource = null, uploadAttachment = null, commitAttachment = null, abortAttachment = null,
+  activateNotes, renderTimeline, openEventEditor, renderBaseEditor = null, baseAdapter = null, loadBaseAdapter = null, resourceBufferRegistry = null, saveResource = null, uploadAttachment = null, commitAttachment = null, abortAttachment = null,
   makeEditableWikiCopy = null, canCopyWikiArticle = null, getContext = null, getDocumentContexts = null, registerGlobalOpener = true,
-  presentationId = 'notes', getSharedDocumentState = null, onSourceChanged = null, onSaveStateChanged = null, afterRender = null,
-  createWikiArticle = null, importWikiMemes = null, exportWikiMemes = null,
+  presentationId = 'notes', getSharedDocumentState = null, onSourceChanged = null, onSaveStateChanged = null, afterRender:onRendered = null, wikiCommands = null, closeWikiTab = null, toggleParentSidebar = null, manualFooter = null,
+  loadJournalPage = null, loadJournalDocument = null, loadDocumentIndex = () => loadDocuments(false),
+  createWikiArticle = null, importWikiMemes = null, exportWikiMemes = null, onEditorTabActive = null, editorModePanel = null,
 }) {
   let persistTimer = null;
   const hostTextParents = new WeakMap();
@@ -410,29 +392,93 @@ export function createNotesFeature({
   const editorConsumer = presentationId === 'notes';
   const documentContexts = () => getDocumentContexts?.() || state.windows?.values?.() || [context()];
   const ownsSessionDocuments = owner => Boolean((owner?.window?.physicalVisible ?? owner?.window?.visible) || owner?.window?.root?.classList.contains('modal-minimized'));
-  const wikiOwns = buffer => Boolean(ownsSessionDocuments(context()) && context()?.noteWorkspace && workspaceLeaves(context().noteWorkspace).some(leaf => context()?.noteBuffers?.get(leaf.docId) === buffer));
-  // Journal recovery is scoped to the browser tab and survives a refresh.
-  // Wiki retains its existing durable recovery policy for other sources.
-  const buffers = {
-    ...registry,
-    persistDraft:buffer => buffer.journalRecovery ? registry.persistDraft(buffer, { consumer:'journal' })
-      : editorConsumer || !wikiOwns(buffer) ? false : registry.persistDraft(buffer, { consumer:'wiki' }),
-    scheduleDraft:buffer => {
-      if (buffer.journalRecovery) registry.scheduleDraft(buffer, { consumer:'journal', onPersist:() => {
-        const current = context();
-        for (const cache of current?.noteLeafViews?.values() || []) {
-          if (current.noteBuffers?.get(cache.docId) === buffer) updateLeafStatus(cache);
-        }
-      } });
-      else if (!editorConsumer && wikiOwns(buffer)) registry.scheduleDraft(buffer, { consumer:'wiki', shouldPersist:wikiOwns });
-    },
-    recoverDraft:(handle, options) => editorConsumer ? null : registry.recoverDraft(handle, options),
-    discardDraft:(buffer, options = {}) => editorConsumer
-      ? buffer.journalRecovery ? registry.discardDraft(buffer, { consumer:'journal' })
-        : registry.hasWikiDraft(buffer) ? registry.discardDraft(buffer, { consumer:'wiki' })
-        : options.explicitDiscard ? registry.discardDraft(buffer, { verifyOwner:true }) : true
-      : registry.discardDraft(buffer, { consumer:buffer.journalRecovery ? 'journal' : 'wiki' }),
-  };
+  const {
+    buffers, bindSharedDocumentState, subscribeToDocumentBuffer, sourceEditBuffer, registerPendingSourceEdit,
+    removePendingSourceEdit, flushPendingSourceEdits, pruneSessionHistory, persistRecovery, publishBufferDraft, undoDocument,
+  } = createNotesDocumentBuffers({
+    registry, state, context, currentScope, bufferScope, workspaceDocuments, documentContexts, ownsSessionDocuments,
+    getSharedDocumentState, editorConsumer, idleDelay:EDITOR_IDLE_MS, isJournalPage, scheduleJournalSave, saveDocument, saveResource,
+    saveHostBuffer, updateLeafStatus, setLeafSaveState, syncDocumentEditors,
+  });
+
+  const {
+    savedHostRelativePath, withHostRelativePath, withHostChildRelativePath,
+    isHostLocationsRoot, revalidateSavedResourceRoot, loadEditorResourceFolder,
+  } = createNotesResourceNavigation({
+    state, context, bufferScope, currentScope, pickerScope, closeFolderWorkspace, persist, render,
+  });
+
+  const {
+    saveDraft, resolveDirtyDocuments, prepareDelete, flushAll, detachSaveStatus,
+  } = createNotesSaveTransactions({
+    api, state, context, bufferScope, currentScope, buffers, workspaceDocuments, saveDocument,
+    documentContexts, ownsSessionDocuments, flushPendingSourceEdits, flushScheduledJournalSave, scheduleJournalSave,
+    setLeafSaveState, syncDocumentEditors, transitionRevision, isHostDocument,
+  });
+
+  const {
+    activeLeaf, activeGroup, activeDoc, inspectorDoc, setActive, syncSelectionToModel,
+    filesTabGroup, syncFilesTabs, filesTabPanel, openFilesTab, openViewTab,
+  } = createNotesTabSelection({
+    h, state, context, currentScope, ensureWorkspace, workspaceDocuments, editorConsumer, activateNotes,
+    persistActiveContext, persist, render, shellViewport, afterRender, requestCloseLeaves:(...args) => requestCloseLeaves(...args), trackDocumentNavigation,
+    syncFocusedImage, syncImageExplorer, onEditorTabActive,
+  });
+
+  const {
+    requestCloseLeaves, beforeWindowClose,
+  } = createNotesCloseTransactions({
+    h, state, presentationId, context, currentScope, commandButton, imageRecoveryInScope,
+    resolveDirtyDocuments, cancelPendingPersist:() => clearTimeout(persistTimer), disposeLeaf, syncSelectionToModel, render,
+  });
+
+  const { renderMediaLeaf, renderDeliverableLeaf } = createNotesMedia({
+    h, state, context, currentScope, bufferScope, activeLeaf, pickerScope, capturePickerOrigin, pickerOriginCurrent, registerReadingContextMenu,
+    recoverBlankLeaf, imageRecoveryInScope, commandButton, openSavedImage:(options) => resourceOpener(options), showImageMountRecovery,
+    saveImageToChosenHost, sendImageRegionFeedback, disposeRawEditor, sourceEditBuffer, sourceValue, bindDeliverableContext,
+    applyDocumentTransaction, updateSourceLeaf, updateLeafStatus, persist, render,
+  });
+
+  const journalDocuments = loadJournalPage && createJournalDocuments({
+    loadPage:loadJournalPage, render,
+    isCurrent:binder => context()?.noteWorkspace?.left.binderContext === binder
+      && binder.accountId === state.accountId && binder.workspace === state.workspace,
+  });
+
+  function journalPage(workspace) {
+    const binder = workspace?.left.binderContext;
+    return journalDocuments && binder && journalDocuments.get(binder, {
+      hidden:workspace.left.showDotFolders,
+      sort:workspace.left.sort,
+    });
+  }
+
+  function invalidateJournalDocuments() {
+    journalDocuments?.invalidate();
+    if (context()?.noteWorkspace?.left.binderContext) render();
+  }
+
+  function needsFullIndex() {
+    return Boolean(loadJournalPage && state.documentsLoaded === false);
+  }
+
+  function loadFullIndex() {
+    const owner = context(), scope = currentScope(owner);
+    if (!owner || !needsFullIndex()) return Promise.resolve(true);
+    if (owner.noteFullIndex?.scope === scope) return owner.noteFullIndex.load;
+    const record = {scope, load:null};
+    record.load = loadDocumentIndex().then(() => {
+      if (context() !== owner || currentScope(owner) !== scope) return false;
+      if (needsFullIndex()) throw new Error('The document index is unavailable.');
+      return true;
+    }).finally(() => { if (owner.noteFullIndex === record) owner.noteFullIndex = null; });
+    owner.noteFullIndex = record;
+    return record.load;
+  }
+
+  function journalRow(id, workspace) {
+    return state.docs.find(doc => doc.id === id) || journalPage(workspace)?.docs.find(doc => doc.id === id);
+  }
 
   function isJournalPage(doc) {
     const catalog = state.journalCatalog, resource = doc?.resource, key = resource?.key;
@@ -450,21 +496,40 @@ export function createNotesFeature({
     });
   }
 
+  function canAutosaveJournal(doc, buffer) {
+    return isJournalPage(doc) && buffer?.journalRecovery && buffer.state().dirty && !buffer.pendingEdits.size &&
+      (!buffer.uncertainSave || buffer.journalReplayOnRecovery) && !buffer.conflict &&
+      (buffer.status !== 'error' || buffer.journalReplayOnRecovery);
+  }
+
+  function flushScheduledJournalSave(id) {
+    const owner = context(), buffer = owner?.noteBuffers?.get(id);
+    const doc = state.docs.find(item => item.id === id);
+    if (state.saveTimers.has(id) && canAutosaveJournal(doc, buffer) && !editorCompositionActive(owner, id)) {
+      return saveDraft(id);
+    }
+  }
+
   function scheduleJournalSave(doc, buffer) {
-    const id = doc?.id, previous = state.saveTimers.get(id);
-    if (previous) { clearTimeout(previous); state.saveTimers.delete(id); }
-    const autosavable = () => buffer?.journalRecovery && buffer.state().dirty && !buffer.pendingEdits.size &&
-      (!buffer.uncertainSave || buffer.journalReplayOnRecovery) && buffer.state().status !== 'conflict';
-    if (!autosavable() || !isJournalPage(doc)) return;
+    const id = doc.id;
+    clearTimeout(state.saveTimers.get(id));
+    state.saveTimers.delete(id);
+    if (!canAutosaveJournal(doc, buffer)) return;
     const owner = context(), scope = currentScope(owner);
-    state.saveTimers.set(id, setTimeout(() => {
+    const timer = setTimeout(async () => {
+      // A receipt can arrive after another edit, navigation or explicit Save.
+      // Only the timer for the latest edit may publish the next snapshot.
+      const previous = owner.noteSaveRuns.get(id);
+      if (previous) await previous;
+      if (state.saveTimers.get(id) !== timer) return;
       state.saveTimers.delete(id);
       const current = state.docs.find(item => item.id === id);
-      if (context() !== owner || currentScope(owner) !== scope || !isJournalPage(current) ||
-          owner.noteBuffers.get(id) !== buffer || owner.noteSaveRuns.has(id) || !autosavable()) return;
+      if (context() !== owner || currentScope(owner) !== scope || owner.noteBuffers.get(id) !== buffer ||
+          !canAutosaveJournal(current, buffer)) return;
       if (editorCompositionActive(owner, id)) { scheduleJournalSave(current, buffer); return; }
       void saveDraft(id);
-    }, 600));
+    }, EDITOR_IDLE_MS);
+    state.saveTimers.set(id, timer);
   }
   const previousResourceOpener = globalThis.__openClankOpenResourceHandle;
   const resourceOpener = async (input = {}) => {
@@ -472,6 +537,7 @@ export function createNotesFeature({
     if (!resourceRef) throw new TypeError('Files resource reference is required');
     const owner = input.origin?.current || context();
     const scope = currentScope(owner);
+    const groupId = input.origin?.groupId || filesTabGroup(owner);
     if (input.signal?.aborted || input.isCurrent && !input.isCurrent() || input.origin && !pickerOriginCurrent(input.origin)) throw new Error('The original Editor pane is unavailable. Open the file again.');
     const generation = state.filesGeneration;
     const activation = owner ? (owner.noteActivationSequence = Number(owner.noteActivationSequence || 0) + 1) : 0;
@@ -492,11 +558,11 @@ export function createNotesFeature({
       const current = () => context() === owner && state.filesGeneration === generation
         && owner?.noteActivationSequence === activation && !input.signal?.aborted
         && (!input.isCurrent || input.isCurrent()) && (!input.origin || pickerOriginCurrent(input.origin));
-      return openRetainedHostImage(response.resource.ref, response.resource.revision, current);
+      return openRetainedHostImage(response.resource.ref, response.resource.revision, current, groupId);
     }
     return dispatchFilesDestination(response, {
       resourceRef, surface:'editor', selectionOnly:input.selectionOnly === true,
-      openImage:(opened, ref) => openImageResource(opened, ref, {activate:owner?.noteActivationSequence === activation, groupId:input.origin?.groupId, isCurrent:input.isCurrent}),
+      openImage:(opened, ref) => openImageResource(opened, ref, {activate:owner?.noteActivationSequence === activation, groupId, isCurrent:input.isCurrent}),
       openEditor:(resource, payload) => {
         const handle = normalizeResourceHandle(resource);
         return openResource(handle, {
@@ -504,355 +570,14 @@ export function createNotesFeature({
           text:payload.text ?? payload.content ?? '',
           parent_resource_ref:payload.parent_resource_ref || input.parentResourceRef || null,
           ...(input.intent ? { intent:input.intent } : {}),
-          ...(input.origin?.groupId ? { groupId:input.origin.groupId } : {}),
+          ...(groupId ? { groupId } : {}),
         }, { activate:owner?.noteActivationSequence === activation });
       },
     });
   };
 
-  function resourceNavigation(current = context()) {
-    if (!current) return null;
-    const scope = bufferScope(current);
-    const scopeKey = scope ? `${scope.accountId}:${scope.workspace}:${scope.epoch}` : '';
-    if (!current.noteResourceNavigation || current.noteResourceNavigationScope !== scopeKey) {
-      current.noteResourceNavigation?.dispose?.();
-      current.noteResourceNavigationScope = scopeKey;
-      current.noteResourceNavigation = createWindowNavigation({
-        scope:{ account:scope?.accountId || '', workspace:scope?.workspace || '' },
-        restore:async entry => restoreResourceFolder(current, entry),
-      });
-    }
-    return current.noteResourceNavigation;
-  }
-
-  async function restoreResourceFolder(current, entry) {
-    const workspace = current?.noteWorkspace;
-    const ref = String(entry?.resource?.ref || entry?.ref || '').trim();
-    const generation = Number(state.filesGeneration || state.contextEpoch || 0);
-    if (!workspace || !ref || current !== context() || (entry?.generation != null && Number(entry.generation) !== generation)) return false;
-    return loadEditorResourceFolder(workspace, entry.resource || entry, { query:String(entry.query || ''), commitHistory:false });
-  }
-
   function context() {
     return typeof getContext === 'function' ? getContext() : state.windows.get('notes');
-  }
-
-  function normalizedHostRelativePath(value) {
-    if (typeof value !== 'string') return null;
-    const relative = value;
-    if (relative.length > 4096 || relative.startsWith('/') || /^[A-Za-z]:/.test(relative) || relative.includes('\\')) return null;
-    if (!relative) return '';
-    const parts = relative.split('/');
-    if (parts.some((part) => !part || part === '.' || part === '..' || /[\\\0]/.test(part))) return null;
-    return parts.join('/');
-  }
-
-  function savedHostRelativePath(resource) {
-    if (!resource || resource.provider !== 'host') return { present:false, path:'' };
-    if (!Object.hasOwn(resource, 'workspaceRelativePath')) return { present:false, path:'' };
-    const path = normalizedHostRelativePath(resource.workspaceRelativePath);
-    if (path == null) throw new Error('Saved Host folder locator is invalid. Reopen it from Open Folder.');
-    return { present:true, path };
-  }
-
-  function withHostRelativePath(resource, relativePath = '') {
-    if (!resource || resource.provider !== 'host') return resource;
-    const path = normalizedHostRelativePath(relativePath);
-    if (path == null) throw new Error('Host folder locator is invalid.');
-    return { ...resource, workspaceRelativePath:path };
-  }
-
-  function withHostChildRelativePath(parent, resource, rawName = resource?.name) {
-    if (!parent || !resource || parent.provider !== 'host' || resource.provider !== 'host') return resource;
-    const locator = savedHostRelativePath(parent);
-    if (!locator.present) return resource;
-    const parentPath = locator.path;
-    const name = typeof rawName === 'string' ? rawName : String(resource.name || '');
-    if (!name || /[\\/\0]/.test(name) || name === '.' || name === '..') return resource;
-    return { ...withHostRelativePath(resource, parentPath ? `${parentPath}/${name}` : name), name };
-  }
-
-  function hostParentNavigationTarget(resource) {
-    const locator = savedHostRelativePath(resource);
-    if (!locator.present || !locator.path) return null;
-    const parts = locator.path.split('/');
-    parts.pop();
-    return { provider:'host', workspaceRelativePath:parts.join('/') };
-  }
-
-  function isHostLocationsRoot(resource) {
-    const kind = String(resource?.kind ?? resource?.resource?.kind ?? '').trim().toLowerCase();
-    const provider = String(resource?.provider ?? resource?.resource?.provider ?? '').trim().toLowerCase();
-    return provider === 'host' && kind === 'provider_root';
-  }
-
-  function revalidateSavedResourceRoot(workspace) {
-    const current = context();
-    const root = workspace?.left?.resourceRoot || workspace?.left?.folderWorkspaceRoot;
-    const savedRoot = workspace?.left?.resourceRoot;
-    const savedAnchor = workspace?.left?.folderWorkspaceRoot;
-    const savedWorkspaceId = workspace?.left?.folderWorkspaceId;
-    const savedBinder = workspace?.left?.binderContext;
-    const requestEpoch = Number(current?.noteResourceRequestEpoch || 0);
-    const stableKey = canonicalEditorResourceKey(root?.resourceKey || root?.ref || '', root?.provider || 'unknown');
-    const scopeToken = currentScope();
-    const generation = Number(state.filesGeneration || state.contextEpoch || 0);
-    const validationKey = `${scopeToken}:${generation}:${stableKey}`;
-    const sameValidationKey = current?.noteResourceRootValidationKey === validationKey;
-    const sameInFlightValidation = sameValidationKey
-      && current.noteResourceRootValidationController
-      && current.noteResourceRootValidationWorkspace === workspace;
-    if (!current || current.noteWorkspace !== workspace || !root?.ref) return Promise.resolve(false);
-    if (sameInFlightValidation) return current.noteResourceRootValidationPromise || Promise.resolve(false);
-    if (sameValidationKey && current.noteResourceRootReady === true) return Promise.resolve(true);
-    current.noteResourceRootValidationController?.abort?.();
-    const controller = new AbortController();
-    const validationEpoch = Number(current.noteResourceRootValidationEpoch || 0) + 1;
-    current.noteResourceRootValidationKey = validationKey;
-    current.noteResourceRootValidationEpoch = validationEpoch;
-    current.noteResourceRootValidationWorkspace = workspace;
-    current.noteResourceRootValidationController = controller;
-    current.noteResourceRootReady = false;
-    current.noteResourceRootError = null;
-    const validation = (async () => {
-      const stillCurrent = () => !controller.signal.aborted && current === context()
-        && current.noteWorkspace === workspace
-        && current.noteResourceRootValidationWorkspace === workspace
-        && current.noteResourceRootValidationKey === validationKey
-        && current.noteResourceRootValidationEpoch === validationEpoch
-        && scopeToken === currentScope()
-        && generation === Number(state.filesGeneration || state.contextEpoch || 0)
-        && workspace.left.resourceRoot === savedRoot && workspace.left.folderWorkspaceRoot === savedAnchor
-        && workspace.left.folderWorkspaceId === savedWorkspaceId && workspace.left.binderContext === savedBinder && requestEpoch === Number(current.noteResourceRequestEpoch || 0);
-      let renewedAnchor = workspace.left.folderWorkspaceRoot;
-      try {
-        let raw;
-        let hostRelative = '';
-        let hostWorkspaceId = '';
-        let recoveredLocationError = null;
-        const binder = workspace.left.binderContext;
-        if (binder) {
-          if (binder.accountId !== String(state.accountId || '') || binder.workspace !== String(state.workspace || '')) throw new Error('The saved Journal belongs to another account or workspace.');
-          const resolved = await filesFacadeClient.resolveBinder(binder.descriptor.id, binder.catalogRevision, binder.descriptor, { signal:controller.signal });
-          if (!stillCurrent()) return false;
-          const anchor = normalizeAuthorizedResource(resolved.resource, { purpose:'folder', ...pickerScope() });
-          if (anchor.resourceKey === root.resourceKey) raw = resolved.resource;
-          else {
-            const renewed = await filesFacadeClient.reissue(root.ref, { signal:controller.signal });
-            if (!stillCurrent()) return false;
-            const ref = renewed?.resource?.ref;
-            if (!ref) throw new Error('The saved Journal folder is unavailable.');
-            const revealed = await filesFacadeClient.reveal(ref, { signal:controller.signal });
-            if (!stillCurrent()) return false;
-            const ancestors = (revealed.ancestors || []).map(item => normalizeAuthorizedResource(item, { purpose:'folder', ...pickerScope() }));
-            if (!ancestors.some(item => item.resourceKey === anchor.resourceKey)) throw new Error('The saved folder is no longer inside this Journal.');
-            raw = (await filesFacadeClient.stat(ref, { signal:controller.signal }))?.resource;
-          }
-        } else if (root.provider === 'host') {
-          const locator = savedHostRelativePath(root);
-          hostWorkspaceId = String(workspace.left.folderWorkspaceId || '').trim();
-          // The chosen Workspace has durable authority independent of a
-          // transient Favorite/current-directory ref.
-          if (hostWorkspaceId) {
-            const response = await filesFacadeClient.workspaceResource(hostWorkspaceId, '', { signal:controller.signal });
-            if (!stillCurrent()) return false;
-            if (isHostLocationsRoot(response?.resource)) throw new Error('Host locations is browse-only. Choose a folder beneath it.');
-            const anchor = normalizeAuthorizedResource(response?.resource, { purpose:'folder', ...pickerScope() });
-            if (anchor.provider !== 'host' || anchor.kind !== 'folder' || !anchor.capabilities.children) throw new Error('Saved Host workspace root is no longer listable.');
-            renewedAnchor = withHostRelativePath(anchor, '');
-          }
-          if (hostWorkspaceId && locator.present) {
-            raw = locator.path === '' ? filesBrowserResource(renewedAnchor)
-              : (await filesFacadeClient.workspaceResource(hostWorkspaceId, locator.path, { signal:controller.signal }))?.resource;
-            hostRelative = locator.path;
-          } else {
-            try {
-              const response = await filesFacadeClient.stat(root.ref, { signal:controller.signal });
-              raw = response?.resource || response;
-            } catch (error) {
-              if (error?.name === 'AbortError' || !stillCurrent()) throw error;
-              if (!hostWorkspaceId) {
-                if (error?.code !== 'resource_ref_stale') throw error;
-                raw = await resolveEditorHostFolder(filesFacadeClient, root, savedAnchor?.hostFolderTrail, controller.signal);
-                if (!stillCurrent()) return false;
-                if (!raw) {
-                  closeFolderWorkspace(workspace);
-                  return false;
-                }
-              } else {
-                if (!renewedAnchor) throw error;
-                // Restore the registered workspace when its previous outside folder is unavailable.
-                recoveredLocationError = error;
-                raw = filesBrowserResource(renewedAnchor); hostRelative = '';
-              }
-            }
-          }
-        } else {
-          const renewed = await filesFacadeClient.reissue(root.ref, { signal:controller.signal });
-          if (!stillCurrent()) return false;
-          const ref = String(renewed?.resource?.ref || '').trim();
-          if (!ref) throw new Error('Saved Editor folder is unavailable.');
-          const stat = await filesFacadeClient.stat(ref, { signal:controller.signal });
-          raw = stat?.resource || renewed.resource;
-        }
-        if (!stillCurrent()) return false;
-        if (isHostLocationsRoot(raw)) throw new Error('Host locations is browse-only. Choose a folder beneath it.');
-        let renewed = normalizeAuthorizedResource(raw, {
-          purpose:'folder', parentRef:root.parentRef || null, ...pickerScope(),
-        });
-        if (renewed.provider === 'host' && (savedHostRelativePath(root).present || recoveredLocationError)) renewed = withHostRelativePath(renewed, hostRelative);
-        if (renewed.kind !== 'folder' || renewed.capabilities.children !== true) throw new Error('Saved Editor folder is no longer listable.');
-        const page = await filesFacadeClient.children(renewed.ref, {
-          limit:200, query:recoveredLocationError ? '' : workspace.left.resourceQuery || '', signal:controller.signal,
-          sort:{ key:'name', direction:'asc', directories_first:true },
-        });
-        if (!stillCurrent()) return false;
-        workspace.left.resourceRoot = renewed;
-        workspace.left.resourceRows = (page.entries || []).slice(0, 5001).map(item => {
-          const child = normalizeAuthorizedResource(item, { purpose:'file', ...pickerScope(), parentRef:renewed.ref });
-          return withHostChildRelativePath(renewed, child, item?.name ?? item?.display_name ?? item?.resource?.name);
-        });
-        if (savedAnchor?.resourceId && savedAnchor.resourceId === renewed.resourceId) {
-          renewedAnchor = {...renewed, ...(savedAnchor.hostFolderTrail ? {hostFolderTrail:savedAnchor.hostFolderTrail} : {})};
-        }
-        if (renewedAnchor) workspace.left.folderWorkspaceRoot = renewedAnchor;
-        if (recoveredLocationError) workspace.left.resourceQuery = '';
-        workspace.left.resourceCursor = page.next_cursor || null;
-        current.noteResourceRootValidationKey = `${scopeToken}:${generation}:${canonicalEditorResourceKey(renewed.resourceKey, renewed.provider)}`;
-        current.noteResourceRootReady = true; current.noteResourceRootError = null;
-        persist(true); render();
-        if (recoveredLocationError && recoveredLocationError.code !== 'resource_ref_stale') current.window?.setStatus('The previous folder is unavailable. Showing the saved workspace.');
-        return true;
-      } catch (error) {
-        if (error?.name === 'AbortError' || !stillCurrent()) return false;
-        workspace.left.resourceRows = [];
-        if (renewedAnchor) workspace.left.folderWorkspaceRoot = renewedAnchor;
-        current.noteResourceRootReady = false;
-        const message = error?.message || 'Saved Editor folder is unavailable.';
-        current.noteResourceRootError = root.provider === 'host'
-          ? `${message} Reopen it from Open Folder.`
-          : message;
-        persist(true); render();
-        return false;
-      } finally {
-        if (current.noteResourceRootValidationController === controller) current.noteResourceRootValidationController = null;
-      }
-    })();
-    current.noteResourceRootValidationPromise = validation;
-    return validation;
-  }
-
-  // All Notes resource-folder transitions share one abortable transaction.
-  // The sidebar changes only after the renewed ref, authoritative stat, and
-  // first page have succeeded, so a failed child/up/search load cannot erase
-  // the folder the user was viewing.
-  async function loadEditorResourceFolder(workspace, requested, { query = '', cursor = null, append = false, commitHistory = true, establishWorkspace = false, pinOnOpen = null, pinWorkspaceId = '', signal = null } = {}) {
-    const current = context();
-    const requestedRef = String(requested?.ref || requested?.resourceRef || requested || '').trim();
-    const registeredHostTarget = String(requested?.provider || '').toLowerCase() === 'host'
-      && Boolean(String(workspace?.left?.folderWorkspaceId || '').trim());
-    if (signal?.aborted || !current || !workspace || current.noteWorkspace !== workspace || (!requestedRef && !registeredHostTarget)) return false;
-    // Explicit navigation supersedes any background saved-root renewal before
-    // it can publish a stale listing into this workspace object.
-    current.noteResourceRootValidationController?.abort?.();
-    current.noteResourceRootValidationController = null;
-    current.noteResourceRootValidationWorkspace = null;
-    current.noteResourceRootValidationKey = null;
-    current.noteResourceRootValidationEpoch = Number(current.noteResourceRootValidationEpoch || 0) + 1;
-    current.noteResourceRequestController?.abort?.();
-    const controller = new AbortController();
-    const cancel = () => controller.abort();
-    signal?.addEventListener('abort', cancel, { once:true });
-    const epoch = Number(current.noteResourceRequestEpoch || 0) + 1;
-    current.noteResourceRequestEpoch = epoch; current.noteResourceRequestController = controller;
-    current.noteResourceLoading = true;
-    const scope = currentScope();
-    const priorRoot = workspace.left.resourceRoot;
-    const priorRows = workspace.left.resourceRows || [];
-    try {
-      const requestedProvider = String(requested?.provider || workspace.left.resourceRoot?.provider || '').toLowerCase();
-      const requestedLocator = requestedProvider === 'host' ? savedHostRelativePath(requested) : { present:false, path:'' };
-      const registeredWorkspaceId = String(workspace.left.folderWorkspaceId || '').trim();
-      const useRegisteredHost = requestedProvider === 'host' && !establishWorkspace && requestedLocator.present && registeredWorkspaceId;
-      if (!requestedRef && !useRegisteredHost) throw new Error('Authorized folder reference is unavailable.');
-      let raw;
-      if (useRegisteredHost) {
-        const response = await filesFacadeClient.workspaceResource(registeredWorkspaceId, requestedLocator.path, { signal:controller.signal });
-        raw = response?.resource;
-      } else if (requestedProvider === 'host') {
-        const stat = await filesFacadeClient.stat(requestedRef, { signal:controller.signal });
-        raw = stat?.resource || stat;
-      } else {
-        const renewed = await filesFacadeClient.reissue(requestedRef, { signal:controller.signal });
-        const renewedRef = String(renewed?.resource?.ref || requestedRef).trim();
-        const stat = await filesFacadeClient.stat(renewedRef, { signal:controller.signal });
-        raw = stat?.resource || renewed?.resource || stat;
-      }
-      if (controller.signal.aborted || epoch !== current.noteResourceRequestEpoch || scope !== currentScope() || current !== context() || current.noteWorkspace !== workspace) return false;
-      if (establishWorkspace && isHostLocationsRoot(raw)) throw new Error('Host locations is browse-only. Choose a folder beneath it.');
-      let root = normalizeAuthorizedResource(raw, { purpose:'folder', parentRef:requested?.parentRef || requested?.parent_ref || null, ...pickerScope() });
-      if (root.kind !== 'folder' || root.capabilities.children !== true) throw new Error('This authorized folder cannot be listed.');
-      if (establishWorkspace && root.provider !== 'host') throw new Error('Choose a Host folder, or use Close Folder to return to available places.');
-      if (root.provider === 'host' && (establishWorkspace || pinOnOpen || requestedLocator.present)) root = withHostRelativePath(root, establishWorkspace || pinOnOpen ? '' : requestedLocator.path);
-      const registration = establishWorkspace
-        ? await filesFacadeClient.workspace(root.ref, 'app_folder', { signal:controller.signal })
-        : null;
-      const workspaceId = String(registration?.workspace?.id || registration?.id || pinWorkspaceId).trim();
-      if (establishWorkspace && !workspaceId) throw new Error('Host folder registration did not return a workspace.');
-      if (workspaceId) {
-        // Creating a Workspace can advance file-policy generation. Reacquire
-        // its root through that Workspace before issuing children, so the
-        // first listing carries a current generation-bound Host reference.
-        const registeredRoot = await filesFacadeClient.workspaceResource(workspaceId, '', { signal:controller.signal });
-        if (controller.signal.aborted || epoch !== current.noteResourceRequestEpoch || scope !== currentScope() || current !== context() || current.noteWorkspace !== workspace) return false;
-        if (isHostLocationsRoot(registeredRoot?.resource)) throw new Error('Host locations is browse-only. Choose a folder beneath it.');
-        root = normalizeAuthorizedResource(registeredRoot?.resource, { purpose:'folder', ...pickerScope() });
-        if (root.kind !== 'folder' || root.capabilities.children !== true || root.provider !== 'host') throw new Error('Registered Host folder is no longer listable.');
-        root = withHostRelativePath(root, '');
-      }
-      const page = await filesFacadeClient.children(root.ref, { limit:200, cursor, query:String(query || ''), signal:controller.signal, sort:{ key:'name', direction:'asc', directories_first:true } });
-      if (controller.signal.aborted || epoch !== current.noteResourceRequestEpoch || scope !== currentScope() || current !== context() || current.noteWorkspace !== workspace) return false;
-      const rows = (page.entries || []).map(item => {
-        const child = normalizeAuthorizedResource(item, { purpose:'file', ...pickerScope(), parentRef:root.ref });
-        return withHostChildRelativePath(root, child, item?.name ?? item?.display_name ?? item?.resource?.name);
-      });
-      if (pinOnOpen && !pinOnOpen()) return false;
-      const seen = new Set(append ? priorRows.map(item => `${item.provider}:${item.resourceKey || item.ref}`) : []);
-      const merged = append ? [...priorRows, ...rows.filter(item => { const key = `${item.provider}:${item.resourceKey || item.ref}`; if (seen.has(key)) return false; seen.add(key); return true; })] : rows;
-      workspace.left.resourceRoot = root; workspace.left.resourceRows = merged.slice(0, 5001);
-      workspace.left.resourceCursor = page.next_cursor || null; workspace.left.resourceQuery = String(query || '');
-      if (establishWorkspace || pinOnOpen) {
-        workspace.left.folderWorkspaceRoot = requested.hostFolderTrail && !workspaceId
-          ? {...root, hostFolderTrail:requested.hostFolderTrail} : root;
-        workspace.left.folderWorkspaceId = workspaceId;
-        workspace.left.binderContext = null;
-        workspace.left.copalWorkspacePinned = false;
-        workspace.left.copalFolderRoot = [];
-        workspace.left.folderWorkspaceExplicit = establishWorkspace;
-        workspace.left.tab = 'files';
-        resourceNavigation(current)?.reset?.();
-      }
-      const stableKey = canonicalEditorResourceKey(root.resourceKey || root.ref, root.provider || 'unknown');
-      current.noteResourceRootValidationKey = `${scope}:${Number(state.filesGeneration || state.contextEpoch || 0)}:${stableKey}`;
-      current.noteResourceRootValidationWorkspace = workspace;
-      current.noteResourceRootReady = true; current.noteResourceRootError = null; current.noteResourceLoading = false;
-      if (commitHistory) resourceNavigation(current)?.commit({ resource:root, query:String(query || ''), generation:Number(state.filesGeneration || state.contextEpoch || 0), scope:{ account:state.accountId || '', workspace:state.workspace || '' } });
-      current.noteFilesExplorer?.sync?.();
-      persist(true); render(); return true;
-    } catch (error) {
-      if (error?.name === 'AbortError' || controller.signal.aborted || epoch !== current.noteResourceRequestEpoch || scope !== currentScope() || current !== context() || current.noteWorkspace !== workspace) return false;
-      current.noteResourceLoading = false; current.noteResourceRootError = error?.message || 'Folder listing failed.';
-      // Keep the exact prior view on a failed transition.
-      workspace.left.resourceRoot = priorRoot; workspace.left.resourceRows = priorRows;
-      render();
-      return false;
-    } finally {
-      signal?.removeEventListener('abort', cancel);
-      if (current.noteResourceRequestController === controller) {
-        current.noteResourceRequestController = null;
-        current.noteResourceLoading = false;
-      }
-    }
   }
 
   function shellViewport() {
@@ -869,11 +594,18 @@ export function createNotesFeature({
     current.noteDrawer = null;
   }
 
-  function toggleSidebar(side) {
+  function toggleSidebar(side, pane = null) {
+    if (side === 'left' && toggleParentSidebar) return toggleParentSidebar();
     const current = context();
     const workspace = ensureWorkspace();
     if (!current || !workspace) return;
-    if (side === 'left' && !shellViewport().narrow && manualWorkspace(workspace,current)) {
+    const retarget = pane && workspace.activeLeafId !== pane.leafId;
+    if (retarget) {
+      if (!activateWorkspaceLeaf(workspace, pane.groupId, pane.leafId)) return;
+      syncSelectionToModel(workspace);
+      trackDocumentNavigation(current, workspace);
+    }
+    if (side === 'left' && !shellViewport().narrow && sidebarKind(activeLeaf(workspace)) === 'document' && manualWorkspace(workspace,current)) {
       current.noteManualExplorerOpen = current.noteManualExplorerOpen === false;
       render();
       return;
@@ -881,11 +613,11 @@ export function createNotesFeature({
     const viewport = shellViewport();
     const drawer = viewport.narrow || (side === 'right' && viewport.compact);
     syncImageExplorer(current, activeLeaf(workspace));
-    if (drawer) current.noteDrawer = current.noteDrawer === side ? null : side;
+    if (drawer) current.noteDrawer = !retarget && current.noteDrawer === side ? null : side;
     else if (current.noteImageExplorer) {
-      current.noteImageExplorer[side] = !current.noteImageExplorer[side];
+      current.noteImageExplorer[side] = retarget || !current.noteImageExplorer[side];
     } else {
-      workspace[side].open = !workspace[side].open;
+      workspace[side].open = retarget || !workspace[side].open;
       persist(true);
     }
     render();
@@ -982,8 +714,16 @@ export function createNotesFeature({
     return docs;
   }
 
-  function splitEditorGroup(workspace, groupId, doc, orientation) {
-    return splitWorkspaceGroup(workspace, groupId, doc, orientation);
+
+  function focusOpenImage() {
+    const workspace = ensureWorkspace();
+    if (!workspace) return false;
+    const active = activeLeaf(workspace);
+    const group = groupForLeaf(workspace, workspace.activeLeafId);
+    const image = [active, ...(group?.tabs || []), ...workspaceLeaves(workspace)].find(leaf => leaf?.view === 'image');
+    if (!image) return false;
+    setActive(groupForLeaf(workspace, image.id).id, image.id);
+    return true;
   }
 
   function openBlankImage(options = {}) {
@@ -997,7 +737,7 @@ export function createNotesFeature({
     const image={session,scope:capturedScope,views:new Map(),initialLoad:null,blank:true,presetSize:size,restoreDraft:false,readyViews:new Map(),initialAttachment:options.initialAttachment || null,initialProvenance:options.initialProvenance || null,hostOriginal:options.hostOriginal || null};
     current.noteImages.set(id,image);
     state.docs.push({id,kind:'image-session',name,imageRecovery:session.serializeRecovery()});
-    const leaf=openWorkspaceImage(workspace,session,{intent:'newTab'}); current.selected=id; state.selected=id;
+    const leaf=openWorkspaceImage(workspace,session,{intent:'newTab',groupId:options.groupId}); current.selected=id; state.selected=id;
     let target=null;
     if (options.awaitView) { let resolve,reject; const ready=new Promise((ok,fail)=>{resolve=ok;reject=fail;}); image.readyViews.set(leaf.image.viewId,{resolve,reject}); target=Object.freeze({sessionId:session.sessionId,leafId:leaf.id,viewId:leaf.image.viewId,ready}); }
     persist(true); render(); return target || leaf.id;
@@ -1013,7 +753,7 @@ export function createNotesFeature({
     return runtime.importFilesImage(handoff.payload,handoff.context,handoff.getContext);
   }
 
-  async function openRetainedHostImage(ref, expected, isCurrent) {
+  async function openRetainedHostImage(ref, expected, isCurrent, groupId = null) {
     const owner=context(), scope=bufferScope(owner), capturedScope=currentScope(owner);
     const current=()=>context() === owner && capturedScope === currentScope(owner) && isCurrent();
     const fingerprint=expected?.kind === 'hostFingerprint' && /^sha256:([a-f0-9]{64}):([1-9][0-9]*)$/.exec(expected.value || '');
@@ -1041,7 +781,7 @@ export function createNotesFeature({
     if (!current()) throw new Error('The saved image view changed.');
     const hostOriginal={name,trail,resourceRef:after.ref,resourceId:after.id,revision:{...expected},
       mime:after.capabilities?.includes('write') ? hostRasterMime(bytes,source.mime_type.toLowerCase()) : null,stat:ref=>filesFacadeClient.stat(ref)};
-    const target=openBlankImage({name,initialAttachment:new File([blob],name,{type:source.mime_type}),initialProvenance:provenance,hostOriginal,awaitView:true});
+    const target=openBlankImage({name,initialAttachment:new File([blob],name,{type:source.mime_type}),initialProvenance:provenance,hostOriginal,awaitView:true,groupId});
     const runtime=await target.ready;
     const image=owner.noteImages?.get(`image-session:${target.sessionId}`);
     if (capturedScope !== currentScope(owner) || image?.views?.get(target.viewId)?.runtime !== runtime) throw new Error('The saved image view was superseded.');
@@ -1274,16 +1014,6 @@ export function createNotesFeature({
     return current.noteWorkspace;
   }
 
-  function bindSharedDocumentState(current = context()) {
-    if (!current || !getSharedDocumentState) return;
-    const shared = getSharedDocumentState();
-    if (current.noteSharedDocumentState && current.noteSharedDocumentState !== shared) for (const buffer of current.noteBuffers?.values() || []) buffers.persistDraft(buffer);
-    current.noteSharedDocumentState = shared;
-    for (const key of ['noteDrafts', 'noteSaveRuns', 'noteSaveTargets', 'noteRevisionCounters', 'noteBuffers', 'noteAcceptedEnvelopes', 'noteBufferCreationListeners', 'noteRecoveryChoices']) {
-      shared[key] ||= key === 'noteRecoveryChoices' ? new Set() : new Map(); current[key] = shared[key];
-    }
-  }
-
   function bufferScope(current = context()) {
     const accountId = String(state.accountId || '');
     if (!accountId) return null;
@@ -1310,6 +1040,7 @@ export function createNotesFeature({
     }
     if (current.noteBufferScope === value) return scope;
     retireImages(current);
+    journalDocuments?.invalidate();
     detachSaveStatus(current);
     for (const buffer of current.noteBuffers?.values() || []) buffers.persistDraft(buffer);
     buffers.setScope(actorScope, scope.epoch);
@@ -1323,6 +1054,8 @@ export function createNotesFeature({
     for (const leafId of [...(current.noteLeafViews?.keys() || [])]) disposeLeaf(leafId);
     current.noteSelection?.clear();
     disposeEditorFiles(current);
+    current.noteFilesTabs?.dispose(); current.noteFilesTabs = null;
+    current.noteFilesTabEvents?.abort(); current.noteFilesTabEvents = null;
     current.noteWorkspace = null;
     current.noteSaved = null;
     current.noteDocsSignature = null;
@@ -1342,13 +1075,9 @@ export function createNotesFeature({
     for (const timer of state.saveTimers?.values?.() || []) clearTimeout(timer);
     for (const leafId of [...(current.noteLeafViews?.keys() || [])]) disposeLeaf(leafId);
     current.noteKeyHandler && current.window?.root?.removeEventListener('keydown', current.noteKeyHandler);
-    current.notePageHideHandler && window.removeEventListener('pagehide', current.notePageHideHandler);
-    current.noteBeforeUnloadHandler && window.removeEventListener('beforeunload', current.noteBeforeUnloadHandler);
-    for (const entry of current.noteShellMedia || []) entry.query.removeEventListener('change', entry.handler);
+    current.noteShellScope?.dispose(); current.noteShellScope = null;
     current.noteDrawerRelease?.();
     current.noteKeyHandler = null;
-    current.notePageHideHandler = null;
-    current.noteShellMedia = null;
     current.noteDrawer = null;
     current.noteManualExplorerOpen = true;
     current.noteManualDismissedLeaf = null;
@@ -1356,6 +1085,8 @@ export function createNotesFeature({
     current.noteDrawerRelease = null;
     current.noteShellCache = null;
     disposeEditorFiles(current);
+    current.noteFilesTabs?.dispose(); current.noteFilesTabs = null;
+    current.noteFilesTabEvents?.abort(); current.noteFilesTabEvents = null;
     current.noteWorkbenchMenu?.dispose(); current.noteWorkbenchMenu = null;
     current.noteWorkbenchMountToken = null;
     current.noteWorkbenchDispose?.(); current.noteWorkbenchDispose = null; current.noteWorkbenchHost = null;
@@ -1447,28 +1178,7 @@ export function createNotesFeature({
     cache.status.replaceChildren(...controls);
   }
 
-  // Sheet leaves can mount before their first dirty edit creates a shared
-  // ResourceBuffer. Keep this notification scoped to the Notes context so a
-  // later buffer is attached to every sibling leaf without a polling loop.
-  function subscribeToDocumentBuffer(docId, listener) {
-    const current = context();
-    if (!current || typeof listener !== 'function') return () => {};
-    current.noteBufferCreationListeners ||= new Map();
-    const listeners = current.noteBufferCreationListeners.get(docId) || new Set();
-    listeners.add(listener);
-    current.noteBufferCreationListeners.set(docId, listeners);
-    return () => {
-      listeners.delete(listener);
-      if (!listeners.size) current.noteBufferCreationListeners.delete(docId);
-    };
-  }
-
-  function notifyDocumentBufferCreated(docId, buffer) {
-    const listeners = context()?.noteBufferCreationListeners?.get(docId);
-    for (const listener of [...(listeners || [])]) listener(buffer);
-  }
-
-  function persist(immediate = false) {
+  function persist(immediate = false, delay = 80) {
     const current = context();
     if (!current?.noteWorkspace) return;
     if (current.noteStorageNeedsMigration) {
@@ -1482,7 +1192,7 @@ export function createNotesFeature({
     };
     clearTimeout(persistTimer);
     if (immediate) write();
-    else persistTimer = setTimeout(write, 80);
+    else persistTimer = setTimeout(write, delay);
   }
 
   function persistImageWorkspace(owner, scope) {
@@ -1491,36 +1201,32 @@ export function createNotesFeature({
     localStorage.setItem(copalStorageKey(`openclank-copal-${presentationId}-layout`,state.workspace),serializeNotesWorkspace(owner.noteWorkspace)); return true;
   }
 
-  function activeLeaf(workspace = ensureWorkspace()) {
-    return workspace ? findWorkspaceLeaf(workspace) : null;
-  }
-
-  function activeDoc(workspace = ensureWorkspace()) {
-    const leaf = activeLeaf(workspace);
-    return leaf ? workspaceDocuments().find((doc) => doc.id === leaf.docId) || null : null;
-  }
-
-  function inspectorDoc(workspace) {
-    const id = workspace.right.pinnedDocId || activeLeaf(workspace)?.docId;
-    return workspaceDocuments().find((doc) => doc.id === id) || null;
-  }
-
-  function setActive(groupId, leafId) {
-    const workspace = ensureWorkspace();
-    if (!workspace || !activateWorkspaceLeaf(workspace, groupId, leafId)) return;
-    const leaf = findWorkspaceLeaf(workspace, leafId);
-    context().selected = leaf?.docId || null;
-    state.selected = context().selected;
-    context().noteActivationSequence = Number(context().noteActivationSequence || 0) + 1;
-    persistActiveContext();
-    persist(true);
-    render();
-  }
-
   function open(id, options = {}) {
     const doc = workspaceDocuments().find((item) => item.id === id);
     const workspace = ensureWorkspace();
-    if (!doc || !workspace) return null;
+    if (!workspace) return null;
+    const owner = context(), binder = workspace.left.binderContext;
+    const metadata = loadJournalDocument && binder && journalPage(workspace)?.docs.find(item => item.id === id);
+    const buffer = owner?.noteBuffers?.get(id);
+    const hasLocalChanges = owner?.noteDrafts?.has(id) || buffer?.state().dirty
+      || buffer?.running || buffer?.drainPromise || buffer?.uncertainSave || buffer?.recoveryError;
+    const needsExactBody = metadata && (!doc || metadata.head !== doc.head && !hasLocalChanges);
+    if (needsExactBody && !options.journalHydrated) {
+      const scope = currentScope(owner);
+      const ticket = owner.noteActivationSequence = Number(owner.noteActivationSequence || 0) + 1;
+      const isCurrent = () => context() === owner && currentScope(owner) === scope
+        && owner.window.visible && !owner.window.body.hidden && owner.noteWorkspace === workspace
+        && workspace.left.binderContext === binder && owner.noteActivationSequence === ticket;
+      void loadJournalDocument(metadata, isCurrent).then(loaded => {
+        if (loaded && isCurrent()) open(id, {...options, journalHydrated:true});
+      }).catch(error => {
+        if (!isCurrent()) return;
+        if (error?.status === 409) invalidateJournalDocuments();
+        owner.window.setStatus(error?.message || 'The Journal page is unavailable.', true);
+      });
+      return null;
+    }
+    if (!doc) return null;
     const activate = options.activate !== false;
     const openingManual = editorConsumer && isManualArticle(doc);
     const wasManual = manualWorkspace(workspace);
@@ -1528,13 +1234,18 @@ export function createNotesFeature({
       options = { ...options, intent:undefined, reuse:true };
     }
     const scopeAtOpen = currentScope();
-    const replacing = options.intent === 'current' && activeLeaf(workspace);
-    if (replacing && !replacing.pinned && replacing.docId !== doc.id && !options.resolvedDirty) {
+    const targetGroup = options.groupId ? findWorkspaceGroup(workspace, options.groupId) : activeGroup(workspace);
+    if (options.groupId && !targetGroup) return null;
+    const replacing = options.intent === 'current' && targetGroup?.tabs.find(tab => tab.id === targetGroup.activeLeafId);
+    if (replacing?.docId && !replacing.pinned && replacing.docId !== doc.id && !options.resolvedDirty) {
       const owner=context();
+      const activeBefore = workspace.activeLeafId;
       void requestCloseLeaves([replacing], { title:'Replace editor tab', replacing:true }).then(allowed => {
         if (!allowed || context()!==owner || scopeAtOpen!==currentScope() || owner.noteWorkspace!==workspace) return;
+        const liveGroup = findWorkspaceGroup(workspace, targetGroup.id);
+        if (liveGroup !== targetGroup || workspace.activeLeafId !== activeBefore) return;
         if (!findWorkspaceLeaf(workspace,replacing.id)) open(id,{...options,intent:'newTab',resolvedDirty:true});
-        else if (activeLeaf(workspace)===replacing) open(id,{...options,resolvedDirty:true});
+        else if (liveGroup.activeLeafId === replacing.id) open(id,{...options,resolvedDirty:true});
       });
       return null;
     }
@@ -2020,6 +1731,7 @@ export function createNotesFeature({
     if (current) current.noteResourceRequestEpoch = Number(current.noteResourceRequestEpoch || 0) + 1;
     current?.noteResourceNavigation?.reset?.();
     clearExplorerBinding(workspace.left);
+    journalDocuments?.invalidate();
     workspace.left.tab = 'files';
     if (current) {
       const leaf=activeLeaf(workspace);
@@ -2096,29 +1808,36 @@ export function createNotesFeature({
     if (!descriptor?.enabled || !catalog.configuredIds.includes(descriptor.id)) closeFolderWorkspace(workspace);
     else {
       workspace.left.binderContext = {...binder, descriptor, catalogRevision:catalog.revision};
-      persist(true); render();
+      invalidateJournalDocuments();
+      persist(true);
     }
   }
 
-  function showJournal(binder, homeDocumentId, homeHead) {
+  function showJournal(binder, homeDocumentId, homeHead, {deferHome = false} = {}) {
     const workspace = ensureWorkspace();
     if (!workspace || binder.accountId !== state.accountId || binder.workspace !== state.workspace) return false;
     dismissManualWorkspace(workspace,{redraw:false});
     closeFolderWorkspace(workspace,{redraw:false});
+    context().journalFolders = null;
     workspace.left.binderContext = {...binder, homeDocumentId};
     workspace.left.folderWorkspaceExplicit = true;
     workspace.left.open = true;
     workspace.left.tab = 'files';
     if (shellViewport().narrow) context().noteDrawer = 'left';
     else if (context().noteImageExplorer) context().noteImageExplorer.left = true;
-    if (homeDocumentId) {
-      if (!workspaceDocuments().some(doc => doc.id === homeDocumentId)) throw new Error('The Journal welcome page could not be loaded.');
-      const existing = workspaceLeaves(workspace).find(leaf => leaf.docId === homeDocumentId);
-      open(homeDocumentId, existing ? {leafId:existing.id} : {reuse:true, mode:'reading'});
-      refreshJournalHead(homeDocumentId, homeHead);
-    }
+    if (homeDocumentId && !deferHome) openJournalHome(homeDocumentId, homeHead);
     persist(true);
     render();
+    return true;
+  }
+
+  function openJournalHome(homeDocumentId, homeHead) {
+    const workspace = context()?.noteWorkspace;
+    if (!workspace || workspace.left.binderContext?.homeDocumentId !== homeDocumentId) return false;
+    if (!workspaceDocuments().some(doc => doc.id === homeDocumentId)) throw new Error('The Journal welcome page could not be loaded.');
+    const existing = workspaceLeaves(workspace).find(leaf => leaf.docId === homeDocumentId);
+    open(homeDocumentId, existing ? {leafId:existing.id} : {reuse:true, mode:'reading'});
+    refreshJournalHead(homeDocumentId, homeHead);
     return true;
   }
 
@@ -2219,20 +1938,14 @@ export function createNotesFeature({
       const siblings=workspaceLeaves(current.noteWorkspace).some(leaf=>leaf.docId===cache.imageId);
       if (!siblings) { if (image) retireImage(current,cache.imageId,image); current.noteImages?.delete(cache.imageId); const index=state.docs.findIndex(doc=>doc.id===cache.imageId); if(index>=0) state.docs.splice(index,1); }
     }
-    cache.videoReview?.dispose(); cache.videoReview = null;
-    cache.iwiController?.abort(); cache.iwiController = null;
-    if (cache.iwiObjectURL) URL.revokeObjectURL(cache.iwiObjectURL);
-    cache.iwiObjectURL = null;
+    disposeMediaLeaf(cache);
     cache.graphicalMedia?.dispose();cache.graphicalMedia=null;
     cache.inlineReading?.dispose(); cache.inlineReading = null;
     cache.inlinePreview?.dispose(); cache.inlinePreview = null;
     if (cache.readingFrame != null) cancelAnimationFrame(cache.readingFrame);
     cache.readingFrame = null; cache.readingPending = null;
     disposeSheet(cache);
-    cache.workbookUnsubscribe?.(); cache.workbookUnsubscribe = null;
-    cache.workbookView?.dispose(); cache.workbookView = null;
-    cache.slideUnsubscribe?.(); cache.slideUnsubscribe = null;
-    cache.slideView?.dispose(); cache.slideView = null;
+
     disposeRawEditor(cache);
     current.noteLeafViews.delete(leafId);
     pruneSessionHistory();
@@ -2261,6 +1974,7 @@ export function createNotesFeature({
       cache.editor.destroy?.();
       state.noteEditors.delete(cache.editor);
     }
+    cache.attachmentInputWired = false;
     cache.editor = null; cache.editorWrap = null; cache.host = null; cache.preview = null; cache.reading = null;
   }
 
@@ -2336,179 +2050,6 @@ export function createNotesFeature({
     }
     await Promise.allSettled(refreshes);
     return refreshes.length;
-  }
-
-  async function recordSavedEvidence(docId, draft, receipt) {
-    const revision = receipt?.revision?.value || receipt?.revision;
-    if (receipt?.outcome !== 'applied' || !revision || draft.scope !== currentScope()) return;
-    const accountId = achievementOwner(), workspaceId = state.workspace;
-    const text = String(draft.envelope?.text ?? draft.value ?? '');
-    const options = { accountId, workspaceId, kind:'R', occurrenceId:`${docId}:${revision}` };
-    const cache = [...(context()?.noteLeafViews?.values() || [])].find(item => item.docId === docId && item.editor?.getValue?.() === text);
-    const grammarId = cache?.editor?.getStatus?.()?.language?.id;
-    if (grammarId && LANGUAGE_REGISTRY.some(item => item.id === grammarId) && cache?.editor?.getCommentSourceMapAsync) {
-      try {
-        const regions = await cache.editor.getCommentSourceMapAsync();
-        if (draft.scope !== currentScope() || cache.editor.getValue() !== text) return;
-        const region = regions.find(item => ['comment', 'docstring'].includes(item.kind) && item.markdown?.trim());
-        if (region) await recordPresentation('document.rich-region.saved', {
-          documentId:docId, revisionId:String(revision), grammarId, regionKind:region.kind, supportedGrammar:true, markdownNonempty:true,
-        }, options);
-      } catch (_) { /* Changed source / unavailable syntax cannot prove a region. */ }
-    }
-    const lines = text.split('\n');
-    let fence = null;
-    for (let line = 0; line < lines.length; line++) {
-      const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(lines[line]);
-      if (marker) { if (!fence) fence = marker[1]; else if (marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = null; continue; }
-      if (fence) continue;
-      // Start at genuine headers; include immediately preceding metadata.
-      if (!lines[line].includes('|') || !/^\s*\|?\s*:?-{3,}/.test(lines[line + 1] || '')) continue;
-      let from = line;
-      if (line > 0 && lines[line - 1].trim().endsWith('-->')) {
-        for (let candidate = line - 1; candidate >= 0; candidate--) {
-          if (lines[candidate].includes('<!-- clank-table')) { from = candidate; break; }
-          if (lines[candidate].includes('<!--')) break;
-        }
-      }
-      const table = parseTable(lines.slice(from).join('\n'), from);
-      if (table.valid && table.metadata?.columns?.some(column => ['date', 'currency'].includes(column.type))) {
-        const formulas = table.rows.slice(1).flatMap(row => row.cells).filter(cell => typeof cell === 'string' && cell.startsWith('='));
-        const results = formulas.map(formula => evaluateFormula(formula, table));
-        const tableId = table.metadata.id || `${docId}:${line}`;
-        if (formulas.length && results.every(result => !result.error)) await recordPresentation('table.revision.saved', {
-          tableId, revisionId:String(revision), hasTypedDateOrCurrency:true, formulaEvaluated:true, formulaErrors:0,
-        }, { ...options, occurrenceId:`${docId}:${revision}:${tableId}` });
-      }
-      if (table.valid) line = Math.max(line, table.blockRange?.to || line);
-    }
-  }
-
-  function detachSaveStatus(current) {
-    current?.noteSaveStatus?.observer?.disconnect();
-    if (current) current.noteSaveStatus = null;
-  }
-
-  function setSaveFailureStatus(current, docId, localRevision, message) {
-    detachSaveStatus(current);
-    current.window?.setStatus(message, true);
-    const node = current.window?.status;
-    if (!node) { current.noteSaveStatus = null; return; }
-    const owned = { docId, localRevision, message, node, scope:currentScope(current), observer:null };
-    current.noteSaveStatus = owned;
-    // Any later writer of this shared header revokes Save's ownership, even
-    // when another operation happens to use the same message text.
-    owned.observer = new MutationObserver(() => {
-      owned.observer.disconnect();
-      if (current.noteSaveStatus === owned) current.noteSaveStatus = null;
-    });
-    owned.observer.observe(node, { childList:true, characterData:true, attributes:true, subtree:true });
-  }
-
-  function clearSaveFailureStatus(current, docId, localRevision, clean) {
-    const owned = current.noteSaveStatus;
-    if (!owned || owned.docId !== docId || owned.localRevision > localRevision || owned.scope !== currentScope(current)) return;
-    const untouched = owned.node === current.window?.status && owned.node.textContent === owned.message
-      && owned.node.classList.contains('error') && !owned.observer.takeRecords().length;
-    owned.observer.disconnect(); current.noteSaveStatus = null;
-    if (untouched) current.window?.setStatus(clean ? 'Saved.' : 'Saved captured version; newer changes remain unsaved.');
-  }
-
-  async function saveDraft(docId, { returnReceipt = false, snapshot = null } = {}) {
-    const current = context();
-    clearTimeout(state.saveTimers.get(docId));
-    state.saveTimers.delete(docId);
-    if (!flushPendingSourceEdits(docId)) return returnReceipt ? { outcome:'failed', message:'Correct or discard the staged comment before saving.' } : false;
-    const buffer = current?.noteBuffers?.get(docId);
-    let draft = current?.noteDrafts?.get(docId);
-    if (!draft && buffer?.state().dirty) {
-      // Recovery and shared views can own a dirty buffer without a local draft mirror.
-      const scopeObject = bufferScope(current);
-      if (!scopeObject || !sameSaveScope(buffer.scope, { ...scopeObject, epoch:String(scopeObject.epoch) })) return false;
-      const doc = workspaceDocuments().find(item => item.id === docId);
-      if (!doc) return false;
-      draft = { doc, scope:currentScope(current), scopeObject };
-    }
-    if (!draft) return true;
-    if (draft.scope && draft.scope !== currentScope(current)) return false;
-    const target = snapshot || (buffer ? buffer.snapshot() : cloneEnvelope(draft));
-    current.noteSaveTargets ||= new Map();
-    const targetKey = `${docId}:${target.localRevision}`;
-    let run = current.noteSaveTargets.get(targetKey);
-    if (!run) {
-      const previous = current.noteSaveRuns.get(docId);
-      run = (async () => {
-        if (buffer?.journalRecovery) {
-          // Only the initial same-base recovery can automatically replay an
-          // uncertain action. A failed replay remains available for review.
-          buffer.journalReplayOnRecovery = false;
-          buffers.persistDraft(buffer);
-        }
-        setLeafSaveState(docId, 'saving');
-        let receipt;
-        if (buffer) receipt = await buffer.flush({ scope:draft.scopeObject, snapshot:target });
-        else {
-          if (previous) { const prior = await previous; if (prior === false || prior?.outcome === 'conflict') return prior; }
-          if (draft.scope !== currentScope(current)) return false;
-          const latest = state.docs.find(item => item.id === docId) || draft.doc;
-          receipt = await saveDocument({ ...latest, head:previous ? latest.head : draft.base }, draft.value, false, 'notes', {
-            snapshot:cloneEnvelope({ key:draft.resourceKey || latest.resource?.key, expectedRevision:{ kind:'copalHead', value:String((previous ? latest.head : draft.base) || '') }, localRevision:target.localRevision, actionId:target.actionId, scope:draft.scopeObject, envelope:target.envelope }),
-            returnReceipt:true, scope:draft.scopeObject, viaBuffer:true, sheet:draft.sheet === true,
-          });
-        }
-        if (draft.scope !== currentScope(current)) return false;
-        if (receipt === false || receipt?.outcome === 'conflict' || receipt?.outcome === 'failed') {
-          if (buffer?.journalRecovery) buffers.persistDraft(buffer);
-          setLeafSaveState(docId, receipt?.outcome === 'conflict' || buffer?.state().status === 'conflict' ? 'conflict' : 'error');
-          setSaveFailureStatus(current, docId, target.localRevision, buffer?.error?.message || receipt?.message || (receipt?.outcome === 'conflict' ? 'Save conflict. Review the saved version before retrying.' : 'Save failed; your changes remain open.'));
-          return receipt || false;
-        }
-        const queued = current.noteDrafts.get(docId);
-        const clean = buffer ? !buffer.state().dirty : queued?.localRevision === target.localRevision;
-        const accepted = buffer?.acceptedEnvelope || target.envelope;
-        current.noteAcceptedEnvelopes.set(docId, cloneEnvelope(accepted));
-        const doc = workspaceDocuments().find(item => item.id === docId) || draft.doc;
-        if (buffer && doc?.resource) { doc.resource = buffer.handle; doc.resourceKey = buffer.key; if (buffer.handle.revision.kind === 'copalHead') doc.head = buffer.handle.revision.value; }
-        if (buffer && doc && isHostDocument(doc) && accepted) {
-          doc.text = accepted.text;
-          doc.sourceMetadata = accepted.metadata || doc.sourceMetadata;
-          doc.resourceSnapshot = snapshotEnvelope({ key:buffer.key, expectedRevision:buffer.handle.revision, envelope:accepted });
-        }
-        if (clean) {
-          current.noteDrafts.delete(docId);
-          if (buffer && !buffers.discardDraft(buffer)) current.window?.setStatus('Saved. Recovery cleanup failed; retry before discarding or closing.', true);
-        } else {
-          if (queued && buffer) queued.base = buffer.handle.revision.value;
-          if (buffer) {
-            if (buffer.journalRecovery) buffers.persistDraft(buffer);
-            else buffers.scheduleDraft(buffer);
-            if (!state.saveTimers.has(docId)) scheduleJournalSave(doc, buffer);
-          }
-        }
-        if (receipt?.outcome === 'applied') {
-          void recordSavedEvidence(docId, draft, receipt).catch(() => {});
-          for (const evidence of draft.savedEvidence || []) void recordPresentation(evidence.type, { ...evidence.fields, revisionId:String(receipt.revision?.value || '') }, { ...evidence.options, occurrenceId:`${docId}:${receipt.revision?.value || ''}` }).catch(() => {});
-        }
-        setLeafSaveState(docId, clean ? 'saved' : 'unsaved');
-        clearSaveFailureStatus(current, docId, target.localRevision, clean);
-        return receipt;
-      })().catch(error => { if (draft.scope !== currentScope(current)) return false; setLeafSaveState(docId, 'error'); setSaveFailureStatus(current, docId, target.localRevision, error?.message || 'Save failed'); return false; });
-      current.noteSaveTargets.set(targetKey, run); current.noteSaveRuns.set(docId, run);
-      run.finally(() => { current.noteSaveTargets.delete(targetKey); if (current.noteSaveRuns.get(docId) === run) current.noteSaveRuns.delete(docId); });
-    }
-    const receipt = await run;
-    return returnReceipt ? receipt : receipt !== false && receipt?.outcome !== 'conflict' && receipt?.outcome !== 'failed';
-  }
-
-  async function prepareDelete(docId) {
-    if (!await resolveDirtyDocuments([docId], { force:true, title:'Move document to Trash' })) {
-      context()?.window?.setStatus('Could not save the latest edit, so the note was not moved to Trash.', true);
-      return false;
-    }
-    clearTimeout(state.saveTimers.get(docId));
-    state.saveTimers.delete(docId);
-    context()?.noteDrafts?.delete(docId);
-    return true;
   }
 
   // Shared source mutation entry point for Base commands and other projected
@@ -2755,217 +2296,9 @@ export function createNotesFeature({
     return { ...receipt, snapshot:{ ...receipt.snapshot, envelope } };
   }
 
-  function sourceEditBuffer(doc, fallbackEnvelope = null, { recoverJournal = false } = {}) {
-    const current = context();
-    if (!current) return null;
-    bindSharedDocumentState(current);
-    current.noteBuffers ||= new Map(); current.noteAcceptedEnvelopes ||= new Map();
-    const existing = current.noteBuffers.get(doc.id);
-    if (existing) return existing;
-    const indexed = state.docs.find(item => item.id === doc.id) || doc;
-    const scopeObject = bufferScope(current), scope = currentScope(current);
-    const resource = doc.resource || (doc.resourceKey ? { key:doc.resourceKey, revision:{ kind:'copalHead', value:String(indexed.head || '0') }, locator:{ displayName:doc.name || doc.id, locationLabel:doc.name || doc.id }, representation:'nativeNote', capabilities:{ read:true, edit:doc.readOnly !== true } } : null);
-    if (!resource?.key || !scopeObject) return null;
-    // Acquiring a history/pending-edit owner is not a source edit. Include the
-    // Host representation metadata in its accepted baseline so opening or
-    // cancelling a rich comment cannot manufacture a dirty document.
-    const accepted = cloneEnvelope(current.noteAcceptedEnvelopes.get(doc.id) || fallbackEnvelope || {
-      text:String(doc.text ?? ''), properties:doc.properties, relations:doc.relations,
-      ...(doc.extensions == null ? {} : { extensions:doc.extensions }),
-    });
-    if (doc.sourceMetadata && accepted.metadata == null) accepted.metadata = cloneEnvelope(doc.sourceMetadata);
-    current.noteAcceptedEnvelopes.set(doc.id, cloneEnvelope(accepted));
-    const shared=doc.sharedText;
-    const options = { actorId:`${scopeObject.accountId}:${scopeObject.workspace}`, epoch:scopeObject.epoch, scope:scopeObject, ...(shared ? {acceptVerifiedMerge:true, sharedStatusCurrent:()=>shared.isCurrent()} : {}), save:async (snapshot, flushOptions = {}) => {
-      if (shared) return shared.isCurrent() && shared.adapter ? shared.adapter.save(snapshot) : {outcome:'failed',retryable:false,message:'Shared editing unavailable.'};
-      if (flushOptions.scope && !sameSaveScope(flushOptions.scope, scopeObject)) return false;
-      if (scope !== currentScope(current)) return false;
-      const target = state.docs.find(item => item.id === doc.id) || indexed;
-      const targetResource = target.resource || (target.resourceKey ? { key:target.resourceKey } : null);
-      if (snapshot.key?.provider === 'host' && typeof saveResource === 'function') return saveHostBuffer(snapshot, { resource:targetResource, document:target, scope:scopeObject });
-      return saveDocument({ ...target, head:snapshot.expectedRevision.value }, snapshot.envelope?.text ?? '', false, 'notes', { snapshot, returnReceipt:true, scope:scopeObject, viaBuffer:true, sheet:flushOptions.sheet === true });
-    } };
-    const buffer = recoverJournal
-      ? registry.recoverDraft(resource, { ...options, consumer:'journal', envelope:accepted })
-      : buffers.acquire(resource, accepted, options);
-    if (!buffer) return null;
-    if (isJournalPage(doc)) buffer.journalRecovery = true;
-    if (recoverJournal && buffer.uncertainSave && buffer.status === 'error' && buffer.error?.result?.retryable !== false) {
-      buffer.journalReplayOnRecovery = true;
-    }
-    current.noteBuffers.set(doc.id, buffer);
-    notifyDocumentBufferCreated(doc.id, buffer);
-    return buffer;
-  }
-
-  function registerPendingSourceEdit(doc, edit) {
-    const buffer = sourceEditBuffer(doc);
-    if (!buffer || !edit?.id) return false;
-    buffer.pendingEdits.set(String(edit.id), edit); buffer.pendingEditRevision += 1; buffer.status = 'unsaved';
-    buffers.scheduleDraft(buffer); setLeafSaveState(doc.id, 'unsaved');
-    return true;
-  }
-
-  function removePendingSourceEdit(doc, id) {
-    const buffer = context()?.noteBuffers?.get(doc.id);
-    if (!buffer) return false;
-    const removed = buffer.pendingEdits.delete(String(id)); buffer.pendingEditRevision += 1;
-    if (buffer.state().dirty) buffers.scheduleDraft(buffer);
-    else {
-      // A same-source editor notification while a comment was staged may
-      // have retained the legacy draft marker. Once the last staged edit is
-      // cancelled and the resource equals its accepted envelope, both owners
-      // must report the same clean checkpoint.
-      context()?.noteDrafts?.delete(doc.id);
-      buffer.pending = null; buffer.status = 'saved';
-      if (!buffers.discardDraft(buffer)) context()?.window?.setStatus('Recovery cleanup failed. Retry before closing.', true);
-    }
-    setLeafSaveState(doc.id, buffer.state().dirty ? 'unsaved' : 'saved');
-    return removed;
-  }
-
-  function flushPendingSourceEdits(docId) {
-    const buffer = context()?.noteBuffers?.get(docId);
-    for (const edit of [...(buffer?.pendingEdits?.values() || [])]) {
-      let result;
-      try { result = edit.flush?.(); } catch (error) { result = { outcome:'failed', message:error.message }; }
-      if (!result || !['queued', 'unchanged'].includes(result.outcome)) {
-        context()?.window?.setStatus(result?.message || 'A staged comment needs correction before saving. Reopen its rich editor or discard its draft.', true);
-        return false;
-      }
-      buffer.pendingEdits.delete(String(edit.id)); buffer.pendingEditRevision += 1;
-    }
-    return true;
-  }
-
   function transitionRevision(current, id) {
     const buffer = current?.noteBuffers?.get(id);
     return `${workbenchLocalRevision(current, id)}:${buffer?.pendingEditRevision || 0}`;
-  }
-
-  function pruneSessionHistory() {
-    const current = context();
-    if (!current?.noteBuffers) return;
-    const active = new Set();
-    for (const owner of documentContexts()) {
-      if (!owner?.noteWorkspace || owner.noteBuffers !== current.noteBuffers) continue;
-      for (const leaf of workspaceLeaves(owner.noteWorkspace)) active.add(leaf.docId);
-    }
-    const retained = [...current.noteBuffers].filter(([id, buffer]) => !active.has(id) && !buffer.state().dirty && !buffer.running && !buffer.drainPromise && !buffer.uncertainSave && !buffer.recoveryError);
-    let bytes = retained.reduce((sum, [, buffer]) => sum + buffer.historyBytes + buffer.redoBytes, 0);
-    while (retained.length > 32 || bytes > 64 * 1024 * 1024) {
-      const [id, buffer] = retained.shift(); bytes -= buffer.historyBytes + buffer.redoBytes;
-      buffers.release(buffer.key, { actorId:buffer.actorId, epoch:buffer.epoch }); current.noteBuffers.delete(id);
-    }
-  }
-
-  function persistRecovery() {
-    for (const buffer of context()?.noteBuffers?.values() || []) {
-      if (buffer.state().dirty) buffers.persistDraft(buffer);
-    }
-  }
-
-  function publishBufferDraft(docId, buffer) {
-    const current = context(), doc = workspaceDocuments().find(item => item.id === docId);
-    if (!current || !doc) return false;
-    const snapshot = buffer.snapshot(), envelope = buffer.envelope;
-    Object.assign(doc, cloneEnvelope(envelope));
-    if (buffer.state().dirty) {
-      current.noteDrafts.set(docId, { doc, value:String(envelope.text ?? ''), envelope:cloneEnvelope(envelope), base:buffer.handle.revision.value, localRevision:buffer.localRevision, actionId:snapshot.actionId, resourceKey:buffer.key, scope:currentScope(current), scopeObject:bufferScope(current) });
-      buffers.scheduleDraft(buffer);
-    } else {
-      current.noteDrafts.delete(docId);
-      if (!buffers.discardDraft(buffer)) current.window?.setStatus('The saved content is restored, but recovery cleanup failed. Retry before closing.', true);
-    }
-    current.noteRevisionCounters.set(docId, buffer.localRevision);
-    scheduleJournalSave(doc, buffer);
-    syncDocumentEditors(docId, String(envelope.text ?? ''));
-    const status = buffer.state().status;
-    setLeafSaveState(docId, status === 'conflict' ? 'conflict' : status === 'error' ? 'error' : buffer.state().dirty ? 'unsaved' : 'saved');
-    return true;
-  }
-
-  function undoDocument(docId, redo = false) {
-    const buffer = context()?.noteBuffers?.get(docId);
-    if (!buffer || !(redo ? buffer.redo() : buffer.undo())) return false;
-    return publishBufferDraft(docId, buffer);
-  }
-
-  async function resolveDirtyDocuments(docIds, { closingLeafIds = null, closingWindow = false, force = false, title = 'Unsaved changes' } = {}) {
-    const current = context(), scope = currentScope(current);
-    if (!current) return false;
-    const closing = new Set(closingLeafIds || []);
-    const hasSurvivor = (id) => {
-      if (force || !closingLeafIds && !closingWindow) return false;
-      for (const owner of documentContexts()) {
-        if (!ownsSessionDocuments(owner) || !owner.noteWorkspace || closingWindow && owner.window.root === current.window.root) continue;
-        if (workspaceLeaves(owner.noteWorkspace).some(leaf => leaf.docId === id && (owner !== current || !closingWindow && !closing.has(leaf.id)))) return true;
-      }
-      return false;
-    };
-    const candidates = [...new Set(docIds)];
-    // A write can already be on disk while its receipt is still in flight.
-    // Let the submitted Save finish before deciding whether to prompt.
-    const saving = candidates.filter(id => !hasSurvivor(id)).map(id => current.noteSaveRuns?.get(id)).filter(Boolean);
-    if (saving.length) {
-      await Promise.allSettled(saving);
-      if (scope !== currentScope(current)) return false;
-    }
-    const ids = candidates.filter(id => !hasSurvivor(id) && (current.noteDrafts?.has(id) || current.noteBuffers?.get(id)?.state().dirty || current.noteBuffers?.get(id)?.recoveryError));
-    if (!ids.length) return true;
-    const captured = new Map(ids.map(id => [id, transitionRevision(current, id)]));
-    const stillCurrent = () => scope === currentScope(current) && ids.every(id => transitionRevision(current, id) === captured.get(id));
-    const docs = ids.map(id => workspaceDocuments().find(doc => doc.id === id)).filter(Boolean);
-    const choice = await styledConfirm(`Changes in ${docs.map(doc => doc.name).join(', ')}`, { title, confirmText:'Save', alternateText:'Discard changes', cancelText:'Cancel' });
-    if (choice === false || !stillCurrent()) return false;
-    if (choice !== 'alternate') {
-      for (const id of ids) if (!flushPendingSourceEdits(id)) return false;
-      for (const id of ids) captured.set(id, transitionRevision(current, id));
-      const results = await Promise.all(ids.map(id => saveDraft(id)));
-      return stillCurrent() && results.every(Boolean) && ids.every(id => !current.noteDrafts.has(id) && !current.noteBuffers.get(id)?.state().dirty && !current.noteBuffers.get(id)?.recoveryError);
-    }
-    // Settle submitted saves, then read authoritative bytes before resetting a
-    // draft. A rejected/aborted request may already have committed remotely.
-    await Promise.all(ids.map(id => current.noteSaveRuns?.get(id) || current.noteBuffers?.get(id)?.drainPromise || Promise.resolve()));
-    if (!stillCurrent()) return false;
-    const accepted = [];
-    try {
-      if (ids.some(id => current.noteBuffers?.get(id)?.uncertainSave)) throw new Error('A previous Save outcome is unknown. Discard is pending; retry the captured Save to reconcile it before closing.');
-      for (const doc of docs) {
-        const buffer = current.noteBuffers.get(doc.id);
-        if (buffer?.running || buffer?.drainPromise) return false;
-        if (isHostDocument(doc)) {
-          const ref = doc.resource?.locator?.opaqueRef || doc.resourceRef;
-          if (!ref) throw new Error('Reopen this authorized file before discarding its draft.');
-          const opened = await filesFacadeClient.openResource(ref);
-          const payload = opened.payload || {}, handle = normalizeResourceHandle(payload.resource);
-          if (!sameResourceKey(handle.key, doc.resource.key)) throw new Error('The discard resource changed.');
-          accepted.push({ doc, buffer, envelope:cloneEnvelope({ text:String(payload.text ?? payload.content ?? ''), ...(handle.metadata ? { metadata:handle.metadata } : {}) }), revision:handle.revision, handle });
-        } else {
-          const fresh = await api(`/documents/${encodeURIComponent(doc.id)}`);
-          if (!fresh?.head || fresh.id !== doc.id) throw new Error('Saved document could not be verified for discard.');
-          accepted.push({ doc, buffer, envelope:cloneEnvelope({ text:String(fresh.text ?? ''), properties:fresh.properties, relations:fresh.relations, ...(fresh.extensions == null ? {} : { extensions:fresh.extensions }) }), revision:{ kind:'copalHead', value:fresh.head }, fresh });
-        }
-      }
-      if (!stillCurrent()) return false;
-      for (const item of accepted) {
-        if (item.buffer && !buffers.discardDraft(item.buffer, { explicitDiscard:!force && Boolean(closingLeafIds || closingWindow) })) {
-          for (const prior of accepted) if (prior.buffer?.state().dirty) buffers.persistDraft(prior.buffer);
-          throw new Error('Recovery storage could not be cleared. Discard is pending; retry before closing.');
-        }
-      }
-      if (!stillCurrent()) return false;
-      for (const item of accepted) {
-        clearTimeout(state.saveTimers.get(item.doc.id)); state.saveTimers.delete(item.doc.id);
-        if (item.fresh) Object.assign(item.doc, item.fresh);
-        if (item.handle) item.doc.resource = item.handle;
-        Object.assign(item.doc, cloneEnvelope(item.envelope));
-        if (item.buffer) { item.buffer.resolveExternal(item.envelope, item.revision, { force:true }); item.buffer.discard(); }
-        current.noteDrafts.delete(item.doc.id); current.noteAcceptedEnvelopes.set(item.doc.id, cloneEnvelope(item.envelope));
-        syncDocumentEditors(item.doc.id, item.envelope.text); setLeafSaveState(item.doc.id, 'saved');
-      }
-      return true;
-    } catch (error) { current.window?.setStatus(error.message || 'Discard failed; changes remain open.', true); return false; }
   }
 
   function isOpenHostText(doc) {
@@ -3001,13 +2334,20 @@ export function createNotesFeature({
     wireDialog(dialog); document.body.append(dialog); dialog.showModal();
   }
 
-  function syncHostFileWatch(owner, workspace, docs) {
+  function syncHostFileWatch(owner, workspace, docs, visibleLeaves) {
     if (!editorConsumer) return;
     const scope=currentScope(owner), generation=state.filesGeneration;
     if (!scope) return;
     const workspaceFiles=new Set(workspaceLeaves(workspace).map(leaf=>leaf.docId));
-    const targets=docs.filter(doc=>workspaceFiles.has(doc.id) && isOpenHostText(doc))
+    const visibleFiles=new Set(visibleLeaves.map(leaf=>leaf.docId));
+    const targets=docs.filter(doc=>visibleFiles.has(doc.id) && isOpenHostText(doc))
       .map(doc=>({id:doc.id,resourceId:doc.resource.key.resourceId,ref:doc.resource.locator.opaqueRef}));
+    for (const id of owner.noteHostNotices?.keys() || []) if (!workspaceFiles.has(id)) owner.noteHostNotices.delete(id);
+    if (!targets.length) {
+      owner.noteHostFileWatch?.dispose();
+      owner.noteHostFileWatch = null;
+      return;
+    }
     let watch=owner.noteHostFileWatch;
     if (!watch || watch.scope !== scope || watch.generation !== generation) {
       watch?.dispose();
@@ -3097,7 +2437,6 @@ export function createNotesFeature({
       },{signal:listener.signal});
     }
     watch.sync(targets);
-    for (const id of owner.noteHostNotices?.keys() || []) if (!workspaceFiles.has(id)) owner.noteHostNotices.delete(id);
   }
 
   function canRefreshJournal(docId) {
@@ -3157,152 +2496,6 @@ export function createNotesFeature({
     } catch (error) { current.window?.setStatus(error.message || 'Reload failed; the document remains open.', true); return false; }
   }
 
-  async function requestCloseLeaves(leaves, options = {}) {
-    const current=context(), workspace=current?.noteWorkspace, scope=currentScope(current);
-    if (!workspace) return false;
-    const originalFocus=captureTabCloseFocus(current);
-    const captured=[...new Set(leaves.filter(Boolean))].filter(leaf=>options.closingWindow || !leaf.pinned);
-    const membership=()=>JSON.stringify(workspaceGroups(workspace).map(group=>[group.id,group.tabs.map(leaf=>[leaf.id,leaf.docId,leaf.pinned===true])]));
-    const layout=membership();
-    const imageTargets=captureImageCloseTargets({leaves:workspaceLeaves(workspace),selected:captured,imageMap:current.noteImages});
-    const isCurrent=()=>context()===current && scope===currentScope(current) && current.noteWorkspace===workspace &&
-      (options.closingWindow ? current.window?.physicalVisible ?? current.window?.visible : current.window?.visible) && current.window.root?.isConnected && layout===membership() &&
-      captured.every(leaf=>findWorkspaceLeaf(workspace,leaf.id)===leaf) &&
-      (!options.replacing || workspace.activeLeafId===captured[0]?.id) &&
-      imageTargets.isCurrent(workspaceLeaves(workspace),current.noteImages) && (!options.isCurrent || options.isCurrent());
-    if (!isCurrent()) return false;
-    if (!imageTargets.ready) {
-      current.window?.setStatus('Finish opening the image or cancel the canvas size dialog, then close again.',true);
-      return false;
-    }
-    if (imageTargets.unavailable) {
-      current.window?.setStatus('This image recovery identity changed. Reopen the Editor and try again.',true);
-      return false;
-    }
-    const explicitDiscards=new Set();
-    const closeBlocked=(image, reason) => {
-      const recovery=image.entry.session.recoveryStatus().state;
-      const message={
-        image_import_must_settle_or_cancel:'Finish or cancel the image import before closing.',
-        result_outcome_unknown:'The image result is still pending. Check its outcome before closing.',
-        retained_result_unresolved:'Apply the retained image result, keep a draft, or explicitly discard it.',
-        image_not_fully_saved:'The image still has unsaved changes.',
-        result_memory_only:'Download, apply, or explicitly discard the in-memory image result before closing.',
-      }[reason] || {
-        in_flight:'Wait for the image operation to finish, then close again.',
-        copy_pending:'Reconcile the previous Save Copy before closing.',
-        save_uncertain:'Check the original save outcome before closing. Image recovery remains preserved.',
-        draft_uncertain:'The draft outcome is unknown. Image recovery remains preserved.',
-        scope_unavailable:'Return to the original account and workspace to recover this image.',
-      }[recovery] || (image.isOpen() ? 'Image close could not be completed. Review its edits and recovery status before closing again.' : 'Reopen the image or recover its draft before closing. Image recovery remains preserved.');
-      current.window?.setStatus(message,true);
-    };
-    try { return await closeImageTransaction({images:imageTargets.images,isCurrent,onBlocked:closeBlocked,
-      stageLayout:prepared=>{
-        const placeholders=options.closingWindow ? [] : imageTargets.placeholders;
-        const placeholderIds=new Set(placeholders.map(({leaf})=>leaf.id));
-        const recoveringIds=new Set(prepared.filter(({choice})=>choice==='close_recovery').flatMap(({image})=>image.leafIds));
-        const emptyIds=new Set(prepared.filter(({choice})=>choice==='close_uninitialized').flatMap(({image})=>image.leafIds));
-        const remove=captured.filter(leaf=>!leaf.pinned && (options.closingWindow ? emptyIds.has(leaf.id) || recoveringIds.has(leaf.id) || explicitDiscards.has(leaf.docId) :
-          !options.replacing || placeholderIds.has(leaf.id))).map(leaf=>({...leaf,remember:!emptyIds.has(leaf.id) && !explicitDiscards.has(leaf.docId)}));
-        const recoveryByDocument=new Map();
-        for (const {leaf,recovery,recoveryIdentity} of placeholders) {
-          const previous=recoveryByDocument.get(leaf.docId);
-          if (previous && previous.recoveryIdentity!==recoveryIdentity) throw new Error('These image views have conflicting recovery details. The tabs remain open.');
-          recoveryByDocument.set(leaf.docId,{recovery,recoveryIdentity});
-        }
-        const retain=[...recoveryByDocument.values()].map(record=>record.recovery);
-        const forget=[];
-        const refresh=[];
-        for (const {image,choice} of prepared) {
-          if (choice==='close_recovery' || choice==='keep_draft' || choice==='save') {
-            const recovery=image.entry.session.serializeRecovery();
-            refresh.push(recovery);
-            if (choice==='close_recovery' || choice==='keep_draft' && !options.closingWindow) retain.push(recovery);
-          } else if (choice==='discard' && (!options.closingWindow || explicitDiscards.has(image.docId))) forget.push(image.docId);
-        }
-        if (!remove.length && !retain.length && !forget.length && !refresh.length) return {rollback(){},commit(){}};
-        if (current.noteStorageNeedsMigration || (retain.length || refresh.length) && !scope ||
-            [...retain,...refresh].some(recovery=>!imageRecoveryInScope(recovery,current))) {
-          throw new Error('Recovery could not be stored in this account and workspace. The tabs remain open.');
-        }
-        const next=stageWorkspaceClose(workspace,{remove,retain,forget,refresh});
-        const key=copalStorageKey(`openclank-copal-${presentationId}-layout`,state.workspace);
-        let previous;
-        try {
-          previous=localStorage.getItem(key);
-          localStorage.setItem(key,serializeNotesWorkspace(next));
-        } catch (_) {
-          throw new Error('Editor layout could not be saved. The tabs and recovery details remain open. Restore browser storage access and try again.');
-        }
-        const focus=workspaceHasUnclaimedFocus() ? originalFocus : captureTabCloseFocus(current);
-        const focusRemoved=focus && (remove.some(leaf=>leaf.id===focus.leafId) ||
-          focus.groupId && !findWorkspaceGroup(next,focus.groupId));
-        return {
-          rollback() {
-            if (previous===null) localStorage.removeItem(key); else localStorage.setItem(key,previous);
-          },
-          commit() {
-            clearTimeout(persistTimer);
-            commitWorkspaceClose(workspace,next);
-            for (const leaf of remove) disposeLeaf(leaf.id);
-            if (!options.closingWindow) {
-              syncSelectionToModel(workspace);
-              if (!options.replacing || remove.length) {
-                render();
-                if (focusRemoved) restoreFocusAfterTabClose(current,current.noteWorkspace,scope);
-              }
-            }
-          },
-        };
-      },
-      choose:async image => {
-        if (image.canCloseUninitializedBlank()) return 'close_uninitialized';
-        if (image.isOpen() && image.entry.session.recoveryStatus().state==='draft_uncertain') {
-          if (!await image.getPersistenceController()?.reconcileDraft?.() || !isCurrent()) { closeBlocked(image); return 'cancel'; }
-        }
-        if (image.isOpen() && image.getPersistenceController()?.canCloseWithRecovery?.()) {
-          if (!canRetainClosedImageRecovery(workspace)) { closeBlocked(image); return 'cancel'; }
-          const accepted=await styledConfirm('Close this image? Its saved draft keeps the interrupted operation for recovery. Later local edits will be discarded.',{title:'Close image',confirmText:'Close and keep recovery',cancelText:'Cancel'});
-          return accepted ? 'close_recovery' : 'cancel';
-        }
-        if (!image.isOpen() || image.entry.session.recoveryStatus().state !== 'ready') { closeBlocked(image); return 'cancel'; }
-        const dirty=image.isDirty();
-        if (dirty == null) { closeBlocked(image); return 'cancel'; }
-        const results=image.getPersistenceController()?.retainedResultStatus().records || [];
-        if (results.some(result=>result.kind==='import' && result.status==='reserved')) { current.window?.setStatus('Finish or cancel the image import before closing.',true); return 'cancel'; }
-        if (dirty === false && results.every(item=>item.status==='resolved')) return 'discard';
-        const memoryOnly=results.some(result=>result.status==='memory_only');
-        return new Promise(resolve => {
-          const dialog = h('dialog',{class:'copal-dialog'},h('h2',{text:'Close image'}),h('p',{text:memoryOnly ? 'A retained result exists only in memory and will be lost on reload or discard. Download or apply it before closing, or explicitly discard it.' : results.some(item=>['unknown','unavailable'].includes(item.status)) ? 'An earlier image operation has no recoverable result. Save the visible image, keep its draft, or discard your edits.' : 'Choose what to do with the image changes.'}));
-          let settled = false;
-          const finish = choice => { if (settled) return; if (choice==='keep_draft' && !canRetainClosedImageRecovery(workspace)) { current.window?.setStatus('This workspace layout cannot safely retain draft recovery.',true); return; } settled = true; if (choice==='discard') explicitDiscards.add(image.docId); if (dialog.open) dialog.close(); dialog.remove(); resolve(choice); };
-          const viewId=image.entry.views.get(findWorkspaceLeaf(workspace,image.leafIds[0])?.image?.viewId)?.id;
-          const choices = [...(image.entry.session.capabilities(viewId).save && results.every(item=>['resolved','unknown','unavailable'].includes(item.status)) ? [['Save','save']] : []), ['Keep draft','keep_draft'],['Discard','discard'],['Cancel','cancel']];
-          dialog.append(h('footer',{class:'copal-dialog-actions'},...choices.map(([label,choice]) => commandButton(label,() => finish(choice)))));
-          wireDialog(dialog); document.body.append(dialog);
-          dialog.addEventListener('close',()=>finish('cancel'),{once:true});
-          dialog.showModal();
-        });
-      },
-      resolveOthers:() => resolveDirtyDocuments([...captured.map(leaf => leaf.docId), ...(options.extraDocIds || [])], { closingLeafIds:captured.map(leaf => leaf.id), ...options }),
-    }); } catch (error) { current.window?.setStatus(error.message || 'Image close failed.', true); return false; }
-  }
-
-  async function beforeWindowClose() {
-    const current = context(), scope = currentScope(current);
-    if (!current?.noteWorkspace) return true;
-    const layout = JSON.stringify(workspaceLeaves(current.noteWorkspace).map(leaf => [leaf.id, leaf.docId]));
-    const resources = () => JSON.stringify([...new Set([...(current?.noteDrafts?.keys() || []), ...(current?.noteBuffers?.keys() || [])])].sort());
-    const resourceSet = new Set(JSON.parse(resources()));
-    return requestCloseLeaves(current?.noteWorkspace ? workspaceLeaves(current.noteWorkspace) : [], {closingWindow:true, title:'Close Editor', extraDocIds:[...resourceSet], isCurrent:() => scope === currentScope(current) && JSON.parse(resources()).every(id => resourceSet.has(id)) && layout === JSON.stringify(workspaceLeaves(current.noteWorkspace).map(leaf => [leaf.id, leaf.docId]))});
-  }
-
-  async function flushAll() {
-    const ids = [...(context()?.noteDrafts?.keys() || [])];
-    return Promise.all(ids.map(saveDraft));
-  }
-
   function destroy() {
     detachSaveStatus(context());
     persistRecovery();
@@ -3310,6 +2503,7 @@ export function createNotesFeature({
     retireImages(current);
     if (current) {
       current.noteShellCache = null;
+      void current.noteFilesTabs?.suspend();
       disposeEditorFiles(current);
       current.noteWorkbenchMenu?.dispose(); current.noteWorkbenchMenu = null;
       current.noteWorkbenchMountToken = null;
@@ -3318,13 +2512,9 @@ export function createNotesFeature({
     }
     for (const leafId of [...(current?.noteLeafViews?.keys() || [])]) disposeLeaf(leafId);
     if (current?.noteKeyHandler) current.window.root.removeEventListener('keydown', current.noteKeyHandler);
-    if (current?.notePageHideHandler) window.removeEventListener('pagehide', current.notePageHideHandler);
-    if (current?.noteLanguageHandler) document.removeEventListener('openclank:languagechange', current.noteLanguageHandler);
-    if (current?.noteBeforeUnloadHandler) window.removeEventListener('beforeunload', current.noteBeforeUnloadHandler);
-    for (const entry of current?.noteShellMedia || []) entry.query.removeEventListener('change', entry.handler);
     if (current) {
-      current.notePageHideHandler = null; current.noteShellMedia = null; current.noteDrawer = null;
-      current.noteLanguageHandler = null;
+      current.noteShellScope?.dispose(); current.noteShellScope = null;
+      current.noteDrawer = null;
       current.noteDrawerRelease?.(); current.noteDrawerRelease = null;
       current.noteResourceRequestController?.abort?.(); current.noteResourceRequestController = null;
       current.noteResourceRootValidationController?.abort?.(); current.noteResourceRootValidationController = null;
@@ -3545,7 +2735,7 @@ export function createNotesFeature({
     return h('button', { type:'button', class:'copal-btn', text:label, ...attrs, onclick:run });
   }
 
-  function showChooser({ title = 'Quick switcher', docs = documents(), choose = null, allowCreate = true } = {}) {
+  function showChooser({ title = 'Quick switcher', docs = null, choose = null, allowCreate = true } = {}) {
     allowCreate = allowCreate && !manualWorkspace(ensureWorkspace());
     const dialog = h('dialog', { class:'copal-dialog copal-quick-switcher' }, h('h2', { text:title }));
     const search = h('input', { type:'search', placeholder:'Type a note name…', 'aria-label':title, autocomplete:'off' });
@@ -3560,7 +2750,7 @@ export function createNotesFeature({
     const draw = () => {
       const query = search.value.trim();
       const recent = ensureWorkspace().recent;
-      const ranked = docs
+      const ranked = (docs || documents())
         .map((doc) => ({ doc, score:fuzzyScore(doc.name, query), recent:recent.indexOf(doc.id) }))
         .filter((item) => item.score >= 0)
         .sort((a, b) => b.score - a.score || (a.recent < 0 ? 999 : a.recent) - (b.recent < 0 ? 999 : b.recent) || a.doc.name.localeCompare(b.doc.name))
@@ -3576,7 +2766,7 @@ export function createNotesFeature({
         list.append(button);
         return button;
       });
-      if (!buttons.length && query && allowCreate) {
+      if (!buttons.length && query && allowCreate && !needsFullIndex()) {
         const name = query;
         const create = h('button', { class:'copal-doc-row', type:'button', text:`Create “${name}”`, onclick:() => {
           dialog.close(); createNew(name);
@@ -4045,10 +3235,54 @@ export function createNotesFeature({
     });
   }
 
-  function createFolder({ isContextCurrent = () => true } = {}) {
+  function journalFolderState(workspace) {
+    const binder = workspace.left.binderContext;
+    if (!binder) return null;
+    const owner = context(), key = JSON.stringify([currentScope(owner), binder.accountId, binder.descriptor]);
+    if (owner.journalFolders?.key === key) return owner.journalFolders;
+    const record = {key, paths:[], selected:'', ready:false};
+    owner.journalFolders = record;
+    filesFacadeClient.journalFolders(binder.accountId, binder.descriptor).then(result => {
+      if (context() !== owner || owner.journalFolders !== record || !workspace.left.binderContext) return;
+      record.paths = result.paths; record.ready = true; render();
+    }).catch(error => {
+      if (context() === owner && owner.journalFolders === record) owner.window.setStatus(error.message, true);
+    });
+    return record;
+  }
+
+  async function changeJournalFolder(workspace, record, operation, full) {
+    const binder = workspace.left.binderContext;
+    if (!binder || journalFolderState(workspace) !== record || !record.ready) throw new Error('Reopen the Journal to refresh its folders.');
+    const root = binder.descriptor.source.root;
+    const parts = full.split('/');
+    if (!root.every((part, i) => part === parts[i]) || parts.length <= root.length) throw new Error('Choose a folder inside this Journal.');
+    const result = await filesFacadeClient.journalFolders(binder.accountId, binder.descriptor, operation, parts.slice(root.length));
+    if (context()?.noteWorkspace !== workspace || journalFolderState(workspace) !== record) return;
+    record.paths = result.paths;
+    record.selected = operation === 'add' ? full : parts.slice(0, -1).join('/');
+    const expanded = new Set(workspace.left.expanded);
+    if (operation === 'add') for (let i = root.length + 1; i <= parts.length; i++) expanded.add(parts.slice(0, i).join('/'));
+    else expanded.delete(full);
+    workspace.left.expanded = [...expanded]; persist(); render();
+  }
+
+  function createFolder({ isContextCurrent = () => true, parentPath = null } = {}) {
     const workspace = ensureWorkspace();
     const reason = editorCreationReason(workspace);
     if (reason) { context()?.window?.setStatus(reason, true); return false; }
+    if (workspace.left.binderContext) {
+      const record = journalFolderState(workspace);
+      const root = workspace.left.binderContext.descriptor.source.root.join('/');
+      const destination = parentPath ?? (record.selected || root);
+      showForm('New folder', [['name', destination ? 'Folder name in ' + destination : 'Folder name', '']], async ({name}) => {
+        const part = String(name || '').trim();
+        if (!part || /[/\\]/.test(part) || ['.', '..'].includes(part)) throw new Error('Enter a single folder name.');
+        if (!isContextCurrent() || context()?.noteWorkspace !== workspace) throw new Error('Reopen the Journal folder.');
+        await changeJournalFolder(workspace, record, 'add', [destination, part].filter(Boolean).join('/'));
+      });
+      return;
+    }
     const parent = editorCreationFolder(workspace);
     if (parent?.provider !== 'host') { createNew('New collection/Untitled', { isContextCurrent }); return; }
     const capturedCurrent = context();
@@ -4249,27 +3483,22 @@ export function createNotesFeature({
     });
   }
 
-  function activeGroup(workspace = ensureWorkspace()) {
-    return workspace ? groupForLeaf(workspace, workspace.activeLeafId) || workspaceGroups(workspace)[0] : null;
-  }
-
-  function syncSelectionToModel(workspace) {
-    const current = context();
-    if (!current) return;
-    current.selected = findWorkspaceLeaf(workspace)?.docId || null;
-    state.selected = current.selected;
-    persistActiveContext();
-  }
-
-  function splitActive(orientation) {
+  function splitActive(orientation, groupId, leafId) {
     const workspace = ensureWorkspace();
-    const group = activeGroup(workspace);
-    if (!workspace || !group) return;
-    showChooser({
-      title:orientation === 'vertical' ? 'Split below' : 'Split right',
-      choose:(doc) => { splitEditorGroup(workspace, group.id, doc, orientation); persist(true); render(); },
-      allowCreate:false,
-    });
+    const group = groupId ? findWorkspaceGroup(workspace, groupId) : activeGroup(workspace);
+    if (!group) return false;
+    const source = group.tabs.find(tab => tab.id === (leafId || group.activeLeafId));
+    if (!source) return false;
+    const doc = workspaceDocuments().find(item => item.id === source.docId);
+    const leaf = splitWorkspaceLeaf(workspace, group.id, source.id, doc, orientation);
+    if (!leaf) return false;
+    setActive(groupForLeaf(workspace, leaf.id).id, leaf.id);
+    focusSplitTab(leaf.id);
+    return true;
+  }
+
+  function focusSplitTab(leafId) {
+    context()?.window.body.querySelector('[role="tab"][data-leaf-id="' + CSS.escape(leafId) + '"] .copal-note-tab-label')?.focus({preventScroll:true});
   }
 
   function setMode(mode) {
@@ -4546,6 +3775,13 @@ export function createNotesFeature({
     });
     dialog.append(search, list); wireDialog(dialog); document.body.append(dialog);
     draw(); dialog.showModal(); search.focus();
+    if (!docs && needsFullIndex()) {
+      void loadFullIndex().then(loaded => {
+        if (loaded && dialog.open) draw();
+      }).catch(error => {
+        if (dialog.open) list.append(h('p', {role:'alert', text:error.message}));
+      });
+    }
   }
 
   function showSearch() {
@@ -4602,35 +3838,6 @@ export function createNotesFeature({
     owner.window?.setStatus(ids.size
       ? 'No closed tabs are available in this Editor and workspace. All entries were kept.'
       : 'There are no closed tabs.',Boolean(ids.size));
-  }
-
-  function captureTabCloseFocus(owner) {
-    const focused=document.activeElement;
-    if (!focused || !owner.window.body.contains(focused)) return null;
-    return {
-      leafId:focused.closest('.copal-note-tab[data-leaf-id], .copal-note-leaf[data-leaf-id]')?.dataset.leafId,
-      groupId:focused.closest('.copal-note-group[data-group-id]')?.dataset.groupId,
-    };
-  }
-
-  function workspaceHasUnclaimedFocus() {
-    const focused=document.activeElement;
-    return !focused || focused===document.body || focused===document.documentElement;
-  }
-
-  function restoreFocusAfterTabClose(owner, workspace, scope) {
-    const activeId=workspace.activeLeafId;
-    requestAnimationFrame(() => {
-      if (context()!==owner || currentScope(owner)!==scope || owner.noteWorkspace!==workspace ||
-          !owner.window?.visible || !owner.window.root?.isConnected || workspace.activeLeafId!==activeId ||
-          !workspaceHasUnclaimedFocus()) return;
-      const input=getActiveInputContext();
-      if (input?.windowId && input.windowId!==owner.window.id) return;
-      const selector=activeId
-        ? `.copal-note-tab[data-leaf-id="${CSS.escape(activeId)}"] .copal-note-tab-label`
-        : '.copal-notes-empty-workspace';
-      owner.window.body.querySelector(selector)?.focus({preventScroll:true});
-    });
   }
 
   function emptyWorkspace(workspace) {
@@ -4807,7 +4014,15 @@ export function createNotesFeature({
     current.noteKeyHandler = (event) => {
       if (current.window.body.hidden || event.defaultPrevented || event.isComposing || !(event.ctrlKey || event.metaKey) || event.altKey) return;
       const key = event.key.toLowerCase();
-      if (key === 'o') { event.preventDefault(); event.stopPropagation(); showChooser(); }
+      const editorMode = current.window.root.dataset.editorMode;
+      if (presentationId === 'wiki' && editorMode !== 'wiki') return;
+      const dedicated = ['graph','wiki'].includes(editorMode);
+      if (editorConsumer && dedicated && key !== 't' && key !== 'w') return;
+      if (!editorConsumer && dedicated && (key === 't' || key === 'w')) return;
+      if (key === 't' && !event.shiftKey && editorConsumer) {
+        event.preventDefault(); event.stopPropagation(); void openFilesTab({ newTab:true });
+      }
+      else if (key === 'o') { event.preventDefault(); event.stopPropagation(); showChooser(); }
       else if (key === 'p') { event.preventDefault(); event.stopPropagation(); showCommands(); }
       else if (key === 'f' && event.shiftKey) { event.preventDefault(); event.stopPropagation(); showSearch(); }
       else if (key === 'n') { event.preventDefault(); event.stopPropagation(); createNew(); }
@@ -4822,7 +4037,7 @@ export function createNotesFeature({
         }
         void saveImageWithStatus(current,image,leaf.image?.viewId,event.shiftKey).catch(()=>{});
       }
-      else if (key === 'w' && doc) {
+      else if (key === 'w' && activeLeaf(workspace)) {
         event.preventDefault(); event.stopPropagation();
         const leaf = activeLeaf(workspace); if (!leaf || leaf.pinned) return;
         void requestCloseLeaves([leaf]);
@@ -4836,7 +4051,7 @@ export function createNotesFeature({
     current.window.root.addEventListener('keydown', current.noteKeyHandler);
   }
 
-  function fileTree(docs, workspace, basePath = []) {
+  function fileTree(docs, workspace, basePath = [], folders = null) {
     const current = context();
     // Reuse the immutable tree between shell renders when the document set
     // and navigation state are unchanged.  Shell refreshes otherwise rebuild
@@ -4844,53 +4059,59 @@ export function createNotesFeature({
     // valid; rename, selection, expansion, and source revisions are in the
     // key so navigation never observes stale identity.
     const cacheKey = JSON.stringify([
-      currentScope(current), basePath,
-      docs.map((doc) => [doc.id, doc.name, doc.head, doc.ts]),
+      currentScope(current), basePath, folders?.key, folders?.paths,
+      docs.map((doc) => [doc.id, doc.name, doc.head, doc.updatedAt ?? doc.ts]),
       workspace.left.sort, workspace.left.showDotFolders, workspace.left.expanded,
       workspace.left.selected, workspace.settings?.showTutorialFolder, activeLeaf(workspace)?.docId || null,
     ]);
     if (current?.noteFileTreeCache?.key === cacheKey) return current.noteFileTreeCache.tree;
-    const root = { folders:new Map(), docs:[] };
-    for (const doc of docs) {
-      const parts = doc.name.split('/'); let node = root;
-      for (const folder of parts.slice(0, -1)) {
-        if (!node.folders.has(folder)) node.folders.set(folder, { folders:new Map(), docs:[] });
-        node = node.folders.get(folder);
+    const newNode = () => ({folders:new Map(), docs:[], total:0, tutorials:0});
+    const root = newNode();
+    function branchFor(parts, doc) {
+      let node = root;
+      const tutorial = doc && (isOfficialDocument(doc) || (doc.owner === 'shared' && doc.name.startsWith('OpenClank/')));
+      for (const name of parts) {
+        if (!node.folders.has(name)) node.folders.set(name, newNode());
+        node = node.folders.get(name);
+        if (doc) { node.total++; if (tutorial) node.tutorials++; }
       }
-      node.docs.push(doc);
+      return node;
+    }
+    for (const doc of docs) branchFor(doc.name.split('/').slice(0, -1), doc).docs.push(doc);
+    for (const path of folders?.paths || []) {
+      const parts = path.split('/');
+      if (workspace.left.showDotFolders || parts.every(part => !part.startsWith('.'))) branchFor([...basePath, ...parts]);
     }
     const expanded = new Set(workspace.left.expanded);
     const selectedIds = new Set(workspace.left.selected);
+    const modifiedAt = doc => doc.updatedAt ?? (Date.parse(doc.ts) / 1000 || 0);
     const sorted = (values) => [...values].sort((a, b) => workspace.left.sort === 'modified'
-      ? String(b.ts || '').localeCompare(String(a.ts || '')) || a.name.localeCompare(b.name)
+      ? modifiedAt(b) - modifiedAt(a) || a.name.localeCompare(b.name)
       : a.name.localeCompare(b.name));
-    const tutorialInfo = (node) => {
-      let total = node.docs.length;
-      let tutorials = node.docs.filter((doc) => isOfficialDocument(doc)
-        || (doc.owner === 'shared' && String(doc.name || '').startsWith('OpenClank/'))).length;
-      for (const child of node.folders.values()) {
-        const info = tutorialInfo(child);
-        total += info.total; tutorials += info.tutorials;
-      }
-      return { total, tutorials };
-    };
     const draw = (node, parent, path = []) => {
       for (const [name, folder] of [...node.folders].sort(([a], [b]) => a.localeCompare(b))) {
-        const full = [...path, name].join('/'); const isOpen = expanded.has(full);
-        const row = h('div', { class:'copal-folder-row', role:'treeitem', 'data-copal-context-object':'copal-folder', 'data-note-tree-key':`folder:${full}`, 'data-note-parent':path.join('/'), 'aria-expanded':String(isOpen), tabindex:'0' }, iconSpan(uiIcon(isOpen ? 'chevron-down' : 'chevron-right', 12), 'copal-tree-toggle'), iconSpan(fileIcon({ name, kind:'folder', open:isOpen }, 16), 'copal-file-kind'), h('span', { text:name }));
+        const full = [...path, name].join('/'); let isOpen = expanded.has(full);
+        const officialBranch = folders && (full === 'OpenClank' || full.startsWith('OpenClank/')) && folder.tutorials > 0 && folder.total === folder.tutorials;
+        const guide = officialBranch && full === 'OpenClank';
+        const label = guide ? 'Open Clank Guide' : name;
+        const row = h('div', { class:'copal-folder-row', role:'treeitem', 'data-copal-context-object':'copal-folder', 'data-note-tree-key':`folder:${full}`, 'data-note-parent':path.join('/'), 'aria-expanded':String(isOpen), tabindex:'0' }, iconSpan(uiIcon(isOpen ? 'chevron-down' : 'chevron-right', 12), 'copal-tree-toggle'), iconSpan(fileIcon({ name, kind:'folder', open:isOpen }, 16), 'copal-file-kind'), h('span', { text:label }));
         const children = h('div', { class:'copal-tree-children', role:'group' }); children.hidden = !isOpen;
+        let mounted = false;
+        const mount = () => { if (!mounted) { mounted = true; draw(folder, children, [...path, name]); } };
         const setFolderOpen = (open) => {
           const currentExpanded = new Set(workspace.left.expanded);
           if (open) currentExpanded.add(full); else currentExpanded.delete(full);
           workspace.left.expanded = [...currentExpanded];
-          persist(true); render();
-          if (!open) context()?.window.root.querySelector(`[data-note-tree-key="folder:${CSS.escape(full)}"]`)?.focus({ preventScroll:true });
+          isOpen = open;
+          if (open) mount();
+          children.hidden = !open;
+          row.setAttribute('aria-expanded', String(open));
+          row.children[0].innerHTML = uiIcon(open ? 'chevron-down' : 'chevron-right', 12);
+          row.children[1].innerHTML = fileIcon({name,kind:'folder',open},16);
+          if (!open) row.focus({preventScroll:true});
+          persist();
         };
-        const toggle = () => {
-          // A focused descendant is removed when its folder closes; restore
-          // keyboard focus after render rather than leaving it on a hidden row.
-          setFolderOpen(!new Set(workspace.left.expanded).has(full));
-        };
+        const toggle = () => setFolderOpen(!isOpen);
         row.addEventListener('click', toggle);
         row.addEventListener('keydown', (event) => {
           if (event.key === 'Enter' || event.key === ' ' || (event.key === 'ArrowRight' && !isOpen) || (event.key === 'ArrowLeft' && isOpen)) { event.preventDefault(); toggle(); }
@@ -4899,28 +4120,23 @@ export function createNotesFeature({
         row.addEventListener('drop', async (event) => {
           event.preventDefault(); event.stopPropagation();
           const id = event.dataTransfer.getData('text/x-copal-document');
-          const doc = state.docs.find((item) => item.id === id);
-          if (doc) {
+          const doc = journalRow(id, workspace);
+          if (doc && !officialBranch) {
             try { await renameNote(doc, `${full}/${doc.name.split('/').pop()}`); }
             catch (error) { context().window.setStatus(error.message, true); }
           }
         });
-        const info = tutorialInfo(folder);
-        const folderItems=h('div',{class:'copal-popover-menu'});
-        const folderMenu = wirePopover(h('details', { class:'copal-file-menu copal-folder-menu' },
-            h('summary', { title:'Folder actions', 'aria-label':'Folder actions', text:'⋯' }),
-            folderItems));
-          folderMenu.addEventListener('click', (event) => event.stopPropagation());
-          folderMenu.addEventListener('keydown', (event) => event.stopPropagation());
-          row.append(folderMenu);
+        const info = folder;
+        const descendantsForFolder = () => (journalPage(workspace)?.docs || documents()).filter(doc => !isHostDocument(doc) && doc.name.startsWith(full + '/')
+          && (!folders || (doc.kind === 'wiki' ? 'wiki' : 'notes') === workspace.left.binderContext?.descriptor.source.corpus));
         const folderContext = () => {
           const current = context();
-          const descendants = documents().filter((doc) => doc.name.startsWith(`${full}/`));
+          const descendants = descendantsForFolder();
           return Object.freeze({
             current, workspace, scope:currentScope(current), path:full,
             descendantSignature:JSON.stringify(descendants.map((doc) => [doc.id, doc.name, String(doc.head || '')]).sort((a, b) => a[0].localeCompare(b[0]))),
             hasTutorials:info.tutorials > 0,
-            canCreateNote:!workspace.left.folderWorkspaceRoot && workspace.left.resourceRoot?.provider !== 'host',
+            canCreateNote:!officialBranch && !workspace.left.folderWorkspaceRoot && workspace.left.resourceRoot?.provider !== 'host',
           });
         };
         const folderAdapter={
@@ -4930,13 +4146,17 @@ export function createNotesFeature({
             if (!captured) return [];
             const commands = [{ id:'copal-folder-toggle', label:workspace.left.expanded.includes(full) ? 'Collapse folder' : 'Expand folder' }];
             if (captured.canCreateNote) commands.push({ id:'copal-folder-new-note', label:workspace.left.binderContext ? 'New journal page in folder' : 'New note in folder' });
+            if (folders && !officialBranch) {
+              commands.push({id:'copal-folder-new-folder', label:'New subfolder'});
+              commands.push({id:'copal-folder-remove', label:folder.total || folder.folders.size ? 'Remove folder (move or trash pages and remove subfolders first)' : 'Remove empty folder', disabled:folder.total > 0 || folder.folders.size > 0});
+            }
             if (captured.hasTutorials) commands.push({ id:'copal-folder-hide-tutorials', label:info.tutorials < info.total ? 'Hide built-in tutorials in this folder' : 'Hide Open Clank tutorial folder' });
             return commands;
           },
           execute:async (command, request) => {
             const captured = request?.adapterContext;
             const current = context();
-            const descendants = documents().filter((doc) => doc.name.startsWith(`${full}/`));
+            const descendants = descendantsForFolder();
             const signature = JSON.stringify(descendants.map((doc) => [doc.id, doc.name, String(doc.head || '')]).sort((a, b) => a[0].localeCompare(b[0])));
             if (!captured || captured.current !== current || current?.noteWorkspace !== workspace || captured.workspace !== workspace
               || captured.scope !== currentScope(current) || captured.path !== full || captured.descendantSignature !== signature) {
@@ -4946,10 +4166,22 @@ export function createNotesFeature({
               setFolderOpen(!workspace.left.expanded.includes(full));
               return true;
             }
+            if (command === 'copal-folder-new-folder' && folders && !officialBranch) {
+              createFolder({parentPath:full, isContextCurrent:() => context()?.noteWorkspace === workspace && journalFolderState(workspace) === folders});
+              return true;
+            }
+            if (command === 'copal-folder-remove' && folders && !officialBranch && !descendants.length && !folder.folders.size) {
+              await changeJournalFolder(workspace, folders, 'remove', full);
+              return true;
+            }
+            if (command === 'copal-folder-new-note' && folders && captured.canCreateNote) {
+              createNew(full + '/Untitled', {isContextCurrent:() => context()?.noteWorkspace === workspace && journalFolderState(workspace) === folders});
+              return true;
+            }
             if (command === 'copal-folder-new-note' && captured.canCreateNote) {
               showForm(editorNewPageLabel(workspace), [['name', 'Name', `${full}/Untitled`], ['content', 'Starting text', '', 'textarea']], async ({ name, content }) => {
                 const liveContext = context();
-                const liveDescendants = documents().filter((doc) => doc.name.startsWith(`${full}/`));
+                const liveDescendants = descendantsForFolder();
                 const liveSignature = JSON.stringify(liveDescendants.map((doc) => [doc.id, doc.name, String(doc.head || '')]).sort((a, b) => a[0].localeCompare(b[0])));
                 if (liveContext !== captured.current || liveContext?.noteWorkspace !== workspace || currentScope(liveContext) !== captured.scope
                   || liveSignature !== captured.descendantSignature || workspace.left.folderWorkspaceRoot || workspace.left.resourceRoot?.provider === 'host') {
@@ -4967,13 +4199,18 @@ export function createNotesFeature({
           },
         };
         registerAdapter(row,folderAdapter);
-        folderMenu.addEventListener('toggle',()=>{
-          if(!folderMenu.open)return;const request={adapterContext:folderAdapter.capture()};
-          folderItems.replaceChildren(...folderAdapter.commands(request).map(command=>commandButton(command.label,()=>{
-            folderMenu.open=false;void folderAdapter.execute(command.id,request);
-          },{disabled:command.disabled===true})));
-        });
-        parent.append(row, children); draw(folder, children, [...path, name]);
+        const select = () => {
+          if (folders) {
+            folders.selected = officialBranch ? basePath.join('/') : full;
+            const destination = row.closest('aside')?.querySelector('[data-journal-destination]');
+            if (destination) destination.textContent = 'New items in ' + (folders.selected || workspace.left.binderContext.descriptor.displayName);
+          }
+          current.noteFolderActions = {workspace, row, adapter:folderAdapter, label};
+        };
+        if (folders?.selected === full) select();
+        row.addEventListener('focus',select);
+        row.addEventListener('click',select);
+        parent.append(row, children); if (isOpen) mount();
       }
       for (const doc of sorted(node.docs)) {
         const selected = activeLeaf(workspace)?.docId === doc.id;
@@ -5017,7 +4254,7 @@ export function createNotesFeature({
           execute:async (command, request) => {
             const captured = request?.adapterContext;
             const currentContext = context();
-            const target = state.docs.find((item) => item.id === captured?.docId);
+            const target = journalRow(captured?.docId, workspace);
             if (!captured || captured.current !== currentContext || captured.workspace !== workspace || currentContext?.noteWorkspace !== workspace
               || captured.scope !== currentScope(currentContext) || !target || target.name !== captured.name
               || String(target.head || '') !== captured.head || Boolean(target.readOnly || target.virtual) !== captured.readOnly
@@ -5041,7 +4278,7 @@ export function createNotesFeature({
             if (command === 'copal-document-rename' && captured.managed && captured.kind !== 'timeline') {
               showForm(`Rename ${target.name}`, [['name', 'Path', target.name]], async ({ name }) => {
                 const liveContext = context();
-                const liveTarget = state.docs.find((item) => item.id === captured.docId);
+                const liveTarget = journalRow(captured.docId, workspace);
                 if (liveContext !== captured.current || liveContext?.noteWorkspace !== captured.workspace
                   || currentScope(liveContext) !== captured.scope || !liveTarget || liveTarget.name !== captured.name
                   || String(liveTarget.head || '') !== captured.head || !canManageCopalDocument(liveTarget)) {
@@ -5151,6 +4388,7 @@ export function createNotesFeature({
       current.noteDocumentNavigation?.dispose();
       current.noteDocumentNavigationScope = scope;
       current.noteDocumentNavigationKey = null;
+      current.noteAutosaveDocument = null;
       current.noteDocumentNavigation = createWindowNavigation({
         scope:{ account:state.accountId || '', workspace:state.workspace || '' },
         restore:entry => {
@@ -5169,7 +4407,10 @@ export function createNotesFeature({
       });
     }
     const leaf = activeLeaf(workspace);
-    if (!leaf) return;
+    const previousDocument = current.noteAutosaveDocument;
+    current.noteAutosaveDocument = leaf?.docId;
+    if (previousDocument && previousDocument !== leaf?.docId) void flushScheduledJournalSave(previousDocument);
+    if (!leaf?.docId) return;
     const group = groupForLeaf(workspace, leaf.id);
     const key = `${leaf.docId}:${group?.id || ''}:${leaf.id}`;
     if (key === current.noteDocumentNavigationKey) return;
@@ -5507,26 +4748,34 @@ export function createNotesFeature({
       && (workspaceLeaves(current.noteWorkspace).some(leaf => leaf.docId === doc.id)
         || current.noteDrafts?.has(doc.id) || current.noteBuffers?.get(doc.id)?.state?.().dirty));
     const treeTargetCurrent = target => Boolean(target && stillCurrent() && target.node.isConnected
-      && record.resources.get(target.id) === target.resource && pickerOriginCurrent(target.origin)
+      && target.hit.current() && pickerOriginCurrent(target.origin)
       && target.generation === Number(state.filesGeneration || state.contextEpoch || 0));
     const contextDispose = registerAdapter(element, {
       ownsObjectCommands:true,
       isCurrent:request => treeTargetCurrent(request.adapterContext),
-      hitTest:node => node.closest('.files-tree-row') && !node.closest('button,input,summary') ? true : 'native',
+      hitTest:node => browserHost.contains(node) && (!node.closest('button,input,select,summary,a') || node.closest('[data-explorer-toggle]')) ? true : 'native',
       capture:node => {
-        const id = node.closest('.files-tree-row')?.closest('[data-tree-resource-id]')?.dataset.treeResourceId;
-        const resource = record.resources.get(id);
-        return resource ? Object.freeze({ resource, node, id, scope, generation:Number(state.filesGeneration || state.contextEpoch || 0), origin:capturePickerOrigin() }) : null;
+        const hit = record.browser?.captureEditorExplorerTarget(node);
+        if (!hit) return null;
+        const resource = normalizeAuthorizedResource(filesBrowserResource(hit.entry), { purpose:'file', ...pickerScope() });
+        return Object.freeze({ resource, hit, node, generation:filesGeneration(), origin:capturePickerOrigin() });
       },
       commands:request => {
-        const resource = request?.adapterContext?.resource;
-        if (!resource) return [];
+        const target = request?.adapterContext;
+        if (!target) return [];
+        const { resource, hit } = target;
+        const folderActions = [
+          ...(hit.create ? [{ id:'editor-tree-new-file', label:'New file', dialog:true }, { id:'editor-tree-new-folder', label:'New folder', dialog:true }] : []),
+          ...(hit.favoriteLabel ? [{ id:'editor-tree-favorite', label:hit.favoriteLabel }] : []),
+        ];
+        if (hit.background) return folderActions;
         return [
+          ...folderActions,
           { id:'editor-tree-open', label:resource.kind === 'folder' ? 'Open folder' : 'Open in Editor', disabled:resource.capabilities[resource.kind === 'folder' ? 'children' : 'open'] !== true },
           { id:'editor.code-graph',label:CODE_GRAPH_LABEL,disabled:!fileResourceCanOpenCodeGraph(resource) },
           ...(fileResourceCanReveal(resource) ? [{ id:'editor-tree-reveal', label:'Reveal in Files' }] : []),
           ...(fileResourceCanCopyPath({path:resource.logicalPath}) ? [{ id:'copy-file-path', label:'Copy path' }] : []),
-          ...(resource.capabilities.rename && !renameRetargetsEditor(resource) ? [{ id:'editor-tree-rename', label:'Rename', dialog:true }] : []),
+          ...(resource.capabilities.rename && !renameRetargetsEditor(resource) ? [{ id:'editor-tree-rename', label:resource.kind === 'folder' ? 'Rename folder' : 'Rename file', dialog:true }] : []),
         ].filter(item => !item.disabled);
       },
       execute:async (command, request) => {
@@ -5536,6 +4785,14 @@ export function createNotesFeature({
         };
         assertCurrent();
         const resource = target.resource;
+        if (command === 'editor-tree-new-file' || command === 'editor-tree-new-folder') {
+          if (!target.hit.create) return false;
+          await target.hit.create(command === 'editor-tree-new-folder' ? 'folder' : 'file', () => treeTargetCurrent(target));
+          return true;
+        }
+        if (command === 'editor-tree-favorite' && target.hit.favoriteLabel) {
+          await target.hit.toggleFavorite(() => treeTargetCurrent(target)); return true;
+        }
         if (command === 'copy-file-path') return fileResourceCopyPath({path:resource.logicalPath});
         if(command==='editor.code-graph'){
           await openEditorCodeGraph(resource,{generation:target.generation,current:g=>{
@@ -5557,22 +4814,40 @@ export function createNotesFeature({
         }
         if (command !== 'editor-tree-rename') return false;
         if (renameRetargetsEditor(resource)) throw new Error('Close this file in Editor before renaming it.');
-        const name = await styledPrompt('Choose a new file name.', { title:'Rename file', defaultValue:resource.name });
+        const folder = resource.kind === 'folder';
+        const name = await styledPrompt(folder ? 'Choose a new folder name.' : 'Choose a new file name.', { title:folder ? 'Rename folder' : 'Rename file', defaultValue:resource.name });
         if (name == null) return true;
         assertCurrent();
-        if (!name.trim() || /[\\/\0]/.test(name) || name === '.' || name === '..') throw new Error('Choose a file name without path separators.');
+        if (!name.trim() || /[\\/\0]/.test(name) || name === '.' || name === '..') throw new Error('Choose a name without path separators.');
         const fresh = await filesFacadeClient.stat(resource.ref, { signal:controller.signal });
         assertCurrent();
         const authorized = normalizeAuthorizedResource(fresh.resource || fresh, {
           purpose:'file', generation:target.generation, accountScope:resource.accountScope, workspaceScope:resource.workspaceScope, parentRef:resource.parentRef,
         });
         if (authorized.resourceKey !== resource.resourceKey || !authorized.capabilities.rename || renameRetargetsEditor(authorized)) throw new Error('This file can no longer be renamed.');
+        if (folder && authorized.provider === 'host') {
+          // A folder move invalidates path-backed handles for its descendants.
+          // Only inspect documents that still have a tab or a pending edit.
+          const open = new Set(workspaceLeaves(current.noteWorkspace).map(leaf => leaf.docId));
+          for (const doc of state.docs) {
+            if (!isHostDocument(doc) || !(open.has(doc.id) || current.noteDrafts?.has(doc.id)
+                || current.noteBuffers?.get(doc.id)?.state?.().dirty)) continue;
+            const ref = doc.resource?.locator?.opaqueRef || doc.resourceRef;
+            if (!ref) throw new Error('Close this host file before renaming a folder.');
+            const location = await filesFacadeClient.reveal(ref, { signal:controller.signal });
+            assertCurrent();
+            if (!Array.isArray(location?.ancestors)) throw new Error('Could not verify where an open file is located.');
+            if (location.ancestors.some(item => item.id === authorized.resourceId) || location.parent?.id === authorized.resourceId) {
+              throw new Error('Close the files open in this folder before renaming it.');
+            }
+          }
+        }
         const response = await filesFacadeClient.action(authorized.ref, 'rename', { name:name.trim() }, {
-          signal:controller.signal, actionId:`editor-rename-${globalThis.crypto?.randomUUID?.() || Date.now()}`,
+          signal:controller.signal, expectedRevision:authorized.revision, actionId:`editor-rename-${globalThis.crypto?.randomUUID?.() || Date.now()}`,
         });
         assertCurrent();
         window.dispatchEvent(new CustomEvent('openclank-files-resource-mutated', { detail:{ resourceRef:authorized.ref, action:'rename', resource:response?.resource || null, history:response?.history || null } }));
-        await record.refresh(); return true;
+        await target.hit.refreshParent(); return true;
       },
     });
     record.dispose = () => {
@@ -5583,7 +4858,9 @@ export function createNotesFeature({
     record.update();
     // render attaches this retained element before the dynamic import resolves.
     const initialFolderQuery = { query:record.filterQuery, rootKey:workspace.left.resourceRoot?.resourceKey, interactionEpoch:record.interactionEpoch };
-    void mountEditorFilesBrowser({ container:browserHost, parentWindow:current.window, navigationOnly:true, getLayoutScope:()=>({owner:state.accountId || state.username,workspace:state.workspace,surface:presentationId === "wiki" ? "wiki" : "editor"}),
+    void mountEditorFilesBrowser({ container:browserHost, parentWindow:current.window, navigationOnly:true,
+      sharedNavigationTarget:editorConsumer ? () => current.noteFilesTabs?.activeBrowser?.currentPane() : null,
+      getLayoutScope:()=>({owner:state.accountId || state.username,workspace:state.workspace,surface:presentationId === "wiki" ? "wiki" : "editor"}),
       onDirectory:directoryChanged,
       onSelection:row => { if (stillCurrent() && row) {
         supersedePresentation();
@@ -5668,6 +4945,53 @@ export function createNotesFeature({
         tree));
   }
 
+  function sidebarKind(leaf) {
+    if (leaf?.view === 'text') return 'files';
+    return ['graph', 'wiki', 'files'].includes(editorTabView(leaf)) ? leaf.view : 'document';
+  }
+
+  function leftSidebarVisible(workspace, current, viewport, kind) {
+    if (viewport.narrow) return current.noteDrawer === 'left';
+    if (kind !== 'document') return workspace.left.open;
+    return manualWorkspace(workspace, current) ? current.noteManualExplorerOpen !== false
+      : current.noteImageExplorer?.left ?? workspace.left.open;
+  }
+
+  function createViewSidebar(workspace, leaf) {
+    const kind = sidebarKind(leaf);
+    if (kind === 'document') return leftSidebar(workspace);
+    const title = {files:'Files', graph:'Graph', wiki:'Wiki'}[kind];
+    const panel = h('aside', {
+      id:'copal-notes-left-sidebar', class:'copal-notes-explorer', 'aria-label':title,
+      'data-editor-sidebar':kind, 'data-leaf-id':leaf.id,
+    });
+    panel.style.setProperty('--copal-pane-width', workspace.left.width + 'px');
+    const body = h('div', {class:'copal-side-body', 'data-editor-sidebar-body':''});
+    if (kind === 'files') body.append(editorFilesExplorer(workspace));
+    panel.append(h('header', {class:'copal-shell-side-header left'}, h('strong', {text:title})), body, resizeHandle('left',workspace));
+    return panel;
+  }
+
+  function afterRender(shell, leaf) {
+    // Focusing an already visible split keeps the editing surface and its
+    // selection mounted. Exchange just the shared sidebar in that path.
+    if (editorConsumer && shell?.isConnected) {
+      const current = context(), workspace = current.noteWorkspace;
+      const kind = sidebarKind(leaf);
+      const existing = shell.querySelector(':scope > .copal-notes-explorer');
+      const visible = leftSidebarVisible(workspace, current, shellViewport(), kind);
+      const same = existing && (existing.dataset.editorSidebar || 'document') === kind
+        && (!existing.dataset.editorSidebar || existing.dataset.leafId === leaf?.id);
+      if (existing && (!visible || !same)) {
+        existing.querySelector('.copal-sidebar-resize')?._copalResizeCleanup?.();
+        existing.remove();
+      }
+      if (visible && !same) shell.querySelector(':scope > .copal-notes-main')?.before(createViewSidebar(workspace,leaf));
+      shell.classList.toggle('left-closed', !visible);
+    }
+    onRendered?.(shell,leaf);
+  }
+
   function leftSidebar(workspace) {
     const binding=explorerBinding(workspace);
     const folderMode=binding==='folder';
@@ -5723,12 +5047,26 @@ export function createNotesFeature({
       explorerMenuItem(workspace.left.showDotFolders ? 'Hide hidden folders' : 'Show hidden folders', toggleHiddenFolders, { 'aria-pressed':String(workspace.left.showDotFolders) }),
     );
     explorerOverflow.append(explorerOverflowSummary, explorerOverflowItems);
+    const folderCommands = h('div');
+    explorerOverflowItems.prepend(folderCommands);
+    explorerOverflow.addEventListener('toggle', () => {
+      if (!explorerOverflow.open) return;
+      folderCommands.replaceChildren();
+      const selected = context()?.noteFolderActions;
+      if (workspace.left.binderContext) folderCommands.append(explorerMenuItem('New folder at Journal root', () => createFolder({parentPath:workspace.left.binderContext.descriptor.source.root.join('/')})));
+      if (selected?.workspace !== workspace || !selected.row.isConnected) return;
+      const request = {adapterContext:selected.adapter.capture()};
+      folderCommands.append(h('strong',{text:selected.label}), ...selected.adapter.commands(request).map(command =>
+        explorerMenuItem(command.label, async () => {
+          try { await selected.adapter.execute(command.id, request); } catch (error) { context()?.window.setStatus(error.message,true); }
+        }, {disabled:command.disabled === true})));
+    });
     wirePopover(explorerOverflow);
     const sideHead = h('header', { class:'copal-shell-side-header left' },
       h('strong', { text: NOTES_PANELS[workspace.left.tab]?.label || 'Explorer' }),
       // Fallback while this applet's local menu module is loading.
       ...(context()?.noteWorkbenchMenu ? [] : [fileMenu]),
-      iconCommandButton('file-plus', () => createNew(), { 'data-editor-create':'file', disabled:!!editorCreationReason(workspace), title:editorCreationReason(workspace) || editorNewPageLabel(workspace), 'aria-label':editorNewPageLabel(workspace) }),
+      iconCommandButton('file-plus', () => { const parent = workspace.left.binderContext && journalFolderState(workspace)?.selected; createNew(parent ? parent + '/Untitled' : null); }, { 'data-editor-create':'file', disabled:!!editorCreationReason(workspace), title:editorCreationReason(workspace) || editorNewPageLabel(workspace), 'aria-label':editorNewPageLabel(workspace) }),
       iconCommandButton('folder-plus', createFolder, { 'data-editor-create':'folder', disabled:!!editorCreationReason(workspace), title:editorCreationReason(workspace) || 'New folder', 'aria-label':'New folder' }),
       explorerOverflow);
     if (!binding && workspace.left.tab === 'files') {
@@ -5750,18 +5088,36 @@ export function createNotesFeature({
       const corpus = binder?.source.corpus || (editorConsumer ? 'notes' : 'wiki');
       const prefix=localPath.length ? localPath.join('/')+'/' : '';
       const localBinding=(!editorConsumer && !folderMode) || binding==='copal' || binding==='binder';
-      const scopedDocs=localBinding ? explorerDocs().filter(doc=>!isHostDocument(doc)
-        && (doc.kind==='wiki' ? 'wiki' : 'notes')===corpus && doc.name.startsWith(prefix)) : [];
-      const allFolders = [...new Set(scopedDocs.flatMap((doc) => {
-        const parts = doc.name.split('/').slice(0, -1); return parts.map((_, index) => parts.slice(0, index + 1).join('/'));
-      }))];
-      const expand = () => { workspace.left.expanded = workspace.left.expanded.length === allFolders.length ? [] : allFolders; persist(true); render(); };
+      const folders = binder ? journalFolderState(workspace) : null;
+      const page = binder ? journalPage(workspace) : null;
+      const loadedById = page && new Map(state.docs.map(doc => [doc.id, doc]));
+      const listing = page ? page.docs.map(row => {
+        const loaded = loadedById.get(row.id);
+        return loaded?.head === row.head ? {...loaded, updatedAt:row.updatedAt} : row;
+      }).filter(doc => workspace.settings?.showTutorialFolder !== false || !isOfficialDocument(doc)) : null;
+      const scopedDocs=localBinding ? (listing || explorerDocs()).filter(doc=>!isHostDocument(doc)
+        && (doc.kind==='wiki' ? 'wiki' : 'notes')===corpus && doc.name.startsWith(prefix)
+        && !(binder && doc.name.startsWith('TreeHouse/') && (doc.owner === 'shared' || isOfficialDocument(doc) || /^TreeHouse\/Courses\/courses\/[a-z0-9-]+-[a-f0-9]{12}\/(?:course\.json$|(?:lessons|work)\/)/.test(doc.name)))) : [];
+      const allFolders = new Set();
+      for (const doc of scopedDocs) {
+        const parts = doc.name.split('/').slice(0, -1);
+        for (let i = localPath.length + 1; i <= parts.length; i++) allFolders.add(parts.slice(0,i).join('/'));
+      }
+      for (const path of folders?.paths || []) {
+        if (workspace.left.showDotFolders || path.split('/').every(part => !part.startsWith('.'))) allFolders.add([...localPath,path].join('/'));
+      }
+      const previousExpanded = new Set(workspace.left.expanded);
+      const allExpanded = allFolders.size > 0 && [...allFolders].every(path => previousExpanded.has(path));
+      const expand = () => {
+        for (const path of allFolders) { if (allExpanded) previousExpanded.delete(path); else previousExpanded.add(path); }
+        workspace.left.expanded = [...previousExpanded]; persist(); render();
+      };
       if (localBinding) {
         explorerOverflowItems.append(
           explorerMenuItem('Sort by name', () => { workspace.left.sort = 'name'; persist(true); render(); }, { role:'menuitemradio', 'aria-checked':String(workspace.left.sort === 'name') }),
           explorerMenuItem('Sort by modified', () => { workspace.left.sort = 'modified'; persist(true); render(); }, { role:'menuitemradio', 'aria-checked':String(workspace.left.sort === 'modified') }),
           explorerMenuItem('Open Timeline', () => open(TIMELINE_DOCUMENT.id)),
-          explorerMenuItem(workspace.left.expanded.length === allFolders.length ? 'Collapse all collections' : 'Expand all collections', expand),
+          explorerMenuItem(allExpanded ? 'Collapse all collections' : 'Expand all collections', expand),
         );
       }
       const chosen = workspace.left.selected.length
@@ -5778,12 +5134,25 @@ export function createNotesFeature({
       body.classList.add('copal-explorer-overview');
       if (localBinding) {
         const name=binder?.displayName || localPath.at(-1);
-        body.append(h('section',{class:'copal-explorer-overview-docs','aria-label':name},
-          ...(name ? [h('h3',{text:name})] : []),fileTree(scopedDocs,workspace,localPath)));
+        const listingSection = h('section',{class:'copal-explorer-overview-docs','aria-label':name},
+          ...(name ? [h('h3',{text:name})] : []),
+          ...(folders ? [h('small',{'data-journal-destination':'true',text:'New items in ' + (folders.selected || name)})] : []));
+        if (!page?.loading || scopedDocs.length) listingSection.append(fileTree(scopedDocs,workspace,localPath,folders));
+        if (page?.loading) listingSection.append(h('p', {role:'status', text:'Loading Journal pages…'}));
+        if (page?.error) listingSection.append(h('p', {role:'alert', text:page.error.message || 'Journal pages are unavailable.'}));
+        if (page?.error || page?.cursor) {
+          const more = commandButton(page.error ? 'Retry' : 'Load more', () => {
+            void page.more();
+            render();
+          }, {disabled:page.loading});
+          listingSection.append(more);
+        }
+        body.append(listingSection);
       } else body.append(editorFilesExplorer(workspace));
     } else if (workspace.left.tab === 'search') {
       const input = h('input', { class:'copal-note-search-input', type:'search', placeholder:'Search documents and properties…', 'aria-label':'Search documents', value:context().noteSearch || '' });
       const results = h('div', { class:'copal-search-results' });
+      let indexMessage = needsFullIndex() ? 'Loading documents…' : '';
       const draw = () => {
         context().noteSearch = input.value;
         const query = input.value.trim().toLowerCase();
@@ -5804,9 +5173,17 @@ export function createNotesFeature({
             hidden ? h('small', { class:'copal-hidden-badge', text:'hidden' }) : null,
             snippet ? h('small', { text:snippet }) : null);
         }));
-        if (query && !matches.length) results.append(h('p', { class:'copal-empty-inline', text:'No matches' }));
+        if (indexMessage) results.append(h('p', {role:'status', text:indexMessage}));
+        else if (query && !matches.length) results.append(h('p', { class:'copal-empty-inline', text:'No matches' }));
       };
       input.addEventListener('input', draw); body.append(input, results); draw();
+      if (indexMessage) {
+        void loadFullIndex().then(loaded => {
+          if (loaded && input.isConnected) { indexMessage = ''; draw(); }
+        }).catch(error => {
+          if (input.isConnected) { indexMessage = error.message; draw(); }
+        });
+      }
     } else if (['properties', 'links', 'outline'].includes(workspace.left.tab)) {
       const doc = inspectorDoc(workspace);
       if (!doc) body.append(h('p', { class:'copal-empty-inline', text:'No active document.' }));
@@ -5818,7 +5195,9 @@ export function createNotesFeature({
       appendRecentDocuments(body, workspace);
     }
     const handle = resizeHandle('left', workspace);
-    aside.append(sideHead, body, handle);
+    aside.append(sideHead, body);
+    if (binding === 'binder' && manualFooter) aside.append(manualFooter());
+    aside.append(handle);
     return aside;
   }
 
@@ -5831,7 +5210,7 @@ export function createNotesFeature({
     const apply = (value) => {
       workspace[side].width = Math.max(minimum, Math.min(maximum, value));
       handle.setAttribute('aria-valuenow', String(Math.round(workspace[side].width)));
-      const shell = context()?.window.root.querySelector('.copal-notes-workspace');
+      const shell = handle.closest('.copal-notes-workspace');
       const pane = shell?.querySelector(side === 'left' ? '.copal-notes-explorer' : '.copal-notes-right-sidebar');
       pane?.style.setProperty('--copal-pane-width', `${workspace[side].width}px`);
     };
@@ -5876,20 +5255,63 @@ export function createNotesFeature({
     const recentlyClosed = () => JSON.stringify([workspace.closed, Object.keys(workspace.closedImageRecovery || {})]);
     const tabStripCurrent = request => request.adapterContext && tablist.isConnected && context() === owner
       && owner.window.visible && owner.noteWorkspace === workspace && currentScope(owner) === scope
-      && activeGroup(workspace)?.id === group.id && request.adapterContext.closed === recentlyClosed();
+      && findWorkspaceGroup(workspace, group.id) === group && request.adapterContext.closed === recentlyClosed();
+    const blank = node => node === tablist || Boolean(node.closest?.('[data-editor-tab-empty]'));
+    if (editorConsumer) {
+      tablist.addEventListener('dblclick', event => {
+        if (blank(event.target)) void openFilesTab({ groupId:group.id, newTab:true });
+      });
+    }
     registerAdapter(tablist, {
-      hitTest:node => node === tablist,
-      capture:() => activeGroup(workspace)?.id === group.id && (workspace.closed.length || Object.keys(workspace.closedImageRecovery || {}).length)
-        ? { closed:recentlyClosed() } : null,
+      hitTest:blank,
+      capture:() => editorConsumer || activeGroup(workspace)?.id === group.id && (workspace.closed.length || Object.keys(workspace.closedImageRecovery || {}).length)
+        ? { closed:recentlyClosed(), canReopen:activeGroup(workspace)?.id === group.id &&
+          Boolean(workspace.closed.length || Object.keys(workspace.closedImageRecovery || {}).length) } : null,
       isCurrent:tabStripCurrent,
-      commands:() => [{ id:'editor.reopen-closed', label:'Reopen closed tab' }],
+      commands:request => [
+        ...(editorConsumer ? [{ id:'editor.new-files-tab', label:'New Files Tab' }] : []),
+        ...(request.adapterContext.canReopen ? [{ id:'editor.reopen-closed', label:'Reopen closed tab' }] : []),
+      ],
       execute:(command, request) => {
-        if (command !== 'editor.reopen-closed' || !tabStripCurrent(request)) return false;
+        if (!tabStripCurrent(request)) return false;
+        if (command === 'editor.new-files-tab') return openFilesTab({ groupId:group.id, newTab:true });
+        if (command !== 'editor.reopen-closed' || !request.adapterContext.canReopen || activeGroup(workspace)?.id !== group.id) return false;
         reopenClosed();
         return true;
       },
     });
     for (const leaf of group.tabs) {
+      if (editorConsumer && !leaf.docId) {
+        const [label, icon] = { files:['Files','folder'], text:['Text','text'], graph:['Graph','graph'], wiki:['Wiki','book'] }[leaf.view];
+        const selected = leaf.id === group.activeLeafId;
+        const close = () => requestCloseLeaves([leaf]);
+        const tab = h('div', {
+          class:`copal-note-tab${selected ? ' active' : ''}`, role:'tab', 'aria-selected':String(selected),
+          'data-leaf-id':leaf.id, ['data-editor-' + leaf.view + '-tab']:leaf.id,
+        },
+        h('button', { class:'copal-note-tab-label', title:label, 'aria-label':label, onclick:() => setActive(group.id, leaf.id) },
+          iconSpan(uiIcon(icon, 16), 'copal-file-kind'), h('span', { text:label })),
+        h('button', { class:'copal-note-tab-close', text:'×', 'aria-label':`Close ${label} tab`, onclick:close }));
+        const current = () => tab.isConnected && owner.window.visible && !owner.window.body.hidden
+          && context() === owner && currentScope(owner) === scope && findWorkspaceLeaf(owner.noteWorkspace, leaf.id) === leaf;
+        registerAdapter(tab, {
+          hitTest:node => node.closest('.copal-note-tab-close') ? 'native' : true,
+          capture:() => current() ? { leafId:leaf.id } : null,
+          isCurrent:current,
+          commands:() => [{ id:'copal-tab-close', label:'Close tab' },
+            { id:'copal-tab-split-right', label:'Split right' }, { id:'copal-tab-split-below', label:'Split below' }],
+          execute:command => {
+            if (!current()) return false;
+            if (command === 'copal-tab-close') return close();
+            if (command === 'copal-tab-split-right') return splitActive('horizontal', group.id, leaf.id);
+            if (command === 'copal-tab-split-below') return splitActive('vertical', group.id, leaf.id);
+            return false;
+          },
+        });
+        tab.addEventListener('auxclick', event => { if (event.button === 1) { event.preventDefault(); void close(); } });
+        tablist.append(tab);
+        continue;
+      }
       const doc = docs.find((item) => item.id === leaf.docId); if (!doc) continue;
       const tabDirty = Boolean(context()?.noteDrafts?.has(doc.id) || context()?.noteBuffers?.get(doc.id)?.state?.().dirty);
       const tab = h('div', { class:`copal-note-tab${leaf.id === group.activeLeafId ? ' active' : ''}${leaf.pinned ? ' pinned' : ''}`, role:'tab', 'aria-selected':String(leaf.id === group.activeLeafId), draggable:'true', 'data-leaf-id':leaf.id },
@@ -5922,7 +5344,7 @@ export function createNotesFeature({
             { id:captured.pinned ? 'copal-tab-unpin' : 'copal-tab-pin', label:captured.pinned ? 'Unpin tab' : 'Pin tab' },
             { id:'copal-tab-split-right', label:'Split right' },
             { id:'copal-tab-split-below', label:'Split below' },
-            ...captured.groups.map((groupId, index) => ({ id:`copal-tab-move-group:${encodeURIComponent(groupId)}`, label:`Move to group ${index + 1}` })),
+            ...captured.groups.map(groupId => ({ id:`copal-tab-move-group:${encodeURIComponent(groupId)}`, label:'Move to pane ' + (workspaceGroups(workspace).findIndex(pane => pane.id === groupId) + 1) })),
           ].filter(item => !item.disabled);
         },
         execute:async (command, request) => {
@@ -5965,8 +5387,7 @@ export function createNotesFeature({
           }
           if (command === 'copal-tab-split-right' || command === 'copal-tab-split-below') {
             const orientation = command === 'copal-tab-split-right' ? 'horizontal' : 'vertical';
-            if (splitEditorGroup(target.workspace, target.group.id, target.doc, orientation)) { persist(true); render(); }
-            return true;
+            return splitActive(orientation, target.group.id, target.leaf.id);
           }
           if (command.startsWith('copal-tab-move-group:')) {
             const targetGroupId = decodeURIComponent(command.slice('copal-tab-move-group:'.length));
@@ -6028,44 +5449,114 @@ export function createNotesFeature({
       tablist.append(tab);
     }
     const otherGroups = () => workspaceGroups(workspace).filter((candidate) => candidate.id !== group.id);
-    const moveToGroupItems = (leafId) => otherGroups().map((target, index) => commandButton(
-      `Move to group ${index + 1}`,
+    const moveToGroupItems = (leafId) => otherGroups().map(target => commandButton(
+      'Move to pane ' + (workspaceGroups(workspace).indexOf(target) + 1),
       () => { if (moveWorkspaceLeaf(workspace, leafId, target.id)) { persist(true); render(); } },
     ));
-    const groupMenu = wirePopover(h('details', { class:'copal-leaf-menu copal-group-menu' }, h('summary', { text:'⋯', title:'Tab group actions', 'aria-label':'Tab group actions' }), h('div', { class:'copal-popover-menu' },
-      ...((() => {
-        const activeId = group.activeLeafId;
-        const activeLeaf = group.tabs.find((leaf) => leaf.id === activeId);
-        return activeLeaf ? [
-          commandButton('Split right', () => { const doc = workspaceDocuments().find((item) => item.id === activeLeaf.docId); if (doc && splitEditorGroup(workspace, group.id, doc, 'horizontal')) { persist(true); render(); } }),
-          commandButton('Split below', () => { const doc = workspaceDocuments().find((item) => item.id === activeLeaf.docId); if (doc && splitEditorGroup(workspace, group.id, doc, 'vertical')) { persist(true); render(); } }),
-          ...moveToGroupItems(activeId),
-        ] : [];
-      })()),
+    const openNote = () => showChooser({ title:'Open note in this group', choose:(doc) => {
+      if (context() !== owner || currentScope(owner) !== scope || findWorkspaceGroup(workspace, group.id) !== group) return;
+      const leaf = openWorkspaceDocument(workspace, doc, { groupId:group.id, intent:'newTab' });
+      if (leaf) setActive(group.id, leaf.id);
+    } });
+    if (editorConsumer) tablist.append(h('span', { class:'copal-note-tab-empty', 'data-editor-tab-empty':'', 'aria-hidden':'true' }));
+    const isSinglePanel = ['graph','wiki'].includes(editorTabView(group.tabs.find(tab => tab.id === group.activeLeafId)));
+    const groups = workspaceGroups(workspace);
+    const groupNumber = groups.indexOf(group) + 1;
+    const paneLeaf = group.tabs.find(tab => tab.id === group.activeLeafId);
+    const isSplit = groups.length > 1;
+    const label = editorConsumer ? 'Split view and tab group actions' : 'Tab group actions';
+    const groupMenu = wirePopover(h('details', { class:'copal-leaf-menu copal-group-menu' },
+      h('summary', { text:editorConsumer ? 'Split' : '⋯', title:label, 'aria-label':label, 'data-orb-split-menu':'' }),
+      h('div', { class:'copal-popover-menu' },
+      ...[['right','horizontal'],['below','vertical']].map(([direction, orientation]) =>
+        commandButton('Split ' + direction + (isSinglePanel ? ' · open a file' : ''), () => splitActive(orientation, group.id),
+          {'data-orb-split':direction})),
+      ...otherGroups().map(target => commandButton('Focus pane ' + (groups.indexOf(target) + 1), () => {
+        setActive(target.id, target.activeLeafId);
+        focusSplitTab(target.activeLeafId);
+      }, {'data-orb-focus-pane':target.id})),
+      ...(editorConsumer ? [commandButton('Open note', openNote)] : []),
+      ...(isSplit && paneLeaf && !paneLeaf.pinned
+        ? [commandButton('Close active tab', () => requestCloseLeaves([paneLeaf]))] : []),
+      ...moveToGroupItems(group.activeLeafId),
       commandButton('Close other tabs', async () => {
         const activeId = group.activeLeafId; const candidates = group.tabs.filter((leaf) => leaf.id !== activeId && !leaf.pinned);
         await requestCloseLeaves(candidates);
       }),
       commandButton('Close tab group', async () => {
-        const candidates = group.tabs.filter((leaf) => !leaf.pinned);
-        await requestCloseLeaves(candidates);
-      }))));
-    const controls = h('div', { class:'copal-tab-group-controls' },
-      commandButton('+', () => showChooser({ title:'Open note in this group', choose:(doc) => { openWorkspaceDocument(workspace, doc, { groupId:group.id, intent:'newTab' }); persist(true); render(); } }), { title:'Open note', 'aria-label':'Open note' }),
+        await requestCloseLeaves(group.tabs.filter(leaf => !leaf.pinned));
+      }, {'data-orb-close-pane':'', 'aria-label':'Close pane ' + groupNumber}))));
+    const controls = h('div', { class:'copal-tab-group-controls', role:'group', 'aria-label':'Pane ' + groupNumber + ' controls' },
+      editorConsumer
+        ? commandButton('+', () => openFilesTab({ groupId:group.id, newTab:true }), { title:'New Files Tab', 'aria-label':'New Files Tab', 'data-editor-new-files-tab':'' })
+        : commandButton('+', openNote, { title:'Open note', 'aria-label':'Open note' }),
       groupMenu);
     const rightSlot = h('div', { class:'copal-shell-tab-slot right', 'data-shell-slot':'right' });
-    if (ownsShellControls && (shellState.compact || !shellState.rightVisible)) rightSlot.append(shellState.controls.right);
+    if (isSplit && paneLeaf && !['files','graph','wiki'].includes(paneLeaf.view)) {
+      const details = commandButton('Details', () => {
+        if (bar.isConnected && group.activeLeafId === paneLeaf.id) toggleSidebar('right', { groupId:group.id, leafId:paneLeaf.id });
+      }, {
+        class:'copal-btn copal-shell-toggle right',
+        'data-pane-details':group.id,
+        'aria-controls':`copal-${presentationId}-right-sidebar`,
+      });
+      syncShellControl(details, ownsShellControls && shellState.rightVisible, 'tabs');
+      rightSlot.append(details);
+    } else if (!isSplit && ownsShellControls && (shellState.compact || !shellState.rightVisible)) {
+      rightSlot.append(shellState.controls.right);
+    }
     bar.append(controls, rightSlot); return bar;
+  }
+
+  function textLanding(group, leaf, workspace, docs) {
+    const owner = context(), scope = currentScope(owner);
+    const isCurrent = () => context() === owner && currentScope(owner) === scope &&
+      owner.noteWorkspace === workspace && group.activeLeafId === leaf.id && findWorkspaceGroup(workspace, group.id) === group;
+    const run = action => () => {
+      if (!isCurrent()) return;
+      if (workspace.activeLeafId !== leaf.id) setActive(group.id, leaf.id);
+      return action();
+    };
+    const landing = h('section', {class:'copal-text-start', 'data-editor-text-landing':''},
+      h('h2', {text:'Open a file'}),
+      h('div', {class:'copal-text-start-actions'},
+        commandButton('Open file…', run(() => openFileFromPicker({isContextCurrent:isCurrent}))),
+        commandButton('Open folder…', run(() => openFolderFromPicker({isContextCurrent:isCurrent}))),
+        commandButton('Browse files', run(() => openFilesTab({groupId:group.id})))));
+    const recent = scope ? recentDocuments(workspace, docs).slice(0, 6) : [];
+    if (recent.length) {
+      landing.append(h('h3', {text:'Recent documents'}),
+        h('div', {class:'copal-text-start-recent'}, ...recent.map(doc =>
+          commandButton(displayName(doc).split(/[/\\]/).pop(), run(() => open(doc.id)), {class:'copal-doc-row'}))));
+    }
+    return landing;
   }
 
   function renderNode(node, workspace, docs, shellState) {
     if (node.type === 'group') {
-      const group = h('section', { class:`copal-note-group${node.tabs.some((leaf) => leaf.id === workspace.activeLeafId) ? ' active-group' : ''}`, 'data-group-id':node.id });
+      const group = h('section', { class:`copal-note-group${node.tabs.some((leaf) => leaf.id === workspace.activeLeafId) ? ' active-group' : ''}`, 'data-group-id':node.id, role:'region', 'aria-label':'Editor pane ' + (workspaceGroups(workspace).indexOf(node) + 1) });
       const active = node.tabs.find((leaf) => leaf.id === node.activeLeafId) || node.tabs[0] || null;
       if (active && node.activeLeafId !== active.id) node.activeLeafId = active.id;
-      group.append(groupTabs(node, workspace, docs, shellState));
+      if (editorConsumer) group.append(groupTabs(node, workspace, docs, shellState));
       const body = h('div', { class:'copal-note-group-body' });
-      if (active) {
+      if (editorConsumer && active?.view === 'files') {
+        body.append(filesTabPanel(context(), active));
+      } else if (editorConsumer && active?.view === 'text') {
+        body.append(textLanding(node, active, workspace, docs));
+      } else if (editorConsumer && ['graph','wiki'].includes(editorTabView(active))) {
+        body.append(editorModePanel(active.view));
+        const focusGroup = () => {
+          if (workspace.activeLeafId === active.id || !activateWorkspaceLeaf(workspace, node.id, active.id)) return;
+          const current = context();
+          syncSelectionToModel(workspace);
+          current.window.body.querySelectorAll('.copal-note-group').forEach(el => el.classList.toggle('active-group', el === group));
+          bindKeys(workspace, null);
+          void syncFilesTabs(current, workspace);
+          afterRender?.(current.noteShellCache?.shell, active);
+          persist(true);
+        };
+        for (const type of ['focusin','pointerdown']) body.addEventListener(type, focusGroup, true);
+      } else if (active) {
         const doc = docs.find((item) => item.id === active.docId);
         if (doc) body.append(renderLeaf(active, doc, workspace, node));
       } else if (!workspaceLeaves(workspace).length) body.append(emptyWorkspace(workspace));
@@ -6127,10 +5618,10 @@ export function createNotesFeature({
         ...(historyResource || !resourceReadOnly ? [historyButton] : []),
         ...(canMakeEditableWikiCopy(doc) ? [commandButton('Make editable copy', () => startEditableWikiCopy(doc))] : []),
         ...(resourceReadOnly ? [commandButton('Show in Files', () => { void showResourceInFiles(resourceRef); })] : []),
-        commandButton('Split right', () => { if (splitWorkspaceGroup(workspace, group.id, doc, 'horizontal')) { persist(true); render(); } }),
-        commandButton('Split below', () => { if (splitWorkspaceGroup(workspace, group.id, doc, 'vertical')) { persist(true); render(); } }),
-        ...workspaceGroups(workspace).filter((target) => target.id !== group.id).map((target, index) => commandButton(
-          `Move to group ${index + 1}`,
+        commandButton('Split right', () => splitActive('horizontal', group.id, leaf.id)),
+        commandButton('Split below', () => splitActive('vertical', group.id, leaf.id)),
+        ...workspaceGroups(workspace).filter((target) => target.id !== group.id).map(target => commandButton(
+          'Move to pane ' + (workspaceGroups(workspace).indexOf(target) + 1),
           () => { if (moveWorkspaceLeaf(workspace, leaf.id, target.id)) { persist(true); render(); } },
         )),
         commandButton('Reveal in Editor', () => {
@@ -6169,12 +5660,12 @@ export function createNotesFeature({
       commandButton(workspace.settings.previewLayout === 'inline' ? 'Use side-by-side preview' : 'Use inline preview', () => setPreviewLayout(workspace.settings.previewLayout === 'inline' ? 'side-by-side' : 'inline')),
       commandButton('Find and replace', () => cache.editor && showFindReplace(cache.editor)),
       historyButton,
-      commandButton('Split right', () => { if (splitWorkspaceGroup(workspace, group.id, doc, 'horizontal')) { persist(true); render(); } }),
-      commandButton('Split below', () => { if (splitWorkspaceGroup(workspace, group.id, doc, 'vertical')) { persist(true); render(); } }),
+      commandButton('Split right', () => splitActive('horizontal', group.id, leaf.id)),
+      commandButton('Split below', () => splitActive('vertical', group.id, leaf.id)),
       commandButton('Move tab left', () => { const index = group.tabs.findIndex((item) => item.id === leaf.id); if (index > 0 && moveWorkspaceLeaf(workspace, leaf.id, group.id, index - 1)) { persist(true); render(); } }),
       commandButton('Move tab right', () => { const index = group.tabs.findIndex((item) => item.id === leaf.id); if (index >= 0 && index < group.tabs.length - 1 && moveWorkspaceLeaf(workspace, leaf.id, group.id, index + 1)) { persist(true); render(); } }),
-      ...workspaceGroups(workspace).filter((target) => target.id !== group.id).map((target, index) => commandButton(
-        `Move to group ${index + 1}`,
+      ...workspaceGroups(workspace).filter((target) => target.id !== group.id).map(target => commandButton(
+        'Move to pane ' + (workspaceGroups(workspace).indexOf(target) + 1),
         () => { if (moveWorkspaceLeaf(workspace, leaf.id, target.id)) { persist(true); render(); } },
       )),
       ...(resourceRef ? [commandButton('Show in Files', () => { void showResourceInFiles(resourceRef); })] : []),
@@ -6338,7 +5829,8 @@ export function createNotesFeature({
 
   function syncFocusedImage(current, workspace) {
     const leaf=activeLeaf(workspace);
-    current.noteWorkbenchMenu?.setContextualMenus?.(Boolean(current.noteImages?.get(leaf?.docId)));
+    current.noteWorkbenchMenu?.setContextualMenus?.(leaf?.view === 'files' ? 'files'
+      : current.noteImages?.get(leaf?.docId) ? 'image' : 'document');
     for (const image of current.noteImages?.values() || []) {
       for (const view of image.views.values()) view.runtime?.setFocused(view.leafId === leaf?.id);
     }
@@ -6353,7 +5845,9 @@ export function createNotesFeature({
     current.noteActivationSequence=Number(current.noteActivationSequence || 0)+1;
     syncSelectionToModel(workspace); bindKeys(workspace,cache.doc); trackDocumentNavigation(current,workspace);
     current.window.root.querySelectorAll('.copal-note-group').forEach(node=>node.classList.toggle('active-group',node.dataset.groupId === group.id));
+    void syncFilesTabs(current, workspace);
     syncFocusedImage(current,workspace);
+    if (editorConsumer) afterRender?.(current.noteShellCache?.shell, leaf);
     persistActiveContext(); persist(true);
   }
 
@@ -6394,293 +5888,18 @@ export function createNotesFeature({
       const viewCache=cache;
       root.addEventListener('pointerdown',event=>{ if (event.button === 0) focusVisibleEditorLeaf(current,viewCache); },true);
       root.addEventListener('focusin',()=>focusVisibleEditorLeaf(current,viewCache));
-      cache.graphicalMedia=mountImageRegion({root:body,selector:'img.copal-attachment',isCurrent:()=>context()?.noteLeafViews?.get(leaf.id)===cache});
       current.noteLeafViews.set(leaf.id, cache);
     }
+    cache.suspended = false;
+    cache.graphicalMedia ||= mountImageRegion({root:cache.body, selector:'img.copal-attachment',
+      isCurrent:() => !cache.suspended && context()?.noteLeafViews?.get(leaf.id) === cache});
     cache.leaf = leaf; cache.doc = doc;
     const helpMode = presentationId === 'wiki' ? 'wiki' : leaf.view === 'image' ? 'image' :
       isJournalPage(doc) ? 'journal' :
       leaf.rawSource || ['note','markdown','wiki'].includes(leaf.view) ? 'text' : null;
     if (helpMode) cache.root.dataset.editorHelpMode = helpMode;
     else delete cache.root.dataset.editorHelpMode;
-    if(doc.kind==='host-video') {
-      const resource=doc.resource, ref=resource?.locator?.opaqueRef, revision=resource?.revision, format=doc.previewFormat;
-      const signature=JSON.stringify([ref,revision,format?.policyGeneration,doc.recordingJobHint,doc.recordingCoverage]);
-      cache.header.replaceChildren(h('strong',{text:doc.name}),h('span',{class:'copal-leaf-mode',text:'Read-only recording'}));
-      if(cache.videoSignature!==signature || cache.videoResource!==resource) {
-        cache.videoReview?.dispose();cache.videoSignature=signature;cache.videoResource=resource;
-        const owner=current, scope=currentScope(owner), generation=state.filesGeneration, policy=state.filesPolicyGeneration;
-        const bound=()=>context()===owner && currentScope(owner)===scope && state.filesGeneration===generation && state.filesPolicyGeneration===policy && owner.noteLeafViews?.get(leaf.id)===cache && cache.doc===doc && doc.resource===resource && resource?.locator?.opaqueRef===ref;
-        const valid=()=>bound() && cache.root.isConnected;
-        if(!ref || !revision || format?.formatId!=='video' || !bound()) {cache.body.textContent='Recording source is unavailable.';return cache.root;}
-        const url=filesFacadeClient.contentUrl(ref,{purpose:'preview',expectedRevision:revision});
-        const attempts=owner.noteVideoFrameAttempts ||= new Map(), attempt=attempts.get(doc.id) || {};attempts.set(doc.id,attempt);
-        const trimAttempts=owner.noteVideoTrimAttempts ||= new Map(), trimAttempt=trimAttempts.get(doc.id) || {};trimAttempts.set(doc.id,trimAttempt);
-        const scopeCurrent=()=>context()===owner && currentScope(owner)===scope && state.filesGeneration===generation && state.filesPolicyGeneration===policy;
-        const exportAttempts=owner.noteVideoExportAttempts ||= new Map(), exportAttempt=exportAttempts.get(doc.id) || {};exportAttempts.set(doc.id,exportAttempt);
-        cache.videoReview=mountVideoReview(cache.body,{url,name:doc.name,resourceRef:ref,isCurrent:valid,
-          recordingCoverage:doc.recordingCoverage,nativeRecording:Boolean(doc.recordingJobHint),hasPendingFrame:()=>Boolean(attempt.unknown || attempt.handles?.length),
-          hasPendingTrim:()=>Boolean(trimAttempt.jobID),
-          hasPendingExport:()=>Boolean(exportAttempt.operationID),
-          onCheckExport:async()=>{if(!scopeCurrent() || !exportAttempt.operationID || exportAttempt.busy)throw Error('Original export status is unavailable.');
-            exportAttempt.busy=true;try{const id=exportAttempt.operationID;const result=await filesFacadeClient.operationReceipt(id);
-              if(!scopeCurrent() || exportAttempt.operationID!==id)throw Error('Original account or Files scope changed.');
-              if(['complete','failed','cancelled'].includes(result?.state))exportAttempt.operationID=null;
-              return `Original export: ${result?.state || 'unknown'}. ${exportAttempt.operationID?'Check status again; do not resubmit.':''}`;
-            }finally{exportAttempt.busy=false;}},
-          onExport:async(selectionCurrent)=>{if(exportAttempt.busy || exportAttempt.operationID)throw Error('Check the original export status first.');
-            const chat=String(window.sessionModule?.getCurrentSessionId?.() || ''),origin=capturePickerOrigin();
-            const frozenRevision={kind:revision.kind,value:revision.value},resourceID=String(resource.key?.resourceId || ''), recordingJobHint=doc.recordingJobHint || null;
-            const stillCurrent=()=>valid() && selectionCurrent() && pickerOriginCurrent(origin) && activeLeaf(owner.noteWorkspace)?.id===leaf.id
-              && String(window.sessionModule?.getCurrentSessionId?.() || '')===chat && resource?.revision?.kind===frozenRevision.kind
-              && resource?.revision?.value===frozenRevision.value && String(resource.key?.resourceId || '')===resourceID && (doc.recordingJobHint || null)===recordingJobHint;
-            if(!chat || !resourceID || !stillCurrent())throw Error('The original task or recording changed.');
-            exportAttempt.busy=true;try{
-              const response=await fetch(`/api/session/${encodeURIComponent(chat)}/plan/feedback`,{credentials:'same-origin',cache:'no-store'});
-              const data=await response.json();if(!stillCurrent() || !response.ok || !Array.isArray(data.entries))throw Error('Feedback is unavailable.');
-              const notes=data.entries.filter(entry=>entry?.resourceTarget?.resource?.resourceID===resourceID
-                && entry.resourceTarget.resource.revision?.kind===frozenRevision.kind && entry.resourceTarget.resource.revision?.value===frozenRevision.value
-                && ['frame','time_range'].includes(entry.resourceTarget.anchor?.kind) && typeof entry.id==='string').slice(0,64);
-              if(!notes.length)throw Error('No matching recorded feedback is available.');
-              const chosen=await styledPrompt(notes.map((entry,i)=>`${i+1}. ${String(entry.text || '').slice(0,160)}`).join('\n')+'\n\nEnter note numbers separated by commas.',{title:'Choose feedback to export'});
-              if(chosen==null)return;if(!stillCurrent())throw Error('The original recording changed.');
-              const numbers=chosen.split(',').map(value=>value.trim());
-              if(!numbers.length || numbers.some(value=>!/^\d+$/.test(value) || +value<1 || +value>notes.length) || new Set(numbers.map(Number)).size!==numbers.length)throw Error('Choose distinct listed note numbers.');
-              const selected=numbers.map(value=>notes[Number(value)-1].id);
-              const includeSource=await styledConfirm('Include the original recording in the ZIP? Playback times remain unverified.',{title:'Recording export',confirmText:'Include recording'});
-              if(!stillCurrent())throw Error('The original recording changed.');
-              const destination=await new Promise(resolve=>{const picker=createResourcePicker({client:filesFacadeClient,purpose:'folder',...pickerScope(),originWindow:origin.window,
-                getGeneration:()=>Number(state.filesGeneration || state.contextEpoch || 0),getAccountScope:()=>String(state.accountId || ''),getWorkspaceScope:()=>String(state.workspace || ''),
-                isOriginCurrent:stillCurrent,isCompatible:item=>item.provider==='host' && item.capabilities?.write===true ? '' : 'Choose a writable Host folder.',
-                onSelect:item=>{resolve(item.ref);return true;},onCancel:()=>resolve(null),onClose:()=>resolve(null)});void picker.open();});
-              if(!destination)return;if(!stillCurrent())throw Error('The original recording changed.');
-              const name=await styledPrompt('Name the new ZIP.',{title:'Export feedback',defaultValue:`${String(doc.name || 'recording').replace(/\.webm$/i,'')}-feedback.zip`});
-              if(name==null)return;if(!stillCurrent())throw Error('The original recording changed.');
-              if(!await styledConfirm(`Export ${selected.length} selected feedback item(s)${includeSource?' with the recording':''} to ${name}? Times are unverified playback hints.`,{title:'Review export',confirmText:'Export'}))return;
-              if(!stillCurrent())throw Error('The original recording changed.');
-              const id=crypto.randomUUID();exportAttempt.operationID=id;
-              const result=await fetch('/api/files-v1/recording-bundle',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:1,session_id:chat,source_ref:ref,expected_revision:frozenRevision,feedback_ids:selected,include_source:includeSource,operation_id:id,item_id:'bundle',destination_ref:destination,name,...(recordingJobHint ? {original_job_id:recordingJobHint} : {})})});
-              const payload=await result.json();if(!scopeCurrent() || exportAttempt.operationID!==id)throw Error('Original export outcome is unknown; check status.');
-              if(!result.ok)throw Error('Original export outcome is unknown; check status.');
-              if(['complete','failed','cancelled'].includes(payload?.state))exportAttempt.operationID=null;
-              if(payload?.state!=='complete')throw Error('Export pending; check original status.');
-              return true;
-            }finally{exportAttempt.busy=false;}},
-          onTeach:async(anchor,selectionCurrent)=>{
-            const frozenRevision={kind:revision.kind,value:revision.value};
-            const selectionValid=()=>valid() && selectionCurrent() && resource?.revision?.kind===frozenRevision.kind && resource?.revision?.value===frozenRevision.value;
-            if(!selectionValid())throw Error('The original recording changed.');
-            const {reviewRecordingSkillDraft}=await import('../skills.js');
-            if(!selectionValid())throw Error('The original recording changed.');
-            const intentCurrent=()=>currentScope(owner)===scope && state.filesGeneration===generation && state.filesPolicyGeneration===policy;
-            const statusCurrent=()=>currentScope(owner)===scope;
-            if(!reviewRecordingSkillDraft({sourceLabel:String(doc.name || 'Recording'),target:{resourceRef:ref,expectedRevision:frozenRevision,anchor},isCurrent:intentCurrent,statusCurrent}))
-              throw Error('Finish the existing Skills draft first.');
-            const modal=document.getElementById('memory-modal');
-            if(!modal || modal.classList.contains('hidden')) (document.getElementById('tool-memory-btn') || document.getElementById('rail-memory'))?.click();
-            document.querySelector('.memory-tab[data-memory-tab="add"]')?.click();
-          },
-          onCheckTrim:async()=>{const checkCurrent=()=>scopeCurrent() && valid();
-            if(!checkCurrent() || trimAttempt.busy || !trimAttempt.jobID)throw Error('Original trim status is unavailable.');
-            trimAttempt.busy=true;try{const {describeTrimTiming}=await import('../mediaJobFlow.js');const id=trimAttempt.jobID;
-              if(!checkCurrent())throw Error('Original recording view changed.');
-              let result=await filesFacadeClient.mediaAction('status',id);if(!checkCurrent() || trimAttempt.jobID!==id)throw Error('Original recording view changed.');
-              if(result?.state==='collecting'){result=await filesFacadeClient.mediaAction('collect',id);if(!checkCurrent() || trimAttempt.jobID!==id)throw Error('Original recording view changed.');}
-              const timing=result?.trimTiming ? ` ${describeTrimTiming(result.trimTiming)}` : '';
-              if(['complete','failed','cancelled'].includes(result?.state))trimAttempt.jobID=null;
-              return `Trim job ${id}: ${result?.state || 'unknown'}.${timing}${result?.state==='unknown_outcome'?' Check the original job in Media jobs; do not resubmit.':''}`;
-            }finally{trimAttempt.busy=false;}},
-          onTrim:async(range,selectionCurrent)=>{if(trimAttempt.busy || trimAttempt.jobID)throw Error('Check the original trim job first.');
-            const chat=String(window.sessionModule?.getCurrentSessionId?.() || ''), origin=capturePickerOrigin();
-            const frozenRevision={kind:revision.kind,value:revision.value}, frozenResourceID=String(resource.key?.resourceId || ''), frozenName=String(doc.name || '');
-            const stillCurrent=()=>valid() && selectionCurrent() && pickerOriginCurrent(origin) && activeLeaf(owner.noteWorkspace)?.id===leaf.id
-              && String(window.sessionModule?.getCurrentSessionId?.() || '')===chat && resource?.revision?.kind===frozenRevision.kind && resource?.revision?.value===frozenRevision.value
-              && String(resource.key?.resourceId || '')===frozenResourceID;
-            if(!chat || !frozenResourceID || !stillCurrent())throw Error('The original task or recording changed.');
-            const chooseDestination=()=>new Promise(resolve=>{const picker=createResourcePicker({client:filesFacadeClient,purpose:'folder',...pickerScope(),originWindow:origin.window,
-              getGeneration:()=>Number(state.filesGeneration || state.contextEpoch || 0),getAccountScope:()=>String(state.accountId || ''),getWorkspaceScope:()=>String(state.workspace || ''),
-              isOriginCurrent:stillCurrent,isCompatible:item=>item.provider==='host' && item.capabilities?.write===true ? '' : 'Choose a writable Host folder.',
-              onSelect:item=>{resolve(item.ref);return true;},onCancel:()=>resolve(null),onClose:()=>resolve(null)});void picker.open();});
-            trimAttempt.busy=true;try{const {runTrimMediaFlow}=await import('../mediaJobFlow.js');
-              await runTrimMediaFlow({client:filesFacadeClient,ui:{styledPrompt,styledConfirm},sessionID:chat,current:stillCurrent,chooseDestination,
-                source:{resourceRef:ref,resourceID:frozenResourceID,name:frozenName,revision:frozenRevision,startMs:range.startMs,endMs:range.endMs},
-                onIssued:id=>{trimAttempt.jobID=id;},status:(message,error=false)=>{if(stillCurrent())cache.status.textContent=message;}});
-            }finally{trimAttempt.busy=false;}},
-          onCheckFrame:async()=>{if(!scopeCurrent())throw Error('Original account or Files scope changed.');if(attempt.unknown)throw Error('Original frame save outcome is unknown; do not resubmit.');if(!attempt.handles?.length)return 'No frame save is pending.';const files=await import('../files.js');const result=await files.reconcileBrowserReportImport(attempt.handles,{isCurrent:scopeCurrent});if(!scopeCurrent())throw Error('Original account or Files scope changed.');if(!result?.terminal){attempt.handles=result?.receiptHandles || attempt.handles;throw Error('Frame save remains pending.');}attempt.handles=null;return result.committed?'Frame copy saved; source correspondence is unverified.':'Frame copy was not saved.';},
-          onSaveFrame:async(blob,timeMs,selectionCurrent)=>{if(attempt.busy || attempt.unknown || attempt.handles?.length)throw Error('Check the previous frame save status first.');attempt.busy=true;try{
-            const files=await import('../files.js');if(!valid()||!selectionCurrent())throw Error('Recording or selected frame changed.');
-            const frameFile=new File([blob],`${doc.name.replace(/\.webm$/i,'')}-frame.png`,{type:'image/png'}), source={version:1,kind:'video_frame_copy',sourceRef:ref,expectedRevision:revision,timeHintMs:timeMs};
-            let result,dispatched=false;try{result=await files.importBrowserReportFile(frameFile,{purpose:'video-frame',videoFrameSource:source,isCurrent:()=>valid()&&selectionCurrent(),beforeDispatch:async()=>{const stat=await filesFacadeClient.stat(ref);const ok=valid()&&selectionCurrent()&&stat?.id===resource.key.resourceId&&stat?.revision?.kind===revision.kind&&stat?.revision?.value===revision.value;if(ok)dispatched=true;return ok;}});}catch(error){if(dispatched)attempt.unknown=true;throw error;}
-            if(result?.receiptHandles?.length){attempt.handles=result.receiptHandles;throw Error('Frame save pending; check its status.');}
-            if(result?.submitted && !result?.committed && !result?.rejected){attempt.unknown=true;throw Error('Frame save outcome unknown; do not resubmit.');}
-            if(!result?.committed)throw Error(result?.cancelled?'Frame save cancelled.':'Frame copy was not saved.');
-          }finally{attempt.busy=false;}},onFeedback:async(anchor,selectionCurrent,explaining)=>{
-          const chat=String(window.sessionModule?.getCurrentSessionId?.() || '');
-          const stillCurrent=()=>valid() && selectionCurrent() && String(window.sessionModule?.getCurrentSessionId?.() || '')===chat && activeLeaf(owner.noteWorkspace)?.id===leaf.id;
-          if(!chat || !stillCurrent())throw Error('The original task or recording changed.');
-          const witness=await captureFeedbackScope(chat,stillCurrent);if(!stillCurrent())throw Error('The original task or recording changed.');
-          const detail={chat,target:{resourceRef:ref,expectedRevision:revision,anchor,scope:witness},label:'Recording playback position · unverified',isCurrent:stillCurrent,accepted:false};
-          detail.text=explaining ? 'Explain the selected recording position or range. No video frames or transcript were supplied; state when the available tools cannot inspect them.' : 'Recording annotation: ';
-          document.dispatchEvent(new CustomEvent('openclank:resource-feedback-draft',{detail}));
-          if(!detail.accepted)throw Error('Open the original task feedback panel and finish its current draft first.');
-        }});
-        cache.status.textContent='Playback position is an unverified hint; original recording is unchanged.';
-      }
-      return cache.root;
-    }
-    if (['safetensors-inspect','model-header-inspect'].includes(doc.kind)) {
-      const ref=doc.resource?.locator?.opaqueRef, revision=doc.resource?.revision, format=doc.previewFormat;
-      const signature=JSON.stringify([ref,revision,format?.policyGeneration]);
-      cache.header.replaceChildren(h('strong',{text:doc.name || metadataLabel(format?.formatId)}),h('span',{class:'copal-leaf-mode',text:'Read-only declarations'}));
-      if (cache.iwiSignature !== signature) {
-        cache.iwiController?.abort(); cache.iwiSignature=signature;
-        const owner=current, scope=currentScope(owner), generation=state.filesGeneration, policy=state.filesPolicyGeneration;
-        const controller=new AbortController(); cache.iwiController=controller;
-        const valid=()=>!controller.signal.aborted && context()===owner && currentScope(owner)===scope && state.filesGeneration===generation
-          && state.filesPolicyGeneration===policy && owner.noteLeafViews?.get(leaf.id)===cache && cache.doc===doc;
-        cache.body.replaceChildren(h('p',{text:format?.formatId === 'wasm' ? 'Reading bounded section framing…' : format?.formatId === 'fastfile' ? 'Scanning bounded FastFile candidates…' : format?.formatId === 'asar' ? 'Reading bounded archive header…' : 'Reading bounded model header…'}));
-        void (async()=>{ try {
-          const result=await filesFacadeClient.inspectModelHeader(ref,revision,{signal:controller.signal,format:format.formatId});
-          if (!valid()) return;
-          cache.body.replaceChildren(h('pre',{text:metadataDetails(result,ref,revision,format.policyGeneration,format.formatId)}));
-          cache.status.replaceChildren(h('span',{text:format.formatId === 'wasm' ? 'Framing only; module and payload not validated' : format.formatId === 'fastfile' ? 'Heuristic candidates; payload not verified' : 'Header declarations; payload not verified'}));
-        } catch(error) { if(valid()) cache.body.replaceChildren(h('p',{class:'copal-inspector-error',text:error.message || 'Inspection unavailable.'})); } })();
-      }
-      return cache.root;
-    }
-    if (doc.kind === 'derived-iwi-preview') {
-      const ref = doc.resource?.locator?.opaqueRef, revision = doc.resource?.revision, format = doc.previewFormat;
-      const signature = JSON.stringify([ref, revision, format?.decoderGeneration, format?.policyGeneration]);
-      cache.header.replaceChildren(h('strong', { text:doc.name || 'IWI preview' }), h('span', { class:'copal-leaf-mode', text:'Read-only preview' }));
-      if (cache.iwiSignature !== signature) {
-        cache.iwiController?.abort();
-        if (cache.iwiObjectURL) URL.revokeObjectURL(cache.iwiObjectURL);
-        cache.iwiObjectURL = null; cache.iwiSignature = signature;
-        const owner = current, scope = currentScope(owner), generation = state.filesGeneration, policy = state.filesPolicyGeneration;
-        const controller = new AbortController(); cache.iwiController = controller;
-        const valid = () => !controller.signal.aborted && context() === owner && currentScope(owner) === scope
-          && state.filesGeneration === generation && state.filesPolicyGeneration === policy && owner.noteLeafViews?.get(leaf.id) === cache
-          && cache.doc === doc && JSON.stringify([doc.resource?.locator?.opaqueRef, doc.resource?.revision,
-            doc.previewFormat?.decoderGeneration, doc.previewFormat?.policyGeneration]) === signature;
-        cache.body.replaceChildren(h('p', { text:'Loading read-only preview…' }));
-        void (async () => {
-          try {
-            if (!ref || format?.resourceRef !== ref || (Number(policy) > 0 && Number(format.policyGeneration) !== Number(policy))) throw new Error('The preview scope changed. Reopen the source.');
-            const response = await fetch(filesFacadeClient.contentUrl(ref, { purpose:'preview', expectedRevision:revision }), { signal:controller.signal });
-            if (!valid()) return;
-            const result = await readIwiPreview(response, { descriptor:format, revision, signal:controller.signal });
-            if (!valid()) return;
-            cache.iwiObjectURL = URL.createObjectURL(result.blob);
-            const preview = h('div', { class:'copal-asset-view image' }, h('img', { src:cache.iwiObjectURL, alt:doc.name || 'IWI preview', 'data-copal-image-preview':'', tabindex:'0' }));
-            registerReadingContextMenu(preview, cache);
-            cache.body.replaceChildren(preview);
-            cache.status.replaceChildren(h('span', { text:`Read-only ${result.evidence.variant} preview` }));
-          } catch (error) {
-            if (valid()) cache.body.replaceChildren(h('p', { class:'copal-inspector-error', text:error.message || 'The IWI preview is unavailable.' }));
-          }
-        })();
-      }
-      return cache.root;
-    }
-    if (doc.kind === 'image-session') {
-      const image = current.noteImages?.get(doc.id);
-      cache.header.replaceChildren(h('strong', {text:doc.name || 'Image'}));
-      if (!image || !leaf.image?.viewId) {
-        if (!image && leaf.image?.recovery?.sourceKey == null && leaf.image?.recovery?.draftId && !cache.blankRecoveryStarted) { cache.blankRecoveryStarted=true; cache.body.textContent='Checking image draft…'; void recoverBlankLeaf(current,leaf,cache).catch(error=>{if (current.noteLeafViews?.get(leaf.id)===cache) cache.body.textContent=error.message || 'Blank image recovery is unavailable.';}); }
-        else if (!cache.blankRecoveryStarted) {
-          const recovery=leaf.image?.recovery;
-          const status=h('p',{text:'Image recovery is unavailable. The saved recovery details are preserved.'});
-          cache.body.replaceChildren(status);
-          if (recovery?.sourceKey?.provider==='files' && recovery.opaqueRef && recovery.sourceRevision && imageRecoveryInScope(recovery,current)) {
-            const scope=currentScope(current);
-            const isCurrent=()=>context()===current && currentScope(current)===scope &&
-              findWorkspaceLeaf(current.noteWorkspace,leaf.id)===leaf && leaf.image.recovery===recovery &&
-              current.noteLeafViews?.get(leaf.id)===cache && current.window?.visible;
-            cache.body.append(commandButton('Reopen saved image',async ()=>{
-              if (!isCurrent()) return;
-              try {
-                await resourceOpener({resourceRef:recovery.opaqueRef,expectedRevision:recovery.sourceRevision,
-                  expectedApp:'imps',isCurrent,validateResponse:response=>{
-                    if (response?.resource?.id!==recovery.sourceKey.resourceId) throw new Error('The saved image identity changed.');
-                  }});
-              } catch (_) {
-                if (isCurrent()) status.textContent='The saved image is unavailable. Try again when Files is available, or reopen the exact image from Files.';
-              }
-            }));
-          }
-        }
-        return cache.root;
-      }
-      image.views ||= new Map();
-      const viewId=leaf.image.viewId;
-      let imageView=image.views.get(viewId);
-      if (!imageView) { imageView={id:viewId,leafId:leaf.id,runtime:null,lifetime:null,mounting:false,mountAttempt:0,mountBlocked:false}; image.views.set(viewId,imageView); }
-      if (imageView.leafId !== leaf.id) { cache.body.textContent='Image view identity conflict.'; return cache.root; }
-      cache.imageId=doc.id; cache.imageViewId=viewId;
-      if (imageView.runtime && !imageView.mounting && !imageView.runtime.isEditorOpen()) { imageView.lifetime?.dispose(); imageView.lifetime=null; imageView.runtime=null; }
-      if (imageView.mountBlocked && !imageView.mounting) showImageMountRecovery(current,image,imageView,cache,leaf.id);
-      if (!imageView.runtime && !imageView.mounting && !imageView.mountBlocked) {
-        imageView.mounting=true;
-        imageView.mountAttempt++;
-        const owner=current, scope=image.scope, session=image.session, root=cache.body, view=imageView;
-        const currentView=()=>context()===owner && currentScope(owner)===scope && owner.noteImages?.get(doc.id)===image && image.views.get(viewId)===view && owner.noteLeafViews.get(leaf.id)===cache;
-        const authority={isActive:()=>context()===owner,validateScope:target=>currentScope(owner)===scope && target.scope.accountId===state.accountId && target.scope.workspaceId===String(state.workspace || '') && document.body.dataset.accountId===target.scope.accountId,
-          validate:target=>authority.validateScope(target) && (image.blank ? target.sessionId===session.sessionId && target.sourceKey==null && target.sourceRevision==null && target.sourceDigest==null && target.opaqueRef==null && target.projectId==null && target.projectRevision==null : target.sourceKey?.provider==='files')};
-        (async()=>{ try {
-          if (image.initialLoad) await image.initialLoad;
-          if (!currentView()) return;
-          const [{createImageRuntime},{default:modalManager}]=await Promise.all([import('../imps.js'),import('../modalManager.js')]);
-          if (image.initialLoad) await image.initialLoad;
-          if (!currentView()) return;
-          if (!authority.validateScope(session.captureTarget())) throw new Error('Image authority changed');
-          const retained=Boolean(session.getSceneAuthority());
-          view.lifetime=createEditorLifetime();
-          const persistence=session.getPersistenceController()?.adapter || createImagePersistence({session,authority,filesClient:filesFacadeClient});
-          const visible = () => root.isConnected && authority.isActive() && owner.window.visible && !owner.window.body.hidden
-            && groupForLeaf(owner.noteWorkspace,leaf.id)?.activeLeafId === leaf.id;
-          root.replaceChildren();
-          view.runtime=createImageRuntime({session,root,lifetime:view.lifetime,authority,persistence,modalManager,viewId,hostOriginal:image.hostOriginal,requestHostSave:()=>saveImageToChosenHost(owner,image),
-            onContextFeedback:(region, chat, isCurrent) => sendImageRegionFeedback(region, chat, () => currentView() && visible() && isCurrent()),
-          });
-          root.style.visibility='hidden';
-          view.runtime.setVisible(visible());
-          const runtime=view.runtime, attachmentSource=image.initialAttachment;
-          const load=(async()=>{
-            const result=retained ? await runtime.mountRetained() :
-              attachmentSource ? await runtime.openAttachmentSource(attachmentSource,doc.name,image.initialProvenance) :
-              image.blank ? await runtime.openEditor(null,null,image.presetSize,doc.name) : await runtime.openResource(session.captureTarget().opaqueRef);
-            if (result?.status==='unavailable' || !runtime.isSceneReady()) throw new Error(result?.reason || 'Image opening did not finish.');
-            session.markInitialized();
-            if (!authority.validateScope(session.captureTarget())) throw new Error('Image authority changed');
-            image.initialAttachment=null; image.initialProvenance=null;
-            if (!attachmentSource && (!retained || image.restoreDraft) && session.captureTarget().draftId) {
-              image.restoreDraft=true;
-              const restored=await session.restoreDraft(viewId);
-              if (restored?.status!=='restored') throw new Error(restored?.reason || 'Image draft restore unavailable');
-              image.restoreDraft=false;
-            }
-          })();
-          if (!retained || image.restoreDraft) image.initialLoad=load;
-          try { await load; } finally { if (image.initialLoad===load) image.initialLoad=null; }
-          if (!currentView()) { view.runtime?.retireView?.(); return; }
-          root.style.visibility='';
-          view.runtime.setSharedCommands(Boolean(current.noteWorkbenchMenu));
-          view.runtime.setFocused(activeLeaf(owner.noteWorkspace)?.id === leaf.id);
-          view.runtime.setVisible(visible());
-          cache.status.hidden=true;
-          cache.status.style.display='none';
-          image.readyViews?.get(viewId)?.resolve(view.runtime); image.readyViews?.delete(viewId);
-        } catch (error) {
-          image.readyViews?.get(viewId)?.reject(error); image.readyViews?.delete(viewId);
-          view.lifetime?.dispose(); view.lifetime=null; view.runtime=null; view.mountBlocked=true;
-          root.style.visibility='';
-          if (currentView()) { root.replaceChildren(); showImageMountRecovery(owner,image,view,cache,leaf.id,error?.message); }
-        }
-        finally { if (!currentView()) { image.readyViews?.get(viewId)?.reject(new Error('The target image view was superseded.')); image.readyViews?.delete(viewId); } view.mounting=false; } })();
-      }
-      imageView.runtime?.setVisible(true);
-      return cache.root;
-    }
+    if (renderMediaLeaf(cache, leaf, doc, current)) return cache.root;
     if (leaf.view === 'base' || leaf.view === 'canvas') {
       if (cache.rawSourceActive !== leaf.rawSource) {
         if (leaf.rawSource) disposeSheet(cache);
@@ -6710,97 +5929,7 @@ export function createNotesFeature({
     }
     leafHeader(cache, leaf, doc, workspace, group);
     cache.body.classList.toggle('copal-rendered-article-scroll', doc.readOnly === true);
-    if (doc.kind !== 'slides' && cache.slideView) {
-      cache.slideUnsubscribe?.(); cache.slideUnsubscribe = null;
-      cache.slideView.dispose(); cache.slideView = null;
-    }
-    if (doc.kind !== 'workbook' && cache.workbookView) {
-      cache.workbookUnsubscribe?.(); cache.workbookUnsubscribe = null;
-      cache.workbookView.dispose(); cache.workbookView = null;
-    }
-    if (doc.kind === 'workbook' && (leaf.mode === 'source' || leaf.rawSource)) {
-      cache.workbookUnsubscribe?.(); cache.workbookUnsubscribe = null;
-      cache.workbookView?.dispose(); cache.workbookView = null;
-      if (doc.readOnly || doc.sharedText?.format === 'workbook') { disposeRawEditor(cache); cache.body.replaceChildren(h('pre', {class:'copal-readonly-source', tabindex:'0', 'aria-label':'Read-only source'}, h('code', {text:sourceValue(doc)}))); }
-      else updateSourceLeaf(cache, leaf, doc, workspace);
-      updateLeafStatus(cache); return cache.root;
-    }
-    if (doc.kind === 'workbook') {
-      if (cache.editor) disposeRawEditor(cache);
-      const workbookBinding = JSON.stringify([doc.resource?.key, doc.resource?.capabilities?.edit, doc.readOnly]);
-      if (cache.workbookView && (cache.workbookDoc !== doc || cache.workbookBinding !== workbookBinding)) {
-        cache.workbookUnsubscribe?.(); cache.workbookUnsubscribe = null;
-        cache.workbookView.dispose(); cache.workbookView = null;
-      }
-      if (!cache.workbookView) {
-        const owner = current, scope = currentScope(owner), boundDoc = doc, boundBinding = workbookBinding;
-        const valid = () => context() === owner && currentScope(owner) === scope && owner.noteLeafViews?.get(leaf.id) === cache
-          && cache.doc === boundDoc && JSON.stringify([boundDoc.resource?.key, boundDoc.resource?.capabilities?.edit, boundDoc.readOnly]) === boundBinding;
-        cache.workbookDoc = boundDoc; cache.workbookBinding = boundBinding;
-        const buffer = sourceEditBuffer(doc);
-        cache.workbookView = mountWorkbookView(cache.body, {
-          bindContext:(node, hit) => bindDeliverableContext(node, hit, leaf, doc, valid),
-          getSource:() => sourceValue(doc), readOnly:doc.readOnly === true, sharedCellMode:doc.sharedText?.format === 'workbook', isCurrent:valid,
-          captureAppearance:() => captureDeliverableAppearance(),
-          onOpenSource:() => { if (valid()) { setWorkspaceLeafMode(workspace, leaf.id, 'source'); persist(true); render(); } },
-          transact:transform => valid() ? applyDocumentTransaction(doc, transform, {origin:'workbook'}) : {outcome:'failed', message:'The original workbook is unavailable.'},
-        });
-        if (buffer) cache.workbookUnsubscribe = buffer.subscribe(() => { if (valid()) cache.workbookView?.refresh(); });
-      }
-      updateLeafStatus(cache);
-      return cache.root;
-    }
-    if (doc.kind === 'slides' && (leaf.mode === 'source' || leaf.rawSource)) {
-      cache.slideUnsubscribe?.(); cache.slideUnsubscribe = null;
-      cache.slideView?.dispose(); cache.slideView = null;
-      if (doc.readOnly || doc.sharedText?.format === 'slides') { disposeRawEditor(cache); cache.body.replaceChildren(h('pre', {class:'copal-readonly-source', tabindex:'0', 'aria-label':'Read-only source'}, h('code', {text:sourceValue(doc)}))); }
-      else updateSourceLeaf(cache, leaf, doc, workspace);
-      updateLeafStatus(cache); return cache.root;
-    }
-    if (doc.kind === 'slides') {
-      if (cache.editor) disposeRawEditor(cache);
-      const slideBinding = JSON.stringify([doc.resource?.key, doc.resource?.capabilities?.edit, doc.readOnly]);
-      if (cache.slideView && (cache.slideDoc !== doc || cache.slideBinding !== slideBinding)) {
-        cache.slideUnsubscribe?.(); cache.slideUnsubscribe = null;
-        cache.slideView.dispose(); cache.slideView = null;
-      }
-      if (!cache.slideView) {
-        const owner = current, scope = currentScope(owner), boundDoc = doc, boundBinding = slideBinding;
-        const valid = () => context() === owner && currentScope(owner) === scope && owner.noteLeafViews?.get(leaf.id) === cache
-          && cache.doc === boundDoc && JSON.stringify([boundDoc.resource?.key, boundDoc.resource?.capabilities?.edit, boundDoc.readOnly]) === boundBinding;
-        cache.slideDoc = boundDoc; cache.slideBinding = boundBinding;
-        const buffer = sourceEditBuffer(doc);
-        let assets = new Map(), assetController = null, assetTimer = null, disposed = false, innerView = null;
-        const refreshAssets = () => {
-          assetController?.abort(); assetController = null; clearTimeout(assetTimer); assets = new Map();
-          if (!valid() || disposed) return;
-          const source = sourceValue(boundDoc), resource = boundDoc.resource, ref = resource?.locator?.opaqueRef;
-          const revision = resource?.revision, accountId = bufferScope(owner)?.accountId;
-          if (!ref || !revision || !accountId) return;
-          const expectedRevision = JSON.stringify(revision), controller = new AbortController(); assetController = controller;
-          const same = () => !disposed && !controller.signal.aborted && valid() && sourceValue(boundDoc) === source
-            && boundDoc.resource === resource && resource?.locator?.opaqueRef === ref && JSON.stringify(resource?.revision) === expectedRevision
-            && bufferScope(owner)?.accountId === accountId;
-          assetTimer = setTimeout(() => { assetTimer = null;
-            void acquireSlideAssets({source,sourceRef:ref,sourceRevision:revision,filesClient:filesFacadeClient,accountId,signal:controller.signal,isCurrent:same})
-              .then(result => { if (same() && (result.state === 'ready' || result.state === 'partial')) { assets = result.assets; innerView?.refresh(); } })
-              .catch(() => { /* Retain explicit placeholders when acquisition is unavailable. */ });
-          }, 160);
-        };
-        innerView = mountSlideView(cache.body, {
-          bindContext:(node, hit) => bindDeliverableContext(node, hit, leaf, doc, valid),
-          getSource:() => sourceValue(doc), readOnly:doc.readOnly === true, sharedTextMode:doc.sharedText?.format === 'slides', isCurrent:valid,
-          captureAppearance:() => captureDeliverableAppearance(), getAssets:() => assets,
-          onOpenSource:() => { if (valid()) { setWorkspaceLeafMode(workspace, leaf.id, 'source'); persist(true); render(); } },
-          transact:transform => valid() ? applyDocumentTransaction(doc, transform, {origin:'slides'}) : {outcome:'failed', message:'The original slide deck is unavailable.'},
-        });
-        cache.slideView = {refresh() { innerView.refresh(); refreshAssets(); }, getSelection() { return innerView.getSelection(); },
-          dispose() { if (disposed) return; disposed = true; clearTimeout(assetTimer); assetController?.abort(); assets = new Map(); innerView.dispose(); }};
-        refreshAssets();
-        if (buffer) cache.slideUnsubscribe = buffer.subscribe(() => { if (valid()) cache.slideView?.refresh(); });
-      }
-      updateLeafStatus(cache); return cache.root;
-    }
+    if (renderDeliverableLeaf(cache, leaf, doc, workspace, current)) return cache.root;
     if (doc.readOnly) {
       const readonlySource = sourceValue(doc), formattingDemo = isFormattingDemoDocument(doc);
       cache.inlineReading?.dispose(); cache.inlineReading = null;
@@ -7490,8 +6619,8 @@ export function createNotesFeature({
           cache.editor?.revealCommentSource?.(range.from, range.to);
           context()?.window?.setStatus('Showing comment source.');
         },
-        onSelection:(selection, update) => { if (update?.selectionSet && !update?.docChanged) { const buffer = context()?.noteBuffers?.get(doc.id); if (buffer) buffer.lastHistoryTime = 0; } leaf.selection = selection; cache.selectionGeneration = Number(cache.selectionGeneration || 0) + 1; cache.cursorLine = selection.line; persist(); updateLeafStatus(cache); },
-        onScroll:(scrollTop) => { leaf.scrollTop = scrollTop; persist(); },
+        onSelection:(selection, update) => { if (update?.selectionSet && !update?.docChanged) { const buffer = context()?.noteBuffers?.get(doc.id); if (buffer) buffer.lastHistoryTime = 0; } leaf.selection = selection; cache.selectionGeneration = Number(cache.selectionGeneration || 0) + 1; cache.cursorLine = selection.line; persist(false, EDITOR_IDLE_MS); updateLeafStatus(cache); },
+        onScroll:(scrollTop) => { leaf.scrollTop = scrollTop; persist(false, EDITOR_IDLE_MS); },
         onSyntaxStatus:() => updateLeafStatus(cache),
         onChange:(value, update, edit) => { cache.htmlVisualPanel?.invalidate(); const liveDoc = workspaceDocuments().find(item => item.id === doc.id) || doc; doc.text = value; liveDoc.text = value; queueSave(liveDoc, value, { origin:edit?.origin || 'transaction', history:true }); if (leaf.rawSource) publishRawBaseDefinition(liveDoc, value); syncDocumentEditors(doc.id, value, cache.editor, update?.changes); updatePreview(cache, liveDoc, value); updateLeafStatus(cache); },
         onCommand:(command) => {
@@ -7800,6 +6929,21 @@ export function createNotesFeature({
   }
 
   function updateBaseLeaf(cache, doc) {
+    if (!baseAdapter && loadBaseAdapter) {
+      if (!cache.pendingBaseAdapter) {
+        const owner = context(), leafId = cache.leaf.id;
+        const current = () => context() === owner && owner?.window.visible && !owner.window.body.hidden
+          && owner.noteLeafViews?.get(leafId) === cache && !cache.suspended && cache.body.isConnected
+          && cache.doc && cache.leaf.view === 'base' && !cache.leaf.rawSource;
+        cache.pendingBaseAdapter = loadBaseAdapter().then(adapter => {
+          baseAdapter = adapter;
+          if (current()) updateBaseLeaf(cache, cache.doc);
+        }).catch(error => {
+          if (current()) owner.window.setStatus(error.message, true);
+        }).finally(() => { cache.pendingBaseAdapter = null; });
+      }
+      return;
+    }
     if (baseAdapter) {
       const resourceKey = doc.resource?.key || doc.resourceKey || { provider:'copal', accountId:String(state.accountId || ''), workspaceId:String(state.workspace || ''), resourceId:String(doc.id) };
       const current = context(); current.baseDefinitionStores ||= new Map();
@@ -8282,6 +7426,16 @@ export function createNotesFeature({
 
   function linksPane(doc) {
     const pane = h('div', { class:'copal-links-pane' });
+    if (needsFullIndex()) {
+      const status = h('p', {role:'status', text:'Loading documents…'});
+      pane.append(status);
+      void loadFullIndex().then(loaded => {
+        if (loaded && pane.isConnected) pane.replaceWith(linksPane(doc));
+      }).catch(error => {
+        if (pane.isConnected) status.textContent = error.message;
+      });
+      return pane;
+    }
     const filter = h('input', { class:'copal-links-filter', type:'search', placeholder:'Filter links…', 'aria-label':'Filter linked views' });
     const sort = h('select', { class:'copal-links-sort', 'aria-label':'Sort linked views' }, h('option', { value:'name', text:'Name' }), h('option', { value:'path', text:'Path' }));
     pane.append(h('div', { class:'copal-links-controls' }, filter, sort));
@@ -8400,8 +7554,18 @@ export function createNotesFeature({
     return pane;
   }
 
+  function recentDocuments(workspace, docs) {
+    const ids = new Set(workspace.recent);
+    const byId = new Map();
+    for (const doc of docs) {
+      if (ids.has(doc.id) && !doc.virtual && !isChatResource(doc) && !OPERATIONAL_KINDS.has(doc.kind)) byId.set(doc.id, doc);
+      if (ids.size === byId.size) break;
+    }
+    return [...ids].map(id => byId.get(id)).filter(Boolean);
+  }
+
   function appendRecentDocuments(body, workspace) {
-    const recent = [...new Set(workspace.recent)].map(id => state.docs.find(doc => doc.id === id)).filter(doc => doc && !isChatResource(doc));
+    const recent = recentDocuments(workspace, state.docs);
     body.append(h('header', {}, h('strong', { text:'Recent documents' })));
     for (const doc of recent) body.append(h('button', { class:'copal-doc-row', 'data-note-tree-key':`document:${doc.id}`, text:doc.name, onclick:() => open(doc.id) }));
     if (!recent.length) body.append(h('p', { class:'copal-empty-inline', text:'No recent documents.' }));
@@ -8496,9 +7660,38 @@ export function createNotesFeature({
     return contents;
   }
 
+  function syncLeafVisibility(current, leaves) {
+    const visible = new Set(leaves.map(leaf => leaf.id));
+    for (const image of current.noteImages?.values() || []) {
+      for (const view of image.views.values()) view.runtime?.setVisible(visible.has(view.leafId));
+    }
+    for (const [id, cache] of current.noteLeafViews || []) {
+      if (visible.has(id) || cache.suspended) continue;
+      cache.suspended = true;
+      cache.graphicalMedia?.dispose(); cache.graphicalMedia = null;
+      disposeMediaLeaf(cache);
+      if (cache.readingFrame != null) cancelAnimationFrame(cache.readingFrame);
+      cache.readingFrame = null; cache.readingPending = null;
+
+      disposeSheet(cache);
+      // The buffer owns text, pending saves and undo. The leaf retains selection
+      // and scroll; only the view and its DOM observers are released here.
+      disposeRawEditor(cache);
+      cache.previewValue = null;
+    }
+  }
+
+  function suspendHiddenLeaves() {
+    const current = context();
+    if (!current) return;
+    syncLeafVisibility(current, []);
+    current.noteHostFileWatch?.dispose(); current.noteHostFileWatch = null;
+    current.noteShellCache = null;
+  }
+
   function render() {
     const current = context();
-    if (current?.window.body?.hidden) return;
+    if (!current?.window.visible || current.window.body?.hidden) return;
     const started = performance.now();
     activateNotes?.();
     const workspace = ensureWorkspace();
@@ -8507,13 +7700,15 @@ export function createNotesFeature({
     trackDocumentNavigation(current, workspace);
     const docs = documents();
     const workspaceDocs = workspaceDocuments();
-    syncHostFileWatch(current,workspace,workspaceDocs);
+    const visibleLeaves = workspaceGroups(workspace).map(group => group.tabs.find(tab => tab.id === group.activeLeafId)).filter(Boolean);
+    syncLeafVisibility(current, visibleLeaves);
+    syncHostFileWatch(current,workspace,workspaceDocs,visibleLeaves);
     const leaf = activeLeaf(workspace);
     const doc = leaf ? workspaceDocs.find((item) => item.id === leaf.docId) || null : null;
     if (editorConsumer) clearLegacyManualBinding(workspace,doc);
     bindExplorerForDocument(current,workspace,leaf,doc);
     const binding=explorerBinding(workspace);
-    const manual = binding === 'manual';
+    const journalListing = binding === 'binder' ? journalPage(workspace) : null;
     const viewKey=workspace.left.folderWorkspaceRoot?.resourceKey || 'places';
     if (current.noteFilesExplorer && (binding==='copal' || binding==='binder' || current.noteFilesExplorer.viewKey!==viewKey)) {
       current.noteFilesExplorer.dispose();
@@ -8525,8 +7720,11 @@ export function createNotesFeature({
     state.selected = current.selected;
     persistActiveContext();
     bindKeys(workspace, doc);
-    if (!current.noteLanguageHandler) {
-      current.noteLanguageHandler = event => {
+    // Page, language and breakpoint listeners of the mounted shell: one owner,
+    // released by destroy() and suspendScope().
+    if (!current.noteShellScope) {
+      const shellScope = current.noteShellScope = createDisposer();
+      shellScope.listen(document, 'openclank:languagechange', event => {
         if (state.view !== presentationId || context() !== current || !current.noteWorkspace || !current.window.body.isConnected) return;
         const openIds = new Set(workspaceLeaves(current.noteWorkspace).map(item => item.docId));
         if (state.docs.some(item => openIds.has(item.id) && officialTranslationId(item))) render();
@@ -8543,13 +7741,9 @@ export function createNotesFeature({
             await refreshJournalHead(result.homeDocumentId, result.homeHead);
           }
         }).catch(error => current.window?.setStatus(error.message, true));
-      };
-      document.addEventListener('openclank:languagechange', current.noteLanguageHandler);
-    }
-    if (!current.notePageHideHandler) {
-      current.notePageHideHandler = () => { persist(true); persistRecovery(); };
-      window.addEventListener('pagehide', current.notePageHideHandler);
-      current.noteBeforeUnloadHandler ||= event => {
+      });
+      shellScope.listen(window, 'pagehide', () => { persist(true); persistRecovery(); });
+      shellScope.listen(window, 'beforeunload', event => {
         persistRecovery();
         const needsWarning = buffer => !buffer?.journalRecovery || Boolean(buffer.recoveryError);
         if ([...(current.noteImages?.values() || [])].some(image => image.session.isDirty()) ||
@@ -8558,16 +7752,10 @@ export function createNotesFeature({
           event.preventDefault();
           event.returnValue = '';
         }
-      };
-      window.addEventListener('beforeunload', current.noteBeforeUnloadHandler);
-    }
-    if (!current.noteShellMedia) {
-      current.noteShellMedia = [NOTES_NARROW_QUERY, NOTES_COMPACT_QUERY].map((value) => {
-        const query = window.matchMedia(value);
-        const handler = () => { current.noteDrawer = null; render(); };
-        query.addEventListener('change', handler);
-        return { query, handler };
       });
+      for (const value of [NOTES_NARROW_QUERY, NOTES_COMPACT_QUERY]) {
+        shellScope.listen(window.matchMedia(value), 'change', () => { current.noteDrawer = null; render(); });
+      }
     }
 
     const viewport = shellViewport();
@@ -8602,6 +7790,8 @@ export function createNotesFeature({
       viewport.narrow,
       viewport.compact,
       current.noteRenderVersion || 0,
+      state.documentsLoaded,
+      journalListing && [journalListing.key, journalListing.loading, journalListing.error?.message, journalListing.cursor, journalListing.snapshot, journalListing.docs.length],
       window.openClankI18n?.locale || 'en',
       // Authorization/listing readiness lives outside the persisted layout.
       // Its transitions must replace stale rendered controls even when the
@@ -8613,20 +7803,12 @@ export function createNotesFeature({
       current.noteResourceRequestEpoch || 0,
     ]);
     const cached = current.noteShellCache;
-    const visibleViews = new Set(workspaceGroups(workspace)
-      .map(group => group.tabs.find(item => item.id === group.activeLeafId)?.image?.viewId).filter(Boolean));
-    for (const owner of documentContexts()) {
-      for (const image of owner.noteImages?.values() || []) {
-        for (const view of image.views.values()) {
-          view.runtime?.setVisible(owner === current && visibleViews.has(view.id));
-        }
-      }
-    }
     if (cached && cached.key === renderCacheKey && cached.docs === state.docs && cached.shell?.isConnected) {
       current.noteMetrics.renders += 1;
       current.noteMetrics.lastRenderMs = performance.now() - started;
       cached.shell.dataset.renderMs = current.noteMetrics.lastRenderMs.toFixed(2);
-      afterRender?.(cached.shell);
+      void syncFilesTabs(current, workspace);
+      afterRender?.(cached.shell, leaf);
       return;
     }
     current.notePanelPositions = capturePanelPositions(current.window.body, current.notePanelPositions);
@@ -8637,9 +7819,9 @@ export function createNotesFeature({
     }
     const before = Object.fromEntries(Object.entries(controls).map(([side, button]) => [side, button.isConnected ? button.getBoundingClientRect() : null]));
     const focusedSide = document.activeElement === controls.right ? 'right' : null;
-    const leftVisible = viewport.narrow ? current.noteDrawer === 'left'
-      : manual ? current.noteManualExplorerOpen !== false : (current.noteImageExplorer?.left ?? workspace.left.open);
-    const rightVisible = viewport.compact ? current.noteDrawer === 'right' : (current.noteImageExplorer?.right ?? workspace.right.open);
+    const filesActive = ['files', 'graph', 'wiki'].includes(editorTabView(leaf));
+    const leftVisible = editorConsumer && leftSidebarVisible(workspace,current,viewport,sidebarKind(leaf));
+    const rightVisible = !filesActive && (viewport.compact ? current.noteDrawer === 'right' : (current.noteImageExplorer?.right ?? workspace.right.open));
     const controlGroupId = groupForLeaf(workspace, workspace.activeLeafId)?.id || workspaceGroups(workspace)[0]?.id || null;
     const shellState = { ...viewport, controls, controlGroupId, rightVisible };
     syncShellControl(controls.right, rightVisible, !viewport.compact && rightVisible ? 'sidebar' : 'tabs');
@@ -8651,9 +7833,9 @@ export function createNotesFeature({
       'data-editor-constructions':current.noteMetrics.editorConstructions,
       'data-drawer':current.noteDrawer || 'none',
     });
-    const activity = ribbon(workspace,leftVisible);
-    if (!mountEditorActivity) shell.append(activity);
-    if (leftVisible) shell.append(leftSidebar(workspace));
+    const activity = editorConsumer ? ribbon(workspace,leftVisible) : null;
+    if (activity && !mountEditorActivity) shell.append(activity);
+    if (leftVisible) shell.append(createViewSidebar(workspace,leaf));
     const main = h('main', { class:'copal-notes-main' }, renderNode(workspace.root, workspace, workspaceDocs, shellState));
     shell.append(main);
     if (rightVisible) shell.append(rightSidebar(workspace, shellState));
@@ -8661,16 +7843,18 @@ export function createNotesFeature({
 
     const validLeaves = new Set(workspaceLeaves(workspace).map((item) => item.id));
     for (const leafId of [...current.noteLeafViews.keys()]) if (!validLeaves.has(leafId)) disposeLeaf(leafId);
+    current.noteFilesTabs?.retain(new Set(workspaceLeaves(workspace).filter(item => item.view === 'files').map(item => item.id)));
     const previousFocus = current.window.body.contains(document.activeElement) ? document.activeElement : null;
     current.window.body.querySelectorAll('.copal-sidebar-resize').forEach(handle => handle._copalResizeCleanup?.());
     if (mountEditorActivity) {
       const previousPanel = previousFocus?.closest?.('[data-rail-panel]')?.dataset.railPanel;
-      mountEditorActivity(activity);
+      mountEditorActivity(activity, leftVisible && workspace.left.tab === 'files' && explorerBinding(workspace) === 'binder');
       const previousShell = current.window.body.querySelector(':scope > .copal-notes-workspace');
       if (previousShell) previousShell.replaceWith(shell);
       else current.window.body.append(shell);
       if (previousPanel) current.window.body.querySelector(`[data-rail-panel="${previousPanel}"]`)?.focus({ preventScroll:true });
     } else current.window.body.replaceChildren(shell);
+    void syncFilesTabs(current, workspace);
     restorePanelPositions(current.window.body, current.notePanelPositions);
     if (previousFocus?.isConnected) {
       const editorHost = previousFocus.closest?.('.cm-editor');
@@ -8684,7 +7868,7 @@ export function createNotesFeature({
       else previousFocus.focus({ preventScroll:true });
     }
     finishShellControlMove(controls, before, focusedSide);
-    afterRender?.(shell);
+    afterRender?.(shell, leaf);
     current.noteShellCache = { key:renderCacheKey, docs:state.docs, shell };
     current.noteMetrics.renders += 1;
     current.noteMetrics.lastRenderMs = performance.now() - started;
@@ -9006,6 +8190,8 @@ export function createNotesFeature({
         const bytes=new Uint8Array(size);let offset=0;for(const part of parts){bytes.set(part,offset);offset+=part.byteLength;}
         return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
       };
+      const {openDesignHandoff} = await import('../editor/designHandoff.js');
+      if (!valid()) throw new Error('The source or task changed.');
       openDesignHandoff({source:doc.name,format,appearance,actors,captureScope,isCurrent:valid,chooseAsset,chooseDestination,readAppearance,onUse:(designContext,witness)=>{
         if(!valid())throw Error('The source or task changed.');
         const detail={chat,target:{resourceRef,expectedRevision:resource.revision,anchor:{kind:'whole'},scope:witness,designContext},label:'Design handoff · source revision will be verified',isCurrent:valid,accepted:false};
@@ -9139,7 +8325,9 @@ export function createNotesFeature({
         && resource?.revision?.kind === revision?.kind && resource?.revision?.value === revision?.value && sourceValue(doc) === source
         && !current.noteDrafts?.has(target.docId) && !current.noteBuffers?.get(target.docId)?.state?.().dirty;
       if (!ref || !revision || !resourceId || !accountId || !valid()) throw new Error('Save the current workbook before exporting.');
-      const files = await import('../files.js');
+      const [files, {runWorkbookPdfFiles}] = await Promise.all([
+        import('../files.js'), import('../editor/workbookPdfFiles.js'),
+      ]);
       if (!valid()) throw new Error('The workbook source changed; start again.');
       const verifySource = async () => {
         if (!valid()) return false;
@@ -9170,7 +8358,9 @@ export function createNotesFeature({
         && resource?.revision?.value === revision?.value && sourceValue(doc) === source
         && !current.noteDrafts?.has(target.docId) && !current.noteBuffers?.get(target.docId)?.state?.().dirty;
       if (!ref || !revision || !valid()) throw new Error('Save the current slide deck before exporting.');
-      const files = await import('../files.js');
+      const [files, {runSlidePdfFiles}, {acquireSlideAssets}] = await Promise.all([
+        import('../files.js'), import('../editor/slidePdfFiles.js'), import('../editor/slideAssets.js'),
+      ]);
       if (!valid()) throw new Error('The slide source changed; start again.');
       const accountId = bufferScope(current)?.accountId;
       if (!accountId) throw new Error('The original account is unavailable.');
@@ -9207,6 +8397,7 @@ export function createNotesFeature({
     add('reopen-closed', 'Reopen closed tab', 'File', reopenClosed,
       workspace.closed.length || Object.keys(workspace.closedImageRecovery || {}).length ? '' : 'There are no closed tabs.');
     if (presentationId === 'notes') {
+      add('new-files-tab', 'New Files Tab', 'File', () => openFilesTab({ groupId:target.groupId, newTab:true }));
       add('new-image', 'New image…', 'File', createBlankImageFromEditor, manualReason);
       for (const command of deliverableCreationCommands(current,workspace,()=>notesWorkbenchCurrent(target,{allowEditing:true}))) {
         add(`new-${command.kind}`,command.label,'File',command.run,command.reason);
@@ -9297,12 +8488,14 @@ export function createNotesFeature({
       if (results.some(item => item.status === 'rejected' || item.value === false || item.value?.status === 'unavailable')) throw new Error('Some documents could not be saved; review their status.');
       persistImageWorkspace(current,target.scope); return results;
     }, images.some(session => session.isDirty()) || textSaveIds.length ? '' : 'There are no unsaved documents.');
-    add('close-tab', 'Close editor tab', 'File', async () => {
+    if (closeWikiTab) add('close-tab', 'Close editor tab', 'File', closeWikiTab);
+    else add('close-tab', 'Close editor tab', 'File', async () => {
       await requestCloseLeaves([findWorkspaceLeaf(workspace, target.leafId)]);
     }, !target.leafId ? 'There is no active editor tab.' : target.pinned ? 'Unpin this tab before closing it.' : '');
     add('find', 'Find and replace…', 'Edit', () => showFindReplace(editor, { isContextCurrent:() => notesWorkbenchCurrent(target, { allowEditing:true }) }),
       editable || (!editor ? 'Switch to an editable text view first.' : ''));
-    add('svg-visual-properties', 'SVG visual Properties', 'View', () => {
+    add('svg-visual-properties', 'SVG visual Properties', 'View', async () => {
+      const {mountVisualSourcePanel} = await import('../editor/visualSourcePanel.js');
       assertTarget();
       const cache = current.noteLeafViews?.get(target.leafId);
       if (!cache?.editorWrap || !target.editor) throw new Error('Open the SVG source in the Editor first.');
@@ -9313,7 +8506,8 @@ export function createNotesFeature({
       const valid = snap => context() === current && currentScope(current) === target.scope && current.noteLeafViews?.get(target.leafId) === cache && cache.doc === doc && cache.editor === target.editor && cache.editorWrap?.isConnected && doc.resource === originResource && snap.resource === originResource && doc.head === originHead && snap.head === originHead && Number(state.filesGeneration || state.contextEpoch || 0) === originGeneration && workbenchLocalRevision(current,doc.id) === snap.localRevision && sourceValue(doc) === snap.source && !doc.readOnly;
       cache.visualSourcePanel = mountVisualSourcePanel(root, {capture, current:valid, transact:(snap,next) => valid(snap) ? applyDocumentTransaction(doc, () => next, {origin:'svg-properties',expectedSource:snap.source,expectedLocalRevision:snap.localRevision}) : {outcome:'failed',message:'Source or account changed.'}});
     }, editable || (!editor || doc?.sourceKind !== 'host' || !/\.svg$/i.test(doc?.name || '') ? 'Open an editable Host SVG source first.' : ''));
-    add('html-source-properties', 'HTML source Properties', 'View', () => {
+    add('html-source-properties', 'HTML source Properties', 'View', async () => {
+      const {mountHtmlVisualPanel} = await import('../editor/htmlVisualPanel.js');
       assertTarget();const cache=current.noteLeafViews?.get(target.leafId);
       if(!cache?.editorWrap || !target.editor || !resourceRef || !resource?.revision)throw Error('Open a revision-bound Host HTML source in Editor first.');
       if(cache.htmlVisualPanel){cache.htmlVisualPanel.dispose();cache.htmlVisualPanel=null;cache.htmlVisualRoot?.remove();cache.htmlVisualRoot=null;return;}
@@ -9370,15 +8564,13 @@ export function createNotesFeature({
       ['selection-invert','Invert selection','Selection'],['selection-delete','Delete selected pixels','Selection'],['selection-copy','Copy selection to layer','Selection'],['selection-mask','Selection to mask','Selection'],
       ['filter-blur-gaussian','Gaussian blur…','Filter'],['filter-blur-zoom','Zoom blur…','Filter'],
     ]) add(`image-${id}`,label,menu,() => imageAction(id),imageReason);
-    add('customize-explorer','Customize Explorer…','View',customizeExplorer);
+    wikiCommands?.(target, add);
+    if (editorConsumer) add('customize-explorer','Customize Explorer…','View',customizeExplorer);
     add('switch-document-presentation',presentationId === 'wiki' ? 'Open in Editor' : 'Open in Wiki','View',() => target.docId && openOtherView?.(target.docId, presentationId === 'wiki' ? 'notes' : 'wiki'));
     add('settings', 'Editor settings…', 'Tools', showSettings);
     for (const [direction, orientation] of [['right', 'horizontal'], ['below', 'vertical']]) {
-      add(`split-${direction}`, `Split editor ${direction}…`, 'Window', () => showChooser({
-        title:`Split ${direction}`, allowCreate:false, choose:(chosen) => {
-          assertTarget(); if (splitEditorGroup(workspace, target.groupId, chosen, orientation)) { persist(true); render(); }
-        },
-      }), target.groupId ? '' : 'Open an editor tab group first.');
+      add('split-' + direction, 'Split editor ' + direction, 'Window',
+        () => splitActive(orientation, target.groupId, target.leafId), target.groupId ? '' : 'Open an editor tab group first.');
     }
     return commands;
   }
@@ -9411,9 +8603,9 @@ export function createNotesFeature({
       }
       // The outer .copal-modal-content sits directly beneath the title, while
       // Notes replaces only window.body. Never mount inside a rebuilt leaf.
-      current.noteWorkbenchMenu = mountWorkbenchMenu({ host, container:current.window.content, before:current.window.body,
+      current.noteWorkbenchMenu = mountWorkbenchMenu({ host, container:current.window.content, before:current.window.menuBefore || current.window.body,
         id:current.window.id, kind:'editor', label:presentationId === 'wiki' ? 'Wiki' : 'Editor' });
-      current.noteWorkbenchMenu.element.hidden = current.window.body.hidden;
+      current.noteWorkbenchMenu.element.hidden = current.window.body.hidden || (editorConsumer ? ['graph','wiki'].includes(current.window.root.dataset.editorMode) : presentationId === 'wiki' && current.window.root.dataset.editorMode !== 'wiki');
       syncFocusedImage(current,current.noteWorkspace);
       for (const image of current.noteImages?.values() || []) for (const view of image.views?.values() || []) view.runtime?.setSharedCommands(true);
       current.noteWorkbenchMountToken = null;
@@ -9429,6 +8621,7 @@ export function createNotesFeature({
     const workspace = ensureWorkspace();
     const leaf = activeLeaf(workspace);
     const editor = context()?.noteLeafViews?.get(leaf?.id)?.editor;
+    if (editorConsumer && ['new-tab','new-files-tab'].includes(name)) { void openFilesTab({ newTab:true }); return true; }
     if (name === 'save') {
       const doc=activeDoc(workspace), owner=context();
       if (!doc) return false;
@@ -9460,9 +8653,15 @@ export function createNotesFeature({
     ...(presentationId === 'wiki' ? { pinDocument:toggleWikiPin } : {}),
     showDocumentPanel:(panel) => { const workspace = ensureWorkspace(); workspace.right.open = true; workspace.right.tab = panel; persist(true); render(); },
     insertAttachment:(target) => { if (!notesWorkbenchCurrent(target) || target.readOnly) return false; const cache = target.current.noteLeafViews.get(target.leafId); chooseAttachment(cache, target.doc); return true; },
-    render, open, openResource, showJournal, syncJournalCatalog, showExplorer, openSharedText, acceptSharedSnapshot, customizeExplorer, destroy, beforeWindowClose, resolveDirtyDocuments, persistRecovery, flushAll, queueSave, queueDocumentSave, suspendScope, loadSaved, showChooser, showCommands, showSearch, showSettings, insertTemplate, createTemplateFromCurrent, createFromTemplate, openDailyNote,
+    render, suspendHiddenLeaves, focusOpenImage, open, openResource, showJournal, openJournalHome, syncJournalCatalog, invalidateJournalDocuments, showExplorer, openSharedText, acceptSharedSnapshot, customizeExplorer, destroy, beforeWindowClose, resolveDirtyDocuments, persistRecovery, flushAll, queueSave, queueDocumentSave, suspendScope, loadSaved, showChooser, showCommands, showSearch, showSettings, insertTemplate, createTemplateFromCurrent, createFromTemplate, openDailyNote,
     acceptSavedDocument, getDraftSnapshot, getAuthoritativeSnapshot, applyDocumentTransaction, rotateResourceRef, retrySaveAtRevision, retryDocumentSave, documentRetryState, rebaseDocumentAtRevision, projectDocument, prepareDelete, getSettings, updateSettings, getNotesPanels, updateNotesPanel, focusSourceLine, focusSourceRange, flushDocument:saveDraft,
     getContext:context, openBlankImage, openFilesCanvasHandoff, openRetainedHostImage, openPendingAttachment, openResourceRef:resourceOpener, captureEditorTarget:captureNotesWorkbench, editorTargetCurrent:notesWorkbenchCurrent,
+    openFilesTab, openViewTab, syncFilesTabs, filesTabGroup, toggleViewSidebar:() => toggleSidebar('left'),
+    closeViewTab:view => {
+      const leaf = activeLeaf(ensureWorkspace());
+      return editorTabView(leaf) === view ? requestCloseLeaves([leaf]) : false;
+    },
+    getActiveFilesBrowser:() => context()?.noteFilesTabs?.activeBrowser || null,
     subscribeToDocumentBuffer, invalidateBaseLeaves, runCommand, getEditorStatus, captureSummaryDocumentTarget, insertSummaryDocumentSection, insertWikiPages,
     mergeTemplateProperties,
     toggleLeft:() => toggleSidebar('left'),

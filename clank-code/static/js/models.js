@@ -10,7 +10,7 @@ import sessionModule from './sessions.js';
 import dragSortModule from './dragSort.js';
 import spinnerModule from './spinner.js';
 import { modelColor } from './chatRenderer.js';
-import { providerLogo } from './providers.js';
+import { modelDisplayName, providerLogo } from './providers.js';
 import { sortModelIds } from './modelSort.js';
 import {
   catalogEntries,
@@ -182,7 +182,7 @@ function _buildModelRow(mid, url, displayName, endpointId, offline, modelType) {
   });
   const span = document.createElement('span');
   span.className = 'grow';
-  span.textContent = displayName.split('/').pop();
+  span.textContent = modelDisplayName(mid, displayName);
   if (modelType === 'image') {
     const badge = document.createElement('span');
     badge.className = 'model-type-badge';
@@ -301,12 +301,15 @@ export async function refreshModels(force = false, opts = {}) {
     let groupIdx = 0; // unique ID counter for drag-sort containers
 
     // Collect models grouped by category → endpoint
-    const groups = { local: {}, api: {} };
+    const categories = { local: 'Local', subscription: 'Subscriptions', api: 'API' };
+    const categoryKeys = Object.keys(categories);
+    const emptyGroups = () => Object.fromEntries(categoryKeys.map(key => [key, {}]));
+    const groups = emptyGroups();
     // Also track extra (non-curated) models per endpoint
-    const extraGroups = { local: {}, api: {} };
+    const extraGroups = emptyGroups();
     if (_cachedItems && _cachedItems.length > 0) {
       _cachedItems.forEach(item => {
-        const cat = item.category === 'local' ? 'local' : 'api';
+        const cat = categoryKeys.includes(item.category) ? item.category : 'api';
         const provider = providerDisplayName(item.provider_display_name || item.provider);
         const sharedSecondary = sharedSecondaryLabel({
           label: item.share_label,
@@ -334,13 +337,13 @@ export async function refreshModels(force = false, opts = {}) {
     }
 
     // ── Render Favorites section on top ──
-    const allChoices = Object.values(groups.local).flat().concat(Object.values(groups.api).flat());
+    const allChoices = categoryKeys.flatMap(cat => Object.values(groups[cat]).flat());
     const favs = resolveStoredModelChoices(_loadFavorites(), allChoices);
     _saveFavorites(favs);
     if (favs.length > 0) {
       const favModels = [];
       // Collect favorited models from all groups (keep them in originals too)
-      for (const cat of ['local', 'api']) {
+      for (const cat of categoryKeys) {
         for (const epModels of Object.values(groups[cat])) {
           for (const m of epModels) {
             if (favs.includes(modelChoiceKey(m))) {
@@ -398,25 +401,19 @@ export async function refreshModels(force = false, opts = {}) {
       }
     }
 
-    const sourceGroups = { local: {}, api: {} };
-    for (const cat of ['local', 'api']) {
+    const sourceGroups = emptyGroups();
+    for (const cat of categoryKeys) {
       Object.entries(groups[cat]).forEach(([groupKey, models]) => {
         const remaining = models.filter(model => !favs.includes(modelChoiceKey(model)));
         if (remaining.length) sourceGroups[cat][groupKey] = remaining;
       });
     }
-    const localCount = Object.values(sourceGroups.local).reduce((s, a) => s + a.length, 0);
-    const apiCount = Object.values(sourceGroups.api).reduce((s, a) => s + a.length, 0);
-    const hasMultipleCategories = localCount > 0 && apiCount > 0;
-    const needsGrouping = hasMultipleCategories ||
-      Object.keys(sourceGroups.local).length > 1 || Object.keys(sourceGroups.api).length > 1;
+    const visibleCategories = categoryKeys.filter(key => Object.keys(sourceGroups[key]).length);
+    const hasMultipleCategories = visibleCategories.length > 1;
+    const needsGrouping = hasMultipleCategories || visibleCategories.some(key => Object.keys(sourceGroups[key]).length > 1);
 
-    const categoryOrder = [
-      { key: 'local', label: 'Local' },
-      { key: 'api', label: 'API' },
-    ];
-
-    categoryOrder.forEach(({ key, label }) => {
+    visibleCategories.forEach(key => {
+      const label = categories[key];
       const endpoints = sourceGroups[key];
       const models = Object.values(endpoints).flat();
       if (models.length === 0) return;

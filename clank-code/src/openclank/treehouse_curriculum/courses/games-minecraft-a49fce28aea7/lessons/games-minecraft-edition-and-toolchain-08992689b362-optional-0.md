@@ -1,1 +1,1 @@
-Gradle9.7.1/Loom1.18.4 loads under25; compiler/release and game child are21; exact Loader0.19.5/API0.141.6+1.21.11 recorded. Actual build and development launch succeeded with evidence; failed setup remains pending. Version text alone is not execution.
+Check your run against the intended setup. Gradle 9.7.1 and Loom 1.18.4 should run on Java 25. The compiler, target release, and game process should use Java 21. Record Loader 0.19.5, Fabric API 0.141.6+1.21.11, the build result, and what actually launched. If setup failed, keep the first error so you can resume there.

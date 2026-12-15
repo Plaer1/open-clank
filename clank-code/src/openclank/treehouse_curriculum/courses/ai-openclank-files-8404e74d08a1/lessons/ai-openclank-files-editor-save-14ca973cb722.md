@@ -1,5 +1,7 @@
 # Check that an edit survived reopening
 
+An editor can display text that has only been typed into the current draft. Save the file, reopen the same resource and compare the text there. That check distinguishes what you saw from what was written.
+
 - Open an authorized disposable note in Editor. Source mode changes the view; typing changes the draft. Use File → Save file or Save, then reopen the same resource from Files or Editor's list.
 - Compare content and identity after reopening. A toast alone is weaker evidence than the saved resource.
 

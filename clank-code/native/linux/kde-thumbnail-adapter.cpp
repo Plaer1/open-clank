@@ -16,6 +16,13 @@
 #include <signal.h>
 #include <unistd.h>
 
+static QStringList enabledPlugins()
+{
+    const KConfigGroup settings(KSharedConfig::openConfig(), QStringLiteral("PreviewSettings"));
+    return settings.readEntry("Plugins", QStringList{QStringLiteral("directorythumbnail"),
+        QStringLiteral("imagethumbnail"), QStringLiteral("jpegthumbnail"), QStringLiteral("svgthumbnail")});
+}
+
 int main(int argc, char **argv)
 {
     // The broker owns our process group. Also die if the immediate helper dies
@@ -32,9 +39,8 @@ int main(int argc, char **argv)
         qputenv("XDG_CACHE_HOME", freshCache.path().toLocal8Bit());
     }
     QGuiApplication app(argc, argv);
+    const auto enabled = enabledPlugins();
     if (argc == 2 && QByteArray(argv[1]) == "--probe") {
-        const KConfigGroup settings(KSharedConfig::openConfig(), QStringLiteral("PreviewSettings"));
-        const auto enabled = settings.readEntry("Plugins", QStringList{QStringLiteral("directorythumbnail"), QStringLiteral("imagethumbnail"), QStringLiteral("jpegthumbnail")});
         const auto available = KIO::PreviewJob::availablePlugins();
         for (const auto &plugin : enabled) if (available.contains(plugin)) return 0;
         return 1;
@@ -48,8 +54,7 @@ int main(int argc, char **argv)
     const QFileInfo source(QString::fromLocal8Bit(argv[1]));
     if (!source.isAbsolute() || !source.isFile() || !source.isReadable()) { std::fprintf(stderr,"thumbnail-adapter ineligible source\n"); return 1; }
     const KFileItem item(QUrl::fromLocalFile(source.absoluteFilePath()));
-    auto *job = KIO::filePreview(KFileItemList{item}, QSize(width, height));
-    // Null plugin selection preserves the host's PreviewSettings/defaults.
+    auto *job = KIO::filePreview(KFileItemList{item}, QSize(width, height), &enabled);
     job->setScaleType(KIO::PreviewJob::ScaledAndCached);
     int result = 1;
     QObject::connect(job, &KIO::PreviewJob::gotPreview, &app, [&](const KFileItem &, const QPixmap &preview) {

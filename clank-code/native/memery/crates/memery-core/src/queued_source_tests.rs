@@ -257,7 +257,7 @@ fn reset_host_fence_read_proves_exact_closed_source() -> Result<(),Box<dyn std::
     let snapshot=SqliteStore::reset_snapshot_inner(&conn,"alice",true)?;
     let expected=serde_json::json!({"memories":snapshot["memories"],"graph":snapshot["graph"],"ingest":snapshot["ingest"]});
     let binding=ResetFenceBinding{account_id:"account-fixture".into(),operation_id:"reset-fixture".into(),components:vec!["memories".into(),"graph".into(),"ingest".into()],expected_counts:expected,mode:None};
-    let mut repo=V2Repository::new(&mut conn)?;
+    let repo=V2Repository::new(&mut conn)?;
     let before=repo.conn.total_changes();
     {let mut budget=ResetFenceBudget::install(repo.conn);assert!(repo.read_reset_host_fence("alice","ws",Some(("job",&policy)),None,&reference,&binding,&mut budget).is_err());}
     assert_eq!(before,repo.conn.total_changes());

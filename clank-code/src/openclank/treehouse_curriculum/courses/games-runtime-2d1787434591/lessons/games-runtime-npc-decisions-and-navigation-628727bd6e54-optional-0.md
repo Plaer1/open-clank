@@ -1,1 +1,1 @@
-The states have explicit transitions; the crate problem is distinguished from choosing a goal and from static route existence.
+For each mode, show what must happen to enter and leave it. If the goal is reachable and the route is valid, look at steering around the moving crate. Reconsidering the overall goal at every bump may leave the local movement problem untouched.

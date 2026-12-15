@@ -88,6 +88,21 @@ message OpenOwnerRuntimeResponse {
   SupervisorError error = 15;
 }
 
+// Preparation reserves a hello-only driver for this exact admission binding.
+// OpenOwnerRuntime claims it through the normal foreground admission path.
+message PrepareWarmDriverRequest {
+  OpenOwnerRuntimeRequest admission = 1;
+}
+
+message RetireWarmDriverRequest {
+  RequestMeta meta = 1;
+}
+
+message WarmDriverResponse {
+  bool accepted = 1;
+  SupervisorError error = 15;
+}
+
 message ActivateDriverCallbackRequest {
   RequestMeta meta = 1;
   RuntimeBinding runtime = 2;
@@ -220,9 +235,66 @@ message TurnRequest {
   bytes driver_config_json = 10;
 }
 
+message FileReadRequest {
+  string file_request_id = 1;
+  string relative_path = 2;
+}
+
+message ResolveNativeFileReadRequest {
+  RequestMeta meta = 1;
+  TurnBinding turn = 2;
+  string file_request_id = 3;
+  optional string text = 4;
+  bool truncated = 5;
+}
+
+message NativePermissionRequest {
+  string permission_id = 1;
+  string tool_call_id = 2;
+  string tool_name = 3;
+  string assistant_message_id = 4;
+  string receipt_id = 5;
+  string arguments_sha256 = 6;
+  string permission = 7;
+  repeated string patterns = 8;
+}
+
+message ResolveNativePermissionRequest {
+  RequestMeta meta = 1;
+  TurnBinding turn = 2;
+  string permission_id = 3;
+  string receipt_id = 4;
+  bool allow = 5;
+}
+
+message ReadToolRosterRequest {
+  RequestMeta meta = 1;
+  RuntimeBinding runtime = 2;
+  string workspace_directory = 3;
+  string engine_session_id = 4;
+  string model = 5;
+  bytes policy_json = 6;
+  InteractionMode mode = 7;
+}
+
+message ToolRosterEntry {
+  string name = 1;
+  string canonical_name = 2;
+  string action = 3;
+  bool native_authority = 4;
+}
+
+message ReadToolRosterResponse {
+  string registry_revision = 1;
+  repeated ToolRosterEntry tools = 2;
+  SupervisorError error = 15;
+}
+
 message TurnStreamItem {
   oneof item {
     SemanticEvent event = 1;
+    FileReadRequest file_read_request = 2;
+    NativePermissionRequest permission_request = 3;
     SupervisorError error = 15;
   }
 }
@@ -238,6 +310,146 @@ message HealthResponse {
   bool tool_policy = 8;
   bool ready = 9;
   string schema_sha256 = 10;
+}
+
+// Private host bus. The server sends OCB1 when a handle opens.
+// Each subsequent message follows a four-byte big-endian length.
+// A connection carries ordered unary calls, or one cancellable stream.
+message CancelTurnRequest {
+  RequestMeta meta = 1;
+  TurnBinding turn = 2;
+}
+
+message QuestionAnswer {
+  repeated string values = 1;
+}
+
+message ResolveNativeQuestionRequest {
+  RequestMeta meta = 1;
+  TurnBinding turn = 2;
+  string question_id = 3;
+  repeated QuestionAnswer answers = 4;
+  bool rejected = 5;
+}
+
+message TurnControlResponse {
+  bool accepted = 1;
+  SupervisorError error = 15;
+}
+
+message ActorInputRequest {
+  RequestMeta meta = 1;
+  SessionBinding session = 2;
+  string actor_id = 3;
+  enum Action {
+    UNSPECIFIED = 0;
+    LIST_QUESTIONS = 1;
+    LIST_RECEIPTS = 2;
+    ADMIT = 3;
+    CANCEL = 4;
+    RESUME = 5;
+    CANCEL_EXECUTION = 6;
+    LIST_WORKERS = 7;
+    INSPECT_WORKER = 8;
+    STEER_WORKER = 9;
+    COMPACT_CONTEXT = 10;
+  }
+  Action action = 4;
+  bytes arguments_json = 5;
+  uint64 map_revision = 6;
+  uint64 mapping_revision = 7;
+  uint64 workspace_revision = 8;
+}
+
+message ActorInputResponse {
+  bytes result_json = 1;
+  SupervisorError error = 15;
+}
+
+message ReadSessionMessagesRequest {
+  RequestMeta meta = 1;
+  SessionBinding session = 2;
+  uint32 limit = 3;
+  string before = 4;
+}
+
+message SessionTextMessage {
+  enum Role {
+    ROLE_UNSPECIFIED = 0;
+    USER = 1;
+    ASSISTANT = 2;
+  }
+  string id = 1;
+  Role role = 2;
+  repeated string text = 3;
+  uint64 created_unix_ms = 4;
+  bool truncated = 5;
+}
+
+message ReadSessionMessagesResponse {
+  repeated SessionTextMessage messages = 1;
+  string next_cursor = 2;
+  SupervisorError error = 15;
+}
+
+message RetireOwnerRuntimeRequest {
+  RequestMeta meta = 1;
+  RuntimeBinding runtime = 2;
+}
+
+message HostBusRequest {
+  uint32 version = 1;
+  uint64 call_id = 2;
+  string session_binding = 3;
+  oneof operation {
+    NegotiateRequest negotiate = 11;
+    HealthRequest health = 12;
+    OpenOwnerRuntimeRequest open_owner_runtime = 13;
+    ActivateDriverCallbackRequest activate_driver_callback = 14;
+    OpenSessionRequest open_session = 15;
+    CloseSessionRequest close_session = 16;
+    AttachSemanticRequest attach_semantic = 17;
+    AckSemanticRequest ack_semantic = 18;
+    TurnRequest run_turn = 19;
+    PrepareWarmDriverRequest prepare_warm_driver = 20;
+    RetireWarmDriverRequest retire_warm_driver = 21;
+    CancelTurnRequest cancel_turn = 22;
+    ResolveNativeQuestionRequest resolve_native_question = 23;
+    ReadSessionMessagesRequest read_session_messages = 24;
+    ResolveNativeFileReadRequest resolve_native_file_read = 25;
+    RetireOwnerRuntimeRequest retire_owner_runtime = 26;
+    ResolveNativePermissionRequest resolve_native_permission = 27;
+    ReadToolRosterRequest read_tool_roster = 28;
+    ActorInputRequest actor_input = 29;
+  }
+}
+
+message HostBusReply {
+  uint32 version = 1;
+  uint64 call_id = 2;
+  bool terminal = 3;
+  oneof outcome {
+    SupervisorError error = 4;
+    NegotiateResponse negotiate = 11;
+    HealthResponse health = 12;
+    OpenOwnerRuntimeResponse open_owner_runtime = 13;
+    ActivateDriverCallbackResponse activate_driver_callback = 14;
+    OpenSessionResponse open_session = 15;
+    CloseSessionResponse close_session = 16;
+    SemanticStreamItem attach_semantic = 17;
+    AckSemanticResponse ack_semantic = 18;
+    TurnStreamItem run_turn = 19;
+    WarmDriverResponse prepare_warm_driver = 20;
+    WarmDriverResponse retire_warm_driver = 21;
+    TurnControlResponse cancel_turn = 22;
+    TurnControlResponse resolve_native_question = 23;
+    ReadSessionMessagesResponse read_session_messages = 24;
+    TurnControlResponse resolve_native_file_read = 25;
+    TurnControlResponse retire_owner_runtime = 26;
+    TurnControlResponse resolve_native_permission = 27;
+    ReadToolRosterResponse read_tool_roster = 28;
+    ActorInputResponse actor_input = 29;
+  }
 }
 
 service AgentSupervisor {

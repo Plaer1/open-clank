@@ -502,7 +502,7 @@ try {
   await waitFor("document.getElementById('clanker-routefield-canvas')?.isConnected", 'restored route field');
 
   const dark = await evaluate(`(async () => {
-    await document.fonts.load("16px 'Liga Comic Mono'");
+    await document.fonts.load("16px 'Comic Clank'");
     await document.fonts.load("32px 'Fredoka'");
     const root=getComputedStyle(document.documentElement), body=getComputedStyle(document.body);
     return {
@@ -514,7 +514,7 @@ try {
       fontLocked:document.getElementById('theme-font-select').disabled,
       favicon:decodeURIComponent(document.querySelector("link[rel='icon']").href.split(',')[1]),
       projectMark:document.querySelector('.welcome-name svg')?.innerHTML,
-      liga:document.fonts.check("16px 'Liga Comic Mono'"), fredoka:document.fonts.check("32px 'Fredoka'"),
+      clank:document.fonts.check("16px 'Comic Clank'"), fredoka:document.fonts.check("32px 'Fredoka'"),
       sidebarTexture:getComputedStyle(document.querySelector('.sidebar')).backgroundImage,
       inputShadow:getComputedStyle(document.querySelector('.chat-input-bar')).boxShadow,
       sendBorder:getComputedStyle(document.querySelector('.send-btn')).borderTopWidth,
@@ -524,9 +524,9 @@ try {
   assert.equal(dark.active, 'clanker-dark');
   assert(dark.classes.includes('theme-clanker-dark') && dark.classes.includes('bg-pattern-clanker-routefield'));
   assert.equal(dark.bg.toUpperCase(), '#191A1E');
-  assert.match(dark.bodyFont, /Liga Comic Mono/); assert.match(dark.brandFont, /Fredoka/);
-  assert.equal(dark.fontValue, 'liga-comic-mono'); assert.equal(dark.fontLocked, false);
-  assert(dark.liga && dark.fredoka);
+  assert.match(dark.bodyFont, /Comic Clank/); assert.match(dark.brandFont, /Fredoka/);
+  assert.equal(dark.fontValue, 'comic-clank'); assert.equal(dark.fontLocked, false);
+  assert(dark.clank && dark.fredoka);
   assert.match(dark.favicon, /M16 3 29 27H3Z/); assert.doesNotMatch(dark.favicon, /M16 4L16 22L6 22Z/);
   assert.match(dark.projectMark, /M8\.5 17Q16 7 23\.5 17/);
   assert.equal(dark.sidebarTexture, 'none'); assert.doesNotMatch(dark.sidebarTexture, /url\(/);
@@ -918,12 +918,13 @@ try {
     'clanker-emoji-drift':'clanker-emoji-drift-canvas',
     'clanker-matrix-rain':'clanker-matrix-rain-canvas',
     'clanker-emoji-rain':'clanker-emoji-rain-canvas',
+    'clanker-starfield':'clanker-starfield-canvas',
     synapse:'synapse-canvas', rain:'rain-canvas', constellations:'constellations-canvas',
     'perlin-flow':'perlin-flow-canvas', petals:'petals-canvas', sparkles:'sparkles-canvas', embers:'embers-canvas',
   };
   const patternOrder = [
     'none', 'clanker-routefield', 'clanker-kene-weave', 'clanker-signal-weave',
-    'clanker-emoji-drift', 'clanker-matrix-rain', 'clanker-emoji-rain', 'dots', 'synapse', 'rain',
+    'clanker-emoji-drift', 'clanker-matrix-rain', 'clanker-emoji-rain', 'clanker-starfield', 'dots', 'synapse', 'rain',
     'constellations', 'perlin-flow', 'petals', 'sparkles', 'embers',
   ];
   assert.deepEqual(await evaluate("[...document.getElementById('theme-bg-pattern-select').options].filter(option => !option.hidden && !option.disabled).map(option => option.value)"), patternOrder);
@@ -985,8 +986,8 @@ try {
   const light = await evaluate(`(() => { const root=getComputedStyle(document.documentElement),body=getComputedStyle(document.body); const saved=(()=>{ for (const key of ['openclank-theme:scope:theme-test','openclank-theme']) { try { const raw=localStorage.getItem(key); if (raw) return JSON.parse(raw); } catch {} } return null; })(); return { bg:root.getPropertyValue('--bg').trim(), classes:[...document.body.classList], font:body.fontFamily, animation:body.animationName, saved, texture:getComputedStyle(document.querySelector('.sidebar')).backgroundImage }; })()`);
   assert.equal(light.bg.toUpperCase(), '#F3EEDB');
   assert(light.classes.includes('bg-pattern-clanker-blueprint'));
-  assert.match(light.font, /Liga Comic Mono/); assert.match(light.animation, /clanker-lcars-status-sweep/);
-  assert.equal(light.saved.name, 'clanker-light'); assert.equal(light.saved.font, 'liga-comic-mono');
+  assert.match(light.font, /Comic Clank/); assert.match(light.animation, /clanker-lcars-status-sweep/);
+  assert.equal(light.saved.name, 'clanker-light'); assert.equal(light.saved.font, 'comic-clank');
   assert.equal(light.saved.bgPattern, 'clanker-blueprint'); assert.equal(light.texture, 'none'); assert.doesNotMatch(light.texture, /url\(/);
   await screenshot('clanker-light');
 
@@ -995,7 +996,7 @@ try {
   assert.equal(await evaluate("(() => { const sw=document.querySelector('#themeGrid [data-theme=\"dark\"]'); if (!sw) return false; sw.click(); return true; })()"), true);
   const original = await evaluate(`(() => { const saved=(()=>{ for (const key of ['openclank-theme:scope:theme-test','openclank-theme']) { try { const raw=localStorage.getItem(key); if (raw) return JSON.parse(raw); } catch {} } return null; })(); return { classes:[...document.body.classList], font:getComputedStyle(document.body).fontFamily, pattern:saved?.bgPattern || 'none', locked:document.getElementById('theme-font-select').disabled }; })()`);
   assert(!original.classes.some(name => name.startsWith('theme-clanker-')));
-  assert.match(original.font, /Liga Comic Mono/); assert.equal(original.pattern, 'none'); assert.equal(original.locked, false);
+  assert.match(original.font, /Comic Clank/); assert.equal(original.pattern, 'none'); assert.equal(original.locked, false);
 
   const fontViews = await evaluate(`(() => {
     const select=document.getElementById('theme-font-select');
@@ -1118,8 +1119,8 @@ try {
   await waitFor(`(() => { for (const key of ['openclank-theme:scope:theme-test','openclank-theme']) { try { const raw=localStorage.getItem(key); if (raw && JSON.parse(raw)?.name === 'clanker-light') return true; } catch {} } return false; })()`, 'saved light theme before login');
   await command('Page.navigate', { url:`${base}/login` });
   await waitFor("document.readyState === 'complete' && document.body.classList.contains('theme-clanker-dark') && document.getElementById('clanker-routefield-canvas')?.isConnected", 'Clanker login theme');
-  const login = await evaluate(`(async () => { await document.fonts.load("16px 'Liga Comic Mono'"); await document.fonts.load("32px 'Fredoka'"); const root=getComputedStyle(document.documentElement), body=getComputedStyle(document.body), card=getComputedStyle(document.querySelector('.card')); const savedName=(()=>{ for (const key of ['openclank-theme:scope:theme-test','openclank-theme']) { try { const raw=localStorage.getItem(key); if (raw) return JSON.parse(raw)?.name; } catch {} } return null; })(); return { bg:root.getPropertyValue('--bg').trim(), savedName, classes:[...document.body.classList], font:body.fontFamily, backgroundImage:body.backgroundImage, effectCanvasCount:document.querySelectorAll('[data-background-effect-canvas]').length, logoFont:getComputedStyle(document.querySelector('.logo span')).fontFamily, logoMark:document.querySelector('.logo-mark')?.innerHTML, favicon:decodeURIComponent(document.querySelector("link[rel='icon']").href.split(',')[1]), submitBackground:getComputedStyle(document.querySelector('#submitBtn')).backgroundColor, cardBorder:card.borderTopWidth, cardRadius:card.borderTopLeftRadius, cardShadow:card.boxShadow, liga:document.fonts.check("16px 'Liga Comic Mono'"), fredoka:document.fonts.check("32px 'Fredoka'") }; })()`);
-  assert.match(login.font, /Liga Comic Mono/); assert.match(login.logoFont, /Fredoka/);
+  const login = await evaluate(`(async () => { await document.fonts.load("16px 'Comic Clank'"); await document.fonts.load("32px 'Fredoka'"); const root=getComputedStyle(document.documentElement), body=getComputedStyle(document.body), card=getComputedStyle(document.querySelector('.card')); const savedName=(()=>{ for (const key of ['openclank-theme:scope:theme-test','openclank-theme']) { try { const raw=localStorage.getItem(key); if (raw) return JSON.parse(raw)?.name; } catch {} } return null; })(); return { bg:root.getPropertyValue('--bg').trim(), savedName, classes:[...document.body.classList], font:body.fontFamily, backgroundImage:body.backgroundImage, effectCanvasCount:document.querySelectorAll('[data-background-effect-canvas]').length, logoFont:getComputedStyle(document.querySelector('.logo span')).fontFamily, logoMark:document.querySelector('.logo-mark')?.innerHTML, favicon:decodeURIComponent(document.querySelector("link[rel='icon']").href.split(',')[1]), submitBackground:getComputedStyle(document.querySelector('#submitBtn')).backgroundColor, cardBorder:card.borderTopWidth, cardRadius:card.borderTopLeftRadius, cardShadow:card.boxShadow, clank:document.fonts.check("16px 'Comic Clank'"), fredoka:document.fonts.check("32px 'Fredoka'") }; })()`);
+  assert.match(login.font, /Comic Clank/); assert.match(login.logoFont, /Fredoka/);
   assert.equal(login.bg.toUpperCase(), '#191A1E'); assert.equal(login.savedName, 'clanker-light');
   assert(login.classes.includes('theme-clanker-dark') && login.classes.includes('bg-pattern-clanker-routefield'));
   assert.equal(login.backgroundImage, 'none'); assert.equal(login.effectCanvasCount, 1);
@@ -1127,7 +1128,7 @@ try {
   assert.equal(login.submitBackground, 'rgb(246, 190, 72)', 'login submit fallback uses the gold default accent');
   assert.equal(login.cardBorder, '2px'); assert.equal(login.cardRadius, '16px');
   assert.match(login.favicon, /M16 3 29 27H3Z/); assert.match(login.logoMark, /M8\.5 17Q16 7 23\.5 17/);
-  assert.notEqual(login.cardShadow, 'none'); assert(login.liga && login.fredoka);
+  assert.notEqual(login.cardShadow, 'none'); assert(login.clank && login.fredoka);
   const loginFrameA = await canvasState('clanker-routefield-canvas');
   await new Promise(resolve => setTimeout(resolve, 260));
   const loginFrameB = await canvasState('clanker-routefield-canvas');

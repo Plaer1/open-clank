@@ -4,6 +4,6 @@ This data-only packet defines the original Open Clank deliverable vocabulary. `s
 
 The saved palettes document a source revision; the existing theme normalizer and effective semantic CSS roles remain authoritative for a selected theme. Save a sanitized resolved appearance, standard ID/version/hash and exact asset hashes with each output. Do not store account identifiers, browser storage keys or host paths. This packet does not provide components or executable imports.
 
-Preserve compact, legible glyph silhouettes and treat the FT studies as construction examples, not icons. Apply theme hardness/radius and type choice; use Liga Comic Mono, Fira Code, monospace as existing fallbacks when available. Respect reduced-motion settings, avoid copying background animation loops, and keep reading planes quiet. Distinguish primary accent (`red` in the legacy palette) from semantic error.
+Preserve compact, legible glyph silhouettes and treat the FT studies as construction examples, not icons. Apply theme hardness/radius and type choice; use Comic Clank for interface text and Comic Clank Mono for codes when available. Respect reduced-motion settings, avoid copying background animation loops, and keep reading planes quiet. Distinguish primary accent (`red` in the legacy palette) from semantic error.
 
 Use the [brand pack](../README.txt) when a deliverable needs the Open Clank wordmark. The SVG masters contain outlined Comic Clank Mono Bold 0.300 glyphs. Theme typography is selected independently.

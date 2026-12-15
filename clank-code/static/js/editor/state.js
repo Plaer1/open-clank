@@ -316,18 +316,25 @@ export function createEditorLifetime() {
   });
 }
 
-/** History is session-owned; capture/restore remain the runtime's pixel authority. */
-export function createEditorHistory({ state, capture, restore, limit = 20, onChanged = () => {}, now = Date.now, lifetime = null }) {
+/**
+ * History is session-owned; capture/restore remain the runtime's pixel authority.
+ * Bounds: at most `limit` undo steps, and at most `maxBytes` of snapshot data
+ * (`sizeOf(snapshot)`) across undo and redo. The oldest undo steps go first;
+ * the newest step is always kept, whatever its size.
+ */
+export function createEditorHistory({ state, capture, restore, limit = 20, maxBytes = Infinity, sizeOf = () => 0, onChanged = () => {}, now = Date.now, lifetime = null }) {
   if (!state || typeof capture !== 'function' || typeof restore !== 'function') throw new TypeError('history dependencies are required');
   const live = () => !lifetime?.disposed;
+  const held = () => { let bytes = 0; for (const snapshot of state.undoStack) bytes += sizeOf(snapshot); for (const snapshot of state.redoStack) bytes += sizeOf(snapshot); return bytes; };
+  const trim = () => { while (state.undoStack.length > limit || (state.undoStack.length > 1 && held() > maxBytes)) state.undoStack.shift(); };
   const current = () => { const snapshot = capture(); snapshot._label = 'Current'; snapshot._ts = now(); return snapshot; };
   return Object.freeze({
     save(label) {
       if (!live()) return false;
       const snapshot = capture(); snapshot._label = label || 'Edit'; snapshot._ts = now();
       state.undoStack.push(snapshot);
-      if (state.undoStack.length > limit) state.undoStack.shift();
       state.redoStack = [];
+      trim();
       return true;
     },
     undo() {
@@ -336,7 +343,7 @@ export function createEditorHistory({ state, capture, restore, limit = 20, onCha
     },
     redo() {
       if (!live() || !state.redoStack.length) return false;
-      state.undoStack.push(current()); restore(state.redoStack.pop()); onChanged(); return true;
+      state.undoStack.push(current()); restore(state.redoStack.pop()); trim(); onChanged(); return true;
     },
   });
 }

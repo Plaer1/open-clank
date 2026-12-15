@@ -424,7 +424,7 @@ async function _setEngineConfig(configId, value) {
 
 export async function refreshMimoModeControl(force = false) {
   // Provider-native mode negotiation is headless.  The only public mode
-  // authority is the Open Clank Chat/Plan/Agent picker in app.js; this helper
+  // authority is the Open Clank chat controls in app.js; this helper
   // remains as a compatibility refresh for callers that also need negotiated
   // commands/models, but it must never render or mutate a second selector.
   return loadMimoControlState(force);
@@ -487,9 +487,9 @@ function _slashFooter(msgEl) {
   const _copySvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
   const _checkSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
   copyBtn.innerHTML = _copySvg;
-  copyBtn.onclick = (e) => {
+  copyBtn.onclick = async (e) => {
     e.stopPropagation();
-    uiModule.copyToClipboard(chatRenderer.copyMessageText(msgEl));
+    if (!await uiModule.copyToClipboard(chatRenderer.copyMessageText(msgEl))) return;
     copyBtn.innerHTML = _checkSvg;
     setTimeout(() => { copyBtn.innerHTML = _copySvg; }, 1500);
   };
@@ -617,15 +617,14 @@ function typewriterBlocksReply(blocks, options = {}) {
         btn.setAttribute('data-code', copyText);
         btn.title = 'Copy';
         btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-        const copyNow = (e) => {
+        const copyNow = async (e) => {
           e.preventDefault();
           e.stopPropagation();
           e.stopImmediatePropagation();
-          uiModule.copyToClipboard(copyText);
+          if (!await uiModule.copyToClipboard(copyText)) return;
           btn.classList.add('copied');
           setTimeout(() => btn.classList.remove('copied'), 1200);
         };
-        btn.addEventListener('pointerdown', copyNow);
         btn.addEventListener('click', copyNow);
         pre.appendChild(btn);
         return code;
@@ -1124,30 +1123,30 @@ async function _cmdWorkspace(args, ctx) {
   const rest = args.slice(1).join(' ').trim();
   const cur = workspaceModule.getWorkspace();
   if (!sub || sub === 'show' || sub === 'status' || sub === 'info') {
-    slashReply(cur ? `Workspace: <code>${uiModule.esc(cur)}</code>` : 'No workspace set. <code>/workspace pick</code> or <code>/workspace set /path</code>.');
+    slashReply(cur ? `Workspace: <code>${uiModule.esc(cur)}</code>` : 'No workspace set. <code>/workspace pick</code> or <code>/workspace set /path</code>.', { persist: false });
     return true;
   }
   if (sub === 'set' || sub === 'cd' || sub === 'use') {
-    if (!rest) { slashReply('Usage: <code>/workspace set /absolute/path</code>'); return true; }
+    if (!rest) { slashReply('Usage: <code>/workspace set /absolute/path</code>', { persist: false }); return true; }
     // Validate server-side before persisting so the pill never claims a
     // workspace the backend will refuse to bind (typo, file path, deleted
     // folder, sensitive dir, filesystem root).
     workspaceModule.vetAndSetWorkspace(rest).then(({ ok, path }) => {
-      if (ok) slashReply(`Workspace set: <code>${uiModule.esc(path)}</code>`);
-      else slashReply(`Not a usable workspace folder on the Odysseus backend: <code>${uiModule.esc(rest)}</code>. If Odysseus is running in Docker, use the container path, usually <code>/app</code>, or use <code>/workspace pick</code>.`);
+      if (ok) slashReply(`Workspace set: <code>${uiModule.esc(path)}</code>`, { persist: false });
+      else slashReply(`Open Clank could not open this workspace folder: <code>${uiModule.esc(rest)}</code>. Use <code>/workspace pick</code> to choose a folder the server can access.`, { persist: false });
     });
     return true;
   }
   if (sub === 'clear' || sub === 'off' || sub === 'none' || sub === 'unset') {
     workspaceModule.clearWorkspace();
-    slashReply('Workspace cleared.');
+    slashReply('Workspace cleared.', { persist: false });
     return true;
   }
   if (sub === 'pick' || sub === 'browse' || sub === 'open') {
     workspaceModule.openWorkspaceBrowser();
     return true;
   }
-  slashReply('Usage: <code>/workspace</code> · <code>set /path</code> · <code>clear</code> · <code>pick</code>');
+  slashReply('Usage: <code>/workspace</code> · <code>set /path</code> · <code>clear</code> · <code>pick</code>', { persist: false });
   return true;
 }
 
@@ -4936,8 +4935,8 @@ const COMMANDS = {
         return content ? `${message.querySelector('.role')?.textContent || 'Message'}:\n${content}` : '';
       }).filter(Boolean).join('\n\n');
       if (!text) { slashReply('No loaded transcript to copy.'); return true; }
-      await uiModule.copyToClipboard(text);
-      slashReply('Loaded transcript copied.'); return true;
+      if (await uiModule.copyToClipboard(text)) slashReply('Loaded transcript copied.');
+      return true;
     }
   },
   toggle: {
@@ -5618,7 +5617,7 @@ async function handleSlashCommand(input) {
     }
     if (entry.executor === 'native') return false; // Native owner interprets exact original text/files/variant.
     if (entry.executor === 'mode') {
-      showUser();
+      // A composer setting is not an engine turn. Keep a new transcript empty until its first send.
       if (typeof window.__odysseusSetChatMode !== 'function') { slashReply('Interaction mode control is unavailable.'); return true; }
       window.__odysseusSetChatMode(entry.name);
       if (resolved.arguments) _submitComposedMessage(resolved.arguments);

@@ -192,7 +192,7 @@ def test_browser_startup_builder_pins_version_and_requires_explicit_profile(monk
     monkeypatch.setenv("OPEN_CLANK_BROWSER_EXECUTABLE", "/usr/bin/chromium")
 
     isolated = builtin_mcp.build_browser_mcp_startup("isolated")
-    assert "@playwright/mcp@0.0.83" in isolated["args"]
+    assert "@playwright/mcp@0.0.86" in isolated["args"]
     assert "--isolated" in isolated["args"]
     assert "--headless" in isolated["args"]
     assert "--extension" not in isolated["args"]

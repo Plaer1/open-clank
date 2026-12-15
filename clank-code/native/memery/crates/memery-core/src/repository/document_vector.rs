@@ -670,6 +670,7 @@ mod tests {
     #[test]
     fn canonical_watermark_matches_host_and_refuses_external_scope() {
         let mut conn=rusqlite::Connection::open_in_memory().unwrap();
+        crate::sqlite_budget::prepare(&mut conn).unwrap();
         conn.execute_batch(include_str!("../store/current-schema.sql")).unwrap();
         conn.execute_batch(include_str!("../store/schema-v17-authority.sql")).unwrap();
         conn.pragma_update(None,"foreign_keys",true).unwrap();

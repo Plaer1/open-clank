@@ -108,7 +108,6 @@ class WebSearchTool:
                 time_filter = "month"
             elif " news" in q_lc or q_lc.startswith("news ") or q_lc.endswith(" news"):
                 time_filter = "week"
-        loop = asyncio.get_running_loop()
         if progress_cb:
             await progress_cb({
                 "elapsed_s": 0,
@@ -118,12 +117,12 @@ class WebSearchTool:
             response = await SearchService().search(
                 query, caller="code", mode=mode, provider=provider, count=max_pages,
                 freshness=time_filter, owner=(ctx.get("owner") or "") if isinstance(ctx, dict) else "",
-                deadline=30, intent=intent,
+                intent=intent,
                 operation_id=operation_id,
             )
         except asyncio.TimeoutError:
             return {
-                "error": f"web_search timed out after 30s: {query[:200]}",
+                "error": f"web_search timed out: {query[:200]}",
                 "exit_code": 1,
             }
         except Exception as e:
@@ -138,7 +137,7 @@ class WebSearchTool:
         sources = [r.as_dict() for r in response.results]
         if progress_cb:
             await progress_cb({
-                "elapsed_s": 30,
+                "elapsed_s": response.elapsed_ms / 1000,
                 "tail": "Search completed; preparing sources.",
             })
         output = text[:MAX_OUTPUT_CHARS] if len(text) > MAX_OUTPUT_CHARS else text
@@ -154,6 +153,27 @@ class WebSearchTool:
                          "fetched_state": result.fetched_status}
                         for result in response.results if (url := _public_source_url(result.url))],
         }
+        if response.actual_provider == "antigravity":
+            # Keep the complete citation and one copy of each excerpt on the 24 KiB native bus.
+            cited = []
+            for row in response.results:
+                source = {"title": row.title, "url": row.url, "snippet": row.snippet}
+                candidate = cited + [source]
+                output = "\n\n".join(f"{item['title']}\n{item['url']}\n{item['snippet']}" for item in candidate)
+                metadata = {**evidence, "sources": evidence["sources"][:len(candidate)],
+                            "truncated": len(candidate) < len(response.results), "warnings": response.warnings}
+                payload = {"output": output, "exit_code": 0, "metadata": {"search": metadata}}
+                if len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) > 22 * 1024:
+                    if not cited:
+                        source["snippet"] = source["snippet"][:256]
+                        payload["output"] = f"{source['title']}\n{source['url']}\n{source['snippet']}"
+                        metadata["truncated"] = True
+                        return payload
+                    break
+                cited = candidate
+                bounded = payload
+            if cited:
+                return bounded
         return {"output": output, "exit_code": 0, "metadata": {"search": evidence}}
 
 class WebFetchTool:

@@ -1,5 +1,7 @@
 # Choose the offered connection method
 
+To connect a provider, start with the sign-in methods Open Clank actually offers for that provider. Signing in to Open Clank establishes your app identity. The provider can still require its own credential or authorization.
+
 - Open Clank login, provider authorization and mail login are separate relationships.
 - Use the methods offered for the selected provider. A generic subscription does not imply API access; an explicitly supported subscription login is product-specific. Check the account's current entitlement and billing controls.
 

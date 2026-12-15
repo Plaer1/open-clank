@@ -68,7 +68,7 @@ fn check_cancel(cancel: &AtomicBool) -> Result<(), QueryError> {
 }
 
 fn sha(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    hex::encode(Sha256::digest(bytes))
 }
 
 enum Value<'a> {

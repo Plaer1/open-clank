@@ -1,0 +1,826 @@
+{
+  "generatedFrom": "static/js/graphics/backgrounds/registry.js",
+  "patterns": [
+    {
+      "id": "clanker-routefield",
+      "label": "Clanker Signal Routes",
+      "picker": "shown",
+      "canvas": true,
+      "controls": {
+        "gridDensity": {
+          "type": "range",
+          "min": 50,
+          "max": 200
+        },
+        "activity": {
+          "type": "range",
+          "min": 0,
+          "max": 200
+        },
+        "speed": {
+          "type": "range",
+          "min": 0,
+          "max": 250
+        },
+        "trackBrightness": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        }
+      }
+    },
+    {
+      "id": "clanker-kene-weave",
+      "label": "Shipibo Kene-Inspired Signal Weave",
+      "picker": "shown",
+      "canvas": true,
+      "controls": {
+        "advancedSettings": {
+          "type": "toggle"
+        },
+        "weaveIntensity": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "snakeIntensity": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "pulseWeave": {
+          "type": "toggle"
+        },
+        "pulseSnakes": {
+          "type": "toggle"
+        },
+        "pulseVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "pulseSpeed": {
+          "type": "range",
+          "min": 10,
+          "max": 400
+        },
+        "snakeCount": {
+          "type": "range",
+          "min": 1,
+          "max": 128
+        },
+        "snakeSpeed": {
+          "type": "range",
+          "min": 25,
+          "max": 500
+        },
+        "snakeSpeedVariationToggle": {
+          "type": "toggle"
+        },
+        "snakeSpeedVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "snakePaintTrail": {
+          "type": "toggle"
+        },
+        "snakeLengthVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "snakeLifetimeVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "shorterLastLonger": {
+          "type": "toggle"
+        },
+        "shorterLifetimeScale": {
+          "type": "range",
+          "min": 0,
+          "max": 200
+        },
+        "longerDisappearSooner": {
+          "type": "toggle"
+        },
+        "longerLifetimeScale": {
+          "type": "range",
+          "min": 0,
+          "max": 200
+        }
+      }
+    },
+    {
+      "id": "clanker-signal-weave",
+      "label": "Signal Loom",
+      "picker": "shown",
+      "canvas": true,
+      "controls": {
+        "advancedSettings": {
+          "type": "toggle"
+        },
+        "weaveIntensity": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "snakeIntensity": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "pulseWeave": {
+          "type": "toggle"
+        },
+        "pulseSnakes": {
+          "type": "toggle"
+        },
+        "pulseVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "pulseSpeed": {
+          "type": "range",
+          "min": 10,
+          "max": 400
+        },
+        "snakeCount": {
+          "type": "range",
+          "min": 1,
+          "max": 128
+        },
+        "snakeSpeed": {
+          "type": "range",
+          "min": 25,
+          "max": 500
+        },
+        "snakeSpeedVariationToggle": {
+          "type": "toggle"
+        },
+        "snakeSpeedVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "snakePaintTrail": {
+          "type": "toggle"
+        },
+        "snakeLengthVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "snakeLifetimeVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "shorterLastLonger": {
+          "type": "toggle"
+        },
+        "shorterLifetimeScale": {
+          "type": "range",
+          "min": 0,
+          "max": 200
+        },
+        "longerDisappearSooner": {
+          "type": "toggle"
+        },
+        "longerLifetimeScale": {
+          "type": "range",
+          "min": 0,
+          "max": 200
+        },
+        "gridResolution": {
+          "type": "range",
+          "min": 60,
+          "max": 180
+        },
+        "signalActivity": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        }
+      }
+    },
+    {
+      "id": "clanker-lcars",
+      "label": "Clanker LCARS",
+      "picker": "hidden",
+      "canvas": true,
+      "controls": {
+        "visualMode": {
+          "type": "select",
+          "options": [
+            "classic",
+            "status-sweep"
+          ]
+        },
+        "advancedSettings": {
+          "type": "toggle"
+        },
+        "mode": {
+          "type": "range",
+          "min": 0,
+          "max": 3
+        },
+        "sweepStyle": {
+          "type": "range",
+          "min": 0,
+          "max": 3
+        },
+        "scanSpeed": {
+          "type": "range",
+          "min": 0,
+          "max": 300
+        },
+        "beamWidth": {
+          "type": "range",
+          "min": 5,
+          "max": 80
+        },
+        "scanRange": {
+          "type": "range",
+          "min": 20,
+          "max": 100
+        },
+        "sensitivity": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "contactDensity": {
+          "type": "range",
+          "min": 0,
+          "max": 48
+        },
+        "persistence": {
+          "type": "range",
+          "min": 1,
+          "max": 15
+        },
+        "contactSize": {
+          "type": "range",
+          "min": 50,
+          "max": 200
+        },
+        "sweepBrightness": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "gridDetail": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "scannerHeight": {
+          "type": "range",
+          "min": 10,
+          "max": 40
+        },
+        "showReadouts": {
+          "type": "toggle"
+        },
+        "showTrails": {
+          "type": "toggle"
+        },
+        "anomalyChance": {
+          "type": "range",
+          "min": 0,
+          "max": 30
+        },
+        "statusSweepSpeed": {
+          "type": "range",
+          "min": 25,
+          "max": 400
+        },
+        "statusSweepDirection": {
+          "type": "select",
+          "options": [
+            "ltr",
+            "rtl"
+          ]
+        }
+      }
+    },
+    {
+      "id": "clanker-gem-drift",
+      "label": "Clanker Gem Drift",
+      "picker": "hidden",
+      "canvas": true,
+      "controls": {
+        "advancedSettings": {
+          "type": "toggle"
+        },
+        "driftSpeed": {
+          "type": "range",
+          "min": 25,
+          "max": 500
+        },
+        "driftSpeedVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "gemSizeVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 999
+        },
+        "intensityVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 999
+        },
+        "middleIntensity": {
+          "type": "range",
+          "min": 0,
+          "max": 200
+        },
+        "totalQuantity": {
+          "type": "range",
+          "min": 0,
+          "max": 250
+        },
+        "glowLikelihood": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "rotationLikelihood": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "rotationSpeed": {
+          "type": "range",
+          "min": 0,
+          "max": 500
+        },
+        "rotationSpeedVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        }
+      }
+    },
+    {
+      "id": "clanker-emoji-drift",
+      "label": "Clanker Emoji Drift",
+      "picker": "shown",
+      "canvas": true,
+      "controls": {
+        "advancedSettings": {
+          "type": "toggle"
+        },
+        "driftSpeed": {
+          "type": "range",
+          "min": 0,
+          "max": 200
+        },
+        "driftSpeedVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "gemSizeVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 999
+        },
+        "intensityVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 999
+        },
+        "middleIntensity": {
+          "type": "range",
+          "min": 0,
+          "max": 200
+        },
+        "totalQuantity": {
+          "type": "range",
+          "min": 0,
+          "max": 250
+        },
+        "glowLikelihood": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "rotationLikelihood": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "rotationSpeed": {
+          "type": "range",
+          "min": 0,
+          "max": 500
+        },
+        "rotationSpeedVariation": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "useOneEmojiPool": {
+          "type": "toggle"
+        },
+        "emojiKitchenLikelihood": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        }
+      }
+    },
+    {
+      "id": "clanker-matrix-rain",
+      "label": "Clanker Matrix Rain",
+      "picker": "shown",
+      "canvas": true,
+      "controls": {
+        "advancedSettings": {
+          "type": "toggle"
+        },
+        "splashQuantity": {
+          "type": "range",
+          "min": 0.3,
+          "max": 4
+        },
+        "splashRainSpeed": {
+          "type": "range",
+          "min": 0.1,
+          "max": 4
+        },
+        "splashRainFlicker": {
+          "type": "range",
+          "min": 0,
+          "max": 1
+        },
+        "splashRainSpread": {
+          "type": "range",
+          "min": 0,
+          "max": 4
+        },
+        "splashRainDown": {
+          "type": "toggle"
+        },
+        "splashRainReverseChance": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "splashRainWaves": {
+          "type": "toggle"
+        },
+        "splashCharVariety": {
+          "type": "range",
+          "min": 0.05,
+          "max": 1
+        },
+        "splashMinOpacity": {
+          "type": "range",
+          "min": 0.02,
+          "max": 1
+        },
+        "splashMaxOpacity": {
+          "type": "range",
+          "min": 0.02,
+          "max": 1
+        },
+        "splashSizeVariance": {
+          "type": "range",
+          "min": 0,
+          "max": 1.4
+        },
+        "splashColorVarianceEnabled": {
+          "type": "toggle"
+        },
+        "splashColorVariance": {
+          "type": "range",
+          "min": 0,
+          "max": 1
+        },
+        "splashRareUpward": {
+          "type": "toggle"
+        },
+        "splashEmojiMix": {
+          "type": "toggle"
+        },
+        "splashEmojiRarity": {
+          "type": "range",
+          "min": 1,
+          "max": 10000000
+        },
+        "useOneEmojiPool": {
+          "type": "toggle"
+        },
+        "emojiKitchenLikelihood": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        }
+      }
+    },
+    {
+      "id": "clanker-emoji-rain",
+      "label": "Clanker Emoji Rain",
+      "picker": "shown",
+      "canvas": true,
+      "controls": {
+        "advancedSettings": {
+          "type": "toggle"
+        },
+        "splashQuantity": {
+          "type": "range",
+          "min": 0.3,
+          "max": 4
+        },
+        "splashRainSpeed": {
+          "type": "range",
+          "min": 0.1,
+          "max": 4
+        },
+        "splashRainFlicker": {
+          "type": "range",
+          "min": 0,
+          "max": 1
+        },
+        "splashRainSpread": {
+          "type": "range",
+          "min": 0,
+          "max": 4
+        },
+        "splashRainDown": {
+          "type": "toggle"
+        },
+        "splashRainReverseChance": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        },
+        "splashRainWaves": {
+          "type": "toggle"
+        },
+        "splashCharVariety": {
+          "type": "range",
+          "min": 0.05,
+          "max": 1
+        },
+        "splashMinOpacity": {
+          "type": "range",
+          "min": 0.02,
+          "max": 1
+        },
+        "splashMaxOpacity": {
+          "type": "range",
+          "min": 0.02,
+          "max": 1
+        },
+        "splashSizeVariance": {
+          "type": "range",
+          "min": 0,
+          "max": 1.4
+        },
+        "splashColorVarianceEnabled": {
+          "type": "toggle"
+        },
+        "splashColorVariance": {
+          "type": "range",
+          "min": 0,
+          "max": 1
+        },
+        "splashRareUpward": {
+          "type": "toggle"
+        },
+        "useOneEmojiPool": {
+          "type": "toggle"
+        },
+        "emojiKitchenLikelihood": {
+          "type": "range",
+          "min": 0,
+          "max": 100
+        }
+      }
+    },
+    {
+      "id": "clanker-starfield",
+      "label": "Clanker Starfield",
+      "picker": "shown",
+      "canvas": true,
+      "controls": {
+        "projection": {
+          "type": "select",
+          "options": [
+            "perspective",
+            "parallel"
+          ]
+        },
+        "direction": {
+          "type": "select",
+          "options": [
+            "outward",
+            "inward"
+          ]
+        },
+        "flightTilt": {
+          "type": "range",
+          "min": -90,
+          "max": 90,
+          "step": 1
+        },
+        "heading": {
+          "type": "range",
+          "min": 0,
+          "max": 359,
+          "step": 1
+        },
+        "speed": {
+          "type": "range",
+          "min": 0,
+          "max": 3
+        },
+        "colorMode": {
+          "type": "select",
+          "options": [
+            "theme",
+            "white"
+          ]
+        },
+        "headStyle": {
+          "type": "select",
+          "options": [
+            "point",
+            "emoji",
+            "ascii"
+          ]
+        },
+        "whiteTips": {
+          "type": "toggle"
+        },
+        "center": {
+          "type": "select",
+          "options": [
+            "stars",
+            "light",
+            "hole"
+          ]
+        },
+        "tunnelBackground": {
+          "type": "select",
+          "options": [
+            "none",
+            "rings",
+            "grid"
+          ]
+        },
+        "thickness": {
+          "type": "range",
+          "min": 0.25,
+          "max": 3
+        },
+        "trailLength": {
+          "type": "range",
+          "min": 0.1,
+          "max": 5
+        },
+        "twist": {
+          "type": "range",
+          "min": -1,
+          "max": 1
+        },
+        "noise": {
+          "type": "range",
+          "min": 0,
+          "max": 1
+        },
+        "symmetry": {
+          "type": "select",
+          "options": [
+            "none",
+            "radial",
+            "kaleidoscope"
+          ]
+        },
+        "orientation": {
+          "type": "range",
+          "min": -180,
+          "max": 180,
+          "step": 15
+        },
+        "advancedSettings": {
+          "type": "toggle"
+        },
+        "density": {
+          "type": "range",
+          "min": 0.1,
+          "max": 6
+        },
+        "folds": {
+          "type": "range",
+          "min": 2,
+          "max": 12
+        },
+        "radialSpread": {
+          "type": "range",
+          "min": 0.25,
+          "max": 2
+        },
+        "centerX": {
+          "type": "range",
+          "min": 0.05,
+          "max": 0.95
+        },
+        "centerY": {
+          "type": "range",
+          "min": 0.05,
+          "max": 0.95
+        },
+        "animateTwist": {
+          "type": "toggle"
+        },
+        "animateNoise": {
+          "type": "toggle"
+        },
+        "animateSymmetry": {
+          "type": "toggle"
+        }
+      }
+    },
+    {
+      "id": "clanker-sweep",
+      "label": "Clanker Sweep",
+      "picker": "absent",
+      "canvas": false,
+      "controls": {}
+    },
+    {
+      "id": "clanker-blueprint",
+      "label": "Clanker Blueprint",
+      "picker": "absent",
+      "canvas": false,
+      "controls": {}
+    },
+    {
+      "id": "dots",
+      "label": "Dots",
+      "picker": "shown",
+      "canvas": false,
+      "controls": {}
+    },
+    {
+      "id": "synapse",
+      "label": "Synapse",
+      "picker": "shown",
+      "canvas": true,
+      "controls": {}
+    },
+    {
+      "id": "rain",
+      "label": "Rain",
+      "picker": "shown",
+      "canvas": true,
+      "controls": {}
+    },
+    {
+      "id": "constellations",
+      "label": "Constellations",
+      "picker": "shown",
+      "canvas": true,
+      "controls": {}
+    },
+    {
+      "id": "perlin-flow",
+      "label": "Perlin Flow",
+      "picker": "shown",
+      "canvas": true,
+      "controls": {}
+    },
+    {
+      "id": "petals",
+      "label": "Petals",
+      "picker": "shown",
+      "canvas": true,
+      "controls": {}
+    },
+    {
+      "id": "sparkles",
+      "label": "Sparkles",
+      "picker": "shown",
+      "canvas": true,
+      "controls": {}
+    },
+    {
+      "id": "embers",
+      "label": "Embers",
+      "picker": "shown",
+      "canvas": true,
+      "controls": {}
+    }
+  ]
+}

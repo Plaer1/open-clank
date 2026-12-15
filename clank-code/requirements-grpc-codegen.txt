@@ -1,3 +1,5 @@
-grpcio-tools==1.83.0
-grpcio==1.83.0
-protobuf==7.35.1
+# Shared code-generation toolchain. The IPC admission prototype also uses
+# this file as constraints when installing its runtime alone.
+grpcio-tools==1.86.0
+grpcio==1.86.0
+protobuf==7.36.2

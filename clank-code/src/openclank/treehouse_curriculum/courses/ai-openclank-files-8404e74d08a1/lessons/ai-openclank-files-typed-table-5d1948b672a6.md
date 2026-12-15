@@ -1,5 +1,7 @@
 # Calculate and validate a typed table
 
+A table can store dates and numbers as distinct types. A calculated amount may multiply quantity by price. Edit the input cells to fix a calculation, then inspect the resulting value and any validation messages.
+
 - A formula column derives its value; edit its inputs. Invalid dates or numeric values are errors, not zero.
 
 **Offline rows:** Brush: quantity 3, price 4, date 2026-10-14, active true. Saw: quantity 2, price 8, date 2026-10-15, active true.

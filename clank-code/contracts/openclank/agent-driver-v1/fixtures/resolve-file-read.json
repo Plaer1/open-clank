@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "request_id": "18181818181818181818181818181818",
+  "owner_subject_id": "fixture-owner",
+  "session_id": "fixture-session",
+  "runtime_id": "fixture-runtime",
+  "runtime_epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "runtime_generation": 1,
+  "run_id": "fixture-run",
+  "turn_id": "fixture-turn",
+  "command": "resolve_file_read",
+  "payload": {
+    "file_request_id": "16161616161616161616161616161616",
+    "text": "Text from the authorized workspace.",
+    "truncated": false
+  }
+}

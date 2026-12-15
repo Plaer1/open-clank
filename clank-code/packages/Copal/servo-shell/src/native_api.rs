@@ -161,7 +161,11 @@ fn open_db(config: &NativeApiConfig) -> Option<copal_db::Db> {
                     .data_file
                     .exists()
                     .then(|| config.data_file.clone())
-                    .or_else(|| config.seed_file.exists().then(|| config.seed_file.clone()));
+                    .or_else(|| config.seed_file.exists().then(|| config.seed_file.clone()))
+                    // Planning files beside the vault remain available from
+                    // the planning API. The vault importer only admits files
+                    // inside the vault.
+                    .filter(|path| path.starts_with(&config.vault_dir));
                 match db.import_vault(&config.vault_dir, planning.as_deref()) {
                     Ok(stats) => println!(
                         "copal_db_import=notes:{} assets:{} planning:{}",

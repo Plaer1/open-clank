@@ -38,6 +38,7 @@
 
 import { makeEdgeDockController } from './modalSnap.js';
 import { makeWindowResizable, clampFloatingWindow, markAppletFrame } from './windowResize.js';
+import { FEEL } from './interactionFeel.js';
 
 const SNAP_PX = 6;        // cursor distance from top edge for fullscreen snap
 const UNSNAP_PX = 24;     // cursor distance from top before fullscreen exits
@@ -111,7 +112,7 @@ export function makeWindowDraggable(modal, options = {}) {
   // header click handlers (e.g. "collapse expanded card / back to list")
   // would otherwise fire after a drag and collapse the modal contents.
   let movedDuringDrag = false;
-  const MOVE_THRESHOLD = 4;
+  const MOVE_THRESHOLD = FEEL.dragSlopPx;
 
   const _showSnapHint = (on) => {
     // Top-edge fullscreen hint. Side hints come from the dock controllers.
@@ -321,7 +322,7 @@ export function makeWindowDraggable(modal, options = {}) {
         };
         header.addEventListener('click', swallow, { capture: true, once: true });
         // Safety: if no click fires (some browsers), drop the listener.
-        setTimeout(() => header.removeEventListener('click', swallow, { capture: true }), 50);
+        setTimeout(() => header.removeEventListener('click', swallow, { capture: true }), FEEL.dragClickGuardMs);
       }
     };
     document.addEventListener('mousemove', onMove);

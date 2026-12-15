@@ -1,0 +1,818 @@
+{
+  "id": "batch-177",
+  "group": "chat",
+  "surface": "chat",
+  "entry_count": 66,
+  "character_count": 6729,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "chat.print.chat_changed",
+      "source": "You switched chats while the PDF was being prepared. Open the chat you want and export again.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatPrint.js:2",
+        "static/js/sessions.js:241"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.print.opening",
+      "source": "Wait for the chat to open, then export again.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatPrint.js:3",
+        "static/js/sessions.js:253"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.print.history_http",
+      "source": "Couldn’t load the whole chat (HTTP {status}).",
+      "placeholders": [
+        "status"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatPrint.js:4",
+        "static/js/sessions.js:269"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.print.history_invalid",
+      "source": "The chat history changed or couldn’t be read. Export again.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatPrint.js:5",
+        "static/js/sessions.js:275"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.print.network",
+      "source": "Couldn’t reach the server to load the chat. Check your connection and try again.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatPrint.js:6",
+        "static/js/sessions.js:266"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.print.failed",
+      "source": "Couldn’t prepare the chat for PDF export.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatPrint.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.print.failed_detail",
+      "source": "Couldn’t prepare the chat for PDF export. {detail}",
+      "placeholders": [
+        "detail"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatPrint.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.slice.unassigned",
+      "source": "Slice unassigned",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:432"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.more.workers",
+      "source": "More workers",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:464"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.retry.loading.workers",
+      "source": "Retry loading workers",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:466"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.back.to.parent.chat",
+      "source": "Back to parent chat",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:498"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.file.exceeds.the.preview.limit",
+      "source": "File exceeds the preview limit.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:601"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.file.unavailable",
+      "source": "File unavailable.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:602"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.saved.in.this.chat",
+      "source": "Saved in this chat",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:606"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.assigned.to.this.chat",
+      "source": "Assigned to this chat",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:606"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.referenced.by.this.chat",
+      "source": "Referenced by this chat",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:606"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.named.in.the.workspace.plan.index",
+      "source": "Named in the workspace plan index",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:606"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.only.plan.in.this.workspace",
+      "source": "Only plan in this workspace",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:607"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.no.current.metaplan",
+      "source": "No current metaplan.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:609"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.plan.files.are.incomplete.refresh.after.the.save.finishes",
+      "source": "Plan files are incomplete. Refresh after the save finishes.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:609"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.multiple.plans.found.no.single.current.plan.identified",
+      "source": "Multiple plans found; no single current plan identified.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:609"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.plan.discovery.reached.its.read.limit",
+      "source": "Plan discovery reached its read limit.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:610"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.workspace.plan.unavailable",
+      "source": "Workspace plan unavailable.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:610"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.reading.workspace.plan",
+      "source": "Reading workspace plan…",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatWorkspacePanel.js:619"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.retry.save",
+      "source": "Retry save",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chatRenderer.js:2701",
+        "static/js/workflowHomework.js:170"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.this.model.has.no.adjustable.thinking.level",
+      "source": "This model has no adjustable thinking level.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1470"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.thinking.options.changed.choose.an.effort.again",
+      "source": "Thinking options changed. Choose an effort again.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1477"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.could.not.load.thinking.levels.for.this.model",
+      "source": "Could not load thinking levels for this model.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1498"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.plan.approved.send.your.draft.when.ready",
+      "source": "Plan approved. Send your draft when ready.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1220"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.offline",
+      "source": "The connection went offline while receiving this turn.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5180"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.stalled",
+      "source": "The live connection stopped receiving updates. Checking the original turn.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5181"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.check",
+      "source": "Check original turn",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5450"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.restore",
+      "source": "Restore original draft",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5453"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.keep",
+      "source": "Keep or move the current draft before restoring the original text and attachments.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5467"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.restoredUnconfirmed",
+      "source": "Original draft restored. Delivery is still unconfirmed.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5470"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.restored",
+      "source": "The original draft was restored.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5472"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.kept",
+      "source": "Your current draft was kept.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5472"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.preparing",
+      "source": "The Host is preparing this turn.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5517"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.nativePending",
+      "source": "The original native turn is still awaiting its terminal result.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:3823",
+        "static/js/chat.js:5521",
+        "static/js/sessions.js:2729"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.nativeUnknown",
+      "source": "The original native turn outcome could not be verified.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/chat_routes.py:3824",
+        "static/js/chat.js:5522",
+        "static/js/sessions.js:2730"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.receivedMissing",
+      "source": "The Host received this send, but no saved message or running turn is available. Review the chat before sending again.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5527"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.refreshSaved",
+      "source": "Refresh saved chat",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5535"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.savedLoading",
+      "source": "Your message was saved to this chat. Loading history…",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5538"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.savedLoadFailed",
+      "source": "Your message was saved to this chat. History could not be loaded.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5544"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.reconnect",
+      "source": "Reconnecting to the original turn…",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5552"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.unconfirmed",
+      "source": "The Host has not confirmed this turn.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5560"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.unavailable",
+      "source": "The Host is unavailable. Checking will resume when the connection returns.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5562"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.gap",
+      "source": "Part of the live output is unavailable. Waiting for the saved result.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5587"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.unfinishedCleanup",
+      "source": "The run has unfinished cleanup.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5697"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.runError",
+      "source": "The run ended with an error.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5698"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.runStopped",
+      "source": "The run stopped.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5699"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.runFinished",
+      "source": "The run finished.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5699"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.privateMissing",
+      "source": "The missing output was not saved in this private chat.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5704"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.loadSaved",
+      "source": "Load saved chat",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5709"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.afterTurn",
+      "source": "Load saved messages after the current turn.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5715"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.loadingMessages",
+      "source": "Loading saved messages…",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5717"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.messagesFailed",
+      "source": "Saved messages could not be loaded.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5722"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.queueLost",
+      "source": "The original server queue is no longer available.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1755"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.chatChanged",
+      "source": "The selected chat changed.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1759"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.steer",
+      "source": "Steering needs an active turn and plain text. Use Ctrl+Enter to queue this draft.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1764"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.steerReceipt",
+      "source": "The server returned an invalid steering receipt.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1767"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.answerQueued",
+      "source": "An answer is already queued.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1886"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.queueUnavailable",
+      "source": "The original server queue is unavailable.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1926"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.cancelFailed",
+      "source": "This input could not be cancelled.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:1934"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.switchControl",
+      "source": "Interaction mode control is unavailable.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:2043",
+        "static/js/slashCommands.js:5621"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.originalStatus",
+      "source": "Original status unavailable",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5559"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

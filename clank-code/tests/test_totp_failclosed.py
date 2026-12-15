@@ -7,7 +7,8 @@ from core.auth import AuthManager
 def test_totp_fails_closed_when_enabled_but_secret_missing(tmp_path):
     auth_path = tmp_path / "auth.json"
     auth_path.write_text(json.dumps({"users": {
-        "alice": {"password_hash": "x", "totp_enabled": True},  # no totp_secret
+        "alice": {"account_id": "account-alice", "is_admin": False,
+                  "password_hash": "x", "totp_enabled": True},  # no totp_secret
     }}))
     mgr = AuthManager(str(auth_path))
     # Previously returned True, bypassing the second factor entirely.
@@ -16,6 +17,8 @@ def test_totp_fails_closed_when_enabled_but_secret_missing(tmp_path):
 
 def test_totp_passes_when_2fa_disabled(tmp_path):
     auth_path = tmp_path / "auth.json"
-    auth_path.write_text(json.dumps({"users": {"bob": {"password_hash": "x"}}}))
+    auth_path.write_text(json.dumps({"users": {
+        "bob": {"account_id": "account-bob", "is_admin": False, "password_hash": "x"},
+    }}))
     mgr = AuthManager(str(auth_path))
     assert mgr.totp_verify("bob", "000000") is True

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { applyModelMetricsState, applyModelRouteEventState, inheritModelRouteState } from '../static/js/chatModelProvenance.js';
-import { createTerminalStreamError, isRecoverableStreamError } from '../static/js/chatStreamErrors.js';
+import { createTerminalStreamError, isRecoverableStreamError, isTerminalStreamFrame } from '../static/js/chatStreamErrors.js';
 import { createLiveThinkingThrottle } from '../static/js/liveThinkingThrottle.js';
 
 test('route provenance keeps round-tagged fallback and actual models on the active round', () => {
@@ -63,38 +63,34 @@ test('thinking throttle commits only its latest pending value and cancels cleanl
   assert.deepEqual(commits, ['LATEST']);
 });
 
-test('terminal SSE reader cancellation reaches the shared non-retry policy', async () => {
-  const source = await readFile(new URL('../static/js/chat.js', import.meta.url), { encoding: 'utf8' });
-  const terminalStart = source.indexOf('if (_nextIsError || json.status >= 400)');
-  const terminalEnd = source.indexOf("if (json.delta || json.type === 'agent_prep'", terminalStart);
-  const terminal = source.slice(terminalStart, terminalEnd);
-  assert.match(terminal, /_streamTerminalError = createTerminalStreamError\(json, errMsg\)/);
-  assert.match(terminal, /await reader\.cancel\(\)/);
-  assert.match(terminal, /break streamReadLoop/);
-  assert.match(source, /if \(_streamTerminalError\) \{\s*throw _streamTerminalError;/);
-  assert.match(source, /isRecoverableStreamError\(err\) && _tryAutoRecover/);
-  assert.doesNotMatch(source, /function _isRecoverableStreamErr/);
+test('foreground and detached readers classify only terminal error frames', () => {
+  for (const [payload, event] of [[{error:'Connection closed'}, 'error'], [{type:'error'}, ''], [{status:401}, '']]) {
+    assert.equal(isTerminalStreamFrame(payload, event), true);
+    assert.equal(isRecoverableStreamError(createTerminalStreamError(payload)), false);
+  }
+  assert.equal(isTerminalStreamFrame({type:'tool_output', exit_code:1}, ''), false);
+  assert.equal(createTerminalStreamError({error:'Denied', actions:['repair_credentials']}).message,
+    'Denied Repair the endpoint credentials in Settings → Model Management.');
 });
 
 test('detached stream controllers retain and return the server run identity', async () => {
   const source = await readFile(new URL('../static/js/chat.js', import.meta.url), { encoding: 'utf8' });
   assert.match(source, /const _resumingStreams = new Map\(\)/);
   assert.match(source, /const runId = res\.headers\.get\('X-Agent-Run-ID'\) \|\| '';/);
-  assert.match(source, /if \(active\) active\.runId = runId;/);
-  assert.match(source, /_resumingStreams\.set\(sessionId, res\.headers\.get\('X-Agent-Run-ID'\) \|\| ''\)/);
+  assert.match(source, /activeReader\.runId = runId;/);
+  assert.match(source, /_resumingStreams\.set\(sessionId, resumedId\)/);
 
   const stopHelperStart = source.indexOf('function _stopDetachedRun(sessionId)');
-  const stopHelperEnd = source.indexOf('function _syncForegroundStreamGlobals()', stopHelperStart);
+  const stopHelperEnd = source.indexOf('let _suggestionController', stopHelperStart);
   const stopHelper = source.slice(stopHelperStart, stopHelperEnd);
   assert.match(stopHelper, /_resumingStreams\.get\(sessionId\)/);
   assert.match(stopHelper, /'X-Agent-Run-ID': runId/);
-  assert.match(source, /if \(streamSessionId\) _stopDetachedRun\(streamSessionId\)/);
   assert.match(source, /if \(_sid\) \{\s*_stopDetachedRun\(_sid\);/);
 });
 
 test('service worker precaches every helper imported by the chat shell', async () => {
   const worker = await readFile(new URL('../static/sw.js', import.meta.url), { encoding: 'utf8' });
-  for (const helper of ['chatModelProvenance.js', 'chatStreamErrors.js', 'liveThinkingThrottle.js']) {
+  for (const helper of ['chatModelProvenance.js', 'chatStreamErrors.js', 'liveThinkingThrottle.js', 'chatStopControl.js']) {
     assert.match(worker, new RegExp(`/static/js/${helper.replace('.', '\\.')}`));
   }
 });

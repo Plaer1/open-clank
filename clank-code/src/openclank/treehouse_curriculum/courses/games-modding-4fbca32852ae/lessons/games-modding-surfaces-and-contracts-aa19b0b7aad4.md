@@ -1,8 +1,10 @@
-# Choose the supported change surface
+# Defining what a game mod can change
 
-- Configuration changes values; data mods change records; asset overrides replace resources; plugins add behavior through an interface. A package is a container, not a guarantee that its contents are passive.
-- Begin with the game-specific mod contract: supported versions, identifiers, schema, dependencies, loading rules and permitted distribution. The engine name alone does not establish that contract.
-- Godot can load developer-designed PCK/ZIP packs; other games may expose editors, asset bundles or scripting interfaces. A shipped build may contain cooked resources rather than editable source.
+A mod changes part of a game. The game may offer a settings file, a folder of artwork, or a way to add new behavior. A contract says which inputs it accepts and how it handles a value outside the allowed range.
+
+- A configuration file sets values such as movement speed. A data mod changes stored records. An asset override replaces a resource such as a texture. A plugin adds behavior through the game's programming interface. A package can contain any of these, including code that runs.
+- Look up the rules for mods in this specific game: supported versions, names, file structure, dependencies, loading order, and what may be distributed. Two games made with the same engine can set different rules.
+- A Godot game can be designed to load PCK or ZIP packs. Other games may provide an editor, asset bundles, or scripts. A released game may contain resources already processed for play and lack the original editable files.
 - Runtime hooks, injection and binary patching operate at a different boundary and can be version-fragile. Their general theory is in Programming; this exercise uses an owned toy data contract.
 
-**Self-check:** Define a toy mod contract allowing only `{id, displayName, speed}` records, with speed between 1 and 5. Give one accepted record and two rejected records with reasons.
+**Self-check:** Write rules for a mod record that contains only `id`, `displayName`, and `speed`. Speed must be between 1 and 5. Give one record your rules accept and two they reject, with the reason for each rejection.

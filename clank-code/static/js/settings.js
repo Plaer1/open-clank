@@ -19,6 +19,7 @@ import { mountLoggingSettings } from './loggingSettings.js';
 import { mountNativeAgentSettings, agentSettingsCatalogEntries } from './nativeAgentSettings.js';
 import { mountNativeSettingsReference, nativeReferenceCatalogEntries, nativeReferenceSearchTerms, focusNativeSettingsReference } from './nativeSettingsReferenceUI.js';
 import { refreshReadyNativeCommands } from './nativeCatalogRefresh.js';
+import { mountSkeletonKey } from './skeletonKey.js';
 import { mountCodeIndexSettings } from './codeIndexSettings.js';
 import { mountRenderingSettings } from './graphics/renderingSettings.js';
 import { mountBuddyAppearance } from './interactiveBuddy.js';
@@ -95,6 +96,7 @@ const SETTINGS_OWNERSHIP = Object.freeze({
   integrations: { scope: 'per-user', api: '/api/auth/integrations', consumer: 'Open Clank services and approved agent integrations' },
   reminders: { scope: 'per-user', api: '/api/auth/settings', consumer: 'reminder delivery' },
   hexes: { scope: 'per-user', api: '/api/hexes', consumer: 'saved General defaults and the current Workspace contract' },
+  'work-import': { scope: 'per-user', api: '/api/harness-work/chats', consumer: 'imported chat history and memory review' },
   memery: { scope: 'per-user', api: '/api/prefs/memery-settings', consumer: 'Memery recall and learning preferences' },
   history: { scope: 'shared-policy', api: '/api/history/settings', consumer: 'Lore history usage and retention budgets' },
   buddy: { scope: 'browser-local', api: 'localStorage', consumer: 'this account’s buddy visibility and look in this browser' },
@@ -129,7 +131,7 @@ export const SETTINGS_PANEL_IDS = Object.freeze(Object.keys(SETTINGS_OWNERSHIP))
 // Aliases so the finder and direct navigation accept either the panel id or a
 // human name ("permissions" -> file-access, "theme" -> appearance).
 const PANEL_ALIASES = Object.freeze({
-  permissions: 'file-access',
+  permissions: 'file-access', desktop: 'file-access', 'desktop permissions': 'file-access',
   'file access': 'file-access',
   fileaccess: 'file-access',
   filesystem: 'file-access',
@@ -143,6 +145,7 @@ const PANEL_ALIASES = Object.freeze({
   lore: 'history',
   'lore history': 'history',
   backup: 'history',
+  'import work': 'work-import', 'import memories': 'work-import', 'import work & memories': 'work-import',
   memory: 'memery',
   learning: 'memery',
   recall: 'memery',
@@ -258,6 +261,7 @@ async function loadMemerySettings() {
 }
 
 document.addEventListener('openclank:auth-context-changed', () => {
+  resetWorkImport();
   memerySettingsRequest?.abort();
   const panel = modalEl?.querySelector('[data-settings-panel="memery"]');
   if (panel && !panel.classList.contains('hidden')) void loadMemerySettings();
@@ -265,7 +269,17 @@ document.addEventListener('openclank:auth-context-changed', () => {
 function scrollToProviderSection(view) {
   modalEl.querySelector(`[data-provider-section="${view}"]`)?.scrollIntoView({block:'start'});
 }
+function resetWorkImport() {
+  modalEl?.querySelector('[data-work-import]')?.dispatchEvent(new Event('work-import-reset'));
+}
 function activatePanel(tab) {
+  if (tab === 'work-import') {
+    void import('./harnessWorkImport.js').then(({mountWorkImport}) => {
+      const panel = modalEl?.querySelector('[data-settings-panel="work-import"]');
+      if (panel && !panel.classList.contains('hidden')) mountWorkImport(panel.querySelector('[data-work-import]'));
+    });
+  } else resetWorkImport();
+  if (tab !== 'system') modalEl?.querySelector('[data-skeleton-key]')?.dispatchEvent(new Event('skeleton-reset'));
   if (!tab) return;
   if (tab === 'memery') {
     void loadMemerySettings();
@@ -290,8 +304,6 @@ function activatePanel(tab) {
   syncAppearanceOpacity(tab === 'appearance');
   if (tab === 'appearance') {
     mountRenderingSettings(modalEl?.querySelector('[data-graphical-rendering-settings]'));
-
-    document.dispatchEvent(new CustomEvent('openclank:theme-status-refresh'));
   }
   const buddyPanel = modalEl?.querySelector('[data-settings-panel="buddy"]');
   if (tab === 'buddy') {
@@ -299,6 +311,10 @@ function activatePanel(tab) {
     if (window._isAdmin) mountBuddyDiagnostics(buddyPanel);
   } else clearBuddyDiagnostics(buddyPanel);
   if (tab === 'system') {
+    if (window._isAdmin) {
+      initAndroidSdkReadback();
+      mountSkeletonKey(modalEl?.querySelector('[data-skeleton-key]'));
+    }
     mountCodeIndexSettings(modalEl?.querySelector('[data-code-index-settings]'));
   }
   if (tab === 'logging') {
@@ -311,7 +327,10 @@ function activatePanel(tab) {
     if (root?.dataset.hexMounted) root.dispatchEvent(new Event('hex-refresh'));
     else mountGeneralHexLibrary(root);
   }
-  if (tab === 'file-access') void loadFileAccessSettings();
+  if (tab === 'file-access') {
+    void initDesktopSettings();
+    void loadFileAccessSettings();
+  }
   else cancelFileAccessRead();
   if (tab === 'advanced') {
     mountAnnotatorSettings(el('settings-annotator'));
@@ -457,12 +476,14 @@ function initTabs() {
 /* ── Settings finder ── */
 function namedSettingsControls() {
   return [
+    {panel:'advanced', field:'settings-show-fps', label:'Show FPS', aliases:['frame rate','performance'], help:'Show the frame rate of this tab', availability:'available'},
     {panel:'advanced', field:'advanced-export-theme', label:'Export current theme settings', aliases:['background','effects','theme JSON'],
       help:'Download the active theme and background controls', availability:'available'},
     ...(window._isAdmin ? [
       {panel:'services',field:'search-provider-btn',label:'Web search provider',aliases:['search provider','web search','search engine'],help:'Configure the search provider and fallbacks',availability:'available'},
       {panel:'ai',field:'set-researchSearch',label:'Deep Research',aliases:['research search','research limits'],help:'Configure Deep Research limits and search',availability:'available'},
     ] : []),
+    {panel:'file-access',field:'set-desktopCaptureToggle',label:'Desktop permissions',aliases:['screen capture','screen recording','desktop control','desktop accessibility','desktop action log'],help:'Manage screen capture and assistant access to the desktop',availability:'available'},
     {panel:'integrations',field:'set-email-open-library-settings',label:'Email settings',aliases:['mail settings'],help:'Open Email settings',availability:'available'},
     {panel:'buddy', field:'settings-show-buddy', label:'Show buddy', aliases:['pet','interactive buddy','mascot'],
       help:'Show or hide your interactive buddy in Open Clank', availability:'available'},
@@ -1324,14 +1345,16 @@ async function initMemoryWorkKinds() {
     effort.addEventListener('change', () => { const control = controls.get(kind); control.dirty = true; control.draft = null; });
     save.addEventListener('click', () => saveKind(kind));
   }
-  function renderEffort(kind, value = 'default') {
+  function renderEffort(kind, value = '') {
     const control = controls.get(kind); const model = catalogue.find((item) => routeKey(item) === control.route.value);
-    control.effort.replaceChildren(); addOption(control.effort, 'default', 'Default');
+    control.effort.replaceChildren();
     const descriptor = model ? reasoningEffortOption(model) : null;
     if (descriptor) for (const item of descriptor.values) addOption(control.effort, item, item);
-    if (value !== 'default' && ![...control.effort.options].some((item) => item.value === value)) addOption(control.effort, value, `${value} — unavailable`);
+    const unavailableDraft = !descriptor && control.dirty && value && !['default', 'inherit'].includes(value);
+    if (unavailableDraft) addOption(control.effort, value, `${value} — unavailable`);
+    control.effort.hidden = !descriptor && !unavailableDraft;
     control.effort.disabled = !descriptor || busy;
-    control.effort.value = value;
+    control.effort.value = descriptor?.values.includes(value) || unavailableDraft ? value : (descriptor?.default ?? '');
   }
   function render(snapshot) {
     for (const control of controls.values()) {
@@ -1353,7 +1376,7 @@ async function initMemoryWorkKinds() {
         if (![...control.route.options].some((item) => item.value === control.draft.route)) addOption(control.route, control.draft.route, 'Unsaved model unavailable — review choice');
         control.route.value = control.draft.route;
         renderEffort(kind, control.draft.effort);
-      } else renderEffort(kind, stored?.options?.reasoning_effort ?? 'default');
+      } else renderEffort(kind, stored?.options?.reasoning_effort);
       control.route.disabled = busy; control.save.disabled = busy;
     }
   }
@@ -1386,7 +1409,7 @@ async function initMemoryWorkKinds() {
     if (model) {
       const descriptor = reasoningEffortOption(model);
       let options = {};
-      if (!descriptor && control.effort.value !== 'default') { status.textContent = 'Thinking choice unavailable. Refresh and review it.'; return; }
+      if (!descriptor && control.effort.value) { status.textContent = 'Thinking choice unavailable. Refresh and review it.'; return; }
       try { if (descriptor) options = serializeReasoningEffortSelection(model, control.effort.value).options; }
       catch { status.textContent = 'Thinking choice changed. Refresh and try again.'; return; }
       selection = { version:1, endpointID:model.endpointID, modelID:model.modelID, optionRouteID:model.optionRouteID, catalogRevision:model.catalogRevision, options };
@@ -1413,7 +1436,7 @@ async function initMemoryWorkKinds() {
   const onAccountChange = () => {
     activeController?.abort(); activeController = null;
     authEpoch++; generation++; owner = null; catalogue = []; busy = false;
-    for (const control of controls.values()) { control.dirty = false; control.draft = null; control.route.replaceChildren(); addOption(control.route, '', 'Unset — inherit initiating execution'); control.effort.replaceChildren(); addOption(control.effort, 'default', 'Default'); control.route.disabled = true; control.effort.disabled = true; control.save.disabled = true; }
+    for (const control of controls.values()) { control.dirty = false; control.draft = null; control.route.replaceChildren(); addOption(control.route, '', 'Unset — inherit initiating execution'); control.effort.replaceChildren(); control.effort.hidden = true; control.route.disabled = true; control.effort.disabled = true; control.save.disabled = true; }
     status.textContent = 'Account changed; unsaved choices were cleared.';
     if (rows.isConnected) void load(true, 'Account changed; unsaved choices were cleared.');
   };
@@ -1692,17 +1715,12 @@ async function initImageSettings() {
 // Control, capture and accessibility reading are independent opt-ins: none of them disables another.
 export function desktopControlDisabled() { return false; }
 
-async function initDesktopSettings() {
-  const capture = el('set-desktopCaptureToggle');
-  const control = el('set-desktopControlToggle');
-  const hint = el('set-desktopControlHint');
-  const msg = el('set-desktopSettingsMsg');
-  if (!capture || !control) return;
-  const desktopCard = control.closest('.admin-card');
+function initAndroidSdkReadback() {
+  const desktopCard = el('settings-android-sdk');
   if (desktopCard && !desktopCard.querySelector('[data-android-sdk-readback]')) {
     const section = document.createElement('section');
     section.dataset.androidSdkReadback = '';
-    const heading = document.createElement('h3');
+    const heading = document.createElement('h2');
     heading.textContent = 'Android development tools';
     const check = document.createElement('button');
     check.type = 'button';
@@ -1740,6 +1758,15 @@ async function initDesktopSettings() {
       }
     });
   }
+}
+
+async function initDesktopSettings() {
+  const capture = el('set-desktopCaptureToggle');
+  const control = el('set-desktopControlToggle');
+  const hint = el('set-desktopControlHint');
+  const msg = el('set-desktopSettingsMsg');
+  if (!capture || !control || capture.dataset.bound) return;
+  capture.dataset.bound = 'true';
   // Control no longer needs capture; correct the static sentence, and add the accessibility opt-in row beside it.
   const row = control.closest('label') && control.closest('label').parentElement;
   const sub = row && row.querySelector('.admin-toggle-sub');
@@ -2169,6 +2196,7 @@ var _LINK = function(href, text) {
   return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color:var(--accent, var(--red));text-decoration:underline;">' + text + '</a>';
 };
 var _searchProviderHints = {
+  antigravity: 'Antigravity searches the web for this account and sends the sources to your chat. On the Linux host, open the Open Clank installation folder and run this command with its Python. Replace USERNAME with your Open Clank username. <code dir="ltr" translate="no">python -m services.search.antigravity_profile connect USERNAME</code>',
   searxng: 'Private, self-hosted instance. Leave URL empty to use the SEARXNG_INSTANCE env var.',
   duckduckgo: 'No API key needed, but rate-limited — heavy use can return empty results. Configure a fallback below.',
   brave: 'Get your API key from ' + _LINK('https://brave.com/search/api/', 'brave.com/search/api'),
@@ -2181,6 +2209,7 @@ var _searchProviderHints = {
 };
 var _searchNeedsKey = { brave: 1, kagi: 1, google_pse: 1, tavily: 1, serper: 1 };
 var _searchLabels = {
+  antigravity: 'Google Antigravity',
   searxng: 'SearXNG', duckduckgo: 'DuckDuckGo', brave: 'Brave Search', kagi: 'Kagi Search',
   google_pse: 'Google PSE', tavily: 'Tavily', serper: 'Serper', mimo: 'MiMo hosted search', disabled: 'Disabled',
 };
@@ -2212,9 +2241,9 @@ async function initSearchSettings() {
 
   function updateVisibility() {
     var prov = provSel.value;
-    urlRow.style.display = prov === 'searxng' ? 'flex' : 'none';
-    keyRow.style.display = _searchNeedsKey[prov] ? 'flex' : 'none';
-    cxRow.style.display = prov === 'google_pse' ? 'flex' : 'none';
+    urlRow.style.display = window._isAdmin && prov === 'searxng' ? 'flex' : 'none';
+    keyRow.style.display = window._isAdmin && _searchNeedsKey[prov] ? 'flex' : 'none';
+    cxRow.style.display = window._isAdmin && prov === 'google_pse' ? 'flex' : 'none';
     hint.innerHTML = _searchProviderHints[prov] || '';
     if (prov === 'brave') keyInput.placeholder = 'Brave API key';
     else if (prov === 'kagi') keyInput.placeholder = 'Kagi API token';
@@ -2279,46 +2308,35 @@ async function initSearchSettings() {
   }
   refreshStatus();
 
-  async function saveSearch() {
+  async function saveSearch(event) {
     try {
-      var prov = provSel.value;
-      var resultCount;
-      if (countSel.value === 'custom') {
-        var customVal = parseInt(countCustomInput.value, 10);
-        if (isNaN(customVal) || customVal < 1 || customVal > 100) {
-          resultCount = _settings.search_result_count || 5;
-        } else {
-          resultCount = customVal;
-        }
-      } else {
-        resultCount = parseInt(countSel.value, 10);
-      }
-      var payload = {
-        search_provider: prov,
-        search_result_count: resultCount,
-        search_url: urlInput.value.trim(),
-        google_pse_cx: cxInput.value.trim(),
-      };
-      var kf = keyFieldFor(prov);
-      if (kf) {
-        payload[kf] = keyInput.value.trim();
-        _settings[kf] = keyInput.value.trim();
-      }
-      await checkedFetch('/api/auth/settings', { method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+      const field = event?.target;
+      const provider = provSel.value;
+      let payload;
+      if (field === urlInput) payload = {search_url: urlInput.value.trim()};
+      else if (field === cxInput) payload = {google_pse_cx: cxInput.value.trim()};
+      else if (field === keyInput) {
+        const key = keyFieldFor(provider);
+        if (!key) return;
+        payload = {[key]: keyInput.value.trim()};
+      } else if (field === countSel || field === countCustomInput) {
+        const count = Number(countSel.value === 'custom' ? countCustomInput.value : countSel.value);
+        if (!Number.isInteger(count) || count < 1 || count > 100) return;
+        payload = {search_result_count: count};
+      } else payload = {search_provider: provider};
+
+      await checkedFetch('/api/auth/settings', {method:'POST', credentials:'same-origin',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+      Object.assign(_settings, payload);
       msg.textContent = 'Saved'; msg.style.color = 'var(--fg)';
       setTimeout(refreshStatus, 2000);
       if (searchModule && searchModule.refresh) searchModule.refresh();
-    } catch (e) { msg.textContent = 'Failed to save'; msg.style.color = 'var(--red)'; }
+      return true;
+    } catch (e) { msg.textContent = 'Failed to save'; msg.style.color = 'var(--red)'; return false; }
   }
 
   provSel.addEventListener('change', function() { updateVisibility(); saveSearch(); _syncSearchPicker(); });
-  countSel.addEventListener('change', saveSearch);
-  urlInput.addEventListener('change', saveSearch);
-  keyInput.addEventListener('change', saveSearch);
-  cxInput.addEventListener('change', saveSearch);
+  for (const field of [countSel, countCustomInput, urlInput, keyInput, cxInput]) field.addEventListener('change', saveSearch);
 
   // ── Provider picker with logos (mirrors the hidden <select>) ──
   var picker = el('search-provider-picker');
@@ -2374,7 +2392,7 @@ async function initSearchSettings() {
   function _availableFallbackOptions() {
     var primary = provSel.value;
     var chain = _settings.search_fallback_chain || [];
-    var inChain = new Set(chain.concat([primary, 'disabled']));
+    var inChain = new Set(chain.concat([primary, 'disabled', 'antigravity']));
     return Array.from(provSel.options)
       .map(function(o) { return { value: o.value, label: o.textContent, logo: o.dataset.searchLogo }; })
       .filter(function(o) { return !inChain.has(o.value); });
@@ -2410,7 +2428,7 @@ async function initSearchSettings() {
       sel.className = 'settings-select';
       // Options: this row's current value + every other provider not yet in the chain (and not the primary or 'disabled').
       var primary = provSel.value;
-      var others = new Set(chain.filter(function(x) { return x !== p; }).concat([primary, 'disabled']));
+      var others = new Set(chain.filter(function(x) { return x !== p; }).concat([primary, 'disabled', 'antigravity']));
       Array.from(provSel.options).forEach(function(o) {
         if (o.value !== p && others.has(o.value)) return;
         var opt = document.createElement('option');
@@ -2484,7 +2502,7 @@ async function initSearchSettings() {
         return;
       }
       // Persist current form values first so the test uses what's on screen.
-      await saveSearch();
+      if (!await saveSearch()) return;
       testBtn.disabled = true;
       var origHtml = testBtn.innerHTML;
       var wp = null;
@@ -3308,6 +3326,21 @@ function initFullAccessSetting() {
   let accountId = '', epoch = 0, active = false, attempted;
   const currentAccount = () => document.body?.dataset?.accountId || window.currentAccountId || '';
   function show(data, publish) {
+    if (data.authenticated === true) {
+      const role = el('settings-account-role');
+      const roleLabel = document.createElement('span');
+      roleLabel.dataset.i18nKey = data.is_admin ? 'ui.admin' : 'ui.user';
+      roleLabel.textContent = data.is_admin ? 'Admin' : 'User';
+      role.replaceChildren(roleLabel);
+      if (data.is_owner) {
+        const owner = document.createElement('span');
+        owner.dataset.i18nKey = 'ui.owner';
+        owner.textContent = 'Owner';
+        role.append(' · ', owner);
+      }
+      el('settings-account-username').textContent = data.username;
+      el('settings-account-avatar').textContent = data.username.charAt(0).toUpperCase();
+    }
     accountId = data.account_id || '';
     const eligible = Boolean(accountId && data.full_access?.eligible === true);
     _fullAccessEligible = eligible;
@@ -3375,6 +3408,9 @@ function initFullAccessSetting() {
     void change(attempted);
   });
   document.addEventListener('openclank:auth-context-changed', () => {
+    for (const id of ['settings-account-username', 'settings-account-role', 'settings-account-avatar']) {
+      el(id).replaceChildren();
+    }
     epoch++;
     accountId = '';
     _fullAccessEligible = null;
@@ -3394,6 +3430,64 @@ function initFullAccessSetting() {
   return data => {
     if (epoch === 0 && (!currentAccount() || currentAccount() === data.account_id)) show(data, false);
   };
+}
+
+async function initGoogleSignin(status) {
+  const card = el('settings-google-signin');
+  if (!card || !status.google_login_available || !status.account_id) return;
+  const headers = { 'X-Openclank-Account': status.account_id };
+  const currentAccount = () => !document.body.dataset.accountId || document.body.dataset.accountId === status.account_id;
+  const response = await fetch('/api/auth/google/link', { credentials: 'same-origin', headers });
+  if (!response.ok || !currentAccount()) return;
+  const state = await response.json();
+  const form = el('settings-google-form');
+  const password = el('settings-google-password');
+  const totp = el('settings-google-totp');
+  const button = el('settings-google-submit');
+  const message = el('settings-google-status');
+  if (!currentAccount()) return;
+  totp.hidden = el('settings-google-totp-label').hidden = !state.totp_enabled;
+  totp.required = state.totp_enabled === true;
+  const syncLinked = linked => {
+    state.linked = linked;
+    button.textContent = linked ? 'Unlink Google account' : 'Link Google account';
+  };
+  syncLinked(state.linked);
+  const url = new URL(window.location.href);
+  const outcome = url.searchParams.get('google_link');
+  if (outcome) {
+    url.searchParams.delete('google_link');
+    history.replaceState(null, '', url);
+    message.textContent = outcome === 'ok' ? 'Google account linked.' : 'Google account could not be linked.';
+  }
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (!currentAccount()) return;
+    button.disabled = true;
+    message.textContent = '';
+    try {
+      const action = state.linked ? 'unlink' : 'link';
+      const result = await checkedFetch('/api/auth/google/' + action, {
+        method: 'POST', credentials: 'same-origin', headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: password.value, totp_code: totp.value.trim() }),
+      });
+      const data = await result.json();
+      if (!currentAccount()) return;
+      if (!result.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Google sign-in update failed');
+      if (action === 'link') {
+        window.location.assign(data.url);
+      } else {
+        syncLinked(false);
+        message.textContent = 'Google account unlinked.';
+      }
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      form.reset();
+      button.disabled = false;
+    }
+  };
+  card.hidden = false;
 }
 
 function initAccount() {
@@ -3420,20 +3514,12 @@ function initAccount() {
   fetch('/api/auth/status', { credentials: 'same-origin' })
     .then(r => r.json())
     .then(d => {
+      void initGoogleSignin(d).catch(() => {});
       showFullAccess?.(d);
-      const nameEl = el('settings-account-username');
-      const roleEl = el('settings-account-role');
-      const avatarEl = el('settings-account-avatar');
-      if (nameEl) nameEl.textContent = d.username || 'Unknown';
-      if (roleEl) roleEl.textContent = d.is_admin ? 'Admin' : 'User';
       if (emptyPasswordRow) emptyPasswordRow.style.display = d.is_admin ? 'flex' : 'none';
       if (!d.is_admin && emptyPasswordToggle) {
         emptyPasswordToggle.checked = false;
         syncEmptyPasswordChoice();
-      }
-      if (avatarEl) {
-        const initial = (d.username || '?')[0].toUpperCase();
-        avatarEl.textContent = initial;
       }
     }).catch(() => {});
 
@@ -3648,10 +3734,8 @@ function initAll() {
   initOpenPromptModalLink();
   initOpacityToggle();
   initialized = true;
-  if (window._isAdmin) {
-    initSearchSettings();
-    initResearchSearchSettings();
-  }
+  initSearchSettings();
+  initResearchSearchSettings();
   // Agent settings are owner-scoped runtime policy, so regular authenticated
   // users must receive the same load/save/readback path as administrators.
   window.__agentSettingsReady = initAgentSettings();
@@ -3677,7 +3761,6 @@ function initAiSettingsOnce() {
   initMemoryModel();
   initImageSettings();
   initVisionSettings();
-  initDesktopSettings();
   initTtsSettings();
   initSttSettings();
   if (window._isAdmin) initResearchSettings();
@@ -7327,7 +7410,7 @@ function clearFileAccessAuthority() {
   const panel = fileAccessPanel();
   for (const id of fileAccessReadLists) el(id)?.replaceChildren();
   for (const card of panel?.querySelectorAll('.admin-card') || []) {
-    card.inert = !['odysseus-file-visible-to-me','full-filesystem-access'].includes(card.id);
+    card.inert = !['odysseus-file-visible-to-me','full-filesystem-access','settings-desktop-permissions'].includes(card.id);
   }
   const controls = panel?.querySelector('[data-full-filesystem-controls]');
   if (controls) { controls.inert = true; controls.hidden = true; }
@@ -8033,7 +8116,7 @@ function loadFileAccessSettings({force = false} = {}) {
    ═══════════════════════════════════════════ */
 export function open(tab, options = {}) {
   const requested = String(tab || '').trim().toLowerCase();
-  const legacyTarget = {'added-models':'settings-connected-models','added models':'settings-connected-models','model management':'settings-connected-models',search:'settings-web-search','web search':'settings-web-search',email:'set-email-open-library-settings',mail:'set-email-open-library-settings',logging:'settings-logging-section',logs:'settings-logging-section','advanced logging':'settings-logging-section','deep research':'settings-deep-research'}[requested];
+  const legacyTarget = {desktop:'settings-desktop-permissions','desktop permissions':'settings-desktop-permissions','added-models':'settings-connected-models','added models':'settings-connected-models','model management':'settings-connected-models',search:'settings-web-search','web search':'settings-web-search',email:'set-email-open-library-settings',mail:'set-email-open-library-settings',logging:'settings-logging-section',logs:'settings-logging-section','advanced logging':'settings-logging-section','deep research':'settings-deep-research'}[requested];
   if (tab) {
     const normalized = normalizeSettingsPanel(tab);
     if (!normalized) { uiModule.showToast('Unknown settings panel: ' + tab); tab = 'ai'; }
@@ -8116,6 +8199,8 @@ export async function openFileLocationWizard({ suggestedPath = '', showSettings 
 
 export function close() {
   if (!modalEl) return;
+  resetWorkImport();
+  modalEl.querySelector('[data-skeleton-key]')?.dispatchEvent(new Event('skeleton-reset'));
   cancelFileAccessRead();
   modalEl.querySelector('[data-logging-settings]')?._storageHide?.();
   const closeEpoch = cancelPendingSettingsClose();

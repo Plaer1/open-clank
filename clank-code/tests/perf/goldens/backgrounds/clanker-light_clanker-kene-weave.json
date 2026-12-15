@@ -1,0 +1,57 @@
+{
+ "name": "clanker-light__clanker-kene-weave",
+ "reviewed": true,
+ "reviewNote": "Parent, 2026-12-07: capture viewed on a contact sheet (faint dark patterns also contrast-boosted); drawn and recognisable as this pattern. Anchors the preimage look.",
+ "capture": {
+  "theme": "clanker-light",
+  "pattern": "clanker-kene-weave",
+  "viewport": "1280x800",
+  "seeds": [
+   20261206,
+   77
+  ],
+  "settleMs": 2500,
+  "samplesPerSeed": 3,
+  "sampleGapMs": 700
+ },
+ "statistics": {
+  "width": 1280,
+  "height": 800,
+  "ground": "#f3eedb",
+  "tint": "#e6e0cf",
+  "dominant": [
+   {
+    "colour": "#ffeedd",
+    "share": 0.7092
+   },
+   {
+    "colour": "#eeeedd",
+    "share": 0.0845
+   },
+   {
+    "colour": "#ddddcc",
+    "share": 0.0702
+   },
+   {
+    "colour": "#eeddcc",
+    "share": 0.0295
+   },
+   {
+    "colour": "#eeeecc",
+    "share": 0.015
+   }
+  ],
+  "coverage": 0.50887,
+  "strength": 7.68017,
+  "edgeDensity": 0.21152,
+  "meanLuminance": 0.90518
+ },
+ "tolerances": {
+  "groundDistance": 8,
+  "tintDistance": 16,
+  "coverage": 0.15266,
+  "strength": 2.30405,
+  "edgeDensity": 0.06346,
+  "meanLuminance": 0.01
+ }
+}

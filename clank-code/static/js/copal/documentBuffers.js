@@ -500,7 +500,7 @@ export function createBufferRegistry({ storage = globalThis.localStorage, journa
       recoveryTimers.set(buffer, setTimeout(() => {
         this.persistDraft(buffer, options);
         options.onPersist?.();
-      }, 250));
+      }, options.delay ?? 250));
     },
     recoverDraft(handle, options = {}) {
       const probe = options.offerOnly ? new ResourceBuffer(handle, options.envelope, options) : this.acquire(handle, options.envelope, options);

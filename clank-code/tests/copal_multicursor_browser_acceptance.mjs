@@ -61,8 +61,11 @@ await withCopalBrowser({ page }, async ({ evaluate, until }) => {
     await rich.languageReady;
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const commentMap = rich.getCommentSourceMap();
-    const renderedComment = richHost.querySelector('.cm-rich-comment-widget');
-    const renderedCommentText = renderedComment ? renderedComment.textContent : '';
+    const widgets = () => Array.from(richHost.querySelectorAll('.cm-rich-comment-widget'), node => node.textContent.trim());
+    const collapsedCaretWidgets = widgets();
+    rich.setSelection({anchor:0,head:2});
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const selectedWidgets = widgets();
     const grammarFixtures = {
       JavaScript:'// # Café 😀\\r\\nconst s = "// LOOKALIKE"; const r = /x+/; const t = \`// LOOKALIKE\`;', TypeScript:'// # Café 😀\\r\\nconst s = "// LOOKALIKE"; const r = /x+/;', JSX:'// # Café 😀\\r\\nconst s = "// LOOKALIKE";',
       CSS:'/* # Café 😀 */\\r\\n.x { content:"/* LOOKALIKE */"; }', HTML:'<!-- # Café 😀 -->\\r\\n<div title="<!-- LOOKALIKE -->"></div>', XML:'<!-- # Café 😀 -->\\r\\n<root value="<!-- LOOKALIKE -->"/>',
@@ -86,6 +89,13 @@ await withCopalBrowser({ page }, async ({ evaluate, until }) => {
     await new Promise(resolve => requestAnimationFrame(resolve));
     const malformedMap = malformedEditor.getCommentSourceMap();
     const malformedSource = malformedEditor.getValue();
+    if (malformedMap.length !== 1 || malformedMap[0].editable || malformedMap[0].close ||
+        !malformedMap[0].body.endsWith('const value = 1;') || !malformedHost.querySelector('.cm-content').textContent.includes('const value = 1;')) {
+      throw new Error('Unfinished block comments must retain exact, visible source and disable projected edits');
+    }
+    malformedEditor.setValue(malformedSource + ' */');
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    if (!malformedEditor.getCommentSourceMap()[0]?.editable) throw new Error('Adding the missing closer must enable projected edits');
     malformedEditor.destroy(); malformedHost.remove();
     grammarResults.push({ language:'JavaScript malformed', source:malformedSource, comments:malformedMap.map(item => item.markdown.trim()) });
     const richBytes = rich.getValue();
@@ -96,7 +106,7 @@ await withCopalBrowser({ page }, async ({ evaluate, until }) => {
     const persisted = workspace.serializeNotesWorkspace(saved);
     const restored = workspace.normalizeNotesWorkspace(JSON.parse(persisted), docs, 'note');
     const qualified = Object.fromEntries(['JavaScript', 'TypeScript JSX', 'C/C++ header', 'Java', 'Go', 'Rust', 'Python', 'CSS', 'HTML', 'XML', 'PHP', 'SQL', 'YAML', 'C#', 'Ruby', 'Shell', 'Kotlin', 'Swift', 'TOML', 'Mermaid', 'Dockerfile', 'SCSS'].map(language => [language, module.isRichCommentLanguageQualified(language)]));
-    return { initial, inserted, undone, redone, selectedAll, allMatches, afterCommandEdit, afterCommandUndo, applied, reset, attachment, afterAttachmentUndo, duplicated, afterDuplicateUndo, restored:workspace.workspaceLeaves(restored)[0].selection, richBytes, commentMap, renderedComment:!!renderedComment, renderedCommentText, grammarResults, qualified };
+    return { initial, inserted, undone, redone, selectedAll, allMatches, afterCommandEdit, afterCommandUndo, applied, reset, attachment, afterAttachmentUndo, duplicated, afterDuplicateUndo, restored:workspace.workspaceLeaves(restored)[0].selection, richBytes, commentMap, collapsedCaretWidgets, selectedWidgets, grammarResults, qualified };
   })()`);
   assert.deepEqual(result.initial.ranges, [{ anchor:0, head:5 }, { anchor:11, head:16 }]);
   assert.equal(result.initial.mainIndex, 1);
@@ -123,8 +133,8 @@ await withCopalBrowser({ page }, async ({ evaluate, until }) => {
   assert.deepEqual(result.restored.ranges, result.initial.ranges);
   assert.equal(result.restored.mainIndex, result.initial.mainIndex);
   assert.equal(result.richBytes, '// # Heading\nconst literal = "// not a comment";\n/* **bold** */');
-  assert.equal(result.renderedComment, true, 'opt-in parser comments use the renderer for inactive regions');
-  assert.equal(result.renderedCommentText.trim(), '**bold**');
+  assert.deepEqual(result.collapsedCaretWidgets,['# Heading','**bold**'], 'collapsed carets retain comment previews');
+  assert.deepEqual(result.selectedWidgets,['**bold**'], 'selecting comment text exposes only that source');
   for (const language of ['JavaScript', 'TypeScript JSX', 'C/C++ header', 'Java', 'Go', 'Rust', 'Python', 'CSS', 'HTML', 'XML', 'PHP', 'SQL', 'YAML']) assert.equal(result.qualified[language], true, `${language} rich comments should be qualified`);
   // S16: every advertised comment-capable language qualifies, including the
   // stream-adapter rows that previously stayed unadvertised.

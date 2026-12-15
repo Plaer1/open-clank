@@ -1,4 +1,4 @@
-// The live server reports one presence bit. Never contact the testing origin.
+// Optional same-origin status banner for an operator-configured companion.
 const badge = document.createElement('div');
 badge.id = 'live-instance-badge';
 badge.setAttribute('role', 'status');
@@ -6,12 +6,12 @@ document.body.append(badge);
 
 let timer;
 let pending;
-let testingServer = false;
+let enabled = true;
 
 function scheduleCheck() {
   clearTimeout(timer);
   pending?.abort();
-  if (!document.hidden && !testingServer) checkPresence();
+  if (!document.hidden && enabled) checkPresence();
 }
 
 async function checkPresence() {
@@ -29,18 +29,16 @@ async function checkPresence() {
     if (!response.ok) throw new Error('Health unavailable');
     const health = await response.json();
     if (pending !== request) return;
-    testingServer = health.mode === 'testing';
-    const show = !testingServer && health.testing_instance_running === true;
-    if (show !== badge.hasChildNodes()) {
-      badge.textContent = show ? 'Live · Testing is running' : '';
-    }
+    enabled = typeof health.companion_banner === 'string';
+    const label = enabled ? health.companion_banner : '';
+    if (badge.textContent !== label) badge.textContent = label;
   } catch {
     if (pending === request) badge.textContent = '';
   } finally {
     clearTimeout(timeout);
     if (pending === request) {
       pending = null;
-      if (!document.hidden && !testingServer) timer = setTimeout(checkPresence, 10000);
+      if (!document.hidden && enabled) timer = setTimeout(checkPresence, 10000);
     }
   }
 }

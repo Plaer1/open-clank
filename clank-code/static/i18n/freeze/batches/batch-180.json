@@ -1,0 +1,37 @@
+{
+  "id": "batch-180",
+  "group": "files",
+  "surface": "files",
+  "entry_count": 2,
+  "character_count": 138,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "workflow.metaplan",
+      "source": "Metaplan",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/plan_files.py:4",
+        "static/js/chatMetaplan.js:66",
+        "static/js/chatWorkspacePanel.js:2"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "orb.split.already",
+      "source": "This Files tab is already split.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/files.js:8240"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

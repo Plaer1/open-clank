@@ -952,6 +952,28 @@ export function createPlanningFeature({ h: makeElement, api, getPlanning, refres
     return () => drag?.moved === true;
   }
 
+  // The native Calendar owns the route. Keep the applet calendar alongside its planning surface.
+  let calendarMonth = null;
+  function renderCalendar(body) {
+    const data = getPlanning();
+    const tasks = (data.tracks || []).flatMap(track => track.tasks || [])
+      .filter((task, index, all) => all.findIndex(item => item.id === task.id) === index);
+    const seed = calendarMonth || parseLocalDate(data.today) || new Date(); const first = new Date(seed.getFullYear(), seed.getMonth(), 1); const gridStart = addDays(first, -first.getDay());
+    const toolbar = h('div', { class: 'copal-timeline-toolbar' },
+      h('button', { class: 'copal-btn', icon:'back', title:'Previous month', 'aria-label':'Previous month', onclick: () => { calendarMonth = new Date(first.getFullYear(), first.getMonth() - 1, 1); renderCalendar(body); } }),
+      h('strong', { text: first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) }),
+      h('button', { class: 'copal-btn', icon:'forward', title:'Next month', 'aria-label':'Next month', onclick: () => { calendarMonth = new Date(first.getFullYear(), first.getMonth() + 1, 1); renderCalendar(body); } }));
+    const calendar = h('div', { class: 'copal-calendar' });
+    for (let day = 0; day < 42; day++) {
+      const date = addDays(gridStart, day); const key = date.toISOString().slice(0, 10);
+      const cell = h('div', { class: 'copal-day' }, h('strong', { text: date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }) }));
+      for (const task of tasks.filter((item) => item.startDate === key || item.dueDate === key || item.fuzzy?.anchorStart === key || item.fuzzy?.anchorEnd === key)) cell.append(h('button', { class: 'copal-day-event', text: task.title, onclick: () => openEventEditor(task.id) }));
+      calendar.append(cell);
+    }
+    body.replaceChildren(toolbar, calendar);
+  }
+
+
   function renderTimeline(body, options = {}) {
     const data = getPlanning();
     const allEvents = uniqueEvents(data);
@@ -1649,5 +1671,5 @@ export function createPlanningFeature({ h: makeElement, api, getPlanning, refres
     });
   }
 
-  return { loadState, renderTimeline, renderTodo, openEventEditor, openTrackEditor, createEvent, patchEvent, attachTimelineResource, suspendScope, glyphFor, get timelineState() { return timeline; } };
+  return { loadState, renderTimeline, renderCalendar, renderTodo, openEventEditor, openTrackEditor, createEvent, patchEvent, attachTimelineResource, suspendScope, glyphFor, galaxyPopulation:() => galaxyPlanningPopulation(getPlanning(), timeline), get timelineState() { return timeline; } };
 }

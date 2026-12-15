@@ -1163,7 +1163,8 @@ class ManagedOperationRouter:
                     or not utility.account_current() or not await utility.barrier.is_live(prepared.owner, utility.admission)):
                     raise ManagedOperationUnavailable("foreground occupancy unavailable")
                 from src.memory_scope import memory_owner
-                handle = runtime.enter(owner=memory_owner(prepared.owner), account_id=utility.account, connection_id=connection)
+                handle = runtime.enter_child(owner=memory_owner(prepared.owner), account_id=utility.account,
+                    connection_id=connection, root=prepared.request.root_operation_id, operation_id=shadow["operation_id"])
                 if utility is not None:
                     utility.foreground_runtime, utility.foreground_handle = runtime, handle
             raw = await self._execute_engine(prepared.owner, _thaw_json(prepared.payload), utility=utility)

@@ -1,5 +1,7 @@
 # Construct a recognizer from two machines
 
+To track two recognizers together, keep a pair of states. If one remembers whether the count of ones is even and another remembers the last bit, reading 1 changes both parts of the pair.
+
 - Input alphabet is {0,1}; read one symbol at a time. A DFA accepts only if its final state is accepting.
 - Machine A recognizes “contains101.” States E(no useful suffix), P(suffix1), Q(suffix10), F(found). Start E; only F accepts.
 

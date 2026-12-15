@@ -112,7 +112,7 @@ try {
       const host = document.body.appendChild(document.createElement('div'));
       host.style.cssText = 'width:800px;height:180px';
       const editor = module.createSourceEditor({ parent:host, doc, language, lineNumbers:true });
-      const beforeReady = { syntaxReady:host.dataset.syntaxReady || '', visibility:host.style.visibility || '' };
+      const beforeReady = { syntaxReady:host.dataset.syntaxReady || '', visibility:host.querySelector('.cm-editor')?.style.visibility || '' };
       const loaded = await editor.languageReady;
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       rows[language] = { loaded, spans:host.querySelectorAll('.cm-content span').length, beforeReady, afterReady:host.dataset.syntaxReady || '' };
@@ -158,7 +158,7 @@ try {
   assert.equal(result.Mermaid.beforeReady.syntaxReady, 'loading', 'source must not claim Mermaid readiness before parsing');
   assert.equal(result.Mermaid.beforeReady.visibility, 'hidden', 'source must hide the unparsed first frame');
   assert.equal(result.Mermaid.afterReady, 'ready', 'Mermaid source did not reveal as ready');
-  assert.equal(result['Plain text'].loaded, true);
+  assert.equal(result['Plain text'].loaded, false, 'plain text has no parser to load');
   assert.equal(result['Plain text'].spans, 0, 'unknown/plain source must not claim a grammar');
   assert.equal(result['Open Clank theme'].keywordFound, true, 'JavaScript keyword token is missing');
   assert.equal(result['Open Clank theme'].stringFound, true, 'JavaScript string token is missing');

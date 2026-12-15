@@ -1,0 +1,96 @@
+{
+  "id": "batch-184",
+  "group": "memory",
+  "surface": "memory",
+  "entry_count": 7,
+  "character_count": 561,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "harness.import.memory.review",
+      "source": "Memory review",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:1769"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "surface.workspace.folders",
+      "source": "Workspace .clanker folders",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:6651"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "surface.workspace.refresh",
+      "source": "Refresh folders",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:6657"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "surface.workspace.checking",
+      "source": "Checking workspaces…",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:6663"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "surface.workspace.unavailable",
+      "source": "Workspace folder index unavailable.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:6685"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "surface.workspace.empty",
+      "source": "No workspace .clanker folders found.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:6683"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.checkAgain",
+      "source": "Check again",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/memory.js:664",
+        "static/js/sessions.js:2733"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

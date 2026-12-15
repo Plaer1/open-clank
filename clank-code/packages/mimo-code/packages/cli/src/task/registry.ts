@@ -7,8 +7,14 @@ import { TaskTable, TaskEventTable } from "./task.sql"
 import type { Task, TaskEvent } from "./schema"
 import { Created as TaskCreated, Updated as TaskUpdated, type UpdatedKind } from "./events"
 import { RecoverableError } from "@/tool/recoverable"
+import { nativeTaskAssignmentPinned } from "./native-assignment-pin"
 
 const DAY_MS = 24 * 60 * 60 * 1000
+function requireMutableAssignment(sessionID: string, taskID: string) {
+  if (nativeTaskAssignmentPinned(sessionID, taskID)) {
+    throw new RecoverableError("The task's assigned writer is committing a workflow update. Retry after it settles.")
+  }
+}
 
 // Shared recovery message for every mutate-by-id miss, so the agent learns one
 // pattern. Wrapped in RecoverableError at each call site so the TUI mutes it
@@ -246,6 +252,7 @@ export const layer: Layer.Layer<Service, never, Bus.Service | Config.Service> = 
       event_summary?: string
     }) {
       const now = Date.now()
+      requireMutableAssignment(input.session_id, input.id)
       Database.use((db) =>
         db
           .update(TaskTable)
@@ -266,6 +273,7 @@ export const layer: Layer.Layer<Service, never, Bus.Service | Config.Service> = 
       event_summary?: string
     }) {
       const now = Date.now()
+      requireMutableAssignment(input.session_id, input.id)
       Database.use((db) =>
         db
           .update(TaskTable)
@@ -309,6 +317,7 @@ export const layer: Layer.Layer<Service, never, Bus.Service | Config.Service> = 
       const owner = input.owner ?? existing.owner
       if (existing.status === "in_progress" && owner === existing.owner) return existing
 
+      requireMutableAssignment(input.session_id, input.id)
       Database.use((db) =>
         db
           .update(TaskTable)
@@ -330,6 +339,7 @@ export const layer: Layer.Layer<Service, never, Bus.Service | Config.Service> = 
     }) {
       const now = Date.now()
       const cleanup = yield* cleanupAfter(now)
+      requireMutableAssignment(input.session_id, input.id)
       Database.use((db) =>
         db
           .update(TaskTable)
@@ -356,6 +366,7 @@ export const layer: Layer.Layer<Service, never, Bus.Service | Config.Service> = 
     }) {
       const now = Date.now()
       const cleanup = yield* cleanupAfter(now)
+      requireMutableAssignment(input.session_id, input.id)
       Database.use((db) =>
         db
           .update(TaskTable)

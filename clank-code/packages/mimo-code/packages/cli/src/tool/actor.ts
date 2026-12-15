@@ -1,3 +1,4 @@
+import { delegatedActor } from "@/openclank-runtime/native-actor"
 import { captureWorkerNamingSource, readWorkerNamingSource, releaseWorkerNamingSource, workerNamingSourceCurrent } from "@/actor/worker-naming-source"
 import { managedSessionBinding, markerMatches } from "@/memory/session-scope"
 import { isAdmittedToolTimingTurn } from "@/session/tool-timing"
@@ -95,8 +96,8 @@ function suggestActorVerb(input: string): string | undefined {
 // uses z.string() for subagent_type since the dynamic enum is only needed at
 // Zod validation time (inside execute), not at parse time.
 type ActorShellArgs =
-  | { operation: { action: "run"; subagent_type: string; description: string; prompt: string; model?: string; task_id?: string; actor_id?: string; timeout_ms?: number; command?: string; context?: "none" | "state" | "full"; output_schema?: Record<string, unknown> } }
-  | { operation: { action: "spawn"; subagent_type: string; description: string; prompt: string; model?: string; task_id?: string; actor_id?: string; command?: string; context?: "none" | "state" | "full"; output_schema?: Record<string, unknown> } }
+  | { operation: { action: "run"; subagent_type: string; description: string; prompt: string; model?: string; task_id?: string; slice_path?: string; actor_id?: string; timeout_ms?: number; command?: string; context?: "none" | "state" | "full"; output_schema?: Record<string, unknown> } }
+  | { operation: { action: "spawn"; subagent_type: string; description: string; prompt: string; model?: string; task_id?: string; slice_path?: string; actor_id?: string; command?: string; context?: "none" | "state" | "full"; output_schema?: Record<string, unknown> } }
   | { operation: { action: "status"; actor_id: string } }
   | { operation: { action: "wait"; actor_id: string; timeout_ms?: number } }
   | { operation: { action: "cancel"; actor_id: string } }
@@ -148,10 +149,10 @@ const mapActorVerb = Effect.fn("mapActorVerb")(function* (verb: string | undefin
     case "run": {
       const { flags, rest } = yield* extractNamedFlags(
         args,
-        ["model", "task", "actor", "timeout", "command", "context", "output-schema"],
+        ["model", "task", "slice", "actor", "timeout", "command", "context", "output-schema"],
         line,
       )
-      if (rest.length !== 3) return yield* actorArityError("run", '<subagent_type> "<description>" "<prompt>" [--model <ref>] [--task <TID>] [--actor <id>] [--timeout <ms>] [--command <cmd>] [--context none|state|full] [--output-schema <json>]', rest, line)
+      if (rest.length !== 3) return yield* actorArityError("run", '<subagent_type> "<description>" "<prompt>" [--model <ref>] [--task <TID>] [--slice <workspace-relative-plan-slice>] [--actor <id>] [--timeout <ms>] [--command <cmd>] [--context none|state|full] [--output-schema <json>]', rest, line)
       return {
         operation: {
           action: "run" as const,
@@ -160,6 +161,7 @@ const mapActorVerb = Effect.fn("mapActorVerb")(function* (verb: string | undefin
           prompt: rest[2],
           ...(flags.model ? { model: flags.model } : {}),
           ...(flags.task ? { task_id: flags.task } : {}),
+          ...(flags.slice ? { slice_path: flags.slice } : {}),
           ...(flags.actor ? { actor_id: flags.actor } : {}),
           ...(flags.timeout ? { timeout_ms: Number(flags.timeout) } : {}),
           ...(flags.command ? { command: flags.command } : {}),
@@ -173,10 +175,10 @@ const mapActorVerb = Effect.fn("mapActorVerb")(function* (verb: string | undefin
     case "spawn": {
       const { flags, rest } = yield* extractNamedFlags(
         args,
-        ["model", "task", "actor", "command", "context", "output-schema"],
+        ["model", "task", "slice", "actor", "command", "context", "output-schema"],
         line,
       )
-      if (rest.length !== 3) return yield* actorArityError("spawn", '<subagent_type> "<description>" "<prompt>" [--model <ref>] [--task <TID>] [--actor <id>] [--command <cmd>] [--context none|state|full] [--output-schema <json>]', rest, line)
+      if (rest.length !== 3) return yield* actorArityError("spawn", '<subagent_type> "<description>" "<prompt>" [--model <ref>] [--task <TID>] [--slice <workspace-relative-plan-slice>] [--actor <id>] [--command <cmd>] [--context none|state|full] [--output-schema <json>]', rest, line)
       return {
         operation: {
           action: "spawn" as const,
@@ -185,6 +187,7 @@ const mapActorVerb = Effect.fn("mapActorVerb")(function* (verb: string | undefin
           prompt: rest[2],
           ...(flags.model ? { model: flags.model } : {}),
           ...(flags.task ? { task_id: flags.task } : {}),
+          ...(flags.slice ? { slice_path: flags.slice } : {}),
           ...(flags.actor ? { actor_id: flags.actor } : {}),
           ...(flags.command ? { command: flags.command } : {}),
           ...(flags.context ? { context: flags.context } : {}),
@@ -306,6 +309,7 @@ export function recoverActorArgs(rawArgs: unknown): ActorShellArgs | undefined {
     // it here, or this whitelist silently drifts from the schema.
     if (typeof obj.model === "string") op.model = obj.model
     if (typeof obj.task_id === "string") op.task_id = obj.task_id
+    if (typeof obj.slice_path === "string") op.slice_path = obj.slice_path
     if (typeof obj.actor_id === "string") op.actor_id = obj.actor_id
     return { operation: op } as ActorShellArgs
   }
@@ -393,6 +397,8 @@ export const ActorTool = Tool.define(
           .describe(MODEL_PARAM_DESCRIPTION),
         timeout_ms: timeoutField,
         command: z.string().min(1).optional().describe("(optional) The command that triggered this task."),
+        slice_path: z.string().max(143).regex(/^\.clanker\/futures\/[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*\.md$/).optional()
+          .describe("Exact workspace-relative plan slice assigned to this worker. Copy the path from the current metaplan. Omit for ad-hoc work."),
         task_id: z
           .string()
           .min(1)
@@ -424,6 +430,8 @@ export const ActorTool = Tool.define(
           .optional()
           .describe(MODEL_PARAM_DESCRIPTION),
         command: z.string().min(1).optional().describe("(optional) The command that triggered this task."),
+        slice_path: z.string().max(143).regex(/^\.clanker\/futures\/[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*\.md$/).optional()
+          .describe("Exact workspace-relative plan slice assigned to this worker. Copy the path from the current metaplan. Omit for ad-hoc work."),
         task_id: z
           .string()
           .min(1)
@@ -879,11 +887,15 @@ export const ActorTool = Tool.define(
         // inherit the current managed scope in Actor.spawnSubagent.
         const hostContext = priorActor ? undefined : hostContextFromExtra(ctx.extra)
         const execution = ctx.extra?.actorExecution as ActorExecutionIdentity | undefined
+        const callerID = msg.info.agentID ?? "main"
+        const nativeDelegation = ctx.callID ? delegatedActor(ctx.sessionID, callerID, ctx.callID, {
+          assistant: ctx.messageID, user: msg.info.parentID,
+        }, (id) => { bridge.fork(actor.cancel(ctx.sessionID, id, "graceful")) }, effectiveTaskId) : undefined
         const recorded = msg.info.metadata?.managedExecution as typeof execution
         let optionCandidate: import("@/acp/openclank-protocol").ActorOptionCandidate | undefined
         if (!priorActor && ManagedProvider.enabled() && !execution)
           return yield* Effect.fail(new Error("Parent actor option provenance is unavailable"))
-        if (!priorActor && execution) {
+        if (!priorActor && execution && !nativeDelegation) {
           if (!recorded || !execution.rootOperationID || execution.sessionID !== ctx.sessionID ||
               recorded.sessionID !== execution.sessionID || recorded.actorID !== execution.actorID ||
               recorded.executionRevision !== execution.executionRevision || recorded.rootOperationID !== execution.rootOperationID ||
@@ -907,7 +919,7 @@ export const ActorTool = Tool.define(
         const directParent = !ManagedProvider.enabled()
           ? yield* actorRegistry.get(ctx.sessionID, msg.info.agentID ?? "main")
           : undefined
-        const currentParentID = execution?.rootOperationID && execution.innerTurnID &&
+        const currentParentID = nativeDelegation ? callerID : execution?.rootOperationID && execution.innerTurnID &&
           isAdmittedToolTimingTurn(execution, {sessionID:ctx.sessionID,actorID:execution.actorID,
             executionRevision:execution.executionRevision,rootOperationID:execution.rootOperationID,innerTurnID:execution.innerTurnID})
           ? execution.actorID : directParent?.actorID
@@ -916,6 +928,7 @@ export const ActorTool = Tool.define(
         const workerBrief = {
           version: 1,
           description: op.description.slice(0, 320),
+          ...(op.slice_path ? {slicePath:op.slice_path} : {}),
           source: { sessionId:ctx.sessionID, inputMessageId:msg.info.parentID,
             assistantMessageId:ctx.messageID, ...(ctx.callID ? { toolCallId:ctx.callID } : {}) },
           ...(parentActorID ? { parent:{ sessionId:ctx.sessionID, actorId:parentActorID } } : {}),
@@ -991,10 +1004,12 @@ Report the outcome and evidence through the existing task result.`
         yield* ctx.metadata({ title: op.description, metadata: { workerBrief, requestedModel } })
         const spawnResult = yield* actor.spawn({
           mode: "subagent",
+          nativeDelegation,
           sessionID: ctx.sessionID,
           agentType: next.name,
           description: op.description,
-          task: prompt + briefInput,
+          task: prompt + briefInput + (op.slice_path ? "\nAssigned plan slice: " + op.slice_path : ""),
+          slicePath: op.slice_path,
           context: "none",
           tools: next.toolAllowlist ? [...next.toolAllowlist] : "INHERIT",
           model,

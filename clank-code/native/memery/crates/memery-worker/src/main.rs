@@ -3534,11 +3534,11 @@ impl MemeryWorker {
             .unwrap_or("0")
             .parse::<usize>()
             .map_err(|_| WorkerError::invalid_params("invalid memory cursor", None))?;
-        let records = self
+        let (records, next) = self
             .provider
             .list_curated_records(&scope.owner, &scope.workspace_id, limit, offset)
             .map_err(|error| WorkerError::internal_error(error, None))?;
-        let next_cursor = (records.len() == limit).then(|| (offset + records.len()).to_string());
+        let next_cursor = next.map(|offset| offset.to_string());
         Ok(serde_json::json!({"records": records, "next_cursor": next_cursor}))
     }
 

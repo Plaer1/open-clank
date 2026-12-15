@@ -1,5 +1,7 @@
 # Choose the right resource and operation
 
+Before moving a document, identify the source, destination and access you have in each. A similarly named file in another folder can be a different resource.
+
 - Use Files to identify the resource, location and write permission before creating, moving or restoring work. A download or publication is a different operation.
 - An unsupported file handler can offer download or open elsewhere; it does not make the content editable here.
 

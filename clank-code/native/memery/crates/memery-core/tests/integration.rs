@@ -740,3 +740,28 @@ fn make_scored(id: &str, score: f32, content: &str) -> memery_core::record::Scor
         source_label: "test".into(),
     }
 }
+
+#[test]
+fn bundled_sqlite_supports_transaction_cancellation() -> rusqlite::Result<()> {
+    let mut connection = rusqlite::Connection::open_in_memory()?;
+    assert!(
+        rusqlite::version_number() >= 3_054_000,
+        "SQLite {}",
+        rusqlite::version()
+    );
+
+    connection.progress_handler(128, Some(|| true))?;
+    let transaction = connection.transaction()?;
+    let sql = "WITH RECURSIVE steps(n) AS (
+        VALUES(1) UNION ALL SELECT n+1 FROM steps WHERE n<10000
+    ) SELECT sum(n) FROM steps";
+    let interrupted = transaction.query_row(sql, [], |row| row.get::<_, i64>(0));
+    assert_eq!(
+        interrupted.unwrap_err().sqlite_error_code(),
+        Some(rusqlite::ErrorCode::OperationInterrupted)
+    );
+    transaction.rollback()?;
+    connection.progress_handler(0, None::<fn() -> bool>)?;
+    assert_eq!(connection.query_row(sql, [], |row| row.get::<_, i64>(0))?, 50_005_000);
+    Ok(())
+}

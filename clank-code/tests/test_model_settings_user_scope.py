@@ -345,3 +345,35 @@ def test_explicit_distill_settings_use_policy_fence(settings_routes, monkeypatch
     projected=projection.preference_inputs(settings_routes['prefs']['bob'])
     assert projected['agent_settings_distill']==[True,{'interval_days':7}]
     assert projected['agent_settings_distill_version']==[True,1]
+
+
+def test_regular_agent_desktop_read_defaults(tmp_path, monkeypatch):
+    import json
+    from src.openclank.native_desktop_worker import settings as worker_settings
+
+    prefs = {"alice": {}}
+    monkeypatch.setattr(auth_routes, "_load_for_user", lambda name: prefs.get(name, {}))
+    monkeypatch.setattr(prefs_routes, "_load_for_user", lambda name: prefs.get(name, {}))
+    key = "desktop_accessibility_enabled"
+    auth = tmp_path / "auth.json"
+    monkeypatch.setenv("OPEN_CLANK_AUTHORITY_AUTH_PATH", str(auth))
+    users = {"alice": {"account_id": "admin", "is_admin": True},
+             "owner": {"account_id": "owner"},
+             "off": {"account_id": "off", "is_admin": True, "admin_agent_access": False},
+             "bob": {"account_id": "member"}}
+    auth.write_text(json.dumps({"users": users, "first_run_owner": "owner"}))
+    for name, expected in (("alice", True), ("owner", True), ("off", False), ("bob", False), ("unknown", False)):
+        flags = worker_settings(name)
+        assert flags == {"accessibility": expected, "control": False, "action_log": False, "multi_agent": False}
+        assert auth_routes._settings_for_user({}, name)[key] is expected
+    from src.tool_security import blocked_tools_for_owner
+    from src.openclank.native_desktop_worker import authorized_owner
+
+    assert "bash" not in blocked_tools_for_owner("owner")
+    assert "manage_endpoints" in blocked_tools_for_owner("owner")
+    assert "bash" in blocked_tools_for_owner("bob")
+    assert authorized_owner("owner", "inspect_desktop")
+    assert not authorized_owner("owner", "control_desktop")
+    prefs["alice"][key] = False
+    assert worker_settings("alice")["accessibility"] is False
+    assert auth_routes._settings_for_user({}, "alice")[key] is False

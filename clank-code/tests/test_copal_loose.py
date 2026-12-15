@@ -249,6 +249,113 @@ def test_loose_bridge_keeps_api_note_projection_on_files(monkeypatch, tmp_path):
     assert list((tmp_path / "vaults").rglob("Loose.md"))
 
 
+def test_document_metadata_page_keeps_revision_and_body_reads_explicit(monkeypatch, tmp_path):
+    monkeypatch.setattr("routes.copal_routes.require_user", lambda _request: "")
+    app = FastAPI()
+    app.include_router(setup_copal_routes())
+    bridge = app.state.copal_bridge = LooseCopalBridge(tmp_path / "vaults", refresh_prefix="Journal/")
+    client = TestClient(app)
+    url = "/api/copal/documents"
+    fixtures = ["Journal/A.md", "Journal/Z.md", "Journal/.drafts/Hidden.md", "Other/Z.md"]
+    async def seed():
+        for name in fixtures:
+            await bridge.call("create", {"owner": "local", "workspace_id": "default", "name": name,
+                                         "kind": "markdown", "content": f"Body for {name}"})
+
+    asyncio.run(seed())
+    read_content = bridge._read_content
+    reads = []
+
+    def observe(path):
+        reads.append(path.name)
+        return read_content(path)
+
+    monkeypatch.setattr(bridge, "_read_content", observe)
+    params = {"projection": "metadata", "catalog": "journal", "directory": "Journal", "limit": 1}
+    first = client.get(url, params=params).json()
+    assert first["projection"] == "metadata"
+    assert first["total"] == 2 and first["docs"][0]["name"] == "Journal/A.md"
+    continuation = {**params, "cursor": first["next_cursor"], "snapshot": first["snapshot"]}
+    second = client.get(url, params=continuation).json()
+    assert second["next_cursor"] is None
+    target, = second["docs"]
+    assert target["name"] == "Journal/Z.md" and "text" not in target
+    assert client.get(url, params={**params, "hidden": "only"}).json()["docs"][0]["name"] == "Journal/.drafts/Hidden.md"
+    assert reads == []
+
+    exact = f"{url}/{target['id']}"
+    body = client.get(exact, params={"expected_head": target["head"]})
+    assert body.status_code == 200 and body.json()["text"] == "Body for Journal/Z.md"
+    assert reads == ["Z.md"]
+    written = asyncio.run(bridge.call("write", {"owner": "local", "workspace_id": "default", "id": target["id"],
+                                               "content": "New body", "base": target["head"]}))
+    assert written["outcome"] == "committed"
+    assert client.get(exact, params={"expected_head": target["head"]}).json()["detail"]["outcome"] == "stale"
+    assert client.get(url, params=continuation).status_code == 409
+    assert client.get(exact).json()["text"] == "New body"
+    assert any(doc.get("text") == "New body" for doc in client.get(url).json()["docs"])
+    reads.clear()
+    restored = client.post(f"{url}/read-selected", json={"ids": [target["id"], "missing", target["id"]]}).json()
+    assert [doc["id"] for doc in restored["docs"]] == [target["id"]]
+    assert restored["missing"] == ["missing"] and reads == ["Z.md"]
+
+
+def test_journal_metadata_scope_does_not_limit_graph_aliases_or_cache(monkeypatch, tmp_path):
+    from routes.copal_routes import _encode_note
+    from services import graph_disk_cache
+
+    monkeypatch.setattr("routes.copal_routes.require_user", lambda _request: "")
+    app = FastAPI()
+    app.include_router(setup_copal_routes())
+    bridge = app.state.copal_bridge = LooseCopalBridge(tmp_path / "vaults", refresh_prefix="")
+    scope = {"owner": "local", "workspace_id": "default"}
+
+    async def seed():
+        source = await bridge.call("create", {**scope, "name": "Journal/Source.md", "kind": "markdown", "content": "[[Far Alias]]"})
+        target = await bridge.call("create", {**scope, "name": ".hidden/Target", "kind": "note",
+                                             "content": _encode_note("Target body", {"aliases": ["Far Alias"]}, [])})
+        return source["doc"], target["doc"]
+
+    source, target = asyncio.run(seed())
+    client = TestClient(app)
+    url = "/api/copal/documents"
+    page = client.get(url, params={"projection": "metadata", "catalog": "journal", "directory": "Journal"}).json()
+    assert [doc["id"] for doc in page["docs"]] == [source["id"]]
+    matches = client.get(url, params={"query": "Target body", "hidden": "include"}).json()
+    assert [doc["id"] for doc in matches["docs"]] == [target["id"]]
+    entries = [{"id": source["id"], "head": source["head"], "targets": ["Far Alias"]}]
+
+    def resolve():
+        return client.post(f"{url}/link-resolutions", json={"sources": entries, "diskCache": True}).json()
+
+    first = resolve()
+    generation = first["coverage"]["generation"]
+    assert first["coverage"]["complete"] is True and first["coverage"]["included"] == 2
+    assert first["sources"][0]["targets"][0]["targetDocumentId"] == target["id"]
+    vault = bridge._vault(scope["owner"], scope["workspace_id"])
+    assert graph_disk_cache.read(vault, "local-installation", scope, generation, entries) == first["sources"]
+    projected_url = "/api/copal/graph/documents"
+    projection = client.get(projected_url).json()
+    assert all("text" not in row and "body" not in row for row in projection["docs"])
+    locator, resolution = projection["verified"][0]["targets"][0]
+    assert locator == "Far Alias" and resolution == first["sources"][0]["targets"][0]
+    assert client.get(projected_url, params={"source": "wiki"}).json()["docs"] == []
+    assert client.get(projected_url, params={"workspace":"other"}).json()["verified"] == []
+    assert client.get(projected_url, params={"query": "Target body"}).json()["matches"] == []
+    assert client.get(projected_url, params={"query": "far alias"}).json()["matches"] == [[source["id"], source["head"]]]
+    incoming = client.get(f"{url}/{target['id']}/neighbors").json()
+    assert incoming["links"][0]["source"]["id"] == source["id"]
+
+    asyncio.run(bridge.call("write", {**scope, "id": target["id"], "base": target["head"],
+                                      "content": _encode_note("Changed body", {}, [])}))
+    second = resolve()
+    assert second["coverage"]["generation"] != generation
+    assert second["sources"][0]["targets"][0]["status"] == "missing"
+    updated = client.get(projected_url).json()
+    assert updated["verified"][0]["targets"][0][1]["status"] == "missing"
+    assert updated["coverage"]["generation"] != projection["coverage"]["generation"]
+
+
 @pytest.mark.asyncio
 async def test_loose_asset_path_allows_nested_scoped_assets_and_rejects_escape(tmp_path):
     import base64

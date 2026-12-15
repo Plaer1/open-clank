@@ -4,7 +4,8 @@ import z from "zod"
 import { createHash } from "node:crypto"
 import { readFileSync, realpathSync, statSync } from "node:fs"
 import path from "node:path"
-import * as OtelTracer from "@effect/opentelemetry/Tracer"
+import * as OtelTracer from "@effect/opentelemetry/OtelTracer"
+import { providerTelemetry } from "@/provider/telemetry"
 import { EffectLogger, InstanceState } from "@/effect"
 import { Provider, ProviderTransform } from "@/provider"
 import type { ProviderID, ModelID } from "@/provider/schema"
@@ -1195,11 +1196,10 @@ export const layer = Layer.effect(
       const structuredOutput = ProviderTransform.structuredOutputOptions(resolved)
 
       const params = {
-        experimental_telemetry: {
-          isEnabled: cfg.experimental?.openTelemetry,
-          tracer,
-          metadata: { userId: cfg.username ?? "unknown" },
-        },
+          allowSystemInMessages: true,
+          telemetry: providerTelemetry(tracer, "session.goal", {
+            "user.id": cfg.username ?? "unknown",
+          }),
         temperature: 0,
         messages: [
           ...(isOpenaiOauth ? [] : [{ role: "system", content: JUDGE_SYSTEM } satisfies ModelMessage]),

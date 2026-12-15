@@ -1,7 +1,9 @@
-# Test the uncertain idea
+# Trying a small game prototype
 
-- Choose the smallest prototype that can answer a question: paper rules for choices, a graybox for navigation, a technical spike for a risky effect.
+A prototype is a small version built to answer one question. To find out whether players notice a shortcut, sketch the junction, ask someone to choose a route, and write down where they went before asking why.
+
+- Pick a prototype that answers the question at hand. Try choices with paper rules, navigation in a room made from simple shapes (a graybox), and a risky technical effect in a short isolated experiment.
 - State a prediction: “the exit marker will be noticed before the side room.” Observe a play attempt, then separate what happened from your explanation.
-- Change one major variable before the next attempt. A vertical slice tests combined production quality; it is expensive evidence for a simple rules question.
+- Change one main thing before you try again. Later, build a small polished section with all the production pieces working together (a vertical slice) if you need to see their combined quality.
 
-**Self-check:** Run one paper or digital attempt yourself, or with a willing tester. Submit the hypothesis, observed action sequence, one confound and one revision.
+**Self-check:** Try the paper or digital prototype once, yourself or with someone who wants to play. Write what you expected, what the player actually did in order, one other reason for that behavior, and one change you would try.

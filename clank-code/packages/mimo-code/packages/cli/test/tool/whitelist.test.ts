@@ -1,6 +1,6 @@
 import { Worktree } from "../../src/worktree"
 import { NodeFileSystem } from "@effect/platform-node"
-import { FetchHttpClient } from "effect/unstable/http"
+import { FetchHttpClient } from "effect/http"
 import { afterEach, describe, expect, test } from "bun:test"
 import { Effect, Layer } from "effect"
 import { Agent as AgentSvc } from "../../src/agent/agent"

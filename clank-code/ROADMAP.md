@@ -8,13 +8,12 @@ the codebase, you are probably right to stay away.
 ## High Priority
 
 - SQUASH BUGS
-- Fresh install smoke tests on Linux, macOS, and Windows. Docker, native Python,
-  and WSL all need coverage.
+- Fresh install smoke tests on Linux, macOS, and Windows. Include native Python and WSL installations.
 
 - Integration audit: do integrations even work? Confirm what works, what needs setup docs, and what should be removed or hidden. 
 - Cookbook reliability on other computers. This is probably the area most likely to need work across different machines, GPUs, drivers, shells, and Python environments.
 - Cookbook SGLang support across platforms. Make sure SGLang setup/serve works
-  predictably on Linux, Windows/WSL, macOS where possible, Docker, and common
+  predictably on Linux, Windows/WSL, macOS where possible, and common
   NVIDIA/AMD hardware paths.
 - Deep Research model presets by hardware. Recommend approved model/parameter
   profiles for small, medium, and large local setups so people with different

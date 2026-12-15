@@ -47,7 +47,7 @@ from src.endpoint_resolver import (
 )
 from src.model_catalog import build_model_catalog
 from src.chatgpt_subscription import is_chatgpt_subscription_base
-from src.auth_helpers import effective_user, owner_filter
+from src.auth_helpers import allowed_model_ids, effective_user, owner_filter
 from src.openclank.mimo_projection import public_native_model_id
 from src.openclank.chat_routing import (
     ChatRouteUnavailable,
@@ -1220,24 +1220,6 @@ def _mimo_display_names(base: list[str], variants: list[str]) -> dict[str, str]:
     return displays
 
 
-def _allowed_model_ids(request: Request, owner: str) -> Optional[frozenset[str]]:
-    """Return None for unrestricted access, otherwise the exact visible IDs."""
-    if not owner:
-        return None
-    auth_manager = getattr(getattr(request.app, "state", None), "auth_manager", None)
-    get_privileges = getattr(auth_manager, "get_privileges", None)
-    if not get_privileges:
-        return None
-    privileges = get_privileges(owner) or {}
-    if privileges.get("block_all_models"):
-        return frozenset()
-    raw = privileges.get("allowed_models")
-    allowed = frozenset(str(item) for item in raw) if isinstance(raw, list) else frozenset()
-    if privileges.get("allowed_models_restricted") or allowed:
-        return allowed
-    return None
-
-
 def _filter_catalog_for_allowed_models(result: dict, allowed: Optional[frozenset[str]]) -> dict:
     if allowed is None:
         return result
@@ -1901,7 +1883,7 @@ def _ping_endpoint(base_url: str, api_key: str = None, timeout: float = 1.5) -> 
                 return {
                     "reachable": False,
                     "status_code": r.status_code,
-                    "error": "That is Open Clank, not a model server. Use the Ollama URL, usually http://host.docker.internal:11434/v1 in Docker.",
+                    "error": "That is Open Clank, not a model server. Enter the address of the Ollama server as seen from Open Clank.",
                 }
             return {"reachable": False, "status_code": r.status_code, "error": f"HTTP {r.status_code} redirect"}
         if 200 <= r.status_code < 300:
@@ -2004,8 +1986,8 @@ def _model_endpoint_error_message(base_url: str, ping: Dict[str, Any] = None) ->
             "Developer Server is running on port 1234."
         )
         parts.append(
-            "Base URL should be http://localhost:1234/v1 (native) or "
-            "http://host.docker.internal:1234/v1 (Docker)."
+            "Use http://localhost:1234/v1 when LM Studio runs alongside Open Clank. "
+            "From a container, use an address that reaches the LM Studio host."
         )
         return " ".join(parts)
 
@@ -2016,7 +1998,7 @@ def _model_endpoint_error_message(base_url: str, ping: Dict[str, Any] = None) ->
             parts.append(f"Last probe error: {error}.")
         parts.append("Check that Ollama is running and that the base URL is correct.")
         parts.append("For native/local installs, use http://localhost:11434/v1.")
-        parts.append("For Docker, use http://host.docker.internal:11434/v1 when Ollama runs on the host.")
+        parts.append("From a container, use an address that reaches the Ollama host.")
         parts.append("Run `ollama list` to confirm at least one model is installed.")
         return " ".join(parts)
 
@@ -2872,7 +2854,7 @@ def setup_model_routes(model_discovery):
             result["items"].append(_project_group(endpoint_id, routes))
         result = _filter_catalog_for_allowed_models(
             result,
-            _allowed_model_ids(request, owner),
+            allowed_model_ids(request, owner),
         )
         for item in result["items"]:
             for record in item.get("catalog") or ():
@@ -3172,7 +3154,7 @@ def setup_model_routes(model_discovery):
         owner = _require_endpoint_owner(request)
         if not owner:
             raise HTTPException(401, "Model sharing requires an account")
-        allowed = _allowed_model_ids(request, owner)
+        allowed = allowed_model_ids(request, owner)
         db = SessionLocal()
         try:
             owned_rows = db.query(ModelShare).filter(
@@ -3436,7 +3418,7 @@ def setup_model_routes(model_discovery):
             ).first()
             if share is None or share.owner == owner:
                 raise HTTPException(404, "Shared model not found")
-            allowed = _allowed_model_ids(request, owner)
+            allowed = allowed_model_ids(request, owner)
             if allowed is not None and share.model_id not in allowed:
                 raise HTTPException(403, "This account is not allowed to use that model")
             subscription = db.query(ModelShareSubscription).filter(
@@ -4289,7 +4271,7 @@ def setup_model_routes(model_discovery):
     def get_default_chat(request: Request):
         user = _model_owner(request)
         owner = normalized_provider_owner(user)
-        allowed = _allowed_model_ids(request, user)
+        allowed = allowed_model_ids(request, user)
         try:
             own_routes, shared_routes = list_chat_routes(user)
             routes = [*own_routes, *shared_routes]

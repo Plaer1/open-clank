@@ -1,5 +1,7 @@
 # Aggregate neighbors and route internal experts
 
+First follow the links between records to see which neighbors contribute to an update. Then, in a separate example, use the routing scores to select internal experts. A neighbor in a graph and an expert inside a model serve different purposes.
+
 Two separate toys:
 
 - Graph: A=2, neighbors B=4 and C=8. Rule newA=mean(self and neighbors), so A′=14/3. Remove C and recompute.

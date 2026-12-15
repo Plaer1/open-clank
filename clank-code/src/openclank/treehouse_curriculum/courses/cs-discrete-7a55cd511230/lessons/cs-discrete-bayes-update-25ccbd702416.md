@@ -1,5 +1,7 @@
 # Condition on the evidence you have
 
+A conditional probability asks about a selected group. If 2 of 5 flagged items are defective, the chance that a flagged item is defective is 2/5. Asking how often defective items get flagged selects a different group.
+
 - `P(A|B)` counts A among the B cases. Reversing A and B usually changes the denominator.
 - These are fabricated component counts, not measurements of a real test.
 

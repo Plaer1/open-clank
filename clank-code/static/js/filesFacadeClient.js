@@ -1,4 +1,5 @@
 import { metadataFormatId } from './editor/previewModel.js';
+import { createRequestClient } from './util/request.js';
 
 export class FilesFacadeError extends Error {
   constructor(message, { code = 'provider_unavailable', status = 0 } = {}) {
@@ -136,6 +137,7 @@ export class FilesFacadeClient {
     if (typeof fetchImpl !== 'function') throw new TypeError('fetch implementation is required');
     this.baseUrl = String(baseUrl || '').replace(/\/$/, '');
     this.fetchImpl = fetchImpl.bind(globalThis);
+    this.client = createRequestClient({ fetch: this.fetchImpl });
   }
 
   previewSelectedOutputs(body, {signal = null} = {}) { return this._request('/selected-output/preview', {method:'POST',body,signal}); }
@@ -187,38 +189,29 @@ export class FilesFacadeClient {
     const listingRead = path === '/children' || path.startsWith('/roots?')
       || (method === 'GET' && (path === '/places' || path.startsWith('/workspaces?')));
     const boundedRead = listingRead;
-    const requestSignal = boundedRead ? AbortSignal.any([...(signal ? [signal] : []),AbortSignal.timeout(12_000)]) : signal;
-    let response;
+    let payload = null;
     try {
-      response = await this.fetchImpl(`${this.baseUrl}${path}`, {
-        method,
-        credentials: 'same-origin',
+      // A bounded listing keeps its single 12 s limit: no retry on top of it.
+      payload = await this.client.request(`${this.baseUrl}${path}`, {
+        method, signal, timeoutMs: boundedRead ? 12_000 : 0, retry: !boundedRead,
         ...((path.startsWith('/media/') || path.startsWith('/analysis/')) ? { cache:'no-store' } : {}),
-        signal: requestSignal,
-        ...(body == null ? {} : {
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        }),
+        ...(body == null ? {} : { body }),
       });
     } catch (error) {
       if (error?.name === 'AbortError') throw error;
-      const code = boundedRead ? error?.name === 'TimeoutError' ? 'read_timeout' : 'transport_unavailable' : 'provider_unavailable';
-      throw new FilesFacadeError(error?.message || 'Files provider request failed', {code});
-    }
-    let payload = null;
-    try { payload = await response.json(); } catch (error) {
-      if (error?.name === 'AbortError' || signal?.aborted) throw error;
-      if (boundedRead && error?.name === 'TimeoutError') throw new FilesFacadeError('Files read timed out', {code:'read_timeout'});
-    }
-    if (!response.ok) {
-      const detail = payload?.detail;
-      const code = (detail && typeof detail === 'object' ? detail.code : null)
-        || payload?.code
-        || (response.status === 409 ? 'stale_cursor' : response.status === 404 ? 'resource_unavailable' : 'provider_unavailable');
-      const message = (detail && typeof detail === 'object' ? detail.message : detail)
-        || payload?.message
-        || `Files provider request failed (${response.status})`;
-      throw new FilesFacadeError(String(message), { code: String(code), status: response.status });
+      if (error?.kind === 'timeout') throw new FilesFacadeError('Files read timed out', {code:'read_timeout'});
+      if (error?.kind === 'http') {
+        const detail = error.payload?.detail;
+        const code = (detail && typeof detail === 'object' ? detail.code : null)
+          || error.payload?.code
+          || (error.status === 409 ? 'stale_cursor' : error.status === 404 ? 'resource_unavailable' : 'provider_unavailable');
+        const message = (detail && typeof detail === 'object' ? detail.message : detail)
+          || error.payload?.message
+          || `Files provider request failed (${error.status})`;
+        throw new FilesFacadeError(String(message), { code: String(code), status: error.status });
+      }
+      // An unreadable success body has always read as null here.
+      if (error?.kind !== 'parse') throw new FilesFacadeError(error?.message || 'Files provider request failed', {code: boundedRead ? 'transport_unavailable' : 'provider_unavailable'});
     }
     if (listingRead && !Array.isArray(payload?.entries)) {
       throw new FilesFacadeError('Files returned an incomplete listing', {code:'invalid_read'});
@@ -739,6 +732,9 @@ export class FilesFacadeClient {
   resolveBinder(binderId, catalogRevision, descriptor, {signal = null, openHome = false, refreshHome = true} = {}) {
     if (typeof binderId!=='string' || !binderId || !Number.isSafeInteger(catalogRevision) || !descriptor || descriptor.id!==binderId || !Number.isSafeInteger(descriptor.revision)) throw new TypeError('Binder identity is invalid');
     return this._request('/binders/resolve',{method:'POST',signal,body:{...(openHome ? {locale:globalThis.openClankI18n?.locale, refresh_home:refreshHome} : {}),open_home:openHome,binder_id:binderId,expected_catalog_revision:catalogRevision,expected_descriptor_revision:descriptor.revision,expected_descriptor:descriptor}});
+  }
+  journalFolders(accountId, descriptor, operation = 'list', path = []) {
+    return this._request('/binders/folders', {method:'POST', body:{expected_account_id:accountId, descriptor, operation, path}});
   }
   previewBinder({sourceRef, untouchedRef, accountId, catalogRevision, binderId, displayName}, {signal = null} = {}) {
     return this._request('/binders/preview', {method:'POST', signal, body:{source_ref:sourceRef, untouched_ref:untouchedRef, expected_account_id:accountId, expected_catalog_revision:catalogRevision, binder_id:binderId, display_name:displayName}});

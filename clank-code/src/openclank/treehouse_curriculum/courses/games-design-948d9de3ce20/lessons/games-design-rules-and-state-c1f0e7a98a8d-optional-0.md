@@ -1,1 +1,1 @@
-State has 5 counters and the other player's turn; legal removal is 1 or 2; a terminal test detects zero after a legal move.
+Five counters remain and it is the other player's turn. Removing one or two is legal. Removing three is illegal. After a legal removal, if the pile is empty, the player who just moved wins.

@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open Clank · Beta 4</title>
+<style>@font-face{font-family:Clank;src:url(static/fonts/ComicClank-Regular.woff2)}@font-face{font-family:Clank;font-weight:700;src:url(static/fonts/ComicClank-Bold.woff2)}*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#191a1e;color:#fff3d9;font:18px/1.6 Clank,system-ui,sans-serif}main{max-width:880px;margin:auto;padding:32px clamp(16px,4vw,48px) 72px}h1,h2{line-height:1.2}h2{margin-top:2em}img,video{display:block;max-width:100%;height:auto;border-radius:8px}video{width:100%}.scenes{display:flex;flex-wrap:wrap;gap:.35rem}.scenes button{font-size:.85em}a{color:#76d6ec}button{font:inherit;color:inherit;background:#282b30;border:1px solid #696d77;padding:.25em .75em;border-radius:5px;cursor:pointer}button:hover,button:focus-visible{border-color:#f6be48}</style>
+<main><h1 id="open-clank-beta-4">Open Clank · Beta 4</h1>
+<p><img alt="Open Clank Beta 4 banner with a gold robot in a Santa hat and a giant eye rising over snowy mountains." src="docs/assets/beta4-celestial-eye.png" /></p>
+<p>Open Clank is a self-hosted workspace for chat, notes, files and code. Keep a journal page beside the source it describes, ask an agent to edit a file, then review the changes in chat.</p>
+<p><a href="docs/beta4.md">What's new in Beta 4</a> · <a href="#get-started">Get started</a> · <a href="#journal-source-and-graph">Explore the workspace</a> · <a href="#make-the-workspace-yours">See the backgrounds</a></p>
+<h2 id="journal-source-and-graph">Journal, source, and graph</h2>
+<p>Open <strong>Copal → Editor</strong> to use <strong>the orb</strong>. Split the view to keep two files open side by side. In Journal, connect pages with <code>[[page names]]</code> and follow backlinks. The editor can render Markdown and pictures inside supported code comments.</p>
+<p><img alt="Open Clank Editor displaying agent_loop.py, with Rick Astley at the microphone inside its rendered Python docstring." src="docs/assets/agent-loop-editor.webp" /></p>
+<p><em>The image is part of <a href="src/agent_loop.py">agent_loop.py</a>. Open the file in Editor and its docstring renders in place.</em></p>
+<p><img alt="Journal open in Editor, with project notes in the sidebar and links on the welcome page." src="docs/assets/journal.webp" /></p>
+<p><strong>Graph</strong> lets you follow connections. Choose Journal for your notes or Wiki for wiki pages. In Code, open a project folder, expand a file into symbols, and follow a call to its definition.</p>
+<p><img alt="Code Graph in Editor showing the agent loop and its indexed Python symbols." src="docs/assets/code-graph.webp" /></p>
+<p><strong>Files</strong> opens the same workspace as a directory. Here the agent loop sits alongside its settings, run tracking, and accounting modules.</p>
+<p><img alt="Files displaying the workspace’s src folder and four Python modules in Details view." src="docs/assets/files.webp" /></p>
+<h2 id="learn-plan-and-pick-up-where-you-left-off">Learn, plan, and pick up where you left off</h2>
+<p><strong>TreeHouse</strong>, the pre-alpha learning suite, connects lessons with hands-on practice. A lesson on recursive calls leads straight to induction and recursive data. Follow the connection now or resume it later.</p>
+<p><img alt="The Recursive calls lesson shows related topics and the prerequisite for practice." src="static/docs/media/manual-treehouse-linked-lesson/preview.webp" /></p>
+<ul>
+<li><strong>Tasks, Calendar, and Timeline</strong> separate your next steps from scheduled agent work. Sync your calendar and revisit project milestones.</li>
+<li><strong>Memery</strong> brings approved facts and preferences into later chats. <strong>History</strong> lets you inspect a file change and restore an earlier version.</li>
+<li><strong>Model Comparison</strong> runs one prompt across several models. Compare answers side by side or hide their identities while you choose.</li>
+</ul>
+<h2 id="make-the-workspace-yours">Make the workspace yours</h2>
+<p>Tile chat beside your editor. Point <strong>Buddy</strong> at a control or select a word to ask what it means. Choose <strong>Clanker Starfield</strong> in Appearance for animated streaks with dots, emoji or ASCII characters. Open <strong>Clankshop</strong> to watch tool activity move a factory or drive a car in Drift.</p>
+<p><img alt="Six Open Clank backgrounds: Signal Routes, Kene-inspired Signal Weave, Signal Loom, Emoji Drift, Matrix Rain, and Emoji Rain." src="docs/assets/backgrounds.webp" /></p>
+<h2 id="image-tools">Image tools</h2>
+<p>Image mode is in alpha. Open a file to edit its layers, paint on the canvas, or mark a region for feedback in chat.</p>
+<p><img alt="The Rickroll frame open in Editor’s Alpha image mode, with tools on the left and Layers on the right." src="docs/assets/image-editor-alpha.webp" /></p>
+<h2 id="get-started">Get started</h2>
+<ol>
+<li>Find the <a href="https://github.com/Plaer1/open-clank/releases">published releases</a> and check the version on the download. Beta 4 targets Windows x64, Linux x86_64 and Apple Silicon Macs. Choose <strong>with-emoji</strong> for the offline Kitchen artwork or <strong>no-emoji</strong> for a smaller download. Follow the <a href="docs/setup.md">setup guide</a>.</li>
+<li>Open the local address printed by the launcher and create the first administrator account. In <strong>Settings → Provider/Model Management</strong>, add a local model server, API provider, or supported subscription. Usage and billing depend on the provider.</li>
+<li>Start a chat and choose a working folder, or open <strong>Copal → Journal</strong> to write your first page. <strong>Tools → Instruction Manual</strong> opens the illustrated guides in Editor.</li>
+</ol>
+<p>For an isolated Linux x86_64 server, use <a href="docs/minimal.md">Open Clank with Minimal</a>.</p>
+<p>Building from source? Start in <a href="">clank-code/</a> and follow the <a href="docs/setup.md">source setup guide</a>.</p>
+<p>Agents use the server account’s OS permissions. Read the <a href="../.github/SECURITY.md">security guide</a> before granting access to personal files.</p>
+<p><a href="docs/upgrading.md">Upgrade</a> · <a href="docs/backup-restore.md">Backup and restore</a> · <a href="docs/known-limits.md">Known limits</a> · <a href="../.github/CONTRIBUTING.md">Contribute</a></p>
+<h2 id="credits-and-license">Credits and license</h2>
+<p>Open Clank is licensed under <a href="../LICENSE">AGPL-3.0-or-later</a>. See the <a href="ACKNOWLEDGMENTS.md">acknowledgments</a>, <a href="licenses/BUNDLED-COMPONENTS.md">bundled component notices</a> and <a href="licenses/REFERENCE-CREDITS.md">reference credits</a>.</p></main>

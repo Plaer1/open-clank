@@ -9,6 +9,8 @@
  */
 
 import { topPortalZ } from './toolWindowZOrder.js';
+import { registerMenuDismiss } from './escMenuStack.js';
+import { FEEL } from './interactionFeel.js';
 
 // Each entry: [char, label, svgPath OR svg]
 // SVG icons matching Lucide style (24x24 viewBox, 2 stroke)
@@ -107,6 +109,7 @@ let _pickerEl = null;
 let _pickerOpenedAt = 0;
 let _targetEl = null;
 let _closeOnOutsideClick = null;
+// Releases the picker's entry in the Escape stack (escMenuStack.js).
 let _closeOnEscape = null;
 // For contenteditable targets we snapshot the caret/selection when the picker
 // opens, since focusing the picker's search box collapses the live selection.
@@ -120,6 +123,8 @@ export function createEmojiButton(target) {
   btn.type = 'button';
   btn.className = 'emoji-picker-btn';
   btn.title = 'Insert icon';
+  btn.setAttribute('aria-haspopup', 'dialog');
+  btn.setAttribute('aria-expanded', 'false');
   btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>';
   // Don't steal focus from the editor on press — keeps the caret/selection so
   // the emoji lands where the user was typing.
@@ -139,7 +144,7 @@ function togglePicker(anchor, target) {
   if (_pickerEl) {
     // Ignore the duplicate/ghost click mobile fires right after opening, which
     // would otherwise re-toggle the picker shut the instant it appears.
-    if (now - _pickerOpenedAt < 400) return;
+    if (now - _pickerOpenedAt < FEEL.ghostClickMs) return;
     _closePicker();
     return;
   }
@@ -163,6 +168,7 @@ function togglePicker(anchor, target) {
   _pickerEl.style.zIndex = String(topPortalZ());
 
   requestAnimationFrame(() => {
+    if (!_pickerEl) return; // closed before the first frame
     const pr = _pickerEl.getBoundingClientRect();
     if (pr.right > window.innerWidth - 8) {
       _pickerEl.style.left = Math.max(8, window.innerWidth - pr.width - 8) + 'px';
@@ -177,7 +183,7 @@ function togglePicker(anchor, target) {
 
   const close = (e) => {
     // Ignore the ghost/duplicate click mobile fires right after opening.
-    if (e && e.type === 'click' && Date.now() - _pickerOpenedAt < 400) return;
+    if (e && e.type === 'click' && Date.now() - _pickerOpenedAt < FEEL.ghostClickMs) return;
     if (_pickerEl && !_pickerEl.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) {
       _closePicker();
     }
@@ -185,18 +191,16 @@ function togglePicker(anchor, target) {
   _closeOnOutsideClick = close;
   setTimeout(() => document.addEventListener('click', close, true), 10);
 
-  _closeOnEscape = (e) => {
-    if (e.key !== 'Escape' || !_pickerEl) return;
-    e.preventDefault();
-    e.stopPropagation();
-    e.stopImmediatePropagation?.();
-    _closePicker();
-  };
-  document.addEventListener('keydown', _closeOnEscape, true);
+  // Escape closes the picker through the shared stack, before the window it
+  // sits in; the arbiter in ui.js would otherwise close that window first.
+  _closeOnEscape = registerMenuDismiss(_closePicker);
+  anchor.setAttribute('aria-expanded', 'true');
+  _pickerEl._anchor = anchor;
 }
 
 function _closePicker() {
   if (_pickerEl) {
+    _pickerEl._anchor?.setAttribute('aria-expanded', 'false');
     _pickerEl.remove();
     _pickerEl = null;
   }
@@ -205,7 +209,7 @@ function _closePicker() {
     _closeOnOutsideClick = null;
   }
   if (_closeOnEscape) {
-    document.removeEventListener('keydown', _closeOnEscape, true);
+    _closeOnEscape();
     _closeOnEscape = null;
   }
 }

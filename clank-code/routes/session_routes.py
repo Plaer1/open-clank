@@ -12,6 +12,9 @@ import logging
 
 from core.session_manager import SessionManager
 from core.models import ChatMessage
+from src.openclank.session_commands import (
+    SessionAction, SessionCommand, native_session_operation_unavailable, request_session,
+)
 from src.request_models import SessionResponse
 from core.database import Session as DbSession, SessionLocal, Document, FilesImageResource, utcnow_naive
 from src.auth_helpers import allowed_model_ids, effective_user, owner_filter
@@ -218,6 +221,8 @@ def setup_session_routes(
 
     from routes.prompt_suggestion_routes import setup_prompt_suggestion_routes
     router.include_router(setup_prompt_suggestion_routes(session_manager, _verify_session_owner))
+    from routes.homework_routes import router as homework_router
+    router.include_router(homework_router)
 
     REQUEST_TIMEOUT = config.get("REQUEST_TIMEOUT", 20)
     SESSION_MODEL_VALIDATION_TIMEOUT = min(float(REQUEST_TIMEOUT or 20), 3.0)
@@ -241,6 +246,45 @@ def setup_session_routes(
             raise HTTPException(404, f"Session {sid} not found") from exc
         return {"status": "archived" if archived else "unarchived"}
     
+    @router.post("/session/{sid}/native-history/cutover")
+    async def cutover_native_history(request: Request, sid: str):
+        from src.openclank.agent_supervisor import AgentSupervisorAdmissionError
+        from src.openclank.native_history_cutover import cutover_idle_acp_chat
+
+        state = request.app.state
+        owner = effective_user(request)
+        auth = getattr(state, "auth_manager", None)
+        barrier = getattr(state, "account_request_barrier", None)
+        capture = getattr(state, "capture_original_credential", None)
+        account = auth.account_id(owner) if auth and owner else None
+        if (not account or barrier is None or not callable(capture)
+                or not getattr(request.state, "authenticated", False)
+                or getattr(request.state, "api_token", False)
+                or getattr(request.state, "internal_tool_authenticated", False)
+                or auth.username_for_account_id(account) != owner):
+            raise HTTPException(403, "Chat history migration requires its signed-in owner")
+        if _verify_session_owner(request, sid, session_manager) != owner:
+            raise HTTPException(404, "Chat unavailable")
+        try:
+            credential_current = capture(request, owner, account)
+        except Exception as exc:
+            raise HTTPException(403, "Chat history migration credential unavailable") from exc
+
+        def current():
+            return (callable(credential_current) and credential_current() is True and state.auth_manager is auth
+                    and state.account_request_barrier is barrier and auth.account_id(owner) == account
+                    and auth.username_for_account_id(account) == owner)
+
+        try:
+            async with barrier.admitted(owner):
+                await cutover_idle_acp_chat(state=state, owner=owner, account=account, chat=sid, is_current=current)
+        except AgentSupervisorAdmissionError as exc:
+            raise HTTPException(exc.status, {"code": exc.code, "message": str(exc)}) from exc
+        except (OSError, ValueError, RuntimeError) as exc:
+            raise HTTPException(409, {"code": "NATIVE_HISTORY_TRANSFER_UNAVAILABLE",
+                                      "message": "The chat history could not be moved"}) from exc
+        return {"status": "native"}
+
     @router.get("/sessions")
     def list_sessions(request: Request):
         user = effective_user(request)
@@ -354,6 +398,7 @@ def setup_session_routes(
 
         sessions = [{"id": s.id, "name": s.name, "model": _public_model(s.name, s.model),
                      "endpoint_url": s.endpoint_url, "endpoint_id": getattr(s, "endpoint_id", None), "rag": s.rag,
+                     "provider_model_route_id": s.provider_model_route_id,
                      "archived": s.archived, "folder": folder_map.get(s.id),
                      "total_tokens": token_map.get(s.id, 0),
                      "is_important": important_map.get(s.id, False),
@@ -465,7 +510,7 @@ def setup_session_routes(
                 if not connector["identity"].current():
                     raise HTTPException(401, "Connector credential changed")
                 return SessionResponse(id=sid, name=row.name, model=row.model, endpoint_url=row.endpoint_url,
-                    endpoint_id=row.endpoint_id, rag=row.rag, archived=row.archived, workspace_id=row.workspace_id,
+                    endpoint_id=row.endpoint_id, provider_model_route_id=row.provider_model_route_id, rag=row.rag, archived=row.archived, workspace_id=row.workspace_id,
                     response_style=row.response_style, response_style_revision=row.response_style_revision)
             finally:
                 db.close()
@@ -541,6 +586,7 @@ def setup_session_routes(
             model=model_to_use,
             endpoint_url=endpoint_url or "",
             endpoint_id=endpoint_id.strip() or None,
+            provider_model_route_id=session.provider_model_route_id,
             rag=False if is_incognito else (str(rag).lower() == "true" if rag else False),
             archived=False,
             workspace_id=workspace_value or None,
@@ -564,6 +610,9 @@ def setup_session_routes(
         except Exception as exc: raise HTTPException(403, 'Named human authority unavailable') from exc
         if not callable(credential): raise HTTPException(403, 'Named human authority unavailable')
         return owner, account, state, auth, barrier, factory, credential
+
+    from routes.harness_work_routes import harness_work_router
+    router.include_router(harness_work_router(session_manager, _response_style_identity, _bounded_transfer_json))
 
     async def _response_style_access(request: Request, sid: str, identity, body=None):
         from src.openclank.response_style import normalize_mode, style_snapshot, MAX_REVISION
@@ -728,35 +777,36 @@ def setup_session_routes(
             result["model"] = model
             result["endpoint_url"] = endpoint_url
             result["endpoint_id"] = endpoint_id or None
+            result["provider_model_route_id"] = selected_route.model_route_id
         return result
 
     @router.get("/session/{sid}/mimo-state")
     async def get_mimo_state(request: Request, sid: str, refresh: bool = False):
         """Return the owner-scoped negotiated Open Clank agent control-plane snapshot."""
-        _verify_session_owner(request, sid)
-        try:
-            session = session_manager.get_session(sid, allow_pending_history=True)
-        except KeyError:
-            raise HTTPException(404, f"Session {sid} not found")
-        if not getattr(session, "provider_model_route_id", None):
+        owner = _verify_session_owner(request, sid, session_manager)
+        with SessionLocal() as db:
+            row = db.query(DbSession.provider_model_route_id, DbSession.mimo_state).filter_by(id=sid, owner=owner).first()
+        ghost = session_manager.sessions.get(sid) if row is None else None
+        if not (row.provider_model_route_id if row else getattr(ghost, "provider_model_route_id", None)):
             return {"available": False, "native_route_selected": False, "reason": "Session does not use Open Clank agent"}
 
-        owner = effective_user(request) or getattr(session, "owner", None)
-        if not owner:
-            raise HTTPException(403, "Open Clank agent sessions require an authenticated owner")
-        from src.openclank.transcript_projection import get_mimo_state as _get_state
-
-        state = _get_state(sid, owner=owner)
+        state = dict(row.mimo_state or {}) if row else {}
+        if state.get("native_text_v1", {}).get("binding"):
+            from src.agent_tools.coding_tools import chat_todo_page
+            state["host_todos"] = await asyncio.to_thread(chat_todo_page, sid)
+        # A persisted question can outlive its callback. Only an already running
+        # owner's runtime can confirm a card is still actionable.
+        state.pop("pending_question", None)
+        supervisor = getattr(request.app.state, "mimo_supervisor", None)
         if refresh:
-            supervisor = getattr(request.app.state, "mimo_supervisor", None)
-            if supervisor is None:
-                raise HTTPException(503, "Open Clank engine is unavailable")
-            try:
-                state = await supervisor.negotiate_session(
-                    sid, owner=owner
-                )
-            except RuntimeError as exc:
-                raise HTTPException(503, str(exc)) from exc
+            inspect = getattr(supervisor, "inspect_session_state", None)
+            if callable(inspect):
+                state.update(inspect(sid, owner=owner))
+            from src.openclank.foreground_admission import native_foreground_supervisor
+
+            foreground = native_foreground_supervisor(request.app.state)
+            if foreground is not None and foreground is not supervisor:
+                state.update(foreground.inspect_session_state(sid, owner=owner))
         if not state:
             return {"available": False, "native_route_selected": True, "reason": "SESSION_NOT_READY", "retryable": True}
         return {"available": True, "native_route_selected": True, **state}
@@ -784,7 +834,20 @@ def setup_session_routes(
                     if revision <= 0 or len(digest) != 64: raise ValueError("revision and digest are required")
                     plan = approve_plan(sid, owner, revision=revision, digest=digest, current_authority=current)
                 elif operation == "draft":
-                    plan = save_plan_draft(sid, owner, str(body.get("plan") or ""), current_authority=current)
+                    session = session_manager.get_session(sid)
+                    if getattr(session, "workspace_id", None):
+                        # Stream completion can only acknowledge a draft saved by the admitted turn.
+                        from src.openclank.transcript_projection import get_mimo_state
+                        plan = get_mimo_state(sid, owner=owner).get("plan_state") or {}
+                        association = plan.get("artifact_association") or {}
+                        if (plan.get("plan_files_pending") or plan.get("plan") != str(body.get("plan") or "").strip()
+                                or association.get("workspace_id") != session.workspace_id
+                                or association.get("account_id") != account
+                                or association.get("plan_digest") != plan.get("digest")
+                                or not (association.get("members") or {}).get("ledger")):
+                            raise ValueError("Save this workspace plan through the active planning turn")
+                    else:
+                        plan = save_plan_draft(sid, owner, str(body.get("plan") or ""), current_authority=current)
                 else:
                     plan = clear_plan(sid, owner, current_authority=current)
                 return {"ok": True, "plan_state": plan}
@@ -960,12 +1023,11 @@ def setup_session_routes(
                 return {'state':'current','resourceRef':ref}
         except (ValueError,TypeError,RuntimeError,KeyError):raise HTTPException(409,'Feedback file is stale or unavailable')
 
-    async def _goal_proxy(
+    async def _session_command(
         request: Request,
         sid: str,
-        method: str,
+        command: SessionCommand,
         *,
-        suffix: str = "goal",
         payload: dict | None = None,
         timeout: float = 20.0,
         before_issue=None,
@@ -981,18 +1043,15 @@ def setup_session_routes(
         if not owner:
             raise HTTPException(403, "Open Clank agent goals require an owner")
         supervisor = getattr(request.app.state, "mimo_supervisor", None)
-        request_session = getattr(supervisor, "session_http_request", None)
-        if not callable(request_session):
-            raise HTTPException(503, "Open Clank agent is unavailable")
         try:
             response = await request_session(
+                supervisor,
                 sid,
-                method,
-                suffix,
+                command,
                 owner=owner,
                 payload=payload,
                 timeout=timeout,
-                **({'before_issue':before_issue} if before_issue is not None else {}),
+                before_issue=before_issue,
             )
         except HTTPException:
             raise
@@ -1000,15 +1059,17 @@ def setup_session_routes(
             from src.openclank.agent_supervisor import AgentSupervisorAdmissionError
 
             if isinstance(exc, AgentSupervisorAdmissionError):
-                raise HTTPException(exc.status, str(exc)) from exc
+                detail = exc.as_dict() if exc.code == "NATIVE_SESSION_OPERATION_UNAVAILABLE_V1" else str(exc)
+                if exc.code == "ENGINE_READ_UNAVAILABLE":
+                    detail = "Open Clank agent is unavailable"
+                raise HTTPException(exc.status, detail) from exc
             if isinstance(exc, (RuntimeError, httpx.HTTPError)):
                 raise HTTPException(503, str(exc)) from exc
             raise
-        try:
-            body = response.json()
-        except ValueError as exc:
-            raise HTTPException(502, "Open Clank agent returned an invalid response") from exc
-        if response.status_code >= 400:
+        if not response.valid_json:
+            raise HTTPException(502, "Open Clank agent returned an invalid response")
+        body = response.value
+        if response.status >= 400:
             detail = body.get("error") if isinstance(body, dict) else None
             if isinstance(detail, dict):
                 detail = detail.get("message")
@@ -1016,7 +1077,7 @@ def setup_session_routes(
                 data = body.get("data")
                 detail = data.get("message") if isinstance(data, dict) else body.get("message")
             raise HTTPException(
-                response.status_code if response.status_code < 600 else 502,
+                response.status if response.status < 600 else 502,
                 str(detail or "Open Clank agent goal request failed")[:500],
             )
         return body
@@ -1033,6 +1094,7 @@ def setup_session_routes(
             "compact": {"operation"}, "btw": {"operation", "question"},
             "recovery": {"operation"}, "recover": {"operation", "assistantMessageID", "turnPolicy"},
             "rebuild": {"operation", "requestID", "turnPolicy"},
+            "messages": {"operation", "before", "limit"},
             "timeline": {"operation"}, "undo": {"operation", "host_message_id", "expected_transcript_revision"},
             "redo": {"operation", "expected_transcript_revision"}, "history-reconcile": {"operation", "expected_transcript_revision"},
             "fork-source": {"operation"},
@@ -1043,6 +1105,66 @@ def setup_session_routes(
         if not isinstance(operation, str) or operation not in allowed_keys:
             raise HTTPException(400, "Unsupported native session operation")
         if set(body) - allowed_keys[operation]: raise HTTPException(400, "Unsupported operation fields")
+        supervisor = getattr(request.app.state, "mimo_supervisor", None)
+        if operation == "messages":
+            from src.openclank.agent_supervisor import AgentSupervisorAdmissionError
+
+            auth = getattr(request.app.state, "auth_manager", None)
+            capture = getattr(request.app.state, "capture_original_credential", None)
+            account = auth.account_id(owner) if auth else None
+            if (not account or auth.username_for_account_id(account) != owner or not callable(capture)
+                    or getattr(request.state, "api_token", False) or getattr(request.state, "internal_tool_authenticated", False)):
+                raise HTTPException(403, "Native message reads require a current browser account")
+            try:
+                credential_current = capture(request, owner, account)
+            except Exception as exc:
+                raise HTTPException(403, "Native message credential is unavailable") from exc
+            if not callable(credential_current) or credential_current() is not True:
+                raise HTTPException(403, "Native message credential is unavailable")
+            before = body.get("before")
+            if before is not None and not isinstance(before, str):
+                raise HTTPException(400, "Invalid native message cursor")
+            command = SessionCommand(SessionAction.READ_ROOT_MESSAGES, before=before, limit=body.get("limit", 20))
+            try:
+                reply = await request_session(supervisor, sid, command, owner=owner)
+            except ValueError as exc:
+                raise HTTPException(400, str(exc)) from exc
+            except AgentSupervisorAdmissionError as exc:
+                raise HTTPException(exc.status, exc.as_dict()) from exc
+            except (OSError, TimeoutError) as exc:
+                raise HTTPException(503, "Native message read is unavailable") from exc
+            if (credential_current() is not True or auth.account_id(owner) != account
+                    or _verify_session_owner(request, sid, session_manager) != owner):
+                raise HTTPException(403, "Native message authority changed")
+            return {"operation": operation, "result": {
+                "source": "native_engine_text_v1", "messages": reply.value, "next_cursor": reply.next_cursor,
+            }}
+        if operation == "compact":
+            from src.openclank.native_turn_state import native_history_owned
+
+            native_owned = await asyncio.to_thread(native_history_owned, owner=owner, session_id=sid)
+        if operation == "compact" and (native_owned or getattr(supervisor, "backend_name", None) == "rust"):
+            from src.openclank.agent_supervisor import AgentSupervisorAdmissionError
+            from src.openclank.native_browser_interaction import browser_native_interaction
+            supervisor, current = browser_native_interaction(request, owner)
+            if not current() or not native_owned:
+                raise HTTPException(403, "Native compaction requires the current chat owner's browser session")
+            _reject_compact_during_active_run(sid)
+            if supervisor.native_chat_activity(sid, owner=owner):
+                raise HTTPException(409, "Wait for the chat and its workers to finish before compacting")
+            try:
+                result = await supervisor.actor_input(sid, owner=owner, actor_id="main", action="COMPACT_CONTEXT",
+                    arguments={}, current=current, revisions={"mapRevision": 1, "mappingRevision": 1, "workspaceRevision": 1})
+            except AgentSupervisorAdmissionError as exc:
+                raise HTTPException(exc.status, exc.as_dict()) from exc
+            if not current():
+                raise HTTPException(409, "Account changed while compacting")
+            if result.get("busy"):
+                raise HTTPException(409, "Wait for the chat and its workers to finish before compacting")
+            return {"operation": operation, "result": result}
+        if getattr(supervisor, "backend_name", None) == "rust" and operation not in {"fork-source", "fork-status"}:
+            exc = native_session_operation_unavailable(operation)
+            raise HTTPException(exc.status, exc.as_dict())
         if operation in {"fork-source", "fork", "fork-status", "fork-reconcile"}:
             from src.openclank.session_fork import ForkOperationError, fork_receipt_status, fork_source_key, fork_source_kind
             with SessionLocal() as db:
@@ -1167,7 +1289,7 @@ def setup_session_routes(
                 if missing: draft["reason"] = "OWNER_UPLOAD_UNAVAILABLE"
             return {"operation": operation, "result": result}
         if operation == "recovery":
-            return {"operation": operation, "result": await _goal_proxy(request, sid, "GET", suffix="recovery")}
+            return {"operation": operation, "result": await _session_command(request, sid, SessionCommand(SessionAction.READ_RECOVERY))}
         if operation in {"compact", "recover", "rebuild"}: _reject_compact_during_active_run(sid)
         if operation in {"recover", "rebuild"}:
             candidate_id = body.get("assistantMessageID") if operation == "recover" else body.get("requestID")
@@ -1223,7 +1345,7 @@ def setup_session_routes(
             try:
                 if not await recovery_preflight(): raise HTTPException(409,"Managed recovery authority changed")
                 if operation == "recover":
-                    candidates = await _goal_proxy(request, sid, "GET", suffix="recovery")
+                    candidates = await _session_command(request, sid, SessionCommand(SessionAction.READ_RECOVERY))
                     if not isinstance(candidates, list) or not any(item.get("assistantMessageID") == candidate_id for item in candidates if isinstance(item, dict)):
                         raise HTTPException(409, "Interrupted candidate is no longer recoverable")
                 supervisor = getattr(request.app.state, "mimo_supervisor", None)
@@ -1243,7 +1365,7 @@ def setup_session_routes(
                     mapping = OwnerSessionMap(runtime_home(owner) / "session-map.json", owner)
                     snapshot = mapping.read()
                     binding = resolve_binding(snapshot, owner, sid, snapshot["mapRevision"])
-                    actors = validate_actors(await _goal_proxy(request, sid, "GET", suffix="actors"), binding.engine_session_id)
+                    actors = validate_actors(await _session_command(request, sid, SessionCommand(SessionAction.LIST_ACTORS)), binding.engine_session_id)
                     actor = find_session_actor(actors, "main", binding.engine_session_id)
                     if not actor or actor.get("mode") != "main":
                         raise ValueError("main actor is unavailable")
@@ -1299,7 +1421,9 @@ def setup_session_routes(
                     raise HTTPException(409, "Managed recovery authority is unavailable or changed") from exc
                 # Keep the reservation on transport/unknown outcomes for exact reconciliation.
                 if not recovery_current(): raise HTTPException(409, "Managed recovery authority changed")
-                issue=asyncio.create_task(_goal_proxy(request, sid, "POST", suffix=f"turn/{candidate_id}/resume" if operation == "recover" else "manual-rebuild",
+                command = (SessionCommand(SessionAction.RESUME_RECOVERY, item_id=candidate_id)
+                           if operation == "recover" else SessionCommand(SessionAction.REBUILD))
+                issue=asyncio.create_task(_session_command(request, sid, command,
                     payload={"managedRecovery": {"rootOperationID": root_id, "handoffID": handoff_id,
                         "expectedExecutionRevision": revision, "managedRoute": managed_route, "turnPolicy": policy}},
                     before_issue=recovery_preflight, timeout=360.0 if operation == "rebuild" else 20.0))
@@ -1321,13 +1445,13 @@ def setup_session_routes(
             payload = {"providerID": route.connection_id, "modelID": route.provider_model_id}
             if operation == "compact":
                 payload["auto"] = False
-                suffix = "summarize"
+                action = SessionAction.COMPACT
             else:
                 question = body.get("question")
                 if not isinstance(question, str) or not question.strip(): raise HTTPException(400, "A side question is required")
                 payload["question"] = question
-                suffix = "ask"
-            result = await _goal_proxy(request, sid, "POST", suffix=suffix, payload=payload, timeout=120.0)
+                action = SessionAction.SIDE_QUESTION
+            result = await _session_command(request, sid, SessionCommand(action), payload=payload, timeout=120.0)
         if operation == "rebuild" and (type(result) is not dict or set(result) != {"outcome"}
                 or result.get("outcome") not in {"rebuilt", "unavailable", "insert-failed", "compaction-requested"}):
             raise HTTPException(502, "The original rebuild outcome is unknown; do not retry automatically")
@@ -1336,15 +1460,15 @@ def setup_session_routes(
 
     @router.get("/session/{sid}/goal")
     async def get_session_goal(request: Request, sid: str):
-        return await _goal_proxy(request, sid, "GET")
+        return await _session_command(request, sid, SessionCommand(SessionAction.READ_GOAL))
 
     @router.post("/session/{sid}/goal")
     async def update_session_goal(request: Request, sid: str, payload: dict):
         if payload.get("action") != "verify":
-            return await _goal_proxy(
+            return await _session_command(
                 request,
                 sid,
-                "POST",
+                SessionCommand(SessionAction.UPDATE_GOAL),
                 payload=payload,
             )
 
@@ -1359,18 +1483,17 @@ def setup_session_routes(
             or revision < 1
         ):
             raise HTTPException(400, "verify requires the current goal ID and revision")
-        await _goal_proxy(
+        await _session_command(
             request,
             sid,
-            "POST",
-            suffix="command",
+            SessionCommand(SessionAction.VERIFY_GOAL),
             payload={
                 "command": "goal",
                 "arguments": f"verify {goal_id} {revision}",
             },
             timeout=240.0,
         )
-        return await _goal_proxy(request, sid, "GET")
+        return await _session_command(request, sid, SessionCommand(SessionAction.READ_GOAL))
 
     @router.put("/session/{sid}/persona")
     async def set_session_persona(request: Request, sid: str):

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "request_id": "17171717171717171717171717171717",
+  "ok": true,
+  "event": "file_read_request",
+  "payload": {
+    "session_id": "fixture-session",
+    "run_id": "fixture-run",
+    "turn_id": "fixture-turn",
+    "sequence": 1,
+    "file_request_id": "16161616161616161616161616161616",
+    "relative_path": "notes/current.md"
+  }
+}

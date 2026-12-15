@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "policy": "non-overlapping catalog writes; one batch owns each key exactly once",
-  "batch_count": 175,
-  "entry_count": 21496,
+  "batch_count": 190,
+  "entry_count": 21835,
   "min_entries": 150,
   "max_entries": 300,
   "complex_prose_max": 40,
@@ -20,7 +20,7 @@
       "group": "award",
       "surface": "award",
       "entry_count": 78,
-      "character_count": 7001,
+      "character_count": 7045,
       "complexity": "mixed"
     },
     {
@@ -59,8 +59,8 @@
       "id": "batch-007",
       "group": "compatibility",
       "surface": "compatibility",
-      "entry_count": 185,
-      "character_count": 17977,
+      "entry_count": 184,
+      "character_count": 17850,
       "complexity": "mixed"
     },
     {
@@ -259,8 +259,8 @@
       "id": "batch-032",
       "group": "docs.openclank-docs-app-windows",
       "surface": "docs",
-      "entry_count": 2,
-      "character_count": 1491,
+      "entry_count": 3,
+      "character_count": 2901,
       "complexity": "prose"
     },
     {
@@ -308,7 +308,7 @@
       "group": "docs.openclank-docs-credits",
       "surface": "docs",
       "entry_count": 2,
-      "character_count": 1398,
+      "character_count": 1422,
       "complexity": "prose"
     },
     {
@@ -331,16 +331,16 @@
       "id": "batch-041",
       "group": "docs.openclank-docs-editor",
       "surface": "docs",
-      "entry_count": 3,
-      "character_count": 4030,
+      "entry_count": 4,
+      "character_count": 6154,
       "complexity": "prose"
     },
     {
       "id": "batch-042",
       "group": "docs.openclank-docs-files-imps",
       "surface": "docs",
-      "entry_count": 4,
-      "character_count": 3812,
+      "entry_count": 5,
+      "character_count": 5863,
       "complexity": "prose"
     },
     {
@@ -363,16 +363,16 @@
       "id": "batch-045",
       "group": "docs.openclank-docs-graph",
       "surface": "docs",
-      "entry_count": 3,
-      "character_count": 6151,
+      "entry_count": 4,
+      "character_count": 10629,
       "complexity": "prose"
     },
     {
       "id": "batch-046",
       "group": "docs.openclank-docs-home",
       "surface": "docs",
-      "entry_count": 4,
-      "character_count": 2914,
+      "entry_count": 5,
+      "character_count": 4144,
       "complexity": "prose"
     },
     {
@@ -396,15 +396,15 @@
       "group": "docs.openclank-docs-limits",
       "surface": "docs",
       "entry_count": 3,
-      "character_count": 3548,
+      "character_count": 3508,
       "complexity": "prose"
     },
     {
       "id": "batch-050",
       "group": "docs.openclank-docs-memory-lore",
       "surface": "docs",
-      "entry_count": 3,
-      "character_count": 6108,
+      "entry_count": 4,
+      "character_count": 11046,
       "complexity": "prose"
     },
     {
@@ -427,8 +427,8 @@
       "id": "batch-053",
       "group": "docs.openclank-docs-settings-themes",
       "surface": "docs",
-      "entry_count": 3,
-      "character_count": 5205,
+      "entry_count": 4,
+      "character_count": 9142,
       "complexity": "prose"
     },
     {
@@ -436,7 +436,7 @@
       "group": "docs.openclank-docs-setup",
       "surface": "docs",
       "entry_count": 2,
-      "character_count": 1762,
+      "character_count": 2344,
       "complexity": "prose"
     },
     {
@@ -483,8 +483,8 @@
       "id": "batch-060",
       "group": "docs.openclank-docs-workspace-hexes",
       "surface": "docs",
-      "entry_count": 2,
-      "character_count": 1759,
+      "entry_count": 3,
+      "character_count": 4079,
       "complexity": "prose"
     },
     {
@@ -603,8 +603,8 @@
       "id": "batch-075",
       "group": "html-shell",
       "surface": "html-shell",
-      "entry_count": 230,
-      "character_count": 17996,
+      "entry_count": 229,
+      "character_count": 17946,
       "complexity": "mixed"
     },
     {
@@ -779,8 +779,8 @@
       "id": "batch-097",
       "group": "themes",
       "surface": "themes",
-      "entry_count": 140,
-      "character_count": 10813,
+      "entry_count": 139,
+      "character_count": 10702,
       "complexity": "mixed"
     },
     {
@@ -835,8 +835,8 @@
       "id": "batch-104",
       "group": "treehouse",
       "surface": "treehouse",
-      "entry_count": 43,
-      "character_count": 4433,
+      "entry_count": 63,
+      "character_count": 6428,
       "complexity": "mixed"
     },
     {
@@ -1163,8 +1163,8 @@
       "id": "batch-145",
       "group": "editor",
       "surface": "editor",
-      "entry_count": 61,
-      "character_count": 7015,
+      "entry_count": 62,
+      "character_count": 7076,
       "complexity": "mixed"
     },
     {
@@ -1405,6 +1405,126 @@
       "surface": "ui-misc",
       "entry_count": 20,
       "character_count": 1804,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-176",
+      "group": "auth",
+      "surface": "auth",
+      "entry_count": 5,
+      "character_count": 466,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-177",
+      "group": "chat",
+      "surface": "chat",
+      "entry_count": 66,
+      "character_count": 6729,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-178",
+      "group": "cookbook",
+      "surface": "cookbook",
+      "entry_count": 1,
+      "character_count": 78,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-179",
+      "group": "docs",
+      "surface": "docs",
+      "entry_count": 4,
+      "character_count": 315,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-180",
+      "group": "files",
+      "surface": "files",
+      "entry_count": 2,
+      "character_count": 138,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-181",
+      "group": "graph",
+      "surface": "graph",
+      "entry_count": 2,
+      "character_count": 185,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-182",
+      "group": "html-shell",
+      "surface": "html-shell",
+      "entry_count": 36,
+      "character_count": 2960,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-183",
+      "group": "imps",
+      "surface": "imps",
+      "entry_count": 48,
+      "character_count": 6645,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-184",
+      "group": "memory",
+      "surface": "memory",
+      "entry_count": 7,
+      "character_count": 561,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-185",
+      "group": "server",
+      "surface": "server",
+      "entry_count": 31,
+      "character_count": 2808,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-186",
+      "group": "settings",
+      "surface": "settings",
+      "entry_count": 10,
+      "character_count": 1076,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-187",
+      "group": "themes",
+      "surface": "themes",
+      "entry_count": 6,
+      "character_count": 519,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-188",
+      "group": "treehouse",
+      "surface": "treehouse",
+      "entry_count": 1,
+      "character_count": 112,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-189",
+      "group": "ui-misc",
+      "surface": "ui-misc",
+      "entry_count": 93,
+      "character_count": 9427,
+      "complexity": "mixed"
+    },
+    {
+      "id": "batch-190",
+      "group": "chat",
+      "surface": "chat",
+      "entry_count": 1,
+      "character_count": 112,
       "complexity": "mixed"
     }
   ]

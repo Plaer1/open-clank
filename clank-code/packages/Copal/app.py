@@ -35,7 +35,8 @@ from urllib.parse import parse_qs, unquote, urlsplit
 ROOT = Path(__file__).resolve().parent
 SITE_DIR = ROOT / "out"                       # built static site (next build -> out/)
 DATA_FILE = ROOT / "move-data.json"           # your data — the source of truth
-SEED_FILE = SITE_DIR / "data" / "move-data.json"  # fallback seed (bundled by the build)
+SEED_FILE = SITE_DIR / "examples" / "planning.json"
+LEGACY_SEED_FILE = SITE_DIR / "data" / "move-data.json"
 VAULT_DIR = Path(os.environ.get("COPAL_VAULT_DIR", ROOT / "sample-vault")).resolve()
 UI_STATE_FILE = VAULT_DIR / ".copal" / "ui-state.json"
 PORT = int(os.environ.get("PORT", "8765"))
@@ -69,6 +70,8 @@ def read_data() -> bytes:
         return DATA_FILE.read_bytes()
     if SEED_FILE.exists():
         return SEED_FILE.read_bytes()
+    if LEGACY_SEED_FILE.exists():
+        return LEGACY_SEED_FILE.read_bytes()
     return b"{}"
 
 

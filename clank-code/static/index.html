@@ -25,9 +25,18 @@
       var _bootThemeKey = _bootOwner ? 'openclank-theme:scope:' + encodeURIComponent(_bootOwner) : 'openclank-theme';
       // Once an owner is known, never flash the anonymous/previous owner's
       // theme while that account namespace is being hydrated.
-      var t = JSON.parse(localStorage.getItem(_bootThemeKey) || (!_bootOwner ? localStorage.getItem('openclank-theme') : 'null'));
+var t = JSON.parse((_bootOwner && localStorage.getItem(_bootThemeKey + ':browser-enabled') === 'true' && localStorage.getItem(_bootThemeKey + ':browser')) || localStorage.getItem(_bootThemeKey) || 'null');
       var s = document.documentElement.style;
-      var themeName = (t && t.identity && t.identity.name) || (t && t.name) || 'clanker-dark';
+      // Theme facts this script shares with the theme module. The line between
+      // the markers is written by `node tests/themes_tokens.mjs --write` from
+      // static/js/theme/tokens.js; edit that module, not this line.
+      /* themes:boot-data */
+      var B = {"defaultTheme":"clanker-dark","presets":{"clanker-dark":{"bg":"#191A1E","fg":"#FFF4D6","panel":"#25272C","border":"#555A62","red":"#F6BE48","advanced":{"userBubbleBg":"#30333A","aiBubbleBg":"#25272C","bubbleBorder":"#555A62","sidebarBg":"#202227","brandColor":"#F6BE48","brandMixTo":"#ED6AB0","hamburgerColor":"#FFF4D6","inputBg":"#2B2E34","inputBorder":"#555A62","sendBtnBg":"#F6BE48","sendBtnHover":"#C4922A","codeBg":"#101114","codeFg":"#FFF4D6","toggleActive":"#A8DE53"}},"clanker-light":{"bg":"#F3EEDB","fg":"#17202A","panel":"#FFF9E7","border":"#26323D","red":"#F6BE48","advanced":{"userBubbleBg":"#DCEAF0","aiBubbleBg":"#FFF9E7","bubbleBorder":"#26323D","sidebarBg":"#E7EEF1","brandColor":"#FF776E","brandMixTo":"#ED6AB0","hamburgerColor":"#17202A","inputBg":"#FFF9E7","inputBorder":"#26323D","sendBtnBg":"#F6BE48","sendBtnHover":"#C4922A","codeBg":"#111A27","codeFg":"#FFF9E7","toggleActive":"#4F9F38"}}},"accent":{"base":"#F6BE48","hover":"#C4922A","focus":"#FFD97A","disabled":"#C4A46A","error":"#FF776E","success":"#8DD85D"},"advanced":{"userBubbleBg":"--user-bubble-bg","aiBubbleBg":"--ai-bubble-bg","bubbleBorder":"--bubble-border","sidebarBg":"--sidebar-bg","brandColor":"--brand-color","brandMixTo":"--brand-mix-to","hamburgerColor":"--hamburger-color","inputBg":"--input-bg","inputBorder":"--input-border","sendBtnBg":"--send-btn-bg","sendBtnHover":"--send-btn-hover","codeBg":"--code-bg","codeFg":"--code-fg","toggleActive":"--toggle-active"},"fonts":{"comic-clank":"'Comic Clank', sans-serif","mono":"'Fira Code', monospace","sans":"system-ui, -apple-system, 'Segoe UI', sans-serif","serif":"Georgia, 'Times New Roman', serif","opendyslexic":"'OpenDyslexic', sans-serif"},"defaultFont":"comic-clank","effects":{"clanker-dark":{"pattern":"clanker-signal-weave","effectColor":"#62C7E8","intensity":0.2,"size":1.8},"clanker-light":{"pattern":"clanker-kene-weave","effectColor":"#2469D8","intensity":0.25,"size":1.8}}};
+      /* /themes:boot-data */
+      var themeName = (t && t.identity && t.identity.name) || (t && t.name) || B.defaultTheme;
+      var D = B.presets[B.defaultTheme], A = B.accent;
+      // A Clanker preset; other themes always carry their palette in the snapshot.
+      var preset = B.presets[themeName];
       // Keep source precedence aligned with theme.js: compatibility colors,
       // canonical palette, then explicit color overrides.
       var _flatColors = t && t.colors && typeof t.colors === 'object' ? t.colors : {};
@@ -36,56 +45,47 @@
       var c = t ? Object.assign({}, _flatColors, _nestedPalette, _overrideColors) : null;
       if (c && !Object.keys(c).length) c = null;
       // Current defaults apply only when no saved palette is present.
-      if (themeName === 'clanker-dark' && !c) c = {
-        bg:'#191A1E', fg:'#FFF4D6', panel:'#25272C', border:'#555A62', red:'#F6BE48',
-        advanced:{userBubbleBg:'#30333A',aiBubbleBg:'#25272C',bubbleBorder:'#555A62',sidebarBg:'#202227',brandColor:'#F6BE48',brandMixTo:'#ED6AB0',hamburgerColor:'#FFF4D6',inputBg:'#2B2E34',inputBorder:'#555A62',sendBtnBg:'#F6BE48',sendBtnHover:'#C4922A',codeBg:'#101114',codeFg:'#FFF4D6',toggleActive:'#A8DE53'}
-      };
-      if (themeName === 'clanker-light' && !c) c = {
-        bg:'#F3EEDB', fg:'#17202A', panel:'#FFF9E7', border:'#26323D', red:'#F4B827',
-        advanced:{userBubbleBg:'#DCEAF0',aiBubbleBg:'#FFF9E7',bubbleBorder:'#26323D',sidebarBg:'#F4B827',brandColor:'#EC635C',brandMixTo:'#D94B9C',hamburgerColor:'#17202A',inputBg:'#FFF9E7',inputBorder:'#26323D',sendBtnBg:'#F4B827',sendBtnHover:'#C4922A',codeBg:'#111A27',codeFg:'#FFF9E7',toggleActive:'#4F9F38'}
-      };
+      if (preset && !c) c = Object.assign({}, preset, {advanced:Object.assign({}, preset.advanced)});
       if (c) c.advanced = Object.assign({}, c.advanced || {}, (t && t.advanced) || {}, (t && t.overrides && t.overrides.advanced) || {});
-      // Runtime normalization fills partial Clanker records from these same
-      // preset advanced values before applying user overrides. Keeping this
-      // map in the boot path prevents first-paint token flashes.
-      var _clankerAdvancedDefaults = {
-        'clanker-dark': {userBubbleBg:'#30333A',aiBubbleBg:'#25272C',bubbleBorder:'#555A62',sidebarBg:'#202227',brandColor:'#F6BE48',brandMixTo:'#ED6AB0',hamburgerColor:'#FFF4D6',inputBg:'#2B2E34',inputBorder:'#555A62',sendBtnBg:'#F6BE48',sendBtnHover:'#C4922A',codeBg:'#101114',codeFg:'#FFF4D6',toggleActive:'#A8DE53'},
-        'clanker-light': {userBubbleBg:'#DCEAF0',aiBubbleBg:'#FFF9E7',bubbleBorder:'#26323D',sidebarBg:'#F4B827',brandColor:'#EC635C',brandMixTo:'#D94B9C',hamburgerColor:'#17202A',inputBg:'#FFF9E7',inputBorder:'#26323D',sendBtnBg:'#F4B827',sendBtnHover:'#C4922A',codeBg:'#111A27',codeFg:'#FFF9E7',toggleActive:'#4F9F38'},
-      };
-      if (c && _clankerAdvancedDefaults[themeName]) {
-        c.advanced = Object.assign({}, _clankerAdvancedDefaults[themeName], c.advanced || {});
+      // Runtime normalization fills partial Clanker records from the preset's
+      // advanced values before applying user overrides; the same here
+      // prevents first-paint token flashes.
+      var savedAdvanced = t && t.overrides && t.overrides.advanced;
+      if (c && themeName === 'clanker-light' && t && t.version === 3 && !(t.identity && t.identity.sidebarRevision)
+          && !Object.keys(t.overrides && t.overrides.colors || {}).length && savedAdvanced
+          && String(savedAdvanced.sidebarBg).toUpperCase() === '#F4B827'
+          && Object.entries(preset.advanced).every(function(entry) {
+            return ['sidebarBg','sendBtnBg','brandColor','brandMixTo'].indexOf(entry[0]) >= 0 || String(savedAdvanced[entry[0]]).toUpperCase() === entry[1].toUpperCase();
+          })) {
+        c.advanced.sidebarBg = preset.advanced.sidebarBg;
       }
+      if (c && preset) c.advanced = Object.assign({}, preset.advanced, c.advanced || {});
       if (c) {
-        s.setProperty('--bg', c.bg || '#191A1E');
-        s.setProperty('--fg', c.fg || '#FFF4D6');
-        s.setProperty('--panel', c.panel || '#25272C');
-        s.setProperty('--border', c.border || '#555A62');
-        s.setProperty('--red', c.red || '#F6BE48');
-        s.setProperty('--accent', (c.advanced && c.advanced.accentPrimary) || c.red || '#F6BE48');
-        s.setProperty('--accent-primary', (c.advanced && c.advanced.accentPrimary) || c.red || '#F6BE48');
-        var _clankerAccent = themeName === 'clanker-dark' || themeName === 'clanker-light';
-        s.setProperty('--accent-hover', (c.advanced && c.advanced.accentHover) || (_clankerAccent ? '#C4922A' : ((c.advanced && c.advanced.sendBtnHover) || c.red || '#F6BE48')));
-        s.setProperty('--accent-focus', (c.advanced && c.advanced.accentFocus) || (_clankerAccent ? '#FFD97A' : (c.red || '#F6BE48')));
-        s.setProperty('--accent-disabled', (c.advanced && c.advanced.accentDisabled) || (_clankerAccent ? '#C4A46A' : (c.red || '#F6BE48')));
-        s.setProperty('--accent-error', (c.advanced && c.advanced.accentError) || '#FF776E');
-        s.setProperty('--accent-selection', (c.advanced && c.advanced.accentPrimary) || c.red || '#F6BE48');
-        s.setProperty('--color-accent', (c.advanced && c.advanced.accentPrimary) || c.red || '#F6BE48');
-        s.setProperty('--color-error', (c.advanced && c.advanced.accentError) || '#FF776E');
-        s.setProperty('--color-danger', (c.advanced && c.advanced.accentError) || '#FF776E');
-        s.setProperty('--color-success', (c.advanced && c.advanced.successColor) || '#8DD85D');
-        // Set --brand-color now (= custom brand or the theme red) so the
-        // loading-screen ASCII wave shows its final colour from the first
-        // paint. Otherwise it starts on --red and visibly switches once the
-        // app boots and applyColors() fills --brand-color.
-        var _bc = (c.advanced && c.advanced.brandColor) || c.red;
-        if (_bc) s.setProperty('--brand-color', _bc);
+        var a = c.advanced || {};
+        var _red = c.red || A.base, _accent = a.accentPrimary || _red, _error = a.accentError || A.error;
+        s.setProperty('--bg', c.bg || D.bg);
+        s.setProperty('--fg', c.fg || D.fg);
+        s.setProperty('--panel', c.panel || D.panel);
+        s.setProperty('--border', c.border || D.border);
+        s.setProperty('--red', _red);
+        s.setProperty('--accent', _accent);
+        s.setProperty('--accent-primary', _accent);
+        s.setProperty('--accent-hover', a.accentHover || (preset ? A.hover : (a.sendBtnHover || _red)));
+        s.setProperty('--accent-focus', a.accentFocus || (preset ? A.focus : _red));
+        s.setProperty('--accent-disabled', a.accentDisabled || (preset ? A.disabled : _red));
+        s.setProperty('--accent-error', _error);
+        s.setProperty('--accent-selection', _accent);
+        s.setProperty('--color-accent', _accent);
+        s.setProperty('--color-error', _error);
+        s.setProperty('--color-danger', _error);
+        s.setProperty('--color-success', a.successColor || A.success);
         // Match the mobile browser toolbar / status bar to the saved theme bg
         // from the very first paint. Otherwise the hardcoded dark meta sits
         // there during load and the bar "switches" colour once the app boots.
         var mtc = document.querySelector('meta[name="theme-color"]');
         if (mtc && c.bg) mtc.setAttribute('content', c.bg);
         // Update favicon to match accent color
-        var ac = c.red || '#F6BE48';
+        var ac = _red;
         var fav = document.querySelector("link[rel='icon']");
         if (fav) fav.href = 'data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 3 29 27H3Z' fill='none' stroke='" + ac + "' stroke-width='2' stroke-linejoin='round'/><path d='M8.5 17Q16 7 23.5 17Q16 27 8.5 17ZM16 13.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 1 0 0-7.4Z' fill='" + ac + "' fill-rule='evenodd' clip-rule='evenodd'/><circle cx='16' cy='17' r='1.2' fill='" + ac + "'/></svg>");
         // Derive syntax highlighting colors from theme
@@ -114,20 +114,16 @@
         s.setProperty('--hl-builtin', hsl2h(180,Math.min(fH[1]+15,60),dk?65:40));
         s.setProperty('--hl-variable', hsl2h((fH[0]+30)%360,Math.min(fH[1]+5,60),fH[2]));
         s.setProperty('--hl-params', hsl2h(fH[0],Math.max(fH[1]-5,10),dk?Math.min(fH[2]+8,85):Math.max(fH[2]-8,25)));
-        // Apply every owned advanced token, including defaults when a custom
-        // record omitted it, so values cannot bleed from the prior theme.
-        var a = c.advanced || {};
-        var advDefaults = {userBubbleBg:c.bg||'#191A1E',aiBubbleBg:c.panel||'#25272C',bubbleBorder:c.border||'#555A62',sidebarBg:c.panel||'#25272C',sectionAccent:c.red||'#F6BE48',brandColor:c.red||'#F6BE48',brandMixTo:c.fg||'#FFF4D6',hamburgerColor:c.fg||'#FFF4D6',inputBg:c.panel||'#25272C',inputBorder:c.border||'#555A62',sendBtnBg:c.red||'#F6BE48',sendBtnHover:c.red||'#F6BE48',codeBg:s.getPropertyValue('--hl-bg')||c.bg||'#101114',codeFg:c.fg||'#FFF4D6',toggleBg:c.panel||'#25272C',toggleActive:c.red||'#F6BE48'};
-        var advMap = {userBubbleBg:'--user-bubble-bg',aiBubbleBg:'--ai-bubble-bg',bubbleBorder:'--bubble-border',sidebarBg:'--sidebar-bg',sectionAccent:'--section-accent',brandColor:'--brand-color',brandMixTo:'--brand-mix-to',hamburgerColor:'--hamburger-color',inputBg:'--input-bg',inputBorder:'--input-border',sendBtnBg:'--send-btn-bg',sendBtnHover:'--send-btn-hover',codeBg:'--code-bg',codeFg:'--code-fg',toggleBg:'--toggle-bg',toggleActive:'--toggle-active'};
-        for (var k in advMap) s.setProperty(advMap[k], a[k] || advDefaults[k]);
+        // Apply every advanced token, including the default derived from the
+        // basic palette when a record omits it, so the loading screen shows
+        // its final colours and nothing bleeds from another theme.
+        var advDefaults = {userBubbleBg:c.bg,aiBubbleBg:c.panel,bubbleBorder:c.border,sidebarBg:c.panel,brandColor:_red,brandMixTo:c.fg,hamburgerColor:c.fg,inputBg:c.panel,inputBorder:c.border,sendBtnBg:_red,sendBtnHover:_red,codeBg:s.getPropertyValue('--hl-bg'),codeFg:c.fg,toggleActive:_red};
+        for (var k in B.advanced) s.setProperty(B.advanced[k], a[k] || advDefaults[k]);
       }
       // Apply the saved font early, using the same precedence as theme.js.
-      var themeFont = (t && t.typography && t.typography.font) || (t && t.font) || 'liga-comic-mono';
-      if (themeFont) {
-        var fm = {'comic-clank':"'Comic Clank', sans-serif",'comic-clank-mono':"'Comic Clank Mono', monospace",'liga-comic-mono':"'Liga Comic Mono', 'Fira Code', monospace",mono:"'Fira Code', monospace",sans:"system-ui, -apple-system, 'Segoe UI', sans-serif",serif:"Georgia, 'Times New Roman', serif",opendyslexic:"'OpenDyslexic', sans-serif"};
-        if (fm[themeFont]) { s.setProperty('--font-family', fm[themeFont]); }
-        else { s.setProperty('--font-family', "'" + themeFont.replace(/'/g,'') + "', sans-serif"); }
-      }
+      var themeFont = (t && t.typography && t.typography.font) || (t && t.font) || B.defaultFont;
+      if (themeFont === 'liga-comic-mono' || themeFont === 'comic-clank-mono') themeFont = B.defaultFont;
+      s.setProperty('--font-family', B.fonts[themeFont] || ("'" + themeFont.replace(/'/g,'') + "', sans-serif"));
       // Apply density class on html
       if (t && t.density && t.density !== 'comfortable') {
         document.documentElement.classList.add('density-' + t.density);
@@ -138,10 +134,9 @@
         var _us = localStorage.getItem('openclank-ui-scale');
         if (_us && _us !== '100') document.documentElement.classList.add('ui-scale-' + _us);
       } catch(e){}
-      // Early scalar bridge mirrors themeDefaults.js until the module boots.
-      // Nested snapshot fields have the same precedence as theme normalization.
-      var _earlyClanker = {'clanker-dark':{effectColor:'#62C7E8',intensity:0.2,size:1.8},
-        'clanker-light':{effectColor:'#2469D8',intensity:0.70,size:1.8}}[themeName];
+      // Effect scalars of the Clanker presets until the module boots. Nested
+      // snapshot fields have the same precedence as theme normalization.
+      var _earlyClanker = B.effects[themeName];
       if (_earlyClanker || t) {
         _earlyClanker = _earlyClanker || {effectColor:'', intensity:1, size:1};
         var _effectOptions = Object.assign({}, (t && t.background) || {}, t || {}, (t && t.background) || {});
@@ -157,19 +152,18 @@
         s.setProperty('--clanker-route-size', Math.round(160 * _sizeNumber) + 'px');
       }
       // Apply theme identity and its default effect before the module boots.
-      var defaultPatterns = {'clanker-dark':'clanker-signal-weave','clanker-light':'clanker-kene-weave'};
       var storedPattern = t && ((t.background && t.background.pattern) || t.bgPattern);
-      var bgPattern = storedPattern || defaultPatterns[themeName] || 'none';
+      var bgPattern = storedPattern || (B.effects[themeName] && B.effects[themeName].pattern) || 'none';
       // Wait for a known account’s uncached preferences before painting its effect.
       if (!t && _bootOwner) bgPattern = 'none';
       var bgControls = (t && t.background && t.background.controls) || (t && t.bgEffectControls) || {};
       var lcarsControls = bgControls['clanker-lcars'] || {};
-      var hasLcarsVisualMode = Object.prototype.hasOwnProperty.call(lcarsControls, 'visualMode');
-      var statusSweep = bgPattern === 'clanker-lcars' && (
-        lcarsControls.visualMode === 'status-sweep'
-      );
+      // The one background fact kept by hand here: the body class that
+      // graphics/backgrounds/clanker-lcars.js sets for its status sweep.
+      // tests/themes_first_paint.mjs fails when the two differ.
+      var statusSweep = bgPattern === 'clanker-lcars' && lcarsControls.visualMode === 'status-sweep';
       window._applyCachedThemeBody = function() {
-        if (themeName === 'clanker-dark' || themeName === 'clanker-light') document.body.classList.add('theme-' + themeName);
+        if (preset) document.body.classList.add('theme-' + themeName);
         if (bgPattern !== 'none') document.body.classList.add('bg-pattern-' + bgPattern);
         if (statusSweep) document.body.classList.add('bg-mode-lcars-status-sweep');
       };
@@ -183,7 +177,7 @@
   (function(){
     try {
       var path = (window.location.pathname || '').toLowerCase();
-      var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner') || localStorage.getItem('openclank-auth-user'); var k=o ? 'openclank-theme:scope:' + encodeURIComponent(o) : 'openclank-theme'; return JSON.parse(localStorage.getItem(k) || (!o ? localStorage.getItem('openclank-theme') : 'null')); } catch(_) { return null; } })();
+var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner') || localStorage.getItem('openclank-auth-user'); var k=o ? 'openclank-theme:scope:' + encodeURIComponent(o) : 'openclank-theme'; return JSON.parse((o && localStorage.getItem(k + ':browser-enabled') === 'true' && localStorage.getItem(k + ':browser')) || localStorage.getItem(k) || 'null'); } catch(_) { return null; } })();
       var ac = theme && theme.name === 'clanker-dark'
         ? ((theme.colors && theme.colors.red) || '#F6BE48')
         : (theme && (theme.red || theme.colors && theme.colors.red)) || '#F6BE48';
@@ -321,7 +315,6 @@
     @font-face { font-family: 'Fira Code'; font-weight: 300; font-style: normal; font-display: swap; src: url('/static/fonts/FiraCode-Light.woff2') format('woff2'); }
     @font-face { font-family: 'Fira Code'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/FiraCode-Regular.woff2') format('woff2'); }
     @font-face { font-family: 'Fira Code'; font-weight: 600; font-style: normal; font-display: swap; src: url('/static/fonts/FiraCode-SemiBold.woff2') format('woff2'); }
-    @font-face { font-family: 'Liga Comic Mono'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/LigaComicMono-Regular.woff2') format('woff2'); }
     @font-face { font-family: 'OpenDyslexic'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/OpenDyslexic-Regular.woff2') format('woff2'); }
     @font-face { font-family: 'OpenDyslexic'; font-weight: 700; font-style: normal; font-display: swap; src: url('/static/fonts/OpenDyslexic-Bold.woff2') format('woff2'); }
     @font-face { font-family: 'Inter'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/Inter-Regular.woff2') format('woff2'); }
@@ -347,8 +340,8 @@
   <!-- KaTeX CSS is loaded with media="print" so it doesn't block render,
        then flipped to "all" via JS after load. The hook uses addEventListener
        below (inline onload= attrs are blocked by CSP script-src-attr). -->
-  <link id="katex-css" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" media="print">
-  <script async src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+  <link id="katex-css" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" media="print">
+  <script async src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"></script>
   <script nonce="{{CSP_NONCE}}">
     (function(){
       var k = document.getElementById('katex-css');
@@ -360,7 +353,8 @@
   <link rel="stylesheet" href="/static/css/agentRunInspector.css">
   <link rel="stylesheet" href="/static/css/comic-clank.css">
   <link rel="stylesheet" href="/static/css/brand-wordmark.css">
-  <link rel="stylesheet" href="/static/style.css?v=20261119manual2">
+  <link rel="stylesheet" href="/static/style.css?v=20261205light">
+  <link rel="stylesheet" href="/static/css/backgrounds-shared.css">
   <link rel="stylesheet" href="/static/css/chatWorkspacePanel.css">
   <link rel="stylesheet" href="/static/css/chatTurnRail.css">
   <link rel="stylesheet" href="/static/js/workbenchMenu.css">
@@ -407,7 +401,7 @@
       if(!document.getElementById('app-loader')){clearInterval(iv);return}
       render();
     },150);
-    setTimeout(function(){var l=document.getElementById('app-loader');if(l){l.style.opacity='0';setTimeout(function(){l.remove()},300)}},5000);
+    setTimeout(function(){var l=document.getElementById('app-loader');if(l){l.style.pointerEvents='none';l.style.opacity='0';setTimeout(function(){l.remove()},300)}},5000);
   })();
   </script>
   <!-- Memory Management Modal -->
@@ -830,7 +824,7 @@
 
   <!-- Theme Popup (floating panel) -->
   <div id="theme-modal" class="modal hidden">
-  <div id="theme-popup" class="modal-content admin-modal-content" role="dialog" aria-label="Theme" style="background:var(--bg)">
+  <div id="theme-popup" class="modal-content admin-modal-content settings-theme-surface-content" role="dialog" aria-label="Theme" style="background:var(--bg)">
     <div class="modal-header theme-popup-header" id="theme-popup-header">
       <h4><svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:6px" aria-hidden="true" focusable="false" data-ui-icon="hue"></svg>Theme</h4>
       <button type="button" class="theme-opacity-wrap theme-opacity-toggle hidden" id="theme-opacity-wrap" title="Fade this window to preview the page behind it" aria-pressed="false">
@@ -840,6 +834,11 @@
       <button class="close-btn" id="close-theme-popup" aria-label="Close theme"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="close"></svg></button>
     </div>
     <!-- Theme tabs -->
+    <div class="admin-card" id="theme-scope-controls">
+      <div><label><input type="checkbox" id="theme-browser-override" aria-describedby="theme-scope-status"> Use a separate theme in this browser</label></div>
+      <div id="theme-login-option" hidden><label><input type="checkbox" id="theme-login-enabled"> Use the account theme on the sign-in screen</label></div>
+      <small id="theme-scope-status" role="status"></small>
+    </div>
     <div class="admin-tabs" id="theme-tabs">
       <button class="admin-tab active" data-tab="theme-tab-browse"><svg width="12" height="12" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px" aria-hidden="true" focusable="false" data-ui-icon="hue"></svg>Themes</button>
       <button class="admin-tab" data-tab="theme-tab-customize"><svg width="12" height="12" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px" aria-hidden="true" focusable="false" data-ui-icon="highlight"></svg>Customize</button>
@@ -959,8 +958,6 @@
             <label class="theme-fd-label">Font</label>
             <select id="theme-font-select" class="theme-fd-select" aria-label="Font">
               <option data-i18n-skip value="comic-clank">Comic Clank</option>
-              <option data-i18n-skip value="comic-clank-mono">Comic Clank Mono</option>
-              <option value="liga-comic-mono">Liga Comic Mono</option>
               <option value="mono">Monospace</option>
               <option value="sans">Sans-serif</option>
               <option value="serif">Serif</option>
@@ -1000,22 +997,6 @@
             <label class="theme-fd-label">Background / Effect</label>
             <select id="theme-bg-pattern-select" class="theme-fd-select">
               <option value="none">Solid</option>
-              <option value="clanker-routefield">Clanker Signal Routes</option>
-              <option value="clanker-kene-weave">Shipibo Kene-Inspired Signal Weave</option>
-              <option value="clanker-signal-weave">Signal Loom</option>
-              <option value="clanker-lcars" hidden disabled>Clanker LCARS</option>
-              <option value="clanker-gem-drift" hidden disabled>Clanker Gem Drift</option>
-              <option value="clanker-emoji-drift">Clanker Emoji Drift</option>
-              <option value="clanker-matrix-rain">Clanker Matrix Rain</option>
-              <option value="clanker-emoji-rain">Clanker Emoji Rain</option>
-              <option value="dots">Dots</option>
-              <option value="synapse">Synapse</option>
-              <option value="rain">Rain</option>
-              <option value="constellations">Constellations</option>
-              <option value="perlin-flow">Perlin Flow</option>
-              <option value="petals">Petals</option>
-              <option value="sparkles">Sparkles</option>
-              <option value="embers">Embers</option>
             </select>
           </div>
           <div class="theme-fd-group" style="flex:0 0 auto;align-items:center;">
@@ -1074,11 +1055,11 @@
     <!-- Dynamic contextual indicators (shown only while active) -->
     <button class="icon-rail-btn rail-dynamic" id="rail-chats" title="Chat ready" style="display:none"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="chat"></svg></button>
     <button class="icon-rail-btn rail-dynamic" id="rail-documents" title="Files" style="display:none"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="document"></svg></button>
-    <button type="button" class="icon-rail-btn" id="rail-buddy" title="Buddy" aria-label="Buddy" aria-pressed="false" disabled><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" data-ui-icon="eye"></svg></button>
+    <button type="button" class="icon-rail-btn" id="rail-buddy" title="Buddy" aria-label="Buddy" aria-pressed="false" disabled><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" data-ui-icon="buddy"></svg></button>
     <!-- Tool launchers — always visible, alphabetical -->
     <button class="icon-rail-btn" id="rail-compare" title="Compare"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="compare"></svg></button>
     <div id="rail-copal-launchers" class="rail-copal-launchers" aria-label="Copal destinations">
-      <button class="icon-rail-btn rail-copal-entry" data-copal-view="notes" title="Editor" aria-label="Editor"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="code"></svg></button>
+      <button class="icon-rail-btn rail-copal-entry" data-copal-view="notes" title="Editor" aria-label="Editor"><span aria-hidden="true">🔮</span></button>
       <button style="display:none" class="icon-rail-btn rail-copal-entry" data-copal-launcher="code" data-copal-compat="true" title="Editor" aria-label="Editor" data-copal-target="/code"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="code"></svg></button>
       <button class="icon-rail-btn rail-copal-entry" data-copal-launcher="files" title="Files" aria-label="Files" data-copal-target="/files"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="folder"></svg></button>
       <button class="icon-rail-btn rail-copal-entry" data-copal-view="treehouse" title="TreeHouse" aria-label="TreeHouse"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="treehouse"></svg></button>
@@ -1086,10 +1067,10 @@
       <button class="icon-rail-btn rail-copal-entry" data-copal-view="todo" title="Meatbag Tasks" aria-label="Meatbag Tasks"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="tasks"></svg></button>
       <button class="icon-rail-btn rail-copal-entry" data-copal-view="timeline" title="Timeline" aria-label="Timeline"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="timeline"></svg></button>
       <button class="icon-rail-btn rail-copal-entry" data-copal-launcher="calendar" id="rail-calendar" title="Calendar"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="calendar"></svg></button>
+      <button class="icon-rail-btn rail-copal-entry" id="rail-email" title="Email" aria-label="Email"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="email"></svg></button>
     </div>
     <button class="icon-rail-btn" id="rail-cookbook" title="Cookbook"><svg width="16" height="16" viewBox="0 0 24 24" style="opacity:0.7" aria-hidden="true" focusable="false" data-ui-icon="cookbook"></svg></button>
     <button class="icon-rail-btn" id="rail-research" title="Deep Research"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="research"></svg></button>
-    <button class="icon-rail-btn" id="rail-email" title="Email"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="email"></svg></button>
     <button class="icon-rail-btn" id="rail-memory" title="Memery"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="memory"></svg></button>
     <button style="display:none" class="icon-rail-btn" id="rail-notes" data-copal-compat="true" title="Editor" aria-label="Editor"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="code"></svg></button>
     <button class="icon-rail-btn" id="rail-tasks" title="Clanker Tasks" aria-label="Clanker Tasks"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="tasks"></svg></button>
@@ -1107,7 +1088,7 @@
     <div class="sidebar-resize-handle" id="sidebar-resize-handle"></div>
     <div class="sidebar-header">
       <div class="sidebar-brand" id="sidebar-brand-btn" style="cursor:pointer;" title="New chat">
-        <span class="sidebar-brand-title">Open Clank</span>
+        <span class="sidebar-brand-title"><span class="oc-wm oc-wm-sky">O</span><span class="oc-wm oc-wm-gold">p</span><span class="oc-wm oc-wm-lime">en</span> <span class="oc-wm oc-wm-coral">C</span><span class="oc-wm oc-wm-pink">la</span><span class="oc-wm oc-wm-lilac">nk</span></span>
       </div>
     </div>
     <div class="sidebar-inner">
@@ -1184,7 +1165,7 @@
 
       <div class="section" id="buddy-section">
         <button type="button" class="section-header-flex" id="buddy-launcher" aria-pressed="false" disabled>
-          <span class="section-title"><svg class="section-icon" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" data-ui-icon="eye"></svg><span>Buddy</span></span>
+          <span class="section-title"><svg class="section-icon" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" data-ui-icon="buddy"></svg><span>Buddy</span></span>
         </button>
       </div>
 
@@ -1194,14 +1175,14 @@
         </div>
         <div id="copal-submenu" class="copal-sidebar-submenu">
           <div class="copal-journal-row" data-copal-journal-row>
-            <button type="button" class="list-item copal-sidebar-link" data-copal-launcher="journal"><span class="copal-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" data-ui-icon="cookbook"></svg></span><span class="grow">Journal</span></button>
+            <button type="button" class="list-item copal-sidebar-link" data-copal-launcher="journal"><span class="copal-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" data-ui-icon="journal"></svg></span><span class="grow">Journal</span></button>
             <button type="button" class="section-header-btn" data-copal-journal-manager title="Manage journals" aria-label="Manage journals" aria-haspopup="dialog">
               <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="menu"></svg>
             </button>
           </div>
-          <a class="list-item copal-sidebar-link" href="/editor" data-copal-view="notes"><span class="copal-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="code"></svg></span><span class="grow">Editor</span></a>
+          <a class="list-item copal-sidebar-link" href="/editor" data-copal-view="notes"><span class="copal-launcher-icon" aria-hidden="true">🔮</span><span class="grow">Editor</span></a>
           <a style="display:none" class="list-item copal-sidebar-link" id="tool-code-btn" href="/code" data-code-editor-launcher data-copal-launcher="code" data-copal-compat="true"><span class="copal-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="code"></svg></span><span class="grow">Editor</span></a>
-          <a class="list-item copal-sidebar-link" id="tool-files-btn" href="/files" data-files-launcher data-copal-launcher="files"><span class="copal-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="folder"></svg></span><span class="grow">Files</span></a>
+          <a class="list-item copal-sidebar-link" id="tool-files-btn" href="/editor?open=files" data-files-launcher data-copal-launcher="files"><span class="copal-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="folder"></svg></span><span class="grow">Files</span></a>
           <a class="list-item copal-sidebar-link" href="/treehouse" data-copal-view="treehouse"><span class="copal-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="treehouse"></svg></span><span class="grow">TreeHouse</span></a>
           <a class="list-item copal-sidebar-link" href="/clankshop" data-copal-view="clankshop"><span class="copal-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="clankshop"></svg></span><span class="grow">Clankshop</span></a>
           <a class="list-item copal-sidebar-link" href="/treehouse?section=achievements" data-copal-view="achievements"><span class="copal-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="check"></svg></span><span class="grow">Achievements</span></a>
@@ -1329,17 +1310,22 @@
     <dialog id="chat-workspace-panel" aria-label="Chat status" tabindex="-1"></dialog>
     <div class="chat-top-bar">
       <button type="button" class="incognito-indicator" id="incognito-indicator" title="Nobody mode active — click to deactivate" style="display:none;"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="eye-off"></svg></button>
-      <div class="chat-meta-overlay"><span id="current-meta">Open Clank Chat</span><span id="current-meta-count" class="chat-meta-count" aria-hidden="true"></span><span id="session-cost-display" class="session-cost-display" style="display:none;"></span><button type="button" id="goal-panel-btn" class="goal-panel-open-btn" aria-haspopup="dialog" aria-controls="goal-dialog" hidden>Goals</button><span class="export-dropdown-wrap" id="export-dropdown-wrap"><button type="button" class="export-dl-btn" id="export-dl-btn" title="More"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="more"></svg></button><div class="export-dropdown-menu" id="export-dropdown-menu"><div class="export-dropdown-item" id="export-rename-btn"><span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="edit"></svg></span><span>Rename</span></div><div class="export-dropdown-item" id="export-copy-btn"><span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="copy"></svg></span><span>Copy Chat</span></div><div class="export-dropdown-item" id="export-pdf-btn"><span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="pdf"></svg></span><span>PDF</span></div><div class="export-dropdown-item" id="export-doc-btn"><span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="document"></svg></span><span>Save to Documents</span></div></div></span></div>    </div>
+      <div class="chat-meta-overlay"><span id="current-meta">Open Clank Chat</span><span id="current-meta-count" class="chat-meta-count" aria-hidden="true"></span><span id="session-cost-display" class="session-cost-display" style="display:none;"></span><button type="button" id="goal-panel-btn" class="goal-panel-open-btn" aria-haspopup="dialog" aria-controls="goal-dialog" hidden>Goals</button><span class="export-dropdown-wrap" id="export-dropdown-wrap"><button type="button" class="export-dl-btn" id="export-dl-btn" title="More"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="more"></svg></button><div class="export-dropdown-menu" id="export-dropdown-menu"><div class="export-dropdown-item" id="export-rename-btn"><span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="edit"></svg></span><span>Rename</span></div><div class="export-dropdown-item" id="export-copy-btn"><span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="copy"></svg></span><span>Copy Chat</span></div><div class="export-dropdown-item" id="export-pdf-btn"><span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="pdf"></svg></span><span data-i18n-key="ui.pdf">PDF</span></div><div class="export-dropdown-item" id="export-doc-btn"><span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="document"></svg></span><span>Save to Documents</span></div></div></span></div>    </div>
     <div id="welcome-screen">
-      <div class="welcome-name"><svg class="welcome-boat" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 29 27H3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 17Q16 7 23.5 17Q16 27 8.5 17ZM16 13.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 1 0 0-7.4Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"/><circle cx="16" cy="17" r="1.2" fill="currentColor"/></svg><span class="welcome-name-initial">O</span>pen Clank</div>
+      <svg class="welcome-outline" aria-hidden="true" focusable="false"><path/></svg>
+      <div class="welcome-name"><svg class="welcome-boat oc-mark" viewBox="0 0 32 32" aria-hidden="true"><path class="oc-mark-tri" d="M16 3 29 27H3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle class="oc-mark-iris" cx="16" cy="17" r="3.7" fill="none"/><path class="oc-mark-eye" d="M8.5 17Q16 7 23.5 17Q16 27 8.5 17ZM16 13.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 1 0 0-7.4Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"/><circle class="oc-mark-pupil" cx="16" cy="17" r="1.2" fill="currentColor"/></svg><span class="welcome-name-initial oc-wm oc-wm-sky">O</span><span class="oc-wm oc-wm-gold">p</span><span class="oc-wm oc-wm-lime">en</span> <span class="oc-wm oc-wm-coral">C</span><span class="oc-wm oc-wm-pink">la</span><span class="oc-wm oc-wm-lilac">nk</span></div>
       <div class="welcome-sub" id="welcome-sub"><span class="setup-trigger-link" style="color:var(--accent,var(--red));font-weight:600;cursor:pointer;text-decoration:underline;" title="Click to launch setup">Type /setup to get started.</span></div>
       <div class="welcome-tip" id="welcome-tip" data-i18n-key="ui.pick.a.model.if.you.want.or.just.type">Pick a model if you want, or just type.</div>
-      <button type="button" class="incognito-btn" id="incognito-btn" title="Enable Nobody mode — no memory, no history saved">
+      <div class="welcome-name nobody-welcome"><svg class="welcome-boat" width="16" height="16" aria-hidden="true" data-ui-icon="eye-off"></svg><span data-i18n-key="ui.nobody.mode">Nobody mode</span></div>
+      <div class="welcome-sub nobody-welcome" data-i18n-key="ui.a.fresh.agent.session.for.this.window.only">A fresh Agent session for this window only.</div>
+      <div class="welcome-tip nobody-welcome" data-i18n-key="ui.not.saved.and.memory.stays.off.approved.files.commands.and">Not saved and memory stays off. Approved files, commands, and external actions are not undone.</div>
+      <button type="button" class="incognito-btn" id="incognito-btn" aria-pressed="false" title="Enable Nobody mode — no memory, no history saved">
         <svg class="eye-open" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="eye"></svg>
         <svg class="eye-blinded" width="14" height="14" viewBox="0 0 24 24" style="display:none" aria-hidden="true" focusable="false" data-ui-icon="eye-off"></svg>
-        <span class="incognito-label">Nobody</span>
+        <span class="incognito-label" data-i18n-key="ui.nobody">Nobody</span>
       </button>
       <div id="welcome-setup" style="display:none"></div>
+      <span class="welcome-stripe-tail" aria-hidden="true"></span>
     </div>
     <script nonce="{{CSP_NONCE}}">
     (function(){
@@ -1367,29 +1353,14 @@
     <!-- Unified chat input bar -->
     <div class="chat-input-bar">
       <div class="composer-height-handle" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="message" aria-label="Message input height" aria-valuemin="24" aria-valuenow="24" title="Drag to resize · Double-click to reset"></div>
+      <div data-admin-agent-access="composer" hidden>
+        <span data-i18n-key="agentAccess.scope">Use connected models, files, the web and the workspace shell. On Linux, Agent can also check or restart Steam. Reading a window uses a separate desktop permission.</span>
+        <button type="button" class="admin-btn-sm" data-i18n-key="agentAccess.enable">Enable regular Agent mode</button>
+        <span role="status" data-agent-access-error hidden data-i18n-key="agentAccess.error">Could not confirm agent access. Try again.</span>
+      </div>
       <div class="chat-input-top">
         <div id="message-ghost" class="ghost-text-overlay" aria-hidden="true"></div>
         <textarea id="message" placeholder="Message Open Clank..." required autocomplete="off" aria-label="Message input" rows="1" autofocus></textarea>
-        <!-- Model picker (inside chatbox, top-right) -->
-        <div class="model-picker-wrap" id="model-picker-wrap">
-          <button type="button" class="model-picker-btn" id="model-picker-btn" title="Switch model"><span id="model-picker-label">Select model</span> <svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="chevron-down"></svg></button>
-          <div class="model-picker-menu hidden" id="model-picker-menu">
-            <div class="model-picker-search-row">
-              <div class="model-picker-search-wrap">
-                <input type="text" id="model-picker-search" placeholder="Search models..." autocomplete="off" aria-label="Search models">
-                <button type="button" class="model-picker-refresh-btn" id="model-picker-refresh-btn" title="Refresh model picker" aria-label="Refresh model picker">
-                  <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="refresh"></svg>
-                </button>
-              </div>
-              <button type="button" class="model-picker-action-btn primary" id="model-picker-add-models-btn" title="Add model endpoints" aria-label="Add model endpoints">
-                <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="add"></svg>
-              </button>
-            </div>
-            <div class="model-picker-list" id="model-picker-list"></div>
-          </div>
-        </div>
-        <!-- ACP provider mode is negotiated internally from the one public
-             Open Clank interaction-mode control below. -->
       </div>
       <div id="pinned-tools-bar"></div>
       <div class="chat-input-bottom" style="visibility:hidden">
@@ -1436,8 +1407,7 @@
               </button>
             </div>
           </div>
-          <!-- One public interaction mode; provider-native Build/Plan remains
-               an internal ACP negotiation detail. -->
+          <!-- Planning is an Agent submode entered with /plan. -->
           <div class="chat-mode-picker" id="chat-mode-picker">
             <button type="button" class="chat-mode-picker-btn" id="chat-mode-picker-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Interaction mode: Agent" title="Agent mode — Use the enabled agent tools">
               <span id="chat-mode-picker-label">Agent</span>
@@ -1445,12 +1415,11 @@
             </button>
             <div class="chat-mode-picker-menu" id="chat-mode-picker-menu" role="listbox" aria-label="Interaction mode" hidden>
               <button type="button" role="option" data-interaction-mode="chat" aria-selected="false"><strong>Chat</strong><span>Read-only answers and safe context</span></button>
-              <button type="button" role="option" data-interaction-mode="plan" aria-selected="false"><strong>Plan</strong><span>Investigate and propose a plan</span></button>
               <button type="button" role="option" data-interaction-mode="agent" aria-selected="true"><strong>Agent</strong><span>Use the enabled agent tools</span></button>
             </div>
           </div>
           <!-- Permission mode: manual / yolo / auto -->
-          <button type="button" class="input-icon-btn permission-mode-btn" id="permission-mode-btn" title="Permission mode — manual: approve each action · yolo: auto-approve, questions allowed · auto: no prompts, no questions" aria-label="Permission mode">
+          <button type="button" class="input-icon-btn permission-mode-btn" id="permission-mode-btn" title="Manual asks before actions that need approval. YOLO and Auto approve them automatically. The agent can ask you questions in any mode." aria-label="Permission mode">
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="shield"></svg>
             <span id="permission-mode-label" style="font-size:11px;margin-left:2px;">Manual</span>
           </button>
@@ -1501,6 +1470,32 @@
           </button>
         </div>
         <div class="chat-input-right">
+          <div class="model-picker-wrap" id="model-picker-wrap">
+            <button type="button" class="model-picker-btn" id="model-picker-btn" title="Switch model"><span id="model-picker-label">Select model</span><span id="model-picker-effort" hidden></span> <svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="chevron-down"></svg></button>
+            <div class="model-picker-menu hidden" id="model-picker-menu">
+              <div class="model-picker-search-row">
+                <div class="model-picker-search-wrap">
+                  <input type="text" id="model-picker-search" placeholder="Search models..." autocomplete="off" aria-label="Search models">
+                  <button type="button" class="model-picker-refresh-btn" id="model-picker-refresh-btn" title="Refresh model picker" aria-label="Refresh model picker">
+                    <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="refresh"></svg>
+                  </button>
+                </div>
+                <button type="button" class="model-picker-action-btn primary" id="model-picker-add-models-btn" title="Add model endpoints" aria-label="Add model endpoints">
+                  <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="add"></svg>
+                </button>
+              </div>
+              <div class="mp-effort">
+                <button type="button" id="chat-thinking-toggle" aria-expanded="false" aria-controls="chat-thinking-choices" disabled>
+                  <span>Reasoning effort</span><span id="chat-thinking-value">Choose model</span><span aria-hidden="true">▸</span>
+                </button>
+                <fieldset id="chat-thinking-choices" aria-label="Reasoning effort" hidden></fieldset>
+              </div>
+              <div class="model-picker-list" id="model-picker-list"></div>
+            </div>
+          </div>
+          <button type="button" id="chat-stop-work" class="input-icon-btn" hidden title="Stop agents in this chat" aria-label="Stop agents in this chat">
+            <svg width="16" height="16" aria-hidden="true" focusable="false" data-ui-icon="stop"></svg>
+          </button>
           <button type="submit" form="chat-form" class="send-btn newchat-mode" data-mode="newchat" aria-label="New chat">
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="add"></svg><span class="send-btn-label">+ New</span>
           </button>
@@ -1781,6 +1776,10 @@
             <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" data-ui-icon="book"></svg>
             <span>Memery</span>
           </button>
+          <button class="settings-nav-item" data-settings-tab="work-import">
+            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" data-ui-icon="download"></svg>
+            <span>Import work &amp; memories</span>
+          </button>
           <div class="settings-sidebar-divider"></div>
           <!-- Section 2: Comms (Integrations → Email → Reminders).
                Integrations leads here because it's where the underlying
@@ -1795,7 +1794,7 @@
           </button>
           <!-- Personal settings -->
           <button class="settings-nav-item" data-settings-tab="buddy">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" data-ui-icon="eye"></svg><span>Buddy</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" data-ui-icon="buddy"></svg><span>Buddy</span>
           </button>
           <button class="settings-nav-item" data-settings-tab="appearance">
             <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="hue"></svg>
@@ -1976,20 +1975,6 @@
             </div>
           </div>
           <div class="admin-card">
-            <h2>Desktop</h2>
-            <div style="display:flex;align-items:center;gap:0.75rem;">
-              <div style="flex:1"><label class="settings-label" for="set-desktopCaptureToggle">Allow screen capture and recording</label>
-                <div class="admin-toggle-sub">Off by default. Lets you record the screen from Files, and lets the assistant take a screenshot when you ask. The system asks which screen to share each time.</div></div>
-              <label class="admin-switch"><input type="checkbox" id="set-desktopCaptureToggle"><span class="admin-slider"></span></label>
-            </div>
-            <div style="display:flex;align-items:center;gap:0.75rem;margin-top:10px;">
-              <div style="flex:1"><label class="settings-label" for="set-desktopControlToggle">Allow the assistant to control this desktop (experimental)</label>
-                <div class="admin-toggle-sub">Off by default. Choose the intended target and review each requested action. Available controls depend on your operating system, desktop permissions and installed helper.</div></div>
-              <label class="admin-switch"><input type="checkbox" id="set-desktopControlToggle"><span class="admin-slider"></span></label>
-            </div>
-            <div id="set-desktopSettingsMsg" style="font-size:11px;color:color-mix(in srgb, var(--fg) 45%, transparent);"></div>
-          </div>
-          <div class="admin-card">
             <h2><svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;opacity:0.6" aria-hidden="true" focusable="false" data-ui-icon="research"></svg>Research Model</h2>
             <div class="admin-toggle-sub" style="margin-bottom:8px">Leave blank to use the default chat model for Deep Research.</div>
             <div class="settings-col">
@@ -2123,7 +2108,7 @@
               </div>
             </div>
           </div>
-<div class="admin-card admin-only" id="settings-deep-research">
+<div class="admin-card" id="settings-deep-research">
             <h2><svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;opacity:0.6" aria-hidden="true" focusable="false" data-ui-icon="research"></svg>Deep Research</h2>
             <div class="admin-toggle-sub" style="margin-bottom:8px">Choose the search, iteration and timeout limits for Deep Research.</div>
             <div class="settings-col">
@@ -2132,6 +2117,7 @@
                 <span style="margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex-shrink:0;color:var(--fg);" id="set-researchSearch-logo"></span>
                 <select id="set-researchSearch" class="settings-select" style="width:358.5px;flex:0 0 auto;max-width:calc(100% - 24px);">
                   <option value="" data-search-logo="">Same as web search</option>
+                  <option value="antigravity" data-search-logo="google_pse">Google Antigravity</option>
                   <option value="searxng" data-search-logo="searxng">SearXNG</option>
                   <option value="duckduckgo" data-search-logo="duckduckgo">DuckDuckGo</option>
                   <option value="tavily" data-search-logo="tavily">Tavily</option>
@@ -2141,25 +2127,26 @@
                   <option value="serper" data-search-logo="serper">Serper</option>
                 </select>
               </div>
-              <div class="settings-row">
+              <small id="set-researchSearchMsg" role="status"></small>
+              <div class="settings-row admin-only">
                 <label class="settings-label">Max Tokens</label>
                 <input id="set-researchMaxTokens" type="text" inputmode="numeric" placeholder="8192 (default)" class="settings-select" style="width:382.5px;flex:0 0 auto;margin-left:auto;">
               </div>
-              <div class="settings-row">
+              <div class="settings-row admin-only">
                 <label class="settings-label">Extract Timeout</label>
                 <div style="position:relative;width:382.5px;flex:0 0 auto;margin-left:auto;">
                   <input id="set-researchExtractTimeout" type="text" inputmode="numeric" placeholder="90 sec" class="settings-select" style="width:100%;padding-right:30px;">
                   <span title="How long the researcher waits for a single URL to fetch and extract before giving up on it. Slow sites get skipped. Default 90 seconds." style="position:absolute;right:8px;top:50%;transform:translateY(-50%);width:16px;height:16px;border-radius:50%;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;opacity:0.55;cursor:help;user-select:none;">?</span>
                 </div>
               </div>
-              <div class="settings-row">
+              <div class="settings-row admin-only">
                 <label class="settings-label">Extract Parallel</label>
                 <div style="position:relative;width:382.5px;flex:0 0 auto;margin-left:auto;">
                   <input id="set-researchExtractConcurrency" type="text" inputmode="numeric" placeholder="3" class="settings-select" style="width:100%;padding-right:30px;">
                   <span title="How many URLs the researcher fetches and extracts in parallel. Higher is faster but uses more memory/CPU. Default 3." style="position:absolute;right:8px;top:50%;transform:translateY(-50%);width:16px;height:16px;border-radius:50%;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;opacity:0.55;cursor:help;user-select:none;">?</span>
                 </div>
               </div>
-              <div class="settings-row">
+              <div class="settings-row admin-only">
                 <label class="settings-label">Timeout</label>
                 <input id="set-researchRunTimeout" type="text" inputmode="numeric" placeholder="1800 sec (0 = no limit)" class="settings-select" style="width:382.5px;flex:0 0 auto;margin-left:auto;">
               </div>
@@ -2460,7 +2447,7 @@
           <div class="admin-card" style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;">
             <div>
               <h2 style="margin:0;font-size:13px;"><svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;opacity:0.6" aria-hidden="true" focusable="false" data-ui-icon="keyboard"></svg>Keyboard Shortcuts</h2>
-              <p style="font-size:10px;opacity:0.4;margin:2px 0 0;">Click a shortcut to rebind. Press Escape to cancel.</p>
+              <p style="font-size:11px;color:var(--color-muted,var(--fg));margin:2px 0 0;">Click a shortcut to rebind. Press Escape to cancel.</p>
             </div>
             <button type="button" class="vis-reset-btn" id="shortcuts-reset-btn" title="Reset shortcuts to defaults" aria-label="Reset shortcuts to defaults" style="background:none;border:none;padding:2px 4px;cursor:pointer;color:inherit;opacity:0.55;display:inline-flex;align-items:center;"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="restore"></svg></button>
           </div>
@@ -2477,6 +2464,7 @@
             <div class="settings-help-links">
               <button type="button" id="settings-help-wiki">Wiki documentation</button>
               <button type="button" id="settings-help-copal">Instruction Manual</button>
+              <a id="settings-help-credits" href="/api/copal/official/credits" target="_blank" rel="noopener noreferrer">Credits and Included Components</a>
             </div>
             <p>The Instruction Manual opens in Editor. Wiki documentation opens in Wiki.</p>
             <p id="settings-help-status" role="status" aria-live="polite"></p>
@@ -2489,6 +2477,10 @@
         </div>
 
         <div data-settings-panel="advanced" class="hidden">
+          <div class="admin-card">
+            <label class="settings-label"><input type="checkbox" id="settings-show-fps"> <span data-i18n-key="graphics.showFps">Show FPS</span></label>
+            <p class="admin-toggle-sub" data-i18n-key="graphics.showFpsHelp">Show how often this tab can draw a frame. Saved in this browser.</p>
+          </div>
           <div class="admin-card">
             <button type="button" class="admin-btn-sm" id="advanced-export-theme">Export current theme settings</button>
           </div>
@@ -2546,6 +2538,17 @@
             <div id="settings-2fa-content">
               <!-- Populated by JS -->
             </div>
+          </div>
+          <div class="admin-card" id="settings-google-signin" hidden>
+            <h2>Google sign-in</h2>
+            <form id="settings-google-form" class="settings-col">
+              <label for="settings-google-password">Current Open Clank password</label>
+              <input id="settings-google-password" class="settings-input" type="password" autocomplete="current-password">
+              <label id="settings-google-totp-label" hidden for="settings-google-totp">Authenticator or backup code</label>
+              <input id="settings-google-totp" class="settings-input" type="text" autocomplete="one-time-code" maxlength="16" hidden>
+              <button type="submit" id="settings-google-submit" class="admin-btn-add">Link Google account</button>
+              <p id="settings-google-status" role="status" aria-live="polite"></p>
+            </form>
           </div>
         </div>
 
@@ -2858,7 +2861,7 @@
 
         </div>
 
-        <div class="admin-card admin-only" id="settings-web-search">
+        <div class="admin-card" id="settings-web-search">
             <h2><svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;opacity:0.6" aria-hidden="true" focusable="false" data-ui-icon="search"></svg>Web Search</h2>
             <div class="admin-toggle-sub" style="margin-bottom:8px">Search API used for web search and deep research.</div>
             <div class="settings-col">
@@ -2876,6 +2879,7 @@
                 </div>
                 <select id="set-searchProvider" class="settings-select" style="display:none;">
                   <option value="searxng" data-search-logo="searxng">SearXNG (self-hosted)</option>
+                  <option value="antigravity" data-search-logo="google_pse">Google Antigravity</option>
                   <option value="duckduckgo" data-search-logo="duckduckgo">DuckDuckGo (free, no key)</option>
                   <option value="brave" data-search-logo="brave">Brave Search</option>
                   <option value="kagi" data-search-logo="kagi">Kagi Search</option>
@@ -2889,7 +2893,7 @@
                   <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="check"></svg>Test
                 </button>
               </div>
-              <div class="settings-row">
+              <div class="settings-row admin-only">
                 <label class="settings-label" title="How many web search results to fetch per query">Results per query</label>
                 <div style="display:flex;gap:8px;flex:1;">
                   <select id="set-searchResultCount" class="settings-select" style="flex:1;">
@@ -2902,22 +2906,22 @@
                   <input id="set-searchResultCountCustom" type="number" class="settings-select" placeholder="Enter custom value" style="flex:1;display:none;min-width:120px;" min="1" max="100">
                 </div>
               </div>
-              <div id="set-searchUrlRow" class="settings-row">
+              <div id="set-searchUrlRow" class="settings-row admin-only">
                 <label class="settings-label">URL</label>
                 <input id="set-searchUrl" type="text" placeholder="http://localhost:8080 (optional)" class="settings-select">
               </div>
-              <div id="set-searchKeyRow" class="settings-row" style="display:none;">
+              <div id="set-searchKeyRow" class="settings-row admin-only" style="display:none;">
                 <label class="settings-label">API Key</label>
                 <div style="position:relative;flex:1;display:flex;align-items:center;">
                   <svg width="13" height="13" viewBox="0 0 24 24" style="position:absolute;left:9px;top:50%;transform:translateY(-50%);opacity:0.55;pointer-events:none;" aria-hidden="true" focusable="false" data-ui-icon="key"></svg>
                   <input id="set-searchApiKey" type="password" placeholder="API key" class="settings-select" style="flex:1;padding-left:28px;">
                 </div>
               </div>
-              <div id="set-searchCxRow" class="settings-row" style="display:none;">
+              <div id="set-searchCxRow" class="settings-row admin-only" style="display:none;">
                 <label class="settings-label">CX ID</label>
                 <input id="set-searchCx" type="text" placeholder="Google PSE engine ID" class="settings-select">
               </div>
-              <div class="settings-row" style="align-items:flex-start;">
+              <div class="settings-row admin-only" style="align-items:flex-start;">
                 <label class="settings-label" style="margin-top:6px;" title="Providers tried in order when the primary fails or hits a rate limit">Fallbacks</label>
                 <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
                   <div class="settings-fallbacks" id="set-searchFallbackChain"></div>
@@ -3036,6 +3040,24 @@
         <div data-settings-panel="hexes" class="hidden">
           <div class="admin-card" data-general-hex-library></div>
         </div>
+        <div data-settings-panel="work-import" class="hidden">
+          <section class="admin-card" data-work-import>
+            <h2>Import work &amp; memories</h2>
+            <fieldset class="settings-col">
+              <label>Source harness <select name="harness" class="settings-select"></select></label>
+              <label>Import as <select name="kind" class="settings-select"><option value="chat">Chat history</option><option value="memory">Memory for review</option></select></label>
+              <p data-format class="admin-toggle-sub"></p>
+              <label>Export file <input type="file"></label>
+              <div class="settings-row"><button type="button" class="admin-btn-sm" data-preview>Preview file</button>
+                <button type="button" class="admin-btn-sm" data-clear>Clear</button></div>
+            </fieldset>
+            <div data-items></div>
+            <p data-disclosure hidden></p>
+            <button type="button" class="admin-btn-add" data-confirm hidden>Import selected chats</button>
+            <button type="button" class="admin-btn-sm" data-review hidden>Review in Memery</button>
+            <p data-status role="status" aria-live="polite"></p>
+          </section>
+        </div>
         <div data-settings-panel="memery" class="hidden">
           <div class="admin-card">
             <h2>Memery</h2>
@@ -3126,12 +3148,34 @@
 
         <!-- ═══ TOOLS TAB ═══ -->
         <div data-settings-panel="file-access" class="hidden">
+            <div class="admin-card" data-admin-agent-access="permissions" hidden>
+              <div class="settings-row">
+                <label class="settings-label" for="settings-regular-agent-mode" data-i18n-key="agentAccess.label">Regular Agent mode</label>
+                <label class="admin-switch"><input type="checkbox" id="settings-regular-agent-mode" aria-describedby="regular-agent-description"><span class="admin-slider"></span></label>
+              </div>
+              <div class="admin-toggle-sub" id="regular-agent-description" data-i18n-key="agentAccess.scope">Use connected models, files, the web and the workspace shell. On Linux, Agent can also check or restart Steam. Reading a window uses a separate desktop permission.</div>
+              <div role="status" data-agent-access-error hidden data-i18n-key="agentAccess.error">Could not confirm agent access. Try again.</div>
+            </div>
           <script type="text/html" data-settings-markup>
           <div class="admin-card" id="odysseus-file-visible-to-me">
             <h2><svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px" aria-hidden="true" focusable="false" data-ui-icon="shield"></svg>Your file access</h2>
             <div class="admin-toggle-sub">Files and Editor use your account’s access. Agent access and operation approvals are managed below.</div>
             <div id="odysseus-file-visible-to-me-list" class="file-policy-list"></div>
             <div id="file-policy-status" class="admin-toggle-sub" role="status" aria-live="polite"></div>
+          </div>
+          <div class="admin-card" id="settings-desktop-permissions">
+            <h2>Desktop</h2>
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+              <div style="flex:1"><label class="settings-label" for="set-desktopCaptureToggle">Allow screen capture and recording</label>
+                <div class="admin-toggle-sub">Off by default. Lets you record the screen from Files, and lets the assistant take a screenshot when you ask. The system asks which screen to share each time.</div></div>
+              <label class="admin-switch"><input type="checkbox" id="set-desktopCaptureToggle"><span class="admin-slider"></span></label>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.75rem;margin-top:10px;">
+              <div style="flex:1"><label class="settings-label" for="set-desktopControlToggle">Allow the assistant to control this desktop (experimental)</label>
+                <div class="admin-toggle-sub">Off by default. Choose the intended target and review each requested action. Available controls depend on your operating system, desktop permissions and installed helper.</div></div>
+              <label class="admin-switch"><input type="checkbox" id="set-desktopControlToggle"><span class="admin-slider"></span></label>
+            </div>
+            <div id="set-desktopSettingsMsg" style="font-size:11px;color:color-mix(in srgb, var(--fg) 45%, transparent);"></div>
           </div>
           <div class="admin-card">
             <h2><svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px" aria-hidden="true" focusable="false" data-ui-icon="location"></svg>Locations</h2>
@@ -3220,6 +3264,34 @@
         <!-- ═══ SYSTEM TAB ═══ -->
         <div data-settings-panel="system" class="hidden">
           <script type="text/html" data-settings-markup>
+
+          <div class="admin-card admin-only" id="settings-android-sdk"></div>
+
+          <section class="admin-card admin-only" data-skeleton-key>
+            <div class="settings-row"><strong>skeleton key</strong>
+              <button type="button" class="admin-btn-delete" style="background:#a31e25;color:white" data-start>Import…</button>
+            </div>
+            <div data-review hidden>
+              <fieldset><legend>Use a model from another harness</legend>
+                <label>Harness <select data-harness></select></label>
+                <label>Settings file <input type="file" data-config accept=".json,.jsonc,.yaml,.yml,.toml"></label>
+                <button type="button" data-preview>Find connected model</button>
+                <label data-matches hidden>Matching connection <select data-route></select></label>
+                <button type="button" data-apply hidden>Set default chat model</button>
+                <p data-openclaw-export hidden><span data-i18n-key="auth.openclaw">In OpenClaw, run this command and save the output as a JSON file.</span> <code>openclaw config get agents.defaults.model --json</code></p>
+                <p>Open Clank matches the selected settings against your connected models.</p>
+              </fieldset>
+              <fieldset data-key-fields><legend>Import a portable API key</legend>
+              <p>Choose one portable JSON export containing only provider and api_key. Select the official provider connection that should receive it. For subscription accounts, use provider sign-in in Provider/Model Management.</p>
+              <label>Provider connection <select data-destination></select></label>
+              <label>Export <input type="file" accept=".json,application/json" data-file></label>
+              <button type="button" data-import>Review import</button></fieldset>
+              <p data-no-connection hidden>Add an official metered API connection to import a portable key.</p>
+              <button type="button" data-provider-setup>Provider/Model Management</button>
+              <button type="button" data-cancel>Cancel</button>
+            </div>
+            <p role="status" data-status></p>
+          </section>
 
           <section class="admin-card" data-code-index-settings aria-labelledby="code-index-settings-heading">
             <h2 id="code-index-settings-heading">Code indexing</h2>

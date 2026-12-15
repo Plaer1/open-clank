@@ -1,3 +1,5 @@
+import { APICallError } from "ai"
+
 /** Shared conservative provider failure interpretation; no retry policy here. */
 export type FailureKind = "throttle" | "exhausted" | "auth" | "entitlement" | "transient" | "malformed_success" | "unknown"
 export type Failure = { kind: FailureKind; status?: number; retryAfterMs?: number }
@@ -40,6 +42,7 @@ export function classifyFailure(error: unknown, now = Date.now()): Failure {
   // Provider-specific typed evidence must supply that classification separately.
   if (safeStatus === 429 || /rate.limit|too.many.requests/i.test(detail)) return { kind: "throttle", ...evidence }
   if (safeStatus === 403 || safeStatus === 404) return { kind: "entitlement", ...evidence }
-  if ((safeStatus !== undefined && safeStatus >= 500) || /ECONNRESET|EPIPE|ETIMEDOUT/.test(String(value.code ?? "")) || /sse read timed out|network error/i.test(detail)) return { kind: "transient", ...evidence }
+  if ((safeStatus !== undefined && safeStatus >= 500) || /ECONNRESET|EPIPE|ETIMEDOUT/.test(String(value.code ?? "")) || (APICallError.isInstance(error) && error.isRetryable &&
+      error.cause instanceof Error && "code" in error.cause && /^(ECONNRESET|EPIPE|ETIMEDOUT)$/.test(String(error.cause.code))) || /sse read timed out|network error/i.test(detail)) return { kind: "transient", ...evidence }
   return { kind: "unknown", ...evidence }
 }

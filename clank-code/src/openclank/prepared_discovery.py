@@ -290,15 +290,11 @@ class PreparedSkillsReader:
             return None
 
     async def _snapshot(self, bridge, identity, *, item, offset, proof):
-        import base64
         from src.openclank.account_request_barrier import UtilityLifetime
-        from src.openclank.analysis_snapshot_contract import decode_manifest
         from src.openclank.analysis_snapshot_host import _owned
-        from src.openclank.analysis_snapshot_upload import verify_snapshot_upload
         from src.openclank.chat_source_bridge import canonical_source_provider
         from src.openclank.memory_job_admission import SingleHostProfile
         from src.openclank.memory_policy_projection import policy_coordinator
-        from src.tool_utils import get_upload_handler
         if type(item) is not dict or type(offset) is not int or offset<0:
             raise PreparedUnavailable('snapshot selector unavailable')
         turn=await self._actor(bridge,identity,require_skill=False)
@@ -344,49 +340,61 @@ class PreparedSkillsReader:
                 if type(value) is not dict or value.get('state')!='ready' or value.get('item')!=item or type(value.get('body')) is not str:
                     raise PreparedUnavailable('snapshot item changed')
                 return value
-            async def context():
-                selected=item.get('selected');ref=selected.get('reference') if type(selected) is dict else None
-                if type(ref) is not dict:raise PreparedUnavailable('snapshot item unavailable')
-                result=await provider._s07_owner_rpc(ref['owner'],ref['workspace_id'],{'phase':'mirror_context','curated_id':selected['curated_id']},asyncio.get_running_loop().time()+1.0,read_ticket={})
-                binding=result.get('binding') if type(result) is dict else None
-                snapshot=result.get('snapshot_copy') if type(result) is dict else None
-                if (type(binding) is not dict or result.get('reviewer_account_id')!=account or binding.get('owner')!=ref['owner']
-                    or binding.get('workspace')!=ref['workspace_id'] or binding.get('project')!=''
-                    or binding.get('curated_id')!=selected['curated_id'] or binding.get('block_id')!=ref['block_id']
-                    or binding.get('revision')!=ref['revision'] or type(result.get('prior_receipt_id')) is not str
-                    or type(snapshot) is not dict or set(snapshot)!={'capture_origin','manifest'}
-                    or snapshot['capture_origin'] not in ('verified_capture','imported_unverified')):
-                    raise PreparedUnavailable('snapshot receipt unavailable')
-                return result
-            await current();first=await native();receipt=await context()
-            try: summary=json.loads(first['body'])
-            except (ValueError,TypeError):raise PreparedUnavailable('snapshot body unavailable')
-            snapshot=receipt['snapshot_copy'];reference=snapshot['manifest']
-            if (type(summary) is not dict or summary.get('version')!='openclank.analysis-snapshot-memory.v1'
-                or summary.get('capture_origin')!=snapshot['capture_origin'] or type(summary.get('manifest')) is not dict
-                or summary['manifest'].get('reference')!=reference):raise PreparedUnavailable('snapshot body changed')
-            raw=await _owned(verify_snapshot_upload,get_upload_handler(),authority=utility,reference=reference)
-            manifest=await _owned(decode_manifest,raw);dossier=manifest['dossier'];result=dossier['result'];data=base64.b64decode(result['data'],validate=True)
-            if (hashlib.sha256(data).hexdigest()!=result['sha256'] or len(data)!=result['size_bytes'] or len(data)>51200
-                or summary.get('dossier')!={k:v for k,v in dossier.items() if k!='result'}):raise PreparedUnavailable('snapshot bytes changed')
-            immutable={'item':item,'receipt':receipt['prior_receipt_id'],'manifest':reference['manifest_sha256'],
-                       'sha256':result['sha256'],'sizeBytes':len(data),'captureOrigin':snapshot['capture_origin'],'operation':dossier['operation']}
-            if proof is not None and proof!=immutable:raise PreparedUnavailable('snapshot selector changed')
-            if offset>=len(data):raise PreparedUnavailable('snapshot offset unavailable')
-            data[:offset].decode('utf-8','strict')
-            end=min(offset+4096,len(data))
-            while end>offset:
-                try:fragment=data[offset:end].decode('utf-8','strict');break
-                except UnicodeDecodeError:end-=1
-            else:raise PreparedUnavailable('snapshot fragment unavailable')
-            if await native()!=first or await context()!=receipt:raise PreparedUnavailable('snapshot changed')
-            await current()
-            return {'proof':immutable,'body':first['body'],'fragment':fragment,'startByte':offset,'endByte':end,
-                    'totalBytes':len(data),'sha256':result['sha256'],'captureOrigin':snapshot['capture_origin'],
-                    'operation':dossier['operation'],'complete':end==len(data)}
+            return await read_prepared_snapshot(item=item, offset=offset, proof=proof, account=account,
+                provider=provider, authority=utility, current=current, native=native)
         finally:
             release=asyncio.create_task(barrier.release(admission))
             while not release.done():
                 try:await asyncio.shield(release)
                 except asyncio.CancelledError:continue
             release.result();utility.settled=True
+
+
+async def read_prepared_snapshot(*, item, offset, proof, account, provider, authority, current, native):
+    """Read bytes from the exact live Memery item and owner upload capability."""
+    import base64
+
+    from src.openclank.analysis_snapshot_contract import decode_manifest
+    from src.openclank.analysis_snapshot_upload import verify_snapshot_upload
+    from src.tool_utils import get_upload_handler
+
+    async def context():
+        selected=item.get('selected');ref=selected.get('reference') if type(selected) is dict else None
+        if type(ref) is not dict:raise PreparedUnavailable('snapshot item unavailable')
+        result=await provider._s07_owner_rpc(ref['owner'],ref['workspace_id'],{'phase':'mirror_context','curated_id':selected['curated_id']},asyncio.get_running_loop().time()+1.0,read_ticket={})
+        binding=result.get('binding') if type(result) is dict else None
+        snapshot=result.get('snapshot_copy') if type(result) is dict else None
+        if (type(binding) is not dict or result.get('reviewer_account_id')!=account or binding.get('owner')!=ref['owner']
+            or binding.get('workspace')!=ref['workspace_id'] or binding.get('project')!=''
+            or binding.get('curated_id')!=selected['curated_id'] or binding.get('block_id')!=ref['block_id']
+            or binding.get('revision')!=ref['revision'] or type(result.get('prior_receipt_id')) is not str
+            or type(snapshot) is not dict or set(snapshot)!={'capture_origin','manifest'}
+            or snapshot['capture_origin'] not in ('verified_capture','imported_unverified')):
+            raise PreparedUnavailable('snapshot receipt unavailable')
+        return result
+    await current();first=await native();receipt=await context()
+    try: summary=json.loads(first['body'])
+    except (ValueError,TypeError):raise PreparedUnavailable('snapshot body unavailable')
+    snapshot=receipt['snapshot_copy'];reference=snapshot['manifest']
+    if (type(summary) is not dict or summary.get('version')!='openclank.analysis-snapshot-memory.v1'
+        or summary.get('capture_origin')!=snapshot['capture_origin'] or type(summary.get('manifest')) is not dict
+        or summary['manifest'].get('reference')!=reference):raise PreparedUnavailable('snapshot body changed')
+    raw=await _owned(verify_snapshot_upload,get_upload_handler(),authority=authority,reference=reference)
+    manifest=await _owned(decode_manifest,raw);dossier=manifest['dossier'];result=dossier['result'];data=base64.b64decode(result['data'],validate=True)
+    if (hashlib.sha256(data).hexdigest()!=result['sha256'] or len(data)!=result['size_bytes'] or len(data)>51200
+        or summary.get('dossier')!={k:v for k,v in dossier.items() if k!='result'}):raise PreparedUnavailable('snapshot bytes changed')
+    immutable={'item':item,'receipt':receipt['prior_receipt_id'],'manifest':reference['manifest_sha256'],
+               'sha256':result['sha256'],'sizeBytes':len(data),'captureOrigin':snapshot['capture_origin'],'operation':dossier['operation']}
+    if proof is not None and proof!=immutable:raise PreparedUnavailable('snapshot selector changed')
+    if offset>=len(data):raise PreparedUnavailable('snapshot offset unavailable')
+    data[:offset].decode('utf-8','strict')
+    end=min(offset+4096,len(data))
+    while end>offset:
+        try:fragment=data[offset:end].decode('utf-8','strict');break
+        except UnicodeDecodeError:end-=1
+    else:raise PreparedUnavailable('snapshot fragment unavailable')
+    if await native()!=first or await context()!=receipt:raise PreparedUnavailable('snapshot changed')
+    await current()
+    return {'proof':immutable,'body':first['body'],'fragment':fragment,'startByte':offset,'endByte':end,
+            'totalBytes':len(data),'sha256':result['sha256'],'captureOrigin':snapshot['capture_origin'],
+            'operation':dossier['operation'],'complete':end==len(data)}

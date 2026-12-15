@@ -24,7 +24,7 @@ async def dispatch(bridge, request: dict, *, status: bool = False, read: bool = 
         from src.openclank.files_host_provider import _origin
         from src.openclank.workspace_policy_service import resolve_owned_workspace
         from src.openclank.workflow_artifact_set import apply
-        from src.openclank.workflow_file_access import lookup_workflow_history_identity, authorize_workflow_agent_root
+        from src.openclank.workflow_file_access import lookup_workflow_history_identity, select_workflow_history_root
 
         identity={field:request[field] for field in _FIELDS}
         if ((not read and (not isinstance(operation_id,str) or not re.fullmatch(r'workflowop_[a-f0-9]{64}',operation_id)))
@@ -140,19 +140,8 @@ async def dispatch(bridge, request: dict, *, status: bool = False, read: bool = 
                 if not await current(): return unavailable
                 # Choose one independently registered History root that contains
                 # the authorized workspace; never infer it from the logical ID.
-                choices=[]
-                for location in repository.list_locations():
-                    path=os.path.realpath(str(getattr(location,'canonical_path','') or ''))
-                    if getattr(location,'kind',None)!='directory' or not getattr(location,'enabled',False) or not os.path.isabs(path): continue
-                    try:
-                        if os.path.commonpath((path,os.path.realpath(workspace))) != path: continue
-                        candidate=dict(await authorize_workflow_agent_root(provider,context,path=path,current=current,workspace_root=workspace,chat_id=chat))
-                        choices.append(candidate)
-                    except Exception: continue
-                if not choices: return unavailable
-                choices.sort(key=lambda item:len(item['root']),reverse=True)
-                if len(choices)>1 and len(choices[0]['root'])==len(choices[1]['root']): return unavailable
-                history_root_path=choices[0]['root']; history_root_id=choices[0]['root_id']
+                choice=await select_workflow_history_root(provider,context,repository=repository,workspace=workspace,chat=chat,current=current)
+                history_root_path=choice['root']; history_root_id=choice['root_id']
                 history_root=_origin(history_root_path)
                 async def history_identity(path):
                     return await lookup_workflow_history_identity(provider,context,root_origin_id=history_root,root_revision=None,path=path,history_supervisor=history,current=current,workspace_root=workspace,chat_id=chat)
@@ -207,8 +196,7 @@ async def dispatch_snapshot(bridge, request: dict) -> dict:
         from src.openclank.files_facade import ProviderContext
         from src.openclank.files_host_provider import _origin
         from src.openclank.workspace_policy_service import resolve_owned_workspace
-        from src.openclank.workflow_artifact_set import apply
-        from src.openclank.workflow_file_access import lookup_workflow_history_identity, authorize_workflow_agent_root
+        from src.openclank.workflow_file_access import lookup_workflow_history_identity, select_workflow_history_root
         identity={field:request[field] for field in _FIELDS}; key=bridge._managed_turn_key(identity)
         if type(identity['executionRevision']) is not int or not 0<=identity['executionRevision']<=9007199254740991: return refused
         # Reuse current turn policy admission without inventing receipt identities.
@@ -287,127 +275,134 @@ async def dispatch_snapshot(bridge, request: dict) -> dict:
                         and await bridge._handle_session_binding_read({'sessionID':root})==binding and resolve_owned_workspace(repository,workspace_id=workspace_id,owner_username=owner,auth_manager=auth,purpose='agent_workspace',observation_only=True)==files_binding and current_sync())
                     except Exception:return False
                 if not await current(): return refused
-                choices=[]
-                for location in repository.list_locations():
-                    path=os.path.realpath(str(getattr(location,'canonical_path','') or ''))
-                    if getattr(location,'kind',None)!='directory' or not getattr(location,'enabled',False) or not os.path.isabs(path): continue
-                    try:
-                        if os.path.commonpath((path,os.path.realpath(workspace)))!=path: continue
-                        choices.append(dict(await authorize_workflow_agent_root(provider,context,path=path,current=current,workspace_root=workspace,chat_id=chat)))
-                    except Exception:continue
-                if not choices:return refused
-                choices.sort(key=lambda item:len(item['root']),reverse=True)
-                if len(choices)>1 and len(choices[0]['root'])==len(choices[1]['root']):return refused
-                history_root_path=choices[0]['root'];history_root_id=choices[0]['root_id']
+                selected=await select_workflow_history_root(provider,context,repository=repository,
+                    workspace=workspace,chat=chat,current=current)
+                history_root_path=selected['root'];history_root_id=selected['root_id']
                 async def history_identity(path):
                     return await lookup_workflow_history_identity(provider,context,root_origin_id=_origin(history_root_path),root_revision=None,
                         path=path,history_supervisor=history,current=current,workspace_root=workspace,chat_id=chat)
-                from src.openclank.transcript_projection import get_mimo_state
-                initial_plan=get_mimo_state(chat,owner=owner).get('plan_state')
-                if not isinstance(initial_plan,dict): return refused
-                initial_assoc=initial_plan.get('artifact_association')
-                if not isinstance(initial_assoc,dict): return refused
-                plan_identity=(initial_plan.get('revision'),initial_plan.get('digest'),json.dumps(initial_assoc,sort_keys=True,separators=(',',':'),ensure_ascii=False))
-                async def snapshot_current():
-                    if not await current(): return False
-                    latest=get_mimo_state(chat,owner=owner).get('plan_state')
-                    assoc=latest.get('artifact_association') if isinstance(latest,dict) else None
-                    return isinstance(assoc,dict) and (latest.get('revision'),latest.get('digest'),json.dumps(assoc,sort_keys=True,separators=(',',':'),ensure_ascii=False))==plan_identity
-                from src.openclank.workflow_file_access import resolve_workflow_member, workflow_status, workflow_create_status
-                from src.openclank.workflow_agent_client import RootedAgentFilesClient
-                def status_client(_path,_binding):
-                    return RootedAgentFilesClient(owner,workspace,workspace_id=workspace_id,chat_id=chat,
-                        history_root_id=history_root_id,history_root_path=history_root_path)
-                async def original_operation(role,name,member):
-                    key=role if name is None else role+':'+name
-                    intent=(member.get('pending_write') if isinstance(member,dict) else None)
-                    create=False
-                    if intent is None and member is None:
-                        intent=(initial_plan.get('artifact_set') or {}).get('metaplan_create') if role=='metaplan' else (initial_assoc.get('create_intents') or {}).get(key)
-                        create=True
-                    if not isinstance(intent,dict): return None
-                    op=intent.get('operation_id')
-                    if not isinstance(op,str) or not re.fullmatch(r'workflowop_[a-f0-9]{64}',op): return None
-                    answer={'operationID':op,'state':'unknown'}
-                    try:
-                        if create:
-                            from src.plan_approval import workflow_member_path
-                            relative=intent.get('relative_path'); session_id=intent.get('writer_session_id')
-                            meta=(initial_assoc.get('members') or {}).get('metaplan')
-                            if (not isinstance(relative,str) or not isinstance(session_id,str) or not isinstance(meta,dict)
-                                    or relative!=workflow_member_path(meta.get('relative_path'),role,name)): return answer
-                            target=os.path.abspath(os.path.join(os.path.realpath(workspace),*relative.split('/')))
-                            if os.path.commonpath((os.path.realpath(workspace),target))!=os.path.realpath(workspace) or os.path.realpath(target)!=target: return answer
-                            result=await workflow_create_status(client_factory=status_client,repository=provider.operation_store,account=account,
-                                workspace=workspace_id,session_id=session_id,key=op,path=target,current=snapshot_current)
-                            if result.get('state')=='committed': answer['state']='committed'
-                            elif result.get('state')=='not_applied': answer['state']='not_applied'
-                        else:
-                            resource=await resolve_workflow_member(facade,context,workspace_root=workspace,member=member,history_identity=history_identity,current=snapshot_current)
-                            result=await workflow_status(facade,context,resource_ref=resource['ref'],resource_id=member['resource_id'],key=op,
-                                history_resource_id=member['history_resource_id'],history_identity=history_identity,current=snapshot_current,client_factory=status_client)
-                            if result.get('state')=='complete': answer['state']='committed'
-                    except Exception: pass
-                    return answer
-                async def item(role,name):
-                    result=await apply(facade=facade,context=context,chat_id=chat,workspace_root=workspace,
-                        subject={'kind':'root_operation','ref':identity['rootOperationID']},role=role,name=name,operation_id='',text=None,
-                        expected_revision=None,status=False,read=True,current=snapshot_current,current_sync=current_sync,history_identity=history_identity,
-                        writer_session_id=identity['sessionID'],client_factory=lambda *_:None,history_root_id=history_root_id,history_root_path=history_root_path)
-                    key=role if name is None else role+':'+name
-                    member=(initial_assoc.get('members') or {}).get(key)
-                    operation=await original_operation(role,name,member)
-                    if result.get('state')!='found':
-                        answer={'state':result.get('state','unavailable')}
-                    else:
-                        text=result['text'];answer={'state':'found','text':text,'textSHA256':hashlib.sha256(text.encode('utf-8')).hexdigest(),'revision':result['revision']}
-                    if operation is not None: answer['operation']=operation
-                    return answer
-                checkpoint=await item('checkpoint',None);notes=await item('concern','notes')
-                plan=get_mimo_state(chat,owner=owner).get('plan_state'); assoc=plan.get('artifact_association') if isinstance(plan,dict) else None
-                members=assoc.get('members') if isinstance(assoc,dict) else None
-                progress=[];complete=isinstance(members,dict);total=0
-                if isinstance(members,dict):
-                    intents=assoc.get('create_intents') if isinstance(assoc,dict) else None
-                    intents=intents if isinstance(intents,dict) else {}
-                    keys=sorted({key for key in (*members.keys(),*intents.keys()) if isinstance(key,str) and key.startswith('progress:')})
-                    if len(keys)>32: complete=False
-                    for key in keys[:32]:
-                        member=members.get(key); intent=intents.get(key)
-                        if member is None: complete=False
-                        provenance=member if isinstance(member,dict) else intent
-                        ref=provenance.get('task_ref') if isinstance(provenance,dict) else None
-                        if (not isinstance(ref,dict) or set(ref)!={'kind','sessionID','taskID','assignmentEventID'} or ref.get('kind')!='native-task'
-                                or not isinstance(ref.get('sessionID'),str) or not isinstance(ref.get('taskID'),str)
-                                or not re.fullmatch(r'T[0-9]+(?:\.[0-9]+)*',ref['taskID']) or type(ref.get('assignmentEventID')) is not int
-                                or not 0<ref['assignmentEventID']<=9007199254740991): complete=False; continue
-                        name='task-'+_digest(['openclank.workflow.task-ref.v1',ref['sessionID'],ref['taskID'],ref['assignmentEventID']])
-                        if key!='progress:'+name: complete=False; continue
-                        public_ref={'sessionID':ref['sessionID'],'taskID':ref['taskID'],'assignmentEventID':ref['assignmentEventID']}
-                        operation=await original_operation('progress',name,member)
-                        if operation is not None and operation.get('state')=='unknown': complete=False
-                        if member is None:
-                            value={'taskRef':public_ref,'state':'unknown'}
-                            if operation is not None: value['operation']=operation
-                            progress.append(value)
-                            continue
-                        try:
-                            result=await apply(facade=facade,context=context,chat_id=chat,workspace_root=workspace,
-                                subject={'kind':'root_operation','ref':identity['rootOperationID']},role='progress',name=name,operation_id='',text=None,
-                                expected_revision=None,status=False,read=True,current=snapshot_current,current_sync=current_sync,history_identity=history_identity,
-                                writer_session_id=identity['sessionID'],client_factory=lambda *_:None,history_root_id=history_root_id,history_root_path=history_root_path,task_ref=ref)
-                            state_name=result.get('state')
-                            if state_name=='found':
-                                text=result['text'];size=len(text.encode('utf-8'))
-                                if total+size>262144: complete=False;continue
-                                total+=size;value={'taskRef':public_ref,'state':'found','text':text,
-                                    'textSHA256':hashlib.sha256(text.encode('utf-8')).hexdigest(),'revision':result['revision']}
-                            else:
-                                complete=False;value={'taskRef':public_ref,'state':state_name if state_name in {'not_found','unknown','unavailable'} else 'unavailable'}
-                        except Exception:
-                            complete=False;value={'taskRef':public_ref,'state':'unavailable'}
-                        if operation is not None: value['operation']=operation
-                        progress.append(value)
-                if not await snapshot_current(): return refused
-                return {'checkpoint':checkpoint,'notes':notes,'progress':{'items':progress,'complete':complete}}
+                return await read_workflow_snapshot(
+                    facade=facade, context=context, chat=chat, workspace=workspace, identity=identity,
+                    current=current, current_sync=current_sync, history_identity=history_identity,
+                    history_root_id=history_root_id, history_root_path=history_root_path)
     except Exception:return refused
+
+
+async def read_workflow_snapshot(*, facade, context, chat, workspace, identity, current, current_sync,
+                                 history_identity, history_root_id, history_root_path):
+    """Project checkpoint context through the caller's already admitted Files scope."""
+    owner, account, workspace_id = context.owner_username, context.owner_subject_id, context.workspace_id
+    provider = facade._providers.get("host")
+    refused = {"checkpoint": {"state": "unavailable"}, "notes": {"state": "unavailable"},
+               "progress": {"items": [], "complete": False}}
+    if provider is None or not await current():
+        return refused
+    from src.openclank.workflow_artifact_set import apply
+    from src.openclank.transcript_projection import get_mimo_state
+    initial_plan=get_mimo_state(chat,owner=owner).get('plan_state')
+    if not isinstance(initial_plan,dict): return refused
+    initial_assoc=initial_plan.get('artifact_association')
+    if not isinstance(initial_assoc,dict): return refused
+    plan_identity=(initial_plan.get('revision'),initial_plan.get('digest'),json.dumps(initial_assoc,sort_keys=True,separators=(',',':'),ensure_ascii=False))
+    async def snapshot_current():
+        if not await current(): return False
+        latest=get_mimo_state(chat,owner=owner).get('plan_state')
+        assoc=latest.get('artifact_association') if isinstance(latest,dict) else None
+        return isinstance(assoc,dict) and (latest.get('revision'),latest.get('digest'),json.dumps(assoc,sort_keys=True,separators=(',',':'),ensure_ascii=False))==plan_identity
+    from src.openclank.workflow_file_access import resolve_workflow_member, workflow_status, workflow_create_status
+    from src.openclank.workflow_agent_client import RootedAgentFilesClient
+    def status_client(_path,_binding):
+        return RootedAgentFilesClient(owner,workspace,workspace_id=workspace_id,chat_id=chat,
+            history_root_id=history_root_id,history_root_path=history_root_path)
+    async def original_operation(role,name,member):
+        key=role if name is None else role+':'+name
+        intent=(member.get('pending_write') if isinstance(member,dict) else None)
+        create=False
+        if intent is None and member is None:
+            intent=(initial_plan.get('artifact_set') or {}).get('metaplan_create') if role=='metaplan' else (initial_assoc.get('create_intents') or {}).get(key)
+            create=True
+        if not isinstance(intent,dict): return None
+        op=intent.get('operation_id')
+        if not isinstance(op,str) or not re.fullmatch(r'workflowop_[a-f0-9]{64}',op): return None
+        answer={'operationID':op,'state':'unknown'}
+        try:
+            if create:
+                from src.plan_approval import workflow_member_path
+                relative=intent.get('relative_path'); session_id=intent.get('writer_session_id')
+                meta=(initial_assoc.get('members') or {}).get('metaplan')
+                if (not isinstance(relative,str) or not isinstance(session_id,str) or not isinstance(meta,dict)
+                        or relative!=workflow_member_path(meta.get('relative_path'),role,name)): return answer
+                target=os.path.abspath(os.path.join(os.path.realpath(workspace),*relative.split('/')))
+                if os.path.commonpath((os.path.realpath(workspace),target))!=os.path.realpath(workspace) or os.path.realpath(target)!=target: return answer
+                result=await workflow_create_status(client_factory=status_client,repository=provider.operation_store,account=account,
+                    workspace=workspace_id,session_id=session_id,key=op,path=target,current=snapshot_current)
+                if result.get('state')=='committed': answer['state']='committed'
+                elif result.get('state')=='not_applied': answer['state']='not_applied'
+            else:
+                resource=await resolve_workflow_member(facade,context,workspace_root=workspace,member=member,history_identity=history_identity,current=snapshot_current)
+                result=await workflow_status(facade,context,resource_ref=resource['ref'],resource_id=member['resource_id'],key=op,
+                    history_resource_id=member['history_resource_id'],history_identity=history_identity,current=snapshot_current,client_factory=status_client)
+                if result.get('state')=='complete': answer['state']='committed'
+        except Exception: pass
+        return answer
+    async def item(role,name):
+        result=await apply(facade=facade,context=context,chat_id=chat,workspace_root=workspace,
+            subject={'kind':'root_operation','ref':identity['rootOperationID']},role=role,name=name,operation_id='',text=None,
+            expected_revision=None,status=False,read=True,current=snapshot_current,current_sync=current_sync,history_identity=history_identity,
+            writer_session_id=identity['sessionID'],client_factory=lambda *_:None,history_root_id=history_root_id,history_root_path=history_root_path)
+        key=role if name is None else role+':'+name
+        member=(initial_assoc.get('members') or {}).get(key)
+        operation=await original_operation(role,name,member)
+        if result.get('state')!='found':
+            answer={'state':result.get('state','unavailable')}
+        else:
+            text=result['text'];answer={'state':'found','text':text,'textSHA256':hashlib.sha256(text.encode('utf-8')).hexdigest(),'revision':result['revision']}
+        if operation is not None: answer['operation']=operation
+        return answer
+    checkpoint=await item('checkpoint',None);notes=await item('concern','notes')
+    plan=get_mimo_state(chat,owner=owner).get('plan_state'); assoc=plan.get('artifact_association') if isinstance(plan,dict) else None
+    members=assoc.get('members') if isinstance(assoc,dict) else None
+    progress=[];complete=isinstance(members,dict);total=0
+    if isinstance(members,dict):
+        intents=assoc.get('create_intents') if isinstance(assoc,dict) else None
+        intents=intents if isinstance(intents,dict) else {}
+        keys=sorted({key for key in (*members.keys(),*intents.keys()) if isinstance(key,str) and key.startswith('progress:')})
+        if len(keys)>32: complete=False
+        for key in keys[:32]:
+            member=members.get(key); intent=intents.get(key)
+            if member is None: complete=False
+            provenance=member if isinstance(member,dict) else intent
+            ref=provenance.get('task_ref') if isinstance(provenance,dict) else None
+            if (not isinstance(ref,dict) or set(ref)!={'kind','sessionID','taskID','assignmentEventID'} or ref.get('kind')!='native-task'
+                    or not isinstance(ref.get('sessionID'),str) or not isinstance(ref.get('taskID'),str)
+                    or not re.fullmatch(r'T[0-9]+(?:\.[0-9]+)*',ref['taskID']) or type(ref.get('assignmentEventID')) is not int
+                    or not 0<ref['assignmentEventID']<=9007199254740991): complete=False; continue
+            name='task-'+_digest(['openclank.workflow.task-ref.v1',ref['sessionID'],ref['taskID'],ref['assignmentEventID']])
+            if key!='progress:'+name: complete=False; continue
+            public_ref={'sessionID':ref['sessionID'],'taskID':ref['taskID'],'assignmentEventID':ref['assignmentEventID']}
+            operation=await original_operation('progress',name,member)
+            if operation is not None and operation.get('state')=='unknown': complete=False
+            if member is None:
+                value={'taskRef':public_ref,'state':'unknown'}
+                if operation is not None: value['operation']=operation
+                progress.append(value)
+                continue
+            try:
+                result=await apply(facade=facade,context=context,chat_id=chat,workspace_root=workspace,
+                    subject={'kind':'root_operation','ref':identity['rootOperationID']},role='progress',name=name,operation_id='',text=None,
+                    expected_revision=None,status=False,read=True,current=snapshot_current,current_sync=current_sync,history_identity=history_identity,
+                    writer_session_id=identity['sessionID'],client_factory=lambda *_:None,history_root_id=history_root_id,history_root_path=history_root_path,task_ref=ref)
+                state_name=result.get('state')
+                if state_name=='found':
+                    text=result['text'];size=len(text.encode('utf-8'))
+                    if total+size>262144: complete=False;continue
+                    total+=size;value={'taskRef':public_ref,'state':'found','text':text,
+                        'textSHA256':hashlib.sha256(text.encode('utf-8')).hexdigest(),'revision':result['revision']}
+                else:
+                    complete=False;value={'taskRef':public_ref,'state':state_name if state_name in {'not_found','unknown','unavailable'} else 'unavailable'}
+            except Exception:
+                complete=False;value={'taskRef':public_ref,'state':'unavailable'}
+            if operation is not None: value['operation']=operation
+            progress.append(value)
+    if not await snapshot_current(): return refused
+    return {'checkpoint':checkpoint,'notes':notes,'progress':{'items':progress,'complete':complete}}

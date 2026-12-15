@@ -9,11 +9,12 @@ import * as ManagedProvider from '../acp/managed-provider'
 import type { ActorExecutionIdentity } from '../actor/turn'
 import { isAdmittedToolTimingTurn } from '../session/tool-timing'
 import { encodeRowDelta, applyRowDelta } from '../session/gcf-row-delta'
-import { encodeGenericStream, encodeGraphStream, graphStreamAvailable, decodeGraphStream } from '../session/gcf-native'
+import { createGcfArtifact, encodeGenericStream, encodeGraphStream, graphStreamAvailable, decodeGraphStream, type GcfArtifact } from '../session/gcf-native'
+import { nativeIngressForActor } from '@/provider/native-driver-ingress'
 import { parseJsonInput, type Node } from '../util/toon-subset'
 
 const text = z.string().describe('Explicit input text, at most 51,200 UTF-8 bytes.')
-const parameters = z.discriminatedUnion('direction', [
+const explicitOperations = [
   z.object({ direction: z.literal('encode'), text }).strict(),
   z.object({ direction: z.literal('encode_stream'), text }).strict(),
   z.object({ direction: z.literal('encode_graph_stream'), text }).strict(),
@@ -21,10 +22,20 @@ const parameters = z.discriminatedUnion('direction', [
   z.object({ direction: z.literal('decode'), text }).strict(),
   z.object({ direction: z.literal('delta'), text, base_text: text }).strict(),
   z.object({ direction: z.literal('apply_delta'), text, base_text: text }).strict(),
+] as const
+export const gcfExplicitParameters = z.discriminatedUnion('direction', explicitOperations)
+const parameters = z.discriminatedUnion('direction', [
+  ...explicitOperations,
   z.object({ direction: z.literal('session_open'), message_id:z.string().min(1).max(256), part_id:z.string().min(1).max(256) }).strict(),
   z.object({ direction: z.literal('session_inspect') }).strict(),
   z.object({ direction: z.literal('session_reset') }).strict(),
 ])
+const viewClaim = z.strictObject({accountID: z.string().min(1).max(256), settingsRevision: z.string().regex(/^[0-9a-f]{64}$/)})
+const sourceAck = z.strictObject({
+  version: z.literal(1), accountID: z.string(), chatID: z.string(), actorID: z.string(), sessionID: z.string(),
+  messageID: z.string(), partID: z.string(), revision: z.number().int().positive(), outputBytes: z.number().int().min(100).max(51200),
+  contentHash: z.string().regex(/^[0-9a-f]{64}$/), outputSHA256: z.string().regex(/^[0-9a-f]{64}$/),
+})
 const policy = 'gcf-generic-v3-safe-integers-v1'
 
 type StreamEvent = {op:'kv';name:string;value:null|boolean|number|string} | {op:'begin';name:string;fields:string[]} | {op:'row';values:(null|boolean|number|string)[]} | {op:'end'}
@@ -67,8 +78,65 @@ export const GcfPreviewTool = Tool.define('gcf_preview', Effect.succeed({
   parameters,
   execute: (args: z.infer<typeof parameters>, ctx: Tool.Context) => Effect.gen(function* () {
     if (ctx.abort.aborted) throw new Error('Cancelled')
+    const actorID = ctx.actorID ?? "main"
+    const native = nativeIngressForActor(ctx.sessionID, actorID)
+    const callID = ctx.callID
     if (args.direction === 'session_open' || args.direction === 'session_inspect' || args.direction === 'session_reset') {
       const unavailable = () => ({title:'GCF session view unavailable',output:'Unavailable: reanchor from a current authorized original.',metadata:{state:'unavailable',truncated:false}})
+      if (native) {
+        const bridge = native.o08
+        const receipt = callID && bridge?.admission(callID)
+        const settingsRevision = native.gcfSessionViewRevision
+        if (!callID || !bridge || !receipt || !settingsRevision) return unavailable()
+        const current = () => !ctx.abort.aborted && !native.signal.aborted
+          && bridge.admission(callID) === receipt && nativeIngressForActor(ctx.sessionID, actorID) === native
+        const claim = yield* Effect.promise(() => bridge.gcf(callID, ctx.abort).catch(() => undefined))
+        const view = viewClaim.safeParse(claim?.view)
+        if (!view.success || view.data.settingsRevision !== settingsRevision || !claim?.artifact || !current()) return unavailable()
+        let artifact: GcfArtifact
+        try { artifact = createGcfArtifact(claim.artifact) } catch { return unavailable() }
+        const artifactID = artifact.identity()
+        if (!artifactID || artifact.availability() !== "available") return unavailable()
+        yield* ctx.ask({permission:'gcf_preview',patterns:['*'],always:['*'],metadata:{}})
+        const confirmed = yield* Effect.promise(() => bridge.gcf(callID, ctx.abort).catch(() => undefined))
+        if (!confirmed || JSON.stringify(confirmed) !== JSON.stringify(claim) || !current()) return unavailable()
+        const read = async (messageID: string, partID: string) => {
+          if (!current()) return
+          const reply = await bridge.gcf(callID, ctx.abort, {messageID, partID}).catch(() => undefined)
+          const checked = sourceAck.safeParse(reply?.source)
+          if (!checked.success || !current()) return
+          return checked.data
+        }
+        const owner = {
+          scope: {accountID: view.data.accountID, sessionID: ctx.sessionID, actorID, executionRevision: bridge.identity.executionRevision,
+                  rootOperationID: bridge.identity.rootOperationID, admission: settingsRevision, artifactID},
+          current,
+          sourceAck: async (sourceActor: string, part: import('../session/message-v2').ToolPart) => {
+            if (sourceActor !== actorID) return
+            return read(part.messageID, part.id)
+          },
+          checkSources: async (sources: import('../acp/openclank-protocol').HistorySourceRef[]) => {
+            for (const source of sources) {
+              const checked = await read(source.messageID, source.partID)
+              if (!checked || checked.actorID !== actorID || checked.accountID !== view.data.accountID ||
+                  checked.revision !== source.revision || checked.contentHash !== source.contentHash ||
+                  checked.outputSHA256 !== source.outputSHA256 || checked.outputBytes !== source.outputBytes) return false
+            }
+            return current()
+          },
+        }
+        if (args.direction === 'session_reset') {
+          const result = resetGcfSessionView(owner)
+          return {title:'GCF session view',output:result.state === 'cleared' ? 'Scoped descriptor cleared.' : 'Unavailable.',metadata:{...result,truncated:false}}
+        }
+        if (args.direction === 'session_open') {
+          const result = yield* Effect.promise(() => openGcfSessionView(owner, args.message_id, args.part_id))
+          return {title:'GCF session view',output:result.state === 'opened' ? 'Scoped original descriptor opened; reanchor requires a fresh source check.' : 'Unavailable: reanchor from a current authorized original.',metadata:{...result,truncated:false}}
+        }
+        const result = yield* Effect.promise(() => inspectGcfSessionView(owner))
+        if (result.state !== 'reanchor' || !current()) return unavailable()
+        return {title:'GCF authorized original reanchor',output:result.original,metadata:{state:'reanchor',sourceSHA256:result.source.outputSHA256,sourceBytes:result.source.outputBytes,sourceRevision:result.source.revision,truncated:false}}
+      }
       const turn=ctx.extra?.actorExecution as ActorExecutionIdentity | undefined
       if (!turn || turn.sessionID!==ctx.sessionID || !turn.rootOperationID || !turn.innerTurnID) return unavailable()
       const original=ManagedProvider.currentOriginalPromptHostContext(turn.sessionID,turn.rootOperationID)
@@ -124,22 +192,42 @@ export const GcfPreviewTool = Tool.define('gcf_preview', Effect.succeed({
     if (deltaMode && (baseBytes > 51200 || inputBytes + baseBytes > 102400)) return { title: 'GCF preview refused', output: 'Refused: input exceeds the bounded profile.', metadata: { direction: args.direction, policy, state: 'refused', reason: 'too_large', inputBytes, outputBytes: 0, truncated: false, ...deltaMeta } }
     if (inputBytes > 51200) return { title: 'GCF preview refused', output: 'Refused: input exceeds 51,200 UTF-8 bytes.', metadata: { direction: args.direction, policy, state: 'refused', reason: 'too_large', inputBytes, outputBytes: 0, truncated: false, ...deltaMeta } }
     const id = ctx.extra?.actorExecution as ActorExecutionIdentity | undefined
-    if (!id || id.sessionID !== ctx.sessionID || !id.rootOperationID || !id.innerTurnID) return unavailable()
-    const turn = { sessionID: id.sessionID, actorID: id.actorID, executionRevision: id.executionRevision, rootOperationID: id.rootOperationID, innerTurnID: id.innerTurnID }
-    const issuer = ManagedProvider.currentActorToolTimingIssuer(id.sessionID, id.actorID, id.executionRevision, id.rootOperationID)
-    const scope = ManagedProvider.currentScope(id.sessionID, id.actorID, id.executionRevision)
-    const original = ManagedProvider.currentOriginalPromptHostContext(id.sessionID, id.rootOperationID)
-    const actor = ManagedProvider.currentActorHostContext(id.sessionID, id.actorID, id.executionRevision)
-    const artifact = original?.gcfArtifact
+    if (!native && (!id || id.sessionID !== ctx.sessionID || !id.rootOperationID || !id.innerTurnID)) return unavailable()
+    const turn = id?.rootOperationID && id.innerTurnID ? {
+      sessionID: id.sessionID, actorID: id.actorID, executionRevision: id.executionRevision,
+      rootOperationID: id.rootOperationID, innerTurnID: id.innerTurnID,
+    } : undefined
+    const issuer = turn && ManagedProvider.currentActorToolTimingIssuer(turn.sessionID, turn.actorID, turn.executionRevision, turn.rootOperationID)
+    const scope = turn && ManagedProvider.currentScope(turn.sessionID, turn.actorID, turn.executionRevision)
+    const original = turn && ManagedProvider.currentOriginalPromptHostContext(turn.sessionID, turn.rootOperationID)
+    const actor = turn && ManagedProvider.currentActorHostContext(turn.sessionID, turn.actorID, turn.executionRevision)
+    const receipt = callID && native?.o08?.admission(callID)
+    const nativeClaim = native && callID && receipt
+      ? yield* Effect.promise(() => native.o08?.gcf(callID, ctx.abort).catch(() => undefined) ?? Promise.resolve(undefined))
+      : undefined
+    let artifact: GcfArtifact | undefined
+    try {
+      artifact = native ? (nativeClaim?.artifact === undefined ? undefined : createGcfArtifact(nativeClaim.artifact)) : original?.gcfArtifact
+    } catch {
+      return unavailable()
+    }
     const identity = artifact?.identity()
-    const current = () => !ctx.abort.aborted && !!scope && !!issuer?.isAlive() && !!artifact && !!identity &&
-      isAdmittedToolTimingTurn(id, turn) && ManagedProvider.currentScope(id.sessionID, id.actorID, id.executionRevision) === scope &&
-      ManagedProvider.currentActorToolTimingIssuer(id.sessionID, id.actorID, id.executionRevision, id.rootOperationID!) === issuer &&
-      ManagedProvider.currentOriginalPromptHostContext(id.sessionID, id.rootOperationID!)?.gcfArtifact === artifact &&
-      ManagedProvider.currentActorHostContext(id.sessionID, id.actorID, id.executionRevision)?.gcfArtifact === artifact &&
-      artifact.identity() === identity && artifact.availability() === 'available' && (!deltaMode || artifact.decodeAvailability() === 'available')
-    if (!artifact || actor?.gcfArtifact !== artifact || !current()) return unavailable()
+    const current = () => !ctx.abort.aborted && !!artifact && !!identity &&
+      artifact.identity() === identity && artifact.availability() === 'available' && (!deltaMode || artifact.decodeAvailability() === 'available') &&
+      (native
+        ? !native.signal.aborted && !!callID && !!receipt && native.o08?.admission(callID) === receipt &&
+          nativeIngressForActor(ctx.sessionID, ctx.actorID ?? "main") === native
+        : !!id && !!turn && !!scope && !!issuer?.isAlive() && isAdmittedToolTimingTurn(id, turn) &&
+          ManagedProvider.currentScope(turn.sessionID, turn.actorID, turn.executionRevision) === scope &&
+          ManagedProvider.currentActorToolTimingIssuer(turn.sessionID, turn.actorID, turn.executionRevision, turn.rootOperationID) === issuer &&
+          ManagedProvider.currentOriginalPromptHostContext(turn.sessionID, turn.rootOperationID)?.gcfArtifact === artifact &&
+          ManagedProvider.currentActorHostContext(turn.sessionID, turn.actorID, turn.executionRevision)?.gcfArtifact === artifact)
+    if (!artifact || (!native && actor?.gcfArtifact !== artifact) || !current()) return unavailable()
     yield* ctx.ask({ permission: 'gcf_preview', patterns: ['*'], always: ['*'], metadata: {} })
+    if (native && callID) {
+      const confirmed = yield* Effect.promise(() => native.o08?.gcf(callID, ctx.abort).catch(() => undefined) ?? Promise.resolve(undefined))
+      if (confirmed === undefined || JSON.stringify(confirmed) !== JSON.stringify(nativeClaim)) return unavailable()
+    }
     if (ctx.abort.aborted) throw new Error('Cancelled')
     if (!current()) return unavailable()
     if (args.direction === 'delta' || args.direction === 'apply_delta') {

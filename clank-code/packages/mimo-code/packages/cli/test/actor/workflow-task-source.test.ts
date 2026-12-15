@@ -6,7 +6,7 @@ import { TaskRegistry } from '../../src/task/registry'
 import { Database, sql } from '../../src/storage'
 import { ManagedProvider } from '../../src/acp/managed-provider'
 import { markAdmittedToolTimingTurn, retireAdmittedToolTimingTurn } from '../../src/session/tool-timing'
-import { bindWorkflowTaskAssignment, claimWorkflowWriter, readWorkflowSource, releaseWorkflowTaskAssignment, recordWorkflowTaskCommit, workflowTaskCommitted, workflowTaskAssignmentCurrent } from '../../src/session/workflow-source'
+import { bindWorkflowTaskAssignment, claimWorkflowWriter, nativeWorkflowAssignment, readWorkflowSource, releaseWorkflowTaskAssignment, recordWorkflowTaskCommit, workflowTaskCommitted, workflowTaskAssignmentCurrent } from '../../src/session/workflow-source'
 import { tmpdir } from '../fixture/fixture'
 
 test('task progress needs actual start and rejects reassignment away and back', async () => {
@@ -23,20 +23,40 @@ test('task progress needs actual start and rejects reassignment away and back', 
    spies.push(spyOn(ManagedProvider,'currentScope').mockReturnValue(scope),spyOn(ManagedProvider,'currentActorToolTimingIssuer').mockReturnValue(issuer),spyOn(ManagedProvider,'currentActorHostContext').mockReturnValue({ownerAccountID:'account',chatID:'chat',workspaceID:'workspace'}))
    markAdmittedToolTimingTurn(actor,actor)
    expect(bindWorkflowTaskAssignment({...actor,taskID:task.id},{...task,owner:'writer'})).toBe(false)
+   expect(nativeWorkflowAssignment(actor,actor,()=>true)).toBeUndefined()
    const started=await rt.runPromise(TaskRegistry.Service.use(s=>s.start({session_id:session.id,id:task.id,owner:'writer'})))
    expect(bindWorkflowTaskAssignment({...actor,taskID:task.id},started)).toBe(true)
    const grant=claimWorkflowWriter(actor)!
    expect(grant.source.source).toMatchObject({kind:'native-task',sessionID:session.id,taskID:task.id})
    expect(readWorkflowSource(grant.sourceToken)?.state).toBe('current')
    const operationID='workflowop_'+'a'.repeat(64)
+   expect(nativeWorkflowAssignment(actor,{...actor,innerTurnID:'other'},()=>true)).toBeUndefined()
+   let nativeLive=true
+   const native=nativeWorkflowAssignment(actor,actor,()=>nativeLive)!
+   expect(native.source).toEqual(grant.source.source)
+   const releasePin=native.pin()!
+   expect(native.pin()).toBeUndefined()
+   await expect(rt.runPromise(TaskRegistry.Service.use(s=>s.start({session_id:session.id,id:task.id,owner:'other'}))))
+     .rejects.toThrow('assigned writer is committing')
+   expect(native.current()).toBe(true)
+   releasePin()
    expect(workflowTaskAssignmentCurrent(session.id,'writer',task.id)).toBe(true)
    expect(workflowTaskCommitted(session.id,'writer',task.id)).toBe(false)
+   native.record(JSON.stringify({state:'complete',operationID}))
+   expect(workflowTaskCommitted(session.id,'writer',task.id)).toBe(false)
+   native.record(JSON.stringify({state:'complete',operationID,resourceRef:'file:local-id',
+     revision:{kind:'hostFingerprint',value:'sha256:'+'1'.repeat(64)+':0'}}))
+   expect(workflowTaskCommitted(session.id,'writer',task.id)).toBe(true)
+   nativeLive=false
+   expect(native.current()).toBe(false)
+   nativeLive=true
    expect(recordWorkflowTaskCommit(actor,grant.sourceToken,operationID)).toBe(true)
    retireAdmittedToolTimingTurn(actor)
    expect(workflowTaskCommitted(session.id,'writer',task.id)).toBe(true)
    await rt.runPromise(TaskRegistry.Service.use(s=>s.start({session_id:session.id,id:task.id,owner:'other'})))
    await rt.runPromise(TaskRegistry.Service.use(s=>s.start({session_id:session.id,id:task.id,owner:'writer'})))
    expect(readWorkflowSource(grant.sourceToken)).toBeUndefined()
+   expect(native.current()).toBe(false)
    expect(claimWorkflowWriter(actor)).toBeUndefined()
    expect(workflowTaskAssignmentCurrent(session.id,'writer',task.id)).toBe(false)
    expect(workflowTaskCommitted(session.id,'writer',task.id)).toBe(false)

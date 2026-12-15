@@ -1,0 +1,57 @@
+{
+ "name": "clanker-dark__rain",
+ "reviewed": true,
+ "reviewNote": "Parent, 2026-12-07: capture viewed on a contact sheet (faint dark patterns also contrast-boosted); drawn and recognisable as this pattern. Anchors the preimage look.",
+ "capture": {
+  "theme": "clanker-dark",
+  "pattern": "rain",
+  "viewport": "1280x800",
+  "seeds": [
+   20261206,
+   77
+  ],
+  "settleMs": 2500,
+  "samplesPerSeed": 3,
+  "sampleGapMs": 700
+ },
+ "statistics": {
+  "width": 1280,
+  "height": 800,
+  "ground": "#191a1e",
+  "tint": "#1c1c20",
+  "dominant": [
+   {
+    "colour": "#111111",
+    "share": 0.9931
+   },
+   {
+    "colour": "#111122",
+    "share": 0.0032
+   },
+   {
+    "colour": "#221122",
+    "share": 0.0014
+   },
+   {
+    "colour": "#222222",
+    "share": 0.0008
+   },
+   {
+    "colour": "#112222",
+    "share": 0.0007
+   }
+  ],
+  "coverage": 0.01693,
+  "strength": 0.06893,
+  "edgeDensity": 0.00714,
+  "meanLuminance": 0.1024
+ },
+ "tolerances": {
+  "groundDistance": 8,
+  "tintDistance": 16,
+  "coverage": 0.00508,
+  "strength": 0.02068,
+  "edgeDensity": 0.00214,
+  "meanLuminance": 0.01
+ }
+}

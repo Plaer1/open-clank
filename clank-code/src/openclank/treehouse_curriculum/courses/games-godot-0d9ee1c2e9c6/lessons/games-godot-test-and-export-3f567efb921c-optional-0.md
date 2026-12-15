@@ -1,1 +1,1 @@
-The response includes an actual exported-build run and identifies an export-specific failure check.
+Start the exported executable from its output folder. Check which scene opens and whether a needed resource appears. Record the platform and versions alongside the observed outcome so someone else can repeat the run.

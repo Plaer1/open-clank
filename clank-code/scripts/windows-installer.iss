@@ -25,9 +25,9 @@
 
 [Setup]
 AppId=OpenClank.Beta1.{#Target}
-AppName=Open Clank Beta 3 ({#Target})
+AppName=Open Clank Beta 4 ({#Target})
 AppVersion={#AppVersion}
-AppVerName=Open Clank {#AppVersion} Beta 3 ({#Target})
+AppVerName=Open Clank {#AppVersion} Beta 4 ({#Target})
 AppPublisher=Open Clank
 AppPublisherURL=https://github.com/Plaer1/open-clank
 DefaultDirName={localappdata}\Programs\Open Clank Beta\{#Target}
@@ -41,7 +41,7 @@ UninstallDisplayIcon={app}\open-clank.ico
 SetupIconFile=..\static\icons\open-clank-setup.ico
 UninstallFilesDir={app}
 OutputDir={#OutputRoot}
-OutputBaseFilename=Open-Clank-{#AppVersion}-{#Target}-Setup
+OutputBaseFilename=Open-Clank-Beta-4-{#Target}-{#Edition}-Setup
 Compression=lzma2/fast
 SolidCompression=no
 LicenseFile={#SetupCredits}\terms.rtf
@@ -75,7 +75,6 @@ ClickNext=Choose Continue to proceed.
 FinishedHeadingLabel=Open Clank is ready
 
 [Tasks]
-Name: "downloadart"; Description: "Install complete offline emoji artwork (download about 449 MB, or use existing release parts)"; Flags: checkedonce
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 
 [Files]
@@ -83,10 +82,14 @@ Source: "{#ThemeArt}\*.ttf"; Flags: dontcopy
 Source: "{#ThemeArt}\*.png"; Flags: dontcopy
 Source: "..\static\icons\open-clank-appimage-eye.png"; Flags: dontcopy
 Source: "..\static\brand\open-clank\installer\terms.txt"; Flags: dontcopy
-Source: "{#SetupCredits}\notice-list.txt"; Flags: dontcopy
+Source: "{#SetupCredits}\credits-*.txt"; Flags: dontcopy
 Source: "{#SetupCredits}\notice-*.rtf"; Flags: dontcopy
 Source: "..\static\icons\open-clank-setup.ico"; DestDir: "{app}"; DestName: "open-clank.ico"; Flags: ignoreversion
 Source: "{#BundleRoot}\*"; DestDir: "{app}\payload"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+#ifdef EmojiPack
+Source: "{#EmojiPack}"; DestDir: "{code:EmojiArtworkDirectory}"; DestName: "emoji-assets.pack"; Flags: ignoreversion onlyifdoesntexist uninsneveruninstall
+#endif
 
 [Icons]
 Name: "{group}\Open Clank"; Filename: "{app}\payload\openclank.exe"; IconFilename: "{app}\open-clank.ico"; Parameters: "server start --open-browser"; WorkingDir: "{app}\payload"
@@ -95,31 +98,17 @@ Name: "{group}\Uninstall Open Clank"; Filename: "{uninstallexe}"
 Name: "{userdesktop}\Open Clank Beta ({#Target})"; Filename: "{app}\payload\openclank.exe"; IconFilename: "{app}\open-clank.ico"; Parameters: "server start --open-browser"; WorkingDir: "{app}\payload"; Tasks: desktopicon
 
 [Code]
-const
-  ArtworkBaseURL = 'https://github.com/Plaer1/open-clank/releases/download/v1.0.2-beta.1-artwork-compact/';
-  ArtworkBytes = 449189888;
 var
-  ArtworkPage: TInputQueryWizardPage;
-  ArtworkBrowseButton: TNewButton;
-  DownloadPage: TDownloadWizardPage;
-  PartsDirectory: String;
   RailSteps: array[0..3] of TNewStaticText;
   CreditsList: TNewComboBox;
+NoticeNumbers: TArrayOfString;
+CreditsTitle, CreditsDescription: String;
   TitlePanel: TPanel;
   Stripes: array[0..5] of TPanel;
   FrameHandles: array[0..4] of HWND;
   FrameCallbacks: array[0..4] of NativeUInt;
 
 
-
-procedure BrowseArtworkParts(Sender: TObject);
-var
-  Directory: String;
-begin
-  Directory := ArtworkPage.Values[0];
-  if BrowseForFolder('Select the folder containing the artwork release files', Directory, False) then
-    ArtworkPage.Values[0] := Directory;
-end;
 
 function ReleaseCapture: Boolean;
   external 'ReleaseCapture@user32.dll stdcall';
@@ -357,7 +346,7 @@ begin
   TitleText := LabelOn(TitlePanel,'Open Clank Setup',ScaleX(39),ScaleY(6),ScaleX(170),ScaleY(26),$48bef6);
   TitleText.Font.Style := [fsBold];
   TitleText.Font.Size := 11;
-  Version := LabelOn(TitlePanel,'Beta 3 · Windows',TitlePanel.Width-ScaleX(234),ScaleY(8),ScaleX(132),ScaleY(21),$b0bfc5);
+  Version := LabelOn(TitlePanel,'Beta 4 · Windows',TitlePanel.Width-ScaleX(234),ScaleY(8),ScaleX(132),ScaleY(21),$b0bfc5);
   Version.Font.Name := 'Comic Clank Mono';
   Version.Alignment := taRightJustify;
   Version.Anchors := [akTop,akRight];
@@ -413,7 +402,7 @@ procedure SelectNotice(Sender: TObject);
 var Body: AnsiString;
     Name: String;
 begin
-  Name := 'notice-'+IntToStr(CreditsList.ItemIndex)+'.rtf';
+  Name := 'notice-'+NoticeNumbers[CreditsList.ItemIndex]+'.rtf';
   if not FileExists(ExpandConstant('{tmp}\')+Name) then ExtractTemporaryFile(Name);
   if not LoadStringFromFile(ExpandConstant('{tmp}\')+Name,Body) then
     RaiseException('Unable to open the selected notice.');
@@ -442,25 +431,59 @@ begin
   WizardForm.LicenseMemo.Hide;
 end;
 
+function GetUserDefaultUILanguage: Word;
+  external 'GetUserDefaultUILanguage@kernel32.dll stdcall';
+function ReadWindowStyle(Wnd: HWND; Index: Integer): Longint;
+  external 'GetWindowLongW@user32.dll stdcall';
+function WriteWindowStyle(Wnd: HWND; Index: Integer; Value: Longint): Longint;
+  external 'SetWindowLongW@user32.dll stdcall';
+
+function CreditLocale: String;
+var Id, SubLang: Integer;
+begin
+  Id := GetUserDefaultUILanguage;
+  SubLang := Id shr 10;
+  case Id and $3ff of
+    $01: Result := 'ar';
+    $04: if (SubLang=1) or (SubLang=3) or (SubLang=5) or (SubLang=31) then Result := 'zh-Hant' else Result := 'zh-Hans';
+    $0a: if (SubLang=1) or (SubLang=3) then Result := 'es' else Result := 'es-419';
+    $11: Result := 'ja';
+    $12: Result := 'ko';
+    $19: Result := 'ru';
+    $39: Result := 'hi';
+  else
+    Result := 'en';
+  end;
+end;
+
 procedure CreateNoticeReader;
 var Names: TArrayOfString;
-    I, Y: Integer;
+    I, Y, TabAt: Integer;
+    IndexFile, Locale: String;
 begin
-  ExtractTemporaryFile('notice-list.txt');
-  if not LoadStringsFromFile(ExpandConstant('{tmp}\notice-list.txt'),Names) then
+  Locale := CreditLocale;
+  IndexFile := 'credits-'+Locale+'.txt';
+  ExtractTemporaryFile(IndexFile);
+  if not LoadStringsFromFile(ExpandConstant('{tmp}\')+IndexFile,Names) then
     RaiseException('The setup notice index could not be read.');
+  CreditsTitle := Names[0];
+  CreditsDescription := Names[1];
   WizardForm.InfoBeforeClickLabel.Hide;
   CreditsList := TNewComboBox.Create(WizardForm.InfoBeforePage);
   CreditsList.Parent := WizardForm.InfoBeforePage;
   CreditsList.Style := csDropDownList;
   CreditsList.SetBounds(WizardForm.InfoBeforeMemo.Left,0,WizardForm.InfoBeforeMemo.Width,ScaleY(28));
   CreditsList.Anchors := [akLeft,akRight,akTop];
-  for I := 0 to GetArrayLength(Names)-1 do begin
-    if Names[I]='ACKNOWLEDGMENTS.md' then CreditsList.Items.Add('Acknowledgments')
-    else if Names[I]='LICENSE' then CreditsList.Items.Add('Open Clank · AGPL-3.0-or-later')
-    else CreditsList.Items.Add(Names[I]);
+  SetArrayLength(NoticeNumbers,GetArrayLength(Names)-3);
+  for I := 3 to GetArrayLength(Names)-1 do begin
+    TabAt := Pos(#9,Names[I]);
+    NoticeNumbers[I-3] := Copy(Names[I],1,TabAt-1);
+    CreditsList.Items.Add(Copy(Names[I],TabAt+1,Length(Names[I])));
   end;
-  CreditsList.ItemIndex := 0;
+  if Locale='ar' then
+    WriteWindowStyle(CreditsList.Handle,-20,ReadWindowStyle(CreditsList.Handle,-20) or $3000);
+  CreditsList.ItemIndex := CreditsList.Items.IndexOf(Names[2]);
+  if CreditsList.ItemIndex < 0 then CreditsList.ItemIndex := 0;
   CreditsList.OnChange := @SelectNotice;
   Y := CreditsList.Top+CreditsList.Height+ScaleY(8);
   WizardForm.InfoBeforeMemo.SetBounds(CreditsList.Left,Y,CreditsList.Width,WizardForm.InfoBeforePage.Height-Y);
@@ -472,7 +495,11 @@ var Names: array[0..3] of String;
     Active,I: Integer;
 begin
   if WizardSilent then Exit;
-  Names[0] := 'Welcome'; Names[1] := 'Terms of use'; Names[2] := 'Licenses & credits'; Names[3] := 'Install';
+  Names[0] := 'Welcome'; Names[1] := 'Terms of use'; Names[2] := CreditsTitle; Names[3] := 'Install';
+  if CurPageID=wpInfoBefore then begin
+    WizardForm.PageNameLabel.Caption := CreditsTitle;
+    WizardForm.PageDescriptionLabel.Caption := CreditsDescription;
+  end;
   if CurPageID=wpWelcome then Active := 0
   else if CurPageID=wpLicense then Active := 1
   else if CurPageID=wpInfoBefore then Active := 2
@@ -498,93 +525,8 @@ begin
     CreateTermsReader;
     CreateNoticeReader;
   end;
-  ArtworkPage := CreateInputQueryPage(wpSelectTasks, 'Offline emoji artwork',
-    'Download the complete artwork or use existing release files',
-    'Leave the folder empty to download the verified release artwork with progress. ' +
-    'If you already have emoji-assets.pack.part-001 and emoji-assets.parts.json, select their folder. ' +
-    'Artwork stays in your personal application data and is preserved on uninstall. ' +
-    'This beta installer is unsigned.');
-  ArtworkPage.Add('Existing artwork parts folder (optional):', False);
-  ArtworkBrowseButton := TNewButton.Create(ArtworkPage);
-  ArtworkBrowseButton.Parent := ArtworkPage.Surface;
-  ArtworkBrowseButton.Caption := 'Browse...';
-  ArtworkBrowseButton.Left := ArtworkPage.SurfaceWidth - ScaleX(85);
-  ArtworkBrowseButton.Top := ArtworkPage.Edits[0].Top - ScaleY(1);
-  ArtworkBrowseButton.Width := ScaleX(85);
-  ArtworkBrowseButton.Height := WizardForm.NextButton.Height;
-  ArtworkBrowseButton.OnClick := @BrowseArtworkParts;
-  ArtworkPage.Edits[0].Width := ArtworkBrowseButton.Left - ScaleX(10);
-  ArtworkPage.Values[0] := ExpandConstant('{param:ARTWORKPARTS|}');
-  DownloadPage := CreateDownloadPage('Downloading offline emoji artwork',
-    'Downloading about 449 MB from the published Open Clank Beta release; verifying every file.', nil);
-  DownloadPage.ShowBaseNameInsteadOfUrl := True;
   WizardForm.FinishedLabel.Caption :=
-    'Open Clank and its private Python runtime are installed for your Windows account. ' +
-    'Launch Open Clank from the Start menu and create your account in the browser. ' +
-    'Uninstall preserves your personal data and artwork. If you skipped artwork, ' +
-    'follow the offline artwork instructions in the release setup guide to add it without removing the app. This beta is unsigned.';
-end;
-
-function ShouldSkipPage(PageID: Integer): Boolean;
-begin
-  Result := (PageID = ArtworkPage.ID) and not WizardIsTaskSelected('downloadart');
-end;
-
-procedure AddArtworkFile(const Name, Hash: String);
-begin
-  DownloadPage.Add(ArtworkBaseURL + Name, Name, Hash);
-end;
-
-procedure CheckArtworkFile(const Name, Hash: String);
-begin
-  if not FileExists(AddBackslash(PartsDirectory) + Name) then
-    RaiseException('An artwork release file is missing. Select the folder containing the part and its manifest.');
-  if CompareText(GetSHA256OfFile(AddBackslash(PartsDirectory) + Name), Hash) <> 0 then
-    RaiseException('An artwork release file failed verification. Existing installed artwork was preserved.');
-end;
-
-function NextButtonClick(CurPageID: Integer): Boolean;
-var
-  FreeBytes, TotalBytes: Int64;
-begin
-  Result := True;
-  if (CurPageID <> wpReady) or not WizardIsTaskSelected('downloadart') then Exit;
-  PartsDirectory := ArtworkPage.Values[0];
-  if PartsDirectory = '' then begin
-    if not GetSpaceOnDisk64(ExpandConstant('{tmp}'), FreeBytes, TotalBytes) or
-       (FreeBytes < Int64(ArtworkBytes) * 2 + 536870912) then begin
-      SuppressibleMsgBox('Downloading and assembling artwork needs about 1.5 GB of free working space. ' +
-        'Free space or select existing parts; you can also return to Tasks and install the app without artwork.', mbError, MB_OK, IDOK);
-      Result := False;
-      Exit;
-    end;
-    PartsDirectory := ExpandConstant('{tmp}');
-    DownloadPage.Clear;
-    AddArtworkFile('emoji-assets.parts.json', 'f58411bc3aee12c7947ef27271f86cde9e4813df230c97d6394c1a715acdb2f9');
-    AddArtworkFile('emoji-assets.pack.part-001', '42adf0a79e4012ae71be7f5b3c348b51cdbfddc254a02829547cb60a58a4074c');
-    DownloadPage.Show;
-    try
-      try
-        DownloadPage.Download;
-      except
-        if not DownloadPage.AbortedByUser then
-          SuppressibleMsgBox('Artwork download or verification failed. Check your connection and click Install to retry, ' +
-            'or return to Tasks to install the app without artwork.', mbError, MB_OK, IDOK);
-        Result := False;
-      end;
-    finally
-      DownloadPage.Hide;
-    end;
-  end;
-  if Result then begin
-    try
-      CheckArtworkFile('emoji-assets.parts.json', 'f58411bc3aee12c7947ef27271f86cde9e4813df230c97d6394c1a715acdb2f9');
-      CheckArtworkFile('emoji-assets.pack.part-001', '42adf0a79e4012ae71be7f5b3c348b51cdbfddc254a02829547cb60a58a4074c');
-    except
-      SuppressibleMsgBox(GetExceptionMessage, mbError, MB_OK, IDOK);
-      Result := False;
-    end;
-  end;
+    'Launch Open Clank from the Start menu and create your account in the browser.';
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -596,13 +538,25 @@ begin
   Command := ExpandConstant('{app}\payload\openclank.exe');
   if not Exec(Command, 'engine verify --json', ExpandConstant('{app}\payload'), SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
     RaiseException('The installed application files failed verification. Download a fresh installer and try again.');
-  if WizardIsTaskSelected('downloadart') then begin
-    if not Exec(Command, 'assets assemble --parts "' + AddBackslash(PartsDirectory) + '."',
-      ExpandConstant('{app}\payload'), SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
-      RaiseException('Complete offline artwork assembly failed. Existing installed artwork was preserved. ' +
-        'Check free disk space and the release files, then follow the offline artwork instructions in the release setup guide to add it without removing the app.');
-  end;
 end;
+
+#ifdef EmojiPack
+function EmojiArtworkDirectory(Param: String): String;
+var
+  DataRoot: String;
+  HomeData: String;
+begin
+  DataRoot := GetEnv('OPEN_CLANK_DATA_DIR');
+  if DataRoot = '' then begin
+    HomeData := AddBackslash(GetEnv('USERPROFILE')) + '.open-clank\data';
+    if (GetEnv('USERPROFILE') <> '') and DirExists(HomeData) then
+      DataRoot := HomeData
+    else
+      DataRoot := ExpandConstant('{localappdata}\OpenClank\data');
+  end;
+  Result := AddBackslash(DataRoot) + 'assets\google-emoji';
+end;
+#endif
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin

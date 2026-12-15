@@ -1,7 +1,7 @@
 #chat-workspace-button {
   position: absolute;
   inset-block-start: 3px;
-  inset-inline-end: 8px;
+  right: 8px;
   z-index: 4;
   display: grid;
   place-items: center;
@@ -9,26 +9,20 @@
   height: 30px;
   padding: 0;
 }
+body.hamburger-right #chat-workspace-button { right: 56px; }
 #chat-workspace-button[hidden] { display: none; }
 #chat-workspace-button[aria-expanded="true"] { color: var(--accent); }
 #chat-container { --chat-status-width: 300px; }
-#chat-container[data-status-docked] {
-  box-sizing: border-box;
-  padding-inline-end: calc(var(--chat-status-width) + 10px) !important;
-}
 #chat-container:has(> #chat-workspace-button:not([hidden])) .chat-top-bar {
   max-inline-size: calc(100% - 70px);
 }
 #chat-workspace-panel {
   position: absolute;
   z-index: 4;
-  inset: auto 8px auto auto;
-  inset-inline-start: auto;
-  inset-inline-end: 8px;
-  inset-block-start: 39px;
+  inset: 39px 8px auto auto;
   box-sizing: border-box;
   inline-size: min(var(--chat-status-width), calc(100% - 16px));
-  max-block-size: calc(100% - 48px);
+  max-block-size: min(calc(100% - 48px), 72dvh);
   margin: 0;
   padding: 7px;
   overflow: auto;
@@ -65,4 +59,40 @@
   #chat-workspace-panel button { min-height: 34px; }
 }
 
-#chat-container[data-status-docked] > :is(#chat-workspace-panel,#chat-workspace-button) { inset-inline-end: max(8px, calc((100% - 1140px) / 2)); }
+
+#chat-workspace-panel[data-worker-chat] {
+  inset-inline: 8px;
+  inline-size: auto;
+  block-size: calc(100% - 48px);
+  padding: 12px;
+}
+#chat-workspace-panel[data-worker-chat] > :not(.chat-workspace-detail) { display: none; }
+#chat-workspace-panel .ari-chat { max-width: 64rem; margin-inline: auto; }
+#chat-workspace-panel .ari-chat .ari-nav { position: sticky; top: 0; background: var(--panel); z-index: 1; }
+#chat-workspace-panel .ari-chat .ari-transcript { max-height: 45vh; }
+#chat-workspace-panel :is(.worker-assignment,.worker-slice) { display: block; }
+
+/* Keep the active chat background visible through the homework surface. */
+#chat-workspace-panel:has(.workflow-homework-open) {
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+}
+.workflow-homework-open textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3em;
+  resize: vertical;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font: inherit;
+}
+.workflow-homework-card { min-width: 0; margin: .5em 0; border: 1px solid var(--border); }
+.workflow-homework-card legend, .workflow-homework-card [data-user-content] { white-space: pre-wrap; overflow-wrap: anywhere; }
+.workflow-homework-card label { margin-inline-end: .5em; }
+.workflow-homework-card label:has(textarea) { display: block; margin: .5em 0; }
+.workflow-homework-card input { accent-color: var(--accent); }
+.workflow-homework-open .chat-workspace-tools { flex-wrap: wrap; }
+
+.chat-worker-group > summary { cursor: pointer; padding-block: .3em; font-weight: bold; }
+.chat-worker-group > button { width: 100%; margin-block: 2px; }

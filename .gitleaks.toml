@@ -360,7 +360,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 description = "Exact existing redaction fixture in the upstream package layout"
 regexTarget = "secret"
-paths = ["^packages/mimo\\-code/packages/opencode/test/tool/bash_token_efficient_pipeline\\.test\\.ts$"]
+paths = ["^(?:clank-code/)?packages/mimo\\-code/packages/opencode/test/tool/bash_token_efficient_pipeline\\.test\\.ts$"]
 regexes = ["^0123456789abcdef$", "^eyJhbGciOiJIUzI1NiJ9\\.eyJzdWIiOiIxMjMifQ\\.dBjftJeZ4CVPmB92Sg$"]
 
 [[allowlists]]
@@ -368,7 +368,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 description = "Prefix for derived scheduler deduplication identifiers"
 regexTarget = "secret"
-paths = ["^src/task_scheduler\\.py$"]
+paths = ["^(?:clank-code/)?src/task_scheduler\\.py$"]
 regexes = ["^s04pairrebind_$"]
 
 [[allowlists]]
@@ -376,7 +376,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 description = "Private Cookbook record namespace (dictionary key)"
 regexTarget = "secret"
-paths = ["^src/openclank/cookbook_state\\.py$"]
+paths = ["^(?:clank-code/)?src/openclank/cookbook_state\\.py$"]
 regexes = ["^_pinned_acquisitions_v1$"]
 
 [[allowlists]]
@@ -384,7 +384,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 description = "Recorded SHA-256 checksum of the vendored source"
 regexTarget = "secret"
-paths = ["^packages/openclank\\-history/vendor\\-provenance\\.json$"]
+paths = ["^(?:clank-code/)?packages/openclank\\-history/vendor\\-provenance\\.json$"]
 regexes = ["^c2d7f81b2d9d3c698f1854e8b32fba06c2b168b493bdae553f1c669a777baa4c$"]
 
 [[allowlists]]
@@ -392,7 +392,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 description = "Synthetic Markdown export omission fixture"
 regexTarget = "secret"
-paths = ["^tests/test_markdown_export_route\\.py$"]
+paths = ["^(?:clank-code/)?tests/test_markdown_export_route\\.py$"]
 regexes = ["^abcdef123456789$"]
 
 [[allowlists]]
@@ -400,7 +400,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 description = "Synthetic computer-control redaction fixture"
 regexTarget = "secret"
-paths = ["^tests/test_computer_control_tool\\.py$"]
+paths = ["^(?:clank-code/)?tests/test_computer_control_tool\\.py$"]
 regexes = ["^hunter2\\-SECRET\\-phrase$"]
 
 [[allowlists]]
@@ -408,7 +408,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 description = "Synthetic occupancy idempotency identifier"
 regexTarget = "secret"
-paths = ["^tests/test_s05_shadow_occupancy\\.py$"]
+paths = ["^(?:clank-code/)?tests/test_s05_shadow_occupancy\\.py$"]
 regexes = ["^idempotency\\-key\\-123$", "^idempotency\\-key\\-456$"]
 
 [[allowlists]]
@@ -416,7 +416,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 description = "Synthetic search idempotency identifier"
 regexTarget = "secret"
-paths = ["^packages/mimo\\-code/packages/cli/test/acp/managed\\-search\\-contract\\.test\\.ts$", "^packages/mimo\\-code/packages/opencode/test/acp/managed\\-search\\-contract\\.test\\.ts$", "^tests/test_managed_search_contract\\.py$"]
+paths = ["^(?:clank-code/)?packages/mimo\\-code/packages/cli/test/acp/managed\\-search\\-contract\\.test\\.ts$", "^(?:clank-code/)?packages/mimo\\-code/packages/opencode/test/acp/managed\\-search\\-contract\\.test\\.ts$", "^(?:clank-code/)?tests/test_managed_search_contract\\.py$"]
 regexes = ["^idempotency\\-key\\-1$"]
 
 [[allowlists]]
@@ -424,7 +424,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 description = "Test-only revision replay identifier"
 regexTarget = "secret"
-paths = ["^native/memery/crates/memery\\-core/src/store/sqlite/knowledge_update_batch\\.rs$"]
+paths = ["^(?:clank-code/)?native/memery/crates/memery\\-core/src/store/sqlite/knowledge_update_batch\\.rs$"]
 regexes = ["^f1_stale_test_abcdefghijklmnop$"]
 
 [[allowlists]]
@@ -432,7 +432,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 description = "Exact built-in UI labels for plan keys and token counts"
 regexTarget = "line"
-paths = ["^static/i18n/ar\\.json$", "^static/i18n/bg\\.json$", "^static/i18n/bn\\.json$", "^static/i18n/bs\\.json$", "^static/i18n/cs\\.json$", "^static/i18n/da\\.json$", "^static/i18n/de\\.json$", "^static/i18n/el\\.json$", "^static/i18n/en\\.json$", "^static/i18n/es\\-419\\.json$", "^static/i18n/es\\.json$", "^static/i18n/fa\\.json$", "^static/i18n/fi\\.json$", "^static/i18n/fr\\.json$", "^static/i18n/hi\\.json$", "^static/i18n/hr\\.json$", "^static/i18n/hu\\.json$", "^static/i18n/id\\.json$", "^static/i18n/it\\.json$", "^static/i18n/ko\\.json$", "^static/i18n/ms\\.json$", "^static/i18n/nl\\.json$", "^static/i18n/no\\.json$", "^static/i18n/pa\\-Guru\\.json$", "^static/i18n/pl\\.json$", "^static/i18n/pt\\-BR\\.json$", "^static/i18n/pt\\.json$", "^static/i18n/ro\\.json$", "^static/i18n/ru\\.json$", "^static/i18n/sv\\.json$", "^static/i18n/sw\\.json$", "^static/i18n/th\\.json$", "^static/i18n/tr\\.json$", "^static/i18n/uk\\.json$", "^static/i18n/ur\\.json$", "^static/i18n/vi\\.json$", "^static/i18n/zh\\-Hans\\.json$", "^static/i18n/zh\\-Hant\\.json$"]
+paths = ["^(?:clank-code/)?static/i18n/ar\\.json$", "^(?:clank-code/)?static/i18n/bg\\.json$", "^(?:clank-code/)?static/i18n/bn\\.json$", "^(?:clank-code/)?static/i18n/bs\\.json$", "^(?:clank-code/)?static/i18n/cs\\.json$", "^(?:clank-code/)?static/i18n/da\\.json$", "^(?:clank-code/)?static/i18n/de\\.json$", "^(?:clank-code/)?static/i18n/el\\.json$", "^(?:clank-code/)?static/i18n/en\\.json$", "^(?:clank-code/)?static/i18n/es\\-419\\.json$", "^(?:clank-code/)?static/i18n/es\\.json$", "^(?:clank-code/)?static/i18n/fa\\.json$", "^(?:clank-code/)?static/i18n/fi\\.json$", "^(?:clank-code/)?static/i18n/fr\\.json$", "^(?:clank-code/)?static/i18n/hi\\.json$", "^(?:clank-code/)?static/i18n/hr\\.json$", "^(?:clank-code/)?static/i18n/hu\\.json$", "^(?:clank-code/)?static/i18n/id\\.json$", "^(?:clank-code/)?static/i18n/it\\.json$", "^(?:clank-code/)?static/i18n/ko\\.json$", "^(?:clank-code/)?static/i18n/ms\\.json$", "^(?:clank-code/)?static/i18n/nl\\.json$", "^(?:clank-code/)?static/i18n/no\\.json$", "^(?:clank-code/)?static/i18n/pa\\-Guru\\.json$", "^(?:clank-code/)?static/i18n/pl\\.json$", "^(?:clank-code/)?static/i18n/pt\\-BR\\.json$", "^(?:clank-code/)?static/i18n/pt\\.json$", "^(?:clank-code/)?static/i18n/ro\\.json$", "^(?:clank-code/)?static/i18n/ru\\.json$", "^(?:clank-code/)?static/i18n/sv\\.json$", "^(?:clank-code/)?static/i18n/sw\\.json$", "^(?:clank-code/)?static/i18n/th\\.json$", "^(?:clank-code/)?static/i18n/tr\\.json$", "^(?:clank-code/)?static/i18n/uk\\.json$", "^(?:clank-code/)?static/i18n/ur\\.json$", "^(?:clank-code/)?static/i18n/vi\\.json$", "^(?:clank-code/)?static/i18n/zh\\-Hans\\.json$", "^(?:clank-code/)?static/i18n/zh\\-Hant\\.json$"]
 regexes = ["(?m)^\\s*\"ui\\.choose\\.768\\.to\\.24\\.000\\.tokens\":\\ \"Choose\\ 768\\ to\\ 24,000\\ tokens\\.\",?$", "(?m)^\\s*\"ui\\.kimi\\.code\\.plan\\.key\":\\ \"Kimi\\ Code\\ plan\\ key\",?$"]
 
 [[allowlists]]
@@ -440,5 +440,21 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 description = "Exact Spanish UI token-range label"
 regexTarget = "line"
-paths = ["^static/i18n/es(?:-419)?\\.json$"]
+paths = ["^(?:clank-code/)?static/i18n/es(?:-419)?\\.json$"]
 regexes = ["(?m)^\\s*\"ui\\.choose\\.768\\.to\\.24\\.000\\.tokens\":\\ \"Elige\\ entre\\ 768\\ y\\ 24\\ 000\\ tokens\\.\",?$"]
+
+[[allowlists]]
+targetRules = ["generic-api-key"]
+description = "Exact Beta 4 translated UI labels and validation messages"
+condition = "AND"
+regexTarget = "line"
+paths = ['^clank-code/static/i18n/[a-zA-Z0-9-]+\.json$']
+regexes = ["(?m)^\\s*\"ui\\.api\":\\s*\"API\",?\\s*$", "(?m)^\\s*\"ui\\.api\\.key\":\\s*\"Clave\\ de\\ API\",?\\s*$", "(?m)^\\s*\"ui\\.api\\.key\":\\s*\"Chave\\ de\\ API\",?\\s*$", "(?m)^\\s*\"ui\\.api\\.key\":\\s*\"Chiave\\ API\",?\\s*$", "(?m)^\\s*\"ui\\.api\\.key\":\\s*\"Cheie\\ API\",?\\s*$", "(?m)^\\s*\"ui\\.choose\\.768\\.to\\.24\\.000\\.tokens\":\\s*\"Choose\\ 768\\ to\\ 24,000\\ tokens\\.\",?\\s*$", "(?m)^\\s*\"ui\\.choose\\.768\\.to\\.24\\.000\\.tokens\":\\s*\"Elige\\ entre\\ 768\\ y\\ 24\\ 000\\ tokens\\.\",?\\s*$", "(?m)^\\s*\"ui\\.kimi\\.code\\.plan\\.key\":\\s*\"Kimi\\ Code\\ plan\\ key\",?\\s*$", "(?m)^\\s*\"ui\\.kimi\\.code\\.subscription\\.key\":\\s*\"Kimi\\ Code\\ subscription\\ key\",?\\s*$", "(?m)^\\s*\"ui\\.cost\\.mode\\.must\\.be\\.tokens\\.or\\.cost\":\\s*\"cost_mode\\ must\\ be\\ tokens\\ or\\ cost\",?\\s*$", "(?m)^\\s*\"ui\\.cost\\.mode\\.must\\.be\\.tokens\\.or\\.cost\":\\s*\"cost_mode\\ debe\\ ser\\ tokens\\ o\\ cost\",?\\s*$"]
+
+[[allowlists]]
+targetRules = ["generic-api-key"]
+condition = "AND"
+description = "Synthetic harness import action ID"
+regexTarget = "secret"
+paths = ['^clank-code/tests/harness_memory_import\.mjs$']
+regexes = ['^0b3cdfd1-5b6e-4716-b484-651105fe109d$']

@@ -3,6 +3,7 @@
 // ============================================
 
 import { IS_MAC, isAltGrEvent } from './platform.js';
+import { activeEditorFilesPane, foregroundToolWindow } from './editor/filesPaneContext.js';
 
 const _defaultKeybinds = {
   search: 'ctrl+k', toggle_sidebar: 'ctrl+alt+b', new_session: 'ctrl+alt+n',
@@ -101,7 +102,8 @@ export function initKeyboardShortcuts(modules) {
     'tasks-modal':            'tool-tasks-btn',
     'notes-panel':            'tool-notes-btn',
     'memory-modal':           'tool-memory-btn',
-    'doclib-modal':           'tool-files-btn',
+    'copal-notes-modal':      'tool-code-btn',
+    'files-tab':              'tool-files-btn',
     'research-overlay':       'tool-research-btn',
     'cookbook-modal':         'tool-cookbook-btn',
     'compare-model-overlay':  'tool-compare-btn',
@@ -110,24 +112,19 @@ export function initKeyboardShortcuts(modules) {
   };
   let _lastWindow = 'settings-modal';
 
-  const _windowVisible = (id) => {
-    const m = document.getElementById(id);
-    if (!m || m.classList.contains('hidden')) return false;
-    const cs = getComputedStyle(m);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return false;
-    return m.offsetWidth > 0 || m.offsetHeight > 0 || m.getClientRects().length > 0;
-  };
-
   const _toggleActiveWindow = () => {
-    // Close the first open window (remembering it), else reopen the last one.
-    let openId = null;
-    for (const id in _WINDOW_TRIGGERS) {
-      if (_windowVisible(id)) { openId = id; break; }
+    if (document.querySelector('dialog:modal')) return;
+    const foreground = foregroundToolWindow();
+    if (activeEditorFilesPane(foreground, document.activeElement)) {
+      _lastWindow = 'files-tab';
+      window.filesModule?.close?.();
+      return;
     }
-    if (openId) {
+    if (foreground) {
+      const openId = foreground.id;
+      if (!_WINDOW_TRIGGERS[openId]) return;
       _lastWindow = openId;
-      const m = document.getElementById(openId);
-      const closeBtn = m && m.querySelector('.close-btn, .modal-close, [data-close]');
+      const closeBtn = foreground.querySelector('.close-btn, .modal-close, [data-close]');
       if (closeBtn) closeBtn.click();
       else if (openId === 'settings-modal' && settingsModule) settingsModule.close();
       else { const t = el(_WINDOW_TRIGGERS[openId]); if (t) t.click(); }

@@ -10,6 +10,8 @@ from typing import Any
 import uuid
 from core.database import Session, ChatMessage, SessionLocal
 
+from src.openclank.session_commands import SessionAction, SessionCommand, request_session
+
 KEY = "history_operation"
 
 class HistoryOperationError(RuntimeError):
@@ -199,11 +201,11 @@ async def execute(worker, *, sid: str, owner: str, operation: str, payload: dict
         index = next(index for index, record in enumerate(records) if record[0] == selected)
         after_hidden = list(dict.fromkeys([*hidden, *(item[0] for item in records[index:])]))
         after_pointer = {"messageID": source_map[selected]}
-        suffix = "revert"; native_payload = after_pointer
+        action = SessionAction.REVERT; native_payload = after_pointer
     elif operation == "redo":
         if old.get("operation") != "undo" or pointer != old.get("after_native_revert"):
             raise HistoryOperationError("REDO_UNAVAILABLE", "A later turn or native change has invalidated redo")
-        after_hidden = []; after_pointer = None; suffix = "unrevert"; native_payload = {}
+        after_hidden = []; after_pointer = None; action = SessionAction.UNREVERT; native_payload = {}
     else: raise ValueError("unsupported native history operation")
     files = {"version": 1, "coverage": "unavailable", "state": "unavailable", "members": []}
     if file_authority is not None:
@@ -220,11 +222,11 @@ async def execute(worker, *, sid: str, owner: str, operation: str, payload: dict
     _publish(sid, owner, previous=state, expected_revision=revision, operation=intent, advance=False)
     # After publication any interruption/error deliberately leaves a fence.
     check_current()
-    response = await worker.session_http_request(sid, "POST", suffix, owner=owner, payload=native_payload)
+    response = await request_session(worker, sid, SessionCommand(action), owner=owner, payload=native_payload)
     check_current()
-    if response.status_code >= 400:
+    if response.status >= 400:
         raise HistoryOperationError("NATIVE_HISTORY_REJECTED", "Native history operation was rejected; reconcile its pending intent")
-    result = response.json()
+    result = response.value
     if not isinstance(result, dict) or _pointer(result.get("revert")) != after_pointer:
         raise HistoryOperationError("NATIVE_HISTORY_INVALID", "Native receipt did not confirm this exact boundary")
     latest, latest_revision, _ = _read(sid, owner)

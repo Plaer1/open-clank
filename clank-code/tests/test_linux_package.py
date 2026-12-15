@@ -17,15 +17,29 @@ def elf(path):
     path.chmod(0o755)
 
 
+def stage_supervisor(internal):
+    binary = internal / 'bin' / package.NATIVE_SUPERVISOR
+    proto = internal / package.NATIVE_SUPERVISOR_PROTO
+    elf(binary)
+    proto.parent.mkdir(parents=True, exist_ok=True)
+    proto.write_text('test bus schema')
+    package.write_json(binary.parent / 'helper-artifacts.json', {'artifacts': [{
+        'name': package.NATIVE_SUPERVISOR, 'build_id': 'test-build', 'sha256': package.digest(binary),
+        'bytes': binary.stat().st_size,
+        'source_inputs': [{'path': package.NATIVE_SUPERVISOR_PROTO, 'sha256': package.digest(proto)}],
+    }]})
+
+
 @pytest.fixture
 def bundle(tmp_path):
     from src.constants import APP_VERSION
     root = tmp_path / 'bundle with spaces'
     for name in package.HELPERS:
         elf(root / '_internal/bin' / name)
+    stage_supervisor(root / '_internal')
     elf(root / 'openclank')
-    elf(root / '_internal/python/bin/python3.13')
-    (root / '_internal/python/bin/python3').symlink_to('python3.13')
+    elf(root / '_internal/python/bin/python3.14')
+    (root / '_internal/python/bin/python3').symlink_to('python3.14')
     engine = root / '_internal/libexec/openclank/engine'
     artifact = engine / '1.0.3/linux-x64/identity'
     elf(artifact / 'openclank-engine')
@@ -46,6 +60,113 @@ def test_safe_links_survive_archive_relocation(bundle, tmp_path):
     moved = extracted / 'openclank'
     assert (moved / '_internal/python/bin/python3').is_symlink()
     package.verify_bundle(moved)
+
+
+def test_agent_pair_requires_matching_binary_and_schema(bundle):
+    internal = bundle / '_internal'
+    binary = internal / 'bin' / package.NATIVE_SUPERVISOR
+    inventory = binary.parent / 'helper-artifacts.json'
+    proto = internal / package.NATIVE_SUPERVISOR_PROTO
+    inventory.unlink()
+    binary.unlink()
+    with pytest.raises(RuntimeError, match='metadata and binary'):
+        package.seal(bundle)
+    proto.unlink()
+    stage_supervisor(internal)
+    package.seal(bundle)
+    package.verify_bundle(bundle)
+    proto.write_text('different bus schema')
+    with pytest.raises(RuntimeError, match='schema provenance'):
+        package.seal(bundle)
+    proto.unlink()
+    with pytest.raises(RuntimeError, match='bus schema missing'):
+        package.seal(bundle)
+
+
+def test_native_supervisor_build_preflight_defaults_to_native_bin(tmp_path, monkeypatch):
+    native = tmp_path / 'native'
+    default = native / package.NATIVE_SUPERVISOR
+    notices = tmp_path / 'notices'
+    notices.mkdir()
+    with pytest.raises(RuntimeError, match=r'executable missing.*--native-bin'):
+        package.require_native_supervisor(native, None, notices)
+    elf(default)
+    observed = []
+    def probe(args, **kwargs):
+        observed.append(Path(args[0]))
+        return json.dumps({'protocol_major': '1', 'build_id': 'test-build', 'schema_sha256': schema})
+    monkeypatch.setattr(package.subprocess, 'check_output', probe)
+    schema = 'stale'
+    with pytest.raises(RuntimeError, match=r'does not match the staged bus schema.*cargo build'):
+        package.require_native_supervisor(native, None, notices)
+    schema = package.digest(package.ROOT / package.NATIVE_SUPERVISOR_PROTO)
+    inventory = notices / 'inventory.json'
+    package.write_json(inventory, {'components': []})
+    with pytest.raises(RuntimeError, match=r'notices.*Regenerate.*linux_notices.py'):
+        package.require_native_supervisor(native, None, notices)
+    marker = package.native_supervisor_notice(package.ROOT / package.NATIVE_SUPERVISOR_CRATE)
+    package.write_json(inventory, {'components': [marker]})
+    assert package.require_native_supervisor(native, None, notices) == default
+    override = tmp_path / 'override'
+    elf(override)
+    assert package.require_native_supervisor(native, override, notices) == override
+    assert observed == [default, default, default, override]
+
+
+def test_appimage_stages_required_supervisor_and_notices(tmp_path, monkeypatch):
+    from scripts.appimage import stage_payload as appimage
+
+    out, native, notices, python, engine = (tmp_path / name for name in ('out', 'bin', 'notices', 'python', 'engine'))
+    proto = package.ROOT / package.NATIVE_SUPERVISOR_PROTO
+    def stage_data(destination):
+        staged_proto = destination / package.NATIVE_SUPERVISOR_PROTO
+        staged_proto.parent.mkdir(parents=True)
+        staged_proto.write_bytes(proto.read_bytes())
+        (destination / 'app.py').touch()
+        (destination / 'static').mkdir()
+        (destination / 'static/style.css').touch()
+    monkeypatch.setattr(appimage, 'stage_data', stage_data)
+    monkeypatch.setattr(appimage, 'stage_vendor', lambda *_: None)
+    monkeypatch.setattr(package, 'native_supervisor_health', lambda _binary, sha: {
+        'build_id': 'test-build', 'schema_sha256': sha,
+    })
+    with pytest.raises(RuntimeError, match='Required native supervisor executable missing'):
+        appimage.stage(out, python, engine, native, tmp_path, notices)
+    assert not out.exists()
+    for name in (*package.HELPERS[:-1], package.NATIVE_SUPERVISOR):
+        elf(native / name)
+    elf(python / 'bin/python3')
+    staged_engine = engine / 'engine-id'
+    elf(staged_engine / 'openclank-engine')
+    manifest = appimage.REPO / 'packages/mimo-code/openclank-vendor.json'
+    provenance = staged_engine / 'provenance.json'
+    package.write_json(provenance, {'target': package.TARGET, 'inputs': {
+        'source_sha256': json.loads(manifest.read_text())['build']['source_sha256'],
+        'vendor_manifest_sha256': package.digest(manifest),
+    }, 'binary': {'sha256': package.digest(staged_engine / 'openclank-engine')}})
+    package.write_json(engine / 'current.json', {'artifact': 'engine-id',
+        'provenance_sha256': package.digest(provenance)})
+    notices.mkdir()
+    package.write_json(notices / 'inventory.json', {'components': [
+        package.native_supervisor_notice(package.ROOT / package.NATIVE_SUPERVISOR_CRATE),
+    ]})
+    (notices / 'LICENSE').write_text('Fixture notice')
+    appimage.stage(out, python, engine, native, tmp_path, notices)
+    package.verify_native_supervisor(out)
+    assert (out / 'licenses/build-components/LICENSE').read_text() == 'Fixture notice'
+
+
+def test_native_pair_refuses_changed_corresponding_source(tmp_path, monkeypatch):
+    path = tmp_path / 'source.txt'
+    path.write_text('source')
+    source = [{'path': path.name, 'sha256': package.digest(path)}]
+    monkeypatch.setattr(package, 'REPO_ROOT', tmp_path)
+    observed = iter((source, []))
+    monkeypatch.setattr(package, 'source_inputs', lambda: next(observed))
+    output = tmp_path / 'source.tar.gz'
+    with pytest.raises(RuntimeError, match='changed during archival'):
+        package.source_archive(output, expected_inputs=source)
+    assert not output.with_suffix('.gz.sha256').exists()
 
 
 @pytest.mark.parametrize('mutation', ['content', 'mode', 'missing', 'extra'])

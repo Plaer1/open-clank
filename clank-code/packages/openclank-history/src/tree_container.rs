@@ -114,7 +114,7 @@ pub fn target_manifest_sha256(entries: &[Entry]) -> io::Result<String> {
         digest.update([kind]);digest.update(size.to_be_bytes());digest.update(path.as_bytes());digest.update(mode.to_be_bytes());
         if let Some((length,sha))=part {if !hex_digest(sha) {return Err(invalid());}digest.update(length.to_be_bytes());digest.update(sha.as_bytes());}
     }
-    Ok(format!("{:x}",digest.finalize()))
+    Ok(hex::encode(digest.finalize()))
 }
 
 fn safe_path(value: &str, marker: bool) -> bool {
@@ -174,7 +174,7 @@ pub fn validate_pinned(file: &File) -> io::Result<(Manifest, Summary)> {
                 read_exact_at(file,data_start.checked_add(offset).and_then(|n|n.checked_add(read)).ok_or_else(invalid)?,&mut buffer[..count])?;
                 hash.update(&buffer[..count]);full.update(&buffer[..count]);read+=count as u64;
             }
-            if format!("{:x}",hash.finalize())!=*sha {return Err(invalid());}
+            if hex::encode(hash.finalize())!=*sha {return Err(invalid());}
         } else {
             if mode!=0o755 {return Err(invalid());}
             directories.insert(path.clone());
@@ -184,7 +184,7 @@ pub fn validate_pinned(file: &File) -> io::Result<(Manifest, Summary)> {
     let after=file.metadata()?;
     if (before.dev(),before.ino(),before.len(),before.nlink(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())
         !=(after.dev(),after.ino(),after.len(),after.nlink(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()) {return Err(invalid());}
-    Ok((manifest,Summary{entries:seen.len(),bytes:before.len(),container_sha256:format!("{:x}",full.finalize())}))
+    Ok((manifest,Summary{entries:seen.len(),bytes:before.len(),container_sha256:hex::encode(full.finalize())}))
 }
 
 /// Preserve the existing action idempotency digest without loading the tree.
@@ -197,7 +197,7 @@ pub fn capture_digest_pinned(file: &File, fingerprint: &str, expected: &Summary)
         let count=((expected.bytes-offset).min(CHUNK as u64)) as usize;
         read_exact_at(file,offset,&mut buffer[..count])?;action.update(&buffer[..count]);sha.update(&buffer[..count]);offset+=count as u64;
     }
-    if format!("{:x}",sha.finalize())!=expected.container_sha256 || file.metadata()?.len()!=expected.bytes {return Err(invalid());}
+    if hex::encode(sha.finalize())!=expected.container_sha256 || file.metadata()?.len()!=expected.bytes {return Err(invalid());}
     Ok(action.finalize().to_hex().to_string())
 }
 
@@ -223,8 +223,8 @@ mod tests {
         let marker=b"gitdir: private-fixture\n";
         let entries=vec![
             Entry::Directory{path:"nested".into(),mode:0o755},
-            Entry::File{path:"nested/binary".into(),mode:0o644,offset:0,length:blob.len() as u64,sha256:format!("{:x}",Sha256::digest(&blob))},
-            Entry::GitMetadata{path:".git".into(),mode:0o644,offset:blob.len() as u64,length:marker.len() as u64,sha256:format!("{:x}",Sha256::digest(marker)),owner:GitOwner::SourceWorktree},
+            Entry::File{path:"nested/binary".into(),mode:0o644,offset:0,length:blob.len() as u64,sha256:hex::encode(Sha256::digest(&blob))},
+            Entry::GitMetadata{path:".git".into(),mode:0o644,offset:blob.len() as u64,length:marker.len() as u64,sha256:hex::encode(Sha256::digest(marker)),owner:GitOwner::SourceWorktree},
         ];
         let source=TreeSource{commit_oid:"a".repeat(40),tree_oid:"b".repeat(40),target_manifest_sha256:target_manifest_sha256(&entries).unwrap()};
         let manifest=Manifest{version:2,source,entries};

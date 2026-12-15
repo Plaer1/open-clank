@@ -59,14 +59,15 @@ from routes.email_helpers import (
     _friendly_email_auth_error,
     SendEmailRequest, ExtractStyleRequest,
     ATTACHMENTS_DIR, COMPOSE_UPLOADS_DIR, SCHEDULED_DB,
-    attachment_extract_dir, _email_cache_owner_clause, email_translation_body_hash,
+    _email_cache_owner_clause, email_translation_body_hash,
 )
+from src.email_mime import attachment_parts, message_attachment_dir
 from routes.email_pollers import _start_poller
 
 logger = logging.getLogger(__name__)
 
 OPEN_CLANK_MAIL_ORIGIN = "odysseus-ui"
-EMAIL_READ_ATTACHMENT_VERSION = 2
+EMAIL_READ_ATTACHMENT_VERSION = 3
 _GOOGLE_OAUTH_IMAP_HOST = "imap.gmail.com"
 _GOOGLE_OAUTH_SMTP_HOST = "smtp.gmail.com"
 _SERVER_OWNED_OAUTH_FIELDS = {
@@ -1218,23 +1219,14 @@ def _email_attachment_meta_cache_get(owner: str, account_id: str | None, folder:
                 """,
                 (owner or "", _account_cache_key(account_id, owner), folder, str(uid)),
             ).fetchone()
-            if not row:
-                row = conn.execute(
-                    """
-                    SELECT attachments_json
-                    FROM email_attachment_metadata_cache
-                    WHERE owner=? AND folder=? AND uid=?
-                    ORDER BY updated_at DESC
-                    LIMIT 1
-                    """,
-                    (owner or "", folder, str(uid)),
-                ).fetchone()
         finally:
             conn.close()
         if not row:
             return None
         data = json.loads(row[0] or "[]")
-        return data if isinstance(data, list) else []
+        if isinstance(data, dict) and data.get("version") == EMAIL_READ_ATTACHMENT_VERSION:
+            return data.get("attachments")
+        return None
     except Exception:
         logger.debug("email attachment metadata cache read skipped", exc_info=True)
     return None
@@ -1260,7 +1252,7 @@ def _email_attachment_meta_cache_put(owner: str, account_id: str | None, folder:
                     folder,
                     str(uid),
                     (message_id or "").strip(),
-                    json.dumps(attachments or [], ensure_ascii=False),
+                    json.dumps({"version": EMAIL_READ_ATTACHMENT_VERSION, "attachments": attachments or []}, ensure_ascii=False),
                     datetime.utcnow().isoformat() + "Z",
                 ),
             )
@@ -3345,7 +3337,7 @@ def setup_email_routes():
             msg = email_mod.message_from_bytes(raw)
 
             # Extract to a per-email folder
-            target_dir = attachment_extract_dir(folder, uid)
+            target_dir = message_attachment_dir(ATTACHMENTS_DIR, owner, account_id, folder, uid)
             filepath = _extract_attachment_to_disk(msg, index, target_dir)
             if not filepath:
                 return {"error": f"Attachment index {index} not found"}
@@ -3377,7 +3369,7 @@ def setup_email_routes():
             if not attachments:
                 raise HTTPException(status_code=404, detail="No downloadable attachments")
 
-            target_dir = attachment_extract_dir(folder, uid)
+            target_dir = message_attachment_dir(ATTACHMENTS_DIR, owner, account_id, folder, uid)
             zip_buf = io.BytesIO()
             used_names: dict[str, int] = {}
             with zipfile.ZipFile(zip_buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -3432,22 +3424,14 @@ def setup_email_routes():
                 raise HTTPException(status_code=404, detail="Email not found")
             raw = msg_data[0][1]
             msg = email_mod.message_from_bytes(raw)
-            idx = 0
-            for part in msg.walk():
-                cd = str(part.get("Content-Disposition", ""))
+            for idx, part in enumerate(attachment_parts(msg)):
                 ct = part.get_content_type()
-                is_attached_email = ct == "message/rfc822" and ("attachment" in cd.lower() or part.get_filename())
-                if part.is_multipart() and not is_attached_email:
-                    continue
-                if ct in ("text/plain", "text/html") and "attachment" not in cd:
-                    continue
                 content_id = (part.get("Content-ID") or "").strip().strip("<>")
                 if content_id != want:
-                    idx += 1
                     continue
                 if not ct.lower().startswith("image/"):
                     raise HTTPException(status_code=415, detail="Content-ID is not an image")
-                target_dir = attachment_extract_dir(folder, uid)
+                target_dir = message_attachment_dir(ATTACHMENTS_DIR, owner, account_id, folder, uid)
                 filepath = _extract_attachment_to_disk(msg, idx, target_dir)
                 if not filepath:
                     raise HTTPException(status_code=404, detail="Inline image not found")
@@ -3484,7 +3468,7 @@ def setup_email_routes():
             raw = msg_data[0][1]
             msg = email_mod.message_from_bytes(raw)
 
-            target_dir = attachment_extract_dir(folder, uid)
+            target_dir = message_attachment_dir(ATTACHMENTS_DIR, owner, account_id, folder, uid)
             filepath = _extract_attachment_to_disk(msg, index, target_dir)
             if not filepath:
                 return {"error": f"Attachment index {index} not found"}
@@ -3657,31 +3641,8 @@ def setup_email_routes():
 
             # ── Attached email (.eml / message/rfc822) ────────────────
             if ext == ".eml":
-                def _attachment_bytes_from_msg():
-                    if not msg.is_multipart():
-                        return b""
-                    idx = 0
-                    for part in msg.walk():
-                        cd = str(part.get("Content-Disposition", ""))
-                        ct = part.get_content_type()
-                        is_attached_email = ct == "message/rfc822" and ("attachment" in cd.lower() or part.get_filename())
-                        if part.is_multipart() and not is_attached_email:
-                            continue
-                        if ct in ("text/plain", "text/html") and "attachment" not in cd:
-                            continue
-                        if idx == index:
-                            payload = part.get_payload(decode=True)
-                            if payload is None and ct == "message/rfc822":
-                                try:
-                                    payload = part.as_bytes()
-                                except Exception:
-                                    payload = b""
-                            return payload or b""
-                        idx += 1
-                    return b""
-
                 try:
-                    content = _attached_email_markdown(_attachment_bytes_from_msg())
+                    content = _attached_email_markdown(filepath.read_bytes())
                 except Exception:
                     logger.exception("Failed to read email attachment %s", base)
                     return {"error": "Failed to read email attachment", "filename": base}
@@ -3754,7 +3715,7 @@ def setup_email_routes():
             raw = msg_data[0][1]
             msg = email_mod.message_from_bytes(raw)
 
-            target_dir = attachment_extract_dir(folder, uid)
+            target_dir = message_attachment_dir(ATTACHMENTS_DIR, owner, account_id, folder, uid)
             filepath = _extract_attachment_to_disk(msg, index, target_dir)
             if not filepath:
                 return {"error": f"Attachment index {index} not found"}
@@ -4248,7 +4209,7 @@ def setup_email_routes():
                 return {"success": False, "error": "Email not found"}
             raw = msg_data[0][1]
             msg = email_mod.message_from_bytes(raw)
-            target_dir = attachment_extract_dir(folder, uid)
+            target_dir = message_attachment_dir(ATTACHMENTS_DIR, owner, account_id, folder, uid)
             filepath = _extract_attachment_to_disk(msg, index, target_dir)
             if not filepath:
                 return {"success": False, "error": f"Attachment index {index} not found"}
@@ -4846,20 +4807,7 @@ def setup_email_routes():
                                 continue
                             raw = msg_data[0][1]
                             msg = email_mod.message_from_bytes(raw)
-                            body = ""
-                            if msg.is_multipart():
-                                for part in msg.walk():
-                                    if part.get_content_type() == "text/plain":
-                                        payload = part.get_payload(decode=True)
-                                        if payload:
-                                            charset = part.get_content_charset() or "utf-8"
-                                            body = payload.decode(charset, errors="replace")
-                                            break
-                            else:
-                                payload = msg.get_payload(decode=True)
-                                if payload:
-                                    charset = msg.get_content_charset() or "utf-8"
-                                    body = payload.decode(charset, errors="replace")
+                            body = _extract_text(msg)
                             if body.strip() and len(body) > 20:
                                 out.append(body[:1000])
                         except Exception:

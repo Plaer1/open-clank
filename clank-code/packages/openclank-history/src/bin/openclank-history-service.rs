@@ -639,7 +639,7 @@ fn verify_staged_upload(upload: &StagedUpload) -> Result<(), String> {
         }
         digest.update(&buffer[..read]);
     }
-    let actual_hex = format!("{:x}", digest.finalize());
+    let actual_hex = hex::encode(digest.finalize());
     if actual_hex != expected_hex.to_ascii_lowercase() {
         return Err("staged upload fingerprint does not match staged bytes".into());
     }
@@ -1510,6 +1510,53 @@ fn registered_files_resource_key_in(
     Ok((key, handle, entry))
 }
 
+/// A named human may review an Agent capture only while *both* explicit Full
+/// Files roots still cover the same file for the same immutable account.
+/// This check is for historical reads. Mutation and restore use the original
+/// registration and its original actor restriction.
+fn reviewable_registration(
+    auth: &openclank_history::protocol::AuthContext, entry: &ResourceRegistration,
+    host_root: &std::path::Path, roots: &[AuthorizedHistoryRoot],
+) -> bool {
+    if entry.account_id != auth.account_id || entry.workspace_id.is_empty() { return false; }
+    if resolve_registered_path(&auth.actor_id, entry, host_root, roots).is_ok() { return true; }
+    let agent = format!("agent:{}", auth.actor_id);
+    if !entry.root_id.starts_with("agent-host-") || entry.actor_ids.len() != 1
+        || !entry.actor_ids.contains(&agent) { return false; }
+    let Some(original) = roots.iter().find(|r| r.root_id == entry.root_id) else { return false };
+    if original.kind != "recursive_directory" || original.selected_child.is_some()
+        || original.actor_ids.len() != 1 || !original.actor_ids.contains(&agent)
+        || original.account_ids.len() != 1 || !original.account_ids.contains(&auth.account_id)
+        || resolve_registered_path(&agent, entry, host_root, roots).is_err() { return false; }
+    let human_suffix = format!(":human:{}", auth.account_id);
+    roots.iter().any(|r| {
+        if !r.root_id.ends_with(&human_suffix) || r.canonical_path != original.canonical_path
+            || r.kind != original.kind || r.selected_child.is_some()
+            || r.actor_ids.len() != 1 || !r.actor_ids.contains(&auth.actor_id)
+            || r.account_ids.len() != 1 || !r.account_ids.contains(&auth.account_id) { return false; }
+        let mut review = entry.clone();
+        review.root_id = r.root_id.clone();
+        review.actor_ids = r.actor_ids.clone();
+        resolve_registered_path(&auth.actor_id, &review, host_root, roots).is_ok()
+    })
+}
+
+fn captured_review_key(
+    resource_id: &str, auth: &openclank_history::protocol::AuthContext,
+    grants: &[(String, String)], registry: &ResourceRegistry,
+    host_root: &std::path::Path, roots: &[AuthorizedHistoryRoot],
+) -> Result<openclank_history::catalog::ResourceKey, &'static str> {
+    if let Ok((key, _, _)) = registered_files_resource_key_in(resource_id, auth, grants, registry, host_root, roots, true) {
+        return Ok(key);
+    }
+    let entry = registry.entries.get(resource_id).ok_or("resource_not_found")?;
+    if !reviewable_registration(auth, entry, host_root, roots) { return Err("resource_unavailable"); }
+    Ok(openclank_history::catalog::ResourceKey {
+        account_id: entry.account_id.clone(), workspace_id: entry.workspace_id.clone(),
+        provider: "odysseus-files".into(), resource_id: entry.resource_id.clone(),
+    })
+}
+
 fn checkpoint_action_request(
     envelope: &ControlEnvelope, request_id: &str, workspace_id: &str, root_id: &str,
     items: &[openclank_history::protocol::CheckpointSelection], binding: &ServerCredential,
@@ -1523,7 +1570,7 @@ fn checkpoint_action_request(
         || !request_id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
         || workspace_id.is_empty() || workspace_id.len() > 256 || root_id.is_empty() || root_id.len() > 256
         || items.is_empty() || items.len() > 16 { return Err("checkpoint authority unavailable".into()); }
-    let action_id = format!("checkpoint-{:x}", Sha256::digest(format!("{}\0{}\0{}",binding.account_id,binding.actor_id,request_id).as_bytes()));
+    let action_id = format!("checkpoint-{}", hex::encode(Sha256::digest(format!("{}\0{}\0{}",binding.account_id,binding.actor_id,request_id).as_bytes())));
     if envelope.action_id != action_id { return Err("checkpoint action identity changed".into()); }
     let mut keys = Vec::with_capacity(items.len()); let mut bindings = Vec::with_capacity(items.len()); let mut seen = BTreeSet::new(); let mut total = 0u64;
     for item in items {
@@ -1760,7 +1807,7 @@ fn valid_resource_id(resource_id: &str) -> bool {
 
 /// A restricted registered resource cannot be borrowed by another actor in
 /// capture/batch/control requests, even when the account credential is wildcard.
-fn restricted_resource_frame(frame: &[u8], map: &std::path::Path, roots: &[AuthorizedHistoryRoot], bindings: &AuthBindings, coordinator: &HistoryCoordinator) -> bool {
+fn restricted_resource_frame(frame: &[u8], map: &std::path::Path, host_root: &std::path::Path, roots: &[AuthorizedHistoryRoot], bindings: &AuthBindings, coordinator: &HistoryCoordinator) -> bool {
     let Ok(value) = serde_json::from_slice::<serde_json::Value>(frame) else { return false; };
     let Some(body) = value.as_object().and_then(|object| object.values().next()) else { return false; };
     let Some(auth_value) = body.get("envelope").unwrap_or(body).get("auth") else { return false; };
@@ -1768,14 +1815,19 @@ fn restricted_resource_frame(frame: &[u8], map: &std::path::Path, roots: &[Autho
     let exact_binding = bindings.authenticate(&auth).is_ok_and(|binding| binding.actor_id != "*" && binding.actor_id == auth.actor_id);
     let Ok(registry) = ResourceRegistry::load(map) else { return roots.iter().any(|root| !root.actor_ids.is_empty()); };
     fn root_denied(actors: &BTreeSet<String>, actor: &str, exact: bool) -> bool { !actors.is_empty() && (!exact || !actors.contains(actor)) }
-    fn entry_denied(entry: &ResourceRegistration, actor: &str, exact: bool, roots: &[AuthorizedHistoryRoot]) -> bool {
-        root_denied(&entry.actor_ids, actor, exact) || roots.iter().any(|root| root.root_id == entry.root_id && root_denied(&root.actor_ids, actor, exact))
-    }
-    fn denied(value: &serde_json::Value, actor: &str, exact: bool, registry: &ResourceRegistry, roots: &[AuthorizedHistoryRoot], coordinator: &HistoryCoordinator) -> bool {
+    let exact_review = exact_binding && value.as_object().is_some_and(|fields| fields.len() == 1 &&
+        (fields.contains_key("GetResourceChange") || fields.contains_key("ReadResourceVersionChunk")));
+    let entry_denied = |entry: &ResourceRegistration| {
+        let restricted = root_denied(&entry.actor_ids, &auth.actor_id, exact_binding)
+            || roots.iter().any(|root| root.root_id == entry.root_id && root_denied(&root.actor_ids, &auth.actor_id, exact_binding));
+        restricted && !(exact_review && reviewable_registration(&auth, entry, host_root, roots))
+    };
+    fn denied(value: &serde_json::Value, actor: &str, exact: bool, registry: &ResourceRegistry, roots: &[AuthorizedHistoryRoot],
+              coordinator: &HistoryCoordinator, entry_denied: &impl Fn(&ResourceRegistration) -> bool) -> bool {
         match value {
             serde_json::Value::Object(object) => {
                 if let Some(entry) = object.get("resource_id").and_then(|id| id.as_str()).and_then(|id| registry.entries.get(id)) {
-                    if entry_denied(entry, actor, exact, roots) { return true; }
+                    if entry_denied(entry) { return true; }
                 }
                 if let Some(root) = object.get("root_id").and_then(|id| id.as_str()).and_then(|id| roots.iter().find(|root| root.root_id == id)) {
                     if root_denied(&root.actor_ids, actor, exact) { return true; }
@@ -1783,17 +1835,17 @@ fn restricted_resource_frame(frame: &[u8], map: &std::path::Path, roots: &[Autho
                 for key in ["action_id", "source_action_id"] {
                     if let Some(action) = object.get(key).and_then(|id| id.as_str()).and_then(|id| coordinator.catalog().get_action(id).ok().flatten()) {
                         for resource in std::iter::once(&action.resource_key).chain(action.guard_resource_ids.iter()).chain(action.modified_resource_ids.iter()) {
-                            if registry.entries.get(&resource.resource_id).is_some_and(|entry| entry_denied(entry, actor, exact, roots)) { return true; }
+                            if registry.entries.get(&resource.resource_id).is_some_and(|entry| entry_denied(entry)) { return true; }
                         }
                     }
                 }
-                object.values().any(|value| denied(value, actor, exact, registry, roots, coordinator))
+                object.values().any(|value| denied(value, actor, exact, registry, roots, coordinator, entry_denied))
             }
-            serde_json::Value::Array(values) => values.iter().any(|value| denied(value, actor, exact, registry, roots, coordinator)),
+            serde_json::Value::Array(values) => values.iter().any(|value| denied(value, actor, exact, registry, roots, coordinator, entry_denied)),
             _ => false,
         }
     }
-    denied(body, &auth.actor_id, exact_binding, &registry, roots, coordinator)
+    denied(body, &auth.actor_id, exact_binding, &registry, roots, coordinator, &entry_denied)
 }
 
 fn registry_timestamp() -> u64 {
@@ -1819,7 +1871,7 @@ fn apply_registry_batch(
         Some(guard) => serde_json::json!({"moves":moves,"subtree_guard":guard}),
         None => serde_json::to_value(moves).map_err(|_| "registry plan is invalid")?,
     };
-    let digest = format!("{:x}", Sha256::digest(serde_json::to_vec(&value).map_err(|_| "registry plan is invalid")?));
+    let digest = hex::encode(Sha256::digest(serde_json::to_vec(&value).map_err(|_| "registry plan is invalid")?));
     let expected_digest = action.coverage.as_ref().and_then(|coverage| coverage.metadata.as_ref())
         .and_then(|metadata| metadata.get("managed_registry_plan_digest")).and_then(serde_json::Value::as_str);
     if expected_digest != Some(digest.as_str()) { return Err("registry plan differs from captured action".into()); }
@@ -1974,7 +2026,7 @@ fn apply_registry_batch(
                 if !cross {return Err("registry subtree move differs from its root".into());}
                 let action_hash=action.action_id.strip_prefix("odysseus-managed-").ok_or("registry action identity invalid")?;
                 let mapping=format!("{}\0{}\0{}\0{}\0{}\0{}",root_id,root_path,source.display(),destination_root_id,destination_root_path,destination.display());
-                let expected=format!("file:folder:{}:{:x}:{:x}",action_hash,Sha256::digest(mapping.as_bytes()),Sha256::digest(item.resource_id.as_bytes()));
+                let expected=format!("file:folder:{}:{}:{}",action_hash,hex::encode(Sha256::digest(mapping.as_bytes())),hex::encode(Sha256::digest(item.resource_id.as_bytes())));
                 if item.replaced_resource_id.as_deref()!=Some(expected.as_str()) {return Err("registry folder asset proof unavailable".into());}
             }
             if in_source {expected_source.insert((item.resource_id.clone(), item.expected_generation, item.expected_relative_path.clone()));}
@@ -2273,7 +2325,7 @@ fn registry_folder_destination(
                 || protected(expected.strip_prefix(destination_root).map_err(|_| "invalid destination")?) {return Err("cross-root folder asset layout changed".into());}
             let _document=read_folder_proof_file(root,proof.document.strip_prefix(root).map_err(|_| "invalid document")?)?;
             let bytes=read_folder_proof_file(root,proof.path.strip_prefix(root).map_err(|_| "invalid asset")?)?;
-            if format!("sha256:{:x}:{}",Sha256::digest(&bytes),bytes.len()) != proof.fingerprint {return Err("managed folder asset changed".into());}
+            if format!("sha256:{}:{}",hex::encode(Sha256::digest(&bytes)),bytes.len()) != proof.fingerprint {return Err("managed folder asset changed".into());}
             expected.strip_prefix(destination_root).map_err(|_| "invalid destination")?.to_path_buf()
         } else {
         let absolute_source = root.join(source_path);
@@ -2300,7 +2352,7 @@ fn registry_folder_destination(
         }
         let _document = read_folder_proof_file(root, proof.document.strip_prefix(root).map_err(|_| "managed folder asset proof is invalid")?)?;
         let bytes = read_folder_proof_file(root, proof.path.strip_prefix(root).map_err(|_| "managed folder asset proof is invalid")?)?;
-        if format!("sha256:{:x}:{}", Sha256::digest(&bytes), bytes.len()) != proof.fingerprint { return Err("managed folder asset changed".into()); }
+        if format!("sha256:{}:{}", hex::encode(Sha256::digest(&bytes)), bytes.len()) != proof.fingerprint { return Err("managed folder asset changed".into()); }
         expected.strip_prefix(root).map_err(|_| "managed folder asset proof is invalid")?.to_path_buf()
         }
     } else {
@@ -2334,9 +2386,9 @@ fn registry_folder_destination(
     }
     let key = format!("{}\0{}\0{}", account_id, actor_id, operation_id);
     let request = if dest_id == root_id && dest_root == canonical_root { format!("{}\0{}\0{}\0{}", root_id, canonical_root, source_folder.display(), destination_folder.display()) } else { format!("{}\0{}\0{}\0{}\0{}\0{}", root_id, canonical_root, source_folder.display(), dest_id, dest_root, destination_folder.display()) };
-    let operation_prefix = format!("file:folder:{:x}:", Sha256::digest(key.as_bytes()));
-    let mapping_prefix = format!("{}{:x}:", operation_prefix, Sha256::digest(request.as_bytes()));
-    let id = format!("{}{:x}", mapping_prefix, Sha256::digest(source_resource_id.as_bytes()));
+    let operation_prefix = format!("file:folder:{}:", hex::encode(Sha256::digest(key.as_bytes())));
+    let mapping_prefix = format!("{}{}:", operation_prefix, hex::encode(Sha256::digest(request.as_bytes())));
+    let id = format!("{}{}", mapping_prefix, hex::encode(Sha256::digest(source_resource_id.as_bytes())));
     if registry.entries.keys().any(|existing| existing.starts_with(&operation_prefix) && !existing.starts_with(&mapping_prefix)) {
         return Err("managed folder registration changed; review required".into());
     }
@@ -2668,7 +2720,7 @@ async fn regular_file_source_v1(coordinator:&HistoryCoordinator,key:&openclank_h
             let bytes=coordinator.read_version(&descriptor.action_id,&receipt).await.map_err(|_|"source unavailable")?;
             let state=match (&receipt.content,mode,bytes) {
                 (VersionContent::Tombstone,None,None)=>RegularFileStateV1::Absent,
-                (content,Some(mode),Some(bytes)) if !matches!(content,VersionContent::Tombstone) && bytes.len()<=16*1024*1024=>RegularFileStateV1::Present{sha256:format!("{:x}",Sha256::digest(&bytes)),size:bytes.len() as u64,mode},
+                (content,Some(mode),Some(bytes)) if !matches!(content,VersionContent::Tombstone) && bytes.len()<=16*1024*1024=>RegularFileStateV1::Present{sha256:hex::encode(Sha256::digest(&bytes)),size:bytes.len() as u64,mode},
                 _=>return Err("source unavailable".into()),
             };
             Ok((descriptor.action_id,receipt,state,None))
@@ -2683,7 +2735,7 @@ async fn regular_file_source_v1(coordinator:&HistoryCoordinator,key:&openclank_h
             let bytes=coordinator.read_version(&inverse.action_id,&inverse.receipt).await.map_err(|_|"source unavailable")?;
             match (&inverse.state,&inverse.receipt.content,bytes.as_deref()) {
                 (RegularFileStateV1::Absent,VersionContent::Tombstone,None)=>{},
-                (RegularFileStateV1::Present{sha256,size,mode},content,Some(bytes)) if !matches!(content,VersionContent::Tombstone) && *mode<=0o777 && *size==bytes.len() as u64 && *sha256==format!("{:x}",Sha256::digest(bytes))=>{},
+                (RegularFileStateV1::Present{sha256,size,mode},content,Some(bytes)) if !matches!(content,VersionContent::Tombstone) && *mode<=0o777 && *size==bytes.len() as u64 && *sha256==hex::encode(Sha256::digest(bytes))=>{},
                 _=>return Err("source unavailable".into()),
             }
             Ok((inverse.action_id.clone(),inverse.receipt.clone(),inverse.state.clone(),Some(restore_id.clone())))
@@ -3194,7 +3246,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                             let (key,_,entry)=registered_files_resource_key_in(&resource_id,&envelope.auth,&grants,&ResourceRegistry::load_bounded(&resource_map,4*1024*1024).map_err(|_|"regular state unavailable")?,&host_root,&authorized_roots,true).map_err(|_|"regular state unavailable")?;
                             if key.account_id!=envelope.auth.account_id {return Err("regular state unavailable".into())}
                             let path=resolve_registered_path(&envelope.auth.actor_id,&entry,&host_root,&authorized_roots).map_err(|_|"regular state unavailable")?;
-                            let selector_hash=format!("{:x}",Sha256::digest(serde_json::to_vec(&source).map_err(|_|"regular state unavailable")?));
+                            let selector_hash=hex::encode(Sha256::digest(serde_json::to_vec(&source).map_err(|_|"regular state unavailable")?));
                             let read_status=|journal:&RegularFileJournalV1,expected:&RegularFileObservationV1,id:&str| -> Result<ServiceResponse,String> {
                                 if journal.version!=1 || journal.consistency!="optimistic_path_guard" || journal.restore_id!=id || journal.destination!=key || journal.source_selector_hash!=selector_hash || journal.expected!=*expected || journal.effect_digest!=regular_file_effect_digest_v1(journal).map_err(|_|"regular state unavailable")? {return Err("regular state conflict".into())}
                                 let (state,verified)=match &journal.state {
@@ -3357,7 +3409,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 }
                 let restricted = {
                     let coordinator = coordinator.lock().await;
-                    restricted_resource_frame(&frame, &resource_map, &authorized_roots, &auth_bindings, &coordinator)
+                    restricted_resource_frame(&frame, &resource_map, &host_root, &authorized_roots, &auth_bindings, &coordinator)
                 };
                 if restricted {
                     let response = ServiceResponse::Error { code: "provider root is unauthorized for this actor".into() };
@@ -3620,7 +3672,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                         {use std::os::unix::fs::FileExt;let file=upload.read_file.as_ref().ok_or("worktree unavailable")?;let len=((upload.content_length-offset).min(128*1024)) as usize;let mut bytes=vec![0u8;len];let mut at=0usize;while at<len {let n=file.read_at(&mut bytes[at..],offset+at as u64).map_err(|_|"worktree unavailable")?;if n==0{return Err("worktree unavailable".to_string());}at+=n;}
                             let next=offset+len as u64;let eof=next==upload.content_length;let mut slots=staged_uploads.lock().await;let current=slots.get_mut(&read_id).filter(|s|std::sync::Arc::ptr_eq(&s.io_lock,&upload.io_lock) && s.written==offset).ok_or("worktree unavailable")?;
                             let digest=current.read_digest.as_mut().ok_or("worktree unavailable")?;digest.update(&bytes);
-                            if eof && current.fingerprint!=format!("sha256:{:x}:{}",digest.clone().finalize(),next) {let removed=slots.remove(&read_id).ok_or("worktree unavailable")?;remove_staged_upload(&removed,&staged_bytes);return Err("worktree unavailable".to_string());}
+                            if eof && current.fingerprint!=format!("sha256:{}:{}",hex::encode(digest.clone().finalize()),next) {let removed=slots.remove(&read_id).ok_or("worktree unavailable")?;remove_staged_upload(&removed,&staged_bytes);return Err("worktree unavailable".to_string());}
                             current.written=next;current.last_activity_millis=registry_timestamp();
                             if eof {let removed=slots.remove(&read_id).ok_or("worktree unavailable")?;remove_staged_upload(&removed,&staged_bytes);}
                             Ok(ServiceResponse::Chunk{offset,content:Some(bytes),eof})}
@@ -3671,7 +3723,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                     let result=(|| -> Result<ServiceResponse,String> {
                         let binding=auth_bindings.validate_checkpoint(&envelope,&root_id).map_err(|_| "checkpoint unavailable")?;
                         if request_id.len()<16 || request_id.len()>80 || !request_id.bytes().all(|c|c.is_ascii_alphanumeric() || c==b'-' || c==b'_') {return Err("checkpoint unavailable".into());}
-                        let action=format!("checkpoint-{:x}",Sha256::digest(format!("{}\0{}\0{}",binding.account_id,binding.actor_id,request_id).as_bytes()));
+                        let action=format!("checkpoint-{}",hex::encode(Sha256::digest(format!("{}\0{}\0{}",binding.account_id,binding.actor_id,request_id).as_bytes())));
                         if envelope.action_id!=action {return Err("checkpoint unavailable".into());}
                         let original=coordinator.catalog().get_action(&action).map_err(|_| "checkpoint unavailable")?.ok_or("checkpoint unavailable")?;
                         let meta=original.coverage.as_ref().and_then(|c|c.metadata.as_ref()).ok_or("checkpoint unavailable")?;
@@ -3777,7 +3829,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                                 auth_bindings.validate_control_cap(&envelope,"read").map_err(|_| "checkpoint unavailable")?;
                                 if !coordinator.catalog().checkpoint_profile().map_err(|_| "checkpoint unavailable")?
                                     || request_id.len()<16 || request_id.len()>80 || !request_id.bytes().all(|c|c.is_ascii_alphanumeric() || c==b'-' || c==b'_') {return Err("checkpoint unavailable".into());}
-                                let action = format!("checkpoint-{:x}",Sha256::digest(format!("{}\0{}\0{}",envelope.auth.account_id,envelope.auth.actor_id,request_id).as_bytes()));
+                                let action = format!("checkpoint-{}",hex::encode(Sha256::digest(format!("{}\0{}\0{}",envelope.auth.account_id,envelope.auth.actor_id,request_id).as_bytes())));
                                 if envelope.action_id != action {return Err("checkpoint unavailable".into());}
                                 let record = coordinator.catalog().get_action(&action).map_err(|_| "checkpoint unavailable")?.ok_or("checkpoint unavailable")?;
                                 if record.actor_account_id != envelope.auth.account_id || record.actor_id != envelope.auth.actor_id
@@ -5050,7 +5102,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                         },
                         Ok(ServiceRequest::RegisterCheckoutAbsent {envelope,account_id,workspace_id,root_id,root_path,relative_path,operation_id,paths,directories}) => match auth_bindings.validate_control_cap(&envelope,"capture").map_err(|error|format!("{error:?}")) {
                             Ok(_) if account_id==envelope.auth.account_id && operation_id.len()>=16 && operation_id.len()<=80 && operation_id.bytes().all(|c|c.is_ascii_alphanumeric()||c==b'-'||c==b'_') => {
-                                let key=format!("{}\0{}\0{}",account_id,envelope.auth.actor_id,operation_id);let expected=format!("odysseus-managed-{:x}",Sha256::digest(key.as_bytes()));
+                                let key=format!("{}\0{}\0{}",account_id,envelope.auth.actor_id,operation_id);let expected=format!("odysseus-managed-{}",hex::encode(Sha256::digest(key.as_bytes())));
                                 if envelope.action_id!=expected {ServiceResponse::Error{code:"checkout registration unavailable".into()}} else {
                                     match ResourceRegistry::load(&resource_map).and_then(|mut registry| {
                                         let root=registry_checkout_absent(&envelope.auth.actor_id,&account_id,&workspace_id,&root_id,&root_path,&relative_path,&paths,&directories,&host_root,&authorized_roots).map_err(std::io::Error::other)?;
@@ -5069,7 +5121,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                                 ServiceResponse::Error { code:"managed folder registration unavailable".into() },
                             Ok(_) => {
                                 let action_key = format!("{}\0{}\0{}", account_id, envelope.auth.actor_id, operation_id);
-                                let expected_action = format!("odysseus-managed-{:x}", Sha256::digest(action_key.as_bytes()));
+                                let expected_action = format!("odysseus-managed-{}", hex::encode(Sha256::digest(action_key.as_bytes())));
                                 if envelope.action_id != expected_action {
                                     ServiceResponse::Error { code:"managed folder registration unavailable".into() }
                                 } else {
@@ -5130,15 +5182,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                                     },
                                     (Some(start), Ok(registry)) => {
                                         let mut eligible = registry.entries.values().filter(|entry| {
-                                            entry.account_id == envelope.auth.account_id
-                                                && !entry.workspace_id.is_empty()
-                                                && resolve_registered_path(
-                                                    &envelope.auth.actor_id,
-                                                entry,
-                                                    &host_root,
-                                                    &authorized_roots,
-                                                )
-                                                .is_ok()
+                                            reviewable_registration(&envelope.auth, entry, &host_root, &authorized_roots)
                                         }).cloned().skip(start);
                                         let mut items = eligible.by_ref().take(usize::from(limit)).collect::<Vec<_>>();
                                         let has_more = eligible.next().is_some();
@@ -5669,9 +5713,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                             .map_err(|error| format!("{error:?}"))
                         {
                             Err(error) => ServiceResponse::Error { code: error },
-                            Ok(_) => match registered_files_resource_key(&resource_id, &envelope.auth, &grants, &resource_map, &host_root, &authorized_roots, true) {
+                            Ok(_) => match ResourceRegistry::load(&resource_map).map_err(|_| "resource_unavailable")
+                                .and_then(|registry| captured_review_key(&resource_id, &envelope.auth, &grants, &registry, &host_root, &authorized_roots)) {
                                 Err(code) => ServiceResponse::Unavailable { code: code.into(), message: "registered Files resource is unavailable or unauthorized".into() },
-                                Ok((key, _, _)) => match coordinator.get_managed_resource_change(&key,&envelope.action_id,&before_version_id,&after_version_id,&origin) {
+                                Ok(key) => match coordinator.get_managed_resource_change(&key,&envelope.action_id,&before_version_id,&after_version_id,&origin) {
                                     Ok(change) => ServiceResponse::ResourceChange(change),
                                     Err(_) => ServiceResponse::Unavailable { code: "change_unavailable".into(), message: "Captured change is unavailable.".into() },
                                 },
@@ -5840,15 +5885,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                             .map_err(|error| format!("{error:?}"))
                         {
                             Err(error) => ServiceResponse::Error { code: error },
-                            Ok(_) => match registered_files_resource_key(
-                                &resource_id,
-                                &envelope.auth,
-                                &grants,
-                                &resource_map,
-                                &host_root,
-                                &authorized_roots,
-                                true,
-                            ) {
+                            Ok(_) => match ResourceRegistry::load(&resource_map).map_err(|_| "resource_unavailable")
+                                .and_then(|registry| captured_review_key(&resource_id, &envelope.auth, &grants, &registry, &host_root, &authorized_roots)) {
                                 Err(code) => ServiceResponse::Unavailable {
                                     code: code.into(),
                                     message: if code == "resource_not_found" {
@@ -5857,7 +5895,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                                         "registered Files resource is no longer active or authorized".into()
                                     },
                                 },
-                                Ok((resource_key, _handle, _entry)) => match coordinator
+                                Ok(resource_key) => match coordinator
                                     .read_resource_version_chunk(
                                         &resource_key,
                                         &version_ref,
@@ -5887,7 +5925,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                                 Ok(_) if operation_id.len() < 16 || operation_id.len() > 80 || !operation_id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_') => ServiceResponse::Error { code:"invalid managed operation identity".into() },
                                 Ok(_) => {
                                     let binding = format!("{}\0{}\0{}", envelope.auth.account_id, envelope.auth.actor_id, operation_id);
-                                    let expected = format!("odysseus-managed-{:x}", Sha256::digest(binding.as_bytes()));
+                                    let expected = format!("odysseus-managed-{}", hex::encode(Sha256::digest(binding.as_bytes())));
                                     if envelope.action_id != expected {
                                         ServiceResponse::Error { code:"managed action identity mismatch".into() }
                                     } else {
@@ -6438,6 +6476,37 @@ mod tests {
         assert!(find(true, false) && find(true, true), "an active registration is unchanged");
         assert!(!find(false, false), "a removed registration is still refused by the default");
         assert!(find(false, true), "and found when the caller allows removed ones");
+    }
+
+    #[test]
+    fn exact_review_needs_both_full_roots_and_cannot_grant_mutation() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().to_str().unwrap().to_owned();
+        let human = openclank_history::protocol::AuthContext {
+            actor_id: "e".into(), account_id: "account".into(), token: "test".into() };
+        let mut registry = registry_with(true);
+        let entry = registry.entries.get_mut("file:r").unwrap();
+        entry.root_id = "agent-host-testing".into();
+        entry.root_path = path.clone();
+        entry.actor_ids = ["agent:e".into()].into_iter().collect();
+        let agent_root = AuthorizedHistoryRoot {
+            root_id: entry.root_id.clone(), canonical_path: path, kind: "recursive_directory".into(),
+            account_ids: ["account".into()].into_iter().collect(), actor_ids: entry.actor_ids.clone(),
+            workspace_ids: Default::default(), selected_child: None, parent_device: None, parent_inode: None };
+        let mut human_root = agent_root.clone();
+        human_root.root_id = "host:human:account".into();
+        human_root.actor_ids = ["e".into()].into_iter().collect();
+        let roots = [agent_root, human_root];
+        let key = |roots: &[AuthorizedHistoryRoot]| captured_review_key("file:r", &human, &[], &registry, temp.path(), roots);
+        assert_eq!(key(&roots).unwrap().resource_id, "file:r");
+        assert!(key(&roots[..1]).is_err() && key(&roots[1..]).is_err());
+        assert!(registered_files_resource_key_in("file:r", &human, &[], &registry, temp.path(), &roots, true).is_err());
+        let mut other = roots.clone();
+        other[1].account_ids = ["another".into()].into_iter().collect();
+        assert!(key(&other).is_err());
+        other[1] = roots[1].clone();
+        other[1].canonical_path = "/other".into();
+        assert!(key(&other).is_err());
     }
 
     #[test]

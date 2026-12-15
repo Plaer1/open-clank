@@ -52,6 +52,31 @@ async def test_read_copal_is_owner_scoped_and_bounded_without_writes():
 
 
 @pytest.mark.asyncio
+async def test_native_lifetools_reuses_copal_owner_and_workspace_gates(tmp_path, monkeypatch):
+    from src.openclank import copal_tools
+    from src.openclank.native_chat_tools import NativeHostToolBinding
+
+    auth_path = tmp_path / "auth.json"
+    auth_path.write_text(json.dumps({"users": {"alice": {"account_id": "acct-alice"}}}), encoding="utf-8")
+    monkeypatch.setenv("OPEN_CLANK_AUTHORITY_AUTH_PATH", str(auth_path))
+    bridge = ReadBridge()
+    monkeypatch.setattr(copal_tools, "configured_bridge", lambda: bridge)
+    admitted = NativeHostToolBinding("read_copal", "alice", "acct-alice", "chat", "root", None, "",
+                                    frozenset(), lambda: True, copal_workspace="home")
+    assert admitted.descriptor()["name"] == "read_copal"
+    assert await admitted.invoke({"action": "notes.list", "owner": "bob"}, turn_current=lambda: True) is None
+    output, _ = await admitted.invoke({"action": "notes.list", "workspace": "other"}, turn_current=lambda: True)
+    assert json.loads(output)["code"] == "copal_workspace_mismatch"
+    assert bridge.calls == []
+    output, current = await admitted.invoke({"action": "notes.list"}, turn_current=lambda: True)
+    assert json.loads(output)["workspace"] == "home"
+    assert bridge.calls[0][1] == {"owner": "alice", "workspace_id": "home", "query": ""}
+    assert current()
+    auth_path.write_text(json.dumps({"users": {"alice": {"account_id": "acct-recreated"}}}), encoding="utf-8")
+    assert not current()
+
+
+@pytest.mark.asyncio
 async def test_read_copal_supports_active_document_and_projection_reads():
     bridge = ReadBridge()
     note = await read_copal({"action": "notes.get", "workspace": "home", "id": "N1"}, owner="alice", bridge=bridge)
@@ -241,3 +266,11 @@ async def test_active_todo_context_validates_projected_block_id(monkeypatch):
     monkeypatch.setattr(copal_tools, "read_copal", todo_read)
     context = {"workspace": "home", "view": "todo", "resourceKind": "todo-projection", "resourceId": "N1:2"}
     assert await _revalidate_active_copal_context(context, owner="alice") == context
+
+def test_closed_copal_does_not_attach_context_to_personal_chat():
+    from routes.chat_routes import _parse_active_copal_context
+
+    pointer = dict(workspace="default", view=None, resourceKind=None, resourceId=None)
+    assert _parse_active_copal_context(pointer) is None
+    pointer["view"] = "notes"
+    assert _parse_active_copal_context(pointer) == pointer

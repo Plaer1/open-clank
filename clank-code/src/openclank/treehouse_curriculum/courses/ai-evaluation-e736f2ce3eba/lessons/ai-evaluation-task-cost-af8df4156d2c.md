@@ -1,5 +1,7 @@
 # Count the complete task cost
 
+Start with the bill for one complete task. Separate fresh input, reused input and output, apply the rate for each, and add any extra attempts. Here the exercise uses credits so you can do the calculation without a provider account.
+
 - Start with one fictional receipt: input 1,000 includes cached 600; output 100. Rates per 1,000: fresh 2, cached 0.5, output 4 credits.
 - Fresh input = 400. Cost = 0.4×2 + 0.6×0.5 + 0.1×4 = **1.5 credits**. Processed tokens = 1,100, not 1,700. With zero cached input, cost is 2.4.
 

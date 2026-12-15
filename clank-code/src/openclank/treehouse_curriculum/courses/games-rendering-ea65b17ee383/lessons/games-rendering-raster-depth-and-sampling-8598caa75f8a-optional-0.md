@@ -1,1 +1,1 @@
-The checkerboard diagnosis concerns sampling/minification; the decal diagnosis concerns depth conflict or a suitable decal technique.
+For the checkerboard, check whether the filter samples enough of the distant pattern. For the decal, check whether two surfaces compete for the same depth. A suitable decal technique or a change in placement may address the second problem.

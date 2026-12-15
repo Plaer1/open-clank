@@ -243,3 +243,72 @@ test('Gravity resize and camera gestures preserve world positions during discove
   assert.deepEqual(f.scene.snapshot().camera, camera);
   f.scene.dispose();
 });
+
+test('network grouping highlights only members of a selected territory and keeps square node glyphs', () => {
+  const f = fixture();
+  try {
+    const settings = { grouping: 'folders', fileNodeShape: 'square', labels: 'off', background: false, nodeGlow: false, motion: 'off' };
+    const data = { ...map(), nodes: [
+      { id: 'root', kind: 'repository', label: 'Root', parent: null },
+      { id: 'folder', kind: 'folder', label: 'Folder', parent: 'root' },
+      { id: 'member', kind: 'file', label: 'Member', parent: 'folder' },
+      { id: 'other', kind: 'folder', label: 'Other', parent: 'root' },
+      { id: 'outside', kind: 'file', label: 'Outside', parent: 'other' },
+    ], edges: [] };
+    const saved = data.nodes.map((node, i) => ({ id: node.id, x: i * 52, y: i % 2 * 40 }));
+    f.scene.setSettings(settings, 'web');
+    f.scene.update(data, { saved });
+    const check = (selection, haloExpected) => {
+      f.scene.select(selection);
+      f.draw();
+      const squares = f.primitives.filter(([kind]) => kind === 'rect');
+      assert.equal(squares.length, haloExpected ? 3 : 2);
+      const members = squares.filter(([, x, y, w, h]) => f.scene.pick(x + w / 2, y + h / 2) === 'member');
+      assert.equal(members.length, haloExpected ? 2 : 1);
+      if (haloExpected) {
+        const [, x, y, w, h] = members[1];
+        assert.deepEqual(members[0].slice(1, 5), [x - 2, y - 2, w + 4, h + 4]);
+      }
+    };
+    check(null, false);
+    check('folder', true);
+    check('member', false);
+    f.scene.setSettings({ ...settings, grouping: 'free' }, 'web');
+    check('folder', false);
+  } finally {
+    f.scene.dispose();
+  }
+});
+
+test('selected group does not paint individual halos for binned or offscreen members', () => {
+  const f = fixture();
+  try {
+    const files = Array.from({ length: 52 }, (_, i) => ({
+      id: `member-${i}`, kind: 'file', parent: 'folder', label: `File ${i}`,
+    }));
+    const nodes = [
+      { id: 'root', kind: 'repository', parent: null, label: 'Root' },
+      { id: 'folder', kind: 'folder', parent: 'root', label: 'Folder' },
+      ...files,
+    ];
+    const saved = nodes.map(({ id }, i) => ({ id, x: i < 2 ? -100 - i * 60 : i % 6, y: i < 2 ? -60 : i % 5 }));
+    f.scene.setSettings({ grouping: 'folders', densityBins: true, densityZoom: 100,
+      labels: 'off', motion: 'off', nodeGlow: false, background: false, fileNodeShape: 'square' }, 'web');
+    f.scene.update({ ...map(), nodes, edges: [] }, { saved });
+    f.scene.zoom(.35);
+    saved.at(-2).x = 100 / f.scene.snapshot().camera.scale; // One visible file outside the dense cluster.
+    saved.at(-1).x = 100000; // Outside the view after the camera has been fitted.
+    f.scene.seedPositions(saved);
+    f.scene.select('folder');
+    f.draw();
+    const { density } = f.scene.snapshot();
+    assert.equal(density.groupedNodes, 50);
+    assert.equal(density.offscreenNodes, 1);
+    const squares = f.primitives.filter(([kind]) => kind === 'rect');
+    assert.equal(squares.length, 2, 'Only the isolated visible member draws a halo and a glyph');
+    const [, x, y, w, h] = squares[1];
+    assert.deepEqual(squares[0].slice(1, 5), [x - 2, y - 2, w + 4, h + 4]);
+  } finally {
+    f.scene.dispose();
+  }
+});

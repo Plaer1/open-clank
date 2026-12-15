@@ -1,9 +1,12 @@
 /**
  * Neutral lazy client shared by Notes, Code, and workspace surfaces.
  *
- * It owns request deduplication, small-result caching, and cancellation of
- * client work. It does not hold editor state or decide filesystem authority.
+ * It owns small-result caching and its error codes; in-flight sharing, retry
+ * of reads and cancellation come from util/request.js. It does not hold
+ * editor state or decide filesystem authority.
  */
+
+import { createRequestClient } from './util/request.js';
 
 export class FilesServiceError extends Error {
   constructor(message, { code = 'root_unavailable', status = 0 } = {}) {
@@ -33,6 +36,9 @@ export class FilesServiceClient {
     // receiver once at the dependency boundary; injected test/worker fetch
     // implementations are functions too and remain compatible when bound.
     this.fetchImpl = fetchImpl.bind(globalThis);
+    // Cancellation, in-flight sharing, retry of reads and typed failures come
+    // from the request layer; this client adds its cache and its error codes.
+    this.client = createRequestClient({ fetch: this.fetchImpl });
     this.maxCacheBytes = maxCacheBytes;
     this.cacheTtlMs = cacheTtlMs;
     this.cache = new Map();
@@ -69,35 +75,6 @@ export class FilesServiceClient {
     }
   }
 
-  _abortError() {
-    return new DOMException('The operation was aborted.', 'AbortError');
-  }
-
-  _subscribe(entry, signal = null) {
-    if (signal?.aborted) throw this._abortError();
-    entry.subscribers += 1;
-    let settled = false;
-    let onAbort;
-    const finish = (callback) => (value) => {
-      if (settled) return;
-      settled = true;
-      signal?.removeEventListener('abort', onAbort);
-      entry.subscribers = Math.max(0, entry.subscribers - 1);
-      callback(value);
-    };
-    return new Promise((resolve, reject) => {
-      const resolveOnce = finish(resolve);
-      const rejectOnce = finish(reject);
-      onAbort = () => {
-        if (settled) return;
-        if (!entry.finished && entry.subscribers <= 1) entry.controller.abort();
-        rejectOnce(this._abortError());
-      };
-      signal?.addEventListener('abort', onAbort, { once: true });
-      entry.promise.then(resolveOnce, rejectOnce);
-    });
-  }
-
   async _request(path, { query = {}, cacheKey = null, signal = null, cache = false, method = 'GET', body = null } = {}) {
     const queryString = Object.entries(query)
       .filter(([, value]) => value !== undefined && value !== null && value !== '')
@@ -108,52 +85,43 @@ export class FilesServiceClient {
     const dedupeKey = cacheKey || url;
     // Only idempotent reads may share an in-flight response. A mutation body
     // is part of the operation: collapsing concurrent POSTs by endpoint would
-    // make two distinct writes both receive the first write's result.
+    // make two distinct writes both receive the first write's result. The
+    // request layer enforces that; this client names the shared read.
     const shareable = normalizedMethod === 'GET' || normalizedMethod === 'HEAD';
     const requestKey = shareable ? dedupeKey : Symbol(`${normalizedMethod}:${url}`);
     if (cache && shareable) {
       const cached = this._cacheGet(dedupeKey);
       if (cached !== undefined) return cached;
     }
-    const existing = shareable ? this.inFlight.get(dedupeKey) : null;
-    if (existing) {
-      return this._subscribe(existing, signal);
-    }
-    const controller = new AbortController();
-    if (signal?.aborted) throw this._abortError();
-    const entry = { controller, promise: null, subscribers: 0, finished: false };
-    const promise = (async () => {
-      let response;
-      try {
-        response = await this.fetchImpl(url, {
-          method: normalizedMethod,
-          credentials: 'same-origin',
-          signal: controller.signal,
-          ...(body == null ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
-        });
-      } catch (error) {
-        if (error?.name === 'AbortError') throw error;
-        throw new FilesServiceError(error?.message || 'filesystem request failed');
-      }
-      let responseBody = null;
-      try { responseBody = await response.json(); } catch { responseBody = null; }
-      if (!response.ok) {
-        const detail = responseBody?.detail;
-        const code = responseBody?.code || (detail && typeof detail === 'object' ? detail.code : null) || (response.status === 403 ? 'denied' : response.status === 409 ? 'conflict' : 'root_unavailable');
-        const message = (detail && typeof detail === 'object' ? detail.message : detail) || responseBody?.message || `filesystem request failed (${response.status})`;
-        throw new FilesServiceError(message, { code, status: response.status });
-      }
+    // cancel(key) and dispose() reach every caller of a key through one controller.
+    let controller = this.controllers.get(requestKey);
+    if (!controller) this.controllers.set(requestKey, controller = new AbortController());
+    this.inFlight.set(requestKey, (this.inFlight.get(requestKey) || 0) + 1);
+    try {
+      const responseBody = await this.client.request(url, {
+        method: normalizedMethod,
+        dedupe: shareable ? dedupeKey : false,
+        signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
+        ...(body == null ? {} : { body }),
+      }).catch((error) => {
+        if (error?.kind === 'parse') return null; // an unreadable success body has always read as null here
+        throw error;
+      });
       if (cache && shareable) this._cachePut(dedupeKey, responseBody);
       return responseBody;
-    })().finally(() => {
-      entry.finished = true;
-      this.inFlight.delete(requestKey);
-      this.controllers.delete(requestKey);
-    });
-    entry.promise = promise;
-    this.inFlight.set(requestKey, entry);
-    this.controllers.set(requestKey, controller);
-    return this._subscribe(entry, signal);
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error;
+      if (error?.kind !== 'http') throw new FilesServiceError(error?.message || 'filesystem request failed');
+      const responseBody = error.payload;
+      const detail = responseBody?.detail;
+      const code = responseBody?.code || (detail && typeof detail === 'object' ? detail.code : null) || (error.status === 403 ? 'denied' : error.status === 409 ? 'conflict' : 'root_unavailable');
+      const message = (detail && typeof detail === 'object' ? detail.message : detail) || responseBody?.message || `filesystem request failed (${error.status})`;
+      throw new FilesServiceError(message, { code, status: error.status });
+    } finally {
+      const left = this.inFlight.get(requestKey) - 1;
+      if (left > 0) this.inFlight.set(requestKey, left);
+      else if (this.controllers.get(requestKey) === controller) { this.inFlight.delete(requestKey); this.controllers.delete(requestKey); }
+    }
   }
 
   listDirectory(path, { cursor = null, sort = null, signal = null, cache = true, cacheKey = null } = {}) {

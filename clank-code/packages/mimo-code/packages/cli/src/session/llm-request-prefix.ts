@@ -40,8 +40,8 @@ export const buildLLMRequestPrefix = Effect.fn("Session.buildLLMRequestPrefix")(
   languageProvider?: string
   msgs: MessageV2.WithParts[]
   /**
-   * Caller-built system-tail parts. Currently environment/format, skill reminder,
-   * then instruction files. Caller is responsible for the ordering and content.
+   * Caller-built system-tail parts. Currently environment/format, then
+   * instruction files. Caller is responsible for the ordering and content.
    */
   additions: string[]
   /** Main rebuild requests compact an already-rendered checkpoint tail. */
@@ -55,6 +55,8 @@ export const buildLLMRequestPrefix = Effect.fn("Session.buildLLMRequestPrefix")(
   nativeMembership?: import('./context-inspection').NativeMembershipCapture
   sourceWitness?: {environment:import('./closed-source-provenance').EnvironmentProvenanceHandle;environmentStrings:string[];skills?:import('./system').SkillInvocation;instructions?:import('./instruction').InstructionResult;persona?:{result:import('../acp/openclank-protocol').OpenClankManagedProtocol.ManagedTurnStartResult;identity:import('../actor/turn').ActorExecutionIdentity}}
   prebuiltSystem?: string[]
+  admittedTools?: readonly string[]
+  remoteTools?: readonly { name: string; description: string; parameters: Record<string, unknown> }[]
   prompt?: PromptConfig
 }) {
   const llm = yield* LLM.Service
@@ -105,7 +107,15 @@ export const buildLLMRequestPrefix = Effect.fn("Session.buildLLMRequestPrefix")(
     harness: lastUser.harness,
   })
   const tools: Record<string, AITool> = {}
+  for (const remote of input.remoteTools ?? []) {
+    if (!input.admittedTools?.includes(remote.name)) continue
+    tools[remote.name] = tool({
+      description: remote.description,
+      inputSchema: jsonSchema(ProviderTransform.schema(input.model, remote.parameters)),
+    })
+  }
   for (const item of toolDefs) {
+    if (tools[item.id] || (input.admittedTools && !input.admittedTools.includes(item.id))) continue
     const schema = ProviderTransform.schema(input.model, z.toJSONSchema(item.parameters))
     tools[item.id] = tool({
       description: item.description,

@@ -65,7 +65,6 @@ windows-sys = { workspace = true, features = [
 
 [dev-dependencies]
 axum = { workspace = true }
-ctor = { workspace = true }
 libc = { workspace = true }
 lore-base = { workspace = true, features = ["test-util"] }
 lore-transport = { workspace = true, features = ["test-util"] }

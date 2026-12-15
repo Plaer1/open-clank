@@ -1,3 +1,3 @@
-Give an unfamiliar viewer enough context to infer the action.
+Look at the button as someone who has never seen the interface. Which feature suggests its action?
 
-If the same symbol means opposite actions in two places, revise the visual grammar.
+If the same symbol suggests opposite actions in two places, change its label or the surrounding cues.

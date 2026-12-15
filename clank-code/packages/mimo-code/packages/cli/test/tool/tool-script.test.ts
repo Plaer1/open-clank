@@ -1138,7 +1138,7 @@ describe("exec MCP dispatch", () => {
   test("MCP progress updates the nested exec subpart", async () => {
     const mcp = {
       srv_progress: fakeMcpTool(async (_args: any, options: any) => {
-        await options.experimental_context.onMcpToolProgress({
+        await options.context.onMcpToolProgress({
           "mimo/toolSurface": { kind: "browserUse", browserId: "iab" },
         })
         return { output: "done", metadata: {}, attachments: [] }

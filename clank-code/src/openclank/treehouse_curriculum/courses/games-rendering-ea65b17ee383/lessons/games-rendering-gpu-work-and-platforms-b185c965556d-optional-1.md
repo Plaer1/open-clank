@@ -1,3 +1,3 @@
-A command being submitted is not the same as its work being complete.
+After sending a drawing command, ask when it can actually read the new position values.
 
-If the frame improves only on your development GPU, record that scope instead of claiming a universal API winner.
+If a change speeds up only the device you measured, record that device and result.

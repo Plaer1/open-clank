@@ -1,1 +1,1 @@
-Actual build and runs show effective2/8 with exit0;11 exits2 without output. Distinguish the embedded label from the selected runtime value, and identify unchecked parsing's limitation.
+With valid inputs 2 and 8, the program should report the matching effective speed and position, then return status 0. Input 11 should produce no output and return status 2. Compare these predictions with your own runs. The printed label speed=5 stays the same while the effective value changes. The unchecked conversion also allows text such as pear to become zero.

@@ -63,7 +63,10 @@
       ]
     },
     "bun_version": {
-      "const": "1.4.0"
+      "enum": [
+        "1.4.0",
+        "1.4.5"
+      ]
     },
     "binary": {
       "type": "object",
@@ -164,7 +167,7 @@
           "const": 2
         },
         "sha256": {
-          "const": "a6d28a9d1b6130df6277fd280d1842c9613430ad69f8d84a045f9e3f24a2a81e"
+          "const": "f1283e6c5b3de80772d884c106a8e15433b9f4be3a20edff7d051d0b826ffa97"
         }
       }
     },

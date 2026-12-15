@@ -1375,13 +1375,13 @@ ASSETS = {'handbook-home': {'id': 'handbook-home',
                      'alt': 'Add Models settings with distinct Local, API, and Subscription model cards.',
                      'caption': 'Fresh unconfigured setup choices only; no login or provider connection was '
                                 'completed. This uses the same captured Add Models scene as accounts-models.',
-                     'masters': [{'path': 'static/docs/media/setup-first-run/setup-first-run-master.jpg',
+                     'masters': [{'path': 'static/docs/media/accounts-models/accounts-models-master.jpg',
                                   'width': 1920,
                                   'height': 1200,
                                   'mime': 'image/jpeg',
                                   'sha256': '46ce324db2fc8954c5a8943943937eb50d94cba4e37694495447851d815b1ed2'}],
                      'variants': [{'role': 'image',
-                                   'url': '/static/docs/media/setup-first-run/preview.webp',
+                                   'url': '/static/docs/media/accounts-models/preview.webp',
                                    'mime': 'image/webp',
                                    'width': 1920,
                                    'height': 1200,
@@ -1408,7 +1408,7 @@ ASSETS = {'handbook-home': {'id': 'handbook-home',
                                     'license': 'Open Clank UI captured with disposable demonstration data',
                                     'source_scene': 'Same genuine Add Models scene as accounts-models; exact '
                                                     'source frame reused.'},
-                     'reduced_motion_url': '/static/docs/media/setup-first-run/preview.webp'},
+                     'reduced_motion_url': '/static/docs/media/accounts-models/preview.webp'},
  'tasks-continuations': {'id': 'tasks-continuations',
                          'state': 'ready',
                          'scene': 'Built-in scheduled-task list with active and paused entries.',
@@ -1555,18 +1555,18 @@ ASSETS = {'handbook-home': {'id': 'handbook-home',
                         'caption': 'Dark + Emoji Drift shows intensity 85%, size 180%, Advanced on, and the '
                                    'settled Use one emoji pool switch checked. No separate Kitchen '
                                    'likelihood slider is shown in this state.',
-                        'masters': [{'path': 'static/docs/media/emoji-pool-default/emoji-pool-default-master.jpg',
+                        'masters': [{'path': 'static/docs/media/appearance/appearance-master.jpg',
                                      'width': 1920,
                                      'height': 1200,
                                      'mime': 'image/jpeg',
                                      'sha256': 'e93ea408c8523a1e0212f3a8a594bc166203d9e434a6922b1fe8c5acbb3cb03b'}],
                         'variants': [{'role': 'image',
-                                      'url': '/static/docs/media/emoji-pool-default/preview.webp',
+                                      'url': '/static/docs/media/appearance/preview.webp',
                                       'mime': 'image/webp',
                                       'width': 1920,
                                       'height': 1200,
                                       'bytes': 141848}],
-                        'reduced_motion_url': '/static/docs/media/emoji-pool-default/preview.webp',
+                        'reduced_motion_url': '/static/docs/media/appearance/preview.webp',
                         'provenance': {'kind': 'actual disposable-app CUA capture',
                                        'capture_date': '2026-10-02',
                                        'revision': 'Git HEAD ae8e108f08f1edead35c1f2fc1e244e31654c00d plus '
@@ -8023,12 +8023,12 @@ ASSETS.update({
         "qualification": "original-source-based-diagram",
         "scene": "Graph source selection for linked pages and a code folder.",
         "alt": (
-            "Editor activity rail → Graph → Graph view. Journal & Wiki uses saved workspace pages "
+            "Editor activity rail → Graph → Graph view. Journal and Wiki each show their own pages "
             "and links. For Code, use File → Open folder… to select an authorized code folder, "
             "then expand a file to load symbols."
         ),
         "caption": (
-            "Graph source diagram. Inspect saved links in Journal & Wiki. In Code, "
+            "Graph source diagram. Choose Journal or Wiki to inspect its saved links. In Code, "
             "check index coverage before interpreting a gap in the graph."
         ),
         "provenance": {
@@ -8043,8 +8043,8 @@ ASSETS.update({
             "mime": "image/svg+xml",
             "width": 1120,
             "height": 520,
-            "bytes": 404338,
-            "sha256": "eedc13d7305adc84632e1d4eb5be0e209b8dd487e10e162c7c8cf785d4520807",
+            "bytes": 407795,
+            "sha256": "3704ce5a4ed629cb9a7c46dca932c1a1faa47f89a8b80f04178494bf22defeb4",
         }],
         "variants": [{
             "role": "image",
@@ -8052,8 +8052,8 @@ ASSETS.update({
             "mime": "image/webp",
             "width": 1120,
             "height": 520,
-            "bytes": 42184,
-            "sha256": "df981c5cbdc124f353606dfebbad7fb9d88b52e1c62983e39f8b141e8205d137",
+            "bytes": 44328,
+            "sha256": "50fe6ead2bdb78f1ca944ac2a10e261925e332f526eeaef65265b328d46fd9df",
         }],
         "reduced_motion_url": "/static/docs/media/manual-graph-source-scope/preview.webp",
     },

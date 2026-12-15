@@ -14,7 +14,8 @@ import tarfile
 import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.linux_package import digest, child, write_json, PYTHON_FULL_SHA256
+from scripts.linux_package import (NATIVE_SUPERVISOR_CRATE, PYTHON_FULL_SHA256, PYTHON_VERSION,
+                                   child, digest, native_supervisor_notice, write_json)
 
 
 def native_metadata_command(manifest):
@@ -63,6 +64,9 @@ def collect(output, archive):
                     record['notices'].append(copy(source, 'python-packages/' + record['name'] + '/' + Path(name).name + '-' + digest(source)[:12]))
         records.append(record)
     crates = ['native/memery/Cargo.toml', 'packages/openclank-history/Cargo.toml', 'packages/odysseus-files/Cargo.toml', 'native/capture/Cargo.toml']
+    marker = native_supervisor_notice(ROOT / NATIVE_SUPERVISOR_CRATE)
+    crates.append(marker['manifest'])
+    records.append(marker)
     packages = {}
     for manifest in crates:
         metadata = json.loads(subprocess.check_output(native_metadata_command(manifest)))
@@ -79,6 +83,8 @@ def collect(output, archive):
                 if not parent.is_relative_to(ROOT): break
                 notices = [p for p in parent.iterdir() if p.is_file() and p.name.upper().startswith(('LICENSE', 'COPYING', 'COPYRIGHT', 'NOTICE'))]
                 if notices: break
+        if not notices and (base == ROOT / 'packages/openclank-history' or base.parent == ROOT / 'native/memery/crates'):
+            notices = [ROOT.parent / 'LICENSE']
         expression = package.get('license')
         if not expression and not notices: raise RuntimeError('Missing native notice/declaration: ' + name)
         if expression: expressions.update(re.findall(r'[A-Za-z0-9.+-]+', expression))
@@ -88,8 +94,13 @@ def collect(output, archive):
     expressions.update({'LGPL-2.1-or-later', 'MIT', 'BSD-3-Clause'})
     # Copy source-distributed notice texts for the exact Engine dependency tree.
     engine = ROOT / 'packages/mimo-code'
+    from src.openclank.engine_build import _source_directory_excluded
     for directory, children, files in os.walk(engine):
-        children[:] = [c for c in children if c not in {'.git', 'dist', 'target', '__pycache__'} and not (Path(directory) / c).is_symlink()]
+        parent = Path(directory)
+        # Keep installed dependency notices, but exclude development profiles,
+        # transient test fixtures and worktrees as the engine builder does.
+        children[:] = [name for name in children if not (parent / name).is_symlink()
+                       and (name == 'node_modules' or not _source_directory_excluded((parent / name).relative_to(engine)))]
         for name in files:
             source = Path(directory) / name
             if source.is_file() and not source.is_symlink() and name.upper().startswith(('LICENSE', 'COPYING', 'COPYRIGHT', 'NOTICE')):
@@ -102,9 +113,9 @@ def collect(output, archive):
         target = output / 'spdx' / (identifier + '.txt'); target.parent.mkdir(exist_ok=True); target.write_bytes(data)
         records.append({'kind': 'spdx', 'id': identifier, 'url': url, 'sha256': digest(target)})
     if digest(archive) != PYTHON_FULL_SHA256: raise RuntimeError('Python notice archive checksum differs')
-    import zstandard
+    from compression import zstd
     destination = output / 'python-distribution'
-    with archive.open('rb') as compressed, zstandard.ZstdDecompressor().stream_reader(compressed) as stream:
+    with zstd.open(archive, 'rb') as stream:
         with tarfile.open(fileobj=stream, mode='r|') as tar:
             for member in tar:
                 if not member.isfile() or not member.name.startswith('python/'): continue
@@ -113,7 +124,7 @@ def collect(output, archive):
                 target = child(destination, relative); target.parent.mkdir(parents=True, exist_ok=True)
                 with tar.extractfile(member) as source, target.open('xb') as result: shutil.copyfileobj(source, result)
     metadata = json.loads((destination / 'PYTHON.json').read_text())
-    if metadata['python_version'] != '3.13.17' or metadata['target_triple'] != 'x86_64-unknown-linux-gnu': raise RuntimeError('Python notice identity differs')
+    if metadata['python_version'] != PYTHON_VERSION or metadata['target_triple'] != 'x86_64-unknown-linux-gnu': raise RuntimeError('Python notice identity differs')
     required = set()
     def visit(value):
         if isinstance(value, dict):
@@ -132,4 +143,5 @@ def collect(output, archive):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True); parser.add_argument('--python-archive', type=Path, required=True)
+    parser.add_argument('--include-native-agent-supervisor', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args(); collect(args.output, args.python_archive)

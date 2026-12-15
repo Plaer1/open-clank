@@ -7,7 +7,7 @@ import { ActorForkContextTable, ActorRegistryTable } from "./actor.sql"
 import type { EncodedForkContext, ForkContextSource, StoredForkContext } from "./fork-context"
 import { SessionTable } from "@/session/session.sql"
 import { UserInputHandoffTable, UserInputReceiptTable } from "@/inbox/inbox.sql"
-import { boundaryContentHash, selectedExecutionRevision } from "@/session/user-input"
+import { boundaryContentHash, hasDeliverable, selectedExecutionRevision, type Binding as InputBinding } from "@/session/user-input"
 import type { Actor, ActorStatus, ActorOutcome, ContextMode, Lifecycle, SpawnMode, ToolWhitelist, Liveness, ActorHostContext } from "./schema"
 import { deriveLiveness, DEFAULT_LIVENESS_ABANDON_MS, ActorModel, ActorModelOptions } from "./schema"
 import * as Events from "./events"
@@ -335,6 +335,8 @@ export interface Interface {
     managedSettlement?: ManagedSettlementIdentity,
     /** Upstream's delivery pointer, written in the same compare-and-set as the outcome. */
     resultMessageID?: MessageID,
+    /** A managed successful turn may yield settlement to its newly admitted tail. */
+    tail?: { binding: InputBinding; pending: boolean },
   ) => Effect.Effect<boolean>
   /** Claim the one terminal lifecycle notification for one settled execution. */
   readonly claimTerminalNotification: (
@@ -1127,10 +1129,16 @@ export const layer: Layer.Layer<Service, never, Bus.Service> = Layer.effect(
       lastError?: string,
       managedSettlement?: ManagedSettlementIdentity,
       resultMessageID?: MessageID,
+      tail?: { binding: InputBinding; pending: boolean },
     ) {
       const now = Date.now()
       const row = yield* Effect.sync(() =>
         Database.transaction((db) => {
+          if (outcome === "success" && tail &&
+              hasDeliverable(sessionID, actorID, tail.binding, executionRevision)) {
+            tail.pending = true
+            return undefined
+          }
           const updated = db
             .update(ActorRegistryTable)
             .set({

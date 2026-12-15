@@ -1,5 +1,7 @@
 # Count the whole request bundle
 
+A conversation may send work to another model. To estimate the whole request, include the parent and any delegated calls once each. Where the report includes cached input inside total input, subtract it before pricing fresh input.
+
 - Usage may be split across a parent request and delegated work. Cached input is a category within input, not extra input to add twice.
 - A cost estimate needs the applicable current price and billing rules. A count alone does not supply them.
 

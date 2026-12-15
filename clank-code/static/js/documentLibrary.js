@@ -1202,8 +1202,9 @@ let _libraryArchivedView = false;   // Documents tab showing archived docs?
   }
 
   async function libraryBulkDelete() {
-    if (_librarySelectedIds.size === 0) return;
-    const count = _librarySelectedIds.size;
+    const ids = [..._librarySelectedIds];
+    const count = ids.length;
+    if (!count) return;
     if (uiModule && uiModule.styledConfirm) {
       const ok = await uiModule.styledConfirm(
         `Delete ${count} document${count !== 1 ? 's' : ''}?`,
@@ -1217,7 +1218,7 @@ let _libraryArchivedView = false;   // Documents tab showing archived docs?
     let deleted = 0;
     let failed = 0;
     const deletedIds = [];
-    for (const id of _librarySelectedIds) {
+    for (const id of ids) {
       try {
         const res = await fetch(`${API_BASE}/api/document/${id}`, { method: 'DELETE', credentials: 'same-origin' });
         if (res.ok) {

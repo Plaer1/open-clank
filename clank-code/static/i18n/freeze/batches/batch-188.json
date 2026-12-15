@@ -1,0 +1,23 @@
+{
+  "id": "batch-188",
+  "group": "treehouse",
+  "surface": "treehouse",
+  "entry_count": 1,
+  "character_count": 112,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "surface.treehouse.practice",
+      "source": "Optional practice. Submit your response in the lesson.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/copal/treehouseLearningAssets.js:273"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

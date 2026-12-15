@@ -94,7 +94,7 @@ _BUILTIN_NPX_SERVERS = {
     "builtin_browser": {
         "name": "Built-in: Browser",
         "command": "npx",
-        "args": ["-y", "@playwright/mcp@0.0.83", "--headless", "--caps", "vision"],
+        "args": ["-y", "@playwright/mcp@0.0.86", "--headless", "--caps", "vision"],
     }
 }
 
@@ -158,7 +158,7 @@ def build_browser_mcp_startup(
     if selected_mode not in {"isolated", "extension"}:
         raise ValueError("Browser mode must be isolated or extension")
 
-    args = ["-y", "@playwright/mcp@0.0.83", "--caps", "vision"]
+    args = ["-y", "@playwright/mcp@0.0.86", "--caps", "vision"]
     if selected_mode == "isolated":
         args.extend(["--headless", "--isolated"])
         if os.environ.get("OPEN_CLANK_BROWSER_NO_SANDBOX", "1").lower() not in ("0", "false", "no"):

@@ -16,6 +16,7 @@ import { DRIFT_METERS, DRIFT_STYLES } from './driftTransport.js';
 import { DRIFT_PALETTES } from './driftHarmony.js';
 import { acknowledgeVisible } from '../achievementProducer.js';
 import { filesFacadeClient } from '../filesFacadeClient.js';
+import { frameClock } from '../graphics/scene-owner.js';
 import { createResourcePicker } from './resourcePicker.js';
 const CUE_LEVELS = Object.freeze({
   activity_volume:'Activity music layer', pickup_volume:'Pickup voices', drift_volume:'Drift screech',
@@ -1020,13 +1021,15 @@ export function createClankshopFeature() {
 
   function stopAnimationFrame() {
     if (animation?.background) clearTimeout(animation.id);
-    else if (animation) cancelAnimationFrame(animation.id);
+    else if (animation) frameClock(window).cancel(animation.id);
     animation=null;
     frameTime=0;
   }
 
   function enqueueFrame(background) {
-    const id=background ? setTimeout(()=>tick(performance.now()),BACKGROUND_FRAME_MS) : requestAnimationFrame(tick);
+    // Visible: the window's one frame clock. Hidden: no frame arrives, so the
+    // simulation alone advances on a slow timer (see tick).
+    const id=background ? setTimeout(()=>tick(performance.now()),BACKGROUND_FRAME_MS) : frameClock(window).request(tick);
     animation={id,background};
   }
 

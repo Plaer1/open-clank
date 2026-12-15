@@ -1,4 +1,4 @@
-import {forceSimulation,forceManyBody,forceLink,forceCollide,forceX,forceY} from '../vendor/d3-force-3.0.0.js';
+import {forceSimulation,forceManyBody,forceLink,forceCollide,forceX,forceY} from '../vendor/d3-force.js';
 import { CODE_GRAPH_DISPLAY, resolveGraphSettings } from './graphSettings.js';
 // Deterministic bounded CPU layout, not a GPU simulation or evidence producer.
 const {nodes:MAX_NODES,edges:MAX_EDGES,sceneBytes:MAX_BYTES}=CODE_GRAPH_DISPLAY;

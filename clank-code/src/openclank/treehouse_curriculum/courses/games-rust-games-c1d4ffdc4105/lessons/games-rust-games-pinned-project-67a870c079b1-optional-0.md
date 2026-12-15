@@ -1,1 +1,1 @@
-The response contains the real toolchain version, lockfile evidence and observed build result; failed setup remains pending practical work.
+Record the toolchain you actually ran, the resulting lockfile, and whether Cargo built the example. Keep any setup or build error so you can repeat the same step. A failed setup leaves the practical work pending.

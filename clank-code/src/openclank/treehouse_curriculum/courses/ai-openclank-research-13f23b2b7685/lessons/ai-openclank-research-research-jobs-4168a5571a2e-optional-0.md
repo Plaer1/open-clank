@@ -1,1 +1,3 @@
-With authorized model/search access and a bounded question, inspect a real job's lifecycle, then review each source used in its answer. Record outcome and unsupported claims. A failed or cancelled job does not become a completed research result.
+If you have access to run a research job, give it a narrow question. Inspect the finished answer and open each cited source to see whether it supports the claim.
+
+Record any unsupported claim and whether the job finished, failed or was canceled.

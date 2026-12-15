@@ -18,7 +18,7 @@ async def _search_web_context(query: str, *, time_filter=None, owner: str = ""):
     if response.error:
         raise RuntimeError(response.error.get("message", response.status))
     sources = [result.as_dict() for result in response.results]
-    context = "\n\n".join(f"{result['title']}\n{result['snippet']}" for result in sources)
+    context = "\n\n".join(f"{result['title']}\n{result['url']}\n{result['snippet']}" for result in sources)
     return context, sources
 from src.prompt_security import UNTRUSTED_CONTEXT_POLICY, untrusted_context_message
 from services.memory.principal_context import render_identity_template

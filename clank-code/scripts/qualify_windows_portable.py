@@ -110,7 +110,11 @@ def qualify(bundle, target, output, parts=None, emoji_pack=None):
 
     executable = bundle / 'openclank.exe'
     process = None
-    receipt = {'target': target, 'checks': checks, 'qualification': 'failed'}
+    checksums = bundle / 'SHA256SUMS'
+    with checksums.open('rb') as stream:
+        checksums_sha256 = hashlib.file_digest(stream, 'sha256').hexdigest()
+    receipt = {'target': target, 'checks': checks, 'qualification': 'failed',
+               'payload_checksums_sha256': checksums_sha256}
 
     def start_fixture_server(log_name):
         with (work / log_name).open('xb') as log:
@@ -248,6 +252,9 @@ def qualify(bundle, target, output, parts=None, emoji_pack=None):
             run_payload_verifier([str(executable), 'engine', 'verify', '--json'], verification.name,
                                  env=environment, cwd=work, stdout=verification)
         checks.append('sealed-payload-unchanged-after-journey-and-owned-server-stop')
+        with checksums.open('rb') as stream:
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != checksums_sha256:
+                raise RuntimeError('Portable payload checksum manifest changed during qualification')
         receipt['qualification'] = 'packaged-startup-auth-files-editor-passed'
     finally:
         if process is not None and process.poll() is None:

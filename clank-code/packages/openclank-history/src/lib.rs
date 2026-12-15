@@ -8,6 +8,9 @@ pub mod migration_copy;
 #[cfg(unix)] pub mod migration_catalog;
 pub mod capture;
 pub mod catalog;
+mod catalog_format;
+#[cfg(unix)]
+mod catalog_lock;
 pub mod operations;
 pub mod memery_components;
 pub mod protocol;
@@ -89,7 +92,7 @@ impl HistoryStore {
             }
         }
         if invalid || count != expected { return Err("version incomplete or changed".into()); }
-        Ok(format!("{:x}",hash.finalize()))
+        Ok(hex::encode(hash.finalize()))
     }
 
     pub fn root(&self) -> &Path {
@@ -181,7 +184,7 @@ impl HistoryStore {
             if count>expected.bytes {return Err("tree stream overflow".into());}
             digest.update(&chunk);
         }
-        if count!=expected.bytes || format!("{:x}",digest.finalize())!=expected.container_sha256 {
+        if count!=expected.bytes || hex::encode(digest.finalize())!=expected.container_sha256 {
             return Err("tree stream integrity unavailable".into());
         }
         Ok(())
@@ -207,7 +210,7 @@ impl HistoryStore {
             if next>expected.bytes {return Err("tree stream overflow".into());}
             file.write_all_at(&chunk,offset)?;digest.update(&chunk);offset=next;
         }
-        if offset!=expected.bytes || format!("{:x}",digest.finalize())!=expected.container_sha256 {
+        if offset!=expected.bytes || hex::encode(digest.finalize())!=expected.container_sha256 {
             return Err("tree stream integrity unavailable".into());
         }
         file.sync_all()?;
@@ -224,10 +227,10 @@ impl HistoryStore {
         Ok(())
     }
 
-    /// Flush through the OS cache without claiming a durability receipt.
+    /// Use the checked path for every flush. Lore can skip a clean index group
+    /// even when an earlier relaxed flush left its pack in the OS cache.
     pub async fn flush_relaxed(&self) -> StorageResult<()> {
-        self.store.clone().flush(lore_storage::FlushOptions::default()).await?;
-        Ok(())
+        self.flush_checked().await
     }
 
     pub async fn expire(

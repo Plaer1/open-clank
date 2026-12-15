@@ -1,5 +1,7 @@
 # Separate a goal claim from verification
 
+A goal may say “finish the report.” Ask what observable result would establish completion, such as a saved report that contains the requested sections. Read existing evidence before choosing a verification action that could start another model call.
+
 - Native Goals require an eligible UI, a usable model route and the correct supervisor/owner scope. Verify can invoke the agent; it is not a free inspection-only button.
 - A goal's trusted evidence and terminal state matter more than an assistant's Done sentence. Refresh stale revisions before a permitted update.
 

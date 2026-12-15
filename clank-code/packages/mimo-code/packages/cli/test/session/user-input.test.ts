@@ -8,6 +8,8 @@ import { ActorRegistry } from "../../src/actor/registry"
 import { Bus } from "../../src/bus"
 import { Database, eq, sql } from "../../src/storage"
 import { InboxTable, InboxLaneStateTable, InboxSessionEpochTable, QuestionRequestTable, UserInputHandoffTable, UserInputReceiptTable } from "../../src/inbox/inbox.sql"
+import { nativeActorInput } from "../../src/openclank-runtime/actor-input"
+import type { DriverEnvelope } from "../../src/openclank-runtime/protocol"
 import * as UserInput from "../../src/session/user-input"
 import { MessageID, PartID } from "../../src/session/schema"
 import { tmpdir } from "../fixture/fixture"
@@ -95,6 +97,14 @@ describe("durable user input receipts", () => {
         })
         expect(snapshot.map((receipt) => receipt.requestID)).toEqual(["captured-policy-1"])
         UserInput.admit({ ...base, requestID: "late-policy-2", text: "arrived during resolve" })
+        // A later admission can have an earlier wall-clock timestamp.
+        Database.use((db) => db.update(UserInputReceiptTable).set({created_at: 1})
+          .where(eq(UserInputReceiptTable.request_id, "late-policy-2")).run())
+        const inOrder = ["captured-policy-1", "late-policy-2"]
+        expect(UserInput.snapshotBoundary({sessionID: session.id, actorID: "fixture-actor", binding,
+          afterTurnReady: false}).map(row => row.requestID)).toEqual(inOrder)
+        expect(UserInput.exportReceipts({...binding, sessionID: session.id, actorID: "fixture-actor"})
+          .map(row => row.request_id)).toEqual(inOrder)
         const policyBatch: UserInput.PolicyBatchEvidence = {
           version: 1,
           receipts: snapshot.map(({ requestID, payloadHash, executionRevision, mapRevision, mappingRevision, workspaceRevision }) =>
@@ -397,6 +407,11 @@ describe("durable user input receipts", () => {
         UserInput.admit(request, new Set(["question-fixture"]))
         expect(UserInput.consumeBoundary({ expectedQueueEpoch: 0, sessionID: session.id, actorID: "fixture-actor", binding, afterTurnReady: false })).toBe(0)
         expect(UserInput.hasPendingAfterTurn(session.id, "fixture-actor", binding)).toBe(true)
+        // The POST raced the final transcript write after the runner's last read.
+        const guard = {binding, pending: false}
+        expect(await rt.runPromise(ActorRegistry.Service.use(registry => registry.settleExecution(
+          session.id, "fixture-actor", executionRevision!, "success", undefined, undefined, undefined, guard)))).toBe(false)
+        expect(guard.pending).toBe(true)
         expect(UserInput.consumeBoundary({ expectedQueueEpoch: 0,
           sessionID: session.id,
           actorID: "fixture-actor",
@@ -589,7 +604,8 @@ describe("durable user input receipts", () => {
           kind: "existing-claim", claimedExecutionRevision: 3, outcome: "claimed",
         })
         expect(UserInput.consumeBoundary({ expectedQueueEpoch: 0, sessionID: session.id, actorID: "fixture-actor", binding, afterTurnReady: false })).toBe(1)
-        const attempts = Database.use((db) => db.select().from(UserInputHandoffTable).all().sort((a, b) => a.handoff_id.localeCompare(b.handoff_id)))
+        const attempts = Database.use((db) => db.select().from(UserInputHandoffTable)
+          .where(eq(UserInputHandoffTable.session_id, session.id)).all().sort((a, b) => a.handoff_id.localeCompare(b.handoff_id)))
         expect(attempts.map((attempt) => [attempt.handoff_id, attempt.outcome])).toEqual([
           ["handoff-a", "settled-before-consumption"],
           ["handoff-b", "consumed"],
@@ -654,6 +670,22 @@ describe("durable user input receipts", () => {
           payload_hash: "fixture-hash-two", state: "pending", answer_payload: null, answer_disposition: null,
           answer_request_id: null, answer_message_id: null, created_at: Date.now(), updated_at: Date.now(),
         } ]).run())
+        const native = (action: string, args: object, owner = binding.owner, actorID = "fixture-actor") =>
+          nativeActorInput({ owner_subject_id: owner, session_id: binding.stableChatID, payload: { action, actorID,
+            binding: { mapRevision: binding.mapRevision, mappingRevision: binding.mappingRevision, workspaceRevision: binding.workspaceRevision },
+            arguments: args } } as DriverEnvelope, session.id)
+        expect((await native("list_questions", { limit: 5 }) as {items: unknown[]}).items).toHaveLength(2)
+        expect((await native("list_questions", { limit: 5 }, "other-account") as {items: unknown[]}).items).toHaveLength(0)
+        await expect(native("list_questions", {limit: 5}, binding.owner, "other-actor")).rejects.toThrow()
+        const answer = { requestID: "native-first-answer", executionRevision, mode: "after-turn", originTurnID: "msg_origin_one",
+          questionAnswers:[{requestID:"question-fixture", questionRevision:1, disposition:"answered", answers:[["B"]]}] }
+        const accepted = await native("admit", answer)
+        expect(await native("admit", answer)).toEqual(accepted)
+        expect(UserInput.snapshotBoundary({ sessionID: session.id, actorID: "fixture-actor", binding, afterTurnReady: false })).toHaveLength(0)
+        expect(await native("cancel", {requestID:answer.requestID}, "other-account")).toMatchObject({cancelled:false})
+        expect(await native("cancel", {requestID:answer.requestID})).toMatchObject({cancelled:true})
+        expect(await native("cancel", {requestID:answer.requestID})).toMatchObject({cancelled:false})
+        expect((await native("list_questions", {requestID:"question-fixture",limit:1}) as {items:{state:string}[]}).items[0].state).toBe("pending")
         const request: UserInput.Admission = {
           ...binding,
           requestID: "question-answer-request",

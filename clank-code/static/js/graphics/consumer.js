@@ -14,6 +14,7 @@ import { probeGraphicsCapability, watchContextLoss, BACKEND_WEBGL2, BACKEND_CANV
 import { createCanvas2DBackend } from './backend-canvas2d.js';
 import { createWebGL2Backend } from './backend-webgl2.js';
 import { clampCanvasAllocation, createResourceBudget } from './resources.js';
+import { releaseCanvas } from './surfaceBudget.js';
 import { createGraphicsScene, createDrawBatch } from './scene-state.js';
 import { createSceneOwner } from './scene-owner.js';
 
@@ -34,6 +35,8 @@ function defaultCreateCanvas(doc) {
  * @param {object} [options.scene] Existing scene state (created when omitted).
  * @param {(args:{backend:object, scene:object, batch:object, time:number, reduced:boolean})=>void} options.draw
  *   Consumer paint function. Must use the provided backend/batch only.
+ * @param {(backend:object, rects:Array, lines:Array, circles:Array)=>boolean} [options.drawGeometry]
+ *   Optional synchronous geometry submission for a consumer. Return false to use the backend's ordinary draw list.
  * @param {boolean} [options.allowWebGL2=true]
  * @param {boolean} [options.forceCanvas2D=false]
  * @param {'continuous'|'demand'} [options.renderMode='continuous'] Forwarded
@@ -44,6 +47,8 @@ function defaultCreateCanvas(doc) {
  * @param {object} [options.createWebGL2] Injected GL factory (tests).
  * @param {(canvas:HTMLCanvasElement, previousCanvas:HTMLCanvasElement|null)=>void} [options.onCanvasChange]
  *   Receives a replacement canvas after a WebGL-to-Canvas2D handoff.
+ * @param {()=>void} [options.onContextRestored] Called after a lost Canvas2D
+ *   context came back blank, so the consumer can drop its own cached rasters.
  */
 export function createGraphicsConsumer(options = {}) {
   const {
@@ -56,7 +61,9 @@ export function createGraphicsConsumer(options = {}) {
     requireHardware = false,
     forceCanvas2D = false,
     renderMode = 'continuous',
+    allocateCanvas = clampCanvasAllocation,
     maxFps = 0,
+    pauseOnBlur = false,
     ownerHost = globalThis,
     win = typeof window !== 'undefined' ? window : globalThis,
     doc = typeof document !== 'undefined' ? document : null,
@@ -65,6 +72,8 @@ export function createGraphicsConsumer(options = {}) {
     directImages = false,
     onFrameComplete = null,
     onFrameError = null,
+    drawGeometry = null,
+    onContextRestored = null,
   } = options;
 
   if (typeof draw !== 'function') {
@@ -136,6 +145,8 @@ export function createGraphicsConsumer(options = {}) {
       if (previous.parentNode && typeof previous.parentNode.replaceChild === 'function') {
         previous.parentNode.replaceChild(nextCanvas, previous);
       }
+      // The replaced surface is never drawn again: free its backing store now.
+      releaseCanvas(previous);
     }
     canvas = nextCanvas;
     // The replacement was created here, so this consumer owns it for dispose.
@@ -207,6 +218,22 @@ export function createGraphicsConsumer(options = {}) {
         latestResize.logicalExtent,
       );
     }
+    // A restored 2D context is blank with default state, and the backend's
+    // cached rasters may be blank too: a fresh backend on the same canvas
+    // re-applies the size and transform, then the scene repaints. (Unlike
+    // WebGL, a 2D restore must not be asked for with preventDefault.)
+    const restored = () => {
+      if (disposed || canvas !== target) return;
+      installCanvas2D(target, limits, fallbackReason);
+      if (typeof onContextRestored === 'function') {
+        try { onContextRestored(); } catch (_) { /* consumer caches cannot block the repaint */ }
+      }
+      owner.invalidate();
+    };
+    if (typeof target.addEventListener === 'function') {
+      target.addEventListener('contextrestored', restored);
+      detachContextWatch = () => target.removeEventListener('contextrestored', restored);
+    }
     return backend;
   }
 
@@ -254,6 +281,7 @@ export function createGraphicsConsumer(options = {}) {
 
   const owner = createSceneOwner({
     maxFps,
+    pauseOnBlur,
     id,
     renderMode,
     scene,
@@ -272,7 +300,7 @@ export function createGraphicsConsumer(options = {}) {
         // smears) and Canvas2D cadence probes see zero clears.
         backend.clear(0, 0, 0, 0);
         draw({ backend, scene, batch, time, reduced, budget });
-        batch.flush(backend);
+        batch.flush(backend, drawGeometry);
         committed=true;
       } catch(error) {
         onFrameError?.();
@@ -308,7 +336,7 @@ export function createGraphicsConsumer(options = {}) {
         width: Math.max(1, Number(cssWidth) || 1),
         height: Math.max(1, Number(cssHeight) || 1),
       };
-      const allocation = clampCanvasAllocation(logicalExtent.width, logicalExtent.height, dpr, limits);
+      const allocation = allocateCanvas(logicalExtent.width, logicalExtent.height, dpr, limits);
       latestResize = { allocation, logicalExtent };
       scene.resize(logicalExtent.width, logicalExtent.height, allocation.dpr);
       if (backend && typeof backend.resize === 'function') {

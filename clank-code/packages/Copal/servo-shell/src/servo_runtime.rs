@@ -209,9 +209,9 @@ impl ApplicationHandler<CopalWakeEvent> for CopalServoApp {
 
 fn convert_mouse_button(button: winit::event::MouseButton) -> Option<MouseButton> {
     match button {
-        winit::event::MouseButton::Left => Some(MouseButton::Left),
-        winit::event::MouseButton::Right => Some(MouseButton::Right),
-        winit::event::MouseButton::Middle => Some(MouseButton::Middle),
+        winit::event::MouseButton::Left => Some(MouseButton::Primary),
+        winit::event::MouseButton::Right => Some(MouseButton::Secondary),
+        winit::event::MouseButton::Middle => Some(MouseButton::Auxiliary),
         winit::event::MouseButton::Back => Some(MouseButton::Back),
         winit::event::MouseButton::Forward => Some(MouseButton::Forward),
         winit::event::MouseButton::Other(value) => Some(MouseButton::Other(value)),

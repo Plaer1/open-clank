@@ -1,1 +1,1 @@
-The examples enforce required fields, types, identifier policy and numeric bounds, rather than trusting a filename.
+Check each record's field names, types, identifier, and speed range. A speed of 3 can pass the range rule. A speed of 6 fails it. A numeric field containing text also needs a rejection, even if the filename looks correct.

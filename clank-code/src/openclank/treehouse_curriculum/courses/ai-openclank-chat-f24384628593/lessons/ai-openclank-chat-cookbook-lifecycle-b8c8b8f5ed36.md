@@ -1,10 +1,24 @@
 # Trace a local model from download to readiness
 
-- Cookbook separates Launch, Download, Dependencies and Settings; Scan/Download belongs to its download workflow.
-- A downloaded file is not a running server. A running process can still be loading. Inspect readiness and output.
+Cookbook helps you download models and launch a local model server. Follow one model from a compatible file to a running process and then a successful readiness check. Each step answers a different question about what you can use.
 
-**Offline machine:** Laptop A, macOS arm64, 8 GiB memory. Target folder `fictional/practice/models`; llama.cpp installed; MLX and vLLM unavailable. Candidate tiny: Q4 GGUF, 3 GiB, compatible with this llama.cpp setup. Candidate giant: safetensors, 18 GiB, requires the unavailable vLLM setup. Preset: Laptop A, llama.cpp, tiny, port 8100.
+In Cookbook, **Download** is where you scan for and download files. **Dependencies** shows the software a model needs, **Launch** starts a server, and **Settings** holds configuration.
 
-**State cards:** D1 download 50%, incomplete. D2 download done, file cached, no server. S1 process running, loading 45%, readiness pending. S2 readiness success, responding model tiny. S3 badge Stopped, exit 1, output `port 8100 occupied`.
+## Choose a model for Laptop A
 
-Choose tiny for this fictional compatibility exercise. For S3 inspect the conflict and use an authorized unused port or deliberately stop the identified conflicting service. No installation or download is needed to answer.
+This example uses a Mac with an arm64 processor, 8 GiB of memory, and llama.cpp installed. MLX and vLLM are unavailable. The target folder is `fictional/practice/models`.
+
+- **tiny** is a 3 GiB Q4 GGUF file compatible with this llama.cpp setup.
+- **giant** is an 18 GiB safetensors model that requires the unavailable vLLM setup.
+
+The example preset selects Laptop A, llama.cpp, tiny and port 8100. Read each observation to see how far the model got.
+
+| Record | Observation | What you know |
+| --- | --- | --- |
+| D1 | Download at 50% | The file is incomplete. |
+| D2 | Download complete, file cached | The file is present. No server has started. |
+| S1 | Process running, loading at 45% | Wait for the readiness check. |
+| S2 | Readiness succeeded, responding model is tiny | The selected model is responding. |
+| S3 | Badge says Stopped, exit 1, output says `port 8100 occupied` | Another process is using the configured port. |
+
+For S3, identify the conflicting process. Use an authorized unused port or deliberately stop the identified service if you have permission. You can answer the exercise from these records without downloading a model.

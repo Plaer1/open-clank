@@ -2,6 +2,8 @@ import { uiIcon, hasUiIcon, setUiIconText } from './uiIcons.js';
 import { registerMenuDismiss, dismissOrRemove } from './escMenuStack.js';
 import { IS_MAC, isAltGrEvent } from './platform.js';
 import { visibleWindowBounds } from './windowResize.js';
+import { menuTypeahead } from './custom-context-menu.js';
+import { activeEditorFilesPane, foregroundToolWindow, visibleAppletRegion } from './editor/filesPaneContext.js';
 import {
   WORKBENCH_MENUS, IMAGE_WORKBENCH_MENUS, FILES_WORKBENCH_MENUS, GRAPH_WORKBENCH_MENUS, CLANKSHOP_WORKBENCH_MENUS, configureWorkbenchCommands, registerWorkbenchSurface,
   captureWorkbenchTarget, workbenchCommandDescriptors, runWorkbenchCommand, restoreWorkbenchTarget,
@@ -164,13 +166,26 @@ function createPalette(captured, { prefix, label = 'Open Clank', status, onClose
 function menuFor(target) {
   if (!(target instanceof Element)) return null;
   const visible = [...mounts].filter(({ element }) => !element.closest('.hidden,[hidden],.modal-minimized'));
-  for (let node = target; node; node = node.parentElement) {
+  const ownBar = visible.find(({ element }) => element.contains(target));
+  if (ownBar) return ownBar;
+  const filesPane = activeEditorFilesPane(target.closest('.copal-notes-window'), target);
+  for (let node = filesPane || target; node; node = node.parentElement) {
     const mount = visible.find(({ host }) => host === node);
     if (mount) return mount;
   }
   const modal = target.closest('.modal');
   return modal ? visible.find(({ host }) => host.closest('.modal') === modal) : null;
 }
+
+function foregroundSource() {
+  const active = document.activeElement;
+  const foreground = foregroundToolWindow();
+  if (!foreground || foreground.contains(active)) return active;
+  const filesPane = activeEditorFilesPane(foreground);
+  if (filesPane) return filesPane;
+  return foreground.contains(lastSource) && visibleAppletRegion(lastSource) ? lastSource : foreground;
+}
+
 function openWorkbenchPalette(target) {
   if (document.querySelector('dialog:modal')) {
     if (activePalette?.element.contains(document.activeElement)) activePalette.element.querySelector('input')?.focus();
@@ -180,9 +195,10 @@ function openWorkbenchPalette(target) {
     const mount = menuFor(target.source) || menuFor(target.owner);
     if (mount) return mount.openPalette(target);
   } else {
-    const source = target instanceof Element ? target : document.activeElement;
+    const source = target instanceof Element ? target : foregroundSource();
     const mount = menuFor(source);
     if (mount) return mount.openPalette(source);
+    target = source;
   }
   // Keep palette launchers on as-yet-unmounted applets working during adoption.
   try {
@@ -209,13 +225,17 @@ export function initWorkbenchMenu(operations = {}) {
   document.addEventListener('pointerdown', remember, true);
   document.addEventListener('keydown', (event) => {
     if (event.isComposing || isAltGrEvent(event) || event.defaultPrevented || document.querySelector('dialog:modal')) return;
-    const source = document.activeElement;
-    const mount = menuFor(source) || (source === document.body ? menuFor(lastSource) : null);
-    if ((IS_MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === 'p') {
+    const paletteShortcut = (IS_MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)
+      && event.shiftKey && !event.altKey && event.key.toLowerCase() === 'p';
+    const menuShortcut = event.key === 'F10' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey;
+    if (!paletteShortcut && !menuShortcut && event.key !== 'Escape') return;
+    const source = foregroundSource();
+    const mount = menuFor(source);
+    if (paletteShortcut) {
       event.preventDefault(); event.stopImmediatePropagation();
-      if (mount) mount.openPalette(); else openWorkbenchPalette(source);
-    } else if (mount && event.key === 'F10' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      event.preventDefault(); event.stopImmediatePropagation(); mount.focusMenu();
+      if (mount) mount.openPalette(source); else openWorkbenchPalette(source);
+    } else if (mount && menuShortcut) {
+      event.preventDefault(); event.stopImmediatePropagation(); mount.focusMenu(source);
     } else if (mount && event.key === 'Escape' && mount.element.contains(source) && !activePopup) {
       event.preventDefault(); event.stopImmediatePropagation(); mount.close();
     }
@@ -228,8 +248,11 @@ export function initWorkbenchMenu(operations = {}) {
  * captures this window's active pane and shares its context/action authority.
  */
 export function mountWorkbenchMenu({ host, container, before = null, id = host?.id, kind = 'editor', label = kind === 'files' ? 'Files' : 'Editor', surface } = {}) {
-  if (!(host instanceof Element) || !(container instanceof Element) || !host.contains(container)
-    || before && before.parentElement !== container) throw new TypeError('Applet menus need an owning host and an internal container/insertion point.');
+  const editor = host?.closest?.('.copal-notes-window');
+  const editorChrome = editor && container?.matches?.('.copal-modal-content')
+    && container.closest('.copal-notes-window') === editor && container.contains(host);
+  if (!(host instanceof Element) || !(container instanceof Element) || !(host.contains(container) || editorChrome)
+    || before && before.parentElement !== container) throw new TypeError('Applet menus need a container and insertion point inside the owning window.');
   if (mountedHosts.has(host)) return mountedHosts.get(host).api;
   if (!routerInstalled) initWorkbenchMenu(appOperations);
   const unregisterSurface = surface ? registerWorkbenchSurface(host, { ...surface, kind }) : () => {};
@@ -249,25 +272,40 @@ export function mountWorkbenchMenu({ host, container, before = null, id = host?.
   const status = document.createElement('span'); status.className = 'workbench-sr-only'; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
   bar.append(nav, status); container.insertBefore(bar, before);
   let lastLocalSource = host, pendingTarget = null, session = null, popup = null, palette = null, openedIndex = -1, disposed = false;
-  let unregisterDismiss = () => {}, typeahead = '', typeaheadTimer = null;
+  let unregisterDismiss = () => {};
   const listeners = [];
   const listen = (node, name, handler, options) => {
     node.addEventListener(name, handler, options); listeners.push(() => node.removeEventListener(name, handler, options));
   };
   const capture = (source = lastLocalSource) => {
+    // The Files split can change through a command without moving DOM focus.
+    // A shared toolbar acts on the active pane even if its last row still exists.
+    const filesPane = activeEditorFilesPane(host);
+    if (filesPane && activeEditorFilesPane(host, source) !== filesPane) source = filesPane;
     try { return captureWorkbenchTarget(source, host, { host, kind }); }
     catch (error) { report(error.message || 'The original applet is unavailable.', status); return null; }
   };
   const rove = (index) => triggers.forEach((button, i) => { button.tabIndex = i === index ? 0 : -1; });
   const visibleIndices = () => triggers.map((button,index) => button.hidden ? -1 : index).filter(index => index >= 0);
   const adjacent = (index, direction) => { const visible=visibleIndices(), at=visible.indexOf(index); return visible[(at + direction + visible.length) % visible.length]; };
-  function setContextualMenus(enabled) { const show = enabled === true; for (const button of triggers) if (IMAGE_WORKBENCH_MENUS.includes(button.dataset.workbenchMenu)) button.hidden = !show; if (openedIndex >= 0 && triggers[openedIndex].hidden) close({restore:false}); }
+  let menuContext = 'document';
+  function setContextualMenus(context) {
+    if (context === menuContext) return;
+    menuContext = context;
+    close({restore:false});
+    palette?.close({restore:false});
+    const visibleMenus = context === 'files' ? FILES_WORKBENCH_MENUS
+      : context === 'image' ? [...WORKBENCH_MENUS, ...IMAGE_WORKBENCH_MENUS] : WORKBENCH_MENUS;
+    for (const button of triggers) button.hidden = !visibleMenus.includes(button.dataset.workbenchMenu);
+    if (openedIndex >= 0 && triggers[openedIndex].hidden) close({restore:false});
+    if (!triggers.some(button => !button.hidden && button.tabIndex === 0)) rove(visibleIndices()[0]);
+  }
   function close({ restore = true, keepSession = false } = {}) {
     unregisterDismiss(); unregisterDismiss = () => {};
     popup?.remove(); popup = null;
     if (activePopup === instance) activePopup = null;
     triggers.forEach((button) => button.setAttribute('aria-expanded', 'false'));
-    openedIndex = -1; clearTimeout(typeaheadTimer); typeahead = '';
+    openedIndex = -1;
     const prior = session || pendingTarget;
     if (!keepSession) { session = null; pendingTarget = null; }
     if (restore) restoreWorkbenchTarget(prior);
@@ -317,6 +355,7 @@ export function mountWorkbenchMenu({ host, container, before = null, id = host?.
     unregisterDismiss = registerMenuDismiss(() => close());
     const items = [...popup.querySelectorAll('[role="menuitem"],[role="menuitemcheckbox"]')];
     if (focusItem && items.length) (last ? items.at(-1) : items[0]).focus(); else trigger.focus({ preventScroll:true });
+    const typeahead = menuTypeahead(item => item.querySelector('.workbench-command-label').textContent);
     popup.addEventListener('keydown', (event) => {
       if (event.isComposing || isAltGrEvent(event)) return;
       const at = items.indexOf(document.activeElement);
@@ -329,11 +368,7 @@ export function mountWorkbenchMenu({ host, container, before = null, id = host?.
       } else if (event.key === 'Tab') {
         close({ restore:false }); trigger.focus({ preventScroll:true });
       } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey && event.key !== ' ') {
-        clearTimeout(typeaheadTimer); typeahead += event.key.toLowerCase();
-        const rotated = [...items.slice(at + 1), ...items.slice(0, at + 1)];
-        let match = rotated.find((item) => item.querySelector('.workbench-command-label').textContent.toLowerCase().startsWith(typeahead));
-        if (!match) { typeahead = event.key.toLowerCase(); match = rotated.find((item) => item.querySelector('.workbench-command-label').textContent.toLowerCase().startsWith(typeahead)); }
-        typeaheadTimer = setTimeout(() => { typeahead = ''; }, 600);
+        const match = typeahead(items, items[at], event.key);
         if (match) { event.preventDefault(); match.focus(); }
       }
     });
@@ -392,9 +427,9 @@ export function mountWorkbenchMenu({ host, container, before = null, id = host?.
     close({ restore:false });
     palette = createPalette(captured, { prefix, label, status, onClose:() => { palette = null; } });
   }
-  function focusMenu() {
+  function focusMenu(source = lastLocalSource) {
     if (popup || bar.contains(document.activeElement)) { close(); return; }
-    pendingTarget = capture(); if (!pendingTarget) return;
+    pendingTarget = capture(source); if (!pendingTarget) return;
     rove(0); triggers[0].focus();
   }
   function dispose() {

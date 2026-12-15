@@ -13,6 +13,8 @@
  *   { type: 'levels',              params: { inBlack, inWhite, gamma, outBlack, outWhite } }
  *   { type: 'color-balance',       params: { shadows, midtones, highlights } }
  */
+import { releaseCanvas } from '../../graphics/surfaceBudget.js';
+
 export function applyAdjustment(srcCanvas, adj) {
   const w = srcCanvas.width, h = srcCanvas.height;
   const out = document.createElement('canvas');
@@ -213,15 +215,24 @@ export function renderLayerWithAdjLayers(layer, preview = null) {
   const cache = preview?.cache;
   if (preview && cache && cache.canvas === layer.canvas && cache.width === layer.canvas.width && cache.height === layer.canvas.height && cache.revision === preview.revision && cache.signature === sig) return cache.result;
   if (!preview && layer._adjFinal && layer._adjFinalKey === sig) return layer._adjFinal;
+  // A cached result that is replaced is a document-sized canvas nobody draws
+  // again: free it now. A result can be the layer's own canvas (empty stack);
+  // that one is never freed here.
+  const dropCached = (old, owner) => { if (old && old !== owner && old !== layer.canvas) releaseCanvas(old); };
   if (!stack.length) {
-    if (!preview) layer._adjFinalKey = '';
-    if (cache) Object.assign(cache,{canvas:layer.canvas,width:layer.canvas.width,height:layer.canvas.height,revision:preview.revision,signature:sig,result:layer.canvas});
+    if (!preview) { layer._adjFinalKey = ''; dropCached(layer._adjFinal, null); layer._adjFinal = null; }
+    if (cache) {
+      dropCached(cache.result, cache.canvas);
+      Object.assign(cache,{canvas:layer.canvas,width:layer.canvas.width,height:layer.canvas.height,revision:preview.revision,signature:sig,result:layer.canvas});
+    }
     return layer.canvas;
   }
   let cur = layer.canvas;
   const w = layer.canvas.width, h = layer.canvas.height;
+  const steps = [];
   for (const adj of stack) {
     const adjOut = applyAdjustment(cur, adj);
+    steps.push(adjOut);
     if (adj.opacity >= 0.999) {
       cur = adjOut;
     } else {
@@ -232,10 +243,16 @@ export function renderLayerWithAdjLayers(layer, preview = null) {
       bctx.globalAlpha = adj.opacity;
       bctx.drawImage(adjOut, 0, 0);
       bctx.globalAlpha = 1;
+      steps.push(blend);
       cur = blend;
     }
   }
-  if (cache) Object.assign(cache,{canvas:layer.canvas,width:layer.canvas.width,height:layer.canvas.height,revision:preview.revision,signature:sig,result:cur});
-  if (!preview) { layer._adjFinal = cur; layer._adjFinalKey = sig; }
+  // Only the last canvas is the result; the steps before it were scratch.
+  for (const step of steps) if (step !== cur) releaseCanvas(step);
+  if (cache) {
+    dropCached(cache.result, cache.canvas);
+    Object.assign(cache,{canvas:layer.canvas,width:layer.canvas.width,height:layer.canvas.height,revision:preview.revision,signature:sig,result:cur});
+  }
+  if (!preview) { dropCached(layer._adjFinal, null); layer._adjFinal = cur; layer._adjFinalKey = sig; }
   return cur;
 }

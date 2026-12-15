@@ -15,7 +15,7 @@ export interface InstanceState<A, E = never, R = never> {
 
 export const bind = <F extends (...args: any[]) => any>(fn: F): F => {
   const fiber = Fiber.getCurrent()
-  const ctx = fiber ? Context.getReferenceUnsafe(fiber.context, InstanceRef) : undefined
+  const ctx = fiber ? Context.get(fiber.context, InstanceRef) : undefined
   // Match context's precedence: resumed fibers can run under another instance's ALS.
   if (ctx) return ((...args: any[]) => Instance.restore(ctx, () => fn(...args))) as F
   try {
@@ -38,7 +38,7 @@ export const directory = Effect.map(context, (ctx) => ctx.directory)
 
 export const make = <A, E = never, R = never>(
   init: (ctx: InstanceContext) => Effect.Effect<A, E, R | Scope.Scope>,
-  opts?: { phase?: "normal" | "late" },
+  opts?: { phase?: "normal" | "late"; initializeImmediately?: boolean },
 ): Effect.Effect<InstanceState<A, E, Exclude<R, Scope.Scope>>, never, R | Scope.Scope> =>
   Effect.gen(function* () {
     const cache = yield* ScopedCache.make<string, Deferred.Deferred<A, E>, never, R>({
@@ -58,7 +58,7 @@ export const make = <A, E = never, R = never>(
             Effect.interruptible,
             Deferred.into(result),
             // Enter Deferred.into even if invalidation precedes the fiber's first scheduled step.
-            Effect.forkIn(entry, { uninterruptible: true }),
+            Effect.forkIn(entry, { uninterruptible: true, startImmediately: opts?.initializeImmediately }),
           )
           return result
         }).pipe(Effect.uninterruptible),

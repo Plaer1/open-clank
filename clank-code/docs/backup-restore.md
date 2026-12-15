@@ -22,7 +22,7 @@ A successful archive can still omit important state outside that tree.
 | Approved host Files Locations, source workspaces, exports, Lore repositories | Usually outside `data/` | Back up the actual files and recovery stores independently; app permissions do not make them part of the archive |
 | `deep_research/` under the tree | Excluded by default | Add `--include-research` when required |
 | `mail-attachments/` under the tree | Excluded by default | Add `--include-attachments`; custom `OPEN_CLANK_MAIL_ATTACHMENTS_DIR` / legacy alias roots need independent copies |
-| Model caches/serve engines, integration state, provider client credentials and OS credential vaults | Only files inside the tree, subject to exclusions | Inventory separately; default Compose model caches live under mounted data, native caches often do not |
+| Model caches/serve engines, integration state, provider client credentials and OS credential vaults | Only files inside the tree, subject to exclusions | Inventory cache directories and credential stores separately |
 | Repository logs, external services, browser-local preferences and terminal profiles | Not generally covered | Export/back up the required independent state; secure credentials and private logs |
 
 The helper copies SQLite files through SQLite's `.backup` API, stages an archive,
@@ -131,7 +131,7 @@ crossed that boundary is discarded from private staging. A platform or
 filesystem without atomic directory exchange fails before publication.
 This restore path is limited to supported Darwin/Linux filesystems; it is not
 a Windows restore recipe. Do not work around that refusal with a blind delete. Both
-recovery-tree patterns are excluded from Git and Docker build contexts because
+recovery-tree patterns are excluded from Git because
 they contain the same secrets as `data/`.
 
 If the filesystem also refuses or interrupts the rollback operations
@@ -175,10 +175,8 @@ Fresh source checkouts use `clank-code/data/` and `clank-code/backups/`. Older c
   do not switch storage to fit the inventory.
 - **Frozen/packaged:** the default persistent root is `~/.open-clank/data`.
   A source-tree helper does not automatically select it.
-- **Compose:** the default host mount is `./data` → `/app/data`. If
-  `APP_DATA_DIR` changes that mount, the helper still snapshots the source profile’s
-  `data/`. Use the host to inventory/back up the real mount; do not assume
-  containers contain the only state. `backups/` is not mounted by default.
+- **Minimal:** the box stores its application profile at `/workbench/profile`. Export it before removing the session. [Minimal setup and recovery](minimal.md).
+- **Mounted data:** back up the host directories that hold the application data and vault. Record the mount paths so you can restore them.
 
 Stop the actual deployment and all shared-store writers before restoring or
 copying non-SQLite state. Preserve the matching prior code/build/configuration

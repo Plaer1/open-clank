@@ -5,18 +5,7 @@ title='Open Clank'
 service=openclank.service
 tray=openclank-tray.service
 url=http://127.0.0.1:7777/
-case "${1-}" in
-    -testing|--testing) testing=yes ;;
-    '') case "${0##*/}" in open-clank-launch-testing) testing=yes ;; *) testing=no ;; esac ;;
-    *) echo 'Usage: open-clank-launch [-testing]' >&2; exit 2 ;;
-esac
-[ "$#" -le 1 ] || exit 2
-if [ "$testing" = yes ]; then
-    title='Open Clank Testing'
-    service=openclank-testing.service
-    tray=openclank-testing-tray.service
-    url=http://127.0.0.2:7787/
-fi
+[ "$#" -eq 0 ] || { echo "Usage: open-clank-launch" >&2; exit 2; }
 
 fail() {
     echo "$title: $1" >&2
@@ -26,15 +15,12 @@ fail() {
 systemctl --user start "$service" || fail "Could not start $service."
 systemctl --user start "$tray" || :
 attempts=90
-[ "$testing" = no ] || attempts=900
 for attempt in $(seq 1 "$attempts"); do
     systemctl --user is-active --quiet "$service" || fail "Server stopped. See journalctl --user -u $service."
-    if [ "$testing" = yes ]; then
-        if curl --noproxy '*' -fs --max-time 2 "${url}api/health" |
-            python3 -c 'import json,sys; sys.exit(json.load(sys.stdin).get("mode") != "testing")' 2>/dev/null; then
-            exec xdg-open "$url"
+    if curl --noproxy '*' -fs -o /dev/null --max-time 1 "$url"; then
+        if command -v gio >/dev/null && gio open "$url"; then
+            exit 0
         fi
-    elif curl --noproxy '*' -fs -o /dev/null --max-time 1 "$url"; then
         exec xdg-open "$url"
     fi
     sleep 1

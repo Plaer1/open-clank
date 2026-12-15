@@ -24,32 +24,9 @@ def _make_ev(summary, dtstart, dtend, all_day=False, is_utc=False, uid="test-uid
 
 def _export(cal_name, events):
     """Call the ICS export helper directly without HTTP."""
-    from routes.calendar_routes import _ics_escape
+    from routes.calendar_routes import _export_calendar
 
-    lines = [
-        "BEGIN:VCALENDAR",
-        "VERSION:2.0",
-        "PRODID:-//Odysseus//Calendar//EN",
-        f"X-WR-CALNAME:{_ics_escape(cal_name)}",
-    ]
-    for ev in events:
-        lines.append("BEGIN:VEVENT")
-        lines.append(f"UID:{ev.uid}")
-        lines.append(f"SUMMARY:{_ics_escape(ev.summary or '')}")
-        if ev.all_day:
-            lines.append(f"DTSTART;VALUE=DATE:{ev.dtstart.strftime('%Y%m%d')}")
-            lines.append(f"DTEND;VALUE=DATE:{ev.dtend.strftime('%Y%m%d')}")
-        else:
-            _dt_suffix = "Z" if getattr(ev, "is_utc", False) else ""
-            lines.append(f"DTSTART:{ev.dtstart.strftime('%Y%m%dT%H%M%S')}{_dt_suffix}")
-            lines.append(f"DTEND:{ev.dtend.strftime('%Y%m%dT%H%M%S')}{_dt_suffix}")
-        if ev.description:
-            lines.append(f"DESCRIPTION:{_ics_escape(ev.description)}")
-        if ev.location:
-            lines.append(f"LOCATION:{_ics_escape(ev.location)}")
-        lines.append("END:VEVENT")
-    lines.append("END:VCALENDAR")
-    return "\r\n".join(lines)
+    return _export_calendar(cal_name, events).decode()
 
 
 class TestCalendarNameEscaping:

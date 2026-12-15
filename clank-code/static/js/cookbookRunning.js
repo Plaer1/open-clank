@@ -28,7 +28,7 @@ function _downloadBadgeText(progress) {
   const pct = raw.match(/(\d+)%/);
   if (pct) return pct[0];
   if (/^(?:Downloading|Fetching|Resuming)\s+'[^']+'\s+to\s+'[^']+/i.test(raw)
-    || /^Downloading\s*\(incomplete\b/i.test(raw)) {
+    || /^(?:Downloading|Reconstructing)\s*\(incomplete\b/i.test(raw)) {
     return 'downloading';
   }
   return raw;
@@ -78,7 +78,7 @@ function _downloadNameFromPayload(name, payload) {
   // line like "Downloading 'vae/...' to '/mnt/...".
   const looksLikeLauncher = /^(?:bash|sh|zsh|python|python3|pwsh|powershell|cmd|tmux)$/i.test(rawName);
   const looksLikeProgressLine = /^(?:Downloading|Fetching|Resuming)\s+'[^']+'\s+to\s+'[^']+/i.test(rawName)
-    || /^Downloading\s*\(incomplete\b/i.test(rawName);
+    || /^(?:Downloading|Reconstructing)\s*\(incomplete\b/i.test(rawName);
   const base = (!rawName || looksLikeLauncher || looksLikeProgressLine)
     ? String(payload?.repo_id || payload?.repo || '').split('/').pop()
     : rawName;
@@ -442,8 +442,8 @@ export function _parseServePhase(snapshot) {
   const loadMatches = [...flat.matchAll(/Loading safetensors.*?(\d+)%/g)];
   // "Downloading (incomplete total...)" tracks real aggregate bytes; prefer it
   // over "Fetching N files" which only counts fully-closed files and lags badly
-  // with hf_transfer's parallel-chunk strategy (often sits at 0/N for most of the run).
-  const downloadingMatches = [...flat.matchAll(/Downloading.*?(\d+)%/g)];
+  // with parallel downloads (often sits at 0/N for most of the run).
+  const downloadingMatches = [...flat.matchAll(/(?:Reconstructing|Downloading(?! bytes)).*?(\d+)%/g)];
   const fetchingMatches = [...flat.matchAll(/Fetching.*?(\d+)%/g)];
   const dlMatches = downloadingMatches.length ? downloadingMatches : fetchingMatches;
   // "Avg generation throughput: X tokens/s, Running: N reqs"
@@ -1462,7 +1462,7 @@ export async function _syncFromServer() {
 // ── Retry download ──
 
 // Bounded auto-retry counter for downloads, keyed by model — network blips on
-// big multi-file downloads are common and HF resumes from the .incomplete parts.
+// big multi-file downloads are common and the Hub reuses completed files.
 const _dlRetryCount = new Map();
 const _DL_MAX_AUTO_RETRY = 2;
 
@@ -1487,7 +1487,7 @@ async function _retryTask(el, task) {
       uiModule.showToast('Retrying download — progress may look reset while HuggingFace checks cached files, then it should resume.', 7000);
       _updateTask(task.sessionId, {
         status: 'running',
-        output: `${task.output || ''}\n\n[odysseus] Retrying download. Progress may briefly look like a fresh download while HuggingFace checks cached/incomplete files; cached partial files will be reused when available.`.trim(),
+        output: `${task.output || ''}\n\n[odysseus] Retrying download. Progress may briefly look like a fresh download while Hugging Face checks the cache for completed files.`.trim(),
         _retrying: true,
       });
       _retryDownload(task.name, task.payload, task.sessionId);
@@ -1497,10 +1497,8 @@ async function _retryTask(el, task) {
 
 async function _retryDownload(name, payload, replaceSessionId = '') {
   try {
-    // A retry means the fast hf_transfer path already failed once — fall back to
-    // the plain, reliable downloader for this and any further attempt (it resumes
-    // from the cached .incomplete files, so no progress is lost).
-    const _payload = { ...(payload || {}), disable_hf_transfer: true };
+    // Retry with fewer parallel requests and reuse completed files in the Hub cache.
+    const _payload = { ...(payload || {}), conservative_download: true };
     const res = await fetch('/api/model/download', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
@@ -3064,10 +3062,10 @@ async function _reconnectTask(el, task) {
                   ? 'Download stopped near the end before the final completion marker was captured.'
                   : 'Download stopped before HuggingFace reported completion.',
                 suggestion: isDisk
-                  ? 'Suggested action: free disk space, then retry the download. HuggingFace resumes incomplete files when possible.'
+                  ? 'Suggested action: free disk space, then retry the download. Hugging Face reuses completed files.'
                   : nearDone
                   ? 'Suggested action: hit Reconnect first — the download may have finished after the output buffer rolled over. Retry only if reconnect cannot recover.'
-                  : 'Suggested action: hit Reconnect to re-attach to the tmux session. If that fails, retry — HuggingFace resumes incomplete files when possible.',
+                  : 'Suggested action: hit Reconnect to re-attach to the tmux session. If that fails, retry — Hugging Face reuses completed files.',
                 fixes: isDisk
                   ? [
                       { label: 'Retry download', action: () => _retryTask(el, task) },
@@ -3200,17 +3198,17 @@ async function _reconnectTask(el, task) {
             const lastPct = pctMatches.length ? pctMatches[pctMatches.length - 1][1] : null;
             const speedMatch = [...snapshot.matchAll(/([\d.]+)(?:MB|GB)\/s/g)];
             const lastSpeed = speedMatch.length ? speedMatch[speedMatch.length - 1][0] : null;
-            // hf_transfer prints "Downloading (incomplete total...): 73% | 1.81G/2.49G"
+            // Hub downloads can report "Downloading (incomplete total...): 73% | 1.81G/2.49G"
             // — the real aggregate byte progress. The "Fetching N files" line (often
             // last in the output) sits at 0%, so lastPct/_fetchPct can read 0 even at
             // 73% done. Prefer this aggregate when present.
-            const _dlAggMatches = [...snapshot.matchAll(/Downloading\s*\(incomplete[^)]*\):\s*(\d+)%/g)];
+            const _dlAggMatches = [...snapshot.matchAll(/(?:Downloading|Reconstructing)\s*\(incomplete[^)]*\):\s*(\d+)%/g)];
             const _dlAgg = _dlAggMatches.length ? parseInt(_dlAggMatches[_dlAggMatches.length - 1][1]) : null;
 
             // Stale download detection.
             // Use the DOWNLOADED-BYTE count ("1.81G" from "1.81G/2.49G") as the
             // progress signal: it climbs continuously while transferring (even when
-            // the % plateaus during a big hf_transfer chunk) and FREEZES when stuck.
+            // the % plateaus during a large transfer) and FREEZES when stuck.
             // The % alone plateaus (false stall), and a frozen frame still shows a
             // stale speed/ETA — so keying off speed masked real stalls (that's why a
             // 97%-stuck download went undetected). Bytes are the honest signal; fall
@@ -3234,11 +3232,11 @@ async function _reconnectTask(el, task) {
             } else if (!isPipDep && Date.now() - (el._lastProgressTime || 0) > _STALE_TIMEOUT && task._autoRestarted) {
               const mins = Math.floor((Date.now() - (el._lastProgressTime || 0)) / 60000);
               // Already auto-restarted once and stalled again — make the badge a
-              // one-click retry (resumes from the cached partial files) so the
+              // one-click retry (reuses completed files) so the
               // user doesn't have to dig into the ⋮ menu.
               badge.textContent = `stalled ${mins}m ↻`;
               badge.className = 'cookbook-task-status cookbook-task-error';
-              badge.title = 'Click to retry — resumes where it stopped';
+              badge.title = 'Retry using cached files';
               badge.style.cursor = 'pointer';
               if (!badge._retryBound) {
                 badge._retryBound = true;
@@ -3264,8 +3262,8 @@ async function _reconnectTask(el, task) {
                   ? { ...task.payload }
                   : { repo_id: task.repo || task.name, remote_host: task.remoteHost || '' };
                 if (_envState.hfToken) dlPayload.hf_token = _envState.hfToken;
-                // Stalled with hf_transfer — restart on the reliable downloader.
-                dlPayload.disable_hf_transfer = true;
+                // Reduce concurrency on the next attempt.
+                dlPayload.conservative_download = true;
                 // Don't overwrite env_prefix — task.payload already has the correct
                 // "source <path>" form. The bare envPath would miss the `source` and
                 // the venv never activates (so hf CLI falls off PATH).
@@ -3294,7 +3292,7 @@ async function _reconnectTask(el, task) {
             // When the snapshot includes a shard-of-N marker (e.g.
             // "model-00006-of-00082.safetensors"), TRUE overall progress is
             // ((shard-1) + currentShardFraction) / totalShards. Before, _dlAgg
-            // (hf_transfer's per-current-shard aggregate, e.g. 53% of shard 6)
+            // (the current shard’s aggregate, e.g. 53% of shard 6)
             // was treated as overall and the row read "53%" while only 5 of
             // 82 shards were actually done.
             const _shardPat = [...snapshot.matchAll(/model-(\d+)-of-(\d+)\.(?:safetensors|bin)/g)];
@@ -3358,12 +3356,11 @@ async function _reconnectTask(el, task) {
               const _dlKey = task.payload?.repo_id || task.name;
               const _dlN = _dlRetryCount.get(_dlKey) || 0;
               if (!controller.signal.aborted && !_accessDenied && task.type === 'download' && task.payload && _dlN < _DL_MAX_AUTO_RETRY) {
-                // Auto-retry: kill the dead session and re-launch (resumes from
-                // the cached .incomplete files) after a short delay.
+                // Auto-retry: kill the dead session and relaunch using the cache.
                 _dlRetryCount.set(_dlKey, _dlN + 1);
                 badge.textContent = `retrying (${_dlN + 1}/${_DL_MAX_AUTO_RETRY})…`;
                 badge.className = 'cookbook-task-status cookbook-task-running';
-                uiModule.showToast(`Download interrupted — retrying (${_dlN + 1}/${_DL_MAX_AUTO_RETRY}), resumes where it stopped…`, 6000);
+                uiModule.showToast(`Download interrupted — retrying (${_dlN + 1}/${_DL_MAX_AUTO_RETRY}) using the cache…`, 6000);
                 const _p = task.payload, _nm = task.name;
                 try {
                   await fetch('/api/shell/exec', {

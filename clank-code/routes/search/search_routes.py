@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request, HTTPException
 import time
 
 from services.search import get_search_config, PROVIDER_INFO, SearchService
-from services.search.service import ANTIGRAVITY_PREREQUISITES, ANTIGRAVITY_UNAVAILABLE_REASON
+from services.search.service import account_search_settings, antigravity_account
 from services.search.core import _call_provider
 from services.search.providers import _get_provider_key, _get_search_instance, _get_search_settings
 from src.auth_helpers import effective_user, require_authenticated_request
@@ -49,7 +49,9 @@ def setup_search_routes(config) -> APIRouter:
     @router.get("/api/search/config")
     async def get_search_settings(request: Request) -> Dict[str, Any]:
         require_authenticated_request(request)
-        return get_search_config()
+        owner = str(effective_user(request) or "").strip().lower()
+        settings = account_search_settings(owner, _get_search_settings())
+        return get_search_config(provider=settings.get("search_provider", "searxng"))
 
     @router.post("/api/search")
     async def do_web_search(request: Request) -> Dict[str, Any]:
@@ -96,7 +98,7 @@ def setup_search_routes(config) -> APIRouter:
         owner = str(effective_user(request) or "").strip().lower()
         if not owner:
             raise HTTPException(401, "Authentication required")
-        settings = _get_search_settings()
+        settings = account_search_settings(owner, _get_search_settings())
         mimo_preflight = {"configured": False, "selected_provider_family": None}
         if owner:
             try:
@@ -144,17 +146,18 @@ def setup_search_routes(config) -> APIRouter:
             "selected": settings.get("search_provider") == "mimo",
             "reason": None if mimo_preflight.get("configured") and _is_xiaomi_family(mimo_preflight.get("selected_provider_family")) else "select a qualified MiMo Search purpose binding in Provider Control",
         })
+        from services.search.antigravity_profile import research_available
+        account = antigravity_account(owner, getattr(request.app.state, "auth_manager", None))
+        enrolled = bool(account and research_available(account))
         providers.append({
             "id": "antigravity",
-            "label": "Antigravity subscription search",
-            "available": False,
-            "configured": False,
-            "status": "unavailable",
-            "unverified": True,
+            "label": "Google Antigravity research",
+            "available": enrolled,
+            "configured": enrolled,
+            "status": "unverified" if enrolled else "unavailable",
+            "unverified": enrolled,
             "selected": settings.get("search_provider") == "antigravity",
-            "reason": ANTIGRAVITY_UNAVAILABLE_REASON,
-            "prerequisites": list(ANTIGRAVITY_PREREQUISITES),
-            "qualification": "adapter_unshipped",
+            "reason": None if enrolled else "Connect Google Antigravity for this Open Clank account first.",
         })
         return providers
 

@@ -145,6 +145,112 @@ def test_unverified_bootstrap_retains_unknown_after_restart(tmp_path, monkeypatc
     with pytest.raises(Exception): runtime.enter(owner='alice', account_id='account-123',connection_id='connection')
 
 
+def _native_turn_fixture(turn):
+    binding = {"workspace_id": "", "engine_session_id": "ses_fixture"}
+    return {"native_text_v1": {"binding": binding, "turns": {"turn": turn}}}
+
+
+def test_s05_qualification_blocks_malformed_native_receipts(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from core.database import Session
+    from src import model_dispatch
+    from src.openclank.acp_supervisor_adapter import AcpSupervisorAdapter
+    from src.openclank.memory_job_admission import create_single_host_profile, qualify_single_host
+    from src.openclank.mimo_supervisor import MimoSupervisorPool
+    from src.openclank.server_manager import acquire_database_lifetime_guard, acquire_server_lifetime_guard
+
+    path = str(tmp_path / "guarded.db")
+    with sqlite3.connect(path) as db:
+        _create_s05_schema(db)
+    engine = create_engine(f"sqlite:///{tmp_path / 'chat.db'}")
+    Session.__table__.create(engine)
+    factory = sessionmaker(bind=engine)
+    monkeypatch.setattr("core.database.SessionLocal", factory)
+    with factory() as db:
+        db.add(Session(id="native-chat", owner="alice", name="Native", endpoint_url="", model="model",
+                       mimo_state=_native_turn_fixture({
+                           "state": "terminal_observed",
+                           "terminal": {"status": "completed", "sequence": 1, "payload_sha256": "0" * 64},
+                       })))
+        db.commit()
+
+    provider = SimpleNamespace(_local_db_path=lambda: path)
+    guard = acquire_server_lifetime_guard(str(tmp_path), exclusive=True)
+    database_guard = acquire_database_lifetime_guard(path, exclusive=True)
+    try:
+        profile = create_single_host_profile(guard, provider, database_guard)
+        adapter = AcpSupervisorAdapter(MimoSupervisorPool(memory_provider=provider, data_dir=tmp_path, grant_store=object()))
+        adapter._s05_profile = profile
+        monkeypatch.setattr(model_dispatch, "_agent_supervisor", adapter)
+        with pytest.raises(ValueError, match="malformed native turn receipts"):
+            qualify_single_host(profile, adapter)
+        assert adapter._s05_foreground_runtime is None
+        with sqlite3.connect(path) as db:
+            assert db.execute("SELECT verified, foreground_epoch FROM fm_v2_s05_occupancy").fetchone() == (0, 0)
+            assert db.execute("SELECT count(*) FROM fm_v2_s05_foreground").fetchone() == (0,)
+    finally:
+        database_guard.close()
+        guard.close()
+
+
+def test_s05_qualification_uses_foreground_only_for_unresolved_native_submission(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from core.database import Session
+    from src import model_dispatch
+    from src.openclank.acp_supervisor_adapter import AcpSupervisorAdapter
+    from src.openclank.memory_job_admission import create_single_host_profile, qualify_single_host
+    from src.openclank.mimo_supervisor import MimoSupervisorPool
+    from src.openclank.server_manager import acquire_database_lifetime_guard, acquire_server_lifetime_guard
+
+    path = str(tmp_path / "guarded.db")
+    with sqlite3.connect(path) as db:
+        _create_s05_schema(db)
+    engine = create_engine(f"sqlite:///{tmp_path / 'chat.db'}")
+    Session.__table__.create(engine)
+    factory = sessionmaker(bind=engine)
+    monkeypatch.setattr("core.database.SessionLocal", factory)
+    submitted = {
+        "state": "submitted",
+        "account_id": "account-123",
+        "auth_generation": 1,
+        "workspace_id": "",
+        "engine_session_id": "ses_fixture",
+        "runtime_id": "rt_fixture",
+        "runtime_epoch": "a" * 32,
+        "runtime_generation": 1,
+        "semantic_epoch": "b" * 32,
+    }
+    with factory() as db:
+        db.add(Session(id="native-chat", owner="alice", name="Native", endpoint_url="", model="model",
+                       mimo_state=_native_turn_fixture(submitted)))
+        db.commit()
+
+    provider = SimpleNamespace(_local_db_path=lambda: path)
+    guard = acquire_server_lifetime_guard(str(tmp_path), exclusive=True)
+    database_guard = acquire_database_lifetime_guard(path, exclusive=True)
+    try:
+        profile = create_single_host_profile(guard, provider, database_guard)
+        adapter = AcpSupervisorAdapter(MimoSupervisorPool(memory_provider=provider, data_dir=tmp_path, grant_store=object()))
+        adapter._s05_profile = profile
+        monkeypatch.setattr(model_dispatch, "_agent_supervisor", adapter)
+        with pytest.raises(ValueError, match="unresolved occupancy prevents qualification"):
+            qualify_single_host(profile, adapter)
+        assert adapter._s05_foreground_runtime is None
+        runtime = qualify_single_host(profile, adapter, allow_fresh_browser=True)
+        assert runtime.foreground_only is True
+        # The unresolved submitted receipt is preserved for inspection and deduplication.
+        with factory() as db:
+            stored = db.query(Session).filter_by(id="native-chat").one().mimo_state["native_text_v1"]["turns"]["turn"]
+            assert stored == submitted
+        with sqlite3.connect(path) as db:
+            assert db.execute("SELECT verified FROM fm_v2_s05_occupancy").fetchone() == (0,)
+    finally:
+        database_guard.close()
+        guard.close()
+
+
 def test_foreground_revokes_reserved_and_dispatched_stays_occupied(tmp_path):
     path = str(tmp_path / 'v2.db')
     with sqlite3.connect(path) as db:

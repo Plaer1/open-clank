@@ -187,7 +187,7 @@ pub fn prepare(source:&str,backup:&str,shadow:&str,feedback:bool,s08:bool,mainte
     if !allowed_meta.is_empty() {additions.insert("fm_meta".to_owned(),allowed_meta.clone());}
     if s08_model && !original_composite && columns.contains_key("fm_v2_predicates") {additions.insert("fm_v2_predicates".to_owned(),vec!["s08.composite".to_owned()]);}
     let mut logical=Sha256::new();for (name,(count,hash)) in &before {logical.update((name.len() as u64).to_be_bytes());logical.update(name.as_bytes());logical.update(count.to_be_bytes());logical.update(hash);}
-    let fingerprint=format!("{:x}",logical.finalize());
+    let fingerprint=hex::encode(logical.finalize());
     // Only after exact namespace qualification is this projection exempted
     // from original-row comparison; canonical tables and rowids remain pinned.
     if rebuild_legacy_fts {columns.remove("fm_v2_chunks_fts");before.remove("fm_v2_chunks_fts");}
@@ -196,7 +196,7 @@ pub fn prepare(source:&str,backup:&str,shadow:&str,feedback:bool,s08:bool,mainte
     let mut schema_rows=stmt.query([])?;while let Some(row)=schema_rows.next()? {for i in 0..3 {let value:String=row.get(i)?;schema.update((value.len() as u64).to_be_bytes());schema.update(value.as_bytes());}}drop(schema_rows);drop(stmt);drop(backup_db);
     let source_hash_hex=source_hash.iter().map(|b|format!("{b:02x}")).collect::<String>();
     let backup_hash_hex=backup_hash.iter().map(|b|format!("{b:02x}")).collect::<String>();
-    writeln!(journal,"database_id={}\nsource_schema_version=16\nsource_sha256={}\nbackup_sha256={}\nschema_sha256={:x}\nlogical_sha256={}\nstatus=snapshot_verified",id,source_hash_hex,backup_hash_hex,schema.finalize(),fingerprint)?;
+    writeln!(journal,"database_id={}\nsource_schema_version=16\nsource_sha256={}\nbackup_sha256={}\nschema_sha256={}\nlogical_sha256={}\nstatus=snapshot_verified",id,source_hash_hex,backup_hash_hex,hex::encode(schema.finalize()),fingerprint)?;
     if let Some((count,hash))=&old_fts {let hex=hash.iter().map(|b|format!("{b:02x}")).collect::<String>();writeln!(journal,"legacy_document_fts=rebuild\nlegacy_document_fts_rows={}\nlegacy_document_fts_sha256={}",count,hex)?;}
     journal.sync_all()?;
     let mut out=OpenOptions::new().write(true).create_new(true).open(shadow)?;

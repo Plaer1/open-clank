@@ -2,10 +2,10 @@
 // behind the server/ACP adapter and are never rendered here.
 
 import { topPortalZ } from './toolWindowZOrder.js';
+import { registerMenuDismiss } from './escMenuStack.js';
 
 const MODES = Object.freeze({
   chat: { label: 'Chat', description: 'Read-only answers and safe context' },
-  plan: { label: 'Plan', description: 'Investigate and propose a plan' },
   agent: { label: 'Agent', description: 'Use the enabled agent tools' },
 });
 
@@ -87,8 +87,12 @@ export function initInteractionModeControl({
       option.classList.toggle('selected', selected);
     });
   };
+  // While open, the menu is in the shared Escape stack, so Escape closes it
+  // before the window under the pointer.
+  let releaseEscape = () => {};
   const close = (restoreFocus = false) => {
     open = false;
+    releaseEscape(); releaseEscape = () => {};
     menu.hidden = true;
     watchPosition(false);
     if (menuOwner && menu.parentNode !== menuOwner) {
@@ -101,6 +105,7 @@ export function initInteractionModeControl({
   const toggle = () => {
     if (open) { close(true); return; }
     open = true;
+    releaseEscape = registerMenuDismiss(() => close(true));
     documentRef.body.appendChild(menu);
     menu.hidden = false;
     button.setAttribute('aria-expanded', 'true');

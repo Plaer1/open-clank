@@ -5,10 +5,7 @@ Application entrypoints always require authentication, including localhost.
 
 ## Supported versions
 
-Beta 1 is the first of several betas, with machine version `1.0.2`. Security
-fixes are handled on the public default branch, `main`; a release label is not
-a promise of long-term support for older revisions. macOS is the current
-dogfood focus; [Windows/Linux limits](../clank-code/docs/known-limits.md) remain.
+Security fixes land on the public default branch, `main`. Include the release label, platform and exact revision in private reports. See [known limits](../clank-code/docs/known-limits.md).
 
 ## Deployment guidance
 
@@ -45,7 +42,7 @@ Agent shell, Python, serving and background processes run with the server
 account's **OS permissions**. Open Clank enforces identity, People/Agent scopes
 and typed interactive approvals; these controls do not confine an OS process.
 For confinement, run the server under an appropriately restricted OS account,
-container or VM. Docker-daemon socket access is an explicit high-trust opt-in.
+container or VM. Grant access only to the host directories it needs.
 [Setup](../clank-code/docs/setup.md) explains the supported launcher/proxy interfaces.
 
 ## Publishing a fork

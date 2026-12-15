@@ -1,1 +1,1 @@
-Following the shared recommendation gives payoff 1; independent fair choices match with probability 1/2.
+If both players receive the same advice and the other follows it, following gives 1 and switching gives zero, whichever side was recommended. Independent fair coins match in two of the four equally likely outcomes, so they earn 1 only half the time.

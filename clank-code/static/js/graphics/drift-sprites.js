@@ -1,3 +1,5 @@
+import { releaseCanvas } from './surfaceBudget.js';
+
 const _CLANKER_GEM_OUTLINES = [
   [[0, -1], [.8, 0], [0, 1], [-.8, 0]],
   [[-.78, -.35], [-.18, -1], [.82, -.42], [.58, .72], [-.55, .9]],
@@ -48,17 +50,28 @@ const _CLANKER_NATIVE_DRIFT_EMOJI = [...'😀😎🥳🤖👻🎃😺💖💎�
 
 export function nativeDriftSprite(cache, index) {
   const glyph = _CLANKER_NATIVE_DRIFT_EMOJI[index % _CLANKER_NATIVE_DRIFT_EMOJI.length];
+  return nativeEmojiSprite(cache, glyph, 96);
+}
+
+export function nativeEmojiSprite(cache, glyph, size = 48) {
   if (cache.has(glyph)) return cache.get(glyph);
   const image = document.createElement('canvas');
-  image.width = image.height = 96;
+  image.width = image.height = size;
   const ctx = image.getContext('2d');
   if (!ctx) return null;
-  ctx.font = '70px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", emoji, sans-serif';
+  ctx.font = Math.round(size * .73) + 'px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", emoji, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffd56c';
-  ctx.fillText(glyph, 48, 48);
+  ctx.fillText(glyph, size / 2, size / 2);
   const sprite = { image, width: image.width, height: image.height };
   cache.set(glyph, sprite);
   return sprite;
+}
+
+/** Free every sprite canvas of a native emoji cache and empty it. */
+export function releaseNativeSprites(cache) {
+  if (!cache) return;
+  for (const sprite of cache.values()) releaseCanvas(sprite?.image);
+  cache.clear();
 }

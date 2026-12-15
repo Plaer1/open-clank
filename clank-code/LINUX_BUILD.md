@@ -5,7 +5,7 @@ its platform limits, see [Linux packaging](docs/linux-package.md).
 
 Use a glibc Linux x86_64 or ARM64 machine with Python 3.11+ (including venv/pip),
 recent Rust/Cargo supporting edition 2024, Git and C/C++ build tools. Setup needs
-network access and fetches checksum-pinned Bun 1.4.0 when necessary.
+network access and fetches checksum-pinned Bun 1.4.5 when necessary.
 On ARM64, the C compiler must accept `-mcpu=neoverse-512tvb` for the History worker.
 
 From `clank-code/` in the source checkout:

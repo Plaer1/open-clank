@@ -61,7 +61,7 @@ async def _agent_request(ctx: dict, tool: str, operation: str, path: str, payloa
         return {"error": f"{tool}: authenticated owner is required", "exit_code": 1, "blocked": True, "code": "denied"}
     try:
         client = agent_client_for(owner, get_active_workspace(), workspace_id=str(ctx.get("authority_workspace_id") or ""),
-            chat_id=str(ctx.get("session_id") or ""))
+            chat_id=str(ctx.get("session_id") or ""), workspace_focus=bool(ctx.get("session_id")))
         authority = ctx.get('file_approval_authority')
         if authority is not None and tool == 'manage_files' and operation in ('move', 'trash'):
             await _assert_file_approval_current(ctx, owner=owner, session_id=str(ctx.get('session_id') or ''),
@@ -225,7 +225,7 @@ async def _agent_write_file(content: str, ctx: dict) -> Optional[dict]:
             if error or resolved_owner != owner or not account: raise ValueError('actor account unavailable')
             workspace = str(ctx.get('authority_workspace_id') or get_active_workspace() or '').strip()
             session = str(ctx.get('session_id') or '')
-            client = agent_client_for(owner, get_active_workspace(), workspace_id=str(ctx.get('authority_workspace_id') or ''), chat_id=session)
+            client = agent_client_for(owner, get_active_workspace(), workspace_id=str(ctx.get('authority_workspace_id') or ''), chat_id=session, workspace_focus=bool(session))
             repository = client._registry().repository
             generation = int(repository.generation())
             async def before_issue():
@@ -2940,15 +2940,13 @@ class GrepTool:
             search_mode="literal" if literal else "regex", items=matches)
 
 class GetWorkspaceTool:
-    """Report the active workspace folder (no args). File tools are confined to
-    it; the shell starts there (cwd) but is NOT sandboxed."""
+    """Report the current folder for relative paths."""
     async def execute(self, content: str, ctx: dict) -> dict:
         from src.tool_execution import get_active_workspace
         ws = get_active_workspace()
         if ws:
             return {
-                "output": f"{ws}\n(File tools are confined to this folder; the shell starts "
-                          f"here but is not sandboxed and can reach outside it.)",
+                "output": f"{ws}\nRelative paths start here. Use absolute paths to access other locations granted to this chat.",
                 "exit_code": 0,
             }
         return {

@@ -79,7 +79,7 @@ async fn format_marker_is_required_and_version_checked_before_lore_open() {
     drop(first);
     assert_eq!(
         std::fs::read_to_string(&marker).unwrap(),
-        "openclank-history\nformat=2\nlore-source=f00dbbf07cb449103e211ccbecaa995630f47d2d\npatchset=openclank-v012-p04-1\n"
+        "openclank-history\nformat=3\nlore-source=317f48b918f0b4d43de104d99e80ac4a57b697df\npatchset=openclank-v014-1\n"
     );
 
     let future = tempfile::tempdir().unwrap();
@@ -120,7 +120,7 @@ async fn format_marker_is_required_and_version_checked_before_lore_open() {
     assert!(second.wait().unwrap().success());
     assert_eq!(
         std::fs::read_to_string(concurrent.path().join(".openclank-history-format")).unwrap(),
-        "openclank-history\nformat=2\nlore-source=f00dbbf07cb449103e211ccbecaa995630f47d2d\npatchset=openclank-v012-p04-1\n"
+        "openclank-history\nformat=3\nlore-source=317f48b918f0b4d43de104d99e80ac4a57b697df\npatchset=openclank-v014-1\n"
     );
 }
 
@@ -260,7 +260,7 @@ async fn checked_flush_survives_reopen_for_mixed_payloads() {
 }
 
 #[tokio::test]
-async fn failed_pack_sync_and_index_write_are_checked_and_retryable() {
+async fn failed_pack_sync_requires_reopen_and_index_write_can_retry() {
     let _lock = TEST_LOCK.lock().unwrap();
     let dir = tempfile::tempdir().unwrap();
     let history = HistoryStore::open(dir.path()).await.unwrap();
@@ -276,6 +276,14 @@ async fn failed_pack_sync_and_index_write_are_checked_and_retryable() {
 
     inject_sync_data_failures(1);
     assert!(history.flush_checked().await.is_err());
+    assert!(history.flush_checked().await.is_err());
+    drop(history);
+    let history = HistoryStore::open(dir.path()).await.unwrap();
+    let replayed = history
+        .write(partition, Context::from([4; 16]), Bytes::from_static(b"retryable durability"))
+        .await
+        .unwrap();
+    assert_eq!(replayed, address);
     history.flush_checked().await.unwrap();
 
     let address2 = history
@@ -301,7 +309,7 @@ async fn failed_pack_sync_and_index_write_are_checked_and_retryable() {
 }
 
 #[tokio::test]
-async fn relaxed_flush_keeps_file_backed_pack_dirty_for_checked_retry() {
+async fn relaxed_flush_checks_pack_errors_before_exposing_a_clean_index() {
     let _lock = TEST_LOCK.lock().unwrap();
     let dir = tempfile::tempdir().unwrap();
     let history = HistoryStore::open(dir.path()).await.unwrap();
@@ -314,16 +322,21 @@ async fn relaxed_flush_keeps_file_backed_pack_dirty_for_checked_retry() {
         )
         .await
         .unwrap();
-    history.flush_relaxed().await.unwrap();
     inject_sync_data_failures(1);
+    assert!(history.flush_relaxed().await.is_err());
     assert!(history.flush_checked().await.is_err());
+    drop(history);
+    let history = HistoryStore::open(dir.path()).await.unwrap();
+    let replayed = history
+        .write(partition, Context::from([1; 16]), Bytes::from_static(b"relaxed then checked"))
+        .await
+        .unwrap();
+    assert_eq!(replayed, address);
+    history.flush_relaxed().await.unwrap();
     history.flush_checked().await.unwrap();
     drop(history);
     let reopened = HistoryStore::open(dir.path()).await.unwrap();
-    assert_eq!(
-        reopened.read(partition, address).await.unwrap().as_ref(),
-        b"relaxed then checked"
-    );
+    assert_eq!(reopened.read(partition, address).await.unwrap().as_ref(), b"relaxed then checked");
 }
 
 #[tokio::test]
@@ -361,7 +374,7 @@ async fn compaction_publication_failure_precedes_retirement_and_retries_after_re
         .write(
             partition,
             Context::from([1; 16]),
-            Bytes::from_static(b"compact survivor"),
+            Bytes::from_static(b"expired compaction fixture 150"),
         )
         .await
         .unwrap();
@@ -373,6 +386,8 @@ async fn compaction_publication_failure_precedes_retirement_and_retries_after_re
         )
         .await
         .unwrap();
+    assert_ne!(expired.hash, survivor.hash);
+    assert_eq!(expired.hash.data()[0], survivor.hash.data()[0]);
     history.flush_checked().await.unwrap();
     history.expire(partition, expired).await.unwrap();
     history.flush_checked().await.unwrap();
@@ -409,21 +424,23 @@ fn checked_flush_then_process_abort_has_exact_fresh_reader_bytes() {
 #[test]
 fn process_abort_during_compaction_preserves_fresh_reader_addresses() {
     let _lock = TEST_LOCK.lock().unwrap();
-    let dir = tempfile::tempdir().unwrap();
     let fixture = env!("CARGO_BIN_EXE_lore_fixture");
-    assert!(
-        std::process::Command::new(fixture)
-            .args(["prepare-compaction", dir.path().to_str().unwrap()])
-            .status()
-            .unwrap()
-            .success()
-    );
     for phase in ["1", "2"] {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(
+            std::process::Command::new(fixture)
+                .args(["prepare-compaction", dir.path().to_str().unwrap()])
+                .status()
+                .unwrap()
+                .success()
+        );
         let aborted = std::process::Command::new(fixture)
             .args(["compact-abort", dir.path().to_str().unwrap(), phase])
             .status()
             .unwrap();
         assert!(!aborted.success(), "compaction phase {phase} did not abort");
+        #[cfg(unix)]
+        assert_eq!(std::os::unix::process::ExitStatusExt::signal(&aborted), Some(libc::SIGABRT));
         assert!(
             std::process::Command::new(fixture)
                 .args(["read-compaction", dir.path().to_str().unwrap()])

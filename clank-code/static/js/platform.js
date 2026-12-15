@@ -45,3 +45,59 @@ export function isAltGrEvent(e, isMac = IS_MAC) {
     !!(e.getModifierState && e.getModifierState('AltGraph'))
   );
 }
+
+// ============================================
+// Capabilities
+// ============================================
+// The one place that answers "can this browser do it right now?". Every
+// answer is a frozen { available, reason }; reason is '' when available and
+// otherwise one of the strings listed per capability, so callers branch on a
+// value instead of catching a different exception each.
+//
+//   localStorage, sessionStorage   'unavailable' (blocked or absent) | 'full'
+//   serviceWorker                  'unsupported' | 'insecure-context'
+//   online                         'offline'
+//   clipboard                      'unsupported' | 'insecure-context'
+//   notifications                  'unsupported' | 'denied' | 'permission-needed'
+const answer = (reason = '') => Object.freeze({ available: reason === '', reason });
+const CAPABILITY_PROBE_KEY = 'openclank-capability-probe';
+
+function storageAnswer(store) {
+  try {
+    store.setItem(CAPABILITY_PROBE_KEY, '1');
+    store.removeItem(CAPABILITY_PROBE_KEY);
+    return answer();
+  } catch (error) {
+    // Chromium and Safari report code 22, Firefox 1014, all under a quota name.
+    const full = error?.name === 'QuotaExceededError' || error?.name === 'NS_ERROR_DOM_QUOTA_REACHED'
+      || error?.code === 22 || error?.code === 1014;
+    return answer(full ? 'full' : 'unavailable');
+  }
+}
+
+export function capability(name, env = globalThis) {
+  const nav = env.navigator;
+  switch (name) {
+    case 'localStorage':
+    case 'sessionStorage': {
+      let store = null;
+      try { store = env[name]; } catch { /* access itself can throw when storage is blocked */ }
+      return store ? storageAnswer(store) : answer('unavailable');
+    }
+    case 'serviceWorker':
+      if (!nav || !('serviceWorker' in nav)) return answer('unsupported');
+      return answer(env.isSecureContext === false ? 'insecure-context' : '');
+    case 'online':
+      return answer(nav?.onLine === false ? 'offline' : '');
+    case 'clipboard':
+      if (typeof nav?.clipboard?.writeText !== 'function') return answer(env.isSecureContext === false ? 'insecure-context' : 'unsupported');
+      return answer();
+    case 'notifications': {
+      const permission = env.Notification?.permission;
+      if (!permission) return answer('unsupported');
+      return answer(permission === 'granted' ? '' : permission === 'denied' ? 'denied' : 'permission-needed');
+    }
+    default:
+      throw new TypeError(`Unknown capability: ${name}`);
+  }
+}

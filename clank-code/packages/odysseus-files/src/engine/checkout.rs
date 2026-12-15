@@ -28,7 +28,7 @@ pub(crate) struct GitObservation {result:String,index_sha256:String,head_ref:Opt
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Phase {pub(crate) operation_id:String,request_digest:String,git_plan_digest:String,root_id:String,root_object_tag:String,#[serde(default)] ordinal:Option<usize>,#[serde(default)] verify_applied:bool,#[serde(default)] git_observation:Option<GitObservation>}
-fn hash(bytes:&[u8])->String {format!("{:x}",Sha256::digest(bytes))}
+fn hash(bytes:&[u8])->String {hex::encode(Sha256::digest(bytes))}
 fn valid_digest(s:&str)->bool {s.len()==64&&s.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b))}
 fn relative(s:&str)->Result<&Path,EngineError> {let p=Path::new(s);if s.is_empty()||s.split('/').any(|part|part.is_empty()||part=="."||part=="..")||p.is_absolute()||p.components().any(|x|!matches!(x,Component::Normal(_)))||p.to_str()!=Some(s){return Err(EngineError::Conflict)}Ok(p)}
 fn validate_text(bytes:&[u8])->Result<(),EngineError> {if bytes.len()>MAX_ITEM||bytes.contains(&0)||std::str::from_utf8(bytes).is_err(){Err(EngineError::BinaryOrUnsupportedText)}else{Ok(())}}

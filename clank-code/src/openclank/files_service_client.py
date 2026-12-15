@@ -21,8 +21,11 @@ import sys
 import tempfile
 import threading
 import uuid
+from contextlib import aclosing
 from pathlib import Path
 from typing import Any, AsyncIterator
+
+from anyio import CancelScope
 
 from src.openclank.filesystem_registry import FilesystemRootRegistry, FilesystemRegistryError
 
@@ -189,6 +192,7 @@ class OdysseusFilesClient:
             bundle_root / "libexec" / "openclank" / "files" / executable if bundle_root else None,
             Path(sys.executable).resolve().parent / executable,
             Path(sys.executable).resolve().parent / "bin" / executable,
+            repository / "bin" / executable if (repository / "release.json").is_file() else None,
             repository / "packages" / "odysseus-files" / "target" / "release" / executable,
             repository / "packages" / "odysseus-files" / "target" / "debug" / executable,
         ]
@@ -934,8 +938,9 @@ class OdysseusFilesClient:
                 self.stable_object_handles = bool(health.stable_object_handles)
                 self._ready = True
             return channel, stub, metadata
-        except Exception:
-            await channel.close()
+        except (Exception, asyncio.CancelledError):
+            with CancelScope(shield=True):
+                await channel.close()
             raise
 
     async def _grpc_request(self, request: dict[str, Any]) -> dict[str, Any]:
@@ -995,13 +1000,15 @@ class OdysseusFilesClient:
         if chunk_bytes < 64 * 1024 or chunk_bytes > 256 * 1024:
             raise FilesServiceError("stream chunk size is outside the bounded transport contract", code="backpressure")
         envelope = self._request_envelope("read_range", path=path)
-        async for chunk in self._stream_read_envelope(
+        chunks = self._stream_read_envelope(
             envelope,
             offset=offset,
             length=length,
             chunk_bytes=chunk_bytes,
-        ):
-            yield chunk
+        )
+        async with aclosing(chunks):
+            async for chunk in chunks:
+                yield chunk
 
     async def stream_read_handle(
         self,
@@ -1040,13 +1047,15 @@ class OdysseusFilesClient:
                     break
             return
         envelope = self._request_envelope("read_range", handle=handle)
-        async for chunk in self._stream_read_envelope(
+        chunks = self._stream_read_envelope(
             envelope,
             offset=offset,
             length=length,
             chunk_bytes=chunk_bytes,
-        ):
-            yield chunk
+        )
+        async with aclosing(chunks):
+            async for chunk in chunks:
+                yield chunk
 
     async def thumbnail_handle(
         self,
@@ -1240,11 +1249,14 @@ class OdysseusFilesClient:
         except grpc.aio.AioRpcError as error:
             raise self._grpc_service_error(error) from error
         finally:
-            if call is not None and not saw_final:
-                call.cancel()
-            if channel is not None:
-                await channel.close()
-            self._end_grpc_operation()
+            try:
+                with CancelScope(shield=True):
+                    if call is not None and not saw_final:
+                        call.cancel()
+                    if channel is not None:
+                        await channel.close()
+            finally:
+                self._end_grpc_operation()
 
     @staticmethod
     def _grpc_service_error(error: Any) -> FilesServiceError:
@@ -1349,8 +1361,9 @@ class AgentFilesClient(OdysseusFilesClient):
 
     def __init__(self, owner: str, active_workspace: str | None, *, binary: str | None = None,
                  workspace_id: str = "", chat_id: str = "", policy_generation: int | None = None,
-                 registered_only: bool = False) -> None:
+                 registered_only: bool = False, workspace_focus: bool = False) -> None:
         super().__init__(owner, binary=binary)
+        self._workspace_focus = workspace_focus
         self._registered_only = registered_only
         self.workspace_id = str(workspace_id)
         self.chat_id = str(chat_id)
@@ -1381,7 +1394,7 @@ class AgentFilesClient(OdysseusFilesClient):
         registry = self._registry()
         try:
             scope = registry.agent_scope(self.owner, self.active_workspace,
-                workspace_id=self.workspace_id, chat_id=self.chat_id, registered_only=self._registered_only)
+                workspace_id=self.workspace_id, chat_id=self.chat_id, registered_only=self._registered_only, workspace_focus=self._workspace_focus)
             generation = int(scope.pop("generation"))
             if self._agent_policy_generation is not None and self._agent_policy_generation != generation:
                 raise FilesServiceError("Filesystem access changed", code="policy_generation_changed")
@@ -1423,7 +1436,7 @@ class AgentFilesClient(OdysseusFilesClient):
         return environment
 
 
-def agent_client_for(owner: str, active_workspace: str | None, *, workspace_id: str = "", chat_id: str = "") -> AgentFilesClient:
+def agent_client_for(owner: str, active_workspace: str | None, *, workspace_id: str = "", chat_id: str = "", workspace_focus: bool = False) -> AgentFilesClient:
     registry_path = os.environ.get("OPEN_CLANK_FILES_REGISTRY")
     registry = FilesystemRootRegistry(registry_path) if registry_path else FilesystemRootRegistry()
     generation = registry.generation()
@@ -1434,15 +1447,16 @@ def agent_client_for(owner: str, active_workspace: str | None, *, workspace_id: 
         str(chat_id),
         generation,
         _transport_cache_key(),
+        workspace_focus,
     )
     stale: list[AgentFilesClient] = []
     with _CLIENTS_LOCK:
         for old_key in list(_AGENT_CLIENTS):
-            if old_key[:4] == key[:4] and old_key != key:
+            if old_key[:4] == key[:4] and old_key[-1] == workspace_focus and old_key != key:
                 stale.append(_AGENT_CLIENTS.pop(old_key))
         client = _AGENT_CLIENTS.get(key)
         if client is None:
-            client = AgentFilesClient(key[0], key[1], workspace_id=key[2], chat_id=key[3], policy_generation=generation)
+            client = AgentFilesClient(key[0], key[1], workspace_id=key[2], chat_id=key[3], policy_generation=generation, workspace_focus=workspace_focus)
             _AGENT_CLIENTS[key] = client
     for old_client in stale:
         old_client.close()

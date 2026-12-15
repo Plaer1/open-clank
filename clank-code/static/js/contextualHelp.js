@@ -5,6 +5,7 @@
 // selected resource or accidentally attach private content to the assistant.
 
 import { appletPath } from './appletRoutes.js';
+import { activeEditorFilesPane, foregroundToolWindow } from './editor/filesPaneContext.js';
 
 const HELP_EVENT = 'openclank:contextual-help';
 const ASSISTANT_EVENT = 'openclank:assistant-context';
@@ -79,7 +80,13 @@ function mountedWindowVisible(id) {
 }
 
 function mountedFilesWindowVisible() {
-  return [...document.querySelectorAll('.files-window')].some(root => mountedWindowVisible(root.id));
+  return [...document.querySelectorAll('.files-window:not([data-files-embedded])')].some(root => mountedWindowVisible(root.id));
+}
+
+function editorFilesPane(target = document.activeElement) {
+  const editor = target?.closest?.('.copal-notes-window') ||
+    (!target?.closest?.('.modal, .files-window') ? document.querySelector('.copal-notes-window[data-editor-active-tab="files"]') : null);
+  return activeEditorFilesPane(editor, target);
 }
 
 function currentScope(preferredSurface = null) {
@@ -87,8 +94,9 @@ function currentScope(preferredSurface = null) {
   let files = {};
   try { copal = window.__odysseusGetActiveCopalContext?.() || {}; } catch (_) {}
   const filesVisible = mountedFilesWindowVisible();
+  const pane = preferredSurface === 'files' ? editorFilesPane() : null;
   if (preferredSurface === 'files' || filesVisible) {
-    try { files = window.__odysseusGetActiveFilesContext?.() || {}; } catch (_) {}
+    try { files = window.__odysseusGetActiveFilesContext?.(pane || undefined) || {}; } catch (_) {}
   }
   // A Files getter is available before its window is mounted and returns a
   // harmless default workspace. Only use it for a Files attachment or while
@@ -153,9 +161,12 @@ function attachable(context) {
   return !!context && !INVALID_SOURCE_STATUSES.has(context.sourceStatus) && scopeMatches(context);
 }
 
-function providerContext(surface) {
+function providerContext(surface, root) {
   try {
-    if (surface === 'files') return window.__odysseusGetActiveFilesContext?.() || {};
+    if (surface === 'files') {
+      const pane = root ? activeEditorFilesPane(root.closest('.copal-notes-window'), root) : editorFilesPane();
+      return window.__odysseusGetActiveFilesContext?.(pane || undefined) || {};
+    }
     const help = window.__odysseusGetActiveCopalHelpContext;
     if (typeof help === 'function') return help(surface) || {};
     const copal = window.__odysseusGetActiveCopalContext?.() || {};
@@ -167,14 +178,34 @@ function providerContext(surface) {
 }
 
 function activeContext(surface = null, root = null) {
-  const requested = surface ? surfaceKey(surface) : null;
+  let requested = surface ? surfaceKey(surface) : null;
+  if (!requested) {
+    const foreground = foregroundToolWindow();
+    if (foreground?.matches('.copal-notes-window')) {
+      root = foreground;
+      const target = foreground.contains(document.activeElement) ? document.activeElement : foreground;
+      const pane = activeEditorFilesPane(foreground, target);
+      if (pane) { requested = 'files'; root = pane; }
+      else requested = surfaceKey(foreground.dataset.editorMode);
+    } else if (foreground?.matches('.files-window')) {
+      requested = 'files';
+      root = foreground;
+    } else if (foreground?.matches('.copal-view-window')) {
+      requested = surfaceKey(foreground.id.replace(/^copal-/, '').replace(/-modal$/, ''));
+      root = foreground;
+    } else if (foreground) {
+      const foreign = { 'settings-modal':'settings', 'memory-modal':'continuity', 'calendar-modal':'communications',
+        'research-overlay':'research', 'compare-model-overlay':'models', 'email-lib-modal':'communications' };
+      return normalizeHelpContext({ surface:foreign[foreground.id] || 'assistant' });
+    }
+  }
   if (requested==='clankshop' || !requested && document.activeElement?.closest?.('#copal-clankshop-modal')) {
     const shell=root || document.getElementById('copal-clankshop-modal');
     const applet=shell?.querySelector('.clankshop[data-clankshop-mode]');
     return normalizeHelpContext({surface:'clankshop',view:applet?.dataset.clankshopMode,
       preview:applet?.hasAttribute('data-clankshop-preview')});
   }
-  let context = { ...providerContext(requested || null) };
+  let context = { ...providerContext(requested, root) };
   if (!requested && context.view==='clankshop') return activeContext('clankshop');
   if (requested) {
     const providerView = String(context.view || '').trim();
@@ -187,11 +218,11 @@ function activeContext(surface = null, root = null) {
     };
   }
   if (root) {
-    const selected = root.querySelector?.(
+    const selected = [...(root.querySelectorAll?.(
       '[data-resource-ref][aria-selected="true"], [data-resource-ref].selected,' +
       '[data-document-id][aria-selected="true"], [data-document-id].selected,' +
       '.files-entry.selected, [data-copal-context-object].selected',
-    );
+    ) || [])].find(element => requested === 'files' || !element.closest('.files-window[data-files-embedded]'));
     const dataset = selected?.dataset || {};
     context.resourceId = dataset.resourceId || dataset.documentId || context.resourceId;
     context.resourceRef = dataset.resourceRef || context.resourceRef;
@@ -362,7 +393,8 @@ function closeHelp({ restore = true } = {}) {
 }
 
 function openHelp(input = {}, { focus = true } = {}) {
-  const supplied = normalizeHelpContext({ ...activeContext(), ...input });
+  const surface = typeof input.surface === 'object' ? input.surface?.key : input.surface;
+  const supplied = normalizeHelpContext({ ...activeContext(surface), ...input });
   const context = scopeMatches(supplied) && !INVALID_SOURCE_STATUSES.has(supplied.sourceStatus)
     ? supplied
     : normalizeHelpContext({
@@ -496,6 +528,9 @@ function openHelp(input = {}, { focus = true } = {}) {
 
 function contextForButton(button) {
   const root = button.closest('.copal-view-window, .files-window');
+  const target = root?.contains(document.activeElement) ? document.activeElement : root;
+  const filesPane = activeEditorFilesPane(root, target);
+  if (filesPane) return activeContext('files', filesPane);
   const mode = root?.dataset.editorMode;
   const surface = mode === 'graph' || mode === 'wiki' ? mode : surfaceKey(button.dataset.helpSurface);
   return activeContext(surface, root);

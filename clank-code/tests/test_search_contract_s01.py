@@ -119,7 +119,7 @@ def test_search_http_contract_validates_and_preserves_canonical_fields(monkeypat
             antigravity = await client.post("/api/search/query", json={"query": "q", "provider": "antigravity"})
             assert antigravity.status_code == 200
             assert antigravity.json()["status"] == "unavailable"
-            assert antigravity.json()["error"]["code"] == "unsupported_capability"
+            assert antigravity.json()["error"]["code"] == "auth_required"
     asyncio.run(exercise())
 
 
@@ -605,12 +605,61 @@ def test_read_deadline_returns_all_discovered_rows_as_partial(monkeypatch):
     assert response.error["code"] == "deadline_exceeded"
 
 
-def test_antigravity_is_explicitly_unavailable_until_bound_adapter(monkeypatch):
-    monkeypatch.setattr(service, "_get_search_settings", lambda: {"search_provider": "antigravity"})
-    result = asyncio.run(service.SearchService(fetch_content=False).search("audit", mode="results"))
+def test_antigravity_requires_connected_account_and_never_falls_back(monkeypatch):
+    monkeypatch.setattr(service, "_get_search_settings", lambda: {"search_fallback_chain": ["duckduckgo"]})
+    monkeypatch.setattr(service, "_call_provider", lambda *_: pytest.fail("unexpected fallback"))
+    result = asyncio.run(service.SearchService(fetch_content=False).search("audit", provider="antigravity", mode="results"))
     assert result.status == "unavailable"
     assert result.actual_provider == ""
-    assert result.error["code"] == "unsupported_capability"
+    assert result.error["code"] == "auth_required"
+
+
+def test_selected_account_research_reaches_main_search_callback(monkeypatch, tmp_path):
+    import json
+    from src.openclank.native_chat_tools import NativeHostToolBinding
+    from routes import prefs_routes
+    from services.search import antigravity, antigravity_profile
+    from src.openclank.mimo_supervisor import _managed_search_delegate
+
+    monkeypatch.setattr(prefs_routes, "_load_for_user", lambda owner: {"search_provider": "antigravity"} if owner == "alice" else {})
+    monkeypatch.setattr(service, "antigravity_account", lambda owner: "account-alice" if owner == "alice" else "")
+    monkeypatch.setattr(antigravity_profile, "research_available", lambda account: account == "account-alice")
+    calls = []
+    async def research_web(**args):
+        calls.append(args)
+        if args["query"] == "large result":
+            return [{"title": str(i), "url": f"https://example.org/?q={i}", "content": "界" * 2000} for i in range(5)]
+        return [{"title": "Research source", "url": "https://example.org", "content": "Evidence"}]
+    monkeypatch.setattr(antigravity, "research_web", research_web)
+    monkeypatch.setattr(service, "_get_search_settings", lambda: {"search_provider": "searxng"})
+    dispatch = asyncio.run(_managed_search_delegate(context={"owner": "alice", "caller": "chat"}, action="dispatch",
+                         input={"query": "question", "mode": "read", "deadlineAt": (time.time() + 30) * 1000},
+                         child_root_operation_id="search-root", child_idempotency_key="search-test"))
+    artifact = dispatch["response"]
+    assert dispatch["kind"] == "finalized" and artifact["status"] == "complete"
+    assert calls[0]["account_id"] == artifact["account_id"] == "account-alice"
+    assert artifact["actual_provider"] == "antigravity" and artifact["account_scope"] == "model-account"
+    assert artifact["sources"][0]["content"] == "Evidence"
+    auth = tmp_path / "auth.json"
+    auth.write_text(json.dumps({"users": {"alice": {"account_id": "account-alice", "is_admin": True}}}))
+    monkeypatch.setenv("OPEN_CLANK_AUTHORITY_AUTH_PATH", str(auth))
+    binding = NativeHostToolBinding("web_search", "alice", "account-alice", "chat", "root", None, "", frozenset(), lambda: True, mode="agent")
+    output, current = asyncio.run(binding.invoke({"query": "mid-turn question"}, turn_current=lambda: True))
+    result = json.loads(output)
+    assert current() and result["exit_code"] == 0 and "Evidence" in result["output"]
+    assert calls[-1]["account_id"] == "account-alice" and calls[-1]["query"] == "mid-turn question"
+    output, _ = asyncio.run(binding.invoke({"query": "large result"}, turn_current=lambda: True))
+    bounded = json.loads(output)
+    assert bounded["metadata"]["search"]["truncated"] and len(output.encode()) <= 24 * 1024
+    assert "https://example.org/?q=0" in bounded["output"]
+    from src.deep_research import DeepResearcher
+    job = DeepResearcher.__new__(DeepResearcher)
+    job.owner, job.search_provider_override, job.providers_used = "alice", None, []
+    monkeypatch.setattr(prefs_routes, "_load_for_user", lambda owner: {"research_search_provider": "antigravity"} if owner == "alice" else {})
+    rows = asyncio.run(job._search("research job"))
+    assert rows[0]["url"] == "https://example.org" and job.providers_used == ["antigravity"]
+    assert calls[-1]["account_id"] == "account-alice" and calls[-1]["query"] == "research job"
+    assert service.account_search_settings("bob", {"search_provider": "searxng"})["search_provider"] == "searxng"
 
 
 def test_prepared_fallback_captures_credentials_and_settings(monkeypatch):

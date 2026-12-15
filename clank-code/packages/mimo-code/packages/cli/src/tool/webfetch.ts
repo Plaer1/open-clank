@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto"
 import z from "zod"
 import { Effect } from "effect"
-import { HttpClient, HttpClientRequest } from "effect/unstable/http"
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import * as Tool from "./tool"
 import { convertHTMLToMarkdown, markWebfetchHtml, markWebfetchMarkdown } from "./webfetch-view"
 import { toolViewProducerCurrent } from "../session/tool-view-producer-admission"
 import DESCRIPTION from "./webfetch.txt"
 import { isImageAttachment } from "@/util/media"
-import { assertSafeUrl } from "@/util/ssrf"
+import { assertSafeUrl, safeFetch } from "@/util/ssrf"
+import { directChatO08Tools } from "@/openclank-runtime/turn-scope"
 
 const MAX_RESPONSE_SIZE = 5 * 1024 * 1024 // 5MB
 const DEFAULT_TIMEOUT = 30 * 1000 // 30 seconds
@@ -36,8 +37,17 @@ type RetainedResponse = {
 }
 
 function scopeOf(ctx: Tool.Context): string {
-  const execution = ctx.extra?.actorExecution as { rootOperationID?: string; executionRevision?: number } | undefined
+  const execution = (ctx.extra?.actorExecution as { rootOperationID?: string; executionRevision?: number } | undefined)
+    ?? directChatO08Tools(ctx.sessionID)?.identity
   return JSON.stringify([ctx.sessionID, ctx.actorID ?? ctx.agent, execution?.rootOperationID, execution?.executionRevision])
+}
+
+function publicWebURL(value: string): URL {
+  const url = new URL(value)
+  if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password) {
+    throw new Error("Web link is unavailable")
+  }
+  return url
 }
 
 function safeFinalUrl(url: string | undefined): string | null {
@@ -112,6 +122,8 @@ export const WebFetchTool = Tool.define(
             throw new Error("URL must start with http:// or https://")
           }
 
+          const native = directChatO08Tools(ctx.sessionID)
+          if (native) publicWebURL(params.url)
           if (!params.continuation) yield* Effect.promise(() => assertSafeUrl(params.url))
 
           yield* ctx.ask({
@@ -169,7 +181,21 @@ export const WebFetchTool = Tool.define(
           const request = HttpClientRequest.get(params.url).pipe(HttpClientRequest.setHeaders(headers))
 
           // Retry with honest UA if blocked by Cloudflare bot detection (TLS fingerprint mismatch)
-          const response = yield* httpOk.execute(request).pipe(
+          const get = (init: HeadersInit, signal: AbortSignal) => safeFetch(params.url, { headers: init, signal },
+            ((url, options) => fetch(publicWebURL(String(url)), options)) as typeof fetch)
+          const response = yield* (native ? Effect.tryPromise({ try: async (signal) => {
+            const abort = AbortSignal.any([ctx.abort, signal])
+            let source = await get(headers, abort)
+            if (source.status === 403 && source.headers.get("cf-mitigated") === "challenge") {
+              await source.body?.cancel()
+              source = await get({ ...headers, "User-Agent": "openclank" }, abort)
+            }
+            if (!source.ok) {
+              await source.body?.cancel()
+              throw new Error(`Web request failed (${source.status})`)
+            }
+            return HttpClientResponse.fromWeb(request, source)
+          }, catch: (error) => error }) : httpOk.execute(request).pipe(
             Effect.catchIf(
               (err) =>
                 err.reason._tag === "StatusCodeError" &&
@@ -182,8 +208,7 @@ export const WebFetchTool = Tool.define(
                   ),
                 ),
             ),
-            Effect.timeoutOrElse({ duration: timeout, orElse: () => Effect.die(new Error("Request timed out")) }),
-          )
+          )).pipe(Effect.timeoutOrElse({ duration: timeout, orElse: () => Effect.die(new Error("Request timed out")) }))
 
           // Block SSRF via redirect: if the response was redirected, validate final URL
           // Effect's interruptible response wraps the actual Fetch response once.
@@ -217,11 +242,13 @@ export const WebFetchTool = Tool.define(
           }
 
           if (isImageAttachment(mime)) {
+            const metadata = { webfetch: { ...evidence, kind: "image" as const, offset: 0, complete: true, next: null, expires_at: null } }
+            if (native) return { title, output: "This Chat model cannot receive the fetched image.", metadata }
             const base64Content = Buffer.from(arrayBuffer).toString("base64")
             return {
               title,
               output: "Image fetched successfully",
-              metadata: { webfetch: { ...evidence, kind: "image" as const, complete: true, next: null } },
+              metadata,
               attachments: [
                 {
                   type: "file" as const,

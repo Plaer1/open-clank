@@ -27,7 +27,7 @@ Fixes #
 - [ ] I searched [open issues](https://github.com/Plaer1/open-clank/issues) and [open PRs](https://github.com/Plaer1/open-clank/pulls) — this is not a duplicate.
 - [ ] This PR targets `main`
 - [ ] My changes are limited to the scope described above — no unrelated refactors or whitespace changes mixed in.
-- [ ] I actually ran the app (`docker compose up` or `uvicorn app:app`) and verified the change works end-to-end. Type-checks and unit tests are not enough.
+- [ ] I actually ran the app and verified the change works end-to-end. Type-checks and unit tests are not enough.
 
 ## How to Test
 

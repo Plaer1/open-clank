@@ -643,3 +643,51 @@ def test_legacy_accounts_require_explicit_migration_without_rewriting(tmp_path):
     with pytest.raises(RuntimeError, match="Legacy auth requires"):
         auth_mod.AuthManager(str(path))
     assert path.read_bytes() == before
+
+
+def test_regular_agent_default_and_switch_are_scoped_to_browser_account_and_role(tmp_path):
+    from routes.auth_routes import FullAccessRequest, SESSION_COOKIE, setup_auth_routes
+
+    mgr = _make_manager(tmp_path)
+    mgr.setup("first", "long-enough")
+    mgr.create_user("second", "long-enough", is_admin=True)
+    mgr.create_user("third", "long-enough")
+    endpoint = next(route.endpoint for route in setup_auth_routes(mgr).routes
+                    if getattr(route, "path", None) == "/api/auth/agent-access")
+    tokens = {name: mgr.create_session_trusted(name) for name in ("first", "second", "third")}
+
+    def change(who, target, enabled=True, **flags):
+        req = SimpleNamespace(cookies={SESSION_COOKIE: tokens.get(who, "")},
+                              headers={"X-Openclank-Account": mgr.account_id(target)},
+                              state=SimpleNamespace(**flags))
+        return asyncio.run(endpoint(FullAccessRequest(enabled=enabled), req))
+
+    for who, target, flags, status in (
+        ("nobody", "first", {}, 401), ("third", "third", {}, 403),
+        ("first", "second", {}, 409), ("first", "first", {"api_token": True}, 401),
+        ("first", "first", {"internal_tool_authenticated": True}, 401),
+    ):
+        with pytest.raises(HTTPException) as exc:
+            change(who, target, **flags)
+        assert exc.value.status_code == status
+    for who in ("first", "second"):
+        before = mgr.get_privileges(who)
+        assert before["can_use_agent"] and before["can_use_bash"]
+        assert before["can_use_browser"] and before["can_use_documents"]
+        assert mgr.inherits_model_access(who)
+        assert mgr.status(tokens[who])["admin_agent_access"] is True
+        assert change(who, who, False)["privileges"]["can_use_agent"] is False
+        assert mgr.status(tokens[who])["admin_agent_access"] is False
+        assert change(who, who)["privileges"] == before
+
+    assert not mgr.get_privileges("third")["can_use_agent"]
+    assert not mgr.get_privileges("third")["can_use_bash"]
+    mgr.set_admin("second", False, "first")
+    assert not mgr.get_privileges("second")["can_use_agent"]
+    mgr.set_admin("second", True, "first")
+    assert mgr.get_privileges("second")["can_use_agent"]
+    assert mgr.set_owner_full_access("first", mgr.account_id("first"), True)
+    change("first", "first", False)
+    mgr.set_admin("first", False, "second")
+    assert not mgr.get_privileges("first")["can_use_agent"]
+    assert change("first", "first")["privileges"]["can_use_bash"]

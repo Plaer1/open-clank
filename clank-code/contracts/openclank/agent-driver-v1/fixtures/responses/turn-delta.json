@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "request_id": "00000000000000000000000000000002",
+  "ok": true,
+  "event": "turn_delta",
+  "payload": {
+    "session_id": "fixture-session",
+    "run_id": "fixture-run",
+    "turn_id": "fixture-turn",
+    "sequence": 1,
+    "kind": "text",
+    "part_id": "fixture-part",
+    "text": "Hi"
+  }
+}

@@ -45,25 +45,11 @@ class AskUserTool:
             }
 
         options = options[:6]  # keep the choice list sane
-        # Permission mode "auto": never block the turn on a question — hand
-        # the agent a plain tool result telling it to proceed on its own
-        # judgment instead of emitting the interactive card.
-        try:
-            owner = str((ctx or {}).get("owner") or "") if isinstance(ctx, dict) else ""
-            from src.permission_mode import suppresses_questions
-
-            if owner and suppresses_questions(owner):
-                logger.info("ask_user suppressed by owner permission mode (auto)")
-                return "ask_user: auto mode", {
-                    "output": (
-                        "Auto mode: the user is not answering questions this turn. "
-                        "Do NOT ask again — proceed with the most reasonable option "
-                        "and note the assumption in your reply."
-                    ),
-                    "exit_code": 0,
-                }
-        except Exception:
-            pass
+        if isinstance(ctx, dict) and ctx.get("interaction_policy") == "fail_on_interaction":
+            return "ask_user: interaction unavailable", {
+                "error": "This unattended task cannot ask the user a question.",
+                "exit_code": 1,
+            }
         desc = f"ask_user: {question[:80]}"
         labels = ", ".join(o["label"] for o in options)
         result = {
@@ -119,13 +105,19 @@ class UpdatePlanTool:
             if not session_id or not owner or not callable(authority):
                 raise ValueError("current plan authority unavailable")
             from src.plan_approval import save_plan_draft
-            plan_state = save_plan_draft(session_id, owner, plan, current_authority=authority)
+            if ctx.get("workspace_plan_required") or ctx.get("authority_workspace_id"):
+                save = ctx.get("save_workspace_plan")
+                plan_state = await save(plan) if callable(save) else None
+                if plan_state is None:
+                    raise ValueError("admitted workspace plan writer unavailable")
+            else:
+                plan_state = save_plan_draft(session_id, owner, plan, current_authority=authority)
         except Exception as exc:
             logger.warning("update_plan: session state update unavailable: %s", exc)
             return "update_plan: unavailable", {"error": "The current session's plan authority is unavailable.", "exit_code": 1}
 
         # The admitted workflow owns plan artifacts. A draft is not approval,
-        # and this legacy tool has no Files/History writer authority.
+        # and a personal chat has no workspace artifact owner.
         if not isinstance((plan_state or {}).get("artifact_association"), dict):
             output += " Plan artifact is unavailable until the workspace Files and History workflow is set up."
         if plan_state:

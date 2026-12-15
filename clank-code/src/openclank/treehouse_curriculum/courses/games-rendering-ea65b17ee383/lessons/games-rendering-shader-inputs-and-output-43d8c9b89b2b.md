@@ -1,6 +1,8 @@
-# A shader transforms declared inputs
+# How a shader uses coordinates and settings
 
-- A vertex shader processes vertex data; a fragment shader computes per-fragment outputs. Uniforms are shared parameters; interpolated varyings carry values between stages; bindings connect resources.
+A shader is a small program used during drawing. A coordinate can vary from the rectangle's left edge to its right edge. A setting such as overall brightness can stay the same for the entire rectangle.
+
+- A vertex shader runs on the points that make up shapes. A fragment shader calculates outputs for candidate pieces of the image. A uniform is a setting shared across the draw. A varying carries values between stages, usually blended across a triangle. Bindings tell the shader where to find resources such as textures.
 - This original Godot 4.7 canvas shader makes a left-to-right ramp on a ColorRect. Running it is optional; the required exercise is a numerical prediction.
 
 ```glsl
@@ -13,6 +15,6 @@ void fragment() {
 }
 ```
 
-- Shader source is compiled for a target; GLSL, HLSL, WGSL and Metal Shading Language are not interchangeable strings. SPIR-V is an intermediate representation used by Vulkan toolchains.
+- A shader compiler translates the source for a particular target. GLSL, HLSL, WGSL, and Metal Shading Language have different syntax and rules. Vulkan tools often translate shader code into an intermediate form called SPIR-V.
 
-**Self-check:** Predict level at UV.x=0,0.5,1 with strength=0.5. Identify which input varies across the rectangle and which is shared.
+**Self-check:** Set strength to 0.5. Work out level at the left, middle, and right of the rectangle, where UV.x is 0, 0.5, and 1. Which input changes across the rectangle, and which stays the same?

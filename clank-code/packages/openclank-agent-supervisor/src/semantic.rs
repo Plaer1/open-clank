@@ -180,7 +180,7 @@ impl SemanticJournal {
             return Err(SemanticJournalError::PayloadTooLarge);
         }
         event.seq = self.next_seq;
-        event.payload_sha256 = format!("{:x}", sha2::Sha256::digest(&payload));
+        event.payload_sha256 = hex::encode(sha2::Sha256::digest(&payload));
         self.next_seq = self.next_seq.saturating_add(1);
         self.bytes = self.bytes.saturating_add(payload.len());
         self.events.push_back(event.clone());

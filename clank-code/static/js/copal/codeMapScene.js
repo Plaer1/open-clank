@@ -13,6 +13,45 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const DEFAULT_PALETTE={background:'#121824',node:'#96a9c6',group:'#c6a5fa',selected:'#ffcd70',label:'#edf2ff',containment:'#65738c',exact:'#79b9fa',inferred:'#b6a1ed',import:'#74c9b4'};
 const OWNER_KEY='__openClankCodeMapScenes';
 const MIN_AUTOMATIC_SCALE=.45;
+const RENDERER_PREFERENCE='openclank.graph.interior-renderer';
+
+export function mountGraphRendererControl(mount, scene, statusMount) {
+  const doc = mount.ownerDocument;
+  const label = doc.createElement('label');
+  const select = doc.createElement('select');
+  for (const [value,text] of [['javascript','JavaScript'],['wasm','WASM (experimental)']]) {
+    const option = doc.createElement('option');
+    option.value = value;
+    option.textContent = text;
+    select.append(option);
+  }
+  select.addEventListener('change', () => scene.setRenderer?.(select.value));
+  label.append('Renderer ', select);
+  const status = doc.createElement('span');
+  status.hidden = true;
+  status.setAttribute('role','status');
+  status.setAttribute('data-graph-renderer-status','');
+  mount.append(label);
+  statusMount.append(status);
+  let lastText, lastReason;
+  const update = renderer => {
+    if (!renderer) return;
+    if(select.value !== renderer.requested)select.value = renderer.requested;
+    const text = {
+      loading:'Loading WASM…',
+      paused:'WASM paused',
+      wasm:'WASM · WebGL2',
+      fallback:'WASM unavailable. Using JavaScript.',
+    }[renderer.status] || '';
+    const hidden = !text;
+    if(status.hidden !== hidden)status.hidden = hidden;
+    if (lastText !== text) { status.textContent = text; lastText = text; }
+    const reason = renderer.reason || '';
+    if (lastReason !== reason) { status.title = reason; lastReason = reason; }
+  };
+  update(scene.snapshot().renderer);
+  return update;
+}
 export function fitCodeMapCamera(positions,width,height,padding=36,minimumScale=MIN_AUTOMATIC_SCALE,maximumScale=2){
   if(!positions.length)return {x:width/2,y:height/2,scale:1};
   const xs=positions.map(p=>p.x),ys=positions.map(p=>p.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
@@ -24,7 +63,7 @@ export function fitCodeMapCamera(positions,width,height,padding=36,minimumScale=
 export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,doc=globalThis.document,ownerHost=globalThis,
   consumerFactory=createGraphicsConsumer,workerFactory=()=>typeof Worker==='function'?new Worker(new URL('./codeMapLayoutWorker.js',import.meta.url),{type:'module'}):null,
   zoomFamily='code',onCameraGesture,canvasLabel='Code repository map; arrow keys pan, plus and minus zoom; use companion explorer for source actions',
-  settings:initialSettings={},ResizeObserverClass=globalThis.ResizeObserver,onChange=()=>{},onSelect=()=>{},onCanvasChange=()=>{},onCameraTakeover=()=>{},forceCanvas2D=false}={}){
+  settings:initialSettings={},ResizeObserverClass=globalThis.ResizeObserver,onChange=()=>{},onSelect=()=>{},onCanvasChange=()=>{},onCameraTakeover=()=>{},forceCanvas2D=false,allowWasm=true}={}){
   const registry=ownerHost[OWNER_KEY]||(ownerHost[OWNER_KEY]=new Map());
   registry.get(id)?.dispose();
   let settings=resolveGraphSettings({common:initialSettings}),positionTween=null,cameraTween=null;const effects=new Map(),degrees=new Map();
@@ -57,6 +96,10 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
   let width=1,height=1,camera={x:0,y:0,scale:1},needsFit=true,layoutMode='pending',status='idle',fittedReset=false;
   let hitCells=new Map(),labels=[],drawn={nodes:0,edges:0,labels:0},palette={...DEFAULT_PALETTE},detach=()=>{},drag=null,observer=null;
   let paintNotificationPending=false,lastDraw=null,lastAcknowledgedPaint=null,paintSequence=0,allocationDpr=null,effectiveDpr=null;
+  let interiorRenderer=null,rendererEpoch=0,rendererStatus='javascript',rendererReason=null,requestedRenderer='javascript';
+  try {
+    if(allowWasm&&win.localStorage?.getItem(RENDERER_PREFERENCE)==='wasm')requestedRenderer='wasm';
+  } catch {}
   let lastPaintNoticeAt=-Infinity,witnessedNamespace=null,canvasDescription='';
   let resolutionDpr=null,detachResolution=()=>{};
   let cameraMode='default',revealRequest=null,revealStatus=null,seedProtected=false,responsivePending=false;
@@ -90,7 +133,7 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
   const point=p=>({x:p.x*camera.scale+camera.x,y:p.y*camera.scale+camera.y});
   const notify=()=>onChange(snapshot());
   function resetPointers(target){for(const id of pointers.keys())if(target?.hasPointerCapture?.(id))target.releasePointerCapture?.(id);pointers.clear();pinch=null;drag=null;}
-  function snapshot(){return {disposed,namespace,presentation,selected,camera:{...camera},cameraMode,revealStatus,layoutMode,status,fittedReset,pointerCount:pointers.size,drawn:{...drawn},paint:lastAcknowledgedPaint?.serial===serial?{...lastAcknowledgedPaint}:null,density:{...density},labels:labels.map(l=>({...l})),backend:consumer?.backendKind||null,requestedBackend,accelerated:consumer?.accelerated===true,fallbackReason:acquisitionReason||consumer?.fallbackReason||null,renderPolicy:{placement,requestedFps:requestedFps(),effectiveAnimatedFps:frameRate()||'unlocked',requestedDpr:settings.dpr,effectiveDpr,reducedMotion:consumer?.owner?.reducedMotion===true,idle:'demand'},layout:layout.snapshot()};}
+  function snapshot(){return {disposed,namespace,presentation,selected,camera:{...camera},cameraMode,revealStatus,layoutMode,status,fittedReset,pointerCount:pointers.size,drawn:{...drawn},paint:lastAcknowledgedPaint?.serial===serial?{...lastAcknowledgedPaint}:null,density:{...density},labels:labels.map(l=>({...l})),backend:consumer?.backendKind||null,requestedBackend,accelerated:consumer?.accelerated===true,fallbackReason:acquisitionReason||consumer?.fallbackReason||null,renderer:{requested:requestedRenderer,status:rendererStatus,reason:rendererReason},renderPolicy:{placement,requestedFps:requestedFps(),effectiveAnimatedFps:frameRate()||'unlocked',requestedDpr:settings.dpr,effectiveDpr,reducedMotion:consumer?.owner?.reducedMotion===true,idle:'demand'},layout:layout.snapshot()};}
   const worldCamera=()=>({cx:(width/2-camera.x)/camera.scale,cy:(height/2-camera.y)/camera.scale,scale:camera.scale});
   let cameraEventPending=false;
   function controlCamera(){
@@ -237,27 +280,6 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
         bins.push({id:cell.ids[0],x:cell.x/cell.ids.length,y:cell.y/cell.ids.length,count:cell.ids.length});
       }
     }
-    const territories=new Map();
-    for(const [id,p] of visible){
-      const group=territoryByNode.get(id);
-      if(!group||(presentation==='gravity'&&settings.grouping==='workspaces'))continue;
-      const box=territories.get(group);
-      if(box){box.left=Math.min(box.left,p.x);box.right=Math.max(box.right,p.x);box.top=Math.min(box.top,p.y);box.bottom=Math.max(box.bottom,p.y);}
-      else territories.set(group,{left:p.x,right:p.x,top:p.y,bottom:p.y});
-    }
-    for(const [id,bounds] of territories){
-      const left=clamp(bounds.left-14,0,width),top=clamp(bounds.top-16,0,height);
-      const right=clamp(bounds.right+14,0,width),bottom=clamp(bounds.bottom+14,0,height);
-      if(right>left&&bottom>top){
-        const arrival=opacityFor(id);
-        batch.rect(left,top,right-left,bottom-top,palette.group,(id===selected?.13:.055)*arrival);
-        const label=nodes.get(id)?.label;
-        if(label&&right-left>90&&bottom-top>35&&settings.labels!=='off'){
-          const title=labelFor(label,right-left-12,600);
-          if(title.text)batch.glyph(title.text,left+6+title.left,top+13,11,600,palette.group,.82*arrival,'left','alphabetic','sans-serif');
-        }
-      }
-    }
     for(const edge of edges){
       const arrival=Math.min(opacityFor(edge.from),opacityFor(edge.to));
       if(!arrival)continue;
@@ -302,12 +324,17 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
     for(const [key,p] of visible){if(grouped.has(key))continue;const {radius}=p,arrival=opacityFor(key);
       const color=key===selected?palette.selected:p.node.color ?? (p.node.kind==='symbol'?palette.exact:p.node.kind==='file'?palette.node:palette.group);
       const opacity=(dimUnvisited&&p.node.kind==='file'&&!visited.has(key)&&key!==selected?.35:1)*arrival;
+      const isType=p.node.kind==='symbol'&&['class','interface','type'].includes(p.node.symbol_kind);
+      const square=isType||p.node.kind==='file'&&settings.fileNodeShape==='square';
+      if(selected && key!==selected && territoryByNode.get(key)===selected){
+        const outer=radius+2;
+        if(square)batch.rect(p.x-outer,p.y-outer,outer*2,outer*2,palette.group,.45*arrival);
+        else batch.circle(p.x,p.y,outer,palette.group,.45*arrival);
+      }
       if(pins.has(key))batch.circle(p.x,p.y,radius+3,palette.group,.65*arrival);
       const watching=observedActors.reduce((count,id)=>count+Number(id===key),0);
       if(watching)batch.circle(p.x,p.y,radius+3+Math.min(4,watching),palette.import,.55*arrival);
       if(key===selected&&settings.nodeGlow)batch.circle(p.x,p.y,radius+5,palette.selected,.22*arrival);
-      const isType=p.node.kind==='symbol'&&['class','interface','type'].includes(p.node.symbol_kind);
-      const square=isType||p.node.kind==='file'&&settings.fileNodeShape==='square';
       if(square)batch.rect(p.x-radius,p.y-radius,radius*2,radius*2,color,opacity);
       else {
         batch.circle(p.x,p.y,radius,color,opacity);
@@ -337,7 +364,7 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
     }
     drawn.labels=labels.length;
     const group=n=>['repository','folder'].includes(n.kind);density={mode:bins.length?'binned':drawn.nodes<nodes.size?'overflow':'fit',totalNodes:nodes.size,visibleNodes:drawn.nodes,offscreenNodes:nodes.size-visible.size,bins:bins.length,groupedNodes:grouped.size,totalGroups:[...nodes.values()].filter(group).length,visibleGroups:[...visible.values()].filter(p=>group(p.node)).length,labeledGroups:labels.filter(l=>group(nodes.get(l.id))).length};
-    lastDraw={serial,namespace,sceneCpuMs:Math.max(0,now()-started),witnessedEdges,firstRelation};
+    lastDraw={serial,namespace,started,sceneCpuMs:Math.max(0,now()-started),witnessedEdges,firstRelation};
     const moving=(!layoutPaused&&(nodeArrivals.size||positionTween))||cameraTween||effects.size;
     if(!paintNotificationPending&&(!moving||clock-lastPaintNoticeAt>=250||witnessedEdges>0&&witnessedNamespace!==namespace)){
       paintNotificationPending=true;queueMicrotask(()=>{
@@ -357,7 +384,9 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
   }
   function acknowledgePaint({backend}){
     if(disposed||!lastDraw||lastDraw.serial!==serial||lastDraw.namespace!==namespace)return;
-    lastAcknowledgedPaint={...lastDraw,backend,sequence:++paintSequence,acknowledgedAt:now()};
+    const {started,...frame}=lastDraw,acknowledgedAt=now();
+    lastAcknowledgedPaint={...frame,backend,renderer:rendererStatus==='wasm'?'wasm':'javascript',
+      frameCpuMs:Math.max(0,acknowledgedAt-started),sequence:++paintSequence,acknowledgedAt};
   }
   function local(event){const r=consumer.canvas.getBoundingClientRect();return {x:(event.clientX-r.left)*width/Math.max(1,r.width),y:(event.clientY-r.top)*height/Math.max(1,r.height)};}
   function pick(x,y){
@@ -460,14 +489,63 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
   }});
   const presentationPolicy=graphicalPresentationPolicy(),surfaceBudget=graphicalSurfaceBudget();
   let contextLease=null;
+  function syncInteriorRenderer(){
+    if(disposed)return;
+    const epoch=++rendererEpoch;
+    interiorRenderer=null;
+    rendererReason=null;
+    if(requestedRenderer==='javascript'){
+      if(rendererStatus==='javascript')return;
+      rendererStatus='javascript';
+    }else if(!active||doc?.hidden){
+      rendererStatus='paused';
+    }else if(consumer.backendKind!=='webgl2'){
+      rendererStatus='fallback';
+      rendererReason='The experimental renderer requires a WebGL2 canvas.';
+    }else{
+      rendererStatus='loading';
+      import('./graphInteriorRenderer.js').then(module=>epoch===rendererEpoch&&module.mountGraphInteriorRenderer()).then(renderer=>{
+        if(!renderer||epoch!==rendererEpoch)return;
+        interiorRenderer=renderer;
+        rendererStatus='wasm';
+        consumer.invalidate();
+        notify();
+      },error=>{
+        if(epoch!==rendererEpoch)return;
+        rendererStatus='fallback';
+        rendererReason=error.message;
+        notify();
+      });
+    }
+    consumer.invalidate();
+    queueMicrotask(()=>{if(epoch===rendererEpoch)notify();});
+  }
+  function drawInteriorGeometry(backend,rects,lines,circles){
+    if(!interiorRenderer)return false;
+    try {
+      interiorRenderer.draw(backend,rects,lines,circles);
+      return true;
+    }catch(error){
+      interiorRenderer=null;
+      rendererStatus='fallback';
+      rendererReason=error.message;
+      // A later batch can fail after earlier batches have already drawn.
+      backend.clear(0,0,0,0);
+      queueMicrotask(()=>{if(!disposed)notify();});
+      return false;
+    }
+  }
   function mountConsumer(initialCanvas){
     const ordinary=forceCanvas2D||presentationPolicy.mode==='ordinary';
     requestedBackend=ordinary?'ordinary':'auto';
     if(!ordinary)contextLease=surfaceBudget.acquire(`map:${id}`);
     acquisitionReason=ordinary?'ordinary-selected':contextLease?null:'webgl2-lease-unavailable';
-    consumer=consumerFactory({mount,canvas:initialCanvas,id,win,doc,ownerHost,renderMode:'demand',forceCanvas2D:ordinary||!contextLease,draw,onFrameComplete:acknowledgePaint,onFrameError:()=>{lastDraw=null;},
+    consumer=consumerFactory({mount,canvas:initialCanvas,id,win,doc,ownerHost,renderMode:'demand',forceCanvas2D:ordinary||!contextLease,draw,drawGeometry:allowWasm?drawInteriorGeometry:null,onFrameComplete:acknowledgePaint,onFrameError:()=>{lastDraw=null;},
       onCanvasChange:(next,previous)=>{attach(next,previous);queueMicrotask(()=>{
-        if(!disposed&&consumer?.canvas===next&&consumer.backendKind!=='webgl2'){contextLease?.release();contextLease=null;notify();}
+        if(!disposed&&consumer?.canvas===next&&consumer.backendKind!=='webgl2'){
+          contextLease?.release();contextLease=null;
+          syncInteriorRenderer();notify();
+        }
       });}
     });allocationDpr=null;attach(consumer.canvas);
     if(consumer.backendKind!=='webgl2'){contextLease?.release();contextLease=null;}
@@ -476,7 +554,7 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
   const unsubscribePresentation=presentationPolicy.subscribe(()=>{
     if(disposed)return;
     detach();consumer.dispose();contextLease?.release();contextLease=null;
-    mountConsumer(null);if(!measureMount())resize(width,height,readDpr());if(!active)consumer.suspend();else{wakeLayoutMotion();consumer.invalidate();}
+    mountConsumer(null);syncInteriorRenderer();if(!measureMount())resize(width,height,readDpr());if(!active)consumer.suspend();else{wakeLayoutMotion();consumer.invalidate();}
   });
   function submitLayout(preserve, relayout=false, responsive=false){
     if(presentation==='gravity' && relayout) layoutRelayout=true;
@@ -577,6 +655,12 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
     revealRequest=null;revealStatus=null;hitCells.clear();updateTerritories();
   }
   const api={
+    setRenderer(value){
+      if(disposed||!allowWasm||!['javascript','wasm'].includes(value)||requestedRenderer===value)return;
+      requestedRenderer=value;
+      try{win.localStorage?.setItem(RENDERER_PREFERENCE,value);}catch{}
+      syncInteriorRenderer();
+    },
     setSettings(value,mode=presentation){
       if(disposed||!['map','web','gravity'].includes(mode))return;
       const previous=settings,oldKey=layoutKey(),next=resolveGraphSettings({common:value}),newKey=layoutKey(mode,next);
@@ -682,9 +766,14 @@ export function createCodeMapScene({mount,canvas,id='code-map',win=globalThis,do
       cameraMode='follow';needsFit=false;revealRequest=null;moveCamera({x:width/2-p.x*camera.scale,y:height/2-p.y*camera.scale,scale:camera.scale});consumer.invalidate();return true;},
     stopFollowing(){if(cameraMode==='follow'){cameraTween=null;cameraMode='user';consumer.invalidate();}},
     setPalette(patch){if(disposed)return;for(const [key,color] of Object.entries(patch))if(Object.hasOwn(DEFAULT_PALETTE,key)&&typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color))palette[key]=color;consumer.invalidate();},
-    suspend(){if(!active)return;active=false;if(positionTween)positions=positionTween.to;if(cameraTween)camera=cameraTween.to;positionTween=null;cameraTween=null;effects.clear();pendingArrivals.clear();nodeArrivals.clear();serial++;layout.invalidate();layoutDeferred=true;consumer.suspend();},resume(){if(active)return;active=true;if(layoutDeferred&&namespace)submitLayout(true);consumer.resume();},
-    dispose(){if(disposed)return;disposed=true;serial++;layout.dispose();observer?.disconnect();win.removeEventListener?.('resize',refreshPixels);detachResolution();detach();consumer.dispose();contextLease?.release();unsubscribePresentation();presentationCache.clear();nodes.clear();positions.clear();pendingArrivals.clear();nodeArrivals.clear();textMetrics.clear();edges=[];hitCells.clear();labels=[];if(registry.get(id)===api)registry.delete(id);},
+    suspend(){if(!active)return;active=false;if(positionTween)positions=positionTween.to;if(cameraTween)camera=cameraTween.to;positionTween=null;cameraTween=null;effects.clear();pendingArrivals.clear();nodeArrivals.clear();serial++;layout.invalidate();layoutDeferred=true;consumer.suspend();syncInteriorRenderer();},
+    resume(){if(active)return;active=true;if(layoutDeferred&&namespace)submitLayout(true);consumer.resume();syncInteriorRenderer();},
+    dispose(){if(disposed)return;disposed=true;serial++;rendererEpoch++;interiorRenderer=null;doc?.removeEventListener?.('visibilitychange',onDocumentVisibility);layout.dispose();observer?.disconnect();win.removeEventListener?.('resize',refreshPixels);detachResolution();detach();consumer.dispose();contextLease?.release();unsubscribePresentation();presentationCache.clear();nodes.clear();positions.clear();pendingArrivals.clear();nodeArrivals.clear();textMetrics.clear();edges=[];hitCells.clear();labels=[];if(registry.get(id)===api)registry.delete(id);},
     get canvas(){return consumer.canvas;},
   };
-  registry.set(id,api);return api;
+  function onDocumentVisibility(){if(active&&requestedRenderer==='wasm')syncInteriorRenderer();}
+  registry.set(id,api);
+  if(allowWasm)doc?.addEventListener?.('visibilitychange',onDocumentVisibility);
+  if(requestedRenderer==='wasm')queueMicrotask(syncInteriorRenderer);
+  return api;
 }

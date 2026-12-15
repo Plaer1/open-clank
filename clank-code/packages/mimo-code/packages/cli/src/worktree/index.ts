@@ -17,7 +17,7 @@ import { ActorRegistry, type DirectoryRetirementSnapshot } from "@/actor/registr
 import { gitExecutable } from "@/git/index-physical"
 import { isDeepStrictEqual } from "node:util"
 import { Effect, Layer, Path, Scope, Context, Semaphore, Stream, Cause } from "effect"
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process"
+import { ChildProcess, ChildProcessSpawner } from "effect/process"
 import { NodePath } from "@effect/platform-node"
 import { AppFileSystem } from "@mimo-ai/shared/filesystem"
 import { BootstrapRuntime } from "@/effect/bootstrap-runtime"

@@ -470,6 +470,18 @@ class _ManagedTaskRoute:
         return f"{self.connection_id}/{self.provider_model_id}"
 
 
+def _owned_task_session(db, task):
+    """Resolve a saved task destination before reading its route or updating it."""
+    from core.database import Session as DbSession
+    if not task.session_id:
+        return None
+    session = db.query(DbSession).filter(DbSession.id == task.session_id).first()
+    if (session is None and getattr(task, "host_account_id", None)
+            or session is not None and session.owner != task.owner):
+        raise RuntimeError("TASK_SESSION_UNAVAILABLE: scheduled chat is unavailable")
+    return session
+
+
 def _resolve_managed_task_route(
     task,
     *,
@@ -1643,7 +1655,7 @@ class TaskScheduler:
         # this, a server crash leaves rows stuck running indefinitely and the
         # _executing in-memory set forgets them, so the UI shows phantoms.
         try:
-            from core.database import SessionLocal, TaskRun
+            from core.database import ScheduledTask, SessionLocal, TaskRun
             db = SessionLocal()
             try:
                 # Zombies from a prior server crash. Tagged "aborted" (not
@@ -1652,6 +1664,13 @@ class TaskScheduler:
                 stale = db.query(TaskRun).filter(
                     TaskRun.status.in_(("running", "queued"))
                 ).all()
+                retired = db.query(ScheduledTask).filter(
+                    ScheduledTask.action == "theme_emoji_refresh", ScheduledTask.status == "active"
+                ).all()
+                for task in retired:
+                    task.status, task.next_run = "paused", None
+                if retired:
+                    db.commit()
                 if stale:
                     now = _utcnow()
                     for r in stale:
@@ -2816,7 +2835,7 @@ class TaskScheduler:
                         continue
                     if self._owner_lifecycle_fenced(task.owner):
                         continue
-                    if foreground_active and not self._is_theme_emoji_task(task):
+                    if foreground_active and task.task_type != "native_chat":
                         task.next_run = now + timedelta(minutes=15)
                         continue
                     self._executing.add(task.id)
@@ -3044,7 +3063,8 @@ class TaskScheduler:
                 db.commit()
                 return
 
-            gate_foreground = gate_foreground and not self._is_theme_emoji_task(task)
+            # Native timers share the foreground rules of their originating chat.
+            gate_foreground = gate_foreground and task.task_type != "native_chat"
             if gate_foreground:
                 waiting = db.query(TaskRun).filter(TaskRun.id == run_id).first()
                 if waiting and waiting.status == "queued":
@@ -3110,7 +3130,7 @@ class TaskScheduler:
             # worker, tool selection, or managed Agent spawn can begin.
             self._resolve_task_workspace(task)
 
-            task_type = task.task_type or "llm"
+            task_type = "native_chat" if task.id.startswith("native-cron-") else (task.task_type or "llm")
 
             from src.builtin_actions import TaskDeferred, TaskNoop
 
@@ -3173,8 +3193,6 @@ class TaskScheduler:
                         try:
                             result, success = await asyncio.shield(action)
                         except asyncio.CancelledError:
-                            if self._is_theme_emoji_task(task):
-                                action.cancel()
                             while not action.done():
                                 try:
                                     await asyncio.shield(action)
@@ -3192,6 +3210,11 @@ class TaskScheduler:
                     run.result = result
                     if not success:
                         run.error = result
+                elif task_type == "native_chat":
+                    from src.openclank.native_chat_cron import fire
+                    result = await fire(self.native_cron_app, task, run_id)
+                    db.refresh(run)
+                    run.status, run.error, run.result = "success", None, result
                 elif task_type == "research":
                     result = await self._execute_research_task(
                         task,
@@ -3216,7 +3239,7 @@ class TaskScheduler:
                 # Record which model actually ran (resolved inside the executor).
                 if getattr(self, "_last_run_model", None):
                     run.model = self._last_run_model
-                if run.status == "success":
+                if run.status == "success" and task_type != "native_chat":
                     await self._deliver_task_result(task, result, db, model=getattr(self, "_last_run_model", None))
             except TaskDeferred as defer:
                 db.expire_all()
@@ -3226,19 +3249,10 @@ class TaskScheduler:
                     deferred_run.finished_at = _utcnow()
                     db.commit()
                     return
-                if getattr(defer, 'pause', False) and task.action == 'theme_emoji_refresh':
-                    run_obj = db.query(TaskRun).filter(TaskRun.id == run_id).first()
-                    if run_obj:
-                        run_obj.status = 'error'
-                        run_obj.error = 'Source retry delay exceeds the automatic horizon; updates paused.'
-                        run_obj.finished_at = _utcnow()
-                    task.status, task.next_run = 'paused', None
-                    db.commit()
-                    return
                 count = self._task_defer_counts.get(task_id, 0) + 1
                 self._task_defer_counts[task_id] = count
                 delay_seconds = int(getattr(defer, "delay_seconds", 20 * 60) or (20 * 60))
-                if count > 2:
+                if count > 2 and task_type != "native_chat":
                     delay_seconds = max(delay_seconds, 40 * 60)
                 when = _utcnow() + timedelta(seconds=delay_seconds)
                 logger.info(
@@ -3247,12 +3261,7 @@ class TaskScheduler:
                 )
                 run_obj = db.query(TaskRun).filter(TaskRun.id == run_id).first()
                 if run_obj:
-                    if self._is_theme_emoji_task(task):
-                        run_obj.status = 'skipped'
-                        run_obj.result = self._THEME_EMOJI_RETRY_DEFERRED
-                        run_obj.finished_at = _utcnow()
-                    else:
-                        db.delete(run_obj)
+                    db.delete(run_obj)
                 task.next_run = when
                 db.commit()
                 return
@@ -3336,13 +3345,19 @@ class TaskScheduler:
 
             run.finished_at = _utcnow()
 
+            # Native occurrence claims advance their UTC timer before dispatch.
+            if task_type == "native_chat":
+                db.refresh(task)
             # Update task
             task.last_run = _utcnow()
             task.run_count = (task.run_count or 0) + 1
             self._task_defer_counts.pop(task_id, None)
 
             # Compute next run only for schedule-triggered tasks
-            if (task.trigger_type or "schedule") == "schedule":
+            if task_type == "native_chat":
+                if task.status == "active" and task.next_run is None:
+                    task.status = "completed"
+            elif (task.trigger_type or "schedule") == "schedule":
                 task.next_run = compute_next_run(
                     task.schedule, task.scheduled_time,
                     task.scheduled_day, task.scheduled_date,
@@ -3356,8 +3371,7 @@ class TaskScheduler:
                 task.next_run = None
 
             db.commit()
-            if (run.status == "success" and task.owner and (task.trigger_type or "schedule") == "schedule"
-                    and not self._is_theme_emoji_task(task)):
+            if run.status == "success" and task.owner and (task.trigger_type or "schedule") == "schedule":
                 from src.openclank.achievement_producers import record_worker_activity
                 record_worker_activity(self._auth_manager, task.owner, "scheduled.task.run.completed", str(run_id), {
                     "createdByOwner": True, "scheduled": True, "runStatus": "success", "taskId": str(task_id),
@@ -3509,7 +3523,6 @@ class TaskScheduler:
     # content) — don't pollute the assistant chat session with their summaries.
     # Activity log + reminder email already carry everything the user needs.
     _SILENT_ACTIONS = frozenset({
-        "theme_emoji_refresh",
         "check_email_urgency",
         "learn_sender_signatures",
         "summarize_emails",
@@ -3577,7 +3590,7 @@ class TaskScheduler:
         if not action_fn:
             return f"Unknown action: {task.action}", False
 
-        from src.builtin_actions import TaskNoop, TaskDeferred, ThemeEmojiRetryPaused
+        from src.builtin_actions import TaskNoop
         try:
             # Pass task prompt as script/command for ssh_command/run_script actions.
             def _progress(message: str):
@@ -3607,114 +3620,6 @@ class TaskScheduler:
                 self._last_run_model = managed_route.provider_model_id
                 kwargs["model_route_id"] = managed_route.model_route_id
                 kwargs["grant_id"] = managed_route.grant_id
-            if task.action == 'theme_emoji_refresh':
-                async def _theme_run(owner):
-                    from pathlib import Path
-                    from src.openclank.theme_emoji_local import ThemeEmojiLocalState
-                    from src.openclank.theme_emoji_discovery import SourceHTTPError
-                    from src.openclank.theme_emoji_inventory import EmojiInventory
-                    from src.openclank.theme_emoji_acquisition import (
-                        THEME_EMOJI_ACQUISITION_READY, ThemeEmojiAcquisition,
-                        InstallationLease, acquisition_http_client,
-                    )
-                    if not THEME_EMOJI_ACQUISITION_READY or not run_id:
-                        raise TaskNoop('Theme artwork acquisition is unavailable')
-                    expected = json.loads(task.prompt or '{}')
-                    account = expected.get('account_id')
-                    consent = {k: expected.get(k) for k in ('installation_id', 'consent', 'consent_revision')}
-                    task_hash = hashlib.sha256(json.dumps(expected, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-                    local = ThemeEmojiLocalState()
-                    manager_state = getattr(self._session_manager, 'lifecycle_context', None)
-                    barrier = getattr(manager_state, 'account_request_barrier', None)
-                    if (task.id != 'theme-emoji-' + task_hash[:32] or barrier is None
-                            or not self._auth_manager or self._auth_manager.account_id(owner) != account
-                            or self._auth_manager.username_for_account_id(account) != owner
-                            or local.obligation(account) != consent or consent.get('consent') != 'accepted'):
-                        raise TaskNoop('Theme consent changed')
-                    def run_authorized():
-                        from core.database import SessionLocal, ScheduledTask
-                        with SessionLocal() as db:
-                            current = db.query(ScheduledTask).filter_by(id=task.id, owner=owner, action='theme_emoji_refresh', status='active').first()
-                            return bool(current and json.loads(current.prompt or '{}') == expected)
-                    service = ThemeEmojiAcquisition(
-                        inventory=EmojiInventory(local.root / 'inventory.sqlite3'), local_state=local,
-                        auth_manager=self._auth_manager, account_barrier=barrier, run_authorized=run_authorized)
-                    async with InstallationLease(local) as lease:
-                        await service.prepare_inventory(owner=owner, account_id=account, expected=consent, lease=lease)
-                        scanned = await asyncio.to_thread(service.inventory.epoch_prune_page)
-                        def terminal_epochs():
-                            from core.database import SessionLocal, TaskRun, ScheduledTask
-                            if not scanned:
-                                return []
-                            with SessionLocal() as db:
-                                rows = db.query(TaskRun.id, ScheduledTask.prompt).join(
-                                    ScheduledTask, TaskRun.task_id == ScheduledTask.id).filter(
-                                    TaskRun.id.in_(scanned), ScheduledTask.owner == owner,
-                                    ScheduledTask.action == 'theme_emoji_refresh', TaskRun.id != run_id,
-                                    TaskRun.finished_at.isnot(None),
-                                    TaskRun.status.in_(('success', 'error', 'skipped', 'aborted')),
-                                ).all()
-                                result = []
-                                for old_id, old_prompt in rows:
-                                    try:
-                                        old = json.loads(old_prompt or '{}')
-                                        if old.get('account_id') == account and old.get('installation_id') == consent['installation_id']:
-                                            result.append(old_id)
-                                    except (ValueError, TypeError, AttributeError):
-                                        continue
-                                return result
-                        terminal = await asyncio.to_thread(terminal_epochs)
-                        await service.prune_terminal_epochs(owner=owner, account_id=account,
-                            expected=consent, lease=lease, epoch_ids=terminal, scanned=scanned)
-                        deadline = time.monotonic() + 180
-                        async with asyncio.timeout(180), acquisition_http_client() as client:
-                            remaining_bytes = 64 * 1024 * 1024
-                            progress = {'ready':0, 'failed':0, 'bytes':0, 'pending':True, 'reason':'time_budget'}
-
-                            async def acquire_batch(limit, seconds):
-                                nonlocal remaining_bytes
-                                batch = await service.run_epoch(owner=owner, account_id=account, expected=consent,
-                                    lease=lease, client=client, epoch_id=str(run_id), limit=limit,
-                                    budget_bytes=remaining_bytes, deadline_seconds=seconds)
-                                for field in ('ready', 'failed', 'bytes'):
-                                    progress[field] += batch[field]
-                                progress['pending'], progress['reason'] = batch['pending'], batch['reason']
-                                remaining_bytes -= batch['bytes']
-                                if batch['reason'] == 'rate_limited':
-                                    if batch['retryAfter'] is None:
-                                        raise ThemeEmojiRetryPaused('Emoji source retry delay exceeds the automatic horizon')
-                                    raise TaskDeferred('Emoji source asked to retry later', batch['retryAfter'])
-
-                            manifest_path = Path(__file__).resolve().parents[1] / 'static/vendor/google-emoji/kitchen-catalog.tsv'
-                            def read_manifest():
-                                with manifest_path.open('rb') as stream:
-                                    return stream.read(16 * 1024 * 1024 + 1)
-                            manifest = await asyncio.to_thread(read_manifest)
-                            if await asyncio.to_thread(service.inventory.catalogue_generation) == 0:
-                                await service.discover_kitchen_baseline(owner=owner, account_id=account,
-                                    expected=consent, lease=lease, manifest=manifest, starter=True)
-                            await acquire_batch(32, 15)
-                            await service.discover_kitchen_baseline(owner=owner, account_id=account, expected=consent, lease=lease, manifest=manifest)
-                            warnings = []
-                            for name, discover in (('kitchen', service.discover_kitchen_latest), ('noto', service.discover_noto)):
-                                try:
-                                    await discover(owner=owner, account_id=account, expected=consent, lease=lease, client=client)
-                                except PermissionError:
-                                    raise
-                                except SourceHTTPError as exc:
-                                    if exc.status in (429, 502, 503, 504):
-                                        raise
-                                    warnings.append(name)
-                                except (ValueError, OSError):
-                                    warnings.append(name)
-                            progress.update(pending=True, reason='time_budget')
-                            while time.monotonic() < deadline and remaining_bytes > 0:
-                                await acquire_batch(1000, max(1, int(deadline - time.monotonic())))
-                                if not progress['pending'] or progress['reason'] != 'batch_limit':
-                                    break
-                    progress['refreshWarnings'] = warnings
-                    return json.dumps(progress, separators=(',', ':')), True
-                kwargs['theme_emoji_run'] = _theme_run
             if task.prompt:
                 kwargs["prompt"] = task.prompt
             if task.action in ("run_script", "run_local", "ssh_command") and task.prompt:
@@ -4021,11 +3926,7 @@ class TaskScheduler:
 
         root_operation_id = root_operation_id or f"turn-task-run:{uuid.uuid4().hex}"
         session_id = task.session_id
-        existing_session = None
-        if session_id:
-            existing_session = db.query(DbSession).filter(
-                DbSession.id == session_id,
-            ).first()
+        existing_session = _owned_task_session(db, task)
         managed_route = _resolve_managed_task_route(
             task,
             crew=crew,
@@ -4565,6 +4466,7 @@ class TaskScheduler:
                         if (not current or current.owner != frozen_owner or current.host_account_id != frozen_account
                                 or not occurrence or occurrence.status != 'running'):
                             raise RuntimeError('TASK_ACCOUNT_PROVENANCE_UNAVAILABLE: task occurrence changed')
+                        _owned_task_session(claim_db, current)
                         from src.openclank.task_execution_context import (
                             TASKSPEC_FIELDS, profile_available, taskspec_sha256, write_context,
                         )
@@ -4757,11 +4659,7 @@ class TaskScheduler:
 
         root_operation_id = root_operation_id or f"turn-task-run:{uuid.uuid4().hex}"
         session_id = task.session_id
-        existing_session = None
-        if session_id:
-            existing_session = db.query(DbSession).filter(
-                DbSession.id == session_id,
-            ).first()
+        existing_session = _owned_task_session(db, task)
         managed_route = _resolve_managed_task_route(
             task,
             session=existing_session,
@@ -5386,163 +5284,6 @@ class TaskScheduler:
         if stopped:
             logger.info("Stopped %d background scheduler task(s): %s", stopped, reason)
         return stopped
-
-    _THEME_EMOJI_RETRY_DEFERRED = 'Emoji source asked to retry later.'
-
-    @staticmethod
-    def _is_theme_emoji_task(task):
-        return (task.id.startswith('theme-emoji-') and task.task_type == 'action'
-                and task.action == 'theme_emoji_refresh')
-
-    def theme_emoji_link(self, *, username: str, account_id: str, local_state):
-        """Resolve only the existing task for this exact accepted consent."""
-        from core.database import SessionLocal, ScheduledTask
-        if (not self._auth_manager or self._auth_manager.account_id(username) != account_id
-                or self._auth_manager.username_for_account_id(account_id) != username):
-            raise ValueError('Account changed')
-        state = local_state.obligation(account_id)
-        if state['consent'] != 'accepted':
-            raise ValueError('Emoji consent unavailable')
-        frozen = {'account_id':account_id, **state}
-        key = hashlib.sha256(json.dumps(frozen, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-        task_id = 'theme-emoji-' + key[:32]
-        with SessionLocal() as db:
-            row = db.query(ScheduledTask).filter_by(id=task_id, owner=username, action='theme_emoji_refresh', status='active').first()
-            if row is None or json.loads(row.prompt or '{}') != frozen:
-                raise ValueError('Emoji update task unavailable')
-        return task_id
-
-    def theme_emoji_obligation_status(self, *, username: str, account_id: str, local_state):
-        """Read the linked task; never create or schedule work from status."""
-        from core.database import SessionLocal, ScheduledTask, TaskRun
-        if (not self._auth_manager or self._auth_manager.account_id(username) != account_id
-                or self._auth_manager.username_for_account_id(account_id) != username):
-            raise ValueError('Account changed')
-        state = local_state.obligation(account_id)
-        frozen = {'account_id':account_id, **state}
-        key = hashlib.sha256(json.dumps(frozen, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-        db = SessionLocal()
-        try:
-            row = db.query(ScheduledTask).filter_by(id='theme-emoji-' + key[:32], owner=username, action='theme_emoji_refresh').first()
-            run = db.query(TaskRun).filter(TaskRun.task_id == row.id, TaskRun.status.in_(('queued','running','waiting','resuming'))).order_by(TaskRun.started_at.desc()).first() if row else None
-            last = db.query(TaskRun).filter(TaskRun.task_id == row.id, TaskRun.finished_at.isnot(None)).order_by(TaskRun.started_at.desc()).first() if row else None
-            warning = False
-            if last and last.status == 'success' and last.result:
-                try:
-                    warning = bool(set(json.loads(last.result).get('refreshWarnings', [])) & {'noto', 'kitchen'})
-                except (ValueError, TypeError, AttributeError):
-                    pass
-            return {'next_due': row.next_run.isoformat() if row and row.status == 'active' and row.next_run else None,
-                    'updates_enabled': bool(row and row.status == 'active' and state['consent'] == 'accepted'),
-                    'last_check': row.last_run.isoformat() if row and row.last_run else None,
-                    'last_error': bool(last and last.status == 'error'), 'last_warning':warning,
-                    'runID':run.id if run else None, 'cancellable':bool(run and row.id in self._executing),
-                    'acquisition_active':bool(row and row.id in self._executing)}
-        finally:
-            db.close()
-
-    async def set_theme_emoji_updates(self, *, username: str, account_id: str, local_state, expected_revision: int, enabled: bool):
-        """Explicitly pause/resume the same consent-linked scheduler task."""
-        from core.atomic_io import _path_locks
-        from core.database import SessionLocal, ScheduledTask, TaskRun
-        def commit():
-            with _path_locks([str(local_state._owner_path(account_id))]):
-                if (not self._auth_manager or self._auth_manager.account_id(username) != account_id
-                        or self._auth_manager.username_for_account_id(account_id) != username):
-                    raise ValueError('Account changed')
-                state = local_state.obligation(account_id)
-                if state['consent'] != 'accepted' or state['consent_revision'] != expected_revision:
-                    raise ValueError('Emoji consent changed')
-                frozen = {'account_id':account_id, **state}
-                key = hashlib.sha256(json.dumps(frozen, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-                task_id = 'theme-emoji-' + key[:32]
-                with SessionLocal() as db:
-                    row = db.query(ScheduledTask).filter_by(id=task_id, owner=username, action='theme_emoji_refresh').first()
-                    if row is None or json.loads(row.prompt or '{}') != frozen:
-                        raise ValueError('Emoji update task unavailable')
-                    last = db.query(TaskRun).filter(TaskRun.task_id == row.id, TaskRun.finished_at.isnot(None)).order_by(TaskRun.started_at.desc()).first()
-                    if enabled and last and last.error == 'Source retry delay exceeds the automatic horizon; updates paused.':
-                        raise ValueError('Source retry delay remains in effect')
-                    row.status = 'active' if enabled else 'paused'
-                    row.next_run = compute_next_run('weekly', row.scheduled_time, row.scheduled_day, None, after=_utcnow()) if enabled else None
-                    db.commit()
-                return task_id
-        task = asyncio.create_task(asyncio.to_thread(commit))
-        try:
-            task_id = await asyncio.shield(task)
-        except asyncio.CancelledError:
-            while not task.done():
-                try: await asyncio.shield(task)
-                except asyncio.CancelledError: continue
-                except Exception: break
-            if not task.cancelled(): task.exception()
-            raise
-        if not enabled:
-            await self.stop_task(task_id)
-        return await asyncio.to_thread(self.theme_emoji_obligation_status, username=username, account_id=account_id, local_state=local_state)
-
-    async def reconcile_theme_emoji_obligation(self, *, username: str, account_id: str, local_state,
-                                              start_revision: int | None = None):
-        """Commit desired task under the same lock as consent CAS."""
-        from core.atomic_io import _path_locks
-        from core.database import SessionLocal, ScheduledTask, TaskRun
-        from src.openclank.theme_emoji_acquisition import THEME_EMOJI_ACQUISITION_READY
-        def commit():
-            with _path_locks([str(local_state._owner_path(account_id))]):
-                if (not self._auth_manager or self._auth_manager.account_id(username) != account_id
-                        or self._auth_manager.username_for_account_id(account_id) != username):
-                    raise ValueError('Account changed')
-                state = local_state.obligation(account_id)
-                frozen = {'account_id':account_id, **state}
-                key = hashlib.sha256(json.dumps(frozen, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-                task_id = 'theme-emoji-' + key[:32]
-                enabled = state['consent'] == 'accepted' and THEME_EMOJI_ACQUISITION_READY
-                cancel = []
-                with SessionLocal() as db:
-                    rows = db.query(ScheduledTask).filter(ScheduledTask.owner == username, ScheduledTask.action == 'theme_emoji_refresh').all()
-                    for row in rows:
-                        if str(row.id or '').startswith('theme-emoji-') and (row.id != task_id or not enabled):
-                            row.status, row.next_run = 'paused', None
-                            cancel.append(row.id)
-                    row = next((item for item in rows if item.id == task_id), None)
-                    if enabled and row is None:
-                        now = datetime.now(timezone.utc).replace(tzinfo=None)
-                        row = ScheduledTask(id=task_id, owner=username, host_account_id=account_id, name='Refresh emoji artwork',
-                            task_type='action', action='theme_emoji_refresh', prompt=json.dumps(frozen, sort_keys=True),
-                            trigger_type='schedule', schedule='weekly', scheduled_time=now.strftime('%H:%M'),
-                            scheduled_day=now.weekday(), next_run=now + timedelta(seconds=5), status='active',
-                            output_target='none', notifications_enabled=False)
-                        db.add(row)
-                    db.commit()
-                    kick = (enabled and row is not None and row.status == 'active'
-                            and start_revision == state['consent_revision'])
-                    if kick:
-                        last = db.query(TaskRun).filter(TaskRun.task_id == task_id, TaskRun.finished_at.isnot(None)).order_by(TaskRun.started_at.desc()).first()
-                        if last and last.result == self._THEME_EMOJI_RETRY_DEFERRED:
-                            kick = row.next_run is not None and row.next_run <= _utcnow()
-                        elif last and last.status == 'success':
-                            try:
-                                kick = json.loads(last.result or '{}').get('pending', True) is not False
-                            except (ValueError, AttributeError):
-                                pass
-                return cancel, task_id if kick else None
-        task = asyncio.create_task(asyncio.to_thread(commit))
-        try:
-            cancel, start_id = await asyncio.shield(task)
-        except asyncio.CancelledError:
-            while not task.done():
-                try: await asyncio.shield(task)
-                except asyncio.CancelledError: continue
-                except Exception: break
-            if not task.cancelled(): task.exception()
-            raise
-        for old_id in cancel:
-            await self.stop_task(old_id)
-        if start_id:
-            await self.run_task_now(start_id)
-        return {'acquisition_available':THEME_EMOJI_ACQUISITION_READY, **(
-            await asyncio.to_thread(self.theme_emoji_obligation_status,
-                username=username, account_id=account_id, local_state=local_state))}
 
     async def ensure_defaults(self, owner: str, *, account_id: str | None = None):
         """Create default housekeeping tasks for this owner (idempotent per action)."""

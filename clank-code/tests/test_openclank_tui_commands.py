@@ -38,3 +38,17 @@ def test_existing_run_commands():
     assert 'no cancellation was requested' in text and 'Persisted actor history' in text
     assert 'gap or was evicted' in text and 'unavailable gap' not in text
     assert 'run-b' not in text
+
+
+
+def test_expired_replay_points_to_saved_chat_without_advancing():
+    host = Host()
+    host.stream_active_turn = lambda session, **kwargs: iter([
+        {"event": "replay_gap", "data": {"type": "replay_gap", "run_id": "run-a"}}
+    ])
+    output = io.StringIO()
+    commands = iter(["active 1", "resume 1", "quit"])
+    tui = OpenClankTui(host, input_fn=lambda _: next(commands), output=output)
+    assert tui.run() == 0
+    assert "Earlier output expired. Use browser chat" in output.getvalue()
+    assert tui.runs["chat"]["cursor"] == 0

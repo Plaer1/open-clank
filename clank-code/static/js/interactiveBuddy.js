@@ -142,16 +142,51 @@ function createPresentation(owner) {
     root.style.right = root.style.bottom = 'auto';
     return {x,y};
   };
+  const compact = window.matchMedia('(max-width: 768px)');
+  const wordmark = document.querySelector('.sidebar-brand-title');
+  const hamburger = document.getElementById('hamburger-btn');
+  const sidebar = wordmark?.closest('.sidebar');
+  let dockFrame = 0;
+  const place = () => {
+    dockFrame = 0;
+    if (drag?.position) return;
+    if (preferences.position) {
+      root.classList.remove('bound-buddy-docked');
+      position(preferences.position.x,preferences.position.y);
+      return;
+    }
+    root.classList.add('bound-buddy-docked');
+    const brand = wordmark?.getBoundingClientRect();
+    const onBrand = !compact.matches && !sidebar?.classList.contains('hidden') && brand?.width && brand.right > 0 &&
+      brand.left < innerWidth && !document.body.classList.contains('sidebar-collapsed');
+    const anchor = onBrand ? brand : hamburger?.getBoundingClientRect();
+    if (!anchor?.width) return;
+    const bounds = root.getBoundingClientRect();
+    const left = !onBrand && anchor.left > innerWidth / 2
+      ? anchor.left - bounds.width - 6 : anchor.right + 6;
+    position(left, anchor.top + (anchor.height - bounds.height) / 2);
+  };
+  const schedulePlace = () => {
+    if (!preferences.position && !dockFrame) dockFrame = requestAnimationFrame(place);
+  };
+  const dockObserver = new MutationObserver(schedulePlace);
+  const dockResize = new ResizeObserver(schedulePlace);
+  function pointMenus() {
+    const bounds = play.getBoundingClientRect();
+    root.classList.toggle('bound-buddy-open-down',bounds.top<180);
+    root.classList.toggle('bound-buddy-open-right',bounds.right<260);
+  }
   function aim() {
     lookFrame = 0;
     if (!pointer) return;
     const bounds = art.getBoundingClientRect();
-    if (!art.offsetWidth || !art.offsetHeight) return;
-    const x = pointer.x - bounds.left - bounds.width * (eye.offsetLeft + eye.offsetWidth / 2) / art.offsetWidth;
-    const y = pointer.y - bounds.top - bounds.height * (eye.offsetTop + eye.offsetHeight / 2) / art.offsetHeight;
-    const scale = 5 / (Math.hypot(x, y) + 1.75 * bounds.width);
-    art.style.setProperty('--buddy-look-x', x*scale+'px');
-    art.style.setProperty('--buddy-look-y', y*scale+'px');
+    if (!bounds.width || !bounds.height) return;
+    // The mascot's pupil is centered at (50,55) with radius 13 in a 100-unit viewBox.
+    const x = pointer.x - (bounds.left + bounds.width * .5);
+    const y = pointer.y - (bounds.top + bounds.height * .55);
+    const distance = Math.hypot(x, y) + 1.75 * bounds.width;
+    art.style.setProperty('--buddy-look-x', (x / distance * art.clientWidth * .078) + 'px');
+    art.style.setProperty('--buddy-look-y', (y / distance * art.clientHeight * .058) + 'px');
   }
   function scheduleAim() {
     if (!lookFrame) lookFrame=requestAnimationFrame(aim);
@@ -160,9 +195,7 @@ function createPresentation(owner) {
     if (dragged && event.detail) { dragged=false; return; }
     wake(); raise();
     if (!menu.hidden) { closeMenu(); return; }
-    const bounds=play.getBoundingClientRect();
-    root.classList.toggle('bound-buddy-open-down',bounds.top<140);
-    root.classList.toggle('bound-buddy-open-right',bounds.right<240);
+    pointMenus();
     menu.hidden=false;
     play.setAttribute('aria-expanded','true');
     if (!event.detail) explain.focus({preventScroll:true});
@@ -174,9 +207,9 @@ function createPresentation(owner) {
   explain.addEventListener('click', () => {
     closeMenu();
     cancelPicker?.();
-    cancelPicker = startBuddyExplanation(root,play,lifetime.signal,message => {
+    cancelPicker = startBuddyExplanation(root,play,lifetime.signal,(message, selection) => {
       if (account === owner && sendExplanation) {
-        void sendExplanation(message,owner).catch(() => {
+        void sendExplanation(message,owner,selection).catch(() => {
           if (account === owner) window.uiModule?.showToast('Buddy could not open an explanation chat.');
         });
       }
@@ -205,6 +238,7 @@ function createPresentation(owner) {
     if (!dragged && Math.hypot(x,y)<5) return;
     if (!dragged) {
       dragged=true; closeMenu();
+      root.classList.remove('bound-buddy-docked');
       play.setPointerCapture(event.pointerId);
     }
     drag.position=position(drag.left+x,drag.top+y);
@@ -215,12 +249,16 @@ function createPresentation(owner) {
     drag=null;
   },{...options,capture:true});
   document.addEventListener('pointercancel',event => {
-    if (drag?.id===event.pointerId) drag=null;
+    if (drag?.id!==event.pointerId) return;
+    drag=null;
+    place();
   },options);
   window.addEventListener('resize',() => {
-    if (preferences.position) position(preferences.position.x,preferences.position.y);
+    place();
     scheduleAim();
   },options);
+  sidebar?.addEventListener('transitionend',schedulePlace,options);
+  document.fonts?.addEventListener('loadingdone',schedulePlace,options);
   for (const type of ['odysseus:modal-opened','odysseus:modal-restored'])
     window.addEventListener(type,raise,options);
 
@@ -300,7 +338,7 @@ function createPresentation(owner) {
     streamChat = window.chatModule?.hasActiveStream?.(chat) ? chat : null;
     if (streamChat) scheduleObservation();
   };
-  document.addEventListener('odysseus:session-selected', sessionChanged, options);
+  document.addEventListener('odysseus:session-selected', () => {cancelPicker?.();sessionChanged();}, options);
   window.addEventListener('workspace-change', () => { cancelPicker?.(); sessionChanged(); }, options);
   for (const type of ['odysseus:permission-pending', 'odysseus:interactive-resolved', 'openclank:work-attention']) {
     document.addEventListener(type, event => {
@@ -309,6 +347,7 @@ function createPresentation(owner) {
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      cancelPicker?.();
       animation?.cancel();
       resetObservation();
     } else sessionChanged();
@@ -335,7 +374,11 @@ function createPresentation(owner) {
   return {
     mount() {
       document.body.append(root);
-      if (preferences.position) position(preferences.position.x,preferences.position.y);
+      place();
+      for (const target of [document.body,sidebar,wordmark]) {
+        if (target) dockObserver.observe(target,{attributes:true,attributeFilter:['class','hidden']});
+      }
+      for (const target of [sidebar,wordmark,hamburger]) if (target) dockResize.observe(target);
       raise();
     },
     setLook(look) {
@@ -362,6 +405,9 @@ function createPresentation(owner) {
     remove() {
       lifetime.abort();
       busy.disconnect();
+      dockObserver.disconnect();
+      dockResize.disconnect();
+      if (dockFrame) cancelAnimationFrame(dockFrame);
       if (lookFrame) cancelAnimationFrame(lookFrame);
       clearTimeout(refreshTimer);
       pending?.abort();
@@ -373,6 +419,12 @@ function createPresentation(owner) {
 }
 
 function render() {
+  const winter = Boolean(account && preferences.show && preferences.look === 'winter');
+  const root = document.documentElement;
+  if (root.hasAttribute('data-buddy-winter') !== winter) {
+    root.toggleAttribute('data-buddy-winter', winter);
+    document.dispatchEvent(new Event('openclank:buddy-winter-changed'));
+  }
   for (const launcher of launchers) {
     launcher.disabled = !account;
     launcher.setAttribute('aria-pressed',String(Boolean(account && preferences.show)));

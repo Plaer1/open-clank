@@ -69,6 +69,8 @@ export function createStrokePipeline({ state = legacyState, root = null, lifetim
       ctx.drawImage(stamp, px - stampRadius, py - stampRadius);
     }
     ctx.restore();
+    // One stamp canvas per pointer move: free it once its dabs are painted.
+    stamp.width = stamp.height = 0;
     state.lastX = x;
     state.lastY = y;
     composite();

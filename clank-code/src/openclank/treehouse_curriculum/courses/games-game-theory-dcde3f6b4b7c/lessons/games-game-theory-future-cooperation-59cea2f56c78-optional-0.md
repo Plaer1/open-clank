@@ -1,1 +1,1 @@
-At 1/4: C=4,D=16/3; deviation wins. At 1/2 both6. At 3/4: C=12,D=8; cooperate. Noise can trigger mistaken punishment; a known final round changes incentives. This compares stated policies, not all equilibria.
+At δ=1/4, continued cooperation is worth 4. Defecting once is worth 16/3, so it pays more. At δ=1/2 both choices are worth 6. At δ=3/4 cooperation is worth 12 and defecting is worth 8. A misread move can trigger punishment by mistake. A known final round removes the threat of later punishment in that round. These comparisons use the stated response to defection.

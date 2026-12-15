@@ -1,0 +1,1170 @@
+{
+  "id": "batch-189",
+  "group": "ui-misc",
+  "surface": "ui-misc",
+  "entry_count": 93,
+  "character_count": 9427,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "workflow.slice",
+      "source": "Slice",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "native/memery/crates/memery-core/src/code_evidence.rs:283",
+        "native/memery/crates/memery-core/src/store/code_partitioned.rs:1442",
+        "packages/mimo-code/packages/cli/src/actor/spawn.ts:386",
+        "packages/mimo-code/packages/cli/src/agent/agent.ts:255"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.open.homework",
+      "source": "Open homework",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js:53"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.changed.elsewhere.review.the.saved.answer.below",
+      "source": "Changed elsewhere. Review the saved answer below.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js:79"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.save.failed.your.edit.is.kept.in.this.chat.tab",
+      "source": "Save failed. Your edit is kept in this chat tab.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js:80"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.saved.text",
+      "source": "Saved text",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js:95"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.use.saved.answer",
+      "source": "Use saved answer",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js:183"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.apply.my.edits",
+      "source": "Apply my edits",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js:184"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.loading.homework",
+      "source": "Loading homework…",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js:197"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.new.question",
+      "source": "New question",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js:210"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.question.added",
+      "source": "Question added.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js:233"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.could.not.add.question.try.again",
+      "source": "Could not add question. Try again.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js:234"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.homework.unavailable.open.again.to.retry",
+      "source": "Homework unavailable. Open again to retry.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js:261"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.no.homework.questions.yet",
+      "source": "No homework questions yet.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js:255"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.maybe",
+      "source": "Maybe",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "native/capture/src/control.rs:461",
+        "native/capture/src/record.rs:110",
+        "native/memery/crates/memery-core/src/code.rs:478",
+        "native/memery/crates/memery-core/src/store/code_partitioned.rs:569"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.plan.with.the.agent.using.read.only.tools.use.agent.to.leave.planning",
+      "source": "Plan with the agent using read-only tools. Use /agent to leave planning.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/commandCatalog.js:3"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.0.export.ready",
+      "source": "{0} export ready.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js",
+        "static/js/models.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.0.export.failed.try.again",
+      "source": "{0} export failed. Try again.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js",
+        "static/js/models.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.import.codex.single",
+      "source": "Choose one Codex rollout per file.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:78"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.import.codex.rollback.count",
+      "source": "Invalid Codex rollback count.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:82"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.import.codex.rollback.history",
+      "source": "The rollback needs earlier turns. Choose a complete Codex export.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:83"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.import.openclaw.single",
+      "source": "Choose an OpenClaw session HTML export with one transcript.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:166"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.import.openclaw.invalid",
+      "source": "Invalid OpenClaw transcript data.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:172"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.compaction.too.large",
+      "source": "Session too large to compact safely; the original history is retained",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "packages/mimo-code/packages/cli/src/session/compaction.ts:582",
+        "static/js/chat.js:5580"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.compaction.model.limit",
+      "source": "Compaction exceeded the model context limit",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "packages/mimo-code/packages/cli/src/session/compaction.ts:586",
+        "static/js/chat.js:5581"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.compaction.repeated",
+      "source": "Compaction produced repeated text",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "packages/mimo-code/packages/cli/src/session/compaction.ts:599",
+        "static/js/chat.js:5582"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.compaction.failed",
+      "source": "Compaction failed before producing a summary",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "packages/mimo-code/packages/cli/src/session/compaction.ts:600",
+        "static/js/chat.js:5583"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.compaction.empty",
+      "source": "Compaction produced no usable summary",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "packages/mimo-code/packages/cli/src/session/compaction.ts:607",
+        "static/js/chat.js:5584"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.compaction.boundary",
+      "source": "Compaction boundary disappeared",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "packages/mimo-code/packages/cli/src/session/compaction.ts:617",
+        "static/js/chat.js:5585"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.compaction.input.limit",
+      "source": "Incoming user input exceeds the compaction tail budget; the original history is retained",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "packages/mimo-code/packages/cli/src/session/compaction.ts:669",
+        "static/js/chat.js:5588"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.yes",
+      "source": "Yes",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js",
+        "static/js/models.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.plan.mode.selected",
+      "source": "Plan mode selected",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js",
+        "static/js/models.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.agent.mode.selected",
+      "source": "Agent mode selected",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js",
+        "static/js/models.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.chat.mode.selected",
+      "source": "Chat mode selected",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/workflowHomework.js",
+        "static/js/models.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.this.worker.is.no.longer.registered.nothing.was.sent.and.no.replacement.worker.was.started",
+      "source": "This worker is no longer registered. Nothing was sent and no replacement worker was started.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/agentRunInspector.js:18"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.this.worker.belongs.to.a.different.chat",
+      "source": "This worker belongs to a different chat.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/agentRunInspector.js:19"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.this.worker.has.not.finished.registering.yet.try.again.shortly",
+      "source": "This worker has not finished registering yet. Try again shortly.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/agentRunInspector.js:20"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.the.worker.session.is.no.longer.part.of.this.chat",
+      "source": "The worker session is no longer part of this chat.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/agentRunInspector.js:21"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.invalid.json.transcript",
+      "source": "Invalid JSON transcript.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:106"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.export.exceeds.20.000.records",
+      "source": "Export exceeds 20,000 records.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:110"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.session.tree.is.incomplete.or.contains.duplicate.entries",
+      "source": "The session tree is incomplete or contains duplicate entries.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:134"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.mixed.session.tree.formats",
+      "source": "Mixed session tree formats.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:145"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.export.exceeds.100.branches",
+      "source": "Export exceeds 100 branches.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:146"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.session.branches.exceed.the.import.limit",
+      "source": "Session branches exceed the import limit.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:152"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.use.the.jsonl.export.for.multi.session.markdown",
+      "source": "Use the JSONL export for multi-session Markdown.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:198"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.supported.harness",
+      "source": "Choose a supported harness.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:207"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.select.a.transcript.of.8.mib.or.less",
+      "source": "Select a transcript of 8 MiB or less.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:209"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.invalid.or.oversized.transcript.record.list",
+      "source": "Invalid or oversized transcript record list.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:219"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.mixed.or.oversized.session.export",
+      "source": "Mixed or oversized session export.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:224"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.export.exceeds.100.sessions",
+      "source": "Export exceeds 100 sessions.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:256"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.no.user.or.assistant.text.found.use.a.supported.conversation.export.or",
+      "source": "No user or assistant text found. Use a supported conversation export or a transcript with User: and Assistant: labels.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:267"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.export.exceeds.20.000.messages",
+      "source": "Export exceeds 20,000 messages.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:268"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.one.chat.exceeds.5.000.visible.messages",
+      "source": "One chat exceeds 5,000 visible messages.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:271"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.one.message.exceeds.1.mib",
+      "source": "One message exceeds 1 MiB.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:276"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.one.chat.exceeds.8.mib",
+      "source": "One chat exceeds 8 MiB.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkFormats.js:279"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.active.account.changed",
+      "source": "The active account changed.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/copal.js:153",
+        "static/js/copal/launcher.js:86",
+        "static/js/copal/resourceHandoffs.js:144",
+        "static/js/harnessMemoryImport.js:97"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "orb.split",
+      "source": "Split",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "native/memery/crates/memery-core/src/code.rs:336",
+        "packages/mimo-code/packages/cli/native/gcf/src/table_v36.rs:55",
+        "packages/mimo-code/packages/cli/src/provider/transform.ts:780",
+        "routes/document/document_routes.py:1432"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "orb.graph.wasm",
+      "source": "WASM (experimental)",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapScene.js:22"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "orb.graph.wasm.loading",
+      "source": "Loading WASM…",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapScene.js:41"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "orb.graph.wasm.paused",
+      "source": "WASM paused",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapScene.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "orb.graph.wasm.fallback",
+      "source": "WASM unavailable. Using JavaScript.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapScene.js:44"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "orb.graph.wasm.webgl",
+      "source": "The experimental renderer requires a WebGL2 canvas.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/copal/codeMapScene.js:504"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "buddy.picker.confirm",
+      "source": "Confirm selection",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/buddyExplain.js:141"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "buddy.picker.text",
+      "source": "Select text",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/buddyExplain.js:144",
+        "static/js/custom-context-menu.js:296"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "buddy.picker.element",
+      "source": "Target element",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/buddyExplain.js:156"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "buddy.picker.instructions",
+      "source": "Drag across text, or use ↑/↓ to find text and Shift+←/→ to extend. Confirm to share it in a new chat.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/buddyExplain.js:155"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "buddy.picker.changed",
+      "source": "Selection changed. Select text again.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/buddyExplain.js:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "buddy.picker.entry",
+      "source": "Target an element, or select some text.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/buddyExplain.js:119"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.harness",
+      "source": "Harness",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "packages/mimo-code/packages/cli/src/session/prompt.ts:260",
+        "packages/mimo-code/packages/cli/src/session/system.ts:23",
+        "packages/mimo-code/packages/cli/src/tool/mcp-tool-search.ts:126",
+        "packages/mimo-code/packages/cli/src/tool/registry.ts:83"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.size_settings",
+      "source": "Choose a settings file of 256 KiB or less.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/skeletonKey.js:52"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.review_destination",
+      "source": "Review the destination before applying.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/skeletonKey.js:66"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.no_match",
+      "source": "No connected chat model matches this setting. Connect the provider or select the model in AI Defaults.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/skeletonKey.js:67"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.match_failed",
+      "source": "Could not match a model from these settings.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/skeletonKey.js:69"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.confirm_model",
+      "source": "Set {0} as the default chat model for {1}?",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/skeletonKey.js:74"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.model_saved",
+      "source": "Default chat model saved.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/skeletonKey.js:87"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.model_save_failed",
+      "source": "Could not save the default chat model.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/skeletonKey.js:88"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.secure_only",
+      "source": "Open Settings over HTTPS or on localhost to import a key.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/skeletonKey.js:107"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.consent",
+      "source": "open clank will pull provider info from other apps on your pc; is this okay?",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/skeletonKey.js:110"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.admin_connections",
+      "source": "Could not load provider connections for this administrator.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/skeletonKey.js:124"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.size_export",
+      "source": "Select one JSON export under 64 KiB.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/skeletonKey.js:131"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.confirm_import",
+      "source": "Read the selected file and validate its API key with {0}? Open Clank will save it to {1} for {2}.",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/skeletonKey.js:134"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.imported",
+      "source": "API key imported.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/skeletonKey.js:156"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.invalid_fields",
+      "source": "Expected a JSON export with only provider and api_key matching the selected connection.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/skeletonKey.js:160"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.retry",
+      "source": "Could not complete import. Retry with the same selection.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/skeletonKey.js:161"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "surface.clipboard.copy",
+      "source": "Use your device’s Copy command on the selected text.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/clipboard-text.js:42"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.reopen",
+      "source": "Connection lost. Reopen this chat to check the saved turn.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/sessions.js:2790"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.workerOrChatChanged",
+      "source": "The worker or chat changed since this view was opened.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/agentRunInspector.js:29"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.workerMissing",
+      "source": "This worker could not be found.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/agentRunInspector.js:30"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.notPermitted",
+      "source": "Not permitted.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/agentRunInspector.js:31"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.stateUnavailable",
+      "source": "state unavailable",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "packages/openclank-history/src/bin/openclank-history-service.rs:1569",
+        "packages/openclank-history/src/catalog.rs:1900",
+        "routes/cookbook_routes.py:3373",
+        "src/memery_provider.py:7160"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.omitted",
+      "source": "Content omitted",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/agentRunInspector.js:300"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.workerChanged",
+      "source": "The worker changed since this view was opened.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/agentRunInspector.js:277"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.readOnly",
+      "source": "This execution is read-only.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/agentRunInspector.js:319"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.streamStatus",
+      "source": "Stream status unavailable",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/sessions.js:2774"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

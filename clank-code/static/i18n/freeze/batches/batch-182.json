@@ -1,0 +1,461 @@
+{
+  "id": "batch-182",
+  "group": "html-shell",
+  "surface": "html-shell",
+  "entry_count": 36,
+  "character_count": 2960,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.nobody.mode",
+      "source": "Nobody mode",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:1341",
+        "static/app.js:2540",
+        "static/js/models.js:36",
+        "static/js/slashCommands.js:1089"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.saved.choices",
+      "source": "Saved choices",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:1975",
+        "static/js/workflowHomework.js:89"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.choose.model",
+      "source": "Choose model",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:1506",
+        "static/js/chat.js:1469"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.reasoning.effort",
+      "source": "Reasoning effort",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:1506",
+        "static/js/chat.js:1491"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.source.harness",
+      "source": "Source harness",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3061"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.import.as",
+      "source": "Import as",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3062"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.export.file",
+      "source": "Export file",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3064"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.preview.file",
+      "source": "Preview file",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3065"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.review.in.memery",
+      "source": "Review in Memery",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3071"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.import.selected.chats",
+      "source": "Import selected chats",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3070",
+        "static/js/harnessWorkImport.js:121"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "orb.split.right.file",
+      "source": "Split right · open a file",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "orb.split.below.file",
+      "source": "Split below · open a file",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "orb.pane.focus",
+      "source": "Focus pane {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "orb.pane.move",
+      "source": "Move to pane {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "orb.pane.close",
+      "source": "Close pane {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.browser.override",
+      "source": "Use a separate theme in this browser",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:844"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.login.override",
+      "source": "Use the account theme on the sign-in screen",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:845"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.login.failed",
+      "source": "Could not save sign-in appearance.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_password",
+      "source": "Current Open Clank password",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:2559"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_totp",
+      "source": "Authenticator or backup code",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:2561",
+        "static/login.html:315"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_link",
+      "source": "Link Google account",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:2563",
+        "static/js/settings.js:3429"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.theme_login",
+      "source": "Use the account theme on the sign-in screen",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:845"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.other_model",
+      "source": "Use a model from another harness",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3279"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.settings_file",
+      "source": "Settings file",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3281",
+        "static/js/harnessModelSettings.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.find_model",
+      "source": "Find connected model",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3282"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.matching",
+      "source": "Matching connection",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3283"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.default_model",
+      "source": "Set default chat model",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3284"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.openclaw",
+      "source": "In OpenClaw, run this command and save the output as a JSON file.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3285"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.model_matches",
+      "source": "Open Clank matches the selected settings against your connected models.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3286"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.import_portable",
+      "source": "Import a portable API key",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3288"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.portable_instructions",
+      "source": "Choose one portable JSON export containing only provider and api_key. Select the official provider connection that should receive it. For subscription accounts, use provider sign-in in Provider/Model Management.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3289"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "auth.metered_needed",
+      "source": "Add an official metered API connection to import a portable key.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3293"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.import_action",
+      "source": "Import…",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3276"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "surface.journal.destination",
+      "source": "New items in {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "surface.stop.agents",
+      "source": "Stop agents in this chat",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:1513"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "surface.import.memory",
+      "source": "Memory for review",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/index.html:3062"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

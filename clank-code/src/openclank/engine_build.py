@@ -48,6 +48,8 @@ VENDOR_RELATIVE_PATH = Path("packages/mimo-code")
 VENDOR_MANIFEST_NAME = "openclank-vendor.json"
 PROVENANCE_SCHEMA_VERSION = 1
 CURRENT_POINTER_SCHEMA_VERSION = 1
+BUN_VERSION = "1.4.5"
+_PREVIOUS_BUN_VERSION = "1.4.0"
 SUPPORTED_PROTOCOLS = {
     "managed_acp": PROTOCOL_VERSION,
     "provider_store": PROVIDER_STORE_VERSION,
@@ -146,6 +148,9 @@ _SOURCE_EXCLUDED_FILES = {
 
 
 def _source_directory_excluded(relative: Path) -> bool:
+    # The SDK's checked-in generated client is imported by the compiled CLI.
+    if relative.as_posix() in {"packages/sdk/src/gen", "packages/sdk/src/v2/gen"}:
+        return False
     name = relative.name
     return (
         name in _SOURCE_EXCLUDED_DIRS
@@ -320,6 +325,11 @@ def _vendor_root(repo_root: Path) -> Path:
     return repo_root / VENDOR_RELATIVE_PATH
 
 
+def _bun_toolchain_version(target: str) -> str:
+    # Preserve the deferred experimental Windows ARM64 entry and archive.
+    return _PREVIOUS_BUN_VERSION if target == "windows-arm64" else BUN_VERSION
+
+
 def load_vendor_manifest(repo_root: Path | str | None = None) -> dict[str, Any]:
     root = Path(repo_root or REPO_ROOT).resolve()
     vendor_root = _vendor_root(root)
@@ -375,13 +385,13 @@ def load_vendor_manifest(repo_root: Path | str | None = None) -> dict[str, Any]:
     bun = toolchain.get("bun", {})
     if not isinstance(bun, dict) or set(bun) != {"version", "release_repository", "downloads"}:
         raise EngineBuildError("vendor manifest Bun contract fields are incompatible")
-    if bun.get("version") != "1.4.0":
-        raise EngineBuildError("the managed engine requires exactly Bun 1.4.0")
+    if bun.get("version") != BUN_VERSION:
+        raise EngineBuildError(f"the managed engine requires exactly Bun {BUN_VERSION}")
     if bun.get("release_repository") != "https://github.com/oven-sh/bun":
         raise EngineBuildError("vendor manifest has an unexpected Bun release repository")
     package_manager = _load_json(vendor_root / "package.json", "vendored package manifest").get("packageManager")
-    if package_manager != "bun@1.4.0":
-        raise EngineBuildError("packages/mimo-code/package.json must pin bun@1.4.0")
+    if package_manager != f"bun@{BUN_VERSION}":
+        raise EngineBuildError(f"packages/mimo-code/package.json must pin bun@{BUN_VERSION}")
     downloads = bun.get("downloads")
     if not isinstance(downloads, dict) or set(downloads) != BUN_TOOLCHAIN_TARGETS:
         raise EngineBuildError("vendor manifest is missing a pinned Bun toolchain")
@@ -390,7 +400,8 @@ def load_vendor_manifest(repo_root: Path | str | None = None) -> dict[str, Any]:
         if not isinstance(contract, dict) or set(contract) != {"url", "sha256"}:
             raise EngineBuildError(f"vendor manifest has an invalid Bun toolchain for {target}")
         url = str(contract.get("url", ""))
-        if not url.startswith("https://github.com/oven-sh/bun/releases/download/bun-v1.4.0/"):
+        version = _bun_toolchain_version(target)
+        if not url.startswith(f"https://github.com/oven-sh/bun/releases/download/bun-v{version}/"):
             raise EngineBuildError(f"vendor manifest has an invalid Bun source for {target}")
         if not _SHA256_RE.fullmatch(str(contract.get("sha256", ""))):
             raise EngineBuildError(f"vendor manifest has an invalid Bun checksum for {target}")
@@ -576,11 +587,12 @@ def _validate_provenance_shape(provenance: Mapping[str, Any]) -> list[str]:
         "product": "Open Clank",
         "artifact_kind": "managed-model-engine",
         "build_contract_version": 1,
-        "bun_version": "1.4.0",
     }
     for field, expected in expected_constants.items():
         if provenance.get(field) != expected:
             errors.append(f"provenance {field} must be {expected!r}")
+    if provenance.get("bun_version") not in (BUN_VERSION, _PREVIOUS_BUN_VERSION):
+        errors.append("provenance Bun version is unsupported")
     for field in ("open_clank_version", "engine_version", "target", "support_tier"):
         if not isinstance(provenance.get(field), str) or not provenance[field]:
             errors.append(f"provenance {field} is missing")
@@ -954,29 +966,30 @@ def _ensure_bun(
     *,
     allow_download: bool,
 ) -> Path:
+    target = current_target()
+    expected_version = _bun_toolchain_version(target)
     requested_path = Path(requested)
     discovered = requested_path if requested_path.parent != Path(".") else shutil.which(str(requested_path))
     if discovered is not None:
         executable = Path(discovered).resolve()
-        if _bun_version(executable) == manifest["toolchain"]["bun"]["version"]:
+        if _bun_version(executable) == expected_version:
             return executable
         if not allow_download:
-            raise EngineBuildError("Bun is present but does not match the pinned version 1.4.0")
+            raise EngineBuildError(f"Bun is present but does not match the pinned version {expected_version}")
     elif not allow_download:
-        raise EngineBuildError("Bun 1.4.0 is required but was not found")
+        raise EngineBuildError(f"Bun {expected_version} is required but was not found")
 
-    target = current_target()
     contract = manifest["toolchain"]["bun"].get("downloads", {}).get(target)
     if not isinstance(contract, dict):
         raise EngineBuildError(f"no pinned Bun toolchain is available for {target}")
-    cache = repo_root / "cache" / "engine-build" / "bun" / manifest["toolchain"]["bun"]["version"] / target
+    cache = repo_root / "cache" / "engine-build" / "bun" / expected_version / target
     archive = cache / "bun.zip"
     executable = cache / ("bun.exe" if os.name == "nt" else "bun")
     if not archive.is_file() or _sha256_file(archive) != contract.get("sha256"):
         _download_file(str(contract.get("url", "")), archive, str(contract.get("sha256", "")))
-    if _bun_version(executable) != manifest["toolchain"]["bun"]["version"]:
+    if _bun_version(executable) != expected_version:
         _install_bun_from_archive(archive, executable)
-    if _bun_version(executable) != manifest["toolchain"]["bun"]["version"]:
+    if _bun_version(executable) != expected_version:
         raise EngineBuildError("the verified Bun toolchain failed its version check")
     return executable
 
@@ -1074,7 +1087,7 @@ def _provenance_payload(
         "engine_version": version,
         "target": target,
         "support_tier": support_tier,
-        "bun_version": manifest["toolchain"]["bun"]["version"],
+        "bun_version": _bun_toolchain_version(current_target()),
         "binary": {
             "name": "openclank-engine.exe" if target.startswith("windows-") else "openclank-engine",
             "sha256": _sha256_file(binary),
@@ -1128,19 +1141,19 @@ def _provenance_payload(
 
 def _build_gcf_addon(gcf_root: Path, target_dir: Path, cargo: Path, rustc: Path, cargo_home: Path) -> Path:
     """Build only from an explicitly supplied pinned toolchain and offline cache."""
-    for executable, expected in ((cargo, "cargo 1.99.1"), (rustc, "rustc 1.99.1")):
+    for executable, expected in ((cargo, "cargo 1.100.1"), (rustc, "rustc 1.100.1")):
         if not executable.is_file():
             raise EngineBuildError("explicit GCF toolchain executable is unavailable")
         result = subprocess.run([str(executable), "--version"], capture_output=True, text=True, check=True)
         if not result.stdout.strip().startswith(expected + " "):
-            raise EngineBuildError("GCF requires the pinned Rust 1.99.1 toolchain")
+            raise EngineBuildError("GCF requires the pinned Rust 1.100.1 toolchain")
     if not cargo_home.is_dir():
         raise EngineBuildError("explicit GCF Cargo cache is unavailable")
     try:
         pin = tomllib.loads((gcf_root / "rust-toolchain.toml").read_text("utf-8"))
     except (OSError, ValueError) as exc:
         raise EngineBuildError("invalid GCF toolchain pin") from exc
-    if pin.get("toolchain", {}).get("channel") != "1.99.1":
+    if pin.get("toolchain", {}).get("channel") != "1.100.1":
         raise EngineBuildError("GCF source toolchain pin is incompatible")
     env = os.environ.copy()
     for key in list(env):
@@ -1420,6 +1433,7 @@ def ensure_engine_ready(
     install_root: Path | str | None = None,
     *,
     version: str | None = None,
+    acp_smoke: bool = True,
 ) -> EngineVerification:
     """Verify a packaged engine or build the exact vendored source before launch."""
 
@@ -1438,6 +1452,7 @@ def ensure_engine_ready(
         expected_version=release_version,
         expected_source_sha256=source_sha256,
         expected_vendor_manifest_sha256=manifest_sha256,
+        acp_smoke=acp_smoke,
     )
     if verified.ok:
         return verified
@@ -1468,7 +1483,7 @@ def ensure_engine_ready(
                         raise EngineBuildError('installed engine pointer is missing; use explicit engine repair')
     if not vendor_root.is_dir():
         return verified.require()
-    return build_current(root, destination, version=release_version)
+    return build_current(root, destination, version=release_version, acp_smoke=acp_smoke)
 
 
 __all__ = [

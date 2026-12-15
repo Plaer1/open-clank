@@ -48,3 +48,34 @@ def test_missing_engine_or_supervisor_fails_readiness():
     assert result["ready"] is False
     assert result["checks"]["engine"]["ok"] is False
     assert result["checks"]["engine_supervisor"]["ok"] is False
+
+
+def test_guarded_chat_readiness_tracks_startup_and_driver_shutdown():
+    supervisor = SimpleNamespace(readiness=lambda: {"ok": True})
+    options = dict(supervisor=supervisor, engine_verifier=lambda: SimpleNamespace(ok=True, errors=()))
+    failed = check_readiness(**options, native_foreground_error="reconciliation pending")
+    assert not failed["ready"]
+    assert failed["checks"]["native_foreground"]["error"] == "reconciliation pending"
+
+    health = {"ok": True, "transport": True}
+    supervisor.guarded_native_foreground = SimpleNamespace(
+        native=SimpleNamespace(readiness=lambda: dict(health))
+    )
+    assert check_readiness(**options)["ready"]
+    health.update(ok=False, transport=False)
+    stopped = check_readiness(**options)
+    assert not stopped["ready"]
+    assert stopped["checks"]["engine_supervisor"]["ok"]
+    assert "disconnected" in stopped["checks"]["native_foreground"]["error"]
+
+
+def test_legacy_chat_secondary_readiness_tracks_driver_shutdown():
+    health = {"ok": True, "transport": True}
+    options = dict(
+        supervisor=SimpleNamespace(readiness=lambda: {"ok": True}),
+        engine_verifier=lambda: SimpleNamespace(ok=True, errors=()),
+        native_foreground_process=SimpleNamespace(supervisor=SimpleNamespace(readiness=lambda: dict(health))),
+    )
+    assert check_readiness(**options)["checks"]["native_foreground"] == health
+    health.update(ok=False, transport=False)
+    assert not check_readiness(**options)["ready"]

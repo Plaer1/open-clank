@@ -347,9 +347,9 @@ impl FileChunker {
     fn cut_on_content(&mut self) {
         let mut chunker = fastcdc::v2020::FastCDC::with_level(
             &self.window[self.head..self.head + self.length],
-            FRAGMENT_SIZE_MINIMUM as u32,
-            FRAGMENT_SIZE_EXPECTED as u32,
-            FRAGMENT_SIZE_THRESHOLD as u32,
+            FRAGMENT_SIZE_MINIMUM,
+            FRAGMENT_SIZE_EXPECTED,
+            FRAGMENT_SIZE_THRESHOLD,
             fastcdc::v2020::Normalization::Level1,
         );
 

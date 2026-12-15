@@ -18,7 +18,7 @@ const button = (text, onclick, attrs = {}) => node('button', { type:'button', cl
 /** Compact, nonmodal filter forms. Opening/discovering a picker never changes
  * predicates; only an explicit choice does. The caller owns scoped persistence.
  */
-export function mountGraphFilters({ element, graphState, facets = {}, mode = 'documents', catalog,
+export function mountGraphFilters({ element, graphState, facets = {}, mode = 'journal', catalog,
   onChange = () => {}, isCurrent = () => true }) {
   let disposed = false, popup = null, closePopup = null, opener = null, picker = null, serial = 0, debounce;
   const live = () => !disposed && isCurrent();
@@ -81,10 +81,10 @@ export function mountGraphFilters({ element, graphState, facets = {}, mode = 'do
     if (!live()) return;
     graphState.searchQuery = ''; search.value = '';
     graphState.activeKinds.clear();
-    for (const kind of mode === 'documents' ? ['note','wiki'] : (facets.kinds || []).map(item => item.value)) graphState.activeKinds.add(kind);
+    for (const kind of (facets.kinds || []).map(item => item.value)) graphState.activeKinds.add(kind);
     graphState.activeFolders.clear(); graphState.activeTags.clear();
     for (const values of Object.values(graphState.activeProperties)) values.clear();
-    graphState.includeOfficial = mode === 'documents'; changed();
+    graphState.includeOfficial = (mode === 'journal' || mode === 'wiki'); changed();
   }, { 'aria-label':'Reset graph filters' });
   const categories = mode === 'galaxy' ? [['kinds','Kinds']] : [['kinds','Kinds'],['folders','Folders'],['tags','Tags']];
   const triggers = new Map(categories.map(([category, label]) => {

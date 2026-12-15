@@ -24,7 +24,7 @@ def _effort_values(capabilities: Mapping[str, Any]) -> list[str]:
     for item in raw[:32]:
         if not isinstance(item, str) or not item or len(item) > 32:
             continue
-        if item == "inherit" or any(ord(char) < 32 for char in item):
+        if item.lower() in {"default", "inherit"} or any(ord(char) < 32 for char in item):
             continue
         if item not in seen:
             values.append(item)
@@ -47,17 +47,18 @@ def project_request_options(
     values = _effort_values(capabilities or {})
     if not values:
         return []
+    provider_default = (capabilities or {}).get("reasoning_default_effort")
+    default = provider_default if provider_default in values else "medium" if "medium" in values else values[0]
     descriptor = {
         "id": "reasoning_effort",
         "type": "enum",
         "label": "Thinking",
         "values": values,
-        "default": "inherit",
+        "default": default,
         "scope": "model",
         "source": safe_source,
         "catalog_revision": safe_revision,
     }
-    provider_default = (capabilities or {}).get("reasoning_default_effort")
     if isinstance(provider_default, str) and provider_default in values:
         descriptor["provider_default"] = provider_default
     return [descriptor]
@@ -109,6 +110,32 @@ def validate_request_option_selection(
         raise ProviderRequestOptionError("reasoning effort is not supported by this route")
     return {"reasoning_effort": selected}
 
+
+
+def native_dispatch_options(*, store, owner, route, grant_id, selection, temperature):
+    """Revalidate browser preferences against the same authorized route used for dispatch."""
+    from src.openclank.chat_routing import resolve_chat_route, shared_endpoint_id
+
+    current = resolve_chat_route(
+        owner=owner, endpoint_id=shared_endpoint_id(grant_id) if grant_id else route.connection_id,
+        model_id=route.model_id, model_route_id=route.model_route_id, provider_store=store,
+    )
+    if (current.provider_grant_id != grant_id or not isinstance(selection, Mapping)
+        or set(selection) != {"route_id", "catalog_revision", "options", "provider_model_id", "provider_model_route_id"}
+        or selection["provider_model_id"] != current.provider_model_id
+        or selection["provider_model_route_id"] != current.model_route_id):
+        raise ProviderRequestOptionError("Native model preference route changed")
+    options = validate_request_option_selection(
+        route_id=current.option_route_id, catalog_revision=current.catalog_revision,
+        descriptors=project_request_options(current.capabilities, catalog_revision=current.catalog_revision, source="engine-catalog"),
+        selection=selection,
+    )
+    if temperature is not None and current.capabilities.get("temperature") is True:
+        if type(temperature) not in (int, float) or not 0 <= temperature <= 2:
+            raise ProviderRequestOptionError("Model temperature must be between 0 and 2")
+        # Hash the same scalar on Python and JS (1.0 and 1 serialize differently).
+        options["temperature"] = str(float(temperature))
+    return options
 
 
 def restore_child_receipt_options(
@@ -225,6 +252,7 @@ def restore_session_request_options(
     option_route_id: str | None = None,
     catalog_revision: int,
     descriptors: list[Mapping[str, Any]],
+    fallback_for_stale: bool = False,
 ) -> dict[str, str]:
     """Reload an option only when its route and exact capability revision match."""
 
@@ -244,11 +272,16 @@ def restore_session_request_options(
         stored = (session.mimo_state or {}).get("model_request_options")
         if stored is None:
             return {}
-        return validate_request_option_selection(
-            route_id=str(option_route_id or route_id),
-            catalog_revision=catalog_revision,
-            descriptors=descriptors,
-            selection=stored,
-        )
+        try:
+            return validate_request_option_selection(
+                route_id=str(option_route_id or route_id),
+                catalog_revision=catalog_revision,
+                descriptors=descriptors,
+                selection=stored,
+            )
+        except ProviderRequestOptionError:
+            if fallback_for_stale:
+                return {}
+            raise
     finally:
         db.close()

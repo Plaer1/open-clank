@@ -31,6 +31,6 @@ impl Selection {
   };
   let payload=serde_json::json!(["openclank.recording.selection.v2",self.generation,self.selection_id,self.microphone,self.system_output,self.crop.mode,self.crop.basis_id,coords[0],coords[1],coords[2],coords[3]]);
   let bytes=serde_json::to_vec(&payload).map_err(|_|())?;
-  if format!("{:x}",Sha256::digest(bytes))!=self.selection_digest{return Err(());}Ok(rect)
+  if hex::encode(Sha256::digest(bytes))!=self.selection_digest{return Err(());}Ok(rect)
  }
 }

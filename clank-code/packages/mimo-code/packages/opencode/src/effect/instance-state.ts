@@ -20,7 +20,7 @@ export const bind = <F extends (...args: any[]) => any>(fn: F): F => {
     if (!(err instanceof LocalContext.NotFound)) throw err
   }
   const fiber = Fiber.getCurrent()
-  const ctx = fiber ? Context.getReferenceUnsafe(fiber.context, InstanceRef) : undefined
+  const ctx = fiber ? Context.get(fiber.context, InstanceRef) : undefined
   if (!ctx) return fn
   return ((...args: any[]) => Instance.restore(ctx, () => fn(...args))) as F
 }
@@ -37,7 +37,7 @@ export const directory = Effect.map(context, (ctx) => ctx.directory)
 
 export const make = <A, E = never, R = never>(
   init: (ctx: InstanceContext) => Effect.Effect<A, E, R | Scope.Scope>,
-  opts?: { phase?: "normal" | "late" },
+  opts?: { phase?: "normal" | "late"; initializeImmediately?: boolean },
 ): Effect.Effect<InstanceState<A, E, Exclude<R, Scope.Scope>>, never, R | Scope.Scope> =>
   Effect.gen(function* () {
     const cache = yield* ScopedCache.make<string, A, E, R>({

@@ -1,6 +1,7 @@
 import { Effect } from "effect"
 import { SYSTEM_SPAWNED_AGENT_TYPES } from "@/agent/config"
 import { Bus } from "@/bus"
+import { directManagedDriverActive } from "@/openclank-runtime/turn-scope"
 import { TuiEvent } from "@/cli/cmd/tui/event"
 import type { Interface as Inbox } from "@/inbox/inbox"
 import type { AdmissionGuard } from "@/inbox/controller"
@@ -64,7 +65,11 @@ export function makeTerminalNotifier(deps: {
           ...(input.reportedSummary ? { reportedSummary: input.reportedSummary } : {}),
           ...(input.warnings?.length ? { warnings: input.warnings } : {}),
         },
-      }, { isCancelled: input.isCancelled, expectedEpoch: input.expectedEpoch })
+      }, { isCancelled: input.isCancelled, expectedEpoch: input.expectedEpoch,
+        // The next Host-admitted turn can read this persisted notification.
+        // An autonomous parent wake would have no provider admission.
+        deferKick: directManagedDriverActive() || input.deferKick,
+      })
       if (input.source === "continuation" || accepted.disposition !== "inserted") return
       yield* Effect.promise(() =>
         Bus.publish(TuiEvent.ToastShow, {

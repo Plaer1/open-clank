@@ -570,7 +570,8 @@ assert.match(connectionsText, /Shared OpenAI/);
 assert.match(connectionsText, /Safe Model/);
 assert.match(connectionsText, /Safe Model Two/);
 assert.match(connectionsText, /2 shared models/);
-assert.match(connectionsText, /READ ONLY/);
+assert.doesNotMatch(connectionsText, /READ ONLY/i);
+assert.match(connectionsText, /Shared with you/);
 assert.doesNotMatch(connectionsText, /Account A/,
   'received account labels remain absent even when the API response contains one');
 assert.doesNotMatch(connectionsText, /Accept share|preferred account/i,
@@ -580,10 +581,14 @@ assert.doesNotMatch(connectionsText, /chat\.stream|chat\.complete/);
 
 const connectionGroups = descendants(ids.get('provider-control-connections'), 'section')
   .filter(item => item.dataset.providerConnectionGroup);
-assert.deepEqual(connectionGroups.map(item => item.dataset.providerConnectionGroup), ['api'],
+assert.deepEqual(connectionGroups.map(item => item.dataset.providerConnectionGroup), ['subscription', 'api'],
   'Added Models groups the compact rows by connection type');
 const sharedProviderGroups = descendants(ids.get('provider-control-connections'), 'section')
   .filter(item => item.dataset.providerSharedGroupId);
+assert.ok(descendants(connectionGroups[0], 'section').includes(sharedProviderGroups[0]),
+  'a shared subscription appears in Subscriptions with a subscription badge');
+assert.match(allText(sharedProviderGroups[0]), /Subscription/);
+assert.doesNotMatch(allText(sharedProviderGroups[0]), /\bAPI\b/);
 assert.equal(sharedProviderGroups.length, 1,
   'multiple grants from one source provider collapse into one ordinary provider group');
 const connectionRow = descendants(ids.get('provider-control-connections'), 'section')

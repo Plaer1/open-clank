@@ -122,17 +122,23 @@ export function createWikiAuthoring({ h, capture, isCurrent, documents, notify, 
       target.editor.insertText(`![[${asset.name}${caption.value ? `|${caption.value}` : ''}]]`);
     });
   }
+  const actions = [
+    ['heading-1', 'Heading 1', () => lines('# ', true), 'H1'],
+    ['heading-2', 'Heading 2', () => lines('## ', true), 'H2'],
+    ['heading-3', 'Heading 3', () => lines('### ', true), 'H3'],
+    ['bold', 'Bold', () => action(editor => editor.formatSelections('**')), 'B'],
+    ['italic', 'Italic', () => action(editor => editor.formatSelections('*')), 'I'],
+    ['strikethrough', 'Strikethrough', () => action(editor => editor.formatSelections('~~')), 'S̶'],
+    ['inline-code', 'Inline code', () => action(editor => editor.formatSelections('`')), 'Code'],
+    ['bullet-list', 'Bullet list', () => lines('- '), '• List'],
+    ['numbered-list', 'Numbered list', () => lines('1. '), '1. List'],
+    ['checklist', 'Checklist', () => lines('- [ ] '), '☑ List'],
+    ['quote', 'Quote', () => lines('> ')], ['link', 'Link', link], ['table', 'Table', table], ['media', 'Media', media],
+  ];
   function toolbar() {
     return h('div', { class:'copal-wiki-authoring', role:'toolbar', 'aria-label':'Page formatting' },
-      button('Heading 1', () => lines('# ', true), 'H1'), button('Heading 2', () => lines('## ', true), 'H2'), button('Heading 3', () => lines('### ', true), 'H3'),
-      button('Bold', () => action(editor => editor.formatSelections('**')), 'B'),
-      button('Italic', () => action(editor => editor.formatSelections('*')), 'I'),
-      button('Strikethrough', () => action(editor => editor.formatSelections('~~')), 'S̶'),
-      button('Inline code', () => action(editor => editor.formatSelections('`')), 'Code'),
-      button('Bullet list', () => lines('- '), '• List'), button('Numbered list', () => lines('1. '), '1. List'),
-      button('Checklist', () => lines('- [ ] '), '☑ List'), button('Quote', () => lines('> '), 'Quote'),
-      button('Link', link), button('Table', table), button('Media', media),
+      ...actions.map(([, label, run, text]) => button(label, run, text)),
       button('Undo', () => action(editor => editor.undo())), button('Redo', () => action(editor => editor.redo())));
   }
-  return { toolbar };
+  return { toolbar, actions };
 }

@@ -88,20 +88,12 @@ export function maxAllowedFor(windowSize: number, reserved?: number): number {
  * - The FIRST over-cap value (in user-provided order) is clamped to maxAllowed
  *   and logged INFO.
  * - Later over-cap values are dropped and logged INFO.
- * - Throws only when maxAllowed itself is <= 0 (model context too small to
- *   accommodate the safety buffer — no recovery available).
+ * - Returns no checkpoints when the window cannot fit the writer's reserve.
  */
 export function resolveThresholds(raw: readonly string[], windowSize: number, reserved?: number): number[] {
-  const effectiveReserved = reserved ?? CHECKPOINT_RESERVED
   const maxAllowed = maxAllowedFor(windowSize, reserved)
-  if (maxAllowed <= 0) {
-    throw new Error(
-      `Model window size (${windowSize}) is too small for checkpoints ` +
-        `(need > ${effectiveReserved} reserved tokens)`,
-    )
-  }
-
   const parsed = raw.map((s) => ({ raw: s, value: parseThreshold(s, windowSize) }))
+  if (maxAllowed <= 0) return []
 
   const result: number[] = []
   let cappedAlready = false

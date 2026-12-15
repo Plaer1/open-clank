@@ -343,8 +343,14 @@ def _settings_for_user(settings: dict, user: str) -> dict:
     """Return global policy plus only this user's model selections."""
     prefs = _load_for_user(user) if user else {}
     scoped = dict(settings)
+    from src.settings import PER_USER_SEARCH_SETTING_KEYS, user_setting_default
     for key in PER_USER_MODEL_SETTING_KEYS:
-        scoped[key] = prefs[key] if key in prefs else DEFAULT_SETTINGS[key]
+        if key in PER_USER_SEARCH_SETTING_KEYS and key not in prefs:
+            # Existing deployment search choices remain the default for ordinary engines.
+            if scoped.get(key) == "antigravity":
+                scoped[key] = DEFAULT_SETTINGS[key]
+            continue
+        scoped[key] = prefs[key] if key in prefs else user_setting_default(key, user)
     scoped["agent_settings_override"] = bool(user and "agent_settings" in prefs and prefs["agent_settings"] is not None)
     scoped["agent_settings_saved"] = prefs.get("agent_settings") or {}
     saved_agent = prefs.get("agent_settings") if isinstance(prefs.get("agent_settings"), dict) else {}
@@ -1151,6 +1157,16 @@ def _session_cookie_is_secure(request: Request) -> bool:
     return True
 
 
+def _set_session_cookie(response, request, token, remember, *, auth_manager, secure=None):
+    cookie_kwargs = dict(
+        key=SESSION_COOKIE, value=token, httponly=True, samesite="lax", path="/",
+        secure=_session_cookie_is_secure(request) if secure is None else secure,
+    )
+    if remember:
+        cookie_kwargs.update(auth_manager.session_cookie_lifetime(token))
+    response.set_cookie(**cookie_kwargs)
+
+
 def _copal_lifecycle_bridge(request: Request):
     state = getattr(getattr(request, "app", None), "state", None)
     if state is None or not hasattr(state, "copal_bridge"):
@@ -1320,7 +1336,21 @@ def setup_auth_routes(
     *,
     account_lifecycle=None,
 ) -> APIRouter:
+    from functools import partial
+    from routes.google_oidc_routes import setup_google_oidc_routes
+    from src.openclank.google_oidc import GoogleOIDC
+
     router = APIRouter(prefix="/api/auth", tags=["auth"])
+    google_oidc = GoogleOIDC.from_environment()
+    if google_oidc is None and any(os.getenv(name) for name in (
+        "OPEN_CLANK_GOOGLE_OIDC_CLIENT_ID", "OPEN_CLANK_GOOGLE_OIDC_CLIENT_SECRET",
+        "OPEN_CLANK_GOOGLE_OIDC_REDIRECT_URI",
+    )):
+        logger.warning("Google sign-in configuration is incomplete or invalid")
+    router.include_router(setup_google_oidc_routes(
+        auth_manager, provider=google_oidc, session_cookie=SESSION_COOKIE,
+        set_session_cookie=partial(_set_session_cookie, auth_manager=auth_manager),
+    ))
     ancillary_lifecycle = (
         _account_ancillary_domain_store()
         if account_lifecycle is not None
@@ -1329,6 +1359,7 @@ def setup_auth_routes(
     )
     first_run_setup_lock = asyncio.Lock()
     full_access_lock = asyncio.Lock()
+    new_chat_intent_lock = asyncio.Lock()
 
     _login_limiter = RateLimiter(max_requests=15, window_seconds=60)
     _signup_limiter = RateLimiter(max_requests=3, window_seconds=300)
@@ -1443,30 +1474,37 @@ def setup_auth_routes(
             if not body.totp_code:
                 # Password OK but need TOTP — tell client to show code input
                 return {"ok": False, "requires_totp": True, "username": username}
-            if not auth_manager.totp_verify(username, body.totp_code):
+            if not await asyncio.to_thread(auth_manager.totp_verify, username, body.totp_code):
                 raise HTTPException(401, "Invalid 2FA code")
         # All checks passed — create session (password already verified above)
         token = await asyncio.to_thread(auth_manager.create_session_trusted, username, remember=bool(body.remember))
         if not token:
             raise HTTPException(401, "Invalid credentials")
-        cookie_kwargs = dict(
-            key=SESSION_COOKIE,
-            value=token,
-            httponly=True,
-            samesite="lax",
-            secure=_session_cookie_is_secure(request),
-            path="/",
-        )
-        if body.remember:
-            cookie_kwargs.update(auth_manager.session_cookie_lifetime(token))
-        response.set_cookie(**cookie_kwargs)
+        _set_session_cookie(response, request, token, bool(body.remember), auth_manager=auth_manager)
         return {"ok": True, "username": username}
+
+    def chat_intent_supervisor(request: Request):
+        from src.openclank.foreground_admission import native_foreground_supervisor
+
+        return native_foreground_supervisor(request.app.state)
 
     @router.post("/logout")
     async def logout(request: Request, response: Response):
         token = request.cookies.get(SESSION_COOKIE)
         if token:
-            auth_manager.revoke_token(token)
+            supervisor = chat_intent_supervisor(request)
+            retire = getattr(supervisor, "retire_chat_intent", None)
+            async with new_chat_intent_lock:
+                owner = _get_current_user(request) if callable(retire) else None
+                auth_manager.revoke_token(token)
+                if owner:
+                    await retire(owner)
+                    retire_runtime = getattr(supervisor, "retire_revoked_browser_runtime", None)
+                    if callable(retire_runtime):
+                        try:
+                            await retire_runtime(owner)
+                        except Exception:
+                            logger.warning("Native runtime retirement remains unresolved")
         response.delete_cookie(SESSION_COOKIE, path="/")
         return {"ok": True}
 
@@ -1475,8 +1513,40 @@ def setup_auth_routes(
         token = request.cookies.get(SESSION_COOKIE)
         result = auth_manager.status(token)
         result["signup_enabled"] = auth_manager.signup_enabled
+        if google_oidc and auth_manager.is_configured and google_oidc.matches_origin(str(request.url)):
+            result["google_login_available"] = True
         if result["authenticated"]:
             result["account_id"] = auth_manager.account_id(result["username"])
+            supervisor = chat_intent_supervisor(request)
+            if getattr(supervisor, "supports_new_chat_intent", False) is True:
+                result["new_chat_intent"] = True
+        return result
+
+    @router.post("/new-chat-intent", status_code=204)
+    async def new_chat_intent(request: Request):
+        async with new_chat_intent_lock:
+            owner = _get_current_user(request)
+            if not owner or getattr(request.state, "api_token", False) or getattr(request.state, "internal_tool_authenticated", False):
+                raise HTTPException(401, "Browser session required")
+            account_id = auth_manager.account_id(owner)
+            if not account_id or request.headers.get("X-Openclank-Account") != account_id:
+                raise HTTPException(409, "The active account changed")
+            supervisor = chat_intent_supervisor(request)
+            if getattr(supervisor, "supports_new_chat_intent", False) is True:
+                await supervisor.prepare_chat_intent(owner, account_id)
+        return Response(status_code=204)
+
+    @router.put("/agent-access")
+    async def update_admin_agent_access(body: FullAccessRequest, request: Request):
+        username = _get_current_user(request)
+        if not username or getattr(request.state, "api_token", False) or getattr(request.state, "internal_tool_authenticated", False):
+            raise HTTPException(401, "Browser session required")
+        account_id = request.headers.get("X-Openclank-Account")
+        if not auth_manager.is_admin(username) and not auth_manager.full_access_status(username)["eligible"]:
+            raise HTTPException(403, "Admin or owner account required")
+        result = await asyncio.to_thread(auth_manager.set_admin_agent_access, username, account_id, body.enabled)
+        if result is None:
+            raise HTTPException(409, "The active account changed")
         return result
 
     @router.put("/full-access")
@@ -5308,6 +5378,9 @@ def setup_auth_routes(
         user = _get_current_user(request)
         if not user:
             raise HTTPException(403, "Admin only")
+        expected_account = request.headers.get("X-OpenClank-Account")
+        if expected_account is not None and expected_account != auth_manager.account_id(user):
+            raise HTTPException(409, "The active account changed")
         body = await request.json()
         if not isinstance(body, dict):
             raise HTTPException(400, "Settings must be an object")
@@ -5324,6 +5397,15 @@ def setup_auth_routes(
                 model_update["agent_settings"] = validate_agent_settings(body["agent_settings"])
             except ValueError as exc:
                 raise HTTPException(400, str(exc)) from exc
+        from src.settings import PER_USER_SEARCH_SETTING_KEYS
+        from services.search.providers import PROVIDER_INFO
+        for key in PER_USER_SEARCH_SETTING_KEYS & model_update.keys():
+            value = model_update[key]
+            permitted = {*PROVIDER_INFO, "mimo", "antigravity"}
+            if key == "research_search_provider":
+                permitted.add("")
+            if not isinstance(value, str) or value not in permitted:
+                raise HTTPException(400, f"Unknown {key}")
         if "agent_settings" in model_update:
             from src.openclank.chat_routing import resolve_chat_route, ChatRouteUnavailable
             from src.agent_settings import model_route_references

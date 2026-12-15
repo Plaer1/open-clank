@@ -20,9 +20,9 @@ const settingsPanels = new Set([
   'hexes', 'history', 'integrations', 'email', 'reminders', 'appearance', 'shortcuts',
   'help', 'advanced', 'account', 'tools', 'users', 'system', 'buddy', 'memery',
 ]);
-const editorModes = new Map([['notes', 'explorer'], ['wiki', 'wiki'], ['graph', 'graph']]);
+const editorModes = new Map([['notes', 'explorer'], ['wiki', 'wiki'], ['graph', 'graph'], ['files', 'files']]);
 const editorViews = new Set(['note', 'markdown', 'wiki', 'source', 'image', 'canvas', 'base', 'workbook', 'slides', 'video']);
-const graphModes = new Set(['documents', 'structure', 'galaxy', 'code']);
+const graphModes = new Set(['journal', 'wiki', 'structure', 'galaxy', 'code', 'memery']);
 const menus = new Set(['File', 'Edit', 'Selection', 'View', 'Go', 'Tools', 'Window', 'Help', 'Graph', 'Image', 'Layer', 'Filter']);
 const labels = [
   ['#tool-instruction-manual-btn', 'instruction-manual'],
@@ -53,6 +53,8 @@ const labels = [
   ['[aria-label="Reset graph filters"]', 'reset-graph-filters'],
   ['.copal-editor-graph-body', 'graph-canvas'],
   ['.copal-editor-files-explorer', 'editor-explorer'],
+  ['[data-editor-files-button], #tool-files-btn', 'open-files'],
+  ['[data-editor-files-tab]', 'files-tab'],
   ['.copal-note-leaf-content', 'document-pane'],
   ['.oc-applet-frame', 'applet-frame'],
   ['.bound-buddy-play', 'buddy'],
@@ -70,6 +72,7 @@ const regions = [
   ['.copal-note-header-actions', 'document-actions'],
   ['.copal-editor-activity-rail', 'activity-rail'],
   ['.files-operation-shelf', 'files-actions'],
+  ['.files-shell', 'files-browser'],
   ['.browser-applet-progress-tools', 'report-progress'],
   ['.browser-applet-viewport', 'browser-preview'],
   ['#chat-history', 'chat-history'],
@@ -104,6 +107,9 @@ function scopeFor(target) {
     const pane = [panel, tab, active].find(value=>settingsPanels.has(value));
     return {page:pane ? `settings.${pane}` : 'settings', root:target.closest('[data-settings-panel]') || settings};
   }
+
+  const embeddedFiles = target.closest('.files-window[data-files-embedded], [data-editor-sidebar="files"] .files-sidebar');
+  if (embeddedFiles) return {page:'files', root:target.closest('.files-shell') || embeddedFiles};
 
   const editor = target.closest('[data-editor-mode]');
   if (editor) {

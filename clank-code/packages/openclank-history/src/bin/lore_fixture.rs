@@ -48,11 +48,13 @@ async fn main() {
         }
         Some("prepare-compaction") => {
             let history = HistoryStore::open(&root).await.unwrap();
+            // These distinct hashes share a pack group. Expiring one leaves
+            // bytes to reclaim while the compactor must republish the other.
             let expired = history
                 .write(
                     partition,
                     Context::from([1; 16]),
-                    Bytes::from_static(b"compaction fixture"),
+                    Bytes::from_static(b"expired compaction fixture 289"),
                 )
                 .await
                 .unwrap();
@@ -64,6 +66,8 @@ async fn main() {
                 )
                 .await
                 .unwrap();
+            assert_ne!(expired.hash, survivor.hash);
+            assert_eq!(expired.hash.data()[0], survivor.hash.data()[0]);
             history.flush_checked().await.unwrap();
             history.expire(partition, expired).await.unwrap();
             history.flush_checked().await.unwrap();

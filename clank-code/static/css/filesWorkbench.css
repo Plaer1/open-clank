@@ -1,3 +1,6 @@
+.files-embedded { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; }
+.files-embedded[hidden] { display:none; }
+.files-browser-mount { display:flex; flex:1; min-width:0; min-height:0; overflow:hidden; }
 .files-shell { min-width:0; min-height:0; height:100%; }
 .files-shell .files-main { min-width:0; display:flex; flex-direction:column; }
 .files-shell .files-toolbar { flex-wrap:wrap; gap:4px; padding:5px; box-sizing:border-box; max-height:50%; overflow:auto; }
@@ -11,7 +14,7 @@
 .files-shell .files-provider-select { max-width:130px; }
 .files-shell .files-size-label { display:flex; flex:0 0 auto; gap:4px; align-items:center; white-space:nowrap; width:auto; margin:0; font-size:11px; }
 .files-shell .files-size-select { width:auto; min-width:0; padding:5px 8px; font:inherit; font-size:11px; }
-:where(.files-shell, .files-shared-navigation) .files-category-toggle { border:0; background:transparent; color:inherit; font:inherit; text-align:left; width:100%; cursor:pointer; }
+:where(.files-shell, .files-shared-navigation, [data-editor-sidebar="files"]) .files-category-toggle { border:0; background:transparent; color:inherit; font:inherit; text-align:left; width:100%; cursor:pointer; }
 .files-shell .files-pane-status { padding:3px 8px; font-size:11px; min-height:20px; }
 .files-shell .files-browser-body { flex:1; min-height:0; }
 .files-shell .files-entry { box-sizing:border-box; min-height:var(--files-row-height,32px); height:var(--files-row-height,32px); }
@@ -47,7 +50,6 @@
 }
 .files-shell .files-mode-grid .files-entry-name,.files-shell .files-mode-gallery .files-entry-name { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; white-space:normal; overflow-wrap:anywhere; max-height:2.8em; }
 .files-shell.files-pane-active { outline:1px solid color-mix(in srgb,var(--brand-color,var(--red)) 45%,transparent); outline-offset:-1px; }
-.files-window .copal-window-nav { display:none; }
 .files-split-host { display:flex; flex-direction:row; min-height:0; }
 .files-split-host > .files-shell,.files-split-pane { flex:1; min-width:0; min-height:0; overflow:hidden; }
 .files-split-pane { border-left:2px solid var(--brand-color,var(--red)); }
@@ -152,3 +154,9 @@
 .oc-explorer-customize button,.oc-explorer-customize select,.oc-explorer-customize input { color:inherit; background:var(--panel,var(--bg)); border:1px solid var(--border); padding:5px; }
 .oc-explorer-customize label[hidden] { display:none; }
 .oc-explorer-customize footer { display:flex; flex:none; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+
+/* The Editor owns navigation width, its header, and the only resize grip. */
+.files-shell.files-editor-navigation { grid-template-columns:minmax(0, 1fr); }
+.files-shell.files-editor-navigation > .files-main { grid-column:1; }
+[data-editor-sidebar="files"] .files-sidebar { width:100%; height:100%; box-sizing:border-box; border:0; }
+[data-editor-sidebar="files"] .files-sidebar [hidden] { display:none !important; }

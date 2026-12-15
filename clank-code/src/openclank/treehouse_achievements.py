@@ -10,8 +10,7 @@ Workspace, project and applet are event *context* only.  The partition is the
 stable account identity.  Installer, maintenance, template-seeding and test
 fixture actors never qualify as real-user activity.
 
-Catalog: 30 visible normal + 4 mystery (``???``) + 3 ultra rares, as approved in
-the TreeHouse final audit.  IDs stay stable across wording/localization updates.
+The catalog includes visible awards, mystery slots and hidden ultra rares.  IDs stay stable across wording/localization updates.
 """
 
 from __future__ import annotations
@@ -26,7 +25,7 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 # Versions
 # ---------------------------------------------------------------------------
 
-CATALOG_REVISION = "2026-09-25.1"
+CATALOG_REVISION = "2026-11-26.1"
 PREDICATE_VERSION = "1"
 EVENT_SCHEMA_VERSION = 1
 
@@ -56,6 +55,9 @@ NON_QUALIFYING_ACTOR_KINDS = frozenset(
 # ---------------------------------------------------------------------------
 
 class EventFamily:
+    HEX_GENERAL_CREATED = "hex.general.created"
+    COMPARE_VOTE_RECORDED = "compare.vote.recorded"
+    SKILL_RECORDING_DRAFTED = "skill.recording.drafted"
     SHELL_READY = "shell.ready"
     CONVERSATION_TURN_COMPLETED = "conversation.turn.completed"
     SCHEDULED_TASK_RUN_COMPLETED = "scheduled.task.run.completed"
@@ -120,7 +122,7 @@ class AchievementDefinition:
     hidden_until_earned: bool = False
 
 
-def _n(num: int, key: str, title: str, kind: str, families: Sequence[str], summary: str) -> AchievementDefinition:
+def _n(num: int, key: str, title: str, kind: str, families: Sequence[str], summary: str, *, depends_on: tuple[str, ...] = ()) -> AchievementDefinition:
     return AchievementDefinition(
         id=f"N{num:02d}",
         key=key,
@@ -129,6 +131,7 @@ def _n(num: int, key: str, title: str, kind: str, families: Sequence[str], summa
         evidence_kind=kind,
         event_families=tuple(families),
         summary=summary,
+        depends_on=depends_on,
     )
 
 
@@ -160,19 +163,19 @@ def _u(num: int, key: str, title: str, kind: str, families: Sequence[str], summa
 
 
 CATALOG: tuple[AchievementDefinition, ...] = (
-    _n(1, "oc.first-light", "open your clanker", KIND_UI, (EventFamily.SHELL_READY,),
+    _n(1, "oc.first-light", "First Launch", KIND_UI, (EventFamily.SHELL_READY,),
        "Use Open Clank for the first time."),
     _n(2, "oc.in-good-company", "In Good Company", KIND_RECEIPT, (EventFamily.CONVERSATION_TURN_COMPLETED,),
        "Finish an owner-initiated chat turn."),
     _n(3, "oc.on-the-clock", "On the Clock", KIND_RECEIPT, (EventFamily.SCHEDULED_TASK_RUN_COMPLETED,),
-       "Run a scheduled task you created to success."),
+       "Create a scheduled task and let it finish successfully."),
     _n(4, "oc.proof-of-work", "Proof of Work", KIND_RECEIPT, (EventFamily.GOAL_VERIFIED_COMPLETED,),
        "Verify a durable goal complete with its evidence."),
     _n(5, "oc.selective-menmery", "Selective Memery", KIND_RECEIPT, (EventFamily.MEMORY_CANDIDATE_ACCEPTED,),
        "Accept a pending memory candidate."),
     _n(6, "oc.total-recall", "Total Recall", "mixed", (EventFamily.MEMORY_SEARCH_COMPLETED, EventFamily.MEMORY_RECORD_OPENED),
        "Find a memory by scoped search and open that record."),
-    _n(7, "oc.fresh-mould", "Fresh Mould", KIND_RECEIPT, (EventFamily.TEMPLATE_DOCUMENT_CREATED,),
+    _n(7, "oc.fresh-mould", "Template Document", KIND_RECEIPT, (EventFamily.TEMPLATE_DOCUMENT_CREATED,),
        "Create a document from a template."),
     _n(8, "oc.spliced-in", "Spliced In", KIND_RECEIPT, (EventFamily.TEMPLATE_SECTION_INSERTED,),
        "Insert a template section into a document."),
@@ -180,7 +183,7 @@ CATALOG: tuple[AchievementDefinition, ...] = (
        "Present two distinct document panes at once."),
     _n(10, "oc.comments-alive", "The Comments Are Alive", KIND_RECEIPT, (EventFamily.DOCUMENT_RICH_REGION_SAVED,),
        "Save a rich comment/docstring region."),
-    _n(11, "oc.numbers-with-manners", "Numbers With Manners", KIND_RECEIPT, (EventFamily.TABLE_REVISION_SAVED,),
+    _n(11, "oc.numbers-with-manners", "Table Formula", KIND_RECEIPT, (EventFamily.TABLE_REVISION_SAVED,),
        "Save a typed table with a working formula."),
     _n(12, "oc.wiki-within", "A Wiki Within", KIND_RECEIPT, (EventFamily.WIKI_PAGE_COMMITTED,),
        "Commit a Wiki page with a real link."),
@@ -198,18 +201,18 @@ CATALOG: tuple[AchievementDefinition, ...] = (
        "Move a Timeline event to a new date."),
     _n(19, "oc.picture-this", "Picture This", KIND_RECEIPT, (EventFamily.CLIPBOARD_IMAGE_INSERTED,),
        "Insert a clipboard image into a document."),
-    _n(20, "oc.baggage-included", "Baggage Included", KIND_RECEIPT, (EventFamily.DOCUMENT_MOVE_COMMITTED,),
+    _n(20, "oc.baggage-included", "Move With Attachments", KIND_RECEIPT, (EventFamily.DOCUMENT_MOVE_COMMITTED,),
        "Move a document with its attachments intact."),
     _n(21, "oc.impish", "Impish", KIND_RECEIPT, (EventFamily.IMPS_PROJECT_SAVED, EventFamily.IMPS_PROJECT_REOPENED),
        "Save and reopen a layered Imps project."),
     _n(22, "oc.take-the-tools", "Take the Tools With You", KIND_RECEIPT, (EventFamily.IMPS_PROJECT_EXPORTED,),
        "Export an editable Imps project."),
-    _n(23, "oc.return-of-the-byte", "Return of the Byte", KIND_RECEIPT, (EventFamily.LORE_RESTORE_COMMITTED,),
+    _n(23, "oc.return-of-the-byte", "Version Restored", KIND_RECEIPT, (EventFamily.LORE_RESTORE_COMMITTED,),
        "Restore a Lore version and match its hash."),
     _n(24, "oc.packed-and-checked", "Packed and Checked", KIND_RECEIPT, (EventFamily.EXPORT_MANIFEST_VALIDATED,),
        "Finish a scoped export with a valid manifest."),
     _n(25, "oc.house-colours", "House Colours", "mixed", (EventFamily.THEME_PREFERENCE_SAVED, EventFamily.THEME_SETTINGS_LOADED),
-       "Save a theme and see it rehydrate."),
+       "Save a theme, then reopen settings with that theme selected."),
     _n(26, "oc.read-the-house", "Read the House", KIND_UI, (EventFamily.OFFICIAL_DOC_OPENED,),
        "Open an official documentation page."),
     _n(27, "oc.under-the-markdown", "Under the Markdown", KIND_UI, (EventFamily.FORMATTING_DEMO_TOGGLED,),
@@ -223,12 +226,32 @@ CATALOG: tuple[AchievementDefinition, ...] = (
     _n(31, "oc.clankshop-visit", "A Visit to Clankshop", KIND_UI, (EventFamily.SURFACE_VISITED,),
        "Visit the visible Clankshop."),
     _n(32, "oc.clankshop-play", "A Different View", KIND_UI, (EventFamily.SURFACE_VISITED,),
-       "Deliberately view a Clankshop game presentation."),
+       "Open a game in Clankshop."),
+    _n(33, "oc.hex-author", "First Hex", KIND_RECEIPT, (EventFamily.HEX_GENERAL_CREATED,),
+       "Create a general Hex."),
+    _n(34, "oc.compare-vote", "Model Comparison", KIND_RECEIPT, (EventFamily.COMPARE_VOTE_RECORDED,),
+       "Choose a winner or a tie after comparing two or more model responses."),
+    _n(35, "oc.recording-draft", "Recorded Skill", KIND_RECEIPT, (EventFamily.SKILL_RECORDING_DRAFTED,),
+       "Create a skill draft from a recording."),
+    _n(36, "oc.graph-explorer", "Graph Explorer", KIND_AGGREGATE, (),
+       "Open both Graph modes, pan and zoom a populated view, and apply a filter that changes the results.", depends_on=("N14", "N15", "N16")),
+    _n(37, "oc.memory-curator", "Memory Curator", KIND_AGGREGATE, (),
+       "Accept a suggested memory and open a memory from search results.", depends_on=("N05", "N06")),
+    _n(38, "oc.working-notebook", "Linked Notebook", KIND_AGGREGATE, (),
+       "Save a linked Wiki page and follow a document link you created.", depends_on=("N12", "N13")),
+    _n(39, "oc.illustration-workflow", "Editable Illustration", KIND_AGGREGATE, (),
+       "Reopen a layered Imps project and export an editable project.", depends_on=("N21", "N22")),
+    _n(40, "oc.planned-work", "Scheduled Work", KIND_AGGREGATE, (),
+       "Run a scheduled task successfully and check off a task in its source document.", depends_on=("N03", "N17")),
+    _n(41, "oc.chat-review", "Chat and Compare", KIND_AGGREGATE, (),
+       "Complete a chat turn and vote on a model comparison.", depends_on=("N02", "N34")),
+    _n(42, "oc.class-author", "Course Materials", KIND_AGGREGATE, (),
+       "Create a document from a template and publish a class you previewed.", depends_on=("N07", "N28")),
     _s(1, "oc.five-branches", "Five Branches", KIND_UI, (EventFamily.SURFACE_VISITED,),
        "Visit five core surfaces."),
-    _s(2, "oc.same-clank-new-digs", "Same Clank, New Digs", "mixed", (EventFamily.CHAT_WORKSPACE_REBOUND, EventFamily.CHAT_ACTION_COMPLETED),
+    _s(2, "oc.same-clank-new-digs", "Conversation Across Workspaces", "mixed", (EventFamily.CHAT_WORKSPACE_REBOUND, EventFamily.CHAT_ACTION_COMPLETED),
        "Rebind a chat to a new workspace and keep using it."),
-    _s(3, "oc.nothing-up-sleeve", "Nothing Up My Sleeve", KIND_UI, (EventFamily.SOURCE_VIEW_CYCLE,),
+    _s(3, "oc.nothing-up-sleeve", "Source Round Trip", KIND_UI, (EventFamily.SOURCE_VIEW_CYCLE,),
        "Cycle rich/source/rich without changing the source."),
     _s(4, "oc.not-first-rodeo", "Not My First Rodeo", KIND_AGGREGATE, (),
        "Earn ten distinct normal achievements."),
@@ -237,8 +260,8 @@ CATALOG: tuple[AchievementDefinition, ...] = (
     _u(2, "oc.many-tongues", "Many Tongues, One Notebook", KIND_RECEIPT, (EventFamily.DOCUMENT_RICH_REGION_SAVED,),
        "Save rich comment regions in five languages."),
     _u(3, "oc.full-house", "Full House", KIND_AGGREGATE, (),
-       "Earn every normal achievement in this catalog.",
-       depends_on=tuple(f"N{i:02d}" for i in range(1, 31)) + tuple(f"S{i:02d}" for i in range(1, 5))),
+       "Earn the original 32 visible achievements and four mystery achievements.",
+       depends_on=tuple(f"N{i:02d}" for i in range(1, 33)) + tuple(f"S{i:02d}" for i in range(1, 5))),
 )
 
 BY_ID: dict[str, AchievementDefinition] = {item.id: item for item in CATALOG}
@@ -265,7 +288,7 @@ U02_COMMENT_GRAMMARS = frozenset({
 U02_EXCLUDED_GRAMMARS = frozenset({"markdown", "md", "plaintext", "plain-text", "text", "json", "json-strict"})
 U02_REQUIRED_GRAMMARS = 5
 
-U03_REQUIRES_NORMAL = frozenset(NORMAL_IDS)
+U03_REQUIRES_NORMAL = frozenset(BY_ID["U03"].depends_on)
 S04_REQUIRED_N_AWARDS = 10
 N29_REQUIRED_LESSONS = 30
 
@@ -1245,6 +1268,12 @@ _FAMILY_INDEX: dict[str, tuple[str, ...]] = {}
 for _aid, _checker in _SINGLE_CHECKERS.items():
     for _family in BY_ID[_aid].event_families:
         _FAMILY_INDEX[_family] = _FAMILY_INDEX.get(_family, ()) + (_aid,)
+# A committed receipt from each of these workflows carries the proof itself.
+_RECEIPT_AWARDS = frozenset({"N33", "N34", "N35"})
+for _aid in _RECEIPT_AWARDS:
+    _FAMILY_INDEX[BY_ID[_aid].event_families[0]] = (_aid,)
+
+_WORKFLOW_AWARDS = tuple(item for item in CATALOG if item.rarity == "normal" and item.depends_on)
 # S03 has a second leg (return to rich) handled alongside the family.
 _FAMILY_INDEX[EventFamily.SOURCE_VIEW_CYCLE] = _FAMILY_INDEX.get(EventFamily.SOURCE_VIEW_CYCLE, ()) + ("S03-close",)
 _FAMILY_INDEX[EventFamily.GUIDE_LESSON_COMPLETED] = _FAMILY_INDEX.get(EventFamily.GUIDE_LESSON_COMPLETED, ()) + ("N29",)
@@ -1363,7 +1392,10 @@ class TreeHouseAchievementEngine:
         checkers = _FAMILY_INDEX_FROZEN.get(event.event_family, ())
         for name in checkers:
             qualification: Qualification | None = None
-            if name == "S03-close":
+            if name in _RECEIPT_AWARDS:
+                if event.kind == KIND_RECEIPT:
+                    qualification = Qualification(name, (event.source_event_id,), {})
+            elif name == "S03-close":
                 qualification = _check_s03_close(state, event)
             elif name == "N29":
                 qualification = _check_n29(state, event, earned)
@@ -1407,6 +1439,14 @@ class TreeHouseAchievementEngine:
                 if record is not None:
                     produced.append(record)
                     earned.add(record.achievement_id)
+        for definition in _WORKFLOW_AWARDS:
+            if definition.id in earned or not earned.issuperset(definition.depends_on):
+                continue
+            qualification = Qualification(definition.id, definition.depends_on, {})
+            record = self._commit_award(account_id, qualification, via=via, occurred_at=_now_iso())
+            if record is not None:
+                produced.append(record)
+                earned.add(definition.id)
         if "S04" not in earned:
             qualification = _check_s04(earned)
             if qualification is not None:

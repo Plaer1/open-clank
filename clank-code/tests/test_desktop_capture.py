@@ -344,3 +344,36 @@ async def test_execute_tool_block_final_door_builds_owner_workspace_importer(mon
     )
     assert result["resource"]["resource_key"] == "rr2.owner-bound"
     assert captured == {"owner": "alice", "account_id": "acct-alice", "workspace": "/authorized"}
+
+
+@pytest.mark.asyncio
+async def test_scoped_native_capture_uses_owner_opt_in_before_any_screen_read(tmp_path, monkeypatch):
+    import json
+    from src import tool_execution
+    from src.openclank.lifetools_server import LifetoolsCallScope, call_tool
+
+    seen = []
+    monkeypatch.setattr(tool_execution, "_copal_account_id", lambda owner: (owner, "acct", None))
+    monkeypatch.setattr(tool_execution, "_trusted_workspace_from_id", lambda path, **kwargs: path)
+    monkeypatch.setattr(capture, "host_files_importer", lambda **kwargs: object())
+    monkeypatch.setattr(capture, "capture_enabled", lambda owner: seen.append(owner) or False)
+    scope = LifetoolsCallScope("alice", "chat", str(tmp_path), "workspace")
+    result = await call_tool("capture_desktop", {"action": "capture", "target": "portal"}, scope=scope)
+    output = json.loads(result[0].text)
+    assert output.get("exit_code") == 1 and seen == ["alice"], output
+
+
+@pytest.mark.asyncio
+async def test_native_desktop_reports_unbound_worker_without_touching_control(monkeypatch):
+    import json
+    from src import settings
+    from src.openclank.lifetools_server import LifetoolsCallScope, call_tool
+    from src.openclank.native_chat_tools import chat_tool_schemas
+
+    names = {"control_desktop", "inspect_desktop", "control_desktop_status"}
+    assert {t["name"] for t in chat_tool_schemas(names, canonical=True, mode="agent")} == names
+    for enabled, expected in [(False, "opt_in_required"), (True, "isolated_desktop_worker_unavailable")]:
+        monkeypatch.setattr(settings, "get_user_setting", lambda key, owner, default: owner == "alice" and enabled)
+        for name in names:
+            reply = await call_tool(name, {"action": "stop"}, scope=LifetoolsCallScope("alice", "chat", None, ""))
+            assert json.loads(reply[0].text)["code"] == expected

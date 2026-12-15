@@ -2,8 +2,8 @@
   "id": "batch-104",
   "group": "treehouse",
   "surface": "treehouse",
-  "entry_count": 43,
-  "character_count": 4433,
+  "entry_count": 63,
+  "character_count": 6428,
   "complexity": "mixed",
   "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
@@ -529,6 +529,246 @@
       "status": "live",
       "locations": [
         "static/treehouse-troubleshooting.html:111"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.chat-review.summary",
+      "source": "Complete a chat turn and vote on a model comparison.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:246"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.chat-review.title",
+      "source": "Chat and Compare",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:246"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.class-author.summary",
+      "source": "Create a document from a template and publish a class you previewed.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:248"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.class-author.title",
+      "source": "Course Materials",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:248"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.compare-vote.summary",
+      "source": "Choose a winner or a tie after comparing two or more model responses.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:232"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.compare-vote.title",
+      "source": "Model Comparison",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:232"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.graph-explorer.summary",
+      "source": "Open both Graph modes, pan and zoom a populated view, and apply a filter that changes the results.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:236"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.graph-explorer.title",
+      "source": "Graph Explorer",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:236"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.hex-author.summary",
+      "source": "Create a general Hex.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:230"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.hex-author.title",
+      "source": "First Hex",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:230"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.illustration-workflow.summary",
+      "source": "Reopen a layered Imps project and export an editable project.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:242"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.illustration-workflow.title",
+      "source": "Editable Illustration",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:242"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.memory-curator.summary",
+      "source": "Accept a suggested memory and open a memory from search results.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:238"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.memory-curator.title",
+      "source": "Memory Curator",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:238"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.planned-work.summary",
+      "source": "Run a scheduled task successfully and check off a task in its source document.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:244"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.planned-work.title",
+      "source": "Scheduled Work",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:244"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.recording-draft.summary",
+      "source": "Create a skill draft from a recording.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:234"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.recording-draft.title",
+      "source": "Recorded Skill",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:234"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.working-notebook.summary",
+      "source": "Save a linked Wiki page and follow a document link you created.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:240"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.working-notebook.title",
+      "source": "Linked Notebook",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/treehouse_achievements.py:240"
       ],
       "context": "",
       "complexity": "label"

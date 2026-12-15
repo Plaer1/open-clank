@@ -155,41 +155,50 @@ const RESET_FENCE_BYTES:usize=16*1024*1024;
 const RESET_FENCE_VALUE_BYTES:i32=4*1024*1024;
 const RESET_FENCE_TIME:std::time::Duration=std::time::Duration::from_secs(5);
 
-pub(crate) struct ResetFenceBudget {
-    // The exclusive connection mutex remains held and the connection outlives
-    // this guard; no connection move occurs before Drop restores its settings.
-    conn:*const Connection, previous_limit:i32, deadline:std::time::Instant,
-    rows:usize, bytes:usize,
+pub(crate) struct ResetFenceBudget<'db> {
+    _progress: Option<crate::sqlite_budget::ProgressScope>,
+    _length: Option<crate::sqlite_budget::LengthLimit<'db>>,
+    deadline: std::time::Instant,
+    rows: usize,
+    bytes: usize,
 }
-impl ResetFenceBudget {
-    pub(crate) fn install(conn:&Connection)->Self {Self::install_bounded(conn,RESET_FENCE_TIME)}
-    pub(crate) fn install_bounded(conn:&Connection,timeout:std::time::Duration)->Self {
-        use std::sync::{Arc,atomic::{AtomicUsize,Ordering}};
-        let deadline=std::time::Instant::now()+timeout.min(RESET_FENCE_TIME);
-        let previous_limit=unsafe {rusqlite::ffi::sqlite3_limit(conn.handle(),rusqlite::ffi::SQLITE_LIMIT_LENGTH,-1)};
-        unsafe {rusqlite::ffi::sqlite3_limit(conn.handle(),rusqlite::ffi::SQLITE_LIMIT_LENGTH,previous_limit.min(RESET_FENCE_VALUE_BYTES));}
-        let steps=Arc::new(AtomicUsize::new(0));
-        conn.progress_handler(128,Some(move || steps.fetch_add(128,Ordering::Relaxed)>=RESET_FENCE_VM_STEPS || std::time::Instant::now()>=deadline));
-        Self{conn,previous_limit,deadline,rows:0,bytes:0}
+impl<'db> ResetFenceBudget<'db> {
+    pub(crate) fn install(conn: &'db Connection) -> Self {
+        Self::install_bounded(conn, RESET_FENCE_TIME)
     }
-    // Read-only nested verification must not replace an outer progress handler.
-    fn detached()->Self {Self{conn:std::ptr::null(),previous_limit:0,deadline:std::time::Instant::now()+RESET_FENCE_TIME,rows:0,bytes:0}}
-    pub(crate) fn check(&mut self,bytes:usize)->Result<(),String> {
-        if bytes>0 {self.rows=self.rows.saturating_add(1);self.bytes=self.bytes.saturating_add(bytes);}
-        if self.rows>RESET_FENCE_ROWS || self.bytes>RESET_FENCE_BYTES || std::time::Instant::now()>=self.deadline {
+
+    pub(crate) fn install_bounded(conn: &'db Connection, timeout: std::time::Duration) -> Self {
+        let deadline = std::time::Instant::now() + timeout.min(RESET_FENCE_TIME);
+        let mut steps = 0usize;
+        let progress = crate::sqlite_budget::ProgressScope::start(conn, move |interval| {
+            steps = steps.saturating_add(interval);
+            steps > RESET_FENCE_VM_STEPS || std::time::Instant::now() >= deadline
+        }).expect("Memery connection must own a progress handler");
+        Self {
+            _progress: Some(progress),
+            _length: Some(crate::sqlite_budget::LengthLimit::new(conn, RESET_FENCE_VALUE_BYTES)),
+            deadline, rows: 0, bytes: 0,
+        }
+    }
+
+    // Read-only nested verification shares the enclosing SQL progress handler.
+    fn detached() -> Self {
+        Self {
+            _progress: None, _length: None,
+            deadline: std::time::Instant::now() + RESET_FENCE_TIME,
+            rows: 0, bytes: 0,
+        }
+    }
+
+    pub(crate) fn check(&mut self, bytes: usize) -> Result<(), String> {
+        if bytes > 0 {
+            self.rows = self.rows.saturating_add(1);
+            self.bytes = self.bytes.saturating_add(bytes);
+        }
+        if self.rows > RESET_FENCE_ROWS || self.bytes > RESET_FENCE_BYTES || std::time::Instant::now() >= self.deadline {
             return Err("reset fence work budget exceeded".into());
         }
         Ok(())
-    }
-}
-impl Drop for ResetFenceBudget {
-    fn drop(&mut self) {
-        if self.conn.is_null() {return;}
-        // SAFETY: installation is private to the locked owner connection, and
-        // this guard is dropped after its transaction and before that lock.
-        let conn=unsafe{&*self.conn};
-        conn.progress_handler(0,None::<fn()->bool>);
-        unsafe {rusqlite::ffi::sqlite3_limit(conn.handle(),rusqlite::ffi::SQLITE_LIMIT_LENGTH,self.previous_limit);}
     }
 }
 
@@ -1266,10 +1275,10 @@ pub struct S08PolicyTerminalRequest {pub version:u32,pub attempt:S08ModelAttempt
 pub struct JournalDeltaStatusRequest {pub version:u32,pub owner:String,pub workspace_id:String,pub account_id:String,pub policy_projection:PolicyPublicationRefs,pub selection_sha256:String,pub prepare:S08ModelPrepareRequest}
 
 /// An internal borrowed proof; it is not a serializable authorization token.
-pub(crate) struct VerifiedS08PolicyAttempt<'tx,'db> {tx:&'tx Transaction<'db>,view:owner_custody::VerifiedCustodyView<'tx,'db>,budget_id:*const ResetFenceBudget,request:S08ModelAttemptRequest}
+pub(crate) struct VerifiedS08PolicyAttempt<'tx,'db> {tx:&'tx Transaction<'db>,view:owner_custody::VerifiedCustodyView<'tx,'db>,budget_id:*const (),request:S08ModelAttemptRequest}
 impl<'tx,'db> VerifiedS08PolicyAttempt<'tx,'db> {
     pub(crate) fn revalidate(&self,tx:&Transaction<'_>,budget:&mut ResetFenceBudget)->Result<(),RepositoryError> {
-        if !std::ptr::eq(self.tx,tx) || !std::ptr::eq(self.budget_id,budget as *const ResetFenceBudget) {return Err(RepositoryError::NotFound)}
+        if !std::ptr::eq(self.tx,tx) || !std::ptr::eq(self.budget_id,(budget as *const ResetFenceBudget).cast::<()>()) {return Err(RepositoryError::NotFound)}
         self.view.for_captured(tx,&self.request.original.selection.owner)?;
         V2Repository::verify_s08_policy_attempt(tx,&self.request,budget)
     }
@@ -1278,7 +1287,7 @@ impl<'tx,'db> VerifiedS08PolicyAttempt<'tx,'db> {
     // inserted between these checkpoints; recheck every mutable authority
     // and the exact current target without replaying the same admissions.
     fn target_checkpoint(&self,tx:&Transaction<'_>,budget:&mut ResetFenceBudget)->Result<f64,RepositoryError> {
-        if !std::ptr::eq(self.tx,tx) || !std::ptr::eq(self.budget_id,budget as *const ResetFenceBudget) || self.request.original.output_kind!="importance_target" {return Err(RepositoryError::NotFound)}
+        if !std::ptr::eq(self.tx,tx) || !std::ptr::eq(self.budget_id,(budget as *const ResetFenceBudget).cast::<()>()) || self.request.original.output_kind!="importance_target" {return Err(RepositoryError::NotFound)}
         let m=&self.request.original;let selection=&m.selection;
         self.view.for_captured(tx,&selection.owner)?;
         V2Repository::s08_model_attempt_reserve_fact(tx,&self.request,budget)?;
@@ -3255,13 +3264,13 @@ impl<'a> V2Repository<'a> {
     pub(crate) fn fence_queued_origin(&mut self,owner:&str,workspace:&str,source:&QueuedArchiveSourceRef)->Result<Value,RepositoryError>{
         self.fence_queued_origin_inner(owner,workspace,source,None)
     }
-    pub(crate) fn fence_queued_origin_reset(&mut self,owner:&str,workspace:&str,source:&QueuedArchiveSourceRef,reset:&ResetFenceBinding,budget:&mut ResetFenceBudget)->Result<Value,RepositoryError>{
+    pub(crate) fn fence_queued_origin_reset(&self,owner:&str,workspace:&str,source:&QueuedArchiveSourceRef,reset:&ResetFenceBinding,budget:&mut ResetFenceBudget)->Result<Value,RepositoryError>{
         if reset.mode.is_some(){return Err(RepositoryError::Validation("queued reset mode unavailable".into()));}
         self.fence_queued_origin_inner(owner,workspace,source,Some((reset,budget)))
     }
-    pub(crate) fn read_queued_reset_fence(&mut self,owner:&str,workspace:&str,source:&QueuedArchiveSourceRef,reset:&ResetFenceBinding,budget:&mut ResetFenceBudget)->Result<Value,RepositoryError>{
+    pub(crate) fn read_queued_reset_fence(&self,owner:&str,workspace:&str,source:&QueuedArchiveSourceRef,reset:&ResetFenceBinding,budget:&mut ResetFenceBudget)->Result<Value,RepositoryError>{
         if reset.mode.is_some(){return Err(RepositoryError::Validation("queued reset mode unavailable".into()));}
-        let tx=self.conn.transaction_with_behavior(TransactionBehavior::Deferred)?;require_guarded_epoch(&tx)?;
+        let tx=Transaction::new_unchecked(self.conn, TransactionBehavior::Deferred)?;require_guarded_epoch(&tx)?;
         check_reset_fence_binding(&tx,owner,&source.account_id,reset,budget)?;
         let state=validate_queued_origin(&tx,owner,workspace,source,true)?;
         if !matches!(state.as_str(),"forget_requested"|"forgotten") {return Err(RepositoryError::NotFound);}
@@ -3273,8 +3282,8 @@ impl<'a> V2Repository<'a> {
         let result=json!({"version":1,"source_id":source_id,"origin_id":queued_origin_id(source)?,"source":source,"state":"already_fenced","visibility":"closed","covered":["queued_origin_only"]});
         tx.commit()?;Ok(result)
     }
-    fn fence_queued_origin_inner(&mut self,owner:&str,workspace:&str,source:&QueuedArchiveSourceRef,mut reset:Option<(&ResetFenceBinding,&mut ResetFenceBudget)>)->Result<Value,RepositoryError>{
-        let tx=self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;require_guarded_epoch(&tx)?;
+    fn fence_queued_origin_inner(&self,owner:&str,workspace:&str,source:&QueuedArchiveSourceRef,mut reset:Option<(&ResetFenceBinding,&mut ResetFenceBudget)>)->Result<Value,RepositoryError>{
+        let tx=Transaction::new_unchecked(self.conn, TransactionBehavior::Immediate)?;require_guarded_epoch(&tx)?;
         if let Some((binding,budget))=reset.as_mut() { check_reset_fence_binding(&tx,owner,&source.account_id,binding,budget)?; }
         validate_queued_origin(&tx,owner,workspace,source,true)?;
         let source_id=source.stable_source_id()?;
@@ -3738,7 +3747,12 @@ impl<'a> V2Repository<'a> {
                 "Memery v2 schema is unavailable".into(),
             ));
         }
+        crate::sqlite_budget::prepare(conn)?;
         Ok(Self { conn })
+    }
+
+    pub(crate) fn reset_fence_budget(&self) -> ResetFenceBudget<'_> {
+        ResetFenceBudget::install(self.conn)
     }
 
     pub fn create_entity(
@@ -4252,17 +4266,14 @@ impl<'a> V2Repository<'a> {
     /// Fixed issuer only: immutable account and policy are rechecked by the host;
     /// this transaction independently checks the same policy projection at commit.
     pub(crate) fn bootstrap_question_seeds(&mut self, request:&QuestionSeedBootstrapRequest)->Result<Value,RepositoryError>{
-        let deadline=std::time::Instant::now()+std::time::Duration::from_millis(100);
-        let mut remaining=1000usize;
-        self.conn.progress_handler(1000,Some(move || {remaining=remaining.saturating_sub(1);remaining==0 || std::time::Instant::now()>=deadline}));
-        let result=self.bootstrap_question_seeds_inner(request);
-        self.conn.progress_handler(0,None::<fn()->bool>);
-        result
-    }
-
-    fn bootstrap_question_seeds_inner(&mut self, request:&QuestionSeedBootstrapRequest)->Result<Value,RepositoryError>{
         if request.version!=2 || [&request.owner,&request.account_id,&request.workspace_id,&request.request_key].iter().any(|v|v.is_empty() || v.trim()!=v.as_str() || v.len()>512) {return Err(RepositoryError::NotFound);}
+        let deadline=std::time::Instant::now()+std::time::Duration::from_millis(100);
         let tx=self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let mut steps = 0usize;
+        let progress = crate::sqlite_budget::ProgressScope::start(&tx, move |interval| {
+            steps = steps.saturating_add(interval);
+            steps >= 1_000_000 || std::time::Instant::now() >= deadline
+        })?;
         require_guarded_epoch(&tx)?;
         if !question_semantics_capability(&tx)? {return Err(RepositoryError::NotFound);}
         require_policy_projection(&tx,&request.account_id,&request.workspace_id,Some(&request.policy_projection))?;
@@ -4336,6 +4347,7 @@ impl<'a> V2Repository<'a> {
         let receipt_actor=RevisionActor{actor_type:"system".into(),actor_id:"memory-question-seed".into(),reason:"s09.question-seed-receipt.v1".into(),source_event_id:None};
         insert_guarded_change_set(&tx,owner,&change_id,&receipt_actor,&operation,&operation_hash,&result,&now)?;
         insert_outbox(&tx,owner,&change_id,"question_seed_bootstrap",&json!({"version":1,"operation_sha256":operation_hash,"result":result}),1,&now)?;
+        drop(progress);
         tx.commit()?;Ok(json!({"version":1,"state":"applied","assistant_entity_id":assistant,"handler_entity_id":handler,"created":created,"visibility":"not_rechecked"}))
     }
 
@@ -4913,10 +4925,11 @@ impl<'a> V2Repository<'a> {
 
     pub(crate) fn helped_capability_unexposed(&mut self,owner:&str)->Result<Value,RepositoryError> {
         if owner.is_empty() || owner.trim()!=owner || owner.len()>512 {return Err(RepositoryError::NotFound)}
-        let _budget=ResetFenceBudget::install(self.conn);
-        let tx=self.conn.transaction_with_behavior(TransactionBehavior::Deferred)?;require_guarded_epoch(&tx)?;
+        let tx=self.conn.transaction_with_behavior(TransactionBehavior::Deferred)?;
+        let _budget=ResetFenceBudget::install(&tx);
+        require_guarded_epoch(&tx)?;
         if !Self::helped_indexes_present(&tx,owner)? {return Err(RepositoryError::NotFound)}
-        tx.commit()?;Ok(json!({"version":1,"state":"ready","phase":"helped_observation"}))
+        drop(_budget);tx.commit()?;Ok(json!({"version":1,"state":"ready","phase":"helped_observation"}))
     }
 
     // Private scaffold: no phase exposes this until the offline capability and
@@ -4973,8 +4986,8 @@ impl<'a> V2Repository<'a> {
     }
 
     pub(crate) fn append_helped_unexposed(&mut self, request:&HelpedObservation) -> Result<Value,RepositoryError> {
-        let _budget=ResetFenceBudget::install(self.conn);
         let tx=self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let _budget=ResetFenceBudget::install(&tx);
         require_guarded_epoch(&tx)?;
         // The writer cannot be reached until the complete optional profile is
         // installed and the caller has revalidated the host human/source scope.
@@ -4993,12 +5006,13 @@ impl<'a> V2Repository<'a> {
             insert_outbox(&tx,&request.owner,&event_id,"s06_helped",&serde_json::from_str(&raw)?,revision,&now)?;
         }
         let receipt_sha256=sha256_hex(raw.as_bytes());
-        tx.commit()?;Ok(json!({"version":1,"state":"applied","event_id":event_id,"receipt_sha256":receipt_sha256}))
+        drop(_budget);tx.commit()?;Ok(json!({"version":1,"state":"applied","event_id":event_id,"receipt_sha256":receipt_sha256}))
     }
 
     pub(crate) fn helped_status_unexposed(&mut self, request:&HelpedObservation, current:&ObservationOriginAuthority) -> Result<Value,RepositoryError> {
-        let _budget=ResetFenceBudget::install(self.conn);
-        let tx=self.conn.transaction_with_behavior(TransactionBehavior::Deferred)?;require_guarded_epoch(&tx)?;
+        let tx=self.conn.transaction_with_behavior(TransactionBehavior::Deferred)?;
+        let _budget=ResetFenceBudget::install(&tx);
+        require_guarded_epoch(&tx)?;
         if !Self::helped_indexes_present(&tx,&request.owner)? {return Err(RepositoryError::NotFound)}
         let event_id=Self::helped_id(request)?;
         if request.version!=1 || request.producer!="host_human_review.v1" || request.request_key!=Self::helped_key(request)? {return Err(RepositoryError::NotFound)}
@@ -5014,7 +5028,7 @@ impl<'a> V2Repository<'a> {
         if object.get("source_id")!=Some(&json!(source_id)) {return Err(RepositoryError::NotFound)}
         let paired:Option<(String,i64)>=tx.query_row("SELECT payload_json,source_revision FROM fm_v2_outbox WHERE owner_id=? AND event_id=? AND change_set_id=? AND kind='s06_helped'",params![request.owner,format!("outbox_{event_id}_s06_helped"),event_id],|r|Ok((r.get(0)?,r.get(1)?))).optional()?;
         if paired.as_ref().is_none_or(|(p,r)|p!=&raw || *r!=revision) {return Err(RepositoryError::NotFound);}
-        tx.commit()?;Ok(json!({"version":1,"state":"applied","event_id":event_id,"receipt_sha256":hash}))
+        drop(_budget);tx.commit()?;Ok(json!({"version":1,"state":"applied","event_id":event_id,"receipt_sha256":hash}))
     }
 
     pub(crate) fn append_admitted_observation(&mut self, request:&AdmittedObservation) -> Result<String,RepositoryError> {
@@ -5176,8 +5190,9 @@ impl<'a> V2Repository<'a> {
         if request.version!=1 || owner.is_empty() || workspace.is_empty() || account.is_empty() || source.account_id!=account || !(1..=200).contains(&limit)
             || after.is_some_and(|v|v.is_empty() || v.len()>512 || v.trim()!=v) {return Err(RepositoryError::NotFound);}
         source.validate()?;
-        let _budget=ResetFenceBudget::install(self.conn);
-        let tx=self.conn.transaction_with_behavior(TransactionBehavior::Deferred)?;require_guarded_epoch(&tx)?;
+        let tx=self.conn.transaction_with_behavior(TransactionBehavior::Deferred)?;
+        let _budget=ResetFenceBudget::install(&tx);
+        require_guarded_epoch(&tx)?;
         if !Self::helped_indexes_present(&tx,owner)? {return Err(RepositoryError::NotFound);}
         validate_observation_origin(&tx,owner,workspace,source,authority)?;
         let source_id=host_archive_source_id(source)?;
@@ -5213,6 +5228,7 @@ impl<'a> V2Repository<'a> {
         }
         let next_after=if rows.len()>limit {Some(rows[limit-1].0.clone())} else {None};
         if next_after.is_some() {partial=true}
+        drop(_budget);
         tx.commit()?;Ok(json!({"version":1,"state":if partial {"partial"} else {"ready"},"items":items,"next_after":next_after}))
     }
 
@@ -5380,7 +5396,7 @@ impl<'a> V2Repository<'a> {
         Ok(request)
     }
 
-    fn read_found_in_transaction_phase(ctx:&mut S08PhaseRead<'_, '_, '_>, owner:&str, workspace:&str, event_id:&str, authority:&ObservationOriginAuthority) -> Result<FoundObservation,RepositoryError> {
+    fn read_found_in_transaction_phase(ctx:&mut S08PhaseRead<'_, '_, '_, '_>, owner:&str, workspace:&str, event_id:&str, authority:&ObservationOriginAuthority) -> Result<FoundObservation,RepositoryError> {
         let tx=ctx.proof.tx;
         let (hash,raw):(String,String)=tx.query_row("SELECT content_hash,operation_metadata_json FROM fm_v2_change_sets WHERE owner_id=? AND change_set_id=? AND reason='s06.found.v1'",params![owner,event_id],|r|Ok((s08_bounded_first(r,0)?,r.get(1)?))).optional()?.ok_or(RepositoryError::NotFound)?;
         ctx.budget.check(raw.len()).map_err(RepositoryError::Validation)?;
@@ -5409,7 +5425,7 @@ impl<'a> V2Repository<'a> {
         Ok(request)
     }
 
-    fn read_admitted_in_transaction_phase(ctx:&mut S08PhaseRead<'_, '_, '_>, owner:&str, workspace:&str, event_id:&str, authority:&ObservationOriginAuthority) -> Result<AdmittedObservation,RepositoryError> {
+    fn read_admitted_in_transaction_phase(ctx:&mut S08PhaseRead<'_, '_, '_, '_>, owner:&str, workspace:&str, event_id:&str, authority:&ObservationOriginAuthority) -> Result<AdmittedObservation,RepositoryError> {
         let tx=ctx.proof.tx;
         if !Self::admitted_indexes_present(&tx,owner)? { return Err(RepositoryError::NotFound); }
         let (hash,raw):(String,String)=tx.query_row("SELECT content_hash,operation_metadata_json FROM fm_v2_change_sets WHERE owner_id=? AND change_set_id=? AND reason='s06.admitted.v1'",params![owner,event_id],|r|Ok((s08_bounded_first(r,0)?,r.get(1)?))).optional()?.ok_or(RepositoryError::NotFound)?;
@@ -5432,7 +5448,7 @@ impl<'a> V2Repository<'a> {
         Ok(request)
     }
 
-    fn read_context_admitted_in_transaction_phase(ctx:&mut S08PhaseRead<'_, '_, '_>, owner:&str, workspace:&str, event_id:&str, authority:&ObservationOriginAuthority) -> Result<ContextAdmittedObservation,RepositoryError> {
+    fn read_context_admitted_in_transaction_phase(ctx:&mut S08PhaseRead<'_, '_, '_, '_>, owner:&str, workspace:&str, event_id:&str, authority:&ObservationOriginAuthority) -> Result<ContextAdmittedObservation,RepositoryError> {
         let tx=ctx.proof.tx;
         if !Self::admitted_indexes_present(&tx,owner)? || !Self::context_admitted_present(&tx)? { return Err(RepositoryError::NotFound); }
         let (hash,raw):(String,String)=tx.query_row("SELECT content_hash,operation_metadata_json FROM fm_v2_change_sets WHERE owner_id=? AND change_set_id=? AND reason='s06.admitted.v1'",params![owner,event_id],|r|Ok((s08_bounded_first(r,0)?,r.get(1)?))).optional()?.ok_or(RepositoryError::NotFound)?;
@@ -5474,7 +5490,7 @@ impl<'a> V2Repository<'a> {
         } Ok(())
     }
 
-    fn require_live_s08_knowledge_phase(ctx:&mut S08PhaseRead<'_, '_, '_>,owner:&str,workspace:&str,project:&str,revision:&KnowledgeRevision) -> Result<(),RepositoryError> {
+    fn require_live_s08_knowledge_phase(ctx:&mut S08PhaseRead<'_, '_, '_, '_>,owner:&str,workspace:&str,project:&str,revision:&KnowledgeRevision) -> Result<(),RepositoryError> {
         let conn=ctx.proof.tx;
         if revision.source_event_id.is_some() && revision.payload.evidence_ids.is_empty() {return Err(RepositoryError::NotFound);}
         if revision.payload.evidence_ids.len()>128 {return Err(RepositoryError::NotFound);}
@@ -5559,7 +5575,7 @@ impl<'a> V2Repository<'a> {
         Ok(seen)
     }
 
-    fn validate_s08_rules_selection_phase(ctx:&mut S08PhaseRead<'_, '_, '_>,request:&S08RulesSelection,now:chrono::DateTime<chrono::Utc>,enforce_window:bool) -> Result<std::collections::BTreeSet<String>,RepositoryError> {
+    fn validate_s08_rules_selection_phase(ctx:&mut S08PhaseRead<'_, '_, '_, '_>,request:&S08RulesSelection,now:chrono::DateTime<chrono::Utc>,enforce_window:bool) -> Result<std::collections::BTreeSet<String>,RepositoryError> {
         let tx=ctx.proof.tx;
         let ids=[&request.owner,&request.workspace_id,&request.source_account_id,&request.idempotency_key];
         let target_mode=if let Some(target)=request.importance_target.as_ref() {
@@ -5910,7 +5926,7 @@ impl<'a> V2Repository<'a> {
         Self::verify_s08_policy_attempt(tx,r,budget)?;
         let database:String=tx.query_row("SELECT value FROM fm_meta WHERE key='database_id'",[],|row|row.get(0))?;let selection=&r.original.selection;
         let view=owner_custody::verified_or_direct_custody_view(tx,&database,&selection.source_account_id,&selection.owner,&selection.owner,budget)?;
-        Ok(VerifiedS08PolicyAttempt{tx,view,budget_id:budget as *const ResetFenceBudget,request:r.clone()})
+        Ok(VerifiedS08PolicyAttempt{tx,view,budget_id:(budget as *const ResetFenceBudget).cast::<()>(),request:r.clone()})
     }
 
     /// Factual original status under a separately authenticated current SQL scope.
@@ -6889,8 +6905,9 @@ impl<'a> V2Repository<'a> {
         if owner.is_empty() || workspace.is_empty() || account.is_empty() || source.account_id!=account || !(1..=64).contains(&limit)
             || after.is_some_and(|v|v.is_empty() || v.len()>512 || v.trim()!=v) {return Err(RepositoryError::NotFound);}
         source.validate()?;
-        let _budget=ResetFenceBudget::install(self.conn);
-        let tx=self.conn.transaction_with_behavior(TransactionBehavior::Deferred)?;require_guarded_epoch(&tx)?;
+        let tx=self.conn.transaction_with_behavior(TransactionBehavior::Deferred)?;
+        let _budget=ResetFenceBudget::install(&tx);
+        require_guarded_epoch(&tx)?;
         if !Self::helped_indexes_present(&tx,owner)? {return Err(RepositoryError::NotFound);}
         validate_observation_origin(&tx,owner,workspace,source,authority)?;
         let source_id=host_archive_source_id(source)?;
@@ -6934,6 +6951,7 @@ impl<'a> V2Repository<'a> {
         }
         let next_after=if rows.len()>limit {Some(rows[limit-1].0.clone())} else {None};
         if next_after.is_some() {partial=true}
+        drop(_budget);
         tx.commit()?;Ok(json!({"version":1,"state":if partial {"partial"} else {"ready"},"items":items,"next_after":next_after}))
     }
 
@@ -6941,8 +6959,8 @@ impl<'a> V2Repository<'a> {
     pub(crate) fn export_observation_page(&mut self, owner:&str, workspace:&str, source:&HostArchiveSourceRef, authority:&ObservationOriginAuthority, kind:&str, after:Option<&str>, limit:usize) -> Result<Value,RepositoryError> {
         if owner.trim().is_empty() || workspace.trim().is_empty() || !(1..=128).contains(&limit) || after.is_some_and(|v|v.len()>512 || v.trim()!=v) {return Err(RepositoryError::Validation("observation export unavailable".into()));}
         source.validate()?;
-        let _budget=if kind=="helped" {Some(ResetFenceBudget::install(self.conn))} else {None};
         let tx=self.conn.transaction_with_behavior(TransactionBehavior::Deferred)?;
+        let _budget=if kind=="helped" {Some(ResetFenceBudget::install(&tx))} else {None};
         require_guarded_epoch(&tx)?;
         if !Self::s06_indexes_present(&tx)? {return Err(RepositoryError::Validation("observation export unavailable".into()));}
         let source_id=host_archive_source_id(source)?;
@@ -6999,6 +7017,7 @@ impl<'a> V2Repository<'a> {
                 "receipt_sha256":receipt_hash,"source_id":source_id,"origin_id":authority.origin_id}));
         }
         let next_after=if rows.len()>limit {Some(rows[limit-1].0.clone())} else {None};
+        drop(_budget);
         tx.commit()?;
         Ok(json!({"events":events,"next_after":next_after}))
     }
@@ -7016,23 +7035,23 @@ impl<'a> V2Repository<'a> {
         self.project_host_archive_source_inner(owner,workspace,"",reference,"",true,rename_operation_id,Some(authority),None,None)
     }
 
-    pub(crate) fn reset_fence_host_source(&mut self, owner:&str, workspace:&str, job_id:&str,
+    pub(crate) fn reset_fence_host_source(&self, owner:&str, workspace:&str, job_id:&str,
         reference:&HostArchiveSourceRef, policy_fingerprint:&str, reset_operation_id:&str, reset:&ResetFenceBinding,budget:&mut ResetFenceBudget,
     ) -> Result<HostArchiveProjectionReceipt,RepositoryError> {
         self.project_host_archive_source_inner(owner,workspace,job_id,reference,policy_fingerprint,true,None,None,Some(reset_operation_id),Some((reset,budget)))
     }
 
-    pub(crate) fn reset_fence_observation_origin(&mut self, owner:&str, workspace:&str,
+    pub(crate) fn reset_fence_observation_origin(&self, owner:&str, workspace:&str,
         authority:&ObservationOriginAuthority, reference:&HostArchiveSourceRef, reset_operation_id:&str, reset:&ResetFenceBinding,budget:&mut ResetFenceBudget,
     ) -> Result<HostArchiveProjectionReceipt,RepositoryError> {
         self.project_host_archive_source_inner(owner,workspace,"",reference,"",true,None,Some(authority),Some(reset_operation_id),Some((reset,budget)))
     }
 
     /// Read-only reconciliation of the exact reset fence postcondition.
-    pub(crate) fn read_reset_host_fence(&mut self,owner:&str,workspace:&str,job:Option<(&str,&str)>,
+    pub(crate) fn read_reset_host_fence(&self,owner:&str,workspace:&str,job:Option<(&str,&str)>,
         observation:Option<&ObservationOriginAuthority>,reference:&HostArchiveSourceRef,
         reset:&ResetFenceBinding,budget:&mut ResetFenceBudget)->Result<HostArchiveProjectionReceipt,RepositoryError>{
-        let tx=self.conn.transaction_with_behavior(TransactionBehavior::Deferred)?;
+        let tx=Transaction::new_unchecked(self.conn, TransactionBehavior::Deferred)?;
         require_guarded_epoch(&tx)?;reference.validate_in(&tx)?;
         check_reset_fence_binding(&tx,owner,&reference.account_id,reset,budget)?;
         if let Some(authority)=observation {
@@ -7082,11 +7101,11 @@ impl<'a> V2Repository<'a> {
     }
 
     fn project_host_archive_source_inner(
-        &mut self, owner: &str, workspace: &str, job_id: &str,
+        &self, owner: &str, workspace: &str, job_id: &str,
         reference: &HostArchiveSourceRef, policy_fingerprint: &str, fence: bool,
         rename_operation_id:Option<&str>, observation_origin:Option<&ObservationOriginAuthority>, reset_operation_id:Option<&str>, mut reset:Option<(&ResetFenceBinding,&mut ResetFenceBudget)>,
     ) -> Result<HostArchiveProjectionReceipt, RepositoryError> {
-        let tx=self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx=Transaction::new_unchecked(self.conn, TransactionBehavior::Immediate)?;
         require_guarded_epoch(&tx)?;
         reference.validate_in(&tx)?;
         if let Some((binding,budget))=reset.as_mut() {
@@ -7345,13 +7364,13 @@ impl<'a> V2Repository<'a> {
         self.fence_assistant_interpretation_inner(request,None)
     }
 
-    pub(crate) fn reset_fence_assistant_interpretation(&mut self,request:&AssistantInterpretationFenceRequest,reset:&ResetFenceBinding,budget:&mut ResetFenceBudget)->Result<String,RepositoryError> {
+    pub(crate) fn reset_fence_assistant_interpretation(&self,request:&AssistantInterpretationFenceRequest,reset:&ResetFenceBinding,budget:&mut ResetFenceBudget)->Result<String,RepositoryError> {
         self.fence_assistant_interpretation_inner(request,Some((reset,budget)))
     }
 
-    fn fence_assistant_interpretation_inner(&mut self,request:&AssistantInterpretationFenceRequest,mut reset:Option<(&ResetFenceBinding,&mut ResetFenceBudget)>)->Result<String,RepositoryError> {
+    fn fence_assistant_interpretation_inner(&self,request:&AssistantInterpretationFenceRequest,mut reset:Option<(&ResetFenceBinding,&mut ResetFenceBudget)>)->Result<String,RepositoryError> {
         use crate::store::sqlite::{LegacyLineageKind,LegacyLineageTarget,SqliteStore};
-        let tx=self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx=Transaction::new_unchecked(self.conn, TransactionBehavior::Immediate)?;
         require_guarded_epoch(&tx)?; request.coverage.validate(&request.source)?;
         if let Some((binding,budget))=reset.as_mut() {check_reset_fence_binding(&tx,&request.owner,&request.source.account_id,binding,budget)?;}
         if request.version!=1 || request.owner.trim().is_empty() || request.workspace_id.trim().is_empty() || request.job_id.trim().is_empty() || !valid_sha256(&request.policy_fingerprint) {return Err(RepositoryError::Validation("paired fence unavailable".into()));}
@@ -7393,9 +7412,9 @@ impl<'a> V2Repository<'a> {
     }
 
     /// Read only the original reset-bound assistant postcondition; never fence here.
-    pub(crate) fn read_reset_assistant_fence(&mut self,request:&AssistantInterpretationFenceRequest,reset:&ResetFenceBinding,budget:&mut ResetFenceBudget)->Result<String,RepositoryError> {
+    pub(crate) fn read_reset_assistant_fence(&self,request:&AssistantInterpretationFenceRequest,reset:&ResetFenceBinding,budget:&mut ResetFenceBudget)->Result<String,RepositoryError> {
         use crate::store::sqlite::{LegacyLineageKind,LegacyLineageTarget,SqliteStore};
-        let tx=self.conn.transaction_with_behavior(TransactionBehavior::Deferred)?;
+        let tx=Transaction::new_unchecked(self.conn, TransactionBehavior::Deferred)?;
         require_guarded_epoch(&tx)?;request.coverage.validate(&request.source)?;
         check_reset_fence_binding(&tx,&request.owner,&request.source.account_id,reset,budget)?;
         if request.version!=1 || request.owner.trim().is_empty() || request.workspace_id.trim().is_empty() || request.job_id.trim().is_empty() || !valid_sha256(&request.policy_fingerprint) {return Err(RepositoryError::NotFound);}
@@ -12833,7 +12852,7 @@ pub(crate) fn read_knowledge_custody(tx:&Transaction<'_>,identity:&KnowledgeIden
 
 /// S03 receipt replay for the held transition only. Each source is still
 /// validated by its evidence owner; the phase proof grants no live access.
-fn guarded_replay_phase(ctx:&mut S08PhaseRead<'_, '_, '_>,workspace:&str,project:&str,block_id:&str,change_id:&str,operation_json:&str,operation_hash:&str,captured:&str)->Result<Option<(KnowledgeRevision,Value)>,RepositoryError> {
+fn guarded_replay_phase(ctx:&mut S08PhaseRead<'_, '_, '_, '_>,workspace:&str,project:&str,block_id:&str,change_id:&str,operation_json:&str,operation_hash:&str,captured:&str)->Result<Option<(KnowledgeRevision,Value)>,RepositoryError> {
     let proof=ctx.proof;let tx=proof.tx;let owner=proof.view.current_owner();
     proof.view.for_captured(tx,captured)?;
     let length:Option<i64>=tx.query_row("SELECT length(CAST(content_hash AS BLOB))+length(CAST(operation_metadata_json AS BLOB)) FROM fm_v2_change_sets WHERE owner_id=?1 AND change_set_id=?2",params![owner,change_id],|r|r.get(0)).optional()?;
@@ -13035,7 +13054,7 @@ fn deny_erased_import_job(conn: &rusqlite::Connection, owner: &str, job_id: &str
 
 pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
-    format!("{:x}", Sha256::digest(bytes))
+    hex::encode(Sha256::digest(bytes))
 }
 
 fn apply_json_pointer(target: &mut Value, source: &Value, path: &str) -> Result<(), RepositoryError> {
@@ -14733,7 +14752,7 @@ fn require_live_s08_candidate_inner(conn:&Connection, owner:&str, workspace:&str
 // An S08 admitted-source edge is validated through its own settled policy
 // candidate and every selected observation's phase proof. Other evidence
 // remains with its existing independently-owned liveness verifier.
-fn require_live_native_event_phase(ctx:&mut S08PhaseRead<'_, '_, '_>,owner:&str,workspace:&str,project:&str,evidence_id:&str)->Result<(),RepositoryError> {
+fn require_live_native_event_phase(ctx:&mut S08PhaseRead<'_, '_, '_, '_>,owner:&str,workspace:&str,project:&str,evidence_id:&str)->Result<(),RepositoryError> {
     let tx=ctx.proof.tx;
     let state:Option<String>=tx.query_row("SELECT CASE WHEN length(CAST(s.forget_state AS BLOB))<=128 THEN s.forget_state END FROM fm_v2_evidence e JOIN fm_v2_sources s ON s.owner_id=e.owner_id AND s.source_id=e.source_id AND s.source_revision=e.source_revision WHERE e.owner_id=?1 AND e.evidence_id=?2 AND s.workspace_key=?3 AND s.project_key=?4",params![owner,evidence_id,workspace,project],|r|r.get(0)).optional()?.flatten();
     let state=state.ok_or(RepositoryError::NotFound)?;
@@ -14775,7 +14794,7 @@ fn require_live_native_event_phase(ctx:&mut S08PhaseRead<'_, '_, '_>,owner:&str,
     require_live_s08_candidate_phase(ctx,owner,workspace,candidate)
 }
 
-fn require_live_s08_candidate_phase(ctx:&mut S08PhaseRead<'_, '_, '_>, owner:&str, workspace:&str, candidate_id:&str) -> Result<(),RepositoryError> {
+fn require_live_s08_candidate_phase(ctx:&mut S08PhaseRead<'_, '_, '_, '_>, owner:&str, workspace:&str, candidate_id:&str) -> Result<(),RepositoryError> {
     let conn=ctx.proof.tx;
     let probe_job:Option<String>=conn.query_row("SELECT turn_id FROM candidates WHERE owner=?1 AND workspace_id=?2 AND id=?3 AND length(CAST(turn_id AS BLOB))<=512",params![owner,workspace,candidate_id],|r|s08_bounded_first(r,0)).optional()?;
     let probe_job=probe_job.ok_or(RepositoryError::NotFound)?;
@@ -15064,11 +15083,11 @@ pub(crate) enum S08HistoricalRead<'p,'tx,'db> { Ordinary, Phase(&'p S08PhaseProo
 
 // Phase-factual recursion retains the same proof and single work budget at
 // every nested evidence read. This context is private to the guarded move.
-struct S08PhaseRead<'a,'tx,'db> {
+struct S08PhaseRead<'a,'tx,'db,'budget> {
     proof:&'a S08PhaseProof<'tx,'db>,
-    budget:&'a mut ResetFenceBudget,
+    budget:&'a mut ResetFenceBudget<'budget>,
 }
-fn read_knowledge_phase(ctx:&mut S08PhaseRead<'_, '_, '_>,owner:&str,identity:&KnowledgeIdentity,revision:i64,workspace:&str,project:&str)->Result<KnowledgeRevision,RepositoryError> {
+fn read_knowledge_phase(ctx:&mut S08PhaseRead<'_, '_, '_, '_>,owner:&str,identity:&KnowledgeIdentity,revision:i64,workspace:&str,project:&str)->Result<KnowledgeRevision,RepositoryError> {
     let tx=ctx.proof.tx;
     let _s08_read_scope=S08PolicyReadRoot::enter();
     // This read can precede the first S08 job scope. Bound and charge the

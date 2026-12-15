@@ -4,12 +4,15 @@ use thiserror::Error;
 
 pub const MAX_DRIVER_ENVELOPE_BYTES: usize = 256 * 1024;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum DriverCommand {
     Hello,
     Activate,
     OpenSession,
     RestoreSession,
+    ReadSessionMessages,
+    ActorInput,
+    ReadToolRoster,
     SubmitTurn,
     CancelTurn,
     SetModel,
@@ -17,6 +20,7 @@ pub enum DriverCommand {
     SetConfig,
     ResolvePermission,
     ResolveQuestion,
+    ResolveFileRead,
     ProviderControl,
     Close,
     Shutdown,
@@ -135,6 +139,9 @@ pub fn decode(bytes: &[u8]) -> Result<DriverEnvelope, DriverWireError> {
         "activate" => DriverCommand::Activate,
         "open_session" => DriverCommand::OpenSession,
         "restore_session" => DriverCommand::RestoreSession,
+        "actor_input" => DriverCommand::ActorInput,
+        "read_session_messages" => DriverCommand::ReadSessionMessages,
+        "read_tool_roster" => DriverCommand::ReadToolRoster,
         "submit_turn" => DriverCommand::SubmitTurn,
         "cancel_turn" => DriverCommand::CancelTurn,
         "set_model" => DriverCommand::SetModel,
@@ -142,6 +149,7 @@ pub fn decode(bytes: &[u8]) -> Result<DriverEnvelope, DriverWireError> {
         "set_config" => DriverCommand::SetConfig,
         "resolve_permission" => DriverCommand::ResolvePermission,
         "resolve_question" => DriverCommand::ResolveQuestion,
+        "resolve_file_read" => DriverCommand::ResolveFileRead,
         "provider_control" => DriverCommand::ProviderControl,
         "close" => DriverCommand::Close,
         "shutdown" => DriverCommand::Shutdown,
@@ -174,6 +182,35 @@ pub fn decode(bytes: &[u8]) -> Result<DriverEnvelope, DriverWireError> {
             return Err(DriverWireError::Field("payload"));
         }
     }
+    if command == DriverCommand::ResolvePermission
+        && (raw.run_id.as_ref().is_none_or(String::is_empty)
+            || raw.turn_id.as_ref().is_none_or(String::is_empty)
+            || !raw.payload.as_object().is_some_and(|fields| fields.len() == 3)
+            || !raw.payload["permission_id"].as_str().is_some_and(valid_permission_id)
+            || !raw.payload["receipt_id"].as_str().is_some_and(|value| is_lower_hex(value, 32))
+            || !raw.payload["allow"].is_boolean())
+    {
+        return Err(DriverWireError::Field("payload"));
+    }
+    if command == DriverCommand::ReadSessionMessages {
+        let object = raw
+            .payload
+            .as_object()
+            .expect("payload object checked above");
+        if object
+            .keys()
+            .any(|field| !matches!(field.as_str(), "limit" | "before"))
+            || !object
+                .get("limit")
+                .and_then(Value::as_u64)
+                .is_some_and(|limit| (1..=50).contains(&limit))
+            || object
+                .get("before")
+                .is_some_and(|before| !before.as_str().is_some_and(valid_message_id))
+        {
+            return Err(DriverWireError::Field("payload"));
+        }
+    }
     Ok(DriverEnvelope {
         request_id: raw.request_id,
         owner_subject_id: raw.owner_subject_id,
@@ -190,6 +227,16 @@ pub fn decode(bytes: &[u8]) -> Result<DriverEnvelope, DriverWireError> {
     })
 }
 
+pub(crate) fn valid_message_id(id: &str) -> bool {
+    id.strip_prefix("msg_").is_some_and(|suffix| {
+        !suffix.is_empty()
+            && suffix.len() <= 124
+            && suffix
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+    })
+}
+
 /// Encode one host-to-driver envelope with the same validation used on the
 /// Rust receive path. Keeping this in the authority crate prevents launch
 /// helpers from constructing an unchecked JSON shape or accidentally placing
@@ -200,6 +247,9 @@ pub fn encode(envelope: &DriverEnvelope) -> Result<Vec<u8>, DriverWireError> {
         DriverCommand::Activate => "activate",
         DriverCommand::OpenSession => "open_session",
         DriverCommand::RestoreSession => "restore_session",
+        DriverCommand::ActorInput => "actor_input",
+        DriverCommand::ReadSessionMessages => "read_session_messages",
+        DriverCommand::ReadToolRoster => "read_tool_roster",
         DriverCommand::SubmitTurn => "submit_turn",
         DriverCommand::CancelTurn => "cancel_turn",
         DriverCommand::SetModel => "set_model",
@@ -207,11 +257,12 @@ pub fn encode(envelope: &DriverEnvelope) -> Result<Vec<u8>, DriverWireError> {
         DriverCommand::SetConfig => "set_config",
         DriverCommand::ResolvePermission => "resolve_permission",
         DriverCommand::ResolveQuestion => "resolve_question",
+        DriverCommand::ResolveFileRead => "resolve_file_read",
         DriverCommand::ProviderControl => "provider_control",
         DriverCommand::Close => "close",
         DriverCommand::Shutdown => "shutdown",
     };
-    let value = serde_json::json!({
+    let Value::Object(mut value) = serde_json::json!({
         "schema_version": 1,
         "request_id": envelope.request_id,
         "owner_subject_id": envelope.owner_subject_id,
@@ -225,7 +276,16 @@ pub fn encode(envelope: &DriverEnvelope) -> Result<Vec<u8>, DriverWireError> {
         "payload": envelope.payload,
         "deadline_unix_ms": envelope.deadline_unix_ms,
         "idempotency_key": envelope.idempotency_key,
-    });
+    }) else {
+        unreachable!("literal driver envelope is an object");
+    };
+    // Absent fields are optional in the schema; JSON null is not a value
+    // for the corresponding TypeScript string and number fields.
+    for optional in ["run_id", "turn_id", "deadline_unix_ms", "idempotency_key"] {
+        if value.get(optional).is_some_and(Value::is_null) {
+            value.remove(optional);
+        }
+    }
     let bytes = serde_json::to_vec(&value).map_err(|_| DriverWireError::InvalidJson)?;
     if bytes.len() > MAX_DRIVER_ENVELOPE_BYTES {
         return Err(DriverWireError::TooLarge);
@@ -291,7 +351,19 @@ pub fn decode_response(bytes: &[u8]) -> Result<DriverResponse, DriverWireError> 
         let event = raw.event.expect("event checked above");
         if !matches!(
             event.as_str(),
-            "hello_ack" | "activated" | "accepted" | "session_closed" | "shutdown_ack"
+            "hello_ack"
+                | "activated"
+                | "accepted"
+                | "session_closed"
+                | "shutdown_ack"
+                | "turn_delta"
+                | "turn_completed"
+                | "turn_failed"
+                | "turn_cancelled"
+                | "question_request"
+                | "file_read_request"
+                | "permission_request"
+                | "tool_roster"
         ) {
             return Err(DriverWireError::ResponseField("event"));
         }
@@ -301,6 +373,37 @@ pub fn decode_response(bytes: &[u8]) -> Result<DriverResponse, DriverWireError> 
         }
         if contains_forbidden_key(&payload) {
             return Err(DriverWireError::ForbiddenField);
+        }
+        if event == "turn_delta"
+            && (!matches!(payload["kind"].as_str(), Some("text" | "reasoning"))
+                || !payload["part_id"]
+                    .as_str()
+                    .is_some_and(|id| !id.is_empty() && id.len() <= 128)
+                || !payload["text"].is_string())
+        {
+            return Err(DriverWireError::ResponseField("turn_delta"));
+        }
+        if event == "turn_failed"
+            && (!valid_error(
+                payload["code"].as_str().unwrap_or_default(),
+                payload["safe_message"].as_str().unwrap_or_default(),
+            ) || !payload["retryable"].is_boolean())
+        {
+            return Err(DriverWireError::ResponseField("turn_failed"));
+        }
+        if event == "file_read_request" && (
+            !payload["file_request_id"].as_str().is_some_and(|id| is_lower_hex(id, 32))
+            || !payload["relative_path"].as_str().is_some_and(|path| {
+                !path.is_empty() && path.len() <= 1024 && !path.chars().any(char::is_control)
+            })
+        ) {
+            return Err(DriverWireError::ResponseField("file_read_request"));
+        }
+        if event == "question_request" && !valid_question(&payload) {
+            return Err(DriverWireError::ResponseField("question_request"));
+        }
+        if event == "permission_request" && !valid_permission(&payload) {
+            return Err(DriverWireError::ResponseField("permission_request"));
         }
         return Ok(DriverResponse {
             schema_version: 1,
@@ -315,15 +418,7 @@ pub fn decode_response(bytes: &[u8]) -> Result<DriverResponse, DriverWireError> 
         return Err(DriverWireError::ResponseShape);
     }
     let error = raw.error.expect("error checked above");
-    if error.code.is_empty()
-        || error.code.len() > 64
-        || !error
-            .code
-            .bytes()
-            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
-        || error.safe_message.is_empty()
-        || error.safe_message.len() > 256
-    {
+    if !valid_error(&error.code, &error.safe_message) {
         return Err(DriverWireError::ResponseField("error"));
     }
     Ok(DriverResponse {
@@ -337,6 +432,75 @@ pub fn decode_response(bytes: &[u8]) -> Result<DriverResponse, DriverWireError> 
             safe_message: error.safe_message,
             retryable: error.retryable,
         }),
+    })
+}
+
+fn valid_error(code: &str, safe_message: &str) -> bool {
+    !code.is_empty()
+        && code.len() <= 64
+        && code
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+        && !safe_message.is_empty()
+        && safe_message.len() <= 256
+}
+
+fn valid_permission(payload: &Value) -> bool {
+    let id = |name: &str| payload[name].as_str().is_some_and(|value| {
+        !value.is_empty() && value.len() <= 128
+            && value.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"._:-".contains(&byte))
+    });
+    let hex = |name: &str, size| payload[name].as_str().is_some_and(|value| {
+        value.len() == size && value.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    });
+    payload.as_object().is_some_and(|fields| fields.len() == 12)
+        && payload["permission_id"].as_str().is_some_and(valid_permission_id)
+        && ["permission_id", "tool_call_id", "tool_name", "assistant_message_id", "permission"]
+            .iter().all(|name| id(name))
+        && hex("receipt_id", 32) && hex("arguments_sha256", 64)
+        && payload["patterns"].as_array().is_some_and(|items| {
+            !items.is_empty() && items.len() <= 8 && items.iter().all(|item| {
+                item.as_str().is_some_and(|value| !value.is_empty() && value.len() <= 1024
+                    && !value.chars().any(char::is_control))
+            })
+        })
+}
+
+pub(crate) fn valid_permission_id(value: &str) -> bool {
+    value.starts_with("per_") && value.len() > 4 && value.len() <= 128
+        && value.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"_-".contains(&byte))
+}
+
+fn valid_question(payload: &Value) -> bool {
+    let bounded = |value: &Value, max| {
+        value
+            .as_str()
+            .is_some_and(|text| !text.is_empty() && text.encode_utf16().count() <= max)
+    };
+    payload["question_id"].as_str().is_some_and(|id| {
+        id.starts_with("que_")
+            && id.len() > 4
+            && id.len() <= 128
+            && id
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
+    }) && payload["questions"].as_array().is_some_and(|questions| {
+        !questions.is_empty()
+            && questions.len() <= 4
+            && questions.iter().all(|item| {
+                bounded(&item["header"], 60)
+                    && bounded(&item["question"], 1024)
+                    && item.get("multiple").is_none_or(Value::is_boolean)
+                    && item["options"].as_array().is_some_and(|options| {
+                        (2..=8).contains(&options.len())
+                            && options.iter().all(|option| {
+                                bounded(&option["label"], 128)
+                                    && option["description"]
+                                        .as_str()
+                                        .is_some_and(|text| text.encode_utf16().count() <= 512)
+                            })
+                    })
+            })
     })
 }
 
@@ -436,6 +600,13 @@ mod tests {
             idempotency_key: None,
         };
         let bytes = encode(&envelope).expect("encode");
+        let encoded: Value = serde_json::from_slice(&bytes).expect("json");
+        for key in ["run_id", "turn_id", "deadline_unix_ms", "idempotency_key"] {
+            assert!(
+                encoded.get(key).is_none(),
+                "unexpected optional field {key}"
+            );
+        }
         assert_eq!(decode(&bytes).expect("decode"), envelope);
     }
 

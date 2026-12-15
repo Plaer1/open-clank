@@ -76,6 +76,12 @@ _MODEL_HARD_BLOCK_STATES = frozenset(
 _KEYLESS_CONNECTION_KINDS = frozenset(
     {"local", "local_server", "local_executor"}
 )
+def supports_native_local_chat(kind, family, adapter, lane):
+    return lane == "local" and kind in {"local", "local_server"} and (family, adapter) in {
+        ("ollama", "ollama"), ("openai-compatible", "openai-chat"),
+    }
+
+
 _MISSING = object()
 _SAFE_ERROR_CODE = re.compile(r"^[a-z0-9][a-z0-9._:-]{0,63}$")
 _MAX_POLICY_SNAPSHOT_ACCOUNTS = 1024
@@ -553,6 +559,11 @@ def _validated_attempt_evidence(value: Any, outcome: str) -> Optional[dict[str, 
     return dict(value)
 
 
+MIMO_TOKEN_PLAN_ENDPOINTS = frozenset(
+    f"https://token-plan-{region}.xiaomimimo.com/v1" for region in ("cn", "ams", "sgp")
+)
+
+
 @dataclass(frozen=True)
 class AccountSelection:
     binding_id: str
@@ -768,6 +779,27 @@ class ProviderStore:
     ) -> None:
         self._session_factory = session_factory
         self._clock = clock
+        # A delegated OAuth actor must belong to a currently admitted native worker.
+        # Scope expires with the owner process even if the durable binding survives.
+        self._native_oauth_children = {}
+
+    def _native_oauth_actor(self, binding):
+        if binding.actor_id == "main":
+            return True
+        return self._native_oauth_children.get(binding.id) == (
+            binding.owner, binding.engine_session_id, binding.root_operation_id, binding.actor_id,
+            binding.execution_revision, binding.connection_id, binding.selected_account_id, binding.model_route_id,
+        )
+
+    def _admit_native_oauth_child(self, binding: AccountSelection):
+        self._native_oauth_children[binding.binding_id] = (
+            binding.owner, binding.session_id, binding.root_operation_id, binding.actor_id,
+            binding.execution_revision, binding.connection_id, binding.account_id, binding.model_route_id,
+        )
+
+    def _forget_native_oauth_child(self, binding_id):
+        self._native_oauth_children.pop(binding_id, None)
+
 
     @contextmanager
     def _transaction(self):
@@ -804,10 +836,11 @@ class ProviderStore:
     def _cross_model_transaction(self, admission, callback_authority, *, absent_ok=False):
         """Inactive host-only coordinator transaction under the F2 admission."""
         from src.openclank.acp_bridge import _ManagedProviderTransactionAdmission
+        from src.openclank.native_provider_fallback import NativeProviderFallbackAdmission
         from src.openclank.provider_callbacks import ManagedProviderCallbacks
         from src.openclank.provider_cross_model import profile_ready, profile_absent
         from routes.prefs_routes import PREFERENCE_LOCK
-        if (type(admission) is not _ManagedProviderTransactionAdmission
+        if (type(admission) not in (_ManagedProviderTransactionAdmission, NativeProviderFallbackAdmission)
                 or type(callback_authority) is not ManagedProviderCallbacks
                 or admission._callback is not callback_authority or callback_authority._store is not self or callback_authority.owner != admission.owner
                 or callback_authority.holder_id != admission.holder_id):
@@ -862,9 +895,10 @@ class ProviderStore:
     @contextmanager
     def _fresh_binding_transaction(self, proof):
         from src.openclank.provider_callbacks import _FreshMainBinding, ManagedProviderCallbacks
+        from src.openclank.native_provider_fallback import NativeFreshFallbackBinding
         from src.openclank.provider_cross_model import profile_ready, profile_absent, set_writer
         from routes.prefs_routes import PREFERENCE_LOCK
-        if type(proof) is not _FreshMainBinding or type(proof.callback) is not ManagedProviderCallbacks or proof.callback._store is not self:
+        if type(proof) not in (_FreshMainBinding, NativeFreshFallbackBinding) or type(proof.callback) is not ManagedProviderCallbacks or proof.callback._store is not self:
             raise ProviderValidationError('fresh main authority unavailable')
         proof.assert_current()
         with proof.callback._generation_lock, PREFERENCE_LOCK:
@@ -951,12 +985,23 @@ class ProviderStore:
         return result
 
     @staticmethod
+    def _cross_model_root_nonce(admission):
+        from src.openclank.native_provider_fallback import NativeProviderFallbackAdmission
+
+        if type(admission) is NativeProviderFallbackAdmission:
+            return admission.root_nonce
+        root = admission._root
+        if root is None or admission._attachment is None or root.foreground_attachment is not admission._attachment:
+            return None
+        return root.provider_root_nonce
+
+    @staticmethod
     def _cross_model_original(admission):
         return {'owner':admission.owner, 'account_id':admission.account_id, 'chat_id':admission.chat_id,
             'session_id':admission.session_id, 'root_id':admission.root_id, 'actor_id':admission.actor_id,
             'inner_turn_id':admission.inner_turn_id, 'execution_revision':admission.execution_revision,
             'holder_id':admission.holder_id, 'generation':admission.generation, 'owner_epoch':admission.owner_epoch,
-            'root_nonce':getattr(admission._root, 'provider_root_nonce', None),
+            'root_nonce':ProviderStore._cross_model_root_nonce(admission),
             'provider_id':admission.provider_id, 'model_id':admission.model_id,
             'options_sha256':hashlib.sha256(admission.option_context_json.encode('utf-8')).hexdigest()}
 
@@ -1217,8 +1262,8 @@ class ProviderStore:
 
     def _read_provisional_cross_model(self, db, connection, admission, binding_id, expected_binding_revision):
         """Validate the separately shaped fresh-root record; it grants no dispatch."""
-        root, attachment = admission._root, admission._attachment
-        if root is None or attachment is None or root.foreground_attachment is not attachment:
+        nonce = self._cross_model_root_nonce(admission)
+        if not nonce:
             raise ProviderValidationError('original provider root unavailable')
         binding = self._cross_model_binding(db, admission, binding_id)
         if (binding.grant_id is not None or binding.credential_owner != admission.owner
@@ -1240,7 +1285,7 @@ class ProviderStore:
         original = {'owner':admission.owner, 'account_id':admission.account_id, 'chat_id':admission.chat_id,
             'session_id':admission.session_id, 'root_id':admission.root_id, 'holder_id':admission.holder_id,
             'generation':admission.generation, 'owner_epoch':admission.owner_epoch,
-            'root_nonce':root.provider_root_nonce, 'actor_id':'main', 'execution_revision':admission.execution_revision,
+            'root_nonce':nonce, 'actor_id':'main', 'execution_revision':admission.execution_revision,
             'options_sha256':hashlib.sha256(candidate.encode('utf-8')).hexdigest()}
         from src.openclank.provider_cross_model import validate_policy
         policy = validate_policy(value['policy'])
@@ -1253,7 +1298,8 @@ class ProviderStore:
 
     def _prepare_cross_model_admission(self, db, connection, admission, primary_binding_id, expected_binding_revision):
         """Revalidate the same fresh root, without committing or issuing."""
-        if admission._root is None or admission._attachment is None:
+        nonce = self._cross_model_root_nonce(admission)
+        if not nonce:
             raise ProviderValidationError('original provider root unavailable')
         binding = self._cross_model_binding(db, admission, primary_binding_id)
         self._require_revision(binding.revision, expected_binding_revision)
@@ -1263,7 +1309,7 @@ class ProviderStore:
         if type(current) is dict and current.get('state') == 'admitted':
             _, value = self._read_cross_model(db, connection, admission, primary_binding_id)
             if (value['revision'] != 2 or self._cross_model_policy(connection, binding.model_route_id) != value['policy']
-                    or value['original'].get('root_nonce') != admission._root.provider_root_nonce
+                    or value['original'].get('root_nonce') != nonce
                     or not value['original'].get('root_nonce')):
                 raise ProviderConflict('admitted coordinator changed')
             return binding, value, existing, True
@@ -1456,6 +1502,10 @@ class ProviderStore:
                 raise ShareDenied('provider share grant is unavailable')
         if connection.family_id=='anthropic' and connection.billing_lane=='subscription':
             _check_method_policy(_binding_method_policy(binding),binding.credential_owner,account)
+        if connection.family_id in {"openai", "anthropic"} and connection.billing_lane == "subscription":
+            health = db.get(ProviderAccountHealth, account.id)
+            if health is not None and health.last_error_code == "native_refresh_uncertain":
+                raise NoEligibleAccount("provider subscription requires reauthentication")
         return account
 
     def revoke_worker_generation(self, *, owner: str, holder_id: str) -> None:
@@ -2511,6 +2561,11 @@ class ProviderStore:
         ).first()
         if current is None:
             raise ProviderNotFound("provider account was not found")
+        health = db.get(ProviderAccountHealth, account.id)
+        if health is not None and health.last_error_code == "native_refresh_uncertain":
+            health.state = "healthy"
+            health.last_error_code = None
+            health.revision += 1
         return current
 
     def create_model_route(
@@ -2941,7 +2996,8 @@ class ProviderStore:
             else:
                 health.revision += 1
             # A temporary inventory outage cannot clear an authentication failure.
-            if health.state != "reauth_required" or normalized_status != "unavailable":
+            if (health.last_error_code != "native_refresh_uncertain"
+                and (health.state != "reauth_required" or normalized_status != "unavailable")):
                 health.state = {
                     "complete": "healthy",
                     "unavailable": "degraded",
@@ -3165,8 +3221,9 @@ class ProviderStore:
                 db.add(health)
             else:
                 health.revision += 1
-            health.state = {"complete": "healthy", "unavailable": "degraded", "partial": "degraded", "reauth_required": "reauth_required"}[normalized_status]
-            health.last_error_code = _safe_error_code(error_code)
+            if health.last_error_code != "native_refresh_uncertain":
+                health.state = {"complete": "healthy", "unavailable": "degraded", "partial": "degraded", "reauth_required": "reauth_required"}[normalized_status]
+                health.last_error_code = _safe_error_code(error_code)
             if normalized_status == "complete":
                 health.last_success_at = timestamp
             db.flush()
@@ -3692,6 +3749,8 @@ class ProviderStore:
             if row is None:
                 row = ProviderAccountHealth(account_id=account.id)
                 db.add(row)
+            elif row.last_error_code == "native_refresh_uncertain":
+                return self._detach(db, row)
             else:
                 row.revision += 1
             row.state = _required(state, "state").lower()
@@ -4102,7 +4161,8 @@ class ProviderStore:
         timestamp = _utc(now or self._clock())
         if _fresh is not None:
             from src.openclank.provider_callbacks import _FreshMainBinding
-            if type(_fresh) is not _FreshMainBinding:
+            from src.openclank.native_provider_fallback import NativeFreshFallbackBinding
+            if type(_fresh) not in (_FreshMainBinding, NativeFreshFallbackBinding):
                 raise ProviderValidationError('fresh main authority unavailable')
             _fresh.assert_current()
             request = json.loads(_fresh.request_json)
@@ -4278,13 +4338,17 @@ class ProviderStore:
                 if not profile_ready(db.connection()) or resolved_route is None:
                     raise ProviderValidationError('captured provider policy unavailable')
                 fresh_policy = self._cross_model_policy(db.connection(), persisted_route_id)
+                if (type(_fresh) is NativeFreshFallbackBinding
+                        and self._human_cross_model_readiness(db, db.connection(), _fresh.admission,
+                             resolved_route, fresh_policy) != 'route_profile_ready'):
+                    raise ProviderValidationError('native cross-model profile is not qualified')
                 encode = lambda value: json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False)
                 if (fresh_policy is None or not fresh_policy['enabled'] or encode(fresh_policy) != selection.policy_json
                         or selection.route_id != resolved_route.id or selection.route_revision != resolved_route.revision
                         or selection.connection_id != connection.id or selection.connection_revision != connection.revision
                         or selection.model_id != resolved_route.provider_model_id
                         or selection.catalog_revision != resolved_route.catalog_revision
-                        or selection.candidate_json != _fresh.admission.option_context_json):
+                        or selection.candidate_json != _fresh.candidate_json):
                     raise ProviderValidationError('captured provider policy changed')
                 if fresh_policy and db.query(ProviderOperationBinding.id).filter(
                         ProviderOperationBinding.owner == owner,
@@ -4652,9 +4716,9 @@ class ProviderStore:
                     'original':{'owner':root.owner, 'account_id':root.account_id, 'chat_id':root.chat_id,
                         'session_id':root.session_id, 'root_id':root.root_id, 'holder_id':root.holder_id,
                         'generation':root.generation, 'owner_epoch':root.owner_epoch,
-                        'root_nonce':root._root.provider_root_nonce,
+                        'root_nonce':_fresh.root_nonce,
                         'actor_id':'main', 'execution_revision':execution_revision,
-                        'options_sha256':hashlib.sha256(root.option_context_json.encode('utf-8')).hexdigest()},
+                        'options_sha256':hashlib.sha256(_fresh.candidate_json.encode('utf-8')).hexdigest()},
                     'primary':self._cross_model_primary(db,binding), 'policy':fresh_policy,
                     'alternatives':alternatives, 'active_index':0}
                 encoded = json.dumps(coordinator, sort_keys=True, separators=(',', ':'))
@@ -5071,7 +5135,9 @@ class ProviderStore:
                 else:
                     health.revision += 1
                 health.last_used_at = timestamp
-                if normalized_outcome == "success":
+                if health.last_error_code == "native_refresh_uncertain":
+                    pass  # An older attempt cannot clear an uncertain credential rotation.
+                elif normalized_outcome == "success":
                     health.state = "healthy"
                     health.cooldown_until = None
                     health.quota_reset_at = None
@@ -5260,11 +5326,18 @@ class ProviderStore:
             context="provider-credential-use-lease",
         )
 
-    def _prepare_credential_lease(self, *, binding, account, owner, holder_id, timestamp, ttl_seconds):
+    def _prepare_credential_lease(self, *, binding, account, owner, holder_id, timestamp, ttl_seconds,
+                                  driver_projection: tuple[int, int, int] | None = None):
         """Construct the same scoped lease and grant for both owned transactions."""
-        credentials = unseal_credential(account.credential_envelope,
-            CredentialScope(account.owner, account.connection_id, account.id, account.credential_version))
-        lease_id = 'pcl_' + secrets.token_urlsafe(32)
+        if driver_projection is not None:
+            credentials = {}
+            # The authenticated lease digest pins this revision without changing
+            # the format or behavior of leases already issued to ACP workers.
+            lease_id = self._driver_lease_prefix(binding, driver_projection) + secrets.token_urlsafe(32)
+        else:
+            credentials = unseal_credential(account.credential_envelope,
+                CredentialScope(account.owner, account.connection_id, account.id, account.credential_version))
+            lease_id = 'pcl_' + secrets.token_urlsafe(32)
         expires_at = timestamp + timedelta(seconds=ttl_seconds)
         row = ProviderCredentialLease(lease_id_digest=self._credential_lease_digest(lease_id),
             owner=owner, credential_owner=binding.credential_owner, holder_id=holder_id,
@@ -5283,8 +5356,12 @@ class ProviderStore:
 
     def issue_first_cross_model_credential(self, admission, callback_authority, primary_binding_id,
                                            expected_binding_revision, expected_credential_revision,
-                                           expected_coordinator_revision, *, ttl_seconds=30):
+                                           expected_coordinator_revision, *, ttl_seconds=30, driver_projection=None):
         """Private first issue; a committed attempt is never adopted or repeated."""
+        from src.openclank.native_provider_fallback import NativeProviderFallbackAdmission
+
+        if (type(admission) is NativeProviderFallbackAdmission) != (driver_projection is not None):
+            raise ProviderValidationError('cross-model driver projection unavailable')
         if (type(expected_binding_revision) is not int or expected_binding_revision < 1
                 or type(expected_credential_revision) is not int or expected_credential_revision < 1
                 or type(expected_coordinator_revision) is not int or expected_coordinator_revision not in (1, 2)):
@@ -5298,8 +5375,10 @@ class ProviderStore:
             if expected_coordinator_revision != (2 if admitted else 1):
                 raise ProviderConflict('cross-model coordinator changed')
             if (binding.grant_id is not None or binding.credential_owner != admission.owner
-                    or binding.state != 'uncommitted' or not admission._root.provider_root_nonce):
+                    or binding.state != 'uncommitted' or not self._cross_model_root_nonce(admission)):
                 raise ProviderValidationError('cross-model issue unavailable')
+            if driver_projection is not None and self._driver_projection_revision(db, binding) != driver_projection:
+                raise ProviderConflict('cross-model driver projection changed')
             if db.query(ProviderCredentialLease.lease_id_digest).filter_by(binding_id=binding.id).first() is not None:
                 raise ProviderConflict('cross-model prior credential state unavailable')
             account = self._current_credential_authority(db, binding, expected_credential_revision)
@@ -5368,7 +5447,7 @@ class ProviderStore:
         except (TypeError, ValueError, OverflowError): raise ProviderValidationError('alternative lease unavailable') from None
         if not 0 < ttl_seconds <= 60: raise ProviderValidationError('alternative lease unavailable')
         with self._cross_model_transaction(admission, callback_authority) as (db, connection):
-            if admission._root is None or admission._attachment is None or not admission._root.provider_root_nonce:
+            if not self._cross_model_root_nonce(admission):
                 raise ProviderValidationError('original provider root unavailable')
             primary = self._cross_model_binding(db, admission, primary_binding_id)
             self._require_revision(primary.revision, expected_binding_revision)
@@ -5647,8 +5726,13 @@ class ProviderStore:
 
     def check_explicit_cross_model_dispatch(self, admission, callback_authority, primary_binding_id,
                                             expected_primary_revision, expected_coordinator_revision,
-                                            alternative_binding_id, expected_alternative_revision, attempt_id):
-        """Point-in-time current authority; never issues, commits or advances."""
+                                            alternative_binding_id, expected_alternative_revision, attempt_id,
+                                            *, reveal_native_credential=False):
+        """Check the issued alternate, optionally disclosing it to the native holder."""
+        from src.openclank.native_provider_fallback import NativeProviderFallbackAdmission
+
+        if reveal_native_credential and type(admission) is not NativeProviderFallbackAdmission:
+            raise ProviderValidationError('native alternative authority unavailable')
         if (type(expected_primary_revision) is not int or expected_primary_revision < 2
             or type(expected_alternative_revision) is not int or expected_alternative_revision != 1
             or type(expected_coordinator_revision) is not int or expected_coordinator_revision < 3
@@ -5690,6 +5774,15 @@ class ProviderStore:
             if (primary_account.revision != alternative['primary_account_revision']
                 or selected.revision != alternative['account_revision'] or _utc(lease.expires_at) <= _utc(self._clock())):
                 raise ProviderValidationError('alternative authority changed')
+            if reveal_native_credential:
+                credentials = unseal_credential(selected.credential_envelope,
+                    CredentialScope(selected.owner, selected.connection_id, selected.id, selected.credential_version))
+                return CredentialLeaseGrant(
+                    "", binding.connection_id, selected.id, selected.credential_version, lease.expires_at,
+                    credentials, binding_id=binding.id, session_id=binding.engine_session_id, actor_id=binding.actor_id,
+                    execution_revision=binding.execution_revision, root_operation_id=binding.root_operation_id,
+                    model_route_id=binding.model_route_id, scope_kind='actor_execution',
+                )
             return {'version':1,'state':'ready','primaryBindingID':primary.id,'primaryBindingRevision':primary.revision,
                 'coordinatorRevision':state['revision'],'alternativeBindingID':binding.id,
                 'alternativeBindingRevision':binding.revision,'attemptID':attempt_id,'attemptGeneration':2}
@@ -5766,7 +5859,7 @@ class ProviderStore:
                 or (terminal_profile is not None and (outcome is not None or account_id is not None))):
             raise ProviderValidationError('cross-model control unavailable')
         with self._cross_model_transaction(admission, callback_authority) as (db, connection):
-            if admission._root is None or admission._attachment is None or not admission._root.provider_root_nonce:
+            if not self._cross_model_root_nonce(admission):
                 raise ProviderValidationError('original provider root unavailable')
             binding = self._cross_model_binding_identity(db, admission, binding_id)
             self._require_revision(binding.revision, expected_binding_revision)
@@ -5911,8 +6004,10 @@ class ProviderStore:
         grant_id: Optional[str] = None,
         now: Optional[datetime] = None,
         ttl_seconds: float = 30,
+        defer_disclosure: bool = False,
+        expected_driver_projection: tuple[int, int, int] | None = None,
     ) -> CredentialLeaseGrant:
-        """Disclose a credential only for its persisted exact operation binding."""
+        """Issue a lease for its persisted operation binding, optionally deferring disclosure."""
 
         owner = _owner(owner)
         holder_id = _required(holder_id, "holder_id")
@@ -5947,6 +6042,21 @@ class ProviderStore:
             if binding is None:
                 raise ProviderNotFound("provider operation binding was not found")
             self._reject_enrolled(db, binding)
+            if defer_disclosure and (
+                not binding_id or type(expected_binding_revision) is not int
+                or binding.actor_id is None or binding.grant_id != grant_id
+                or (binding.grant_id is not None and expected_driver_projection is None)
+                or (binding.policy_snapshot or {}).get("private_authority") is not None
+                or (binding.billing_lane != "metered_api" and not (
+                    binding.billing_lane == "local" and binding.provider_id in {"ollama", "openai-compatible"}
+                    and expected_driver_projection is not None
+                ) and not (
+                    binding.billing_lane == "subscription" and binding.provider_id in {"xiaomi", "openai", "anthropic"}
+                    and expected_driver_projection is not None
+                ))
+                or not re.fullmatch(r"pwg_[0-9a-f]{32}", holder_id)
+            ):
+                raise ProviderValidationError("driver lease requires an exact credential actor binding")
             root_operation_id = binding.root_operation_id
             if binding.actor_id is not None and binding_id is None:
                 raise ProviderValidationError("actor credential lease requires binding_id")
@@ -5967,9 +6077,18 @@ class ProviderStore:
             if not account_id:
                 raise ProviderNotFound("provider operation binding has no credential account")
             account = self._current_credential_authority(db, binding, expected_credential_revision)
+            if defer_disclosure:
+                oauth = binding.billing_lane == "subscription" and binding.provider_id in {"openai", "anthropic"}
+                if (account.auth_method != ("oauth" if oauth else "api_key")
+                    or (oauth and not self._native_oauth_actor(binding))):
+                    raise ProviderValidationError("driver lease authentication scope is unavailable")
+            driver_projection = self._driver_projection_revision(db, binding) if defer_disclosure else None
+            if expected_driver_projection is not None and driver_projection != expected_driver_projection:
+                raise ProviderConflict("driver projection changed before credential lease")
             timestamp = _utc(now if now is not None else self._clock())
             lease, grant = self._prepare_credential_lease(binding=binding, account=account,
-                owner=owner, holder_id=holder_id, timestamp=timestamp, ttl_seconds=ttl_seconds)
+                owner=owner, holder_id=holder_id, timestamp=timestamp, ttl_seconds=ttl_seconds,
+                driver_projection=driver_projection)
             expired = db.query(ProviderCredentialLease).filter(ProviderCredentialLease.expires_at <= timestamp)
             self._unenrolled_lease_query(db,expired).delete(synchronize_session=False)
             db.add(lease)
@@ -6001,6 +6120,67 @@ class ProviderStore:
             return self._consume_credential_lease_locked(
                 owner=owner, lease_id=lease_id, holder_id=holder_id, now=now,
             )
+
+    def discard_driver_credential_lease(self, *, owner: str, holder_id: str, lease_id: str) -> None:
+        if not lease_id.startswith("pcld_"):
+            raise ProviderValidationError("driver credential lease is invalid")
+        with self._transaction() as db:
+            db.query(ProviderCredentialLease).filter_by(
+                owner=_owner(owner), holder_id=_required(holder_id, "holder_id"),
+                lease_id_digest=self._credential_lease_digest(lease_id),
+            ).delete(synchronize_session=False)
+
+    @staticmethod
+    def _driver_lease_prefix(binding, projection: tuple[int, int, int]) -> str:
+        connection, route, grant = projection
+        return f"pcld_{binding.revision}_{connection}_{route}_{grant}_"
+
+    def native_mimo_token_plan_gateway(self, *, owner, selection, projection_revision):
+        """Read only the allowed regional endpoint for this bound credential."""
+        with self._credential_transaction() as db:
+            binding = db.query(ProviderOperationBinding).filter_by(id=selection.binding_id, owner=owner).first()
+            if (binding is None or binding.state != "uncommitted" or binding.revision != selection.binding_revision
+                    or binding.selected_account_id != selection.account_id or binding.actor_id is None
+                    or (binding.provider_id, binding.billing_lane) != ("xiaomi", "subscription")
+                    or self._driver_projection_revision(db, binding) != projection_revision):
+                raise ShareDenied("Token Plan account binding changed")
+            self._reject_enrolled(db, binding)
+            account = self._current_credential_authority(db, binding, selection.credential_version)
+            if account.auth_method != "api_key":
+                raise ShareDenied("Token Plan requires an API key")
+            credential = unseal_credential(account.credential_envelope,
+                CredentialScope(account.owner, account.connection_id, account.id, account.credential_version))
+            metadata = credential.get("metadata")
+            pin = metadata.get("base_url") if isinstance(metadata, dict) else None
+            if not isinstance(pin, str) or pin.rstrip("/") not in MIMO_TOKEN_PLAN_ENDPOINTS:
+                raise ProviderValidationError("Choose the regional gateway for this Xiaomi Token Plan account")
+            return pin.rstrip("/")
+
+    def _driver_projection_revision(self, db, binding) -> tuple[int, int, int]:
+        connection = self._require_connection(db, binding.credential_owner, binding.connection_id)
+        route = self._require_route(db, binding.credential_owner, binding.model_route_id)
+        if binding.billing_lane == "local" and not supports_native_local_chat(
+            connection.kind, connection.family_id, connection.adapter_id, binding.billing_lane
+        ):
+            raise ProviderValidationError("driver local connection is unavailable")
+        if binding.billing_lane == "subscription":
+            valid = (
+                (connection.family_id, connection.adapter_id, connection.kind) == ("xiaomi", "mimo-native", "subscription")
+                or self._native_codex_connection(connection)
+                or (self._native_claude_connection(connection) and self._native_oauth_actor(binding))
+            )
+            if not valid:
+                raise ProviderValidationError("driver subscription account is unavailable")
+        grant_revision = 0
+        if binding.grant_id:
+            grant = db.query(ProviderShareGrant).filter_by(
+                id=binding.grant_id, owner=binding.credential_owner, recipient=binding.owner,
+                connection_id=connection.id, billing_lane=binding.billing_lane, state="active",
+            ).first()
+            if grant is None:
+                raise ShareDenied("driver credential grant is unavailable")
+            grant_revision = grant.revision
+        return connection.revision, route.revision, grant_revision
 
     def _consume_credential_lease_locked(
         self, *, owner: str, lease_id: str, holder_id: str,
@@ -6034,6 +6214,12 @@ class ProviderStore:
             self._reject_enrolled(db, binding)
             if (binding.policy_snapshot or {}).get("private_authority") is not None:
                 raise ProviderValidationError("private driver credential consumption is unavailable")
+            if lease_id.startswith("pcld_"):
+                if not lease_id.startswith(f"pcld_{binding.revision}_"):
+                    raise ProviderConflict("driver credential binding revision changed")
+                projection = self._driver_projection_revision(db, binding)
+                if not lease_id.startswith(self._driver_lease_prefix(binding, projection)):
+                    raise ProviderConflict("driver credential projection revision changed")
 
             expires_at = _utc(lease.expires_at)
             if (binding.credential_owner != lease.credential_owner or binding.connection_id != lease.connection_id
@@ -6105,21 +6291,100 @@ class ProviderStore:
             raise ShareDenied("refresh binding is unavailable")
         connection = self._require_connection(db, binding.credential_owner, binding.connection_id)
         account = self._require_account(db, binding.credential_owner, account_id)
-        if (not connection.enabled or connection.family_id != "anthropic" or connection.billing_lane != "subscription"
+        if self._native_codex_policy(proof):
+            self._reject_enrolled(db, binding)
+            route = self._require_route(db, binding.credential_owner, binding.model_route_id)
+            entitlement = db.query(ProviderAccountEntitlement).filter_by(account_id=account.id, model_route_id=route.id,
+                                                                         eligible=True).first()
+            if (not self._native_codex_connection(connection) or not connection.enabled or not route.enabled
+                or route.connection_id != connection.id or route.provider_model_id != binding.model_id
+                or "chat.stream" not in (route.operations or ()) or entitlement is None
+                or account.connection_id != connection.id or not account.enabled or account.auth_method != "oauth"
+                or binding.billing_lane != "subscription" or binding.provider_id != "openai"
+                or not self._native_oauth_actor(binding)
+                or binding.state != "uncommitted" or (binding.policy_snapshot or {}).get("private_authority")
+                or (binding.revision, connection.revision, route.revision) != (
+                    proof["bindingRevision"], proof["connectionRevision"], proof["routeRevision"],
+                )):
+                raise ShareDenied("native Codex refresh binding changed")
+        elif (not connection.enabled or connection.family_id != "anthropic" or connection.billing_lane != "subscription"
             or binding.billing_lane != connection.billing_lane or account.connection_id != connection.id
             or _binding_method_policy(binding) != proof):
             raise ShareDenied("refresh binding authority changed")
-        _check_method_policy(proof, binding.credential_owner, account)
+        else:
+            _check_method_policy(proof, binding.credential_owner, account)
         if binding.grant_id:
             grant = db.query(ProviderShareGrant).filter_by(id=binding.grant_id, owner=binding.credential_owner,
                 recipient=owner, connection_id=connection.id, state="active").first()
             if (grant is None or grant.billing_lane != connection.billing_lane
+                    or (self._native_codex_policy(proof) and proof.get("grantRevision") != grant.revision)
                 or not AccountSelector.parse(grant.account_selector).includes(account.id)
                 or not ModelSelector.parse(grant.model_selector).includes(binding.model_route_id)):
                 raise ShareDenied("refresh grant is no longer active")
-        elif binding.credential_owner != owner:
+        elif binding.credential_owner != owner or (self._native_codex_policy(proof) and "grantRevision" in proof):
             raise ShareDenied("refresh share authority is unavailable")
         return binding
+
+    @staticmethod
+    def _native_codex_connection(connection) -> bool:
+        return (
+            (connection.family_id, connection.adapter_id, connection.kind, connection.billing_lane)
+            == ("openai", "openai-responses", "subscription", "subscription")
+            and (connection.normalized_url is None or connection.normalized_url.rstrip("/") == "https://chatgpt.com/backend-api/codex")
+        )
+
+    @staticmethod
+    def _native_claude_connection(connection) -> bool:
+        return (
+            (connection.family_id, connection.adapter_id, connection.kind, connection.billing_lane)
+            == ("anthropic", "anthropic-messages", "subscription", "subscription")
+            and (connection.normalized_url is None or connection.normalized_url.rstrip("/") == "https://api.anthropic.com/v1")
+        )
+
+    @staticmethod
+    def _native_codex_policy(proof) -> bool:
+        return (
+            type(proof) is dict and set(proof) - {"grantRevision"} == {"methodID", "bindingRevision", "connectionRevision", "routeRevision"}
+            and ("grantRevision" not in proof or type(proof["grantRevision"]) is int and proof["grantRevision"] > 0)
+            and proof["methodID"] == "openai.chatgpt_subscription"
+            and all(type(proof[key]) is int and proof[key] > 0 for key in ("bindingRevision", "connectionRevision", "routeRevision"))
+        )
+
+    def assert_native_codex_dispatch(self, *, owner: str, binding_id: str, account_id: str,
+                                     credential_revision: int, proof: dict) -> None:
+        from src.openclank.driver_credential_callback import valid_codex_oauth
+
+        if not self._native_codex_policy(proof):
+            raise ShareDenied("native Codex dispatch proof is unavailable")
+        with self._credential_transaction() as db:
+            binding = self._refresh_binding_authority(db, owner=_owner(owner), binding_id=binding_id,
+                                                       proof=proof, account_id=account_id)
+            account = self._current_credential_authority(db, binding, credential_revision)
+            credential = unseal_credential(account.credential_envelope,
+                CredentialScope(account.owner, account.connection_id, account.id, account.credential_version))
+            if not valid_codex_oauth(credential) or credential["expires"] <= _epoch_milliseconds(self._clock()):
+                raise ShareDenied("native Codex dispatch credential is expired or unavailable")
+
+    def assert_native_claude_dispatch(self, *, owner: str, binding_id: str, account_id: str,
+                                      credential_revision: int, proof: dict,
+                                      projection_revision: tuple[int, int, int]) -> None:
+        from src.openclank.driver_credential_callback import valid_codex_oauth
+
+        with self._credential_transaction() as db:
+            binding = self._refresh_binding_authority(db, owner=_owner(owner), binding_id=binding_id,
+                                                     proof=proof, account_id=account_id)
+            self._reject_enrolled(db, binding)
+            connection = self._require_connection(db, binding.credential_owner, binding.connection_id)
+            if (not self._native_claude_connection(connection) or binding.provider_id != "anthropic"
+                or not self._native_oauth_actor(binding) or binding.state != "uncommitted"
+                or (binding.policy_snapshot or {}).get("private_authority")
+                or self._driver_projection_revision(db, binding) != projection_revision):
+                raise ShareDenied("native Claude dispatch binding is unavailable")
+            account = self._current_credential_authority(db, binding, credential_revision)
+            credential = unseal_credential(account.credential_envelope,
+                CredentialScope(account.owner, account.connection_id, account.id, account.credential_version))
+            if not valid_codex_oauth(credential) or credential["expires"] <= _epoch_milliseconds(self._clock()):
+                raise ShareDenied("native Claude dispatch credential is expired or unavailable")
 
     @staticmethod
     def _refresh_claims(token: str) -> dict[str, Any]:
@@ -6129,7 +6394,7 @@ class ProviderStore:
                 raise ValueError()
             raw = base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4))
             claims = json.loads(raw)
-            if not isinstance(claims, dict) or set(claims) != {"bindingID", "methodPolicy", "recipient", "credentialOwner"}:
+            if not isinstance(claims, dict) or set(claims) - {"driverProjection"} != {"bindingID", "methodPolicy", "recipient", "credentialOwner"}:
                 raise ValueError()
             if any(type(claims[k]) is not str or not claims[k] or len(claims[k]) > 256 for k in ("bindingID", "recipient", "credentialOwner")):
                 raise ValueError()
@@ -6150,6 +6415,7 @@ class ProviderStore:
         ttl_seconds: float = 60,
         binding_id: Optional[str] = None,
         method_policy: Any = None,
+        native_claude_projection: tuple[int, int, int] | None = None,
     ) -> RefreshLeaseGrant:
         owner = _owner(owner)
         account_id = _required(account_id, "account_id")
@@ -6179,6 +6445,21 @@ class ProviderStore:
                     account.credential_version,
                     expected_credential_revision,
                 )
+            native_codex = binding is not None and self._native_codex_policy(method_policy)
+            native_claude = native_claude_projection is not None
+            if native_claude and (binding is None or not self._native_claude_connection(connection)
+                or not self._native_oauth_actor(binding)
+                or binding.state != "uncommitted" or (binding.policy_snapshot or {}).get("private_authority")
+                or self._driver_projection_revision(db, binding) != native_claude_projection):
+                raise ShareDenied("native Claude refresh binding is unavailable")
+            if native_claude:
+                self._reject_enrolled(db, binding)
+            if native_codex or native_claude:
+                self._current_credential_authority(db, binding, expected_credential_revision)
+            elif connection.family_id == "openai" and connection.billing_lane == "subscription":
+                health = db.get(ProviderAccountHealth, account.id)
+                if health is not None and health.last_error_code == "native_refresh_uncertain":
+                    raise RefreshLeaseInvalid("provider subscription requires reauthentication")
             existing = db.query(ProviderRefreshLease).filter(
                 ProviderRefreshLease.account_id == account.id
             ).first()
@@ -6191,6 +6472,8 @@ class ProviderStore:
             if binding is not None:
                 claims = {"bindingID": binding.id, "methodPolicy": dict(method_policy),
                           "recipient": owner, "credentialOwner": credential_owner}
+                if native_claude and binding.grant_id:
+                    claims["driverProjection"] = list(native_claude_projection)
                 encoded = base64.urlsafe_b64encode(json.dumps(claims, separators=(",", ":"), sort_keys=True).encode()).rstrip(b"=").decode()
                 token = "ocrefresh1." + token + "." + encoded
             expires_at = timestamp + timedelta(seconds=ttl_seconds)
@@ -6205,6 +6488,20 @@ class ProviderStore:
                 renewals=0,
             )
             db.add(row)
+            if native_codex or native_claude:
+                # A host crash or uncertain exchange keeps the old credential
+                # fenced across both restart and lease expiry.
+                health = db.get(ProviderAccountHealth, account.id)
+                if health is None:
+                    health = ProviderAccountHealth(account_id=account.id)
+                    db.add(health)
+                else:
+                    health.revision += 1
+                health.state = "reauth_required"
+                health.last_error_code = "native_refresh_uncertain"
+                health.cooldown_until = None
+                health.quota_reset_at = None
+                self._invalidate_credential_leases(db, owner=credential_owner, connection_id=connection.id, account_id=account.id)
             db.flush()
             return RefreshLeaseGrant(
                 connection_id=account.connection_id,
@@ -6273,6 +6570,8 @@ class ProviderStore:
                 if claims["bindingID"] != binding_id or claims["methodPolicy"] != method_policy or claims["recipient"] != owner:
                     raise RefreshLeaseInvalid("refresh lease policy changed")
                 binding = self._refresh_binding_authority(db, owner=owner, binding_id=binding_id, proof=method_policy, account_id=row.account_id)
+                if "driverProjection" in claims and list(self._driver_projection_revision(db, binding)) != claims["driverProjection"]:
+                    raise RefreshLeaseInvalid("provider grant or route changed during refresh")
                 if claims["credentialOwner"] != binding.credential_owner:
                     raise RefreshLeaseInvalid("refresh lease owner changed")
                 account = self._require_account(db, binding.credential_owner, row.account_id)
@@ -6329,6 +6628,8 @@ class ProviderStore:
                 if claims["bindingID"] != binding_id or claims["methodPolicy"] != method_policy or claims["recipient"] != owner:
                     raise RefreshLeaseInvalid("refresh lease policy changed")
                 binding = self._refresh_binding_authority(db, owner=owner, binding_id=binding_id, proof=method_policy, account_id=account_id)
+                if "driverProjection" in claims and list(self._driver_projection_revision(db, binding)) != claims["driverProjection"]:
+                    raise RefreshLeaseInvalid("provider grant or route changed during refresh")
                 if claims["credentialOwner"] != binding.credential_owner:
                     raise RefreshLeaseInvalid("refresh lease owner changed")
                 account = self._require_account(db, binding.credential_owner, account_id)

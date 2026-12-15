@@ -1,0 +1,23 @@
+{
+  "id": "batch-178",
+  "group": "cookbook",
+  "surface": "cookbook",
+  "entry_count": 1,
+  "character_count": 78,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "surface.cookbook.retry",
+      "source": "Retry using cached files",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/cookbookRunning.js:3239"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

@@ -67,7 +67,11 @@ def setup_general_hex_routes(*, db_path=None, db_path_resolver=None, owner_resol
     def create(request: Request, payload: dict = Body(...)):
         owner = _human_change(request, owner_resolver)
         values = fields(payload, ('title', 'body', 'tags', 'enabled', 'accepted', 'authorship', 'provenance'))
-        return call(repository.create, owner, **reviewed(values, owner))
+        entry = call(repository.create, owner, **reviewed(values, owner))
+        if entry['authorship'] == 'user':
+            from src.openclank.achievement_producers import record_activity
+            record_activity(request, "hex.general.created", entry['hex_id'], {})
+        return entry
 
     @router.get('/general/{hex_id}')
     def get(request: Request, hex_id: str, revision: int | None = None):

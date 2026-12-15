@@ -5,6 +5,29 @@ import { isPinnedAnthropicModel } from "./anthropic-origin"
 // Preliminary transport evidence only. No production admission installs a
 // context and this object is not a terminal receipt or an authority grant.
 export type AnthropicFailureProbe = { sends: number; state: "pending" | "observed" | "unavailable"; closed?: boolean; originalEOF?: boolean; adapterError?: object; callbacks?: Set<Promise<unknown>>; signal?: AbortSignal; onAbort?: () => void; localOutcome?: {readonly error:object} }
+export type OwnedAnthropicAttempt = Readonly<{
+  probe: AnthropicFailureProbe
+  current: () => boolean
+  deny: () => void
+  take: () => { readonly error: object } | undefined
+}>
+
+/** A process-local observation. Only the Host may issue a continuation. */
+export function ownAnthropicFailureProbe(isCurrent: () => boolean): OwnedAnthropicAttempt {
+  const probe: AnthropicFailureProbe = { sends: 0, state: "pending" }
+  let spent = false
+  const current = () => !spent && isCurrent()
+  const deny = () => {
+    spent = true
+    probe.state = "unavailable"
+    delete probe.localOutcome
+  }
+  return Object.freeze({ probe, current, deny, take: () => {
+    const result = current() && probe.state === "observed" ? probe.localOutcome : undefined
+    deny()
+    return result
+  } })
+}
 const active = new AsyncLocalStorage<AnthropicFailureProbe>()
 const MAX_ERROR_BYTES = 16_384
 

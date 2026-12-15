@@ -147,7 +147,9 @@ export function createGraphicsScene(options = {}) {
         phase = 0;
         return;
       }
-      const delta = Math.max(0, Math.min(34, Number(deltaMs) || 0));
+      // The scene owner already clamps the step (MAX_FRAME_STEP_MS); a second,
+      // shorter clamp here slowed the phase on displays that are not 60 Hz.
+      const delta = Math.max(0, Number(deltaMs) || 0);
       phase += delta;
     },
 
@@ -224,14 +226,16 @@ export function createDrawBatch() {
       glyphCommands.push({ type: 'sprite', source, x, y, width, height, alpha, tint });
     },
     /** Flush the batch into a backend adapter and clear. */
-    flush(backend) {
+    flush(backend, drawGeometry) {
       if (!backend) {
         this.clear();
         return;
       }
-      if (rects.length) backend.drawRects(rects.slice());
-      if (lines.length) backend.drawLines(lines.slice());
-      if (circles.length) backend.drawCircles(circles.slice());
+      if (!drawGeometry?.(backend, rects, lines, circles)) {
+        if (rects.length) backend.drawRects(rects.slice());
+        if (lines.length) backend.drawLines(lines.slice());
+        if (circles.length) backend.drawCircles(circles.slice());
+      }
       if (glyphCommands.length) {
         let glyphRun = [];
         const flushGlyphRun = () => {

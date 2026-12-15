@@ -210,6 +210,7 @@ class MemoryProvider(ABC):
         source: str = "user",
         metadata: Optional[Dict[str, Any]] = None,
         workspace_id: Optional[str] = None,
+        capture_mode: str = "manual",
     ) -> MemoryRecord:
         """Store a memory and return the stored record.
 
@@ -554,7 +555,10 @@ class NativeMemoryProvider(MemoryProvider):
         source: str = "user",
         metadata: Optional[Dict[str, Any]] = None,
         workspace_id: Optional[str] = None,
+        capture_mode: str = "manual",
     ) -> MemoryRecord:
+        if capture_mode != "manual":
+            raise MemoryRequestRejectedError("This memory store requires Memery for candidate review.")
         from services.memory.skill_lifecycle import locked
         with locked(self.memory_manager.memory_file):
             entry = self.memory_manager.add_entry(

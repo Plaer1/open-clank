@@ -144,6 +144,8 @@ async def create_recording_draft(request, body, manager):
                 work.result()
                 raise
             if not await qualified_current(): raise ValueError('Recording authority changed')
+            from src.openclank.achievement_producers import record_activity
+            record_activity(request, "skill.recording.drafted", result['skill_id'], {}, workspace_id=workspace)
             return {'ok': True, 'skill': result}
         except HTTPException:
             raise

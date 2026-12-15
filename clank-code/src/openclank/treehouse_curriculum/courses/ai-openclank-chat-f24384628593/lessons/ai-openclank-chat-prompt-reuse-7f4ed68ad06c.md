@@ -1,5 +1,7 @@
 # Reuse a prompt without confusing it with a Persona
 
+If you keep typing “answer in two short paragraphs,” you may want a reusable prompt. Inject adds instructions to a message. A Persona supplies a reusable configuration, while a Group brings multiple participants into a conversation.
+
 - Prompt's Inject, Persona and Group controls serve different purposes. An injection wraps a message; a Persona supplies a reusable identity/instruction configuration; a Group coordinates participants.
 - Injection requires a selected active preset and a custom injection that is not disabled. Closing or cancelling a modal does not activate a new choice.
 

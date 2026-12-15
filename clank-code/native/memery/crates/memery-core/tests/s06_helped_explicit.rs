@@ -5,7 +5,7 @@ use rusqlite::Connection;
 use serde_json::json;
 use sha2::{Digest,Sha256};
 
-fn key(r:&HelpedObservation)->String {let m=&r.memory;format!("{:x}",Sha256::digest(serde_json::to_vec(&json!(["openclank.s06.helped.v1",r.account_id,r.admitted_kind,r.admitted_event_id,m.version,m.provider,m.owner,m.workspace_id,m.project_id,m.block_id,m.revision,m.value_sha256,r.polarity])).unwrap()))}
+fn key(r:&HelpedObservation)->String {let m=&r.memory;hex::encode(Sha256::digest(serde_json::to_vec(&json!(["openclank.s06.helped.v1",r.account_id,r.admitted_kind,r.admitted_event_id,m.version,m.provider,m.owner,m.workspace_id,m.project_id,m.block_id,m.revision,m.value_sha256,r.polarity])).unwrap()))}
 
 #[test]
 fn explicit_helped_receipt_source_and_erase() -> Result<(),Box<dyn std::error::Error>> {
@@ -13,7 +13,7 @@ fn explicit_helped_receipt_source_and_erase() -> Result<(),Box<dyn std::error::E
  let db=Connection::open_with_flags(&path,rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
  let id:String=db.query_row("SELECT value FROM fm_meta WHERE key='database_id'",[],|r|r.get(0))?;
  let value:String=db.query_row("SELECT value_json FROM fm_v2_knowledge_revisions WHERE owner_id='alice' AND block_id='fixture-block' AND revision=1",[],|r|r.get(0))?;
- let value_hash=format!("{:x}",Sha256::digest(value.as_bytes()));
+ let value_hash=hex::encode(Sha256::digest(value.as_bytes()));
  let (store,feedback,admitted,erase,_,_)=SqliteStore::open_guarded(&path,4,&id)?;assert!(feedback&&admitted&&erase);
  let store=Arc::new(store);let provider=NativeProvider::new(store.clone(),Arc::new(DisabledEmbeddingClient::new(4)),FmConfig::default());
  let source=HostArchiveSourceRef{version:1,kind:"host_user_body".into(),account_id:"fixture-account".into(),chat_id:"helped-chat".into(),actor_id:"main".into(),message_id:"helped-root".into(),part_id:"body".into(),revision:1,content_hash:"a".repeat(64),workspace_id:Some("files-ws".into()),project_id:None};
@@ -80,7 +80,7 @@ fn explicit_helped_receipt_source_and_erase() -> Result<(),Box<dyn std::error::E
  assert_eq!(preview["components"]["ingest"]["count"],json!(helped_before.len() as i64+outbox_before));
  // Host manifest (services/memory/nuke_coordinator.py:1052): sha256 of canonical JSON of the partition and queued inventory (zero queued rows here).
  let partition=provider.selective_ingest_partition("alice","fixture-account",selective["partition_sha256"].as_str().ok_or("partition hash")?)?;
- let manifest=format!("{:x}",Sha256::digest(serde_json::to_vec(&json!({"version":1,"account_id":"fixture-account","operation_id":"helped-reset","partition":partition,"queued_inventory":{"count":0}}))?));
+ let manifest=hex::encode(Sha256::digest(serde_json::to_vec(&json!({"version":1,"account_id":"fixture-account","operation_id":"helped-reset","partition":partition,"queued_inventory":{"count":0}}))?));
  provider.guarded_selective_ingest_reset("alice","ws","fixture-account","helped-reset",&components,&preview["components"],&manifest)?;
  // Retained by design: the helped receipt survives the ingest reset, and it is the very row that existed before it.
  assert_eq!(helped_ids(&db)?,helped_before);

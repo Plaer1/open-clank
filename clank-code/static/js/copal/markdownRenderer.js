@@ -8,7 +8,7 @@ import { recordPresentation, achievementOwner, visiblePresentation, queueReceipt
  * query blocks stay inert and app links go through a typed destination
  * registry, never the chat-command interpreter.
  */
-import { findReferenceToken, createReferenceRenderer, extractReferenceSection, createReferenceSourceLocator } from './markdownResources.js';
+import { officialCreditURL, isOfficialCreditLink, findReferenceToken, createReferenceRenderer, extractReferenceSection, createReferenceSourceLocator } from './markdownResources.js';
 
 // ---------------------------------------------------------------------------
 // App destination registry (clank://<screen>/<panel-or-item>)
@@ -191,7 +191,7 @@ export function createMarkdownRenderer({
         let topicTarget=null;
         if(context.treeHouseTopicLinks && /^#treehouse-unit=/.test(match[10]))try {const target=decodeURIComponent(match[10].slice('#treehouse-unit='.length));if(/^[a-zA-Z0-9][a-zA-Z0-9:_.-]{0,200}$/.test(target))topicTarget=target;}catch{/* invalid fragment stays unresolved */}
         if(topicTarget)parent.append(h('a',{href:`#treehouse-unit=${encodeURIComponent(topicTarget)}`,text:match[9]}));
-        else if (isExternal) parent.append(h('a', { href:match[10], target:'_blank', rel:'noopener noreferrer', text:match[9] }));
+        else if (isExternal || isOfficialCreditLink(match[10])) parent.append(h('a', { href:isExternal ? match[10] : officialCreditURL(match[10]), target:'_blank', rel:'noopener noreferrer', text:match[9] }));
         else if (isApp) parent.append(h('button', { class:'copal-chip copal-app-link', type:'button', 'data-copal-reading-link':'', 'data-app-destination':match[10].replace(/^clank:\/\//i, ''), text:match[9], onclick:async (event) => { const result = await appOpen(match[10], event); if (result && result.ok === false) openTarget({ kind:'app-destination-error', name:result.error, id:null }, null, event); } }));
         else {
           const target = resolveName(match[10]);

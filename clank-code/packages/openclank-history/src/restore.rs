@@ -173,7 +173,7 @@ pub fn regular_file_effect_digest_v1(journal:&RegularFileJournalV1)->CatalogResu
         (RegularFileStateV1::Present{..},RegularFileStateV1::Present{..})=>"replace",
     };
     let preimage=serde_json::to_vec(&("openclank.history.regular-file-effect.v1",&journal.restore_id,&journal.source_action_id,&journal.source_version_id,&journal.source_selector_hash,&journal.inverse_of,&journal.destination,operation,&journal.expected,&journal.desired))?;
-    Ok(format!("{:x}",sha2::Sha256::digest(preimage)))
+    Ok(hex::encode(sha2::Sha256::digest(preimage)))
 }
 
 /// Reads a bounded exact regular file through a no-follow descriptor; any
@@ -201,7 +201,7 @@ pub fn observe_regular_file_v1(path:&Path) -> CatalogResult<(RegularFileObservat
     let mut bytes=Vec::new();std::io::Read::by_ref(&mut file).take(16*1024*1024+1).read_to_end(&mut bytes)?;
     let after=file.metadata()?;let named=std::fs::symlink_metadata(path)?;
     if !parent_still_current()? || !named.is_file() || named.file_type().is_symlink() || before.dev()!=after.dev() || before.ino()!=after.ino() || before.len()!=after.len() || before.mode()!=after.mode() || before.mtime()!=after.mtime() || before.mtime_nsec()!=after.mtime_nsec() || named.dev()!=after.dev() || named.ino()!=after.ino() || bytes.len() as u64!=after.len() {return Err("regular state changed".into())}
-    Ok((RegularFileObservationV1{state:RegularFileStateV1::Present{sha256:format!("{:x}",sha2::Sha256::digest(&bytes)),size:after.len(),mode:after.mode()&0o777},parent_device:p.dev(),parent_inode:p.ino(),file_device:Some(after.dev()),file_inode:Some(after.ino())},Some(bytes)))
+    Ok((RegularFileObservationV1{state:RegularFileStateV1::Present{sha256:hex::encode(sha2::Sha256::digest(&bytes)),size:after.len(),mode:after.mode()&0o777},parent_device:p.dev(),parent_inode:p.ino(),file_device:Some(after.dev()),file_inode:Some(after.ino())},Some(bytes)))
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -399,7 +399,7 @@ impl FilesystemRestoreProvider {
                 if observe_regular_file_v1(&self.path)?.0!=journal.expected {return Err("regular state changed".into())}
                 std::fs::remove_file(&self.path)?;
             },
-            (expected,RegularFileStateV1::Present{sha256,size,mode},Some(content)) if *mode<=0o777 && *size==content.len() as u64 && *sha256==format!("{:x}",sha2::Sha256::digest(content))=>{
+            (expected,RegularFileStateV1::Present{sha256,size,mode},Some(content)) if *mode<=0o777 && *size==content.len() as u64 && *sha256==hex::encode(sha2::Sha256::digest(content))=>{
                 let nonce=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_nanos();
                 let temp=parent.join(format!(".openclank-regular-{}-{nonce}",std::process::id()));
                 let result=(|| -> CatalogResult<()> {
@@ -638,7 +638,7 @@ fn directory_manifest(path: &Path) -> CatalogResult<Vec<u8>> {
                 let bytes = std::fs::read(&item)?;
                 record["type"] = Value::String("file".into());
                 record["size"] = Value::from(bytes.len() as u64);
-                record["sha256"] = Value::String(format!("sha256:{:x}", sha2::Sha256::digest(&bytes)));
+                record["sha256"] = Value::String(format!("sha256:{}", hex::encode(sha2::Sha256::digest(&bytes))));
                 record["content"] = Value::String(STANDARD.encode(bytes));
             }
             entries.push(record);
@@ -950,7 +950,7 @@ pub async fn apply_regular_file_authorized_v1(
     match (&source.content,&journal.desired,source_bytes.as_deref()) {
         (VersionContent::Tombstone,RegularFileStateV1::Absent,None)=>{},
         (VersionContent::Tombstone,_,_)=>return Err(RestoreOutcome::Corrupt),
-        (_,RegularFileStateV1::Present{sha256,size,mode},Some(bytes)) if *mode<=0o777 && *size==bytes.len() as u64 && *sha256==format!("{:x}",sha2::Sha256::digest(bytes))=>{},
+        (_,RegularFileStateV1::Present{sha256,size,mode},Some(bytes)) if *mode<=0o777 && *size==bytes.len() as u64 && *sha256==hex::encode(sha2::Sha256::digest(bytes))=>{},
         _=>return Err(RestoreOutcome::Corrupt),
     }
     let leases=restore_lease_ids(request);catalog.acquire_leases(&request.restore_id,&leases).map_err(|_|RestoreOutcome::Conflict)?;
@@ -993,7 +993,7 @@ pub async fn apply_regular_file_authorized_v1(
         let inverse_bytes=coordinator.read_version(&inverse.action_id,&inverse.receipt).await.map_err(|_|RestoreOutcome::Corrupt)?;
         match (&inverse.state,&inverse.receipt.content,inverse_bytes.as_deref()) {
             (RegularFileStateV1::Absent,VersionContent::Tombstone,None)=>{},
-            (RegularFileStateV1::Present{sha256,size,mode},content,Some(bytes)) if !matches!(content,VersionContent::Tombstone) && *mode<=0o777 && *size==bytes.len() as u64 && *sha256==format!("{:x}",sha2::Sha256::digest(bytes))=>{},
+            (RegularFileStateV1::Present{sha256,size,mode},content,Some(bytes)) if !matches!(content,VersionContent::Tombstone) && *mode<=0o777 && *size==bytes.len() as u64 && *sha256==hex::encode(sha2::Sha256::digest(bytes))=>{},
             _=>return Err(RestoreOutcome::Corrupt),
         }
         if observe_regular_file_v1(&provider.path).map_err(|_|RestoreOutcome::Corrupt)?.0!=journal.expected {return Err(RestoreOutcome::Conflict)}
@@ -1288,10 +1288,10 @@ fn apply_restore_authorized<P: RestoreProvider>(
 }
 
 fn verify_restore<P: RestoreProvider + ?Sized>(journal: &mut RestoreJournal, content: &[u8], provider: &mut P) {
-    let content_hash = format!("sha256:{:x}", sha2::Sha256::digest(content));
+    let content_hash = format!("sha256:{}", hex::encode(sha2::Sha256::digest(content)));
     let restored_content_hash = provider.capture_current().ok()
         .filter(|current| current.host_metadata.resource_type.as_deref() != Some("Missing"))
-        .map(|current| format!("sha256:{:x}", sha2::Sha256::digest(&current.content)));
+        .map(|current| format!("sha256:{}", hex::encode(sha2::Sha256::digest(&current.content))));
     let status = if restored_content_hash.as_deref() == Some(content_hash.as_str()) { "Verified" }
         else if restored_content_hash.is_some() { "Mismatch" } else { "Pending" };
     journal.verification = Some(RestoreVerification {
@@ -1327,7 +1327,7 @@ pub async fn apply_restore_authorized_durable<P: RestoreProvider + ?Sized>(
             coordinator.catalog().acquire_leases(&request.restore_id, &leases).map_err(|_| RestoreOutcome::Conflict)?;
             if let Ok(current) = provider.capture_current()
                 && current.host_metadata.resource_type.as_deref() != Some("Missing") {
-                let actual = format!("sha256:{:x}", sha2::Sha256::digest(&current.content));
+                let actual = format!("sha256:{}", hex::encode(sha2::Sha256::digest(&current.content)));
                 if let Some(proof) = journal.verification.as_mut() {
                     proof.status = if actual == proof.content_hash { "Verified".into() } else { "Mismatch".into() };
                     proof.restored_content_hash = Some(actual);

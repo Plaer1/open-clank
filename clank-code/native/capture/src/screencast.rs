@@ -41,8 +41,8 @@ pub async fn run_with_frames(with_frames: bool) {
     let session = tokio::select! { result = portal.create_session(Default::default()) => match result { Ok(x) => x, Err(_) => return }, _ = rx.recv() => return, _ = &mut timer => return };
     let setup = async {
         let mut closed = session.receive_closed().await.map_err(|_| ())?;
-        let options = SelectSourcesOptions::default().set_cursor_mode(CursorMode::Embedded)
-            .set_sources(SourceType::Monitor | SourceType::Window).set_multiple(false).set_persist_mode(PersistMode::DoNot);
+        let options = SelectSourcesOptions::default().set_cursor_mode(CursorMode::EMBEDDED)
+            .set_sources(SourceType::MONITOR | SourceType::WINDOW).set_multiple(false).set_persist_mode(PersistMode::DoNot);
         tokio::select! {
             selected = portal.select_sources(&session, options) => { selected.map_err(|_| ())?.response().map_err(|_| ())?; },
             _ = closed.next() => return Err(()), _ = rx.recv() => return Err(()), _ = &mut timer => return Err(())
@@ -53,7 +53,7 @@ pub async fn run_with_frames(with_frames: bool) {
         };
         let streams = response.streams(); if streams.len() != 1 { return Err(()); }
         let stream = &streams[0];
-        let source_type = match stream.source_type() { Some(SourceType::Monitor) => "monitor", Some(SourceType::Window) => "window", _ => "unknown" };
+        let source_type = match stream.source_type() { Some(SourceType::MONITOR) => "monitor", Some(SourceType::WINDOW) => "window", _ => "unknown" };
         let size = stream.size().filter(|(w,h)| *w > 0 && *h > 0 && *w <= 65536 && *h <= 65536);
         let fd = tokio::select! {
             remote = portal.open_pipe_wire_remote(&session, Default::default()) => remote.map_err(|_| ())?,

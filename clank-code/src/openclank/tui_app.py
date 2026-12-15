@@ -188,6 +188,9 @@ class OpenClankTui:
             for event in events:
                 if not isinstance(event, dict):
                     continue
+                if event.get("type") == "replay_gap":
+                    self._write(f"Earlier output expired. Use browser {session['id']} to view the saved chat and pending interactions.")
+                    return
                 if event.get("type") in {"permission_request", "ask_user"}:
                     pending = True
                     self._write("\nHuman action required. Use interactions <session> if this device has the required scope.")
@@ -376,6 +379,9 @@ class OpenClankTui:
         try:
             events = self.client.stream_active_turn(session_id, run_id=run["run_id"], after=run["cursor"])
             for event in events:
+                if isinstance(event, dict) and event.get("event") == "replay_gap":
+                    self._write(f"Earlier output expired. Use browser {session_id} to view the saved chat and pending interactions.")
+                    return
                 cursor = event.get("id") if isinstance(event, dict) else None
                 if type(cursor) is not int or cursor < 0:
                     self._write("Stream event has no usable cursor; detached with outcome unknown.")

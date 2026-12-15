@@ -205,7 +205,7 @@ const viewSelectors = {
   graph:'.copal-graph', mind:'.copal-mind-tree', treehouse:"nav[aria-label='TreeHouse sections']", todo:'.copal-meatbag-tasks',
 };
 const viewRoutes = { notes:'editor', wiki:'wiki', timeline:'timeline', graph:'graph', mind:'mind', treehouse:'treehouse', todo:'todo' };
-const labels = { notes:'Editor', wiki:'Wiki', timeline:'Timeline', graph:'Graph', mind:'Mind', treehouse:'TreeHouse', todo:'Meatbag Tasks' };
+const labels = { notes:'the orb', wiki:'Wiki', timeline:'Timeline', graph:'Graph', mind:'Mind', treehouse:'TreeHouse', todo:'Meatbag Tasks' };
 const results = { migration:{}, windows:{}, notes:{}, timeline:{}, editor:{}, tracks:{}, labels:{}, calendar:{}, mobile:{}, exceptions, consoleMessages };
 const checkpoint = (label) => console.error(`[copal-browser] ${label}`);
 const copalStatus = await jsonRequest('/api/copal/status?workspace=default');
@@ -345,7 +345,7 @@ for (const view of Object.keys(viewSelectors)) {
   await openView(view);
   const details = await evaluate(`(() => {
     const root=document.getElementById('copal-${view}-modal'); const box=root.querySelector('.copal-modal-content').getBoundingClientRect();
-    return { title:root.querySelector('.copal-workspace-title').firstChild.textContent.trim(), width:Math.round(box.width), height:Math.round(box.height), instances:document.querySelectorAll('#copal-${view}-modal').length, minimized:root.querySelectorAll('.modal-minimize-btn,.minimize-btn').length };
+    return { title:[...root.querySelector('.copal-workspace-title').childNodes].find(node => node.nodeType === Node.TEXT_NODE)?.textContent.trim(), width:Math.round(box.width), height:Math.round(box.height), instances:document.querySelectorAll('#copal-${view}-modal').length, minimized:root.querySelectorAll('.modal-minimize-btn,.minimize-btn').length };
   })()`);
   assert.equal(details.title, labels[view]);
   assert.equal(details.instances, 1);

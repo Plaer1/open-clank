@@ -87,6 +87,12 @@ class ReadOnlyAuthSnapshot:
         record = self._users.get(str(username or "").strip().lower())
         return bool((record or {}).get("is_admin") is True)
 
+    def regular_agent_enabled(self, username: str) -> bool:
+        from core.auth import regular_agent_access
+
+        record = self._users.get(str(username or "").strip().lower())
+        return bool(record and self.account_id(username) and regular_agent_access(record, self._first_run_owner) is True)
+
     def filesystem_access_eligible(self, username: str, account_id: str) -> bool:
         return bool(account_id and self.account_id(username) == account_id and
                     (self.is_admin(username) or self._first_run_owner == account_id))

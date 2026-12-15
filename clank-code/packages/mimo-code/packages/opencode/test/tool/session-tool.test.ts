@@ -948,7 +948,7 @@ describe("recoverSessionArgs", () => {
 // and Actor.layer populates spawnRef (the actor the session tool spawns through).
 // ---------------------------------------------------------------------------
 import { NodeFileSystem } from "@effect/platform-node"
-import { FetchHttpClient } from "effect/unstable/http"
+import { FetchHttpClient } from "effect/http"
 import { Agent as AgentSvc } from "../../src/agent/agent"
 import { Command } from "../../src/command"
 import { Config } from "../../src/config"

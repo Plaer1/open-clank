@@ -1,1 +1,1 @@
-The door's open state and key inventory survive save/load; transient feedback does not reapply the transaction.
+Save whether the door is open and how many keys the player has after opening it. On load, restore those values. Playing a door sound or showing an opening animation should not trigger a second key payment.

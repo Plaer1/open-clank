@@ -4,45 +4,25 @@ Embedded identities come from the shipped font name tables. [Asset fingerprints]
 
 | Files under static/fonts/ | Embedded identity/version | License evidence |
 | --- | --- | --- |
-| FiraCode-{Light,Regular,SemiBold}.woff2 | Fira Code 6.002 | Embedded OFL-1.1; Fira Code Project Authors 2014–2021 |
-| Inter-{Regular,Medium,SemiBold}.woff2 | Inter 4.001; git-9221beed3 | Embedded OFL-1.1; Inter Project Authors 2016 |
-| Fredoka-Variable.woff2 | Fredoka 2.001; weight 300–700, width 75–125 | Embedded OFL-1.1; Fredoka Project Authors 2016, Milena B. Brandão and Ben Nathan |
 | ComicClank-{style}.woff2, ComicClankMono-{style}.woff2 | Comic Clank and Comic Clank Mono 0.300 | Complete WOFF2 faces from the Comic Clank Project Authors. Both families include light, regular, medium, semibold and bold, each upright and italic. [Copyright and OFL 1.1](../static/fonts/ComicClank-OFL.txt) |
 | ComicClankMono-Bold-Wordmark.woff2 | Comic Clank Mono Bold 0.300, weight 700 | Open Clank wordmark subset of the Comic Clank Project Authors' OTF; [copyright and OFL 1.1](../static/fonts/ComicClank-OFL.txt) |
 | ComicNeue-Regular.woff2 | Comic Neue 2.003 | Embedded OFL-1.1; Craig Rozynski; [retained text](ComicNeue-OFL.txt) |
-| OpenDyslexic-{Regular,Bold}.woff2 | OpenDyslexic 0.920 | Embedded full OFL-1.1 and reserved-name notice; Abbie Gonzalez; [retained text](OpenDyslexic-OFL.txt) |
-| LigaComicMono-Regular.woff2 | Liga Comic Mono 0.1.1 | Comic Mono source URL plus Ilya Skriblovsky/Fira Code ligature copyright; see unresolved chain below |
 | custom/GohuFont.ttf | Untitled1 Regular 001.000; copyright 2025 Unknown | No embedded license/source; historical Gohu/WTFPL attribution is unverified for these bytes |
+| FiraCode-{Light,Regular,SemiBold}.woff2 | Fira Code 6.002 | Embedded OFL-1.1; Fira Code Project Authors 2014–2021 |
+| Fredoka-Variable.woff2 | Fredoka 2.001; weight 300–700, width 75–125 | Embedded OFL-1.1; Fredoka Project Authors 2016, Milena B. Brandão and Ben Nathan |
+| Inter-{Regular,Medium,SemiBold}.woff2 | Inter 4.001; git-9221beed3 | Embedded OFL-1.1; Inter Project Authors 2016 |
+| OpenDyslexic-{Regular,Bold}.woff2 | OpenDyslexic 0.990 | Unmodified [upstream WOFF2 faces](https://github.com/antijingoist/opendyslexic/tree/1824da5c0e41dc3e13ffc7f3a636dcaf695d61b7/compiled). Embedded full OFL-1.1 and reserved-name notice; Abbie Gonzalez; [retained text](OpenDyslexic-OFL.txt) |
 
 Fira Code upstream: https://github.com/tonsky/FiraCode. Inter: https://github.com/rsms/inter. Fredoka identifies https://github.com/hafontia/Fredoka-One in its copyright metadata; current Google Fonts sources are at https://github.com/google/fonts/tree/main/ofl/fredoka. Exact original download URLs and transformations are not recorded for these WOFF2s, but their embedded identity and OFL license statements are explicit.
 
-## Liga Comic Mono qualification
-
-The exact bundled font contains this copyright field:
-
-```text
-https://github.com/dtinth/comic-mono-font/blob/master/LICENSE
-Programming ligatures added by Ilya Skriblovsky from FiraCode
-FiraCode Copyright (c) 2015 by Nikita Prokopov
-```
-
-The [Comic Mono upstream notice](https://github.com/dtinth/comic-mono-font/blob/master/LICENSE) credits Shannon Miwa (2018) and dtinth (2019), under MIT. Its base derives from Comic Shanns. Fira Code uses OFL-1.1. The related [wayou fork](https://github.com/wayou/comic-mono-font) documents ligaturization, but the shipped WOFF2 has not been matched to an immutable fork release or transformation recipe. Its exact combined-font notice/license disposition remains unresolved; retain both upstream notices and the embedded ligature attribution, without describing the combined font as wholly MIT or wholly OFL. No Nerd Font variant is claimed.
-
 ## File named GohuFont.ttf
 
-The prior acknowledgments named Hugo Chargois and WTFPL for GohuFont. The actual file name table says `Untitled1`, `Version 001.000`, `Copyright (c) 2025, Unknown`, with no license/source fields. Those bytes have not been authenticated as upstream [GohuFont](https://font.gohu.org/). The historical credit is retained here as unverified, not as a license grant. The file remains present; resolving its acquisition or conversion chain is an open provenance item.
+The prior acknowledgments named Hugo Chargois and WTFPL for GohuFont. The bundled file's name table reads `Untitled1`, `Version 001.000`, `Copyright (c) 2025, Unknown` and lacks license or source fields. Its SHA-256 differs from every TTF in the [Jack Lindsay conversion archive](https://font.gohu.org/GohuFont-TTF.zip) and [Guilherme Maeda conversion at 2e5e68a](https://github.com/koemaeda/gohufont-ttf/tree/2e5e68a8a54a127c3f61e7ba43f0e0834bf1bed0) that the [GohuFont homepage](https://font.gohu.org/) lists. The acquisition and licensing of these particular bytes remain unverified.
 
 ## FiraCode embedded copyright and license statement
 
 ```text
 Copyright 2014-2021 The Fira Code Project Authors (https://github.com/tonsky/FiraCode)
-This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
-```
-
-## Inter- embedded copyright and license statement
-
-```text
-Copyright 2016 The Inter Project Authors
 This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
 ```
 
@@ -53,7 +33,14 @@ Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-
 This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
 ```
 
-## SIL Open Font License 1.1 (applies to the identified OFL fonts above)
+## Inter- embedded copyright and license statement
+
+```text
+Copyright 2016 The Inter Project Authors
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+```
+
+## SIL Open Font License 1.1 (applies to the identified OFL fonts in this notice)
 
 ```text
 -----------------------------------------------------------
@@ -142,31 +129,4 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
-```
-
-## Comic Mono base notice (retrieved October 4, 2026; exact Liga release unresolved)
-
-```text
-MIT License
-
-Original work Copyright (c) 2018 Shannon Miwa
-Modified work Copyright (c) 2019 dtinth
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 ```

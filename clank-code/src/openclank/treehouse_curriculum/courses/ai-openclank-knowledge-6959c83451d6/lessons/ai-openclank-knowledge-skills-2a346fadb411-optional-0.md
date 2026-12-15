@@ -1,3 +1,5 @@
+A Skill can have a newer draft and an older active version at the same time. Check which one the session can invoke.
+
 - In Memery's Skills tab, inspect the expanded Skill's draft/head and active revision/hash. Saving changes stages a draft; invocation can still read the immutable active revision.
 
 **Owned Skill S, owner A:** active r1/H1 procedure: `Count the supplied rows. Return the count.` Changed draft r2/H2 procedure: `Count the supplied rows. Return the count and the positions of rows with empty labels.` Input rows, in order: `[{label: "Brush"}, {label: ""}, {label: "Saw"}]`.

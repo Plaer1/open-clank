@@ -1,3 +1,3 @@
-Average each player's contribution, not the total at each stage.
+For A, average what A added when joining first and what A added when joining second. Then repeat for B.
 
-An allocation that exceeds the joint total is infeasible; a core test also examines possible coalitions.
+The two shares must add to the amount the team produced. Check whether either player could do better alone or in another group.

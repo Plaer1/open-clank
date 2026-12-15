@@ -32,7 +32,9 @@ def test_incognito_turn_options_are_validated_without_preference_access(monkeypa
     selection = {"route_id": "public", "catalog_revision": 7, "options": {"reasoning_effort": "none"}}
     result = chat_routes._resolve_turn_model_request_options(ghost, "alice", selection, incognito=True)
     assert result["options"] == {"reasoning_effort": "none"}
-    assert chat_routes._resolve_turn_model_request_options(ghost, "alice", None, incognito=True)["options"] == {}
+    queued = chat_routes._resolve_turn_model_request_options(ghost, "alice", selection, queued=True)
+    assert queued["options"] == {"reasoning_effort": "none"}
+    assert chat_routes._resolve_turn_model_request_options(ghost, "alice", None, incognito=True)["options"] == {"reasoning_effort": "none"}
     with pytest.raises(chat_routes.HTTPException) as error:
         chat_routes._resolve_turn_model_request_options(ghost, "alice", {**selection, "catalog_revision": 6}, incognito=True)
     assert error.value.status_code == 409
@@ -41,7 +43,7 @@ def test_incognito_turn_options_are_validated_without_preference_access(monkeypa
 def test_descriptor_requires_explicit_supported_effort_and_carries_route_revision():
     assert project_request_options({"reasoning": True}, catalog_revision=4, source="account-discovery") == []
     descriptor = project_request_options(
-        {"reasoning": True, "reasoning_effort": ["low", "none", "0", "low", None, "bad\nvalue"]},
+        {"reasoning": True, "reasoning_effort": ["low", "none", "0", "low", None, "bad\nvalue", "Default", "inherit"]},
         catalog_revision=4,
         source="account-discovery",
     )
@@ -50,7 +52,7 @@ def test_descriptor_requires_explicit_supported_effort_and_carries_route_revisio
         "type": "enum",
         "label": "Thinking",
         "values": ["low", "none", "0"],
-        "default": "inherit",
+        "default": "low",
         "scope": "model",
         "source": "account-discovery",
         "catalog_revision": 4,
@@ -254,3 +256,28 @@ def test_child_receipts_restore_own_route_or_default_without_parent_preference()
         restore_child_receipt_options([{"state":"consumed", "modelRequestOptions":{**frozen, "catalogRevision":8}}], **kwargs)
     with pytest.raises(ProviderRequestOptionError):
         restore_child_receipt_options([{"state":"consumed", "modelRequestOptions":{**frozen, "routeID":"parent-route"}}], **kwargs)
+
+
+def test_native_dispatch_options_revalidates_route_and_bounds(monkeypatch):
+    from src.openclank import chat_routing
+    from src.openclank.provider_request_options import native_dispatch_options
+    route = SimpleNamespace(connection_id="connection", model_id="model", model_route_id="route")
+    current = SimpleNamespace(option_route_id="public", model_route_id="route", provider_model_id="model",
+                              provider_grant_id=None, catalog_revision=3,
+                              capabilities={"reasoning_effort": ["low", "high"], "temperature": True})
+    monkeypatch.setattr(chat_routing, "resolve_chat_route", lambda **kwargs: current)
+    selection = {"route_id":"public", "catalog_revision":3, "options":{"reasoning_effort":"high"},
+                 "provider_model_id":"model", "provider_model_route_id":"route"}
+    def native(selected=selection, temperature=0.125):
+        return native_dispatch_options(store=None, owner="owner", route=route, grant_id=None,
+                                       selection=selected, temperature=temperature)
+    assert native() == {"reasoning_effort":"high", "temperature":"0.125"}
+    for selected in (selection | {"catalog_revision":2}, selection | {"provider_model_id":"other"},
+                     selection | {"options":{"url":"other"}}, selection | {"headers":{}}):
+        with pytest.raises(ProviderRequestOptionError):
+            native(selected)
+    for invalid in (False, float("nan"), 3, "0.5"):
+        with pytest.raises(ProviderRequestOptionError):
+            native(temperature=invalid)
+    current.capabilities["temperature"] = False
+    assert native() == {"reasoning_effort":"high"}

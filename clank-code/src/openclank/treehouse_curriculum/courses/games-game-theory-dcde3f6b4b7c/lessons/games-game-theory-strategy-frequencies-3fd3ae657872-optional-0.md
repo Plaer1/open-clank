@@ -1,1 +1,1 @@
-1/2→3/5→27/35; 1/10→1/55; 2/5 stays2/5. Rare A meets mostly B and gets0; update is frequency-dependent. It is a toy population rule, not a universal player-learning law; zero denominator is undefined.
+Starting at 1/2, A’s share goes to 3/5 and then 27/35. Starting at 1/10 gives 1/55 after one update. Starting at 2/5 gives 2/5 again. Rare A players mostly meet B and earn zero. These results apply to the resampling rule in the exercise. If total weighted earnings were zero, the division would be undefined.

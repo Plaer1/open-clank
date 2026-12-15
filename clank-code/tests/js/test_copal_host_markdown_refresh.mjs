@@ -7,12 +7,13 @@ import {normalizeResourceHandle,sameResourceKey,snapshotEnvelope,cloneEnvelope} 
 import {createBufferRegistry} from '../../static/js/copal/documentBuffers.js';
 
 const source=fs.readFileSync(new URL('../../static/js/copal/notesFeature.js',import.meta.url),'utf8');
-function closure(name,next) {
- const start=source.indexOf(`  ${name}`),end=source.indexOf(`\n  ${next}`,start);
- assert(start>=0&&end>start,'Exact production closure markers required');return source.slice(start,end);
+const transactions=fs.readFileSync(new URL('../../static/js/copal/notesSaveTransactions.js',import.meta.url),'utf8');
+function closure(name,next,body=source) {
+ const start=body.indexOf(`  ${name}`),end=body.indexOf(`\n  ${next}`,start);
+ assert(start>=0&&end>start,'Exact production closure markers required');return body.slice(start,end);
 }
 const ingress=closure('function openResource(','function hostHistoryResourceForDocument(');
-const resolver=closure('async function resolveDirtyDocuments(','async function reloadDocument(');
+const resolver=closure('async function resolveDirtyDocuments(','async function prepareDelete(',transactions);
 const modeExpression=/const mode = (doc\.sourceKind === 'host'[^\n]+);/.exec(source)?.[1];assert(modeExpression);
 const label=(doc,mode='live')=>new Function('doc','leaf',`return ${modeExpression}`)(doc,{mode});
 const resource=(id='image',representation='markdown',revision='fp-1',edit=true)=>({

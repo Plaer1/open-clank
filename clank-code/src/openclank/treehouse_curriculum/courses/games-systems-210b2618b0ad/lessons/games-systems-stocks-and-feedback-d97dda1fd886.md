@@ -1,8 +1,10 @@
-# Trace sources and sinks
+# Tracking coins over several turns
 
-- A stock accumulates; a flow changes it. For coins: next = current + earned − spent.
+Write your coin balance at the start of a turn. Add what you earn and subtract what you spend. If the shop price depends on your starting balance, keep that old number nearby until the calculation is finished.
+
+- The coins you have are a stock. Earning and spending are flows into and out of that stock. The next balance equals the old balance plus earnings minus spending.
 - Starting at 10, earning 3 and spending 2 per turn gives 11,12,13 after three turns. Constant positive net flow keeps accumulating in this toy model.
-- Reinforcing feedback increases an existing change: more coins buy production that earns more coins. Balancing feedback opposes a change: higher inventory triggers a larger sink.
-- A delay can make a correction arrive after the condition has changed. Test the update rule rather than assuming all balancing feedback is stable.
+- Reinforcing feedback makes a change grow: more coins buy equipment that earns still more coins. Balancing feedback pushes back: a larger inventory might increase a fee that removes coins. Game designers call a way of taking resources out a sink.
+- If the shop adjusts its fee a turn late, the player's balance may already have changed again. Trace several turns before deciding whether the rule settles down.
 
-**Self-check:** Trace three turns starting at 10 with earn=3 and spend=floor(current/4), using the old stock for each turn. Name one missing real-game factor.
+**Self-check:** Start with 10 coins and trace three turns. Each turn earns 3 coins and spends the starting balance divided by 4, rounded down. Record each new balance. Name one factor a real game's economy might also need.

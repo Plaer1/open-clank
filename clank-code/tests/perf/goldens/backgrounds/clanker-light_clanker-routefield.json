@@ -1,0 +1,57 @@
+{
+ "name": "clanker-light__clanker-routefield",
+ "reviewed": true,
+ "reviewNote": "Parent, 2026-12-07: capture viewed on a contact sheet (faint dark patterns also contrast-boosted); drawn and recognisable as this pattern. Anchors the preimage look.",
+ "capture": {
+  "theme": "clanker-light",
+  "pattern": "clanker-routefield",
+  "viewport": "1280x800",
+  "seeds": [
+   20261206,
+   77
+  ],
+  "settleMs": 2500,
+  "samplesPerSeed": 3,
+  "sampleGapMs": 700
+ },
+ "statistics": {
+  "width": 1280,
+  "height": 800,
+  "ground": "#f3eedb",
+  "tint": "#ded8c8",
+  "dominant": [
+   {
+    "colour": "#ffeedd",
+    "share": 0.9371
+   },
+   {
+    "colour": "#eeddcc",
+    "share": 0.0318
+   },
+   {
+    "colour": "#eeeedd",
+    "share": 0.0107
+   },
+   {
+    "colour": "#ddddcc",
+    "share": 0.007
+   },
+   {
+    "colour": "#ccccbb",
+    "share": 0.0032
+   }
+  ],
+  "coverage": 0.06899,
+  "strength": 1.58393,
+  "edgeDensity": 0.04733,
+  "meanLuminance": 0.92635
+ },
+ "tolerances": {
+  "groundDistance": 8,
+  "tintDistance": 16,
+  "coverage": 0.0207,
+  "strength": 0.47518,
+  "edgeDensity": 0.0142,
+  "meanLuminance": 0.01
+ }
+}

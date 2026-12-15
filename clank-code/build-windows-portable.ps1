@@ -76,7 +76,7 @@ if (Test-Path (Join-Path $targetDist 'openclank')) { Fail 'Target bundle already
 
 if (-not $ReuseInstalledDependencies) {
     Write-Step "Installing build dependencies"
-    & $pyExe -m pip install -r requirements.txt pyinstaller==6.16.0
+    & $pyExe -m pip install -r requirements.txt pyinstaller==6.22.3
     if ($LASTEXITCODE -ne 0) { Fail "Dependency install failed." }
 }
 
@@ -137,14 +137,17 @@ $helperCrates = @(
     @{ manifest='packages/openclank-history/Cargo.toml'; bins=@('openclank-history-service') },
     @{ manifest='native/memery/Cargo.toml'; bins=@('memery-worker') }
 )
-if ($Target -eq 'windows-x64') { $helperCrates[-1].bins += 'memery-migrate' }
+if ($Target -eq 'windows-x64') {
+    $helperCrates[-1].bins += 'memery-migrate'
+    $helperCrates += @{ manifest='packages/openclank-agent-supervisor/Cargo.toml'; bins=@('openclank-agent-supervisor') }
+}
 if ($IncludeCopalRedb) { Fail 'Copal redb packaging requires its verified build-identity metadata; use the loose-file release lane until that inventory is implemented.' }
 if ($VerifiedRustArtifacts) {
     & $pyExe -B scripts/windows_helper_artifacts.py --target $Target --source-root $PSScriptRoot --bin-dir $stageBin --reuse-rust-manifest $VerifiedRustArtifacts --reuse-rust-sha256 $VerifiedRustArtifactsSha256 --output (Join-Path $stageRoot 'rust-reuse-receipt.json')
     if ($LASTEXITCODE -ne 0) { Fail 'Reviewed Rust artifact reuse failed; preserve staged state.' }
 } else {
 foreach ($crate in $helperCrates) {
-    $cargoArgs = @('+1.99.0','build','--locked','--release','--jobs','2','--target',$rustTarget,'--target-dir',$cargoTargetDir,'--manifest-path',$crate.manifest)
+    $cargoArgs = @('+1.100.1','build','--locked','--release','--jobs','2','--target',$rustTarget,'--target-dir',$cargoTargetDir,'--manifest-path',$crate.manifest)
     foreach ($bin in $crate.bins) { $cargoArgs += @('--bin',$bin) }
     & cargo @cargoArgs
     if ($LASTEXITCODE -ne 0) { Fail ('Helper target build failed: ' + $crate.manifest) }

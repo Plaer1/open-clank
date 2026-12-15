@@ -60,7 +60,7 @@ private func isOpenClank(_ app: URL) -> Bool {
 
 private func install(in directory: URL, testHome: URL? = nil) throws -> String {
     guard let resources = Bundle.main.resourceURL,
-          let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+          let version = Bundle.main.object(forInfoDictionaryKey: "OpenClankVersion") as? String
     else { throw SetupError("Open the complete Open Clank Setup application.") }
 
     // Bind the receipt and archive to this bundle, including under App Translocation.
@@ -82,7 +82,7 @@ private func install(in directory: URL, testHome: URL? = nil) throws -> String {
     _ = try run("/usr/bin/ditto", ["-x", "-k", archive.path, stage.path])
     let candidate = stage.appendingPathComponent("OpenClank.app")
     guard isOpenClank(candidate),
-          Bundle(url: candidate)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String == version else {
+          Bundle(url: candidate)?.object(forInfoDictionaryKey: "OpenClankVersion") as? String == version else {
         throw SetupError("The payload does not contain the expected Open Clank version.")
     }
     _ = try run("/usr/bin/codesign", ["--verify", "--deep", "--strict", candidate.path])

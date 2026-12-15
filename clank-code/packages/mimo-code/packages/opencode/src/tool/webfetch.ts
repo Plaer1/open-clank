@@ -1,6 +1,6 @@
 import z from "zod"
 import { Effect } from "effect"
-import { HttpClient, HttpClientRequest } from "effect/unstable/http"
+import { HttpClient, HttpClientRequest } from "effect/http"
 import * as Tool from "./tool"
 import { convertHTMLToMarkdown, markWebfetchHtml, markWebfetchMarkdown } from "./webfetch-view"
 import { toolViewProducerCurrent } from "../session/tool-view-producer-admission"

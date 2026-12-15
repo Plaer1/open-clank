@@ -385,7 +385,7 @@
     "format_revision": 3,
     "vendor_tree": {
       "files": 313,
-      "sha256": "232379abdd00a4a2e9e6c0bea8422d3ce1eda36b25226020c3d8904025b635da"
+      "sha256": "4361bd3812cdfc101c9179d80402d5307688aca06a1c0f9398e3064b7a8683e5"
     },
     "local_patches": [
       {
@@ -439,10 +439,10 @@
       },
       {
         "path": "lore-storage/src/local/immutable_store.rs",
-        "disposition": "Adapt index fault after write_bucket_file success, before clearing the failure guard. Keep compaction seam.",
+        "disposition": "Keep index publication and compaction fault seams. Return copy and pack sync errors to the compaction caller before publishing replacement offsets or retiring the source pack.",
         "upstream_sha256": "95fe27f93b42dc49dfde5ac75f50982ad4e8772f749b854fa37ec3274cd117bc",
-        "embedded_sha256": "4c881acef61f4450d93362495b7ee74aa44c30a7bf1ac76d48cdb4a233645748",
-        "patch_sha256": "9224747d901b95126b0113a026e7afd04d7780e6220fe82ccd3404be31086393"
+        "embedded_sha256": "aafcc288d99062e1985775b1a25894698c9f22a2410d2a19d6b91024eaac0a83",
+        "patch_sha256": "c5f32129eebd8f211065c159a478fe26ff4ffc0ef4079ccff9add297ae0c339a"
       },
       {
         "path": "lore-storage/src/packstore.rs",
@@ -450,11 +450,46 @@
         "upstream_sha256": "7ea5099b9404580e39d4f216296f2885b03106a83d3ab82ba2ef3f9c27cf6533",
         "embedded_sha256": "3ad87384c669acfd903daf8ef5c1b110b65dfbbc864b7314ae46a48d120eb429",
         "patch_sha256": "551921f4217977b27ce4c3ce23f742ccaf61e1a8b99263f5bc7db07a7b7a896b"
+      },
+      {
+        "path": "lore-credential/Cargo.toml",
+        "disposition": "Remove unused ctor development dependency.",
+        "upstream_sha256": "bfdeb1060554b5621a54dceccf87766dec41cd18da274e11cb12361b324303fa",
+        "embedded_sha256": "adacce9d0c42f226d52ffd8af604faa3dda04dc42074f79e6a3eba882945f12d",
+        "patch_sha256": "245adb3df4026352dfd6c335737258a0011121dbaf05382fc8816356f99cc0fc"
+      },
+      {
+        "path": "lore-credential/src/jwt.rs",
+        "disposition": "Use jsonwebtoken 12 typed, unverified decoding for identity display and routing. Keep the public unsigned identity signature compatible, and reject expiry overflow.",
+        "upstream_sha256": "5fd6ce4dba035c76642102ad76543de49e3d786e335071d0ad00cfdaf08cd76c",
+        "embedded_sha256": "371aecd9d31f31e971eb41411f34917ae5d9932048a6d7187022bc9a28f4dc5c",
+        "patch_sha256": "ba0aef19f25223df5ec5888b93a3362d04ef297e5075f46369597ef9b8427bad"
+      },
+      {
+        "path": "lore-storage/src/chunker.rs",
+        "disposition": "Use FastCDC 5 native size arguments for streaming chunks with the same boundaries and normalization.",
+        "upstream_sha256": "b990cb6fff2a0265d0a62f4cc053011569167d84189d741adb21d2b6927731a2",
+        "embedded_sha256": "d1f741028e7cdb3da7dd7a5fda71b86bfb37f52435ea4eb5c41cc8ea066f0808",
+        "patch_sha256": "9a93e6504db568929975236daf74e3819a9bf8a277f1ecadfcaa032225b70a1e"
+      },
+      {
+        "path": "lore-storage/src/fragment_engine.rs",
+        "disposition": "Use FastCDC 5 native size arguments for content fragments with the same boundaries and normalization.",
+        "upstream_sha256": "815cd6b97ea253b1141ce2eda85048ed60bc1a769aa1982575ed97c3ff912a60",
+        "embedded_sha256": "6df67a547e60aff7ab6a480d0789d5da0e5effa4fcde8ca58ea36d0e682e083a",
+        "patch_sha256": "01587e14f415b57d5cdbff25c4b9603df4c3bb6ebdceac468fbf4077344230df"
+      },
+      {
+        "path": "lore-transport/Cargo.toml",
+        "disposition": "Remove unused ctor development dependency.",
+        "upstream_sha256": "f3a62eff36ae19ff4125a99f856224828b4e56a362a3fde379551cd0d413bb7b",
+        "embedded_sha256": "28d4719d0ba313d9a00d04f5fc91d82472514598ea71dae4c231b0940c8fcb0c",
+        "patch_sha256": "7e0bacc149feaee8dc9b75ffa7cc9a8fddf86a6deec1fe66acc1b0775ccd3114"
       }
     ],
     "parent_inputs": {
-      "Cargo.toml": "052dea31a4b19ccafdd0ef02a395720912654f0a173879f0bf798cc45a00491d",
-      "Cargo.lock": "dbfc080eb5dd8c698c7ab02e858e19abe8332437c8898e8bccdf44d4f61d646c"
+      "Cargo.toml": "209663cb5ab1736d74b050ff45c28b2e9cb3edd021f9c52c069d8618c3d93939",
+      "Cargo.lock": "4e73780643077cc0b993a14f342eb2d50271a1180653b273d618126c3e75fd8e"
     },
     "upstream_lock_sha256": "24b7a2b2f809e108e10b186bc50e4c5cc5bdd99c539dc7067992cb336c402f7b",
     "overrides": {

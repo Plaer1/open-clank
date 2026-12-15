@@ -22,15 +22,21 @@ const primaryOnly = galaxyGraph([{ id:'a', name:'A' }], [{ id:'only', title:'Pri
 assert.deepEqual(primaryOnly.edges.map((edge) => edge.type), ['primary'], 'primary-only events remain graphable');
 
 const state = normalizeGraphState();
-state.modes.documents.camera.x = 35;
-state.modes.documents.filters.kinds = [];
+state.modes.journal.camera.x = 35;
+state.modes.journal.filters.kinds = [];
 state.modes.galaxy.camera.w = 2000;
 state.modes.galaxy.selection = { kind:'event', id:'shared' };
 state.mode = 'galaxy';
 const restored = normalizeGraphState(JSON.parse(JSON.stringify(state)));
+const oldWiki = normalizeGraphState({ version:4, mode:'documents', modes:{documents:{filters:{kinds:['wiki'],search:'orchard'}}} });
+assert.equal(oldWiki.mode, 'wiki');
+assert.equal(oldWiki.modes.wiki.filters.search,'orchard');
+assert.equal(oldWiki.modes.journal.filters.search,'');
+oldWiki.modes.wiki.settings.common.documentItems = 140;
+assert.equal(oldWiki.modes.journal.settings.common.documentItems,undefined);
 assert.equal(restored.mode, 'galaxy');
-assert.equal(restored.modes.documents.camera.x, 35);
-assert.deepEqual(restored.modes.documents.filters.kinds, []);
+assert.equal(restored.modes.journal.camera.x, 35);
+assert.deepEqual(restored.modes.journal.filters.kinds, []);
 assert.equal(restored.modes.galaxy.camera.w, 2000);
 assert.deepEqual(restored.modes.galaxy.selection, { kind:'event', id:'shared' });
 state.source = { kind:'document', docId:'doc-a', resourceKey:{ provider:'copal', resourceId:'r-a' }, revision:{ kind:'copalHead', value:'7' }, state:'selected' };
@@ -39,7 +45,7 @@ assert.deepEqual(scopedSource, state.source, 'shared source envelope survives mo
 assert.notEqual(graphStorageKey('account-a', 'study'), graphStorageKey('account-b', 'study'));
 assert.notEqual(graphStorageKey('account-a', 'study'), graphStorageKey('account-a', 'other'));
 assert.equal(graphStorageKey('', 'study'), null);
-assert.equal(normalizeGraphState({ modes:{ documents:{ camera:{ w:-2, x:'invalid' } } } }).modes.documents.camera.w, 1000);
+assert.equal(normalizeGraphState({ modes:{ documents:{ camera:{ w:-2, x:'invalid' } } } }).modes.journal.camera.w, 1000);
 const source = 'Intro\r\nTitle\r\n---\r\nBody\r\n# Branch\r\n## Child\r\n# Tail\r\n';
 assert.equal(renameHeading(source, 2, '\u4e16\u754c').split('\r\n')[2], '---', 'Setext rename preserves its underline');
 assert.match(changeHeadingLevel(source, 2, 3), /### Title\r\nBody/, 'Setext level conversion removes the underline atomically');
@@ -63,9 +69,9 @@ assert.equal(reparentHeadingSection('# A\n```md\n# fake\n```\n# B\n', 1, 5), '# 
 
 // S20: Mind joins Graph. Legacy `mind` saved state projects onto structure
 // mode and there is no separate Mind identity in the mode vocabulary.
-assert.deepEqual(GRAPH_MODES, ['documents', 'structure', 'galaxy', 'code'], 'Graph carries document views, Galaxy and scoped Code; Mind is not a mode');
+assert.deepEqual(GRAPH_MODES, ['journal', 'wiki', 'structure', 'galaxy', 'code', 'memery']);
 const legacyMindState = normalizeGraphState({ mode:'mind', modes:{ mind:{ camera:{ x:12, y:34, w:800, h:520 }, navigation:{ docId:'doc-7', selectedLine:4 }, filters:{ search:'old' } } } });
-assert.equal(legacyMindState.mode, 'documents', 'older graph state opens the journal and preserves Structure navigation');
+assert.equal(legacyMindState.mode, 'journal', 'older graph state opens the journal and preserves Structure navigation');
 assert.equal(legacyMindState.modes.structure.camera.x, 12);
 assert.equal(legacyMindState.modes.structure.navigation.docId, 'doc-7');
 assert.equal(legacyMindState.modes.structure.navigation.selectedLine, 4);

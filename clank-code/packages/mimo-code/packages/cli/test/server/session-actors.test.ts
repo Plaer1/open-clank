@@ -99,3 +99,28 @@ test("actor list reports runtime execution without rewriting persisted claims or
       ),
   })
 })
+
+test("stopping an exact worker revision cancels its descendants when main is idle", async () => {
+  await using tmp = await tmpdir({ git: true })
+  await Instance.provide({ directory: tmp.path, fn: () => AppRuntime.runPromise(Effect.gen(function* () {
+    const registry = yield* ActorRegistry.Service
+    const session = yield* (yield* Session.Service).create()
+    for (const [actorID,parentActorID] of [["parent","main"],["child","parent"],["other","main"]]) {
+      yield* registry.register({ sessionID:session.id,actorID,parentActorID,mode:"subagent",agent:"explore",
+        description:"test",contextMode:"none",background:true,lifecycle:"ephemeral" })
+      yield* registry.beginExecution(session.id,actorID,"pending",0)
+    }
+    const stop = (executionRevision:number) => Effect.promise(async () => {
+      const response = await Server.Default().app.request(
+        `/session/${session.id}/actors/parent/stop?directory=${encodeURIComponent(tmp.path)}`,
+        { method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({executionRevision}) })
+      expect(response.status).toBe(200)
+      return response.json()
+    })
+    expect(yield* stop(2)).toEqual({stopped:false})
+    expect((yield* registry.get(session.id,"parent"))?.status).toBe("running")
+    expect(yield* stop(1)).toEqual({stopped:true})
+    expect((yield* registry.get(session.id,"child"))?.lastOutcome).toBe("cancelled")
+    expect((yield* registry.get(session.id,"other"))?.status).toBe("running")
+  })) })
+})

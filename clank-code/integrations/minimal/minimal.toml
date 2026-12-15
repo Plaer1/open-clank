@@ -1,0 +1,7 @@
+[upstream]
+repo = "https://github.com/gominimal/pkgs"
+branch = "main"
+locked_commit = "26159bf726b836ebbd17428c205e9c4d9a153ddd"
+
+[session]
+packages = ["base", "glibc", "openssl", "zlib", "bash", "tar", "gzip", "procps-ng"]

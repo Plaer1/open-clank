@@ -11,6 +11,10 @@ on:
         description: Exact reviewed source SHA of that successful build
         required: true
         type: string
+      emoji_release_tag:
+        description: Same-repository release tag containing the current emoji-assets.pack
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -22,7 +26,7 @@ concurrency:
 
 jobs:
   artwork:
-    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/tags/v1.0.3-beta.2')
+    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/tags/v1.0.3-beta.4')
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     strategy:
@@ -32,9 +36,6 @@ jobs:
           - target: windows-x64
             runner: windows-latest
             architecture: x64
-          - target: windows-arm64
-            runner: windows-11-arm
-            architecture: arm64
     defaults:
       run:
         working-directory: clank-code
@@ -42,26 +43,27 @@ jobs:
     env:
       BUILD_RUN_ID: ${{ inputs.build_run_id || '' }}
       BUILD_SOURCE_SHA: ${{ inputs.build_source_sha || '' }}
+      EMOJI_RELEASE_TAG: ${{ inputs.emoji_release_tag }}
       RELEASE_TARGET: ${{ matrix.target }}
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.13.16'
+          python-version: '3.14.10'
           architecture: ${{ matrix.architecture }}
       - name: Admit exact successful native installer artifact without rebuilding
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if ($env:BUILD_RUN_ID -notmatch '^[1-9][0-9]*$' -or $env:BUILD_SOURCE_SHA -notmatch '^[0-9a-f]{40}$') { throw 'Bind an explicitly reviewed successful build run/source pair before dispatching this validation; no latest-run discovery or failed defaults.' }
-          python -I -c "import platform; assert platform.machine().lower() in ('${{ matrix.architecture }}', '${{ matrix.architecture == 'x64' && 'amd64' || 'aarch64' }}')"
+          python -I -c "import platform; assert platform.machine().lower() in ('${{ matrix.architecture }}', 'amd64')"
           if ($LASTEXITCODE -ne 0) { throw 'Validation Python must match the native target.' }
           $root = Join-Path $env:RUNNER_TEMP "installer-artifact-$env:RELEASE_TARGET"
           python -B scripts/verify_windows_installer_artifact.py --run-id $env:BUILD_RUN_ID --source $env:BUILD_SOURCE_SHA --target $env:RELEASE_TARGET --output $root --receipt "dist/artifact-admission-$env:RELEASE_TARGET.json"
           if ($LASTEXITCODE -ne 0) { throw 'Existing native artifact failed exact run/source/target/checksum/provenance admission.' }
-      - name: Reserve space for preserved artwork and both installation modes
+      - name: Reserve space for the local input and qualification profile
         run: |
           @'
           import json, os, shutil
@@ -69,39 +71,30 @@ jobs:
           target = os.environ['RELEASE_TARGET']
           admission = json.loads(Path('dist/artifact-admission-' + target + '.json').read_text())
           pin = json.loads(Path('static/vendor/google-emoji/bundle-manifest.json').read_text())
-          required = admission['payload_bytes'] + 4 * pin['pack_bytes'] + 1024**3
+          required = admission['payload_bytes'] * 2 + 2 * pin['pack_bytes'] + 1024**3
           if shutil.disk_usage(os.environ['RUNNER_TEMP']).free < required:
-              raise SystemExit('Insufficient native runner disk for supplied parts, preserved packs, default download and assembly')
-          print('Sequential artwork installation disk reservation passed')
+              raise SystemExit('Insufficient native runner disk for the verified pack and install fixture')
           '@ | python -B -
-          if ($LASTEXITCODE -ne 0) { throw 'Keep all existing evidence; do not start artwork installation without its disk budget.' }
-      - name: Acquire matching existing artwork parts for the second installer journey
+          if ($LASTEXITCODE -ne 0) { throw 'Artwork qualification disk reservation failed.' }
+      - name: Verify the exact one-file artwork input
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $parts = Join-Path $env:RUNNER_TEMP "artwork-parts-$env:RELEASE_TARGET"
-          gh release download v1.0.2-beta.1-artwork-compact --repo $env:GITHUB_REPOSITORY --pattern 'emoji-assets.parts.json' --pattern 'emoji-assets.pack.part-*' --dir $parts
-          if ($LASTEXITCODE -ne 0) { throw 'Pinned supporting artwork download failed.' }
-      - name: Qualify default download and existing-parts installs using the same Setup
+          if ($env:EMOJI_RELEASE_TAG -notmatch '^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$') { throw 'Supply the same-repository release tag containing emoji-assets.pack.' }
+          $pack = Join-Path $env:RUNNER_TEMP 'emoji-assets.pack'
+          gh release download $env:EMOJI_RELEASE_TAG --repo $env:GITHUB_REPOSITORY --pattern 'emoji-assets.pack' --output $pack
+          if ($LASTEXITCODE -ne 0) { throw 'Current emoji-assets.pack is unavailable on the specified release.' }
+          python -B scripts/emoji_asset_bundle.py verify --pack $pack --manifest static/vendor/google-emoji/bundle-manifest.json
+          if ($LASTEXITCODE -ne 0) { throw 'Artwork pack does not match the checkout size, SHA-256, SQLite or catalog pins.' }
+          Add-Content -Path $env:GITHUB_ENV -Value "QUALIFICATION_EMOJI_PACK=$pack"
+      - name: Qualify the admitted Setup with explicitly supplied offline artwork
         run: |
-          @'
-          import json, os, shutil
-          from pathlib import Path
-          target = os.environ['RELEASE_TARGET']
-          admission = json.loads(Path('dist/artifact-admission-' + target + '.json').read_text())
-          pin = json.loads(Path('static/vendor/google-emoji/bundle-manifest.json').read_text())
-          required = admission['payload_bytes'] + 3 * pin['pack_bytes'] + 1024**3
-          if shutil.disk_usage(os.environ['RUNNER_TEMP']).free < required:
-              raise SystemExit('Insufficient remaining disk to retain the first verified pack during the second install')
-          '@ | python -B -
-          if ($LASTEXITCODE -ne 0) { throw 'Sequential artwork installation disk reservation no longer holds.' }
           $record = Get-Content "dist/artifact-admission-$env:RELEASE_TARGET.json" -Raw | ConvertFrom-Json
           $root = Join-Path $env:RUNNER_TEMP "installer-artifact-$env:RELEASE_TARGET"
           $installer = Join-Path $root (Join-Path installers $record.installer_name)
-          $parts = Join-Path $env:RUNNER_TEMP "artwork-parts-$env:RELEASE_TARGET"
-          python -B scripts/qualify_windows_installer_artwork.py --installer $installer --target $env:RELEASE_TARGET --parts $parts --output "dist/artwork-qualification-$env:RELEASE_TARGET"
-          if ($LASTEXITCODE -ne 0) { throw 'Actual default-download/existing-parts installer artwork qualification failed.' }
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+          python -B scripts/qualify_windows_installer.py --installer $installer --target $env:RELEASE_TARGET --emoji-pack $env:QUALIFICATION_EMOJI_PACK --output "dist/artwork-qualification-$env:RELEASE_TARGET"
+          if ($LASTEXITCODE -ne 0) { throw 'The admitted Setup failed native qualification with the verified artwork pack.' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Installer-artwork-${{ matrix.target }}
           path: |

@@ -1,8 +1,9 @@
+import type { NativeDelegation } from "@/openclank-runtime/native-actor"
 import { Effect, Deferred, Context, Fiber, Layer, Scope, Cause, Exit, Option } from "effect"
 import { ActorExecution, type Execution } from "./execution"
 import { makeTerminalNotifier } from "./notification"
 import type { SessionID } from "@/session/schema"
-import type { ProviderID, ModelID } from "@/provider/schema"
+import { ProviderID, ModelID } from "@/provider/schema"
 import { Session } from "@/session"
 import { SessionPrompt } from "@/session/prompt"
 import * as UserInput from "@/session/user-input"
@@ -214,6 +215,7 @@ export interface SpawnInput {
   parentActorID?: string
   /** Transcript actor/session slice from which a full ForkContext was captured. */
   forkContextSource?: ForkContextSource
+  slicePath?: string
   task_id?: string // Spec ②: bound user-task ID for postStop progress.md validation
   // Peer-only: directory the child session runs in. When set, the child's work
   // fiber is bound to that directory's Instance (via InstanceRef) so all its
@@ -249,6 +251,7 @@ export interface SpawnInput {
    * subagent. The callback receives the allocated actorID and sessionID.
    * Swallowed on failure (best-effort, same as onActorID).
    */
+  nativeDelegation?: NativeDelegation
   onReady?: (info: { actorID: string; sessionID: SessionID }) => Effect.Effect<void>
   /** Optional best-effort work is owned by the existing actor layer scope. */
   onReadyBackground?: (info: { actorID:string; sessionID:SessionID }) => Effect.Effect<void>
@@ -279,6 +282,7 @@ export interface Interface {
     actorID: string,
     mode: "graceful" | "forced",
     guard?: AdmissionGuard,
+    exactExecution?: (revision: number) => boolean,
   ) => Effect.Effect<void>
   readonly getForkContext: (sessionID: SessionID, actorID: string) => Effect.Effect<ForkContextProjection | undefined>
 }
@@ -351,8 +355,10 @@ export const layer = Layer.effect(
       agentType: string
       task: string
       task_id?: string
+      slicePath?: string
       model?: { providerID: ProviderID; modelID: ModelID }
       variant?: string | null
+      nativeDelegation?: NativeDelegation
       source: "spawn" | "hook"
       provenance?: MessageV2.Provenance
       format?: MessageV2.OutputFormat
@@ -369,13 +375,16 @@ export const layer = Layer.effect(
         : yield* sessionPrompt.prompt({
         sessionID: input.sessionID,
         agent: input.agentType,
+        ...(input.nativeDelegation ? { messageID: input.nativeDelegation.messageID } : {}),
         agentID: input.actorID,
         source: input.source,
         provenance: input.provenance,
         model: input.model,
         ...(input.variant !== undefined ? { variant: input.variant } : {}),
         task_id: input.task_id,
-        parts: [{ type: "text", text: input.task }],
+        parts: [{ type: "text", text: input.task, ...(input.slicePath && input.source === "spawn" ? {
+          metadata: { workerSlice: {path:input.slicePath, executionRevision:input.executionRevision} },
+        } : {}) }],
         ...(input.format ? { format: input.format } : {}),
       })
       // structured output (json_schema) takes precedence over finalText: when the
@@ -422,8 +431,10 @@ export const layer = Layer.effect(
       encodedForkContext?: EncodedForkContext
       admitPending?: boolean
       /** Called only after the parked outer fiber is registered. */
+      nativeDelegation?: NativeDelegation
       onActorID?: (actorID: string) => void
       task_id?: string
+      slicePath?: string
       format?: MessageV2.OutputFormat
       receiptClaim?: InputHandoffClaim
       onClaimDisposition?: (value: InputHandoffDisposition) => void
@@ -569,7 +580,36 @@ export const layer = Layer.effect(
               ),
           )
         }
-          begunRevision = executionRevision
+        begunRevision = executionRevision
+        if (input.nativeDelegation) {
+          const row = yield* actorReg.get(input.sessionID, input.actorID)
+          if (row?.status !== "running" || row.parentActorID !== input.parentActorID || row.executionRevision !== executionRevision)
+            return yield* Effect.die(new Error("Native child actor registration changed"))
+          const role = yield* agents.get(input.agentType)
+          if (!role || !row.effectiveModel) return yield* Effect.die(new Error("Native child role or model unavailable"))
+          const ToolRegistry = yield* Effect.promise(() => import("@/tool/registry"))
+          const registry = Option.getOrUndefined(yield* Effect.serviceOption(ToolRegistry.Service))
+          if (!registry) return yield* Effect.die(new Error("Native child tool registry unavailable"))
+          const definitions = yield* registry.registered({ providerID: ProviderID.make(row.effectiveModel.providerID),
+            modelID: ModelID.make(row.effectiveModel.modelID), apiModelID: row.effectiveModel.modelID, agent: role })
+          const sessionInfo = yield* session.get(input.sessionID)
+          const rules = Agent.runtimePermission(role, sessionInfo.permission)
+          const disabled = Permission.disabled(definitions.map((tool) => tool.id), rules)
+          const mayAsk = !input.nativeDelegation.detached
+          const usable = (name: string) => mayAsk || Permission.evaluate(name, "*", rules).action === "allow"
+          const tools = definitions.filter((tool) => registry.isBuiltinDefinition?.(tool) && !disabled.has(tool.id) && usable(tool.id) &&
+            (!Array.isArray(row.tools) || row.tools.includes(tool.id))).map((tool) => tool.id)
+          for (const remote of input.nativeDelegation.remoteTools) {
+            const names = [remote.name, ...(remote.permission ? [remote.permission] : [])]
+            if ((!Array.isArray(row.tools) || names.some(name => row.tools!.includes(name)))
+                && Permission.disabled(names, rules).size === 0 && usable(remote.permission ?? remote.name)) tools.push(remote.name)
+          }
+          const close = yield* Effect.promise(() => input.nativeDelegation!.start({
+            sessionID: input.sessionID, actorID: row.actorID, executionRevision: row.executionRevision,
+            tools, model: row.effectiveModel,
+          }))
+          operationRelease = Effect.promise(close)
+        }
         // Upstream's ActorExecution owns this run in-process from here to the
         // release in the outer fiber's finalizer. Reserved after the durable
         // begin, so a refused start stays the typed disposition above instead
@@ -684,7 +724,7 @@ export const layer = Layer.effect(
 
         const warnings: string[] = []
         let lastResult: { finalText?: string; structured?: unknown } = {}
-        const turnOptions = { executionRevision, rootOperationID: input.rootOperationID, preflightRoute, retirement }
+        const turnOptions = { executionRevision, rootOperationID: input.nativeDelegation?.rootOperationID ?? input.rootOperationID, preflightRoute, retirement }
         // Upstream's settle step: persist the delivery on the actor's last
         // assistant message. The returned id is written with the outcome in
         // settleExecution's compare-and-set. The Host's main actor delivers
@@ -732,6 +772,7 @@ export const layer = Layer.effect(
 
           while (true) {
             const reentryDecision = iteration > 0 ? lastDecision : undefined
+            if (iteration > 0 && input.nativeDelegation) return yield* Effect.die(new Error("Native actor re-entry requires a new admission"))
             const turn = yield* runTurn(
               input.sessionID,
               input.actorID,
@@ -740,7 +781,7 @@ export const layer = Layer.effect(
                 ...(ManagedProvider.enabled() && !input.receiptOnly ? { variant: preflightRoute?.modelRequestOptions?.options.reasoning_effort ?? null } : {}),
                 task: reentryDecision ? reentryDecision.reason : input.task,
                 receiptOnly: Boolean(input.receiptOnly && iteration === 0 && !reentryDecision),
-                executionRevision: input.receiptOnly && input.actorID === "main" ? executionRevision : undefined,
+                executionRevision,
                 source: reentryDecision ? "hook" : "spawn",
                 provenance: reentryDecision
                   ? {
@@ -885,6 +926,7 @@ export const layer = Layer.effect(
                   contributingHookIDs: decision.contributingHookIDs,
                 }
 
+                if (input.nativeDelegation) return yield* Effect.die(new Error("Native actor re-entry requires a new admission"))
                 const postExit = yield* runTurn(
                   input.sessionID,
                   input.actorID,
@@ -1041,7 +1083,7 @@ export const layer = Layer.effect(
                 .pipe(Effect.catchCause((cause) => Cause.hasInterrupts(cause) ? Effect.failCause(cause) : Effect.succeed(undefined)))
               if (started && input.parentSessionID === input.sessionID) yield* Effect.sync(() => {
                 bindWorkflowTaskAssignment({sessionID:input.sessionID,actorID:input.actorID,executionRevision,
-                  rootOperationID:input.rootOperationID,taskID:input.task_id!},started)
+                  rootOperationID:turnOptions.rootOperationID,taskID:input.task_id!},started)
               })
             }
             return yield* boundWork.pipe(Effect.ensuring(Effect.sync(() => releaseWorkflowTaskAssignment(input.sessionID,input.actorID,executionRevision))))
@@ -1460,6 +1502,7 @@ export const layer = Layer.effect(
       // contracts), checkpoint-writer (special — task is itself a complete
       // writer-instruction string), and peer mode (routes via spawnPeer).
       const started = yield* forkWork({
+        nativeDelegation: input.nativeDelegation,
         sessionID: input.sessionID,
         parentSessionID: input.parentSessionID ?? input.sessionID,
         parentActorID: input.parentActorID,
@@ -1481,6 +1524,7 @@ export const layer = Layer.effect(
         forkContext: runForkContext,
         encodedForkContext: runEncodedForkContext,
         task_id: input.task_id,
+        slicePath: input.slicePath,
             onActorID: input.onActorID,
         format: input.format,
         instanceRef,
@@ -1691,11 +1735,13 @@ export const layer = Layer.effect(
       actorID: string,
       mode: "graceful" | "forced",
       guard?: AdmissionGuard,
+    exactExecution?: (revision: number) => boolean,
     ) => Effect.Effect<void> = Effect.fn("Actor.cancel")(function* (
       sessionID: SessionID,
       actorID: string,
       mode: "graceful" | "forced",
       guard?: AdmissionGuard,
+    exactExecution?: (revision: number) => boolean,
     ) {
         const key = cancelKey(sessionID, actorID)
         // Our lane stays here: a cancel that meets a setup in progress waits for
@@ -1706,7 +1752,7 @@ export const layer = Layer.effect(
         // Snapshot the actor row before cancelActor tears state down — we need
         // its mode/agent/background/parentActorID to decide + address the notify.
         let actor = yield* actorReg.get(sessionID, actorID)
-        if (!actor) return
+        if (!actor || (exactExecution && (actor.status !== "running" || !exactExecution(actor.executionRevision)))) return
         if (actor.status === "pending") {
           // A peer may be registered but not yet launched. Cancel that durable
           // pending row under the same actor lane so its deferred launcher

@@ -11,7 +11,8 @@ import { Instance } from "../../src/project/instance"
 import { SessionID, MessageID } from "../../src/session/schema"
 import { ModelID } from "../../src/provider/schema"
 import { Instruction } from "../../src/session/instruction"
-import { ReadTool, describeMedia } from "../../src/tool/read"
+import { ReadTool } from "../../src/tool/read"
+import { ReadAudioTool, ReadImageTool, ReadVideoTool } from "../../src/tool/read-media"
 import { Truncate } from "../../src/tool"
 import { Tool } from "../../src/tool"
 import { Filesystem } from "../../src/util"
@@ -110,6 +111,17 @@ const exec = Effect.fn("ReadToolTest.exec")(function* (
   next: Tool.Context = ctx,
 ) {
   return yield* provideInstance(dir)(run(args, next))
+})
+
+const execMedia = Effect.fn("ReadToolTest.execMedia")(function* (
+  kind: "image" | "audio" | "video",
+  dir: string,
+  args: { file_path: string },
+  next: Tool.Context = ctx,
+) {
+  const info = yield* { image: ReadImageTool, audio: ReadAudioTool, video: ReadVideoTool }[kind]
+  const tool = yield* info.init()
+  return yield* provideInstance(dir)(tool.execute(args, next))
 })
 
 const fail = Effect.fn("ReadToolTest.fail")(function* (
@@ -436,16 +448,39 @@ describe("tool.read truncation", () => {
       )
       yield* put(path.join(dir, "image.png"), png)
 
-      const result = yield* exec(dir, { file_path: path.join(dir, "image.png") })
+      const redirected = yield* exec(dir, { file_path: path.join(dir, "image.png") })
+      expect(redirected.output).toContain("Use read_image")
+      expect(redirected.attachments).toBeUndefined()
+
+      const result = yield* execMedia("image", dir, { file_path: path.join(dir, "image.png") })
       expect(result.metadata.truncated).toBe(false)
       expect(result.metadata.fingerprint).toStartWith("sha256:")
-      expect(result.metadata.file.kind).toBe("image")
-      expect(result.metadata.file.fingerprint).toBe(result.metadata.fingerprint ?? null)
+      expect(result.metadata.file?.kind).toBe("image")
+      expect(result.metadata.file?.fingerprint).toBe(result.metadata.fingerprint ?? null)
       expect(result.attachments).toBeDefined()
       expect(result.attachments?.length).toBe(1)
       expect(result.attachments?.[0]).not.toHaveProperty("id")
       expect(result.attachments?.[0]).not.toHaveProperty("sessionID")
       expect(result.attachments?.[0]).not.toHaveProperty("messageID")
+    }),
+  )
+
+  it.live("does not attach an external image when read permission is declined", () =>
+    Effect.gen(function* () {
+      const workspace = yield* tmpdirScoped()
+      const outside = yield* tmpdirScoped()
+      const file = path.join(outside, "image.png")
+      yield* put(file, Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+      const permissions: string[] = []
+      const exit = yield* execMedia("image", workspace, { file_path: file }, {
+        ...ctx,
+        ask: (request) => Effect.gen(function* () {
+          permissions.push(request.permission)
+          if (request.permission === "read") return yield* Effect.die(new Permission.RejectedError())
+        }),
+      }).pipe(Effect.exit)
+      expect(permissions).toEqual(["external_directory", "read"])
+      expect(Exit.isFailure(exit)).toBe(true)
     }),
   )
 
@@ -455,7 +490,7 @@ describe("tool.read truncation", () => {
       const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01])
       yield* put(path.join(dir, "image.bin"), jpeg)
 
-      const result = yield* exec(dir, { file_path: path.join(dir, "image.bin") })
+      const result = yield* execMedia("image", dir, { file_path: path.join(dir, "image.bin") })
       expect(result.output).toBe("Image read successfully")
       expect(result.attachments?.[0].mime).toBe("image/jpeg")
       expect(result.attachments?.[0].url.startsWith("data:image/jpeg;base64,")).toBe(true)
@@ -477,7 +512,7 @@ describe("tool.read truncation", () => {
       bmp.writeUInt16LE(24, 28)
       yield* put(path.join(dir, "screenshot.png"), bmp)
 
-      const result = yield* exec(dir, { file_path: path.join(dir, "screenshot.png") })
+      const result = yield* execMedia("image", dir, { file_path: path.join(dir, "screenshot.png") })
       expect(result.attachments).toBeUndefined()
       expect(result.output).toContain('Cannot attach image "screenshot.png" (image/bmp)')
       expect(result.output).toContain("image/jpeg, image/png, image/webp, image/gif")
@@ -486,7 +521,7 @@ describe("tool.read truncation", () => {
 
   it.live("large image files are properly attached without error", () =>
     Effect.gen(function* () {
-      const result = yield* exec(FIXTURES_DIR, { file_path: path.join(FIXTURES_DIR, "large-image.png") })
+      const result = yield* execMedia("image", FIXTURES_DIR, { file_path: path.join(FIXTURES_DIR, "large-image.png") })
       expect(result.metadata.truncated).toBe(false)
       expect(result.attachments).toBeDefined()
       expect(result.attachments?.length).toBe(1)
@@ -550,7 +585,7 @@ describe("tool.read binary detection", () => {
       expect(result.metadata.file.diagnostics).toEqual([
         {
           code: "unsupported_media",
-          message: "The read tool accepts supported text, image, and PDF files only.",
+          message: "The read tool accepts supported text and PDF files only.",
         },
       ])
     }),
@@ -633,7 +668,7 @@ describe("tool.read audio and video capability gate", () => {
     ProviderTest.model({
       id: ModelID.make("media"),
       providerID: visionModel.providerID,
-      api: { id: "media", url: "https://example.com", npm: input.npm ?? "@ai-sdk/openai" },
+      api: { id: "media", url: "https://example.com", npm: input.npm ?? "@ai-sdk/openai-compatible" },
       capabilities: {
         ...visionModel.capabilities,
         input: { ...visionModel.capabilities.input, audio: input.audio ?? false, video: input.video ?? false },
@@ -645,7 +680,8 @@ describe("tool.read audio and video capability gate", () => {
       const dir = yield* tmpdirScoped()
       yield* put(path.join(dir, "clip.wav"), wav)
 
-      const result = yield* exec(
+      const result = yield* execMedia(
+        "audio",
         dir,
         { file_path: path.join(dir, "clip.wav") },
         { ...ctx, extra: { model: mediaModel({ audio: true }) } },
@@ -663,7 +699,7 @@ describe("tool.read audio and video capability gate", () => {
       const dir = yield* tmpdirScoped()
       yield* put(path.join(dir, "clip.wav"), wav)
 
-      const result = yield* exec(dir, { file_path: path.join(dir, "clip.wav") })
+      const result = yield* execMedia("audio", dir, { file_path: path.join(dir, "clip.wav") })
       expect(result.attachments).toBeUndefined()
       expect(result.output).toContain('Cannot attach audio "clip.wav"')
       expect(result.output).toContain("no audio input support")
@@ -675,7 +711,8 @@ describe("tool.read audio and video capability gate", () => {
       const dir = yield* tmpdirScoped()
       yield* put(path.join(dir, "clip.aac"), Buffer.from("\xff\xf1\0\0\0\0", "binary"))
 
-      const result = yield* exec(
+      const result = yield* execMedia(
+        "audio",
         dir,
         { file_path: path.join(dir, "clip.aac") },
         { ...ctx, extra: { model: mediaModel({ audio: true, npm: "@ai-sdk/openai-compatible" }) } },
@@ -693,7 +730,8 @@ describe("tool.read audio and video capability gate", () => {
       const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypmp42"), Buffer.alloc(12)])
       yield* put(path.join(dir, "clip.mp4"), mp4)
 
-      const result = yield* exec(
+      const result = yield* execMedia(
+        "video",
         dir,
         { file_path: path.join(dir, "clip.mp4") },
         { ...ctx, extra: { model: mediaModel({ video: true }) } },
@@ -701,7 +739,7 @@ describe("tool.read audio and video capability gate", () => {
       expect(result.output).toContain("Video read successfully")
       expect(result.attachments?.[0].mime).toBe("video/mp4")
 
-      const denied = yield* exec(dir, { file_path: path.join(dir, "clip.mp4") })
+      const denied = yield* execMedia("video", dir, { file_path: path.join(dir, "clip.mp4") })
       expect(denied.attachments).toBeUndefined()
       expect(denied.output).toContain('Cannot attach video "clip.mp4"')
     }),
@@ -714,7 +752,8 @@ describe("tool.read audio and video capability gate", () => {
       // video/webm from the extension, which is outside the finite video list.
       yield* put(path.join(dir, "clip.webm"), Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(12)]))
 
-      const result = yield* exec(
+      const result = yield* execMedia(
+        "video",
         dir,
         { file_path: path.join(dir, "clip.webm") },
         { ...ctx, extra: { model: mediaModel({ video: true, npm: "@ai-sdk/openai-compatible" }) } },
@@ -761,74 +800,6 @@ describe("tool.read audio and video capability gate", () => {
   )
 })
 
-describe("tool.read media description", () => {
-  const withMedia = (input: { image?: boolean; audio?: boolean; video?: boolean; npm?: string }) =>
-    ProviderTest.model({
-      api: { id: "media", url: "https://example.com", npm: input.npm ?? "@ai-sdk/openai" },
-      capabilities: {
-        ...visionModel.capabilities,
-        input: {
-          ...visionModel.capabilities.input,
-          image: input.image ?? false,
-          audio: input.audio ?? false,
-          video: input.video ?? false,
-        },
-      },
-    })
-
-  it.live("omits the media paragraph for a model without image/audio/video input", () =>
-    Effect.sync(() => {
-      expect(describeMedia(undefined)).toBeUndefined()
-      expect(describeMedia(withMedia({}))).toBeUndefined()
-    }),
-  )
-
-  it.live("names only the modalities the model accepts", () =>
-    Effect.sync(() => {
-      const image = describeMedia(withMedia({ image: true }))
-      expect(image).toContain("image (jpeg, png, webp, gif)")
-      expect(image).not.toContain("audio")
-      expect(image).not.toContain("video")
-
-      const audio = describeMedia(withMedia({ audio: true }))
-      expect(audio).toContain("audio (wav, mp3)")
-      expect(audio).not.toContain("video")
-      expect(audio).not.toContain("image (")
-
-      const video = describeMedia(withMedia({ video: true }))
-      expect(video).toContain("video (mp4)")
-      expect(video).not.toContain("audio")
-      expect(video).not.toContain("image (")
-
-      expect(describeMedia(withMedia({ image: true, audio: true, video: true }))).toContain(
-        "image (jpeg, png, webp, gif) and audio (wav, mp3) and video (mp4)",
-      )
-    }),
-  )
-
-  it.live("names the finite read allowlist even when the adapter accepts more", () =>
-    Effect.gen(function* () {
-      expect(describeMedia(withMedia({ image: true, audio: true, video: true, npm: "@ai-sdk/openai-compatible" }))).toContain(
-        "image (jpeg, png, webp, gif) and audio (wav, mp3) and video (mp4)",
-      )
-      expect(describeMedia(withMedia({ audio: true, npm: "@ai-sdk/google" }))).toContain("audio (wav, mp3)")
-      expect(describeMedia(withMedia({ video: true, npm: "@ai-sdk/google" }))).toContain("video (mp4)")
-    }),
-  )
-
-  it.live("static read.txt caveats image/PDF on model modalities and names the finite list", () =>
-    Effect.sync(async () => {
-      const description = await Bun.file(path.join(import.meta.dir, "../../src/tool/read.txt")).text()
-      expect(description).toContain("when the model includes those modalities")
-      expect(description).toContain("Image and PDF")
-      expect(description).toContain("jpeg/png/webp/gif")
-      expect(description).toContain("wav/mp3")
-      expect(description).toContain("mp4")
-      expect(description).not.toContain("PDF only when")
-    }),
-  )
-})
-
 describe("tool.read attachment size limit", () => {
   // The size comes from stat, before any bytes are read. An oversized image is
   // then read and recompressed; a PDF or an undecodable image is refused, so
@@ -854,7 +825,7 @@ describe("tool.read attachment size limit", () => {
       expect(bytes.byteLength).toBeLessThanOrEqual(CEILING)
       yield* put(path.join(dir, "huge.png"), bytes)
 
-      const result = yield* exec(dir, { file_path: path.join(dir, "huge.png") })
+      const result = yield* execMedia("image", dir, { file_path: path.join(dir, "huge.png") })
       expect(result.attachments?.length).toBe(1)
       expect(result.attachments?.[0].mime).toBe("image/jpeg")
       const url = result.attachments![0].url
@@ -872,7 +843,7 @@ describe("tool.read attachment size limit", () => {
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(bytes)
       yield* put(path.join(dir, "broken.png"), bytes)
 
-      const result = yield* exec(dir, { file_path: path.join(dir, "broken.png") })
+      const result = yield* execMedia("image", dir, { file_path: path.join(dir, "broken.png") })
       expect(result.attachments).toBeUndefined()
       expect(result.output).toContain(`"broken.png" (image/png) is ${LIMIT + 1} bytes`)
       expect(result.output).toContain("could not be compressed")
@@ -887,7 +858,7 @@ describe("tool.read attachment size limit", () => {
       expect(bytes.byteLength).toBeGreaterThan(CEILING)
       yield* put(path.join(dir, "giant.png"), bytes)
 
-      const result = yield* exec(dir, { file_path: path.join(dir, "giant.png") })
+      const result = yield* execMedia("image", dir, { file_path: path.join(dir, "giant.png") })
       expect(result.attachments).toBeUndefined()
       expect(result.output).toContain(`"giant.png" (image/png) is ${bytes.byteLength} bytes`)
       expect(result.output).toContain("ceiling above which compression is not attempted")
@@ -911,11 +882,11 @@ describe("tool.read attachment size limit", () => {
       const model = ProviderTest.model({
         id: ModelID.make("media"),
         providerID: visionModel.providerID,
-        api: { id: "media", url: "https://example.com", npm: "@ai-sdk/openai" },
+        api: { id: "media", url: "https://example.com", npm: "@ai-sdk/openai-compatible" },
         capabilities: { ...visionModel.capabilities, input: { ...visionModel.capabilities.input, audio: true } },
       })
 
-      const result = yield* exec(dir, { file_path: path.join(dir, "long.wav") }, { ...ctx, extra: { model } })
+      const result = yield* execMedia("audio", dir, { file_path: path.join(dir, "long.wav") }, { ...ctx, extra: { model } })
       expect(result.output).toContain("Audio read successfully")
       expect(result.attachments?.length).toBe(1)
       expect(result.attachments?.[0].url).toBe(`data:audio/wav;base64,${bytes.toString("base64")}`)
@@ -943,7 +914,7 @@ describe("tool.read attachment size limit", () => {
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(bytes)
       yield* put(path.join(dir, "edge.png"), bytes)
 
-      const result = yield* exec(dir, { file_path: path.join(dir, "edge.png") })
+      const result = yield* execMedia("image", dir, { file_path: path.join(dir, "edge.png") })
       expect(result.attachments?.length).toBe(1)
     }),
   )

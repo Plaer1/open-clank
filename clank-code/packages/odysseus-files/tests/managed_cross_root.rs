@@ -125,7 +125,7 @@ impl MutationCaptureHook for Hook {
     }
 }
 
-fn fingerprint(bytes: &[u8]) -> String { format!("sha256:{:x}:{}", Sha256::digest(bytes), bytes.len()) }
+fn fingerprint(bytes: &[u8]) -> String { format!("sha256:{}:{}", hex::encode(Sha256::digest(bytes)), bytes.len()) }
 
 struct World {
     _base: TempDir,
@@ -639,7 +639,7 @@ fn record_written_before_cross_root_support_still_resumes() {
     let stage1 = w.a.join(".media/notes/.openclank-managed-aacf0f2208f78e0528353af3837ca55b.stage");
     fs::write(&stage0, b"# doc\n![x](pic.png)\n").unwrap(); fs::write(&stage1, b"png-bytes").unwrap();
     let request = json!({"owner_id":"owner-1", "policy_generation":0, "participants":participants, "guards":[]});
-    let digest = format!("{:x}", Sha256::digest(serde_json::to_vec(&request).unwrap()));
+    let digest = hex::encode(Sha256::digest(serde_json::to_vec(&request).unwrap()));
     let identity = |path: &Path| { let m = fs::metadata(path).unwrap(); json!({"device":m.dev(), "inode":m.ino(), "kind":"unix"}).to_string() };
     let text = LEGACY_RECORD.replace("@ROOT@", w.a.to_str().unwrap()).replace("@DIGEST@", &digest)
         .replace("\"@ID_ROOT@\"", &identity(&w.a)).replace("\"@ID_DOC@\"", &identity(&w.a.join("notes/doc.md")))

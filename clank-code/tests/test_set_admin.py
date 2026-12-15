@@ -46,7 +46,7 @@ def _fresh_auth_manager(tmp_path):
     return auth_mod, mgr
 
 
-def test_promote_sets_admin_flag_and_admin_privileges(tmp_path):
+def test_promote_inherits_regular_agent_without_overwriting_saved_privileges(tmp_path):
     auth_mod, mgr = _fresh_auth_manager(tmp_path)
     assert mgr.create_user("admin", "pw-123456", is_admin=True) is True
     assert mgr.create_user("bob", "pw-123456") is True
@@ -55,7 +55,11 @@ def test_promote_sets_admin_flag_and_admin_privileges(tmp_path):
 
     assert result is auth_mod.SetAdminResult.OK
     assert mgr.is_admin("bob") is True
-    assert mgr.users["bob"]["privileges"] == auth_mod.ADMIN_PRIVILEGES
+    assert mgr.users["bob"]["privileges"] == {}
+    assert mgr.get_privileges("bob") == {
+        **auth_mod.DEFAULT_PRIVILEGES, "can_use_agent": True, "can_use_bash": True,
+        "can_use_browser": True, "can_use_documents": True,
+    }
 
 
 def test_demote_with_two_admins_resets_to_default_privileges(tmp_path):
@@ -67,7 +71,7 @@ def test_demote_with_two_admins_resets_to_default_privileges(tmp_path):
 
     assert result is auth_mod.SetAdminResult.OK
     assert mgr.is_admin("bob") is False
-    assert mgr.users["bob"]["privileges"] == auth_mod.DEFAULT_PRIVILEGES
+    assert mgr.get_privileges("bob") == auth_mod.DEFAULT_PRIVILEGES
 
 
 def test_demote_last_admin_is_blocked(tmp_path):

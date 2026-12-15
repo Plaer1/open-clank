@@ -1551,18 +1551,24 @@ def _prepare_assignment_operation(path, *, owner, job_id, attempt_id, lease_epoc
     return prepared
 
 
-def _foreground_enter(path, *, owner, account_id, operation_id, connection_id, coverage_generation, _check=None):
+def _foreground_enter(path, *, owner, account_id, operation_id, connection_id, coverage_generation, _check=None, _foreground_only=False, _browser_parent=None):
     if not all(_id(v) for v in (owner, account_id, operation_id, connection_id, coverage_generation)):
         raise ValueError('invalid foreground identity')
     with _conn(path) as db:
         db.execute('BEGIN IMMEDIATE')
         if _check is not None: _check()
         occupancy = db.execute('SELECT * FROM fm_v2_s05_occupancy WHERE singleton=1').fetchone()
-        if not occupancy or not occupancy['verified'] or occupancy['coverage_generation'] != coverage_generation:
+        if not occupancy or occupancy['verified'] != int(not _foreground_only) or occupancy['coverage_generation'] != coverage_generation:
             raise ValueError('occupancy unavailable')
+        if _browser_parent is not None and not db.execute(
+            "SELECT 1 FROM fm_v2_s05_foreground WHERE operation_id=? AND owner_id=? AND account_id=? "
+            "AND coverage_generation=? AND state='active'",
+            (_browser_parent, owner, account_id, coverage_generation),
+        ).fetchone():
+            raise ValueError('Fresh browser operation is no longer active')
         old = db.execute('SELECT * FROM fm_v2_s05_foreground WHERE operation_id=?',(operation_id,)).fetchone()
         if old:
-            if old['owner_id'] != owner or old['account_id'] != account_id or old['connection_id'] != connection_id or old['coverage_generation'] != coverage_generation or old['state'] != 'active': raise ValueError('conflicting foreground identity')
+            if _foreground_only or old['owner_id'] != owner or old['account_id'] != account_id or old['connection_id'] != connection_id or old['coverage_generation'] != coverage_generation or old['state'] != 'active': raise ValueError('conflicting foreground identity')
             (_check() if _check is not None else None); db.commit(); return old['epoch']
         epoch = occupancy['foreground_epoch'] + 1
         db.execute('UPDATE fm_v2_s05_occupancy SET foreground_epoch=? WHERE singleton=1',(epoch,))
@@ -1575,13 +1581,13 @@ def _foreground_enter(path, *, owner, account_id, operation_id, connection_id, c
         (_check() if _check is not None else None); db.commit(); return epoch
 
 
-def _foreground_leave(path, *, owner, account_id, connection_id, operation_id, coverage_generation, clock_generation, now_tick, _check=None):
+def _foreground_leave(path, *, owner, account_id, connection_id, operation_id, coverage_generation, clock_generation, now_tick, _check=None, _foreground_only=False):
     if not all(_id(v) for v in (owner,account_id,connection_id,operation_id,coverage_generation,clock_generation)) or type(now_tick) is not int or now_tick < 0: raise ValueError('invalid foreground settlement')
     with _conn(path) as db:
         db.execute('BEGIN IMMEDIATE')
         if _check is not None: _check()
         occ = db.execute('SELECT * FROM fm_v2_s05_occupancy WHERE singleton=1').fetchone()
-        if not occ or not occ['verified'] or occ['coverage_generation'] != coverage_generation or occ['clock_generation'] != clock_generation or now_tick < occ['last_quiet_tick']: raise ValueError('occupancy unavailable')
+        if not occ or occ['verified'] != int(not _foreground_only) or occ['coverage_generation'] != coverage_generation or occ['clock_generation'] != clock_generation or now_tick < occ['last_quiet_tick']: raise ValueError('occupancy unavailable')
         row = db.execute('SELECT * FROM fm_v2_s05_foreground WHERE operation_id=?',(operation_id,)).fetchone()
         if not row or row['owner_id'] != owner or row['account_id'] != account_id or row['connection_id'] != connection_id or row['coverage_generation'] != coverage_generation: raise ValueError('foreground identity unavailable')
         if row['state'] == 'settled': (_check() if _check is not None else None); db.commit(); return False
@@ -1600,6 +1606,7 @@ class ForegroundRuntime:
     clock_generation: str
     monotonic_tick: object
     profile: object = None
+    foreground_only: bool = False
 
     def _check(self, path):
         if type(self.profile) is not SingleHostProfile:
@@ -1615,15 +1622,47 @@ class ForegroundRuntime:
         if not path or not callable(self.monotonic_tick):
             raise ValueError('foreground runtime unavailable')
         self._check(path)
+        if self.foreground_only:
+            raise ValueError('Unresolved operations permit only newly admitted browser chat')
         if operation_id is None: operation_id = 'fg_' + uuid.uuid4().hex
         elif not _id(operation_id) or not operation_id.startswith('fg_media_'): raise ValueError('foreground identity unavailable')
         foreground_enter(path, owner=owner, account_id=account_id, operation_id=operation_id, connection_id=connection_id,
                          coverage_generation=self.coverage_generation, profile=self.profile)
         return (path, owner, account_id, connection_id, operation_id)
 
+    def enter_browser(self, proof, *, owner, chat, root, connection_id):
+        from src.openclank.foreground_admission import NativeForegroundProof
+        from src.memory_scope import memory_owner
+        if not self.foreground_only:
+            return self.enter(owner=memory_owner(owner), account_id=proof.account_id, connection_id=connection_id)
+        if (type(proof) is not NativeForegroundProof or proof._fresh_browser_runtime is not self
+                or not proof.current(owner, chat, root)):
+            raise ValueError('A fresh authenticated browser send is required')
+        return self._enter_recovery(memory_owner(owner), proof.account_id, connection_id, 'fg_browser_' + root)
+
+    def enter_child(self, *, owner, account_id, connection_id, root, operation_id):
+        if not self.foreground_only:
+            return self.enter(owner=owner, account_id=account_id, connection_id=connection_id)
+        if not _id(root) or not _id(operation_id) or not operation_id.startswith(('actor:', 'utility:')):
+            raise ValueError('Invalid child operation identity')
+        return self._enter_recovery(owner, account_id, connection_id, operation_id, parent='fg_browser_' + root)
+
+    def _enter_recovery(self, owner, account_id, connection_id, operation_id, *, parent=None):
+        path = self.profile.path
+        self._check(path)
+        _foreground_enter(path, owner=owner, account_id=account_id, operation_id=operation_id,
+            connection_id=connection_id, coverage_generation=self.coverage_generation,
+            _check=self.profile.assert_current, _foreground_only=True, _browser_parent=parent)
+        return path, owner, account_id, connection_id, operation_id
+
     def leave(self, handle):
         path, owner, account_id, connection_id, operation_id = handle
         self._check(path)
+        if self.foreground_only:
+            return _foreground_leave(path, owner=owner, account_id=account_id, connection_id=connection_id,
+                operation_id=operation_id, coverage_generation=self.coverage_generation,
+                clock_generation=self.clock_generation, now_tick=self.monotonic_tick(),
+                _check=self.profile.assert_current, _foreground_only=True)
         foreground_leave(path, owner=owner, account_id=account_id, connection_id=connection_id, operation_id=operation_id, coverage_generation=self.coverage_generation,
                          clock_generation=self.clock_generation, now_tick=self.profile.monotonic_tick(), profile=self.profile)
 
@@ -1829,18 +1868,60 @@ def bootstrap_unverified(provider):
             'unsettled_foreground':foreground, 'unsettled_reservations':reservations}
 
 
-def create_single_host_profile(guard, provider, database_guard):
+def _assert_single_host_store(guard, provider, database_guard):
     from src.openclank.server_manager import ServerLifetimeGuard, require_local_profile_path, database_lifetime_guard_path
-    if (getattr(provider, '_broker_url', None) or type(guard) is not ServerLifetimeGuard or not guard.exclusive or type(database_guard) is not ServerLifetimeGuard
-        or guard is database_guard or guard.path == database_guard.path
-        or not database_guard.exclusive or database_guard.path != database_lifetime_guard_path(provider._local_db_path())):
+
+    resolver = getattr(provider, '_local_db_path', None)
+    path = resolver() if callable(resolver) else None
+    if (not path or getattr(provider, '_broker_url', None)
+            or type(guard) is not ServerLifetimeGuard or type(database_guard) is not ServerLifetimeGuard
+            or guard is database_guard or guard.path == database_guard.path
+            or not guard.exclusive or not database_guard.exclusive
+            or database_guard.path != database_lifetime_guard_path(path)):
         raise ValueError('exclusive host ownership unavailable')
     guard.assert_held()
     database_guard.assert_held()
-    require_local_profile_path(provider._local_db_path())
+    require_local_profile_path(path)
+    canonical = Path(path).resolve(strict=True)
+    identity = canonical.stat()
+    if identity.st_nlink != 1:
+        raise ValueError('occupancy store identity changed')
+    return canonical, (identity.st_dev, identity.st_ino)
+
+
+def _unsettled_single_host_work(db):
+    """Read the common enrollment fences without granting dispatch coverage."""
+    checks = (
+        ('foreground', "SELECT 1 FROM fm_v2_s05_foreground WHERE account_id IS NULL OR state IN ('active','unknown') LIMIT 1"),
+        ('background_reservation', "SELECT 1 FROM fm_v2_s05_reservations WHERE state IN ('reserved','dispatched','uncertain') LIMIT 1"),
+        ('active_job', "SELECT 1 FROM fm_v2_jobs WHERE kind IN ('s05_host_user_capture','completed_turn_review','access_consolidation') AND state='active' LIMIT 1"),
+        ('active_attempt', "SELECT 1 FROM fm_v2_attempts a JOIN fm_v2_jobs j USING(owner_id,job_id) WHERE j.kind IN ('s05_host_user_capture','completed_turn_review','access_consolidation') AND a.state IN ('leased','running') LIMIT 1"),
+    )
+    return tuple(kind for kind, query in checks if db.execute(query).fetchone())
+
+
+def inspect_single_host_startup(guard, provider, database_guard):
+    """Read current store blockers under lifetime locks without qualifying a backend."""
+    from contextlib import closing
+
+    path, identity = _assert_single_host_store(guard, provider, database_guard)
+    with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True)) as db:
+        db.execute('BEGIN')
+        if db.execute('SELECT version FROM fm_v2_s05_schema').fetchall() != [(4,)]:
+            raise ValueError('S05 schema unavailable')
+        blockers = _unsettled_single_host_work(db)
+        current_path, current_identity = _assert_single_host_store(guard, provider, database_guard)
+        if current_path != path or current_identity != identity:
+            raise ValueError('occupancy store identity changed')
+    return blockers
+
+
+def create_single_host_profile(guard, provider, database_guard):
+    path, identity = _assert_single_host_store(guard, provider, database_guard)
     evidence = bootstrap_unverified(provider)
-    path = str(Path(provider._local_db_path()).resolve(strict=True))
-    result = SingleHostProfile(guard,database_guard,provider,path,evidence['store_device'],evidence['store_inode'],
+    if (evidence['store_device'], evidence['store_inode']) != identity:
+        raise ValueError('occupancy store identity changed')
+    result = SingleHostProfile(guard,database_guard,provider,str(path),evidence['store_device'],evidence['store_inode'],
                                evidence['coverage_generation'],evidence['clock_generation'],_PROFILE_ISSUER)
     result.assert_current()
     return result
@@ -1855,7 +1936,7 @@ def _require_profile(profile, path, coverage_generation, clock_generation):
         raise ValueError('qualified host profile changed')
 
 
-def qualify_single_host(profile, supervisor):
+def qualify_single_host(profile, supervisor, *, allow_fresh_browser=False):
     """Qualify an exact clean pre-start pool in explicitly configured mode."""
     from src.openclank.acp_supervisor_adapter import AcpSupervisorAdapter
     from src.openclank.mimo_supervisor import MimoSupervisorPool
@@ -1871,7 +1952,11 @@ def qualify_single_host(profile, supervisor):
     # The host has not admitted requests yet. Unknown previous J0 model work
     # cannot be made idle by starting a fresh occupancy generation.
     from src.bg_jobs import assert_media_foreground_startup_clear
-    assert_media_foreground_startup_clear()
+    from src.openclank.native_turn_state import inspect_native_startup_receipts
+    jobs_verified = assert_media_foreground_startup_clear(allow_retired_shells=allow_fresh_browser)
+    receipts = inspect_native_startup_receipts()
+    if not receipts.allows_startup:
+        raise ValueError('malformed native turn receipts prevent qualification')
     canonical = pool.canonical_source_provider()
     provider = canonical if canonical is not None else pool._memory_provider
     resolver = getattr(provider, '_local_db_path', None)
@@ -1887,13 +1972,23 @@ def qualify_single_host(profile, supervisor):
             profile.assert_current()
             occ = db.execute('SELECT * FROM fm_v2_s05_occupancy WHERE singleton=1').fetchone()
             if (not occ or occ['verified'] != 0 or occ['coverage_generation'] != profile.coverage_generation
-                or occ['clock_generation'] != profile.clock_generation
-                or db.execute("SELECT 1 FROM fm_v2_s05_foreground WHERE account_id IS NULL OR state IN ('active','unknown') LIMIT 1").fetchone()
-                or db.execute("SELECT 1 FROM fm_v2_s05_reservations WHERE state IN ('reserved','dispatched','uncertain') LIMIT 1").fetchone()
-                or db.execute("SELECT 1 FROM fm_v2_jobs WHERE kind IN ('s05_host_user_capture','completed_turn_review','access_consolidation') AND state='active' LIMIT 1").fetchone()
-                or db.execute("SELECT 1 FROM fm_v2_attempts a JOIN fm_v2_jobs j USING(owner_id,job_id) WHERE j.kind IN ('s05_host_user_capture','completed_turn_review','access_consolidation') AND a.state IN ('leased','running') LIMIT 1").fetchone()):
+                or occ['clock_generation'] != profile.clock_generation):
                 raise ValueError('unresolved occupancy prevents qualification')
-            db.execute('UPDATE fm_v2_s05_occupancy SET verified=1,last_quiet_tick=? WHERE singleton=1', (profile.monotonic_tick(),))
+            blockers = _unsettled_single_host_work(db)
+            if blockers or not jobs_verified or receipts.unresolved:
+                # Preserve all records and keep the database explicitly ineligible for quiet work.
+                # An unresolved submitted native turn is treated like occupancy: keep its
+                # receipt and identity, never replay tool side effects, and stay foreground-only.
+                if (not allow_fresh_browser or blockers not in ((), ('foreground',))
+                        or db.execute("SELECT 1 FROM fm_v2_s05_foreground WHERE account_id IS NULL OR "
+                                      "(state IN ('active','unknown') AND coverage_generation=?) LIMIT 1",
+                                      (profile.coverage_generation,)).fetchone()):
+                    raise ValueError('unresolved occupancy prevents qualification')
+                runtime = ForegroundRuntime(provider, profile.coverage_generation, profile.clock_generation,
+                                            profile.monotonic_tick, profile, foreground_only=True)
+                supervisor._s05_foreground_runtime = runtime
+            else:
+                db.execute('UPDATE fm_v2_s05_occupancy SET verified=1,last_quiet_tick=? WHERE singleton=1', (profile.monotonic_tick(),))
             profile.assert_current()
             commit_started = True
             db.commit()

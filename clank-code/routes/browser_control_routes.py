@@ -76,8 +76,8 @@ def setup_browser_control_routes(
     router = APIRouter()
     resolve_binding = binding_resolver
     if resolve_binding is None:
-        from src.openclank.transcript_projection import get_managed_binding
-        resolve_binding = get_managed_binding
+        def resolve_binding(session_id, *, owner):
+            return resolve_browser_chat_binding(session_id, owner=owner, account=auth_manager.account_id(owner), auth_manager=auth_manager)
 
     def require_same_origin_mutation(request: Request) -> None:
         origin = request.headers.get("origin")
@@ -405,6 +405,43 @@ def setup_browser_control_routes(
             raise HTTPException(status_code=403, detail="Browser session binding unavailable") from None
 
     return router
+
+
+def resolve_browser_chat_binding(session_id, *, owner, account, auth_manager=None):
+    from core.database import Session, SessionLocal
+    from src.openclank.file_policy import FilePolicyRepository
+    from src.openclank.native_turn_state import transferred_native_browser_binding
+    from src.openclank.transcript_projection import get_managed_binding
+    from src.openclank.workspace_policy_service import WorkspacePolicyServiceError, resolve_owned_workspace
+
+    existing = get_managed_binding(session_id, owner=owner) or transferred_native_browser_binding(
+        owner=owner, account=account, session_id=session_id,
+    )
+    if existing or not account or auth_manager is None or account != auth_manager.account_id(owner):
+        return existing
+    with SessionLocal() as db:
+        chat = db.query(Session).filter_by(id=session_id, owner=owner).first()
+        if chat is None or chat.archived or not chat.workspace_id or chat.mimo_session_id:
+            return {}
+        state = chat.mimo_state or {}
+        native = state.get("native_text_v1") or {}
+        if state.get("directory_retired_by") or state.get("managed_binding") or native.get("transfer"):
+            return {}
+        try:
+            workspace = resolve_owned_workspace(FilePolicyRepository(), workspace_id=chat.workspace_id,
+                owner_username=owner, auth_manager=auth_manager, purpose="agent_workspace")
+        except WorkspacePolicyServiceError:
+            return {}
+        pinned = native.get("binding")
+        if pinned and (pinned.get("workspace_id") != chat.workspace_id or pinned.get("workspace_directory") != workspace.path):
+            return {}
+        # Separate native scope from managed revisions, including after account or Workspace replacement.
+        import hashlib
+        import json
+        material = json.dumps([str(account), workspace.path, state.get("browser_workspace_epoch")])
+        revision = (1 << 51) | int.from_bytes(hashlib.sha256(material.encode()).digest()[:6], "big")
+        return {"owner": owner, "stableChatID": session_id, "authorityWorkspaceID": chat.workspace_id,
+                "physicalCwd": workspace.path, "workspaceRevision": revision, "transition": None}
 
 
 def _assert_binding(binding: dict, session: Any, owner: str, session_id: str, workspace_id: str, revision: int) -> None:

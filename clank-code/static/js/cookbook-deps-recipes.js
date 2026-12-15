@@ -13,6 +13,24 @@
 // (env_prefix handles activation for Run). The docker variant skips the
 // activate line — `docker pull` doesn't need a venv.
 
+// The Metal shader is shipped by the mlx-metal distribution on Apple Silicon.
+const _installMlxShader = `python - <<'PYTHON'
+from importlib.metadata import distribution
+from pathlib import Path
+from shutil import copyfile
+shader = distribution("mlx-metal").locate_file("mlx/lib/mlx.metallib")
+target = Path.home() / ".local" / "bin"
+target.mkdir(parents=True, exist_ok=True)
+for name in ("mlx.metallib", "default.metallib"):
+    copyfile(shader, target / name)
+PYTHON`;
+
+const _buildMlxBridges = 'BRIDGE_DIR="${OPENCLANK_ROOT:-$PWD}/swift/odysseus-mlx-image-bridge"; cd "$BRIDGE_DIR" && swift build -c release --force-resolved-versions';
+
+// Resolve the serving backend and its Transformers kernel extra together.
+// SGLang already supplies its own different kernels constraint.
+const _installVllm = 'uv pip install -U vllm "transformers[kernels]" --torch-backend auto';
+
 const _RECIPES = [
   // ── vllm ──────────────────────────────────────────────────────────────
   // MiniMax M2/M2.7 — same as the generic vllm install/image for now;
@@ -23,7 +41,7 @@ const _RECIPES = [
     label: 'MiniMax M2 / M2.7',
     match: (m) => /minimax[-_]?m\s?2(\.7)?/i.test(m || ''),
     variants: {
-      pip:    { commands: ['uv pip install -U vllm --torch-backend auto'] },
+      pip:    { commands: [_installVllm] },
       docker: { commands: ['docker pull vllm/vllm-openai:latest'] },
     },
   },
@@ -33,7 +51,7 @@ const _RECIPES = [
     label: 'Any vLLM model',
     match: () => true,
     variants: {
-      pip:    { commands: ['uv pip install -U vllm --torch-backend auto'] },
+      pip:    { commands: [_installVllm] },
       docker: { commands: ['docker pull vllm/vllm-openai:latest'] },
     },
   },
@@ -79,7 +97,7 @@ const _RECIPES = [
     label: 'MLX image models (HiDream)',
     match: () => true,
     variants: {
-      pip:    { commands: ['python -m pip install -U fastapi uvicorn python-multipart mlx mlx-vlm "transformers>=4.57.0,<6.0" huggingface_hub safetensors numpy pillow tqdm sentencepiece hf_transfer'] },
+      pip:    { commands: ['python -m pip install -U fastapi uvicorn python-multipart mlx mlx-vlm "transformers>=5.14,<6" huggingface_hub safetensors numpy pillow tqdm sentencepiece'] },
     },
   },
   {
@@ -89,11 +107,11 @@ const _RECIPES = [
     variants: {
       pip: {
         commands: [
-          'python -m pip install -U fastapi uvicorn python-multipart pillow huggingface_hub',
-          'BRIDGE_DIR="${OPENCLANK_ROOT:-$PWD}/swift/odysseus-mlx-image-bridge"; test -d "$BRIDGE_DIR" || { echo "Run this from an Open Clank checkout that includes swift/odysseus-mlx-image-bridge, or set OPENCLANK_ROOT=/path/to/odysseus."; exit 1; }',
-          'BRIDGE_DIR="${OPENCLANK_ROOT:-$PWD}/swift/odysseus-mlx-image-bridge"; cd "$BRIDGE_DIR" && swift build -c release --product odysseus-mlx-inpaint',
+          'python -m pip install -U fastapi uvicorn python-multipart pillow huggingface_hub mlx',
+          'BRIDGE_DIR="${OPENCLANK_ROOT:-$PWD}/swift/odysseus-mlx-image-bridge"; test -d "$BRIDGE_DIR" || { echo "Run this from an Open Clank checkout that includes swift/odysseus-mlx-image-bridge, or set OPENCLANK_ROOT=/path/to/open-clank/clank-code."; exit 1; }',
+          _buildMlxBridges,
           'BRIDGE_DIR="${OPENCLANK_ROOT:-$PWD}/swift/odysseus-mlx-image-bridge"; mkdir -p "$HOME/.local/bin" && cp "$BRIDGE_DIR/.build/release/odysseus-mlx-inpaint" "$HOME/.local/bin/odysseus-mlx-inpaint"',
-          'MLX_METALLIB="$(python - <<\'PY\'\nimport pathlib, sys\ntry:\n    import mlx\nexcept Exception as exc:\n    raise SystemExit(f"mlx Python package is required for mlx.metallib: {exc}")\nroot = pathlib.Path(mlx.__file__).resolve().parent\nfor name in ("lib/mlx.metallib", "mlx.metallib", "lib/default.metallib", "default.metallib"):\n    path = root / name\n    if path.exists():\n        print(path)\n        break\nelse:\n    raise SystemExit(f"No MLX metallib found under {root}")\nPY\n)"; mkdir -p "$HOME/.local/bin" && cp "$MLX_METALLIB" "$HOME/.local/bin/mlx.metallib" && cp "$MLX_METALLIB" "$HOME/.local/bin/default.metallib"',
+          _installMlxShader,
         ],
       },
     },
@@ -105,11 +123,11 @@ const _RECIPES = [
     variants: {
       pip: {
         commands: [
-          'python -m pip install -U fastapi uvicorn python-multipart pillow huggingface_hub',
-          'BRIDGE_DIR="${OPENCLANK_ROOT:-$PWD}/swift/odysseus-mlx-image-bridge"; test -d "$BRIDGE_DIR" || { echo "Run this from an Open Clank checkout that includes swift/odysseus-mlx-image-bridge, or set OPENCLANK_ROOT=/path/to/odysseus."; exit 1; }',
-          'BRIDGE_DIR="${OPENCLANK_ROOT:-$PWD}/swift/odysseus-mlx-image-bridge"; cd "$BRIDGE_DIR" && swift build -c release --product odysseus-mlx-colorize',
+          'python -m pip install -U fastapi uvicorn python-multipart pillow huggingface_hub mlx',
+          'BRIDGE_DIR="${OPENCLANK_ROOT:-$PWD}/swift/odysseus-mlx-image-bridge"; test -d "$BRIDGE_DIR" || { echo "Run this from an Open Clank checkout that includes swift/odysseus-mlx-image-bridge, or set OPENCLANK_ROOT=/path/to/open-clank/clank-code."; exit 1; }',
+          _buildMlxBridges,
           'BRIDGE_DIR="${OPENCLANK_ROOT:-$PWD}/swift/odysseus-mlx-image-bridge"; mkdir -p "$HOME/.local/bin" && cp "$BRIDGE_DIR/.build/release/odysseus-mlx-colorize" "$HOME/.local/bin/odysseus-mlx-colorize"',
-          'MLX_METALLIB="$(python - <<\'PY\'\nimport pathlib, sys\ntry:\n    import mlx\nexcept Exception as exc:\n    raise SystemExit(f"mlx Python package is required for mlx.metallib: {exc}")\nroot = pathlib.Path(mlx.__file__).resolve().parent\nfor name in ("lib/mlx.metallib", "mlx.metallib", "lib/default.metallib", "default.metallib"):\n    path = root / name\n    if path.exists():\n        print(path)\n        break\nelse:\n    raise SystemExit(f"No MLX metallib found under {root}")\nPY\n)"; mkdir -p "$HOME/.local/bin" && cp "$MLX_METALLIB" "$HOME/.local/bin/mlx.metallib" && cp "$MLX_METALLIB" "$HOME/.local/bin/default.metallib"',
+          _installMlxShader,
         ],
       },
     },

@@ -1,5 +1,7 @@
 # Trace a complete toy tokenizer
 
+To follow a tokenizer by hand, start with the exact characters. Each time its rule combines pieces, write down the new sequence. Only after the pieces are chosen do they receive the identifiers that a model uses.
+
 - Tokenization turns source text into encoded units; embeddings represent those units numerically. They are different operations.
 - **ToyGreedy-v1** is case-sensitive and scans exact Unicode codepoints left to right, taking the longest vocabulary match. No normalization. If no match exists, report the unknown codepoint and stop. No fallback.
 

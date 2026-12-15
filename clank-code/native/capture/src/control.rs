@@ -489,17 +489,24 @@ fn send_control_stream(h:StreamHandoff, fd:std::os::fd::OwnedFd, serial:u64, fra
 async fn start_with_serial(connection:&zbus::Connection, session:&Session<RemoteDesktop>) -> Result<(ashpd::desktop::remote_desktop::SelectedDevices, Option<u64>),BeginErr> {
     use std::collections::HashMap;
     use futures_util::StreamExt;
-    use zbus::{MatchRule, MessageStream, message::Type, zvariant::{OwnedObjectPath, OwnedValue, Value}};
+    use zbus::{MatchRule, MessageStream, message::Type, OwnedObjectPath, OwnedVariant, Variant};
     let mut random=[0u8;16];
     if unsafe{libc::getrandom(random.as_mut_ptr().cast(),random.len(),0)} != random.len() as isize {return Err(BeginErr::Unavailable);}
     let token=format!("oc_{}",random.iter().map(|v|format!("{v:02x}")).collect::<String>());
     let unique=connection.unique_name().ok_or(BeginErr::Unavailable)?.as_str().trim_start_matches(':').replace('.',"_");
     let path=format!("/org/freedesktop/portal/desktop/request/{unique}/{token}");
-    let rule=MatchRule::builder().msg_type(Type::Signal).sender("org.freedesktop.portal.Desktop").map_err(|_|BeginErr::Unavailable)?.interface("org.freedesktop.portal.Request").map_err(|_|BeginErr::Unavailable)?
-        .member("Response").map_err(|_|BeginErr::Unavailable)?.path(path.as_str()).map_err(|_|BeginErr::Unavailable)?.build();
-    let mut signals=MessageStream::for_match_rule(rule,connection,Some(1)).await.map_err(|_|BeginErr::Unavailable)?;
+    let rule = MatchRule::builder()
+        .msg_type(Type::Signal)
+        .sender("org.freedesktop.portal.Desktop")
+        .interface("org.freedesktop.portal.Request")
+        .member("Response")
+        .path(path.as_str())
+        .build()
+        .map_err(|_| BeginErr::Unavailable)?;
+    let mut signals = MessageStream::for_match_rule(rule, connection, std::num::NonZeroUsize::new(1))
+        .await.map_err(|_| BeginErr::Unavailable)?;
     let proxy=zbus::Proxy::new(connection,"org.freedesktop.portal.Desktop","/org/freedesktop/portal/desktop","org.freedesktop.portal.RemoteDesktop").await.map_err(|_|BeginErr::Unavailable)?;
-    let mut options=HashMap::new();options.insert("handle_token",Value::from(token.as_str()));
+    let mut options=HashMap::new();options.insert("handle_token",Variant::from(token.as_str()));
     let actual:OwnedObjectPath=proxy.call("Start",&(session,"",options)).await.map_err(|_|BeginErr::Unavailable)?;
     if actual.as_str()!=path {return Err(BeginErr::Unavailable);}
     let message=signals.next().await.ok_or(BeginErr::Unavailable)?.map_err(|_|BeginErr::Unavailable)?;
@@ -507,8 +514,8 @@ async fn start_with_serial(connection:&zbus::Connection, session:&Session<Remote
         ashpd::desktop::Response::Ok(value)=>value, ashpd::desktop::Response::Err(_)=>return Err(BeginErr::Denied)
     };
     let serial=(|| {
-        let (_,mut values):(u32,HashMap<String,OwnedValue>)=message.body().deserialize().ok()?;
-        let streams:Vec<(u32,HashMap<String,OwnedValue>)>=values.remove("streams")?.try_into().ok()?;
+        let (_,mut values):(u32,HashMap<String,OwnedVariant>)=message.body().deserialize().ok()?;
+        let streams:Vec<(u32,HashMap<String,OwnedVariant>)>=values.remove("streams")?.try_into().ok()?;
         if streams.len()!=1 || selected.streams().len()!=1 || streams[0].0!=selected.streams()[0].pipe_wire_node_id(){return None;}
         let (_,mut properties)=streams.into_iter().next()?;
         let value:u64=properties.remove("pipewire-serial")?.try_into().ok()?;
@@ -573,18 +580,18 @@ impl Portal for Real {
             ClipboardOwner::prepare(connection.as_ref().ok_or(BeginErr::Unavailable)?, session).await.ok()
         } else { None };
         // No restore token is ever set or read.
-        rd.select_devices(session, SelectDevicesOptions::default().set_devices(DeviceType::Keyboard | DeviceType::Pointer).set_persist_mode(PersistMode::DoNot)).await.map_err(un)?.response().map_err(un)?;
-        sc.select_sources(session, SelectSourcesOptions::default().set_cursor_mode(CursorMode::Embedded).set_sources(ashpd::enumflags2::BitFlags::from(SourceType::Monitor)).set_multiple(false)).await.map_err(un)?.response().map_err(un)?;
+        rd.select_devices(session, SelectDevicesOptions::default().set_devices(DeviceType::KEYBOARD | DeviceType::POINTER).set_persist_mode(PersistMode::DoNot)).await.map_err(un)?.response().map_err(un)?;
+        sc.select_sources(session, SelectSourcesOptions::default().set_cursor_mode(CursorMode::EMBEDDED).set_sources(SourceType::MONITOR).set_multiple(false)).await.map_err(un)?.response().map_err(un)?;
         let (started, serial) = if let Some(connection)=&connection { start_with_serial(connection,session).await? } else {
             (rd.start(session, None, Default::default()).await.map_err(un)?.response().map_err(|e| if matches!(e, ashpd::Error::Response(_)) { BeginErr::Denied } else { BeginErr::Unavailable })?,None)
         };
         if started.is_clipboard_enabled() { self.clipboard = clipboard.take(); }
         if let Some(mut owner) = clipboard { owner.close().await; }
         let streams = started.streams();
-        if streams.len() != 1 || !started.devices().contains(DeviceType::Keyboard | DeviceType::Pointer) { return Err(BeginErr::Unsupported); }
+        if streams.len() != 1 || !started.devices().contains(DeviceType::KEYBOARD | DeviceType::POINTER) { return Err(BeginErr::Unsupported); }
         let s = &streams[0];
         match (s.source_type(), s.size()) {
-            (Some(SourceType::Monitor), Some((w, h))) if w > 0 && h > 0 && w <= 65536 && h <= 65536 => {
+            (Some(SourceType::MONITOR), Some((w, h))) if w > 0 && h > 0 && w <= 65536 && h <= 65536 => {
                 let info = StreamInfo { node: s.pipe_wire_node_id(), width: w as u32, height: h as u32 };
                 if let (Some(handoff),Some(serial))=(self.handoff.take(),serial) {
                     if let Ok(fd)=sc.open_pipe_wire_remote(session,Default::default()).await {
@@ -643,7 +650,7 @@ impl Portal for Real {
     async fn probe(&mut self) -> Result<(u32, bool, bool), BeginErr> {
         let rd = RemoteDesktop::new().await.map_err(|_| BeginErr::Unavailable)?;
         let types = rd.available_device_types().await.map_err(|_| BeginErr::Unavailable)?;
-        Ok((rd.version(), types.contains(DeviceType::Keyboard), types.contains(DeviceType::Pointer)))
+        Ok((rd.version(), types.contains(DeviceType::KEYBOARD), types.contains(DeviceType::POINTER)))
     }
     fn gone(&self) -> bool {
         if self.gone.load(Ordering::Relaxed) { return true; }
@@ -888,9 +895,9 @@ mod tests {
         let (_read,write) = pair(); assert!(!clipboard_write(write,b"sample",&live,&owns,&generation,3));
     }
     #[tokio::test] async fn a_closed_portal_session_is_a_takeover_that_releases_and_stops() {
-        let mut p = fake(); p.gone_at = Some(3); // after the first click (motion, press, release) the human revokes the session
+        let mut p = fake(); p.gone_at = Some(3); // Revoked at release, before the click is acknowledged.
         let o = drive(&mut p, &[BEGIN_LINE, &click(1, 1, 1920, 1080), r#"{"v":1,"op":"key","keysyms":[97]}"#]).await;
-        assert_eq!(o, vec![ACTIVE, r#"{"ok":true,"outcome":"sent","actions_left":19}"#, r#"{"ok":false,"code":"taken_over"}"#]);
+        assert_eq!(o, vec![ACTIVE, r#"{"ok":false,"code":"taken_over"}"#]);
         assert_eq!(p.input_only().len(), 3, "nothing is sent after the takeover"); assert_eq!(p.closes(), 1);
     }
     #[tokio::test] async fn idle_portal_revocation_stops_without_another_request() {

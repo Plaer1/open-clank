@@ -3838,6 +3838,8 @@ class FilesFacade:
         if selected_root is not None:
             provider_kwargs["managed_root"] = selected_root
             provider_kwargs["expected_revision"] = expected_revision
+        elif ref.provider == "host" and normalized_action == "rename" and current.kind == "folder":
+            provider_kwargs["expected_revision"] = current.revision
         try:
             updated = await provider_action(**provider_kwargs)
         except TypeError as error:

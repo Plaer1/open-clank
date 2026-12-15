@@ -1,3 +1,6 @@
+import { get as storedValue, set as storeValue } from './storage.js';
+import { request } from './util/request.js';
+
 const STORAGE_KEY = 'openclank.locale';
 const ATTRIBUTES = ['title', 'placeholder', 'aria-label', 'aria-description', 'aria-valuetext', 'alt'];
 const USER_CONTENT_SELECTOR = [
@@ -65,11 +68,9 @@ const nativeDialogs = {
   prompt: window.prompt.bind(window),
 };
 
-const fetchJson = async name => {
-  const response = await fetch(`/static/i18n/${name}.json`, { cache: 'no-cache' });
-  if (!response.ok) throw new Error(`Unable to load language resource: ${name}`);
-  return response.json();
-};
+// Catalogs are shared, retried reads: two callers of one catalog cost one fetch.
+const fetchJson = name => request(`/static/i18n/${name}.json`, { cache: 'no-cache' })
+  .catch(cause => { throw new Error(`Unable to load language resource: ${name}`, { cause }); });
 
 const normalize = value => String(value ?? '').replace(/[\t\n ]+/g, ' ').trim();
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -381,12 +382,15 @@ async function setLocale(next, { persist = true } = {}) {
   // language for English strings.
   document.documentElement.lang = descriptor.html_lang || catalogName;
   document.documentElement.dir = registry.locales[next].dir;
+  const credits = document.getElementById('settings-help-credits');
+  if (credits) credits.href = '/api/copal/official/credits?lang=' + encodeURIComponent(next);
   const manifest = document.querySelector('link[rel="manifest"]');
   if (manifest && !manifest.href.startsWith('blob:')) {
     const manifestLocale = descriptor.manifest || descriptor.catalog || next;
     manifest.href = `/static/manifest.${manifestLocale}.json`;
   }
-  if (persist) localStorage.setItem(STORAGE_KEY, next);
+  // Written directly because tests/test_i18n_contract.py pins this statement's text.
+  if (persist) { try { localStorage.setItem(STORAGE_KEY, next); } catch (_) { /* storage blocked: the choice lasts for this page */ } }
   translateTree();
   syncLanguageControls();
   if (persist) {
@@ -432,8 +436,9 @@ function browserLocale() {
 }
 
 function offerLocale(candidate) {
-  if (!registry?.locales[candidate] || candidate === 'en' || localStorage.getItem(`${STORAGE_KEY}.prompted.${candidate}`)) return;
-  localStorage.setItem(`${STORAGE_KEY}.prompted.${candidate}`, '1');
+  if (!registry?.locales[candidate] || candidate === 'en' || storedValue(`${STORAGE_KEY}.prompted.${candidate}`)) return;
+  // An offer that cannot be remembered would return on every load: skip it.
+  if (!storeValue(`${STORAGE_KEY}.prompted.${candidate}`, '1')) return;
   if (!document.getElementById('i18n-offer-style')) {
     const style = document.createElement('style');
     style.id = 'i18n-offer-style';
@@ -482,11 +487,12 @@ async function init() {
     }
   });
   window.addEventListener('storage', event => {
-    if (event.storageArea !== localStorage || (event.key !== STORAGE_KEY && event.key !== null)) return;
-    const next = localStorage.getItem(STORAGE_KEY) || 'en';
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    try { if (event.storageArea !== localStorage) return; } catch (_) { return; }
+    const next = storedValue(STORAGE_KEY) || 'en';
     setLocale(next, { persist: false }).catch(error => console.error('[i18n]', error));
   });
-  const saved = localStorage.getItem(STORAGE_KEY);
+  const saved = storedValue(STORAGE_KEY);
   await setLocale(saved && registry.locales[saved] ? saved : 'en', { persist: false });
   window.alert = message => nativeDialogs.alert(translateValue(message));
   window.confirm = message => nativeDialogs.confirm(translateValue(message));
@@ -525,6 +531,7 @@ window.openClankI18n = {
   get locales() { return registry?.locales || {}; },
   setLocale,
   officialArticleTranslation,
+  translateTree,
   t(value) { return translateValue(value); },
   key: catalogMessage,
   plural(count, forms) { const category = new Intl.PluralRules(locale).select(count); return forms[category] ?? forms.other; },

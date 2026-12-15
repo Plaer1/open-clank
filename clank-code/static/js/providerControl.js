@@ -8,7 +8,7 @@ import { reasoningEffortOption, serializeReasoningEffortSelection, restoreReason
 // enough to submit one write-only request.
 
 import { bindMenuDismiss } from './escMenuStack.js';
-import { providerLogo, spriteLogo } from './providers.js';
+import { modelDisplayName, providerLogo, spriteLogo } from './providers.js';
 import { topPortalZ } from './toolWindowZOrder.js';
 import {
   providerDisplayName,
@@ -2731,7 +2731,7 @@ function renderModelShareControl(model) {
     'Share',
     'admin-btn-sm provider-control-model-share-button',
   );
-  summary.setAttribute('aria-label', `Choose who can use ${model.display_name || model.model_id}`);
+  summary.setAttribute('aria-label', `Choose who can use ${modelDisplayName(model.model_id, model.display_name)}`);
   summary.setAttribute('aria-expanded', chooserOpen ? 'true' : 'false');
   summary.dataset.providerFocusKey = `model:${model.id}:share`;
   const chooser = element('div', {
@@ -2753,7 +2753,7 @@ function renderModelShareControl(model) {
       const input = element('input', {
         type: 'checkbox',
         checked: selected.has(username),
-        'aria-label': `Share ${model.display_name || model.model_id} with ${username}`,
+        'aria-label': `Share ${modelDisplayName(model.model_id, model.display_name)} with ${username}`,
       });
       const option = element('label', { class: 'provider-control-model-share-user' });
       option.append(input, element('span', {}, username));
@@ -2774,7 +2774,7 @@ function renderModelShareControl(model) {
           if (wanted && result?.share) state.ownedShares.push(result.share);
           openShareChoosers.add(model.id);
           drawChooser();
-          setStatus(wanted ? `Shared ${model.display_name || model.model_id} with ${username}.` : `Stopped sharing ${model.display_name || model.model_id} with ${username}.`);
+          setStatus(wanted ? `Shared ${modelDisplayName(model.model_id, model.display_name)} with ${username}.` : `Stopped sharing ${modelDisplayName(model.model_id, model.display_name)} with ${username}.`);
           Promise.resolve(announceCatalogChange()).catch(error => {
             console.warn('[provider-control] catalogue refresh failed', error);
           });
@@ -2873,7 +2873,7 @@ function renderCrossModelPolicy(model, connection) {
           && c.billing_lane === connection.billing_lane));
       const select = element('select', { class: 'settings-input', 'aria-label': 'Alternative model' });
       select.append(element('option', { value: '' }, 'Off'));
-      for (const candidate of choices) select.append(element('option', { value: candidate.id, 'data-i18n-skip': '' }, candidate.display_name || candidate.model_id));
+      for (const candidate of choices) select.append(element('option', { value: candidate.id, 'data-i18n-skip': '' }, modelDisplayName(candidate.model_id, candidate.display_name)));
       const old = saved.policy;
       if (old && (!Array.isArray(old.alternatives) || old.alternatives.length > 1)) {
         status.textContent = 'This saved policy cannot be edited here.'; return;
@@ -2885,27 +2885,19 @@ function renderCrossModelPolicy(model, connection) {
       if (old?.enabled && old.alternatives?.length === 1) select.value = old.alternatives[0].route_id;
       if (old?.enabled && !select.value) { status.textContent = 'The saved alternative is unavailable; reload after correcting the route.'; return; }
       const thinking = element('select', { class: 'settings-input', 'aria-label': 'Alternative thinking' });
+      const thinkingField = field('Alternative thinking', thinking);
       const thinkingHint = element('p', { class: 'admin-toggle-sub' });
       const renderThinking = (selection = null) => {
         const choice = choices.find(candidate => candidate.id === select.value);
         const projected = crossModelThinkingModel(choice);
         const descriptor = reasoningEffortOption(projected);
         thinking.replaceChildren();
-        thinking.append(element('option', {value:'inherit'}, 'Default'));
         for (const effort of descriptor?.values || []) thinking.append(element('option', {value:effort}, effort));
-        let restored = selection && descriptor ? restoreReasoningEffortSelection(projected, selection) : null;
-        if (selection && !descriptor) {
-          const empty = selection.route_id === choice?.id && selection.catalog_revision === choice?.catalog_revision &&
-            selection.options && typeof selection.options === 'object' && !Array.isArray(selection.options) && Object.keys(selection.options).length === 0;
-          restored = { status: empty ? 'default' : 'stale', value: 'inherit' };
-        }
-        if (restored?.status === 'stale') {
-          thinking.append(element('option', {value:'_stale'}, 'Saved choice unavailable — choose again'));
-          thinking.value = '_stale';
-        } else thinking.value = restored?.value || 'inherit';
-        thinking.disabled = !choice;
-        thinkingHint.textContent = descriptor ? 'Thinking is bound to this model and catalog revision.' :
-          'No explicit thinking choices are declared for this model; Default uses its provider setting.';
+        const { value } = restoreReasoningEffortSelection(projected, selection);
+        thinking.value = value ?? '';
+        thinkingField.hidden = thinkingHint.hidden = !descriptor;
+        thinking.disabled = !descriptor;
+        thinkingHint.textContent = 'Thinking is bound to this model and catalog revision.';
       };
       renderThinking(old?.enabled ? old.alternatives[0]?.options : null);
       select.addEventListener('change', () => renderThinking());
@@ -2915,12 +2907,10 @@ function renderCrossModelPolicy(model, connection) {
         try {
           const choice = choices.find(candidate => candidate.id === select.value);
           if (select.value && (!choice || !Number.isSafeInteger(choice.catalog_revision))) throw new Error('Alternative route unavailable');
-          if (choice && thinking.value === '_stale') throw new Error('Choose a current alternative thinking setting.');
           const projected = crossModelThinkingModel(choice);
           const descriptor = reasoningEffortOption(projected);
           const selection = !choice ? null : descriptor ? serializeReasoningEffortSelection(projected, thinking.value) :
-            thinking.value === 'inherit' ? { route_id: choice.id, catalog_revision: choice.catalog_revision, options: {} } : null;
-          if (choice && !selection) throw new Error('Alternative thinking is unavailable.');
+            { route_id: choice.id, catalog_revision: choice.catalog_revision, options: {} };
           const alternatives = choice ? [{ route_id: choice.id, options: selection }] : [];
           const policy = { version: 1, enabled: !!choice, revision: (old?.revision || 0) + 1, alternatives };
           const result = await request(`/models/${encodeURIComponent(model.id)}/cross-model-policy`, { method: 'PUT', mutation: true, revision: saved.route_revision, body: policy });
@@ -2930,7 +2920,7 @@ function renderCrossModelPolicy(model, connection) {
         } catch (error) { if (box.isConnected) { status.textContent = `Could not save policy: ${error.message}`; save.disabled = false; } }
       });
       status.textContent = policyStatus(saved);
-      controls.append(field('Alternative', select), field('Alternative thinking', thinking), thinkingHint, save);
+      controls.append(field('Alternative', select), thinkingField, thinkingHint, save);
     } catch (error) { if (box.isConnected) status.textContent = `Policy unavailable: ${error.message}`; }
     finally { if (box.isConnected) load.disabled = false; }
   });
@@ -2988,7 +2978,7 @@ function renderModels(connection) {
     for (const model of models) {
       const eligibility = state.eligibility.get(model.id);
       const eligible = eligibility?.filter(row => row.eligible).length;
-      const modelName = model.display_name || model.model_id;
+      const modelName = modelDisplayName(model.model_id, model.display_name);
       const providerModelId = model.model_id && model.model_id !== modelName ? model.model_id : '';
       const accountCount = loadedConnectionAccounts.has(connection.id)
         ? accountsFor(connection.id).length : connection.account_count;
@@ -3022,7 +3012,7 @@ function renderModels(connection) {
         element('span', { class: 'provider-control-model-copy' }, ''),
       );
       item.children[1].append(
-        element('strong', { 'data-i18n-skip': model.display_name || model.model_id ? '' : false }, modelName),
+        element('strong', { 'data-i18n-skip': modelName ? '' : false }, modelName),
         element('span', { class: 'admin-toggle-sub' }, [providerModelId, readiness].filter(Boolean).join(' · ')),
       );
       if (evidence.length) item.children[1].append(element('span', { class: 'admin-toggle-sub' }, evidence.join(' · ')));
@@ -3318,6 +3308,13 @@ function renderConnection(connection) {
   return card;
 }
 
+function connectionGroup(connection) {
+  if (connection.kind === 'local' || connection.billing_lane === 'local') return 'local';
+  if (connection.billing_lane === 'subscription') return 'subscription';
+  if (['metered_api', 'custom'].includes(connection.billing_lane)) return 'api';
+  return 'other';
+}
+
 function renderReceivedShareConnection(share) {
   const models = Array.isArray(share.models) ? share.models : [];
   const card = element('section', {
@@ -3347,10 +3344,10 @@ function renderReceivedShareConnection(share) {
     element('span', { class: 'admin-toggle-sub' }, secondaryLabel || 'Shared with you'),
   );
   const badges = element('div', { class: 'provider-control-badges' });
-  badges.append(
-    element('span', { class: 'admin-badge provider-control-kind-badge' }, 'API'),
-    element('span', { class: 'admin-badge' }, 'READ ONLY'),
-  );
+  if (share.billing_lane) {
+    badges.append(element('span', { class: 'admin-badge provider-control-kind-badge' }, laneLabel(share.billing_lane)));
+  }
+  badges.append(element('span', { class: 'admin-badge' }, 'Shared with you'));
   heading.append(identity, badges);
   card.append(
     heading,
@@ -3361,7 +3358,7 @@ function renderReceivedShareConnection(share) {
     contents.append(element('p', { class: 'admin-toggle-sub' }, 'No live models are available in this share.'));
   } else {
     for (const model of models) {
-      const modelName = model.display_name || model.model_id || 'Shared model';
+      const modelName = modelDisplayName(model.model_id, model.display_name) || 'Shared model';
       const providerModelId = model.model_id && model.model_id !== modelName ? model.model_id : '';
       const row = element('div', { class: 'provider-control-model provider-control-shared-model' });
       row.append(
@@ -3369,7 +3366,7 @@ function renderReceivedShareConnection(share) {
         element('span', { class: 'provider-control-model-copy' }, ''),
       );
       row.children[1].append(
-        element('strong', { 'data-i18n-skip': model.display_name || model.model_id ? '' : false }, modelName),
+        element('strong', { 'data-i18n-skip': modelName ? '' : false }, modelName),
         element('span', { class: 'admin-toggle-sub' }, [providerModelId, 'Available'].filter(Boolean).join(' · ')),
       );
       contents.append(row);
@@ -3485,16 +3482,14 @@ function renderConnections(options = {}) {
       ? existing
       : renderReceivedShareConnection(share);
   };
-  const local = added.filter(connection => connection.kind === 'local' || connection.billing_lane === 'local');
-  const subscriptions = added.filter(connection => connection.billing_lane === 'subscription');
-  const api = added.filter(connection => !local.includes(connection) && !subscriptions.includes(connection));
   const groups = [];
-  const groupRows = [
-    ['local', 'Local', local.map(connectionRow)],
-    ['subscription', 'Subscriptions', subscriptions.map(connectionRow)],
-    ['api', 'API', [...api.map(connectionRow), ...receivedGroups.map(receivedRow)]],
-  ];
-  for (const [id, label, rows] of groupRows) {
+  for (const [id, label] of [
+    ['local', 'Local'], ['subscription', 'Subscriptions'], ['api', 'API'], ['other', 'Other'],
+  ]) {
+    const rows = [
+      ...added.filter(connection => connectionGroup(connection) === id).map(connectionRow),
+      ...receivedGroups.filter(share => connectionGroup(share) === id).map(receivedRow),
+    ];
     if (!rows.length) continue;
     const section = existingGroups.get(id)
       || element('section', { class: 'provider-control-connection-group', 'data-provider-connection-group': id });
@@ -3547,7 +3542,7 @@ function renderBindings() {
         { value: '', label: 'Not selected' },
         ...available.map(model => ({
           value: model.id,
-          label: model.display_name || model.model_id,
+          label: modelDisplayName(model.model_id, model.display_name),
           hint: state.connections.find(item => item.id === model.connection_id)?.label || 'connection',
           logo: providerLogo(model.model_id || model.display_name) || '',
         })),

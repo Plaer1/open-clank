@@ -917,16 +917,16 @@ mod wb12_digest_admission_tests {
         let key=ResourceKey{account_id:"account".into(),workspace_id:"workspace".into(),provider:"files".into(),resource_id:"resource".into()};
         let req=ActionRequest{schema_version:1,action_id:"expiry-case".into(),actor_account_id:"account".into(),resource_key:key.clone(),physical_lease_keys:vec![],guard_resource_ids:vec![],modified_resource_ids:vec![],operation:"replace".into(),expected_revision:None,actor_id:"actor".into(),actor_kind:"user".into(),managed_tool_origin_v1:None,session_id:None,run_id:None,task_id:None,tool_id:None,before_revision:None,expected_after_revision:None,original_locator:None,destination_locator:None,timestamp_millis:None,coverage:Some(CaptureManifest{content_digest:None,metadata_digest:None,byte_len:Some(3),metadata:None}),per_resource_outcomes:None};
         begin(c.catalog(),req).unwrap();
-        c.capture_before("expiry-case",Some(Bytes::from_static(b"old")),format!("sha256:{:x}:3",Sha256::digest(b"old"))).await.unwrap();
+        c.capture_before("expiry-case",Some(Bytes::from_static(b"old")),format!("sha256:{}:3",hex::encode(Sha256::digest(b"old")))).await.unwrap();
         c.begin_apply("expiry-case").unwrap();
-        let fp=format!("sha256:{:x}:3",Sha256::digest(b"new"));
+        let fp=format!("sha256:{}:3",hex::encode(Sha256::digest(b"new")));
         c.record_live("expiry-case",LiveReceipt{action_id:"expiry-case".into(),status:LiveStatus::Committed,fingerprint:Some(fp.clone()),committed_resources:vec![]}).unwrap();
         c.capture_after("expiry-case",Some(Bytes::from_static(b"new")),fp).await.unwrap();
         c.complete("expiry-case").unwrap();
         let version=c.list_resource_versions(&key,None,100).unwrap().items.into_iter().find(|v|v.phase=="after").unwrap();
         let plan=c.prepare_resource_digest(&key,&version.id).unwrap();
         let (_,hash,size)=plan.digest().await.unwrap();
-        assert_eq!((hash,size),(format!("{:x}",Sha256::digest(b"new")),3));
+        assert_eq!((hash,size),(hex::encode(Sha256::digest(b"new")),3));
         assert!(c.reclaim_checked("expiry-case",1).await.is_err());
         drop(plan);
         c.reclaim_checked("expiry-case",1).await.unwrap();
@@ -948,7 +948,7 @@ impl ResourceDigestPlan {
     pub async fn digest(&self) -> CatalogResult<(VersionDescriptor,String,u64)> {
         let size=self.descriptor.size_bytes.ok_or("digest size unavailable")?;
         let actual=match &self.receipt.content {
-            VersionContent::Empty if size==0 => format!("{:x}",Sha256::digest([])),
+            VersionContent::Empty if size==0 => hex::encode(Sha256::digest([])),
             VersionContent::Bytes(reference) => {
                 let address=lore_storage::Address{context:Context::from(reference.context),hash:reference.hash_hex.parse()?};
                 self.store.digest_bounded(self.partition,address,size).await?
@@ -1019,7 +1019,7 @@ impl HistoryCoordinator {
         for ((entry, key), item) in entries.iter().zip(&action.modified_resource_ids).zip(expected) {
             let bytes = entry.content.as_ref().ok_or("checkpoint content unavailable")?;
             total = total.checked_add(bytes.len() as u64).ok_or("checkpoint size overflow")?;
-            let fingerprint = format!("sha256:{:x}:{}", Sha256::digest(bytes), bytes.len());
+            let fingerprint = format!("sha256:{}:{}", hex::encode(Sha256::digest(bytes)), bytes.len());
             if &entry.resource_key != key || entry.fingerprint != fingerprint || bytes.len() > 16 * 1024 * 1024
                 || item.get("resource_id").and_then(|v| v.as_str()) != Some(key.resource_id.as_str())
                 || item.get("expected_fingerprint").and_then(|v| v.as_str()) != Some(fingerprint.as_str()) {
@@ -1046,7 +1046,7 @@ impl HistoryCoordinator {
     pub fn list_ordered_managed_changes(&self,key:&ResourceKey,selector:Option<&str>,cursor:Option<&str>,limit:u16)->CatalogResult<OrderedManagedPage> {
         if selector.is_some_and(|s|s.is_empty()||s.len()>256||s.chars().any(char::is_control)){return Err("origin selector unavailable".into());}
         let source=resource_key_for_provider(key,"mimo-filesystem");let policy=if selector.is_some(){"exact_origin_v1"}else{"recorded_time_v1"};
-        let digest=format!("{:x}",Sha256::digest(serde_json::to_vec(&(&source,selector))?));
+        let digest=hex::encode(Sha256::digest(serde_json::to_vec(&(&source,selector))?));
         let parsed=if let Some(cursor)=cursor {if cursor.len()>16384{return Err("invalid ordered cursor".into());}let v:ChangeCursor=serde_json::from_slice(&URL_SAFE_NO_PAD.decode(cursor)?)?;if v.version!=1||v.policy!=policy||v.resource_digest!=digest||v.after.is_empty()||v.after.len()>8192{return Err("invalid ordered cursor".into());}Some(v)}else{None};
         let page=self.catalog.ordered_changes(&source.account_id,&source,selector,parsed.as_ref().map(|v|v.revision),parsed.as_ref().map(|v|v.after.as_str()),usize::from(limit))?;
         let mut items=Vec::new();for (record,expiry) in page.items {let origin=record.managed_tool_origin_v1.clone().filter(|v|v.is_valid()&&record.actor_account_id==source.account_id);let locator=managed_action_locator(&record,&source).map(|v|serde_json::to_vec(&v).map(|b|format!("oc-history-action:v1:{}",URL_SAFE_NO_PAD.encode(b)))).transpose()?.filter(|v|v.len()<=4096);items.push(ManagedChangeMember{change:project_resource_change(record,expiry,&source),origin,locator});}
@@ -1090,7 +1090,7 @@ impl HistoryCoordinator {
     pub fn list_managed_change_fragments(&self,key:&ResourceKey,cursor:Option<&str>,limit:u16)->CatalogResult<ManagedChangePage> {
         const POLICY:&str="managed_resource_fragments_v1";
         let source=resource_key_for_provider(key,"mimo-filesystem");
-        let resource_digest=format!("{:x}",Sha256::digest(serde_json::to_vec(&source)?));
+        let resource_digest=hex::encode(Sha256::digest(serde_json::to_vec(&source)?));
         let parsed=if let Some(value)=cursor {
             if value.len()>4096{return Err("invalid change cursor".into());}
             let value:ChangeCursor=serde_json::from_slice(&URL_SAFE_NO_PAD.decode(value)?)?;
@@ -1102,7 +1102,7 @@ impl HistoryCoordinator {
         let mut group_positions=std::collections::HashMap::<String,usize>::new();
         for (record,expiry) in page.items {
             let origin=record.managed_tool_origin_v1.clone().filter(|v|v.is_valid() && record.actor_account_id==source.account_id);
-            let group_id=origin.as_ref().map(|v|serde_json::to_vec(&("managed.change-group.v1",&source.account_id,&source.workspace_id,&v.host_chat_id,&v.engine_session_id,&v.root_operation_id,&v.actor_id,v.execution_revision,&v.inner_turn_id)).map(|b|format!("{:x}",Sha256::digest(b)))).transpose()?;
+            let group_id=origin.as_ref().map(|v|serde_json::to_vec(&("managed.change-group.v1",&source.account_id,&source.workspace_id,&v.host_chat_id,&v.engine_session_id,&v.root_operation_id,&v.actor_id,v.execution_revision,&v.inner_turn_id)).map(|b|hex::encode(Sha256::digest(b)))).transpose()?;
             let locator=managed_action_locator(&record,&source).map(|v|serde_json::to_vec(&v).map(|b|format!("oc-history-action:v1:{}",URL_SAFE_NO_PAD.encode(b)))).transpose()?.filter(|v|v.len()<=4096);
             let member=ManagedChangeMember{change:project_resource_change(record,expiry,&source),origin:origin.clone(),locator};
             if let Some(id)=group_id {
@@ -1118,7 +1118,7 @@ impl HistoryCoordinator {
     pub fn list_resource_changes(&self, key: &ResourceKey, cursor: Option<&str>, limit: u16) -> CatalogResult<ResourceChangePage> {
         const POLICY: &str = "resource_actions_v1";
         let canonical = if FILE_RESOURCE_PROVIDERS.contains(&key.provider.as_str()) { resource_key_for_provider(key, "odysseus-files") } else { key.clone() };
-        let resource_digest = format!("{:x}", Sha256::digest(serde_json::to_vec(&canonical)?));
+        let resource_digest = hex::encode(Sha256::digest(serde_json::to_vec(&canonical)?));
         let parsed = if let Some(value) = cursor {
             if value.len() > 4096 { return Err("invalid change cursor".into()); }
             let decoded = URL_SAFE_NO_PAD.decode(value)?;
@@ -2172,7 +2172,7 @@ impl HistoryCoordinator {
                     .as_ref()
                     .expect("present content checked above");
                 let content_digest = blake3::hash(content).to_hex().to_string();
-                let sha256_digest = format!("sha256:{:x}", Sha256::digest(content));
+                let sha256_digest = format!("sha256:{}", hex::encode(Sha256::digest(content)));
                 let digest_bound =
                     entry.coverage.content_digest.as_deref() == Some(content_digest.as_str())
                         || entry.coverage.content_digest.as_deref()
@@ -2717,7 +2717,7 @@ impl HistoryCoordinator {
             let expected_fingerprint = entry
                 .content
                 .as_ref()
-                .map(|content| format!("sha256:{:x}:{}", Sha256::digest(content), content.len()))
+                .map(|content| format!("sha256:{}:{}", hex::encode(Sha256::digest(content)), content.len()))
                 .unwrap_or_else(|| "missing".into());
             if entry.fingerprint != expected_fingerprint {
                 return Err(format!(
@@ -2778,7 +2778,7 @@ impl HistoryCoordinator {
                     )
                 })?;
                 let blake3_digest = blake3::hash(content).to_hex().to_string();
-                let sha256_digest = format!("sha256:{:x}", Sha256::digest(content));
+                let sha256_digest = format!("sha256:{}", hex::encode(Sha256::digest(content)));
                 let sized_sha256_digest = format!("{sha256_digest}:{}", content.len());
                 if content_digest != blake3_digest
                     && content_digest != sha256_digest

@@ -2,10 +2,16 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 use std::sync::mpsc::{self, SyncSender, TrySendError};
 use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
 use thiserror::Error;
 
+use crate::driver_control::DriverTurnControls;
 use crate::driver_process::DirectDriverProcess;
 use crate::driver_wire::{DriverCommand, DriverResponse};
+
+const MAX_ADMITTED_TURNS: usize = 100_000;
+const MESSAGE_READ_TIMEOUT: Duration = Duration::from_secs(2);
+const TOOL_ROSTER_READ_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OwnerStatus {
@@ -32,6 +38,10 @@ pub enum ActorError {
     DriverNotAttached,
     #[error("owner runtime driver is unavailable")]
     DriverUnavailable,
+    #[error("turn was already admitted")]
+    TurnAlreadyAdmitted,
+    #[error("owner runtime turn admission limit reached")]
+    TurnCapacity,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,6 +124,8 @@ impl OwnerRuntime {
     }
 }
 
+type DriverEventSink = Box<dyn FnMut(DriverResponse) -> bool + Send>;
+
 enum ActorCommand {
     Admit(u64, SyncSender<Result<RuntimeLease, ActorError>>),
     Release(RuntimeLease, SyncSender<Result<RuntimeLease, ActorError>>),
@@ -130,11 +142,24 @@ enum ActorCommand {
         SyncSender<Result<DriverResponse, ActorError>>,
     ),
     CloseSession(String, SyncSender<Result<DriverResponse, ActorError>>),
+    SessionRequest {
+        command: DriverCommand,
+        session_id: String,
+        payload: Value,
+        expires: Instant,
+        reply: SyncSender<Result<DriverResponse, ActorError>>,
+    },
+    ReadToolRoster {
+        payload: Value,
+        expires: Instant,
+        reply: SyncSender<Result<DriverResponse, ActorError>>,
+    },
     SubmitTurn(
         String,
         Value,
         String,
         String,
+        DriverEventSink,
         SyncSender<Result<DriverResponse, ActorError>>,
     ),
     BeginDrain(SyncSender<Result<(), ActorError>>),
@@ -145,6 +170,7 @@ enum ActorCommand {
 #[derive(Clone)]
 pub struct OwnerRuntimeHandle {
     sender: SyncSender<ActorCommand>,
+    pub(crate) turn_controls: DriverTurnControls,
 }
 
 pub struct OwnerRuntimeActor {
@@ -158,11 +184,14 @@ impl OwnerRuntimeActor {
             return Err(ActorError::QueueFull);
         }
         let (sender, receiver) = mpsc::sync_channel(queue_capacity);
+        let turn_controls = DriverTurnControls::default();
+        let driver_controls = turn_controls.clone();
         let join = thread::Builder::new()
             .name(format!("openclank-owner-runtime-{}", runtime.owner))
             .spawn(move || {
                 let mut runtime = runtime;
                 let mut driver: Option<DirectDriverProcess> = None;
+                let mut admitted_turns = BTreeSet::new();
                 while let Ok(command) = receiver.recv() {
                     match command {
                         ActorCommand::Admit(generation, reply) => {
@@ -252,13 +281,69 @@ impl OwnerRuntimeActor {
                                 });
                             let _ = reply.send(result);
                         }
-                        ActorCommand::SubmitTurn(session_id, payload, run_id, turn_id, reply) => {
+                        ActorCommand::SessionRequest { command, session_id, payload, expires, reply } => {
+                            let result = if Instant::now() >= expires {
+                                Err(ActorError::Unavailable)
+                            } else {
+                                driver.as_mut().ok_or(ActorError::DriverNotAttached).and_then(|process| {
+                                    process.request_for_session(
+                                        session_id,
+                                        command,
+                                        payload,
+                                        None,
+                                        None,
+                                        None,
+                                        None,
+                                    ).map_err(|_| ActorError::DriverUnavailable)
+                                })
+                            };
+                            let _ = reply.send(result);
+                        }
+                        ActorCommand::ReadToolRoster { payload, expires, reply } => {
+                            let result = if Instant::now() >= expires {
+                                Err(ActorError::Unavailable)
+                            } else {
+                                driver.as_mut().ok_or(ActorError::DriverNotAttached).and_then(|process| {
+                                    // A read-only command uses an inspection identity distinct from
+                                    // the control binding and every persisted Chat session.
+                                    process.request_for_session(
+                                        "roster-inspection", DriverCommand::ReadToolRoster,
+                                        payload, None, None, None, None,
+                                    )
+                                        .map_err(|_| ActorError::DriverUnavailable)
+                                })
+                            };
+                            let _ = reply.send(result);
+                        }
+                        ActorCommand::SubmitTurn(
+                            session_id,
+                            payload,
+                            run_id,
+                            turn_id,
+                            emit,
+                            reply,
+                        ) => {
+                            let readiness = match runtime.status {
+                                OwnerStatus::Ready => Ok(()),
+                                OwnerStatus::Draining => Err(ActorError::Draining),
+                                OwnerStatus::Retired => Err(ActorError::Retired),
+                            };
                             let result = driver
                                 .as_mut()
                                 .ok_or(ActorError::DriverNotAttached)
                                 .and_then(|process| {
+                                    readiness?;
+                                    let identity = (session_id.clone(), turn_id.clone());
+                                    if admitted_turns.contains(&identity) {
+                                        return Err(ActorError::TurnAlreadyAdmitted);
+                                    }
+                                    if admitted_turns.len() == MAX_ADMITTED_TURNS {
+                                        return Err(ActorError::TurnCapacity);
+                                    }
+                                    // A transport failure can follow driver-side effects.
+                                    admitted_turns.insert(identity);
                                     process
-                                        .request_for_session(
+                                        .request_for_session_stream(
                                             session_id,
                                             DriverCommand::SubmitTurn,
                                             payload,
@@ -266,6 +351,8 @@ impl OwnerRuntimeActor {
                                             Some(turn_id),
                                             None,
                                             None,
+                                            &driver_controls,
+                                            emit,
                                         )
                                         .map_err(|_| ActorError::DriverUnavailable)
                                 });
@@ -277,10 +364,15 @@ impl OwnerRuntimeActor {
                         }
                         ActorCommand::Retire(reply) => {
                             runtime.retire();
-                            if let Some(mut process) = driver.take() {
-                                let _ = process.shutdown();
+                            let result = if let Some(process) = driver.as_mut() {
+                                process.terminate_and_reap().map_err(|_| ActorError::DriverUnavailable)
+                            } else {
+                                Ok(())
+                            };
+                            if result.is_ok() {
+                                driver.take();
                             }
-                            let _ = reply.send(Ok(()));
+                            let _ = reply.send(result);
                         }
                         ActorCommand::Shutdown => {
                             if let Some(mut process) = driver.take() {
@@ -293,7 +385,7 @@ impl OwnerRuntimeActor {
             })
             .map_err(|_| ActorError::Unavailable)?;
         Ok(Self {
-            handle: OwnerRuntimeHandle { sender },
+            handle: OwnerRuntimeHandle { sender, turn_controls },
             join: Some(join),
         })
     }
@@ -378,16 +470,47 @@ impl OwnerRuntimeHandle {
         receiver.recv().map_err(|_| ActorError::Unavailable)?
     }
 
+    pub fn read_session_messages(
+        &self, session_id: String, payload: Value,
+    ) -> Result<DriverResponse, ActorError> {
+        let (reply, receiver) = mpsc::sync_channel(1);
+        self.send(ActorCommand::SessionRequest {
+            command: DriverCommand::ReadSessionMessages,
+            session_id, payload, expires: Instant::now() + MESSAGE_READ_TIMEOUT, reply,
+        })?;
+        receiver.recv_timeout(MESSAGE_READ_TIMEOUT).map_err(|_| ActorError::Unavailable)?
+    }
+
+    pub fn actor_input(&self, session_id: String, payload: Value) -> Result<DriverResponse, ActorError> {
+        if let Some(response) = self.turn_controls.actor_input(&session_id, &payload)
+            .map_err(|_| ActorError::DriverUnavailable)? { return Ok(response); }
+        let (reply, receiver) = mpsc::sync_channel(1);
+        self.send(ActorCommand::SessionRequest {
+            command: DriverCommand::ActorInput, session_id, payload,
+            expires: Instant::now() + MESSAGE_READ_TIMEOUT, reply,
+        })?;
+        receiver.recv_timeout(MESSAGE_READ_TIMEOUT).map_err(|_| ActorError::Unavailable)?
+    }
+
+    pub fn read_tool_roster(&self, payload: Value) -> Result<DriverResponse, ActorError> {
+        let (reply, receiver) = mpsc::sync_channel(1);
+        self.send(ActorCommand::ReadToolRoster {
+            payload, expires: Instant::now() + TOOL_ROSTER_READ_TIMEOUT, reply,
+        })?;
+        receiver.recv_timeout(TOOL_ROSTER_READ_TIMEOUT).map_err(|_| ActorError::Unavailable)?
+    }
+
     pub fn submit_turn(
         &self,
         session_id: String,
         payload: Value,
         run_id: String,
         turn_id: String,
+        emit: DriverEventSink,
     ) -> Result<DriverResponse, ActorError> {
         let (reply, receiver) = mpsc::sync_channel(1);
         self.send(ActorCommand::SubmitTurn(
-            session_id, payload, run_id, turn_id, reply,
+            session_id, payload, run_id, turn_id, emit, reply,
         ))?;
         receiver.recv().map_err(|_| ActorError::Unavailable)?
     }

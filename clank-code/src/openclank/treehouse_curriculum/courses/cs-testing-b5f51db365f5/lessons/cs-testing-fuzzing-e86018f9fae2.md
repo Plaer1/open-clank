@@ -1,5 +1,7 @@
 # Generate inputs with an oracle
 
+Generated tests try many inputs chosen by a rule. An oracle tells you what behavior counts as correct. If the specification says empty input must produce a particular error, that rule can check every generated empty case.
+
 - Fuzzing generates or mutates inputs; an oracle decides whether behavior violates a contract. More coverage is not proof of correctness.
 - Input is a string of at most64 characters. Empty or whitespace-only input returns []. Otherwise split on commas into at most4 fields; trim each. Each field is optional ASCII minus `-` followed by at least one ASCII digit0…9, with value−9…9. No plus sign, empty field or Unicode numeral is accepted. Any contract-invalid string raises ValueError. Leading zeroes and -0 are allowed. Non-string input is outside this contract.
 

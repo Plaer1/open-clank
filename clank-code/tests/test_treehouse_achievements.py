@@ -67,21 +67,21 @@ def _shell_ready(source: str = "shell-1", **kwargs) -> ActivityEvent:
 
 
 # ---------------------------------------------------------------------------
-# Catalog shape (32 visible + 4 mystery + 3 ultra)
+# Catalog shape (42 visible + 4 mystery + 3 ultra)
 # ---------------------------------------------------------------------------
 
 
-def test_catalog_is_32_visible_plus_4_mystery_plus_3_ultra():
+def test_catalog_is_42_visible_plus_4_mystery_plus_3_ultra():
     visible = [item for item in CATALOG if item.rarity == "normal"]
     mystery = [item for item in CATALOG if item.rarity == "mystery"]
     ultra = [item for item in CATALOG if item.rarity == "ultra"]
-    assert len(visible) == 32
+    assert len(visible) == 42
     assert len(mystery) == 4
     assert len(ultra) == 3
-    assert NORMAL_COUNT == 36
+    assert NORMAL_COUNT == 46
     assert ULTRA_COUNT == 3
     assert {item.id for item in CATALOG} == {
-        *(f"N{i:02d}" for i in range(1, 33)),
+        *(f"N{i:02d}" for i in range(1, 43)),
         *(f"S{i:02d}" for i in range(1, 5)),
         *(f"U{i:02d}" for i in range(1, 4)),
     }
@@ -105,7 +105,7 @@ def test_aggregate_dependencies_are_acyclic():
     # S04 depends only on N awards; U03 depends on N+S (never itself/ultra).
     assert BY_ID["S04"].depends_on == ()
     assert BY_ID["U03"].depends_on == tuple(
-        [*(f"N{i:02d}" for i in range(1, 31)), *(f"S{i:02d}" for i in range(1, 5))]
+        [*(f"N{i:02d}" for i in range(1, 33)), *(f"S{i:02d}" for i in range(1, 5))]
     )
 
 
@@ -586,23 +586,23 @@ def test_n28_class_preview_then_publish_excludes_seeded(tmp_path):
     engine = TreeHouseAchievementEngine(repo)
     engine.ingest("acct-a", [
         _event("pv1", EventFamily.CLASS_PREVIEWED, kind=KIND_UI, facts={
-            "classId": "cls1", "previewedAsLearner": True, "seededOfficial": False,
+            "classId": "cls1", "catalogueRevision": 1, "authoredByOwner": True, "lessonCount": 1, "previewedAsLearner": True, "seededOfficial": False,
         }),
     ])
     assert "N28" not in repo.earned_achievement_ids("acct-a")
     engine.ingest("acct-a", [
         _event("pb1", EventFamily.CLASS_PUBLISHED, kind=KIND_RECEIPT, facts={
-            "classId": "cls1", "lessonCount": 1, "authoredByOwner": True, "seededOfficial": False,
+            "classId": "cls1", "catalogueRevision": 1, "lessonCount": 1, "authoredByOwner": True, "seededOfficial": False,
         }),
     ])
     assert "N28" in repo.earned_achievement_ids("acct-a")
 
     engine.ingest("acct-b", [
         _event("pv2", EventFamily.CLASS_PREVIEWED, kind=KIND_UI, facts={
-            "classId": "official", "previewedAsLearner": True, "seededOfficial": True,
+            "classId": "official", "catalogueRevision": 1, "authoredByOwner": True, "lessonCount": 1, "previewedAsLearner": True, "seededOfficial": True,
         }),
         _event("pb2", EventFamily.CLASS_PUBLISHED, kind=KIND_RECEIPT, facts={
-            "classId": "official", "lessonCount": 30, "authoredByOwner": True, "seededOfficial": True,
+            "classId": "official", "catalogueRevision": 1, "lessonCount": 30, "authoredByOwner": True, "seededOfficial": True,
         }),
     ])
     assert "N28" not in repo.earned_achievement_ids("acct-b")
@@ -729,7 +729,7 @@ def test_s04_requires_ten_distinct_n_awards_and_ignores_itself(tmp_path):
     assert "S04" in repo.earned_achievement_ids("acct-a")
 
 
-def test_u03_full_house_requires_all_34_normals(tmp_path):
+def test_u03_full_house_preserves_previous_requirements(tmp_path):
     repo = _repo(tmp_path)
     engine = TreeHouseAchievementEngine(repo)
     _earn_direct_normals(engine, "acct-a", len(_DIRECT_N))
@@ -762,10 +762,10 @@ def test_u03_full_house_requires_all_34_normals(tmp_path):
             "themeDigest": "h1", "rehydrated": True,
         }),
         _event("n28p", EventFamily.CLASS_PREVIEWED, kind=KIND_UI, facts={
-            "classId": "c1", "previewedAsLearner": True, "seededOfficial": False,
+            "classId": "c1", "catalogueRevision": 1, "authoredByOwner": True, "lessonCount": 1, "previewedAsLearner": True, "seededOfficial": False,
         }),
         _event("n28b", EventFamily.CLASS_PUBLISHED, kind=KIND_RECEIPT, facts={
-            "classId": "c1", "lessonCount": 1, "authoredByOwner": True, "seededOfficial": False,
+            "classId": "c1", "catalogueRevision": 1, "lessonCount": 1, "authoredByOwner": True, "seededOfficial": False,
         }),
         # N14 both graph modes with nodes
         _event("n14a", EventFamily.GRAPH_MODE_PRESENTED, kind=KIND_UI, facts={"mode": "linked", "nodeCount": 1}),
@@ -816,8 +816,14 @@ def test_u03_full_house_requires_all_34_normals(tmp_path):
         ])
     engine.evaluate_aggregates("acct-a")
     earned = set(repo.earned_achievement_ids("acct-a"))
+    assert "U03" not in earned
+    engine.ingest("acct-a", [
+        _event("clankshop", EventFamily.SURFACE_VISITED, facts={"surface": "clankshop", "visited": True}),
+        _event("play", EventFamily.SURFACE_VISITED, facts={"surface": "clankshop-game", "visited": True, "deliberate": True, "mode": "blocks"}),
+    ])
+    earned = set(repo.earned_achievement_ids("acct-a"))
     missing_normals = [item_id for item_id in [
-        *(f"N{i:02d}" for i in range(1, 31)), *(f"S{i:02d}" for i in range(1, 5)),
+        *(f"N{i:02d}" for i in range(1, 33)), *(f"S{i:02d}" for i in range(1, 5)),
     ] if item_id not in earned]
     assert not missing_normals, f"missing normals: {missing_normals}"
     assert "S04" in earned
@@ -831,7 +837,7 @@ def test_u03_full_house_requires_all_34_normals(tmp_path):
 
 def test_presentation_secrecy_rules():
     empty = build_presentation([], admin=False)
-    assert empty["counter"] == "0/34"
+    assert empty["counter"] == f"0/{NORMAL_COUNT}"
     assert empty["ultraTotalAdvertised"] == 0
     titles = {item["id"]: item["title"] for item in empty["entries"]}
     for index in range(1, 5):
@@ -841,7 +847,7 @@ def test_presentation_secrecy_rules():
             assert definition.id not in titles
 
     one = build_presentation(["N01", "S01", "U01"], admin=False)
-    assert one["counter"] == "2/34 + U"
+    assert one["counter"] == f"2/{NORMAL_COUNT} + U"
     ultra_entries = [item for item in one["entries"] if item["rarity"] == "ultra"]
     assert [item["id"] for item in ultra_entries] == ["U01"]
     assert one["ultraTotalAdvertised"] == 1
@@ -964,12 +970,12 @@ def test_failed_toast_never_erases_award(tmp_path):
     outbox_id = note["outboxId"]
     # Simulate a toast failure.
     failed = repo.mark_notification_failed(outbox_id)
-    assert failed["state"] == "failed"
+    assert failed["state"] == "pending"
     # The durable award survives the failed toast.
     assert "N01" in repo.earned_achievement_ids("acct-a")
     assert repo.get_achievement_award("acct-a", "N01") is not None
-    # The outbox row records the failure but does not re-deliver.
-    assert repo.list_pending_notifications("acct-a") == []
+    # The same notification remains available for retry.
+    assert [row["outbox_id"] for row in repo.list_pending_notifications("acct-a")] == [outbox_id]
 
 
 def test_n02_n03_n17_evidence_carries_session_identity(tmp_path):
@@ -998,3 +1004,30 @@ def test_n02_n03_n17_evidence_carries_session_identity(tmp_path):
     n17 = repo.get_achievement_award("acct-a", "N17")
     assert n17["evidence"].get("sessionId") == "sess-c"
     assert n17["evidence"].get("taskId") == "task-c"
+
+@pytest.mark.parametrize(("award_id", "family"), [
+    ("N33", EventFamily.HEX_GENERAL_CREATED),
+    ("N34", EventFamily.COMPARE_VOTE_RECORDED),
+    ("N35", EventFamily.SKILL_RECORDING_DRAFTED),
+])
+def test_committed_workflows_require_receipt(tmp_path, award_id, family):
+    engine = TreeHouseAchievementEngine(_repo(tmp_path))
+    assert engine.ingest("a", [_event("ui", family)])["newAwards"] == []
+    receipt = _event("commit", family, kind=KIND_RECEIPT)
+    assert [row["achievementId"] for row in engine.ingest("a", [receipt])["newAwards"]] == [award_id]
+    assert engine.ingest("a", [receipt])["newAwards"] == []
+
+
+@pytest.mark.parametrize("definition", [d for d in CATALOG if d.rarity == "normal" and d.depends_on])
+def test_workflow_awards_use_previous_earnings(tmp_path, definition):
+    repo = _repo(tmp_path)
+    engine = TreeHouseAchievementEngine(repo)
+    from src.openclank.treehouse_achievements import Qualification
+    for required in definition.depends_on:
+        assert definition.id not in repo.earned_achievement_ids("owner")
+        engine._commit_award("owner", Qualification(required, ("historical-receipt",), {}),
+                             via="live", occurred_at="2026-09-25T00:00:00Z")
+        engine.evaluate_aggregates("owner")
+    assert definition.id in repo.earned_achievement_ids("owner")
+    assert engine.evaluate_aggregates("owner") == []
+    assert engine.evaluate_aggregates("other-account") == []

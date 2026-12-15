@@ -1,1 +1,1 @@
-The record can reproduce the intended change and return the toy baseline; it excludes unrelated base content and documents any unresolved permission.
+Someone using your record should be able to reproduce the speed change and get the original speed back after removal. List the mod's own files, any dependency, and any permission still to check. Leave unrelated base-game files out of the release.

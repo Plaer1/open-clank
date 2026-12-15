@@ -270,13 +270,6 @@ pub struct Attestation {
     pub algo: String,
 }
 
-// Need hex encoding - implement inline
-mod hex {
-    pub fn encode(bytes: &[u8]) -> String {
-        bytes.iter().map(|b| format!("{b:02x}")).collect()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

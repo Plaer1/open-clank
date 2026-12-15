@@ -29,7 +29,7 @@ def approved_plan_state(session_id: str, owner: str) -> dict[str, Any]:
     approved_revision = plan.get("approved_revision")
     digest = str(plan.get("digest") or "")
     approved_digest = str(plan.get("approved_digest") or "")
-    if plan.get("slice_coverage") == "unavailable" or not revision or not digest or approved_revision != revision or approved_digest != digest:
+    if plan.get("plan_files_pending") or plan.get("slice_coverage") == "unavailable" or not revision or not digest or approved_revision != revision or approved_digest != digest:
         return {}
     if str(plan.get("status") or "approved") in {"cleared", "draft", "revised"}:
         return {}
@@ -40,7 +40,7 @@ def approve_plan(session_id: str, owner: str, *, revision: int, digest: str, cur
     if current_authority is None:
         raise ValueError("original plan account unavailable")
     def apply(plan):
-        if (plan.get("slice_coverage") == "unavailable" or plan.get("status") == "cleared"
+        if (plan.get("plan_files_pending") or plan.get("slice_coverage") == "unavailable" or plan.get("status") == "cleared"
                 or int(plan.get("revision") or 0) != int(revision) or not digest
                 or plan.get("digest") != digest):
             raise ValueError("plan revision is stale or unavailable")
@@ -49,13 +49,18 @@ def approve_plan(session_id: str, owner: str, *, revision: int, digest: str, cur
     return mutate_plan_state(session_id, owner, apply, current_authority=current_authority)
 
 
-def save_plan_draft(session_id: str, owner: str, plan_text: str, *, current_authority=None) -> dict[str, Any]:
+def save_plan_draft(session_id: str, owner: str, plan_text: str, *, current_authority=None,
+                    expected_revision=None, expected_digest=None, expected_status=None) -> dict[str, Any]:
     if current_authority is None:
         raise ValueError("original plan account unavailable")
     plan_text = str(plan_text or "").strip()[:8192]
     if not plan_text:
         raise ValueError("plan text is required")
     def apply(previous):
+        if expected_revision is not None and (previous.get("revision", 0) != expected_revision
+                                               or previous.get("digest") != expected_digest
+                                               or previous.get("status") != expected_status):
+            raise ValueError("plan draft changed during the turn")
         evidence = {"plan": plan_text}
         if previous.get("slice_digests"):
             evidence["slice_digests"] = previous["slice_digests"]
@@ -86,7 +91,7 @@ def create_initial_workflow_draft(session_id: str, owner: str, plan_text: str, *
         if previous:
             raise ValueError("plan already exists")
         return {"plan": text, "digest": digest, "revision": 1, "approved_revision": None,
-                "approved_digest": None, "status": "draft"}
+                "approved_digest": None, "status": "draft", "plan_files_pending": True}
     return mutate_plan_state(session_id, owner, apply, current_authority=current_authority)
 
 
@@ -104,13 +109,22 @@ def transition_workflow_plan(session_id: str, owner: str, *, expected_plan: dict
             not isinstance(operation_id,str) or not re.fullmatch(r"workflowop_[0-9a-f]{64}",operation_id)):
         raise ValueError("plan transition unavailable")
     original=json.loads(json.dumps(expected_plan)); old_assoc=original.get('artifact_association');old_set=original.get('artifact_set')
-    if (not isinstance(old_assoc,dict) or not isinstance(old_set,dict) or old_assoc.get('members')!=verified_members or
+    if (not isinstance(old_assoc,dict) or not isinstance(old_set,dict) or not isinstance(old_assoc.get('members'), dict)
+            or old_assoc['members'].keys() != verified_members.keys() or
             old_assoc.get('artifact_set_id')!=old_set.get('artifact_set_id') or old_assoc.get('subject')!=old_set.get('subject') or
             old_assoc.get('plan_revision')!=original.get('revision') or old_assoc.get('plan_digest')!=original.get('digest') or
             old_set.get('plan_revision')!=original.get('revision') or old_set.get('plan_digest')!=original.get('digest') or
             old_assoc.get('account_id')!=old_set.get('account_id') or old_assoc.get('workspace_id')!=old_set.get('workspace_id') or
             not isinstance(verified_members.get('metaplan'),dict)):
         raise ValueError("plan transition association unavailable")
+    # A verified sidecar may contain a user's in-place edit. Keep its resource,
+    # History identity and object tag while adopting the qualified fingerprint.
+    for key, prior in old_assoc['members'].items():
+        member = verified_members[key]
+        if prior != member and not (isinstance(prior, dict) and isinstance(member, dict)
+                and prior.get('role') in {'ledger', 'slice', 'concern'} and _workflow_revision_valid(member.get('revision'))
+                and {**prior, 'revision': member['revision']} == member):
+            raise ValueError("plan transition member identity changed")
     intents=old_assoc.get('create_intents') or {}
     if not isinstance(intents,dict) or any(key not in verified_members for key in intents) or any(
             not isinstance(member,dict) or member.get('pending_write') is not None for member in verified_members.values()):
@@ -135,7 +149,7 @@ def transition_workflow_plan(session_id: str, owner: str, *, expected_plan: dict
         members=json.loads(json.dumps(verified_members));meta=dict(members['metaplan']);meta['pending_write']={'operation_id':operation_id};members['metaplan']=meta
         association=dict(old_assoc);association.update(artifact_set_id=set_id,plan_revision=revision,plan_digest=digest,members=members)
         plan.update(plan=text,digest=digest,revision=revision,approved_revision=None,approved_digest=None,status='draft',
-                    artifact_history=[*lineage,prior],artifact_set=reserved,artifact_association=association)
+                    artifact_history=[*lineage,prior],artifact_set=reserved,artifact_association=association,plan_files_pending=True)
         result.append(json.loads(json.dumps(plan)));return plan
     mutate_plan_state(session_id,owner,apply,current_authority=current_authority)
     return result[0]
@@ -201,6 +215,7 @@ def reserve_artifact_set(session_id: str, owner: str, *, account_id: str, worksp
             if not isinstance(previous,dict) or {key:value for key,value in previous.items() if key != "metaplan_create"} != reservation:
                 raise ValueError("plan artifact set already bound")
             if "metaplan_create" in previous: reservation["metaplan_create"] = dict(previous["metaplan_create"])
+        plan["plan_files_pending"] = True
         plan["artifact_set"] = reservation
         result.append(dict(reservation, subject=dict(subject)))
         return plan
@@ -321,22 +336,27 @@ def record_metaplan_create(session_id: str, owner: str, *, artifact_set_id: str,
     return result[0]
 
 
-def workflow_member_path(metaplan_path: str, role: str, name: str | None) -> str:
-    """Return the only canonical role path beneath this metaplan topic."""
-    match = re.fullmatch(r"\.clanker/futures/([a-z0-9]+(?:-[a-z0-9]+)*)\.md", str(metaplan_path or ""))
-    if not match or len(match.group(1)) > 60: raise ValueError("workflow metaplan path unavailable")
-    topic = match.group(1)
-    if role == "metaplan":
-        if name is not None: raise ValueError("workflow artifact name unavailable")
-        return metaplan_path
+def validate_workflow_member_name(role: str, name: str | None) -> None:
     if role == "progress":
         if not isinstance(name,str) or not re.fullmatch(r"task-[a-f0-9]{64}",name):
             raise ValueError("workflow artifact name unavailable")
     elif role in {"concern", "slice"}:
         if not isinstance(name,str) or len(name)>60 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",name):
             raise ValueError("workflow artifact name unavailable")
-    elif role not in {"ledger", "checkpoint"} or name is not None:
+        if role == "concern" and name in {"00-index", "checkpoint"}:
+            raise ValueError("workflow artifact name unavailable")
+    elif role not in {"metaplan", "ledger", "checkpoint"} or name is not None:
         raise ValueError("workflow artifact name unavailable")
+
+
+def workflow_member_path(metaplan_path: str, role: str, name: str | None) -> str:
+    """Return the only canonical role path beneath this metaplan topic."""
+    match = re.fullmatch(r"\.clanker/futures/([a-z0-9]+(?:-[a-z0-9]+)*)\.md", str(metaplan_path or ""))
+    if not match or len(match.group(1)) > 60: raise ValueError("workflow metaplan path unavailable")
+    topic = match.group(1)
+    validate_workflow_member_name(role, name)
+    if role == "metaplan":
+        return metaplan_path
     paths = {"ledger":f".clanker/robonotes/{topic}/00-index.md", "checkpoint":f".clanker/robonotes/{topic}/checkpoint.md",
              "concern":f".clanker/robonotes/{topic}/{name}.md", "progress":f".clanker/robonotes/{topic}/tasks/{name}.md",
              "slice":f".clanker/futures/{topic}/{name}.md"}
@@ -501,6 +521,7 @@ def clear_plan(session_id: str, owner: str, *, current_authority=None) -> dict[s
         raise ValueError("original plan account unavailable")
     def apply(plan):
         plan.update(plan="", todos=[], revision=int(plan.get("revision") or 0)+1, digest="", approved_revision=None, approved_digest=None, status="cleared")
+        plan.pop("plan_files_pending", None)
         plan.pop("artifact_association", None)
         plan.pop("artifact_set", None)
         return plan

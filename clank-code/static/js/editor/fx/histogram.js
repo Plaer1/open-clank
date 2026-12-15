@@ -31,6 +31,8 @@ export function drawHistogram(canvas, layer) {
   const tctx = tmp.getContext('2d');
   tctx.drawImage(src, 0, 0, sampleW, sampleH);
   const img = tctx.getImageData(0, 0, sampleW, sampleH).data;
+  // The sample was copied out; free the scratch canvas (this runs on every slider step).
+  tmp.width = tmp.height = 0;
 
   const hist = new Uint32Array(256);
   for (let i = 0; i < img.length; i += 4) {

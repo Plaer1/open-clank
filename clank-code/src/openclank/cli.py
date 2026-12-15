@@ -55,8 +55,6 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="openclank", description="Open Clank terminal client and service manager")
     parser.add_argument("--profile", dest="global_profile", help="use a named client profile")
     parser.add_argument("--version", action="store_true")
-    parser.add_argument("-testing", "--testing", action="store_true",
-                        help="open the independent Linux testing installation")
     sub = parser.add_subparsers(dest="command")
 
     run = sub.add_parser("run", help="run one prompt in an existing chat")
@@ -96,6 +94,8 @@ def _parser() -> argparse.ArgumentParser:
     server.add_argument("action", choices=("start", "stop", "status"))
     server.add_argument("--profile")
     server.add_argument("--open-browser", action="store_true", help="start the local app and open its authenticated browser interface")
+    if sys.platform.startswith("linux") and (REPO_ROOT / ".appimage-payload").is_file():
+        server.add_argument("--appimage-startup", action="store_true", help=argparse.SUPPRESS)
 
     engine = sub.add_parser("engine", help="build and verify the private managed engine")
     engine.add_argument("engine_args", nargs=argparse.REMAINDER)
@@ -149,7 +149,7 @@ def _run_assets(args) -> int:
     from scripts.emoji_asset_bundle import BundleError, assemble, expected_manifest, runtime_asset_paths, verify
 
     try:
-        pack, manifest = runtime_asset_paths()
+        pack, manifest = runtime_asset_paths(for_install=args.action == "assemble")
         expected = expected_manifest(manifest)
         if args.action == "assemble":
             if args.parts is None:
@@ -294,10 +294,11 @@ def _run_server(args, store: ProfileStore) -> int:
     if args.open_browser and args.action != "start":
         raise ProfileError("--open-browser is available only with server start")
     if args.action == "start":
-        status = manager.start(profile, allow_auth_setup=args.open_browser)
+        startup = {"wait_seconds": 180} if getattr(args, "appimage_startup", False) else {}
+        status = manager.start(profile, allow_auth_setup=args.open_browser, **startup)
         if args.open_browser:
             if not webbrowser.open(status.url):
-                raise ServerManagerError("Windows could not open the browser; open " + status.url)
+                raise ServerManagerError("Open Clank started, but could not open your browser. Open " + status.url)
     elif args.action == "stop":
         status = manager.stop(profile)
     else:
@@ -374,7 +375,7 @@ def _run_managed_server(values: list[str]) -> int:
         from app import app
 
         phase = "serving"
-        uvicorn.run(app, host=args.host, port=args.port, log_level="info")
+        uvicorn.run(app, host=args.host, port=args.port, log_level="info", timeout_graceful_shutdown=10)
         return 0
     except Exception as exc:
         if sys.platform == "darwin":
@@ -412,16 +413,6 @@ def main(argv: list[str] | None = None) -> int:
     if private is not None:
         return private
     args = _parser().parse_args(values)
-    if args.testing:
-        if args.command or args.global_profile or args.version:
-            _parser().error("use openclank -testing on its own")
-        if sys.platform != "linux":
-            _parser().error("the testing desktop launcher requires Linux")
-        try:
-            return subprocess.call(["open-clank-launch-testing", "-testing"])
-        except OSError as exc:
-            _terminal_print(f"openclank: could not start the testing desktop launcher: {exc}", file=sys.stderr)
-            return 1
     if args.version:
         _terminal_print(f"Open Clank {_version()}")
         return 0

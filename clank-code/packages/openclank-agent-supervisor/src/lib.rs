@@ -13,6 +13,12 @@ pub mod instance_registry;
 pub mod history_capture;
 #[cfg(feature = "tonic-transport")]
 pub mod server;
+#[cfg(all(feature = "tonic-transport", any(unix, windows)))]
+pub mod host_bus;
+#[cfg(all(feature = "tonic-transport", windows))]
+pub mod windows_host_pipe;
+#[cfg(all(feature = "tonic-transport", windows))]
+mod windows_child_pipe;
 pub use instance_registry::RuntimeRootGuard;
 pub mod bootstrap;
 pub mod driver;
@@ -91,7 +97,7 @@ pub fn schema_sha256() -> String {
     digest.update(include_bytes!(
         "../proto/openclank_agent_supervisor_v1.proto"
     ));
-    format!("{:x}", digest.finalize())
+    hex::encode(digest.finalize())
 }
 
 pub fn validate_runtime_root(path: &Path) -> Result<PathBuf, SupervisorError> {

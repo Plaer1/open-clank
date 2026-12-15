@@ -681,8 +681,17 @@ export type NativePayload =
   | { readonly kind: "unknown"; readonly reason: string }
   | { readonly kind: "malformed"; readonly reason: string }
 
+function sdkFileMedia(value: unknown): URL | string | Uint8Array | undefined {
+  if (value && typeof value === "object" && "type" in value && value.type === "url" &&
+      "url" in value && value.url instanceof URL) return value.url
+  if (value && typeof value === "object" && "type" in value && value.type === "data" &&
+      "data" in value && (typeof value.data === "string" || value.data instanceof Uint8Array)) return value.data
+}
+
 /** Parse every native media representation before provider-specific transforms. */
 export function parseNativePayload(value: unknown, declaredMime?: string): NativePayload {
+  const wrapped = sdkFileMedia(value)
+  if (wrapped !== undefined) value = wrapped instanceof URL && wrapped.protocol === "data:" ? wrapped.href : wrapped
   const expected = declaredMime?.trim().toLowerCase()
   if (value instanceof Uint8Array) {
     return { kind: "inline", mimeType: expected || "application/octet-stream", bytes: value.byteLength, payloadBytes: Math.ceil(value.byteLength / 3) * 4 }
@@ -1009,8 +1018,13 @@ function limitImages(msgs: ModelMessage[], model: Provider.Model): ModelMessage[
         toDrop--
         return omitted()
       }
-      const payload = imagePayload(part.type === "image" ? part.image : part.data, part.mediaType)
+      const partData = part.type === "image" ? part.image : part.data
+      const wrapped = sdkFileMedia(partData)
+      const payload = imagePayload(wrapped instanceof URL && wrapped.protocol === "data:" ? wrapped.href : wrapped ?? partData, part.mediaType)
       if (!payload) return part
+      const restoreData = (data: string | Uint8Array) => wrapped === undefined ? data
+        : wrapped instanceof URL && typeof data === "string" ? { type: "url" as const, url: new URL(data) }
+        : { type: "data" as const, data }
       const bytes = payloadBytes(payload)
       const prepared = preparedImage(bytes, payload.mime, model)
       if (!prepared.ok) return { type: "text" as const, text: prepared.text }
@@ -1019,7 +1033,7 @@ function limitImages(msgs: ModelMessage[], model: Provider.Model): ModelMessage[
       if (imageWithinCaps(mime, out, maxSize, maxDimension)) {
         if (mime === canonicalImageMime(payload.mime ?? "") && out.equals(bytes)) return part
         const data = serializePrepared(payload, mime, out)
-        return part.type === "image" ? { ...part, image: data, mediaType: mime } : { ...part, data, mediaType: mime }
+        return part.type === "image" ? { ...part, image: data, mediaType: mime } : { ...part, data: restoreData(data), mediaType: mime }
       }
       const shrunk = compressImage(mime, out, maxSize, maxDimension)
       if (shrunk) {
@@ -1031,7 +1045,7 @@ function limitImages(msgs: ModelMessage[], model: Provider.Model): ModelMessage[
               : shrunk.data
         return part.type === "image"
           ? { ...part, image: data, mediaType: shrunk.mediaType }
-          : { ...part, data, mediaType: shrunk.mediaType }
+          : { ...part, data: restoreData(data), mediaType: shrunk.mediaType }
       }
       return { type: "text" as const, text: OVERSIZE_PLACEHOLDER(out.byteLength) }
     })
@@ -1041,7 +1055,7 @@ function limitImages(msgs: ModelMessage[], model: Provider.Model): ModelMessage[
 
 function mapProviderOptions(
   msgs: ModelMessage[],
-  transform: (options: Record<string, any> | undefined) => Record<string, any> | undefined,
+  transform: (options: Record<string, any> | undefined, partType?: string) => Record<string, any> | undefined,
 ): ModelMessage[] {
   return msgs.map((msg) => {
     if (!Array.isArray(msg.content)) return { ...msg, providerOptions: transform(msg.providerOptions) }
@@ -1051,7 +1065,7 @@ function mapProviderOptions(
       content: msg.content.map((part) =>
         part.type === "tool-approval-request" || part.type === "tool-approval-response"
           ? part
-          : { ...part, providerOptions: transform(part.providerOptions) },
+          : { ...part, providerOptions: transform(part.providerOptions, part.type) },
       ),
     } as typeof msg
   })
@@ -1091,13 +1105,20 @@ export function message(msgs: ModelMessage[], model: Provider.Model, options: Re
     })
   }
 
-  // Strip Responses item IDs before serialization, following Codex and keeping
-  // signed request bodies immutable. Removing `itemId` here (rather than mutating
-  // the already-serialized fetch body) lets the SDK build a clean request that
-  // works against proxies which validate reasoning `rs_` references. Only applies
-  // to stateless (store !== true) OpenAI Responses-family providers.
+  // Strip Responses item IDs from non-reasoning parts (`text`, `tool-call`, etc.)
+  // before serialization so signed request bodies stay immutable. Reasoning parts
+  // intentionally keep `itemId`: `@ai-sdk/openai` uses `itemId` to recombine
+  // multi-summary reasoning parts into one `{ type: "reasoning", id, encrypted_content, summary }`
+  // item when `store !== true` (stripping it causes the SDK's no-`itemId` fallback
+  // to split summaries into separate blocks with duplicated `encrypted_content` or
+  // drop earlier summaries). Keeping prefixed `reasoning.id` alongside
+  // `encrypted_content` in stateless mode matches current `openai/codex`
+  // (`codex-rs/protocol/src/models.rs` `ResponseItem::Reasoning.id`, PRs #32312,
+  // #60771, #60977) and stock `@ai-sdk/openai` / Azure OpenAI v1 expectations
+  // (`vercel/ai#12687`, `#14983`).
   if (options.store !== true && key && ["@ai-sdk/openai", "@ai-sdk/azure"].includes(model.api.npm)) {
-    msgs = mapProviderOptions(msgs, (opts) => {
+    msgs = mapProviderOptions(msgs, (opts, partType) => {
+      if (partType === "reasoning") return opts
       if (!opts?.[key] || !("itemId" in opts[key])) return opts
       const metadata = { ...opts[key] }
       delete metadata.itemId

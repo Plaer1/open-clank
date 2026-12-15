@@ -1,0 +1,24 @@
+/* CSS-drawn backgrounds that the app shell (static/index.html) and the sign-in
+   page (static/login.html) both show. A rule here is the only declaration of
+   its pattern; tests/themes_tokens.mjs checks that and that both pages link
+   this sheet.
+
+   clanker-blueprint is a retired pattern id: the picker does not offer it, but
+   a saved theme may still name it. Its art lived in static/style.css until
+   2026-10-19, when the app's copy became the Clanker LCARS status sweep; the
+   sign-in page kept this rule. */
+body.bg-pattern-clanker-blueprint {
+  background-image:
+    linear-gradient(90deg, transparent 0 34%, color-mix(in srgb, var(--clanker-sky, #62C7E8) calc(28% * var(--bg-effect-intensity, 1)), transparent) 39%, color-mix(in srgb, var(--clanker-gold, #F6BE48) calc(30% * var(--bg-effect-intensity, 1)), transparent) 46%, color-mix(in srgb, var(--clanker-coral, #FF776E) calc(25% * var(--bg-effect-intensity, 1)), transparent) 53%, color-mix(in srgb, var(--clanker-pink, #ED6AB0) calc(22% * var(--bg-effect-intensity, 1)), transparent) 58%, transparent 64%),
+    radial-gradient(circle at 13% 24%, color-mix(in srgb, var(--clanker-coral, #FF776E) calc(48% * var(--bg-effect-intensity, 1)), transparent) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 82% 72%, color-mix(in srgb, var(--clanker-sky, #62C7E8) calc(42% * var(--bg-effect-intensity, 1)), transparent) 0 2px, transparent 2.5px);
+  background-size: 240% 100%, auto, auto;
+  background-position: -135% 0, 0 0, 0 0;
+  animation: clanker-login-status-sweep 22s ease-in-out infinite alternate;
+}
+@keyframes clanker-login-status-sweep {
+  to { background-position: 135% 0, 0 0, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.bg-pattern-clanker-blueprint { animation: none; }
+}

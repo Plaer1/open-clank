@@ -18,7 +18,8 @@ network.
 
 import asyncio
 import logging
-from datetime import timezone
+from datetime import datetime, timezone
+from src.calendar_time import source_zone
 
 logger = logging.getLogger(__name__)
 
@@ -37,12 +38,19 @@ def build_event_ical(ev: dict) -> str:
     recurrence_exdates (list[str]).
     Mirrors how the pull path interprets is_utc/all_day so a round-trip is stable.
     """
-    from icalendar import Calendar, Event as iEvent
-    from icalendar.prop import vRecur
+    from icalendar import Calendar
 
     cal = Calendar()
     cal.add("prodid", "-//Open Clank//CalDAV write-back//EN")
     cal.add("version", "2.0")
+
+    cal.add_component(build_vevent(ev))
+    return cal.to_ical().decode("utf-8")
+
+
+def build_vevent(ev: dict):
+    from icalendar import Event as iEvent
+    from icalendar.prop import vRecur
 
     ve = iEvent()
     ve.add("uid", ev["uid"])
@@ -58,9 +66,9 @@ def build_event_ical(ev: dict) -> str:
         ve.add("dtstart", dtstart.date())
         ve.add("dtend", dtend.date())
     elif ev.get("is_utc"):
-        # Stored as naive-UTC instants — re-attach UTC so the server gets a Z time.
-        ve.add("dtstart", dtstart.replace(tzinfo=timezone.utc))
-        ve.add("dtend", dtend.replace(tzinfo=timezone.utc))
+        zone = source_zone(ev.get("tzid")) or timezone.utc
+        ve.add("dtstart", dtstart.replace(tzinfo=timezone.utc).astimezone(zone))
+        ve.add("dtend", dtend.replace(tzinfo=timezone.utc).astimezone(zone))
     else:
         # Legacy naive-local ("floating") time — emit without a TZ.
         ve.add("dtstart", dtstart)
@@ -81,8 +89,7 @@ def build_event_ical(ev: dict) -> str:
         except Exception:
             logger.debug("CalDAV write-back: skipping unparseable exdate %r", exdate)
 
-    cal.add_component(ve)
-    return cal.to_ical().decode("utf-8")
+    return ve
 
 
 def find_remote_calendar(calendars, local_cal_id: str, owner: str = "", account_id: str = ""):

@@ -84,7 +84,7 @@ export async function applyAchievementArtPack(input, account = achievementOwner(
   const pack = JSON.parse(raw); const manifest = await achievementArtManifest();
   if (pack.schemaVersion !== 1 || pack.kitVersion !== '1' || typeof pack.name !== 'string' || !pack.name.trim() || pack.name.length > 80 || !pack.icons || Array.isArray(pack.icons) || typeof pack.icons !== 'object') throw new Error('Invalid artwork pack.');
   const entries = Object.entries(pack.icons);
-  if (!entries.length || entries.length > 37) throw new Error('Include between 1 and 37 artwork entries.');
+  if (!entries.length) throw new Error('Include at least one artwork entry.');
   const icons = Object.create(null);
   for (const [key,value] of entries) {
     if (!KEY.test(key) || !Object.hasOwn(manifest.icons,key)) throw new Error('Unknown artwork slot.');

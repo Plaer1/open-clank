@@ -1,3 +1,3 @@
-Calculate the sink before changing the stock.
+Calculate the amount spent from the balance written at the start of the turn.
 
-Using the new stock for the sink defines a different model; write which rule you tested.
+If your balance differs, check which balance you divided by four before rounding down.

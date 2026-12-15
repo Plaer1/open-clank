@@ -436,3 +436,30 @@ def test_broker_op_refuses_malformed_and_unresolvable_identity():
     async def failing(owner):
         raise RuntimeError("select down")
     assert _http_status({"identity": IDENT}, resolver=good, answer=failing) == 409
+
+
+def test_native_scoped_publish_uses_host_requirement_before_issuing_grant(tmp_path):
+    import src.tool_execution as te
+    from src.openclank.lifetools_server import LifetoolsCallScope, call_tool
+
+    source = tmp_path / "fixture.txt"
+    source.write_text("fixture")
+    scope = LifetoolsCallScope("alice", "s", None, "")
+    args = {"path": str(source), "audience": "public"}
+    answers = iter([{"version": 1, "deny_public": True, "receipt": "receipt1"}, ALLOW])
+    owners = []
+
+    async def requirement(owner):
+        owners.append(owner)
+        return next(answers)
+
+    with publishing(), mock.patch.object(te, "HOST_PUBLISH_REQUIREMENT_CHECK", requirement), mock.patch.object(
+        te, "_copal_account_id", lambda owner: (owner, "acct", None)
+    ):
+        denied = run(call_tool("publish_file", args, scope=scope))
+        assert json.loads(denied[0].text).get("outcome") == "blocked_by_requirement", denied[0].text
+        assert FakeService.calls == []
+        allowed = run(call_tool("publish_file", args, scope=scope))
+        assert json.loads(allowed[0].text)["exit_code"] == 0
+        assert FakeService.calls == [(str(source), "alice", "public")]
+        assert owners == ["alice", "alice"]

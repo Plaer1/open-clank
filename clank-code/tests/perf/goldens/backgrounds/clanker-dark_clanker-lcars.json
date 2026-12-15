@@ -1,0 +1,57 @@
+{
+ "name": "clanker-dark__clanker-lcars",
+ "reviewed": true,
+ "reviewNote": "Parent, 2026-12-07: capture viewed on a contact sheet (faint dark patterns also contrast-boosted); drawn and recognisable as this pattern. Anchors the preimage look.",
+ "capture": {
+  "theme": "clanker-dark",
+  "pattern": "clanker-lcars",
+  "viewport": "1280x800",
+  "seeds": [
+   20261206,
+   77
+  ],
+  "settleMs": 2500,
+  "samplesPerSeed": 3,
+  "sampleGapMs": 700
+ },
+ "statistics": {
+  "width": 1280,
+  "height": 800,
+  "ground": "#191a1e",
+  "tint": "#1d1f22",
+  "dominant": [
+   {
+    "colour": "#111111",
+    "share": 0.9465
+   },
+   {
+    "colour": "#112222",
+    "share": 0.0191
+   },
+   {
+    "colour": "#222222",
+    "share": 0.0181
+   },
+   {
+    "colour": "#221111",
+    "share": 0.0052
+   },
+   {
+    "colour": "#221122",
+    "share": 0.0043
+   }
+  ],
+  "coverage": 0.09814,
+  "strength": 0.64577,
+  "edgeDensity": 0.02013,
+  "meanLuminance": 0.10417
+ },
+ "tolerances": {
+  "groundDistance": 8,
+  "tintDistance": 16,
+  "coverage": 0.02944,
+  "strength": 0.19373,
+  "edgeDensity": 0.00604,
+  "meanLuminance": 0.01
+ }
+}

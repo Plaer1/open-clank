@@ -1,5 +1,7 @@
 # Preview owner defaults and pinned decisions
 
+General Hexes are an owner’s reusable defaults. A tag can narrow which workspaces receive an entry. Before relying on a rule, check the workspace tags and which version or decision was saved.
+
 - General Hexes are versioned owner defaults, separate from workspace enforcement. Untagged entries apply owner-wide; tagged entries match any current workspace/task tag, case-insensitively.
 - Composition checks owner and sorts by ID/revision. Disabled, unaccepted, unmatched and budget-omitted entries have distinct reasons. Current explicit user instructions take precedence; the General budget does not trim workspace rules.
 

@@ -1,1 +1,1 @@
-Distinguish bytes, code points, and user-perceived characters using the accented example.
+Five copies of é written as U+00E9 use 5 code points and 10 UTF-8 bytes. A sixth copy would exceed a 10-byte limit. Five copies of ordinary e use only 5 bytes. Counting visible letters alone cannot tell you whether the text fits.

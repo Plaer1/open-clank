@@ -10,6 +10,17 @@ window.OpenClankSetup = function mountSetup(root, send) {
   const locale = (navigator.languages || [navigator.language]).map(matchLocale)
     .find(id => id === 'en' || Object.hasOwn(languages, id)) || 'en';
   const messages = languages[locale] || {};
+  const creditHeadings = {
+    'ACKNOWLEDGMENTS.md':'Acknowledgments', 'licenses/BUNDLED-COMPONENTS.md':'Component notices',
+    'LICENSE':'Open Clank license', 'licenses/REFERENCE-CREDITS.md':'Reference credits',
+  };
+  const noticeTitles = {...creditHeadings,
+    'licenses/FONT-NOTICES.md':'Bundled font notices',
+    'licenses/CODEMIRROR-LICENSES.md':'CodeMirror and Lezer notices',
+    'static/js/copal/SPELLING-LICENSES.md':'Copal spelling assets',
+    'licenses/FRONTEND-LICENSES.md':'Frontend and icon notices',
+    'MiMo Code package and skill licenses.md':'MiMo Code package and skill licenses',
+  };
   const t = source => Object.hasOwn(messages, source) ? messages[source] : source;
   document.documentElement.lang = locale;
   document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
@@ -103,18 +114,23 @@ window.OpenClankSetup = function mountSetup(root, send) {
       button('Back','back'); button('Accept & continue','credits',true);
     } else if (s.phase === 'credits') {
       title.textContent = t('Licenses & credits');
-      paragraph('Thank you to the contributors behind Odysseus, Copal, MiMo Code, opencode, Lore and the tools, fonts and artwork that make Open Clank possible.');
+      paragraph('Thank you to the contributors whose code, research, fonts and artwork make Open Clank possible.');
       if (window.setupDocuments) {
-        const {notices, markdown} = window.setupDocuments;
+        const {notices, markdown, labels} = window.setupDocuments;
+        const labelFor = name => t(noticeTitles[name] || labels?.[name] || name);
+        const names = Object.keys(notices).sort((a,b) => labelFor(a).localeCompare(labelFor(b), locale, {sensitivity:'base'}));
         const rows = new Map();
         function display(name) {
           const row = rows.get(name);
           if (row.childElementCount > 1) return;
           if (!markdown?.[name]) {
-            row.append(make('pre', notices[name]));
+            const text = make('pre', notices[name]);
+            text.lang = 'en'; text.dir = 'ltr';
+            row.append(text);
             return;
           }
           const article = make('article', null, 'oc-notice');
+          article.lang = 'en'; article.dir = 'ltr';
           // Generated at packaging time with raw HTML and image loading disabled.
           article.innerHTML = markdown[name];
           for (const link of article.querySelectorAll('a[href]')) {
@@ -143,18 +159,23 @@ window.OpenClankSetup = function mountSetup(root, send) {
           }
           row.append(article);
         }
-        for (const name of Object.keys(notices)) {
+        for (const name of names) {
           const row = make('details');
-          row.append(make('summary',name === 'LICENSE' ? 'Open Clank · AGPL-3.0-or-later' : name === 'ACKNOWLEDGMENTS.md' ? 'Acknowledgments' : name));
+          row.append(make('summary',labelFor(name)));
           rows.set(name,row);
           row.ontoggle = () => { if (row.open) display(name); };
           area.append(row);
         }
-        display('ACKNOWLEDGMENTS.md');
-        rows.get('ACKNOWLEDGMENTS.md').open = true;
+        const acknowledgments = rows.get('ACKNOWLEDGMENTS.md');
+        if (acknowledgments) {
+          display('ACKNOWLEDGMENTS.md');
+          acknowledgments.open = true;
+        }
       } else {
-        for (const [label,path] of [['Acknowledgments','ACKNOWLEDGMENTS.md'],['Open Clank license','LICENSE'],['Component notices','licenses/BUNDLED-COMPONENTS.md']]) {
-          const link = make('a',label); link.href = '../../../../' + path; link.target = '_blank'; area.append(link);
+        for (const name of Object.keys(creditHeadings).sort((a,b) => t(creditHeadings[a]).localeCompare(t(creditHeadings[b]), locale))) {
+          const link = make('a',creditHeadings[name]);
+          link.href = '../../../../' + (name === 'LICENSE' ? '../LICENSE' : name);
+          link.target = '_blank'; link.rel = 'noopener noreferrer'; area.append(link);
         }
       }
       button('Back','back'); button('Continue','review',true);

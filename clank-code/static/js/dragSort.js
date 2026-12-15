@@ -5,6 +5,7 @@
  */
 
 import Storage from './storage.js';
+import { FEEL, impact } from './interactionFeel.js';
 
 const instances = new Map();
 
@@ -127,7 +128,7 @@ export function enable(containerId, itemSelector, options = {}) {
     const phRect = placeholder.getBoundingClientRect();
     const containerRect = container.getBoundingClientRect();
     const snapTop = phRect.top - containerRect.top + container.scrollTop;
-    draggedEl.style.transition = 'top 0.08s ease-out';
+    draggedEl.style.transition = `top ${FEEL.sortSettleMs}ms ease-out`;
     draggedEl.style.top = snapTop + 'px';
 
     snapTimer = setTimeout(() => {
@@ -150,10 +151,12 @@ export function enable(containerId, itemSelector, options = {}) {
         config.onReorder(getItems());
       }
 
+      // Impact frame: the row has landed in its new slot.
+      impact(draggedEl);
       draggedEl = null;
       placeholder = null;
       items = [];
-    }, 80);
+    }, FEEL.sortSettleMs);
   }
 
   // --- Mouse events ---
@@ -208,14 +211,14 @@ export function enable(containerId, itemSelector, options = {}) {
       if (navigator.vibrate) navigator.vibrate(30);
       startDrag(startY, _touchItem);
       _touchItem.classList.add('touch-dragging');
-    }, 400);
+    }, FEEL.sortLongPressMs);
   }
 
   function onTouchMove(e) {
     // If long-press hasn't fired yet, cancel if finger moved too much
     if (_touchTimer) {
       const dy = Math.abs(e.touches[0].clientY - _touchStartY);
-      if (dy > 10) {
+      if (dy > FEEL.sortLongPressSlopPx) {
         clearTimeout(_touchTimer);
         _touchTimer = null;
         _touchItem = null;

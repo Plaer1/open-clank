@@ -9,8 +9,8 @@ def test_pdf_viewer_dependency_error_is_user_actionable(monkeypatch):
     real_import = builtins.__import__
 
     def fake_import(name, *args, **kwargs):
-        if name == "fitz":
-            raise ImportError("No module named fitz")
+        if name == "pymupdf":
+            raise ImportError("No module named pymupdf")
         return real_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", fake_import)

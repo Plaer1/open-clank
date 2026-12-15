@@ -1,6 +1,6 @@
 # Prefer resource evidence over a toast
 
-- Browser evidence records what a surface showed at a time. Its scope may be narrower than the action you need to verify.
+A “Saved” message tells you what the page displayed. To check a document change, reopen the intended document and inspect the saved content. Choose a check that directly addresses the claim you want to make.
 
 **Fictional evidence pair:** at 09:01 the Review pane shows `Saved`. At 09:02 readback of the same resource shows disk revision 1, `Color: blue`; the intended change was green. No successful green revision is supplied.
 

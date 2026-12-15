@@ -195,7 +195,14 @@ try {
           kind: 'provider_root', capabilities: ['children', 'stat'],
         }] });
       }
-      if (url.pathname === '/api/files-v1/places') return json({ version: 1, entries: [] });
+      if (url.pathname === '/api/files-v1/places') {
+        if (init.method === 'POST') window.__favoriteRef = JSON.parse(init.body).resource_ref;
+        return json({ version: 1, entries: [] });
+      }
+      if (url.pathname === '/api/files-v1/create-directory') {
+        window.__newDirectory = JSON.parse(init.body);
+        return json({ state:'complete' });
+      }
       if (url.pathname === '/api/files-v1/workspaces' && (init.method || 'GET') === 'GET') {
         return json({ version: 1, entries: [{
           workspace: { id: 'workspace-resource', name: 'Resource', revision: 1 },
@@ -247,6 +254,10 @@ try {
         const pathRef = ref => String(ref || '').startsWith('rr1.path:') ? decodeURIComponent(String(ref).slice(9)) : '/work';
         const requested = request.resource_ref === 'rr1.host-resource' ? '/resource/resource.js' : pathRef(request.resource_ref);
         const fingerprint = window.__testFingerprints[requested] || (requested + '-fp-1');
+        if (url.pathname.endsWith('/stat') && (request.resource_ref === 'rr1.resource-folder' || requested === '/work/src')) {
+          const root = request.resource_ref === 'rr1.resource-folder';
+          return json({resource:{ref:request.resource_ref,id:root ? 'resource-folder' : 'src',provider:'host',kind:'folder',name:root ? 'Resource' : 'src',capabilities:['children','stat','write','rename']}});
+        }
         if (url.pathname.endsWith('/stat')) return json({ resource: { ref: request.resource_ref, kind: request.resource_ref === 'rr1.resource-folder' ? 'folder' : 'file', revision: { kind: 'hostFingerprint', value: fingerprint } } });
         window.__testReads[requested] = (window.__testReads[requested] || 0) + 1;
         const resource = { ref: request.resource_ref, kind: 'file', revision: { kind: 'hostFingerprint', value: fingerprint } };
@@ -453,6 +464,28 @@ try {
   })()`);
   await waitFor("document.querySelectorAll('.code-tree-row').length === 2 && document.querySelector('[data-explorer-root-more]')", 'lazy first workspace page');
   assert.equal(await evaluate("window.__testBrowseRequests.filter(request => request.path === '/work').length"), 1, `Code must not drain the workspace cursor during mount: ${JSON.stringify(await evaluate('window.__testChildBodies'))}`);
+  const folderRef = 'rr1.path:%2Fwork%2Fsrc';
+  const openTreeMenu = async selector => {
+    await evaluate(`document.querySelector(${JSON.stringify(selector)}).dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2,clientX:20,clientY:80}))`);
+    await waitFor("document.querySelector('#openclank-context-menu [data-command=code-tree-new-folder]')", 'folder actions');
+  };
+  for (const selector of ['.code-tree-caret', '.code-tree-icon svg', '.code-tree-name', '.code-tree-row.directory']) {
+    await openTreeMenu(selector);
+    assert(await evaluate("!!document.querySelector('[data-command=code-tree-rename]')"));
+    await evaluate("document.querySelector('[data-command=code-tree-favorite]').click()");
+    await waitFor(`window.__favoriteRef === ${JSON.stringify(folderRef)}`, 'favorite captured folder');
+    await evaluate('window.__favoriteRef = null');
+  }
+  await openTreeMenu('[data-code-tree]');
+  assert.equal(await evaluate("!!document.querySelector('[data-command=code-tree-rename]')"), false);
+  await evaluate("document.querySelector('[data-command=code-tree-favorite]').click()");
+  await waitFor("window.__favoriteRef === 'rr1.resource-folder'", 'favorite current root');
+  await openTreeMenu('.code-tree-row.directory');
+  await evaluate("document.querySelector('[data-command=code-tree-new-folder]').click()");
+  await waitFor("document.querySelector('#styled-prompt-input')?.offsetWidth > 0", 'new folder prompt');
+  await evaluate("document.querySelector('#styled-prompt-input').value = 'nested'; document.querySelector('#styled-prompt-ok').click()");
+  await waitFor("window.__newDirectory?.name === 'nested'", 'create beneath captured folder');
+  assert.equal(await evaluate("window.__newDirectory.parent_ref"), folderRef);
   await evaluate("document.querySelector('[data-explorer-root-more]').click()");
   await waitFor("document.querySelectorAll('.code-tree-row').length === 3", 'continued workspace tree');
   const initial = await evaluate(`(() => ({

@@ -1,24 +1,23 @@
-name: Beta 2 macOS release build
+name: Beta 4 macOS release build
 
 on:
   workflow_dispatch:
     inputs:
       emoji_release_tag:
-        description: Same-repository release containing the pinned offline artwork parts
+        description: Same-repository release tag containing the current emoji-assets.pack
         required: true
-        default: v1.0.2-beta.1-artwork-compact
         type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: beta2-macos-release-build-${{ github.ref }}
+  group: beta4-macos-release-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   macos:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/tags/v1.0.3-beta.2'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/tags/v1.0.3-beta.4'
     runs-on: macos-15
     timeout-minutes: 180
     defaults:
@@ -27,13 +26,17 @@ jobs:
         shell: bash
     env:
       CARGO_BUILD_JOBS: '2'
-      RUSTUP_TOOLCHAIN: 1.99.0-aarch64-apple-darwin
-      EMOJI_RELEASE_TAG: ${{ inputs.emoji_release_tag || 'v1.0.2-beta.1-artwork-compact' }}
+      RUSTUP_TOOLCHAIN: 1.100.1-aarch64-apple-darwin
+      EMOJI_RELEASE_TAG: ${{ inputs.emoji_release_tag }}
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Require native Apple Silicon and shared asset access
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.10'
+          architecture: arm64
+      - name: Verify native Apple Silicon and the exact one-file artwork input
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -41,44 +44,22 @@ jobs:
           test "$(uname -s)" = Darwin
           test "$(uname -m)" = arm64
           test "$(sw_vers -productVersion | cut -d. -f1)" = 15
-          gh release view "$EMOJI_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null
-          parts="$RUNNER_TEMP/emoji-parts"
-          gh release download "$EMOJI_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'bundle-manifest.json' --pattern 'emoji-assets.parts.json' --pattern 'emoji-assets.pack.part-001' --dir "$parts"
-          python3 -B - <<'PYTHON'
-          import hashlib, json, os
-          from pathlib import Path
-          root = Path(os.environ["RUNNER_TEMP"]) / "emoji-parts"
-          sealed = Path("static/vendor/google-emoji/bundle-manifest.json").read_bytes()
-          assert hashlib.sha256(sealed).hexdigest() == "03bfa768ea11381d9859464bd05f848f4709f848085537b10029abe9e64fd385"
-          assert (root / "bundle-manifest.json").read_bytes() == sealed
-          raw = (root / "emoji-assets.parts.json").read_bytes()
-          assert hashlib.sha256(raw).hexdigest() == "f58411bc3aee12c7947ef27271f86cde9e4813df230c97d6394c1a715acdb2f9"
-          parts, pin = json.loads(raw), json.loads(sealed)
-          assert parts["pack_bytes"] == pin["pack_bytes"] and parts["pack_sha256"] == pin["pack_sha256"]
-          assert len(parts["parts"]) == 1
-          part = parts["parts"][0]
-          assert part["filename"] == "emoji-assets.pack.part-001" and part["bytes"] == pin["pack_bytes"] and part["sha256"] == pin["pack_sha256"]
-          payload = root / part["filename"]
-          assert payload.stat().st_size == part["bytes"]
-          digest = hashlib.sha256()
-          with payload.open("rb") as stream:
-              for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-                  digest.update(block)
-          assert digest.hexdigest() == part["sha256"]
-          print("Compact artwork: exact three public files admitted against sealed source pins")
-          PYTHON
-      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
-        with:
-          python-version: '3.13.16'
-          architecture: arm64
+          if [[ ! "$EMOJI_RELEASE_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$ ]]; then
+            echo 'Supply the same-repository release tag containing emoji-assets.pack.' >&2
+            exit 1
+          fi
+          pack="$RUNNER_TEMP/emoji-assets.pack"
+          gh release download "$EMOJI_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'emoji-assets.pack' --output "$pack"
+          python3 -B scripts/emoji_asset_bundle.py verify --pack "$pack" --manifest static/vendor/google-emoji/bundle-manifest.json
+          printf 'QUALIFICATION_EMOJI_PACK=%s\n' "$pack" >> "$GITHUB_ENV"
       - name: Require native build tools and exact Rust
         run: |
           set -euo pipefail
-          python3 -I -c 'import platform; assert platform.machine() == "arm64"; assert platform.python_version() == "3.13.16"'
+          python3 -I -c 'import platform; assert platform.machine() == "arm64"; assert platform.python_version() == "3.14.10"'
           xcrun --find clang >/dev/null
           for tool in swiftc sips iconutil lipo otool codesign hdiutil; do test -x "/usr/bin/$tool"; done
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
-          rustc -vV | grep -Fx 'release: 1.99.0'
+          rustc -vV | grep -Fx 'release: 1.100.1'
           rustc -vV | grep -Fx 'host: aarch64-apple-darwin'
       - name: Build sealed native app and DMG without shared artwork
         run: |
@@ -106,7 +87,7 @@ jobs:
           Path("dist/macos-provenance/build-identity.json").write_text(json.dumps(record, indent=2) + "\n")
           PYTHON
       - name: Retain sealed build evidence before private runtime qualification
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Open-Clank-macos-arm64-build-unqualified
           path: |
@@ -118,23 +99,37 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
-      - name: Verify external artwork for disposable qualification
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          parts="$RUNNER_TEMP/emoji-parts"
-          pack="$RUNNER_TEMP/emoji-assets.pack"
-          # Reuse the exact files admitted before the native build.
-          python3 -B scripts/emoji_asset_bundle.py assemble --parts "$parts" --pack "$pack"
-          rm -rf "$parts"
-          printf 'QUALIFICATION_EMOJI_PACK=%s\n' "$pack" >> "$GITHUB_ENV"
       - name: Qualify actual mounted and relocated package
         run: |
           set -euo pipefail
           python3 -B scripts/qualify_macos_package.py --dmg dist/macos-arm64/Open-Clank-1.0.3-macos-arm64.dmg --output dist/macos-qualification --emoji-pack "$QUALIFICATION_EMOJI_PACK"
           # AppKit GUI Quit and Screen Recording permission journeys require separate native manual evidence.
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - name: Build both Setup editions from the qualified native app
+        run: |
+          set -euo pipefail
+          app=dist/macos-arm64/OpenClank.app
+          output=dist/macos-setup
+          python3 -B scripts/build_macos_installer.py --app "$app" --output "$output"
+          python3 -B scripts/build_macos_installer.py --app "$app" --output "$output" --emoji-pack "$QUALIFICATION_EMOJI_PACK"
+          version="$(python3 -B -c 'from src.constants import APP_VERSION; print(APP_VERSION)')"
+          for edition in no-emoji with-emoji; do
+            base="Open-Clank-${version}-macos-arm64-${edition}-Setup"
+            (
+              cd "$output"
+              shasum -a 256 "$base.zip" > "$base.zip.sha256"
+              shasum -a 256 -c "$base.zip.sha256"
+            )
+            test "$(stat -f%z "$output/$base.zip")" -lt 2147483648
+          done
+      - name: Retain signed Setup editions for native installer qualification
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Open-Clank-macos-arm64-setup-unqualified
+          path: clank-code/dist/macos-setup/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Open-Clank-macos-arm64
           path: |

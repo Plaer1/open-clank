@@ -334,3 +334,22 @@ def test_first_personal_model_bootstraps_chat_and_utility_inheritance(provider_s
     assert _default_chat(provider_store, request)["model"] == first.provider_model_id
     assert _default_chat(provider_store, _request(privileges={"block_all_models": True}))["model"] == ""
     assert _default_chat(provider_store, _request(privileges={}))["model"] == ""
+
+
+def test_inherited_model_access_tracks_recipient_grants(provider_store):
+    from src.auth_helpers import allowed_model_ids
+
+    route = _add_route(provider_store, owner="bob", connection_id="shared",
+                       model_route_id="shared_route", model_id="shared-model")
+    grant = provider_store.create_share_grant(
+        owner="bob", recipient="alice", connection_id="shared",
+        account_selector={"mode": "all_live_accounts"},
+        model_selector={"mode": "explicit_models", "model_route_ids": [route.id]},
+    )
+    request = _request(privileges={"block_all_models": True})
+    assert not allowed_model_ids(request, "alice", provider_store=provider_store)
+    request.app.state.auth_manager.inherits_model_access = lambda owner: True
+    assert allowed_model_ids(request, "alice", provider_store=provider_store) == {route.id}
+    assert not allowed_model_ids(request, "eve", provider_store=provider_store)
+    provider_store.revoke_share_grant(owner="bob", grant_id=grant.id, expected_revision=grant.revision)
+    assert not allowed_model_ids(request, "alice", provider_store=provider_store)

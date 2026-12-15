@@ -4,6 +4,8 @@
 // fullscreened by dragging the title bar. Shown once globally — once the
 // user has dismissed it (or it auto-hides), it never returns.
 
+import { placeProductTip } from './buddyTip.js';
+
 const HINT_SEEN_KEY = 'openclank-hint-drag-to-snap-seen';
 
 // Allow-list of modals where the snap/fullscreen hint makes sense.
@@ -38,7 +40,7 @@ function _modalShouldShowHint(id) {
 let _shown = false;
 let _initialized = false;
 
-function _hasSeen() { return localStorage.getItem(HINT_SEEN_KEY) === '1'; }
+function _hasSeen() { try { return localStorage.getItem(HINT_SEEN_KEY) === '1'; } catch { return false; } }
 function _markSeen() { try { localStorage.setItem(HINT_SEEN_KEY, '1'); } catch {} }
 
 function _isVisible(el) {
@@ -66,8 +68,12 @@ function _onModalOpened(modal) {
 
 function _show(modal) {
   if (_hasSeen()) return;
+  if (!modal.isConnected || !_isVisible(modal) || innerWidth <= 768 ||
+      document.body.classList.contains('tour-active') || document.getElementById('tour-tooltip')) {
+    _shown = false;
+    return;
+  }
   const content = modal.querySelector('.modal-content') || modal;
-  const r = content.getBoundingClientRect();
 
   const pop = document.createElement('div');
   pop.className = 'tour-hint';
@@ -94,9 +100,8 @@ function _show(modal) {
 
   // Prefer placing to the right of the modal; fall back to left, then below.
   pop.style.opacity = '0';
-  requestAnimationFrame(() => {
-    const pw = pop.offsetWidth || 260;
-    const ph = pop.offsetHeight || 200;
+  const stopPlacement = placeProductTip(pop, (pw, ph) => {
+    const r = content.getBoundingClientRect();
     let left = r.right + 14;
     let top  = r.top;
     if (left + pw > window.innerWidth - 8) {
@@ -107,20 +112,24 @@ function _show(modal) {
         if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 14);
       }
     }
-    pop.style.left = left + 'px';
-    pop.style.top  = top  + 'px';
+    return {left, top};
+  });
+  requestAnimationFrame(() => {
     pop.style.opacity = '';
     pop.classList.add('tour-hint-in');
   });
 
   const dismiss = () => {
+    if (pop.classList.contains('tour-hint-out')) return;
+    stopPlacement();
+    clearTimeout(timer);
     pop.classList.add('tour-hint-out');
     setTimeout(() => pop.remove(), 280);
     _markSeen();
   };
   pop.querySelector('.tour-hint-dismiss').addEventListener('click', dismiss);
   // Auto-dismiss after 14s so it doesn't linger forever.
-  setTimeout(() => { if (pop.isConnected) dismiss(); }, 14000);
+  const timer = setTimeout(dismiss, 14000);
 }
 
 function _watchModals() {

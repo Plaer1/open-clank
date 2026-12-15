@@ -6,11 +6,12 @@ from src import mcp_oauth
 def test_registry_resolve_returns_code_and_state():
     async def go():
         fut = mcp_oauth.register_pending("st-1")
-        assert mcp_oauth.resolve_pending("st-1", "the-code") is True
+        assert mcp_oauth.resolve_pending("st-1", "the-code", "https://issuer.example") is True
         return await asyncio.wait_for(fut, timeout=1)
-    code, state = asyncio.run(go())
-    assert code == "the-code"
-    assert state == "st-1"
+    result = asyncio.run(go())
+    assert result.code == "the-code"
+    assert result.state == "st-1"
+    assert result.iss == "https://issuer.example"
 
 
 def test_resolve_unknown_state_is_false():

@@ -54,6 +54,12 @@ Scope = Callable[[Request, str | None], dict[str, str]]
 Publish = Callable[[dict[str, str], str, dict[str, Any]], None]
 
 
+_WORKFLOW_RECEIPTS = {
+    "goal.verified.completed", "class.previewed", "class.published",
+    "hex.general.created", "compare.vote.recorded", "skill.recording.drafted",
+}
+
+
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
@@ -1724,7 +1730,7 @@ def setup_treehouse_routes(
             raise HTTPException(400, detail={"code": "missing_events", "message": "Expected a non-empty events list"})
         if len(events) > 200:
             raise HTTPException(413, detail={"code": "events_too_many", "message": "Ingest at most 200 events per request"})
-        if any(isinstance(event, dict) and (event.get("event_family") or event.get("eventFamily")) in {"goal.verified.completed", "class.previewed", "class.published"} for event in events):
+        if any(isinstance(event, dict) and (event.get("event_family") or event.get("eventFamily")) in _WORKFLOW_RECEIPTS for event in events):
             raise HTTPException(403, detail={"code": "trusted_receipt_required", "message": "This receipt must come from its committed workflow"})
         result = achievement_engine(request).ingest(account_id, events, via="live")
         return {"ok": True, "accountId": account_id, **result}
@@ -1752,7 +1758,7 @@ def setup_treehouse_routes(
             raise HTTPException(400, detail={"code": "bad_backfill", "message": "Expected sourceFamily and records"})
         if len(records) > 500:
             raise HTTPException(413, detail={"code": "backfill_too_large", "message": "Backfill at most 500 records per request"})
-        if any(isinstance(record, dict) and (record.get("event_family") or record.get("eventFamily")) in {"goal.verified.completed", "class.previewed", "class.published"} for record in records):
+        if any(isinstance(record, dict) and (record.get("event_family") or record.get("eventFamily")) in _WORKFLOW_RECEIPTS for record in records):
             raise HTTPException(403, detail={"code": "trusted_receipt_required", "message": "Resume the authoritative workflow journal to deliver this receipt"})
         cursor = body.get("cursor") if isinstance(body.get("cursor"), dict) else {}
         result = achievement_engine(request).backfill(account_id, source_family, records, cursor=cursor)

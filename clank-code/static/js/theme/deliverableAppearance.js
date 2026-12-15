@@ -1,4 +1,5 @@
 // Data-only projection of the theme owner's synchronous state. No settings store.
+const uiFontId = font => font === 'liga-comic-mono' || font === 'comic-clank-mono' ? 'comic-clank' : font;
 const STANDARD = Object.freeze({ id: 'open-clank.deliverable-design', version: '1.0.0', sha256: '21708f3285fd26c50100db6b4467e08b58461ca60ae835ac6f3ea006bdf36675' });
 const ADVANCED = ['userBubbleBg','aiBubbleBg','bubbleBorder','sidebarBg','brandColor','brandMixTo','hamburgerColor','inputBg','inputBorder','sendBtnBg','sendBtnHover','codeBg','codeFg','toggleActive','accentPrimary','accentHover','accentFocus','accentDisabled','accentError','successColor'];
 const ROLES = {
@@ -29,7 +30,7 @@ export function projectDeliverableAppearance(snapshot, resolved, { outputReduced
     }
   }
   return freeze({ standard: { ...STANDARD }, identity: { name: cleanText(snapshot.identity.name, 'custom'), kind: snapshot.identity.kind === 'builtin' ? 'builtin' : 'custom', overridePresent: !!snapshot.identity.overridePresent }, colors, advanced, ...roles,
-    typography: { font: cleanText(snapshot.typography?.font, 'liga-comic-mono'), family: cleanText(fontFamily, 'monospace'), density: cleanText(snapshot.typography?.density, 'comfortable') },
+    typography: { font: uiFontId(cleanText(snapshot.typography?.font, 'comic-clank')), family: cleanText(fontFamily, "'Comic Clank', sans-serif"), density: cleanText(snapshot.typography?.density, 'comfortable') },
     layout: { edgeHardness: Number.isFinite(snapshot.layout?.edgeHardness) ? snapshot.layout.edgeHardness : 50 },
     motion: { reduced: outputReducedMotion === true },
     provenance: { overrideColors: Object.keys(snapshot.overrides?.colors || {}).filter(key => Object.hasOwn(colors,key)), source: 'current-applied-theme' },
@@ -65,8 +66,6 @@ export function readDeliverableThemeRoles(doc = document) {
 const PORTABLE_COLOR = /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})|rgba?\([\d.,%\s/+-]+\)|color\(srgb\s+[\d.\s/%+-]+\))$/i;
 const PORTABLE_FONTS = Object.freeze({
   'comic-clank': "'Comic Clank', sans-serif",
-  'comic-clank-mono': "'Comic Clank Mono', monospace",
-  'liga-comic-mono': "'Liga Comic Mono', 'Fira Code', monospace",
   mono: "'Fira Code', monospace", sans: 'system-ui, sans-serif',
   serif: 'Georgia, serif', opendyslexic: "'OpenDyslexic', sans-serif",
 });
@@ -84,9 +83,9 @@ export function portableDeliverableStyle(appearance) {
     const value = appearance[group]?.[name];
     if (typeof value === 'string' && PORTABLE_COLOR.test(value)) variables[`--oc-${name}`] = value;
   }
-  const fontId = typeof appearance.typography?.font === 'string' ? appearance.typography.font : '';
+  const fontId = typeof appearance.typography?.font === 'string' ? uiFontId(appearance.typography.font) : 'comic-clank';
   const knownFont = Object.hasOwn(PORTABLE_FONTS, fontId);
-  const family = knownFont ? PORTABLE_FONTS[fontId] : 'monospace';
+  const family = knownFont ? PORTABLE_FONTS[fontId] : PORTABLE_FONTS['comic-clank'];
   const density = ['compact','comfortable','spacious'].includes(appearance.typography?.density) ? appearance.typography.density : 'comfortable';
   const hardness = Number.isFinite(appearance.layout?.edgeHardness) ? Math.max(0,Math.min(100,appearance.layout.edgeHardness)) : 50;
   variables['--oc-font-family'] = family;

@@ -1,1 +1,3 @@
+Choose the reference that answers the question. Provider documentation describes model access and limits. Agent documentation describes profiles and permissions. Context and memory references explain what a request can carry or retrieve.
+
 Model/provider references describe endpoints, capabilities and limits; agent/permission references describe profiles and policy; context/memory references describe compaction and state; workspace/extension references cover skills, MCP, formatter and LSP; runtime/sharing references include operator settings. Inspect each entry's current destination and reason. A listed field with writable=false is never permission to edit native configuration.

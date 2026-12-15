@@ -1,8 +1,10 @@
-# Test a format hypothesis
+# Reading the bytes in a toy save file
 
-- Original toy save format: bytes 0–1 are ASCII `GQ`; byte 2 is version 1; bytes 3–4 are an unsigned little-endian coin count; byte 5 is room ID; total length is exactly 6.
+A saved game stores numbers as bytes. A parser reads those bytes in an agreed order. If the file says a room number follows but ends before that byte, the reader needs to stop before using it.
+
+- Each save is exactly six bytes. Starting at position 0, the first two bytes spell `GQ` in ASCII. Byte 2 must hold version 1. Bytes 3 and 4 hold an unsigned coin count. In little-endian order, the first of these is worth its value, and the second is worth 256 times its value. Byte 5 holds the room number.
 - Sample hex `47 51 01 02 01 03` means coins=258, room=3. This is a declared teaching format, not an inferred real-game format.
-- A parser checks magic, version, length and value constraints before creating game state. Test truncation, unknown versions and out-of-range rooms as well as the happy path.
+- Before using the save, the reader checks its length, the identifying letters (the “magic” bytes), the version, and the allowed values. Try a complete valid save, a shortened save, an unfamiliar version, and an invalid room.
 - Archive extraction, editor reconstruction and runtime code analysis answer different questions. Recovering a texture does not recover its material graph, source license or gameplay behavior.
 
-**Self-check:** Decode `47 51 01 05 00 02`. Then give two malformed samples and the exact check each should fail, using valid room IDs 0–3.
+**Self-check:** Read this six-byte save: `47 51 01 05 00 02`. Give its version, coin count, and room. Make two invalid saves and name the check that should reject each. Valid room numbers run from 0 through 3.

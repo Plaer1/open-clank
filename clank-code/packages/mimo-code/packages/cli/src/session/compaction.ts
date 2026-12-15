@@ -25,6 +25,10 @@ import { errorMessage } from "@/util/error"
 import { NamedError } from "@mimo-ai/shared/util/error"
 import path from "path"
 import { SessionPrefixSnapshot } from "./prefix-snapshot"
+import { mediaToolKind } from "@/tool/media-kind"
+import { Database, and, eq, inArray } from "@/storage"
+import { InboxTable } from "@/inbox/inbox.sql"
+import { isBoundaryUser } from "./tail-digest"
 
 const log = Log.create({ service: "session.compaction" })
 
@@ -126,7 +130,7 @@ export function buildFileManifest(messages: MessageV2.WithParts[], env: { worktr
       if (part.type !== "tool" || part.state.status !== "completed") continue
       const inputPath =
         string(part.state.input.file_path) ?? string(part.state.input.path) ?? string(part.state.input.notebook_path)
-      if (part.tool === "read") {
+      if (part.tool === "read" || mediaToolKind(part.tool)) {
         add(inputPath, readLabel(part))
         continue
       }
@@ -233,10 +237,29 @@ function compactedToolCalls(messages: MessageV2.WithParts[]) {
   )
 }
 
+function isSyntheticOnlyUser(message: MessageV2.WithParts) {
+  return (
+    message.info.role === "user" &&
+    message.parts.length > 0 &&
+    message.parts.every((part) => part.type === "text" && part.synthetic === true)
+  )
+}
+
+// A managed history lookup takes Host identifiers, not these Engine message IDs.
+export function overflowRecovery(messages: MessageV2.WithParts[], sessionID: SessionID, actorID: string, request: MessageV2.WithParts) {
+  if (messages.at(-1)?.info.id !== request.info.id || request.info.role !== "user" || request.info.provenance || !request.parts.length ||
+      messages.some(({ info }) => info.sessionID !== sessionID || (info.agentID ?? "main") !== actorID)) return
+  if (request.parts.some(part => part.type !== "text" || part.synthetic || part.ignored)) return
+  const text = request.parts.flatMap(part => part.type === "text" ? [part.text] : []).join("\n")
+  if (!text.trim() || text.length > 2048) return
+  return "Earlier context could not be summarized. The latest user request is reproduced below. " +
+    "Earlier work and constraints are unavailable. Ask the user before acting if they are needed.\n\n" + text
+}
+
 export function buildSummaryMessage(summary: string, trigger: CompactionTrigger, hasTail: boolean) {
   return [
     `<conversation-summary trigger="${trigger}">`,
-    "The earlier conversation has been compacted into the summary below.",
+    "Earlier messages, including user prompts and attachments, have been compacted into the summary below.",
     hasTail
       ? "Complete API rounds that arrived while compaction was running follow this summary."
       : "No additional API rounds arrived while compaction was running.",
@@ -320,7 +343,6 @@ export const layer: Layer.Layer<
 
     const runCompaction = Effect.fnUntraced(function* (input: ProcessInput, progress: Progress) {
       clearGcfSessionViews(input.sessionID)
-      const snapshotLen = input.messages.length
       const parentIdx = input.messages.findLastIndex((m) => m.info.id === input.parentID)
       const parent = parentIdx >= 0 ? input.messages[parentIdx] : undefined
       if (!parent || parent.info.role !== "user") {
@@ -334,7 +356,7 @@ export const layer: Layer.Layer<
         ...parent.info,
         // The compaction agent owns its summarization prompt. The session's
         // extra system prompt is already persisted and will be restored on the
-        // replay/next user turn; injecting it here can change the summary task.
+        // next user turn; injecting it here can change the summary task.
         system: undefined,
         systemMode: undefined,
         harness: promptConfig.harness,
@@ -342,37 +364,9 @@ export const layer: Layer.Layer<
 
       // Reuse the effective conversation before this synthetic boundary without
       // restoring raw history removed by an earlier compaction or checkpoint.
-      const scoped = compactionPart
+      const messages = compactionPart
         ? [...MessageV2.filterCompacted([...input.messages.slice(0, parentIdx)].reverse()), parent]
         : input.messages
-
-      let messages = scoped
-      let replay:
-        | {
-            info: MessageV2.User
-            parts: MessageV2.Part[]
-          }
-        | undefined
-      if (input.overflow) {
-        const idx = scoped.findIndex((m) => m.info.id === input.parentID)
-        for (let i = idx - 1; i >= 0; i--) {
-          const msg = scoped[i]
-          if (msg.info.role === "user" && !msg.parts.some((p) => p.type === "compaction" || p.type === "checkpoint")) {
-            replay = { info: msg.info, parts: msg.parts }
-            messages = scoped.slice(0, i)
-            break
-          }
-        }
-        const hasContent =
-          replay &&
-          messages.some(
-            (m) => m.info.role === "user" && !m.parts.some((p) => p.type === "compaction" || p.type === "checkpoint"),
-          )
-        if (!hasContent) {
-          replay = undefined
-          messages = scoped
-        }
-      }
 
       const agent = yield* agents.get("compaction")
       const history = compactionPart && messages.at(-1)?.info.id === input.parentID ? messages.slice(0, -1) : messages
@@ -403,12 +397,17 @@ export const layer: Layer.Layer<
         modelID: parentModel.id,
         agent: parentAgent.name,
         agentID: requestUser.info.agentID ?? "main",
-        harness: promptConfig.harness,
-        systemMode: promptConfig.systemMode,
-        system: promptConfig.system ?? "",
+        harness: "default",
+        systemMode: "append",
+        system: requestUser.info.system ?? "",
+        format: requestUser.info.format ?? { type: "text" },
         permission: Agent.runtimePermission(parentAgent, parentSession.permission),
       })
-      const frozen = yield* SessionPrefixSnapshot.get(input.sessionID, profileKey)
+      const frozen = yield* SessionPrefixSnapshot.getFrozen({
+        sessionID: input.sessionID,
+        profileKey,
+        hostSystem: promptConfig.system,
+      })
       if (!frozen) {
         log.warn("compaction prefix snapshot missing", { sessionID: input.sessionID, profileKey })
       }
@@ -438,14 +437,14 @@ export const layer: Layer.Layer<
       const cfg = input.cfg ?? (yield* config.get())
       const budget = preserveRecentBudgetFor(cfg, parentModel)
       const rounds = groupByApiRound(history)
-      const eligible = compactionPart ? rounds.slice(Math.max(1, rounds.length - Math.max(0, tailTurnsFor(cfg)))).flat() : []
+      const eligible = compactionPart && !input.overflow ? rounds.slice(Math.max(1, rounds.length - Math.max(0, tailTurnsFor(cfg)))).flat() : []
       const languageProvider = (yield* provider.getLanguage(parentModel)).provider
       const retained = yield* buildTail({ messages: eligible, model: parentModel, budget, languageProvider })
       const retainedIndex = retained.length ? history.findIndex((item) => item.info.id === retained[0].info.id) : history.length
       const head = history.slice(0, retainedIndex < 0 ? history.length : retainedIndex)
       const retainedCost = retained.length ? Token.estimate(JSON.stringify(yield* Effect.promise(() =>
         MessageV2.toModelMessages(retained, parentModel, { languageProvider })))) : 0
-      const msgs = structuredClone(head)
+      const msgs = structuredClone(input.overflow ? shrinkLargeToolResults(head) : head)
       yield* plugin.trigger("experimental.chat.messages.transform", {}, { messages: msgs })
       // Only one unchanged host-attested text part and the fixed compiler
       // summary prompt can form a candidate. All other inputs stay unknown.
@@ -572,35 +571,51 @@ export const layer: Layer.Layer<
         return "stop" as const
       })
 
+      let outcome = result
+      let fallbackSummary: string | undefined
       if (result === "overflow") {
-        processor.message.error = new MessageV2.ContextOverflowError({
-          message: replay
-            ? "Conversation history too large to compact - exceeds model context limit"
-            : input.overflow
-              ? "Session too large to compact - context exceeds model limit even after stripping media"
-              : "Session too large to compact - context exceeds model limit at the message boundary",
-        }).toObject()
-        processor.message.finish = "error"
+        fallbackSummary = compactionPart && input.overflow && head.length
+          ? overflowRecovery(input.messages.slice(0, parentIdx), input.sessionID, input.agentID ?? "main", requestUser)
+          : undefined
+        if (!fallbackSummary) {
+          processor.message.error = new MessageV2.ContextOverflowError({
+            message: "Session too large to compact safely; the original history is retained",
+          }).toObject()
+          processor.message.finish = "error"
+          yield* session.updateMessage(processor.message)
+          return yield* rollback("Compaction exceeded the model context limit")
+        }
+        const now = Date.now()
+        processor.message.error = undefined
+        processor.message.finish = "stop"
+        processor.message.time.completed ??= now
         yield* session.updateMessage(processor.message)
-        return yield* rollback("Compaction exceeded the model context limit")
+        yield* session.updatePart({ id: PartID.ascending(), sessionID: input.sessionID, messageID: msg.id,
+          type: "text", text: fallbackSummary, time: { start: now, end: now } })
+        outcome = "continue"
+        maintenanceWire = undefined
       }
 
-      if (result === "text-repeat") return yield* rollback("Compaction produced repeated text")
-      if (result === "stop") return yield* rollback("Compaction failed before producing a summary")
+      if (outcome === "text-repeat") return yield* rollback("Compaction produced repeated text")
+      if (outcome === "stop") return yield* rollback("Compaction failed before producing a summary")
       // The compaction processor is created without awaitNewInput, so no input supersedes it.
-      if (result === "superseded") return yield* Effect.die(new Error("Compaction step cannot be superseded"))
+      if (outcome === "superseded") return yield* Effect.die(new Error("Compaction step cannot be superseded"))
       if (
+        !fallbackSummary &&
         !MessageV2.parts(msg.id).some((part) => part.type === "text" && part.text.trim().length > 0)
       )
         return yield* rollback("Compaction produced no usable summary")
 
+      let hasArrivedUser = false
       let droppedArrived = false
       if (compactionPart) {
         const current = yield* session.messages({
           sessionID: input.sessionID,
           agentID: input.agentID ?? "main",
         })
-        const arrived = current.slice(snapshotLen).filter((message) => message.info.id !== msg.id)
+        const boundaryIndex = current.findIndex(item => item.info.id === input.parentID)
+        if (boundaryIndex < 0) return yield* rollback("Compaction boundary disappeared")
+        const arrived = current.slice(boundaryIndex + 1).filter((message) => message.info.id !== msg.id)
         const tail = yield* buildTail({
           messages: arrived,
           model: parentModel,
@@ -610,10 +625,56 @@ export const layer: Layer.Layer<
         const keptIndex = tail.length ? arrived.findIndex((item) => item.info.id === tail[0].info.id) : arrived.length
         const omitted = arrived.slice(0, keptIndex < 0 ? arrived.length : keptIndex)
         droppedArrived = omitted.length > 0
-        const summary = MessageV2.parts(msg.id)
-          .filter((part): part is MessageV2.TextPart => part.type === "text")
-          .map((part) => part.text)
-          .join("\n")
+        const arrivedUsers = arrived.filter(
+          (message) =>
+            message.info.role === "user" &&
+            !isBoundaryUser(message) &&
+            !isSyntheticOnlyUser(message) &&
+            !message.info.provenance,
+        )
+        const tailIDs = new Set(tail.map((message) => message.info.id))
+        const receiptStates = new Map<MessageID, string[]>()
+        for (let offset = 0; offset < arrivedUsers.length; offset += 256) {
+          const ids = arrivedUsers.slice(offset, offset + 256).map(message => message.info.id)
+          const rows = yield* Effect.sync(() =>
+            Database.use((db) =>
+              db
+                .select({ id: InboxTable.input_message_id, state: InboxTable.state })
+                .from(InboxTable)
+                .where(
+                  and(
+                    eq(InboxTable.receiver_session_id, input.sessionID),
+                    eq(InboxTable.receiver_actor_id, input.agentID ?? "main"),
+                    inArray(InboxTable.input_message_id, ids),
+                  ),
+                )
+                .all(),
+            ),
+          )
+          for (const row of rows) {
+            if (!row.id) continue
+            const states = receiptStates.get(row.id) ?? []
+            states.push(row.state)
+            receiptStates.set(row.id, states)
+          }
+        }
+        const liveArrivals = arrivedUsers.filter((message) => {
+          const states = receiptStates.get(message.info.id)
+          if (states && states.length > 0) {
+            return states.some((state) => state !== "cancelled" && state !== "rejected")
+          }
+          return message.info.id > msg.id
+        })
+        if (liveArrivals.some(message => !tailIDs.has(message.info.id))) {
+          return yield* rollback("Incoming user input exceeds the compaction tail budget; the original history is retained")
+        }
+        hasArrivedUser = liveArrivals.length > 0
+        const summary =
+          fallbackSummary ??
+          MessageV2.parts(msg.id)
+            .filter((part): part is MessageV2.TextPart => part.type === "text")
+            .map((part) => part.text)
+            .join("\n")
         const trigger: CompactionTrigger = input.overflow ? "provider-overflow" : input.auto ? "automatic" : "manual"
         yield* session.updatePart({
           ...compactionPart,
@@ -634,92 +695,64 @@ export const layer: Layer.Layer<
         progress.projected = true
       }
 
-      if (result === "continue" && input.auto) {
-        if (replay) {
-          const original = replay.info
-          const replayMsg = yield* session.updateMessage({
+      if (outcome === "continue" && input.auto && !hasArrivedUser) {
+        const info = yield* provider.getProvider(userMessage.model.providerID)
+        if (
+          (yield* plugin.trigger(
+            "experimental.compaction.autocontinue",
+            {
+              sessionID: input.sessionID,
+              agent: userMessage.agent,
+              model: yield* provider.getModel(userMessage.model.providerID, userMessage.model.modelID),
+              provider: {
+                source: info.source,
+                info,
+                options: info.options,
+              },
+              message: userMessage,
+              overflow: input.overflow === true,
+            },
+            { enabled: true },
+          )).enabled
+        ) {
+          const continueMsg = yield* session.updateMessage({
             id: MessageID.ascending(),
             role: "user",
             sessionID: input.sessionID,
             agentID: input.agentID ?? undefined,
             time: { created: Date.now() },
-            agent: original.agent,
-            model: original.model,
-            format: original.format,
-            tools: original.tools,
-            task_id: original.task_id,
-            system: promptConfig.system,
-            systemMode: promptConfig.systemMode,
-            harness: promptConfig.harness,
+            agent: userMessage.agent,
+            model: userMessage.model,
+            format: requestUser.info.format,
+            tools: requestUser.info.tools,
+            task_id: requestUser.info.task_id ?? userMessage.task_id,
           })
-          for (const part of replay.parts) {
-            if (part.type === "compaction") continue
-            yield* session.updatePart({
-              ...part,
-              id: PartID.ascending(),
-              messageID: replayMsg.id,
-              sessionID: input.sessionID,
-            })
-          }
-        }
-
-        if (!replay) {
-          const info = yield* provider.getProvider(userMessage.model.providerID)
-          if (
-            (yield* plugin.trigger(
-              "experimental.compaction.autocontinue",
-              {
-                sessionID: input.sessionID,
-                agent: userMessage.agent,
-                model: yield* provider.getModel(userMessage.model.providerID, userMessage.model.modelID),
-                provider: {
-                  source: info.source,
-                  info,
-                  options: info.options,
-                },
-                message: userMessage,
-                overflow: input.overflow === true,
-              },
-              { enabled: true },
-            )).enabled
-          ) {
-            const continueMsg = yield* session.updateMessage({
-              id: MessageID.ascending(),
-              role: "user",
-              sessionID: input.sessionID,
-              agentID: input.agentID ?? undefined,
-              time: { created: Date.now() },
-              agent: userMessage.agent,
-              model: userMessage.model,
-              task_id: userMessage.task_id,
-            })
-            const text =
-              (input.overflow
-                ? "The previous request exceeded the provider's size limit due to large media attachments. The conversation was compacted and media files were removed from context. If the user was asking about attached images or files, explain that the attachments were too large to process and suggest they try again with smaller or fewer files.\n\n"
-                : "") +
-              "Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed."
-            yield* session.updatePart({
-              id: PartID.ascending(),
-              messageID: continueMsg.id,
-              sessionID: input.sessionID,
-              type: "text",
-              // Internal marker for auto-compaction followups so provider plugins
-              // can distinguish them from manual post-compaction user prompts.
-              // This is not a stable plugin contract and may change or disappear.
-              metadata: { compaction_continue: true },
-              synthetic: true,
-              text,
-              time: {
-                start: Date.now(),
-                end: Date.now(),
-              },
-            })
-          }
+          const text =
+            (input.overflow
+              ? "The previous request exceeded the provider's context limit and the conversation was compacted. If you need to inspect user-provided files or media mentioned in the summary, read them by path or through authorized history; if an attachment is still too large to process, explain that to the user.\n\n"
+              : "") +
+            "Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed."
+          yield* session.updatePart({
+            id: PartID.ascending(),
+            messageID: continueMsg.id,
+            sessionID: input.sessionID,
+            type: "text",
+            // Internal marker for auto-compaction followups so provider plugins
+            // can distinguish them from manual post-compaction user prompts.
+            // This is not a stable plugin contract and may change or disappear.
+            metadata: { compaction_continue: true },
+            synthetic: true,
+            text,
+            time: {
+              start: Date.now(),
+              end: Date.now(),
+            },
+          })
         }
       }
 
       if (processor.message.error) return "stop"
-      if (result === "continue") {
+      if (outcome === "continue") {
         // Exact identity is useful even while source/wire coverage remains
         // incomplete. Failure to enumerate does not fail compaction.
         let summaryPartIDs: PartID[] | undefined
@@ -761,7 +794,7 @@ export const layer: Layer.Layer<
           }} : {}),
         })
       }
-      return result
+      return outcome
     })
 
     // A failed compaction leaves no boundary. `rollback` covers the outcomes

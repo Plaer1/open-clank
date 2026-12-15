@@ -95,8 +95,10 @@ describe("resolveThresholds", () => {
     expect(resolveThresholds(["187K"], 200_000)).toEqual([187_000])
   })
 
-  test("throws when window is too small", () => {
-    expect(() => resolveThresholds(["1K"], 10_000)).toThrow(/too small/)
+  test("skips checkpoint writes when the safety reserve fills the window", () => {
+    expect(resolveThresholds(["40%", "1K"], 3686)).toEqual([])
+    expect(resolveThresholds(["1K"], 4096, 4096)).toEqual([])
+    expect(() => resolveThresholds(["invalid"], 4096)).toThrow(/Invalid checkpoint threshold/)
   })
 
   test("returns empty array for empty input", () => {

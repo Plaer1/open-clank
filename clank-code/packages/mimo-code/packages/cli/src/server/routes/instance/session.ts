@@ -20,7 +20,7 @@ import { Database, and, desc, eq, lt, or } from "@/storage"
 import { sql } from "drizzle-orm"
 import { MessageTable, PartTable, SessionTable } from "@/session/session.sql"
 import { projectContextInspection } from "@/session/context-inspection"
-import { fitInspection, inspectionBindingCurrent, inspectTranscript } from "@/session/actor-inspection"
+import { fitInspection, inspectionBindingCurrent, inspectTranscript, workerSlicePath } from "@/session/actor-inspection"
 import { InboxTable } from "@/inbox/inbox.sql"
 import { readWorkflowSource } from "@/session/workflow-source"
 import { Hono } from "hono"
@@ -448,6 +448,31 @@ export const SessionRoutes = lazy(() =>
           consumedAt: receipt.consumed_at,
         }))
       }),
+    )
+    .post(
+      "/:sessionID/actors/:actorID/stop",
+      validator("param", z.object({ sessionID: SessionID.zod, actorID: z.string().min(1).max(200) })),
+      validator("json", z.strictObject({ executionRevision: z.number().int().positive().safe() })),
+      async (c) => {
+        const result = await runRequest("SessionRoutes.stopWorker", c, Effect.gen(function* () {
+          const { sessionID, actorID } = c.req.valid("param")
+          const { executionRevision } = c.req.valid("json")
+          const registry = yield* ActorRegistry.Service
+          const actor = yield* registry.get(sessionID, actorID)
+          if (actorID === "main" || !actor || actor.mode === "main")
+            return yield* Effect.fail(new HTTPException(404, { message: "Worker unavailable" }))
+          if (actor.executionRevision !== executionRevision || actor.status !== "running")
+            return { stopped: actor.executionRevision === executionRevision && actor.lastOutcome === "cancelled" }
+          const runner = spawnRef.current
+          if (!runner) return yield* Effect.fail(new HTTPException(503, { message: "Worker runner unavailable" }))
+          yield* runner.cancel(sessionID, actorID, "forced", undefined, revision => revision === executionRevision)
+          const settled = yield* registry.get(sessionID, actorID)
+          if (settled?.executionRevision === executionRevision && settled.status === "running")
+            return yield* Effect.fail(new HTTPException(409, { message: "Worker is still running" }))
+          return { stopped: settled?.executionRevision === executionRevision && settled.lastOutcome === "cancelled" }
+        }))
+        return c.json(result)
+      },
     )
     .post(
       "/:sessionID/actors/:actorID/input/:requestID/resume",
@@ -1053,7 +1078,7 @@ export const SessionRoutes = lazy(() =>
           throw new HTTPException(409, { message: "inspection changed" })
         const page = fitInspection({ transcriptVersion:1, actorID, sessionID, executionRevision:actor.executionRevision, status:actor.status,
           messages:messages.slice(0,20), ...(messages.length > 20 ? {messageNext:messages[19]!.id} : {}), receipts, coverage:"partial" }, 39000)
-        return {...page, communication: {coverage: "partial", items: communication}}
+        return {...page, slicePath:workerSlicePath(sessionID,actorID,actor.executionRevision), communication: {coverage: "partial", items: communication}}
       }),
     )
     .get(
@@ -2177,6 +2202,7 @@ export const SessionRoutes = lazy(() =>
         operationId: "session.create",
         responses: {
           ...errors(400),
+          409: { description: "Session id already exists", content: { "application/json": { schema: resolver(Session.IdConflict) } } },
           200: {
             description: "Successfully created session",
             content: {

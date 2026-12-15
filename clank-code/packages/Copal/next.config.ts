@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 
 const nextConfig: NextConfig = {
   // Pure static export -> writes ./out, served by app.py (no Node server at runtime).
@@ -11,12 +12,9 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   reactStrictMode: false,
-  // Lock Turbopack's root to THIS project dir. Without it Next infers the
-  // workspace root from lockfiles and picks a parent directory because a
-  // stray package-lock.json exists there — which makes Turbopack scan/build
-  // from the wrong root. __dirname is always this next.config.ts's directory.
+  // The mind map imports the shared journal model from clank-code/static.
   turbopack: {
-    root: __dirname,
+    root: path.resolve(__dirname, "../.."),
   },
 };
 

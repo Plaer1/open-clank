@@ -30,7 +30,6 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from core.middleware import require_admin
 from src.auth_helpers import allowed_model_ids, effective_user, require_user
 from src.model_catalog import build_model_catalog
-from src.openclank.instance_mode import testing_server
 from src.openclank.provider_control import (
     BoundProviderEngine,
     ManagedProviderEngineControl,
@@ -1217,8 +1216,6 @@ def _raise_engine_error(exc: Exception) -> None:
 
 def _provider_public_origin(request: Request) -> str:
     local_hosts = {"localhost", "127.0.0.1", "::1", "testserver"}
-    if testing_server():
-        local_hosts.add("127.0.0.2")
     configured = (
         os.getenv("OAUTH_REDIRECT_BASE_URL", "").strip()
         or os.getenv("APP_PUBLIC_URL", "").strip()
@@ -2592,6 +2589,46 @@ def setup_provider_v1_routes(
         except Exception as exc:
             _raise_engine_error(exc)
 
+    def skeleton_owner(request: Request):
+        require_admin(request)
+        if request.url.scheme != "https" and request.url.hostname not in {"localhost", "127.0.0.1", "::1"}:
+            raise HTTPException(403, "Use HTTPS or localhost to import a key")
+        auth = request.app.state.auth_manager
+        owner = auth.get_username_for_token(request.cookies.get("open_clank_session"))
+        if (not owner or owner != getattr(request.state, "current_user", None)
+                or getattr(request.state, "api_token", False)
+                or getattr(request.state, "internal_tool_authenticated", False)):
+            raise HTTPException(403, "An administrator browser session is required")
+        return owner, auth.account_id(owner)
+
+    def skeleton_destination(row):
+        return (row.enabled and row.kind == "official" and row.billing_lane == "metered_api"
+                and not row.normalized_url and row.family_id not in {"agy", "antigravity"})
+
+    @router.get("/skeleton-key/destinations")
+    def skeleton_destinations(request: Request):
+        owner, account = skeleton_owner(request)
+        return {"account": account, "owner": owner, "connections": [
+            {"id": row.id, "provider": row.family_id, "label": row.label}
+            for row in store.list_connections(owner=owner) if skeleton_destination(row)
+        ]}
+
+    @router.post("/skeleton-key/{connection_id}")
+    async def import_selected_key(connection_id: str, payload: AccountCreate, request: Request):
+        owner, account = skeleton_owner(request)
+        if not account or request.headers.get("X-OpenClank-Account") != account:
+            raise HTTPException(409, "The active account changed")
+        if request.headers.get("Origin") != str(request.base_url).rstrip("/"):
+            raise HTTPException(403, "Same-origin request required")
+        try:
+            row = store.get_connection(owner=owner, connection_id=connection_id)
+        except ProviderStoreError as exc:
+            _raise_store_error(exc)
+        if not skeleton_destination(row) or request.headers.get("X-OpenClank-Provider") != row.family_id:
+            raise HTTPException(409, "Provider destination changed")
+        await create_account(connection_id, payload, request, request.headers.get("Idempotency-Key"))
+        return {"imported": True}
+
     @router.get("/accounts/{account_id}")
     def get_account(account_id: str, request: Request, response: Response):
         owner = _provider_owner(request)
@@ -3897,11 +3934,8 @@ def setup_provider_v1_routes(
             "catalog": catalog,
             "endpoint_id": endpoint_id,
             "endpoint_name": endpoint_name,
-            "category": (
-                "api"
-                if first.shared
-                else ("local" if first.connection_kind == "local" else "api")
-            ),
+            "category": {"subscription": "subscription", "local": "local"}.get(first.billing_lane, "api"),
+            "billing_lane": first.billing_lane,
             "endpoint_kind": "shared" if first.shared else first.connection_kind,
             "model_type": "llm",
             "virtual": True,
@@ -3924,7 +3958,6 @@ def setup_provider_v1_routes(
             item.update(
                 {
                     "connection_id": first.connection_id,
-                    "billing_lane": first.billing_lane,
                     "family_id": first.family_id,
                 }
             )

@@ -6,6 +6,7 @@
  * state that feeds these caches lives outside the GPU — these are render
  * resources only and are safe to drop at any time.
  */
+import { surfaceBackingScale } from './surfaceBudget.js';
 
 /**
  * LRU cache with a hard entry cap.
@@ -161,6 +162,14 @@ export function createResourceBudget({ maxParticles = 4096, maxPaintCells = 2000
       paintCells = 0;
     },
   };
+}
+
+// The artwork surface class (surfaceBudget.js) as a canvas allocation; device limits lower the side cap.
+export function artworkCanvasAllocation(width, height, pixelRatio, limits = {}) {
+  const maxSide = Math.min(limits.maxRenderbufferSize || 4096, limits.maxViewportDims || 4096);
+  const scale = surfaceBackingScale('artwork', width, height, Math.min(pixelRatio || 1, limits.maxDpr || 2), maxSide);
+  return { width: Math.max(1, Math.floor(width * scale)), height: Math.max(1, Math.floor(height * scale)),
+    dpr: scale, clamped: scale < pixelRatio };
 }
 
 /**

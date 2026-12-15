@@ -10,16 +10,17 @@ import json
 import os
 import sys
 import re
-import stat
 import time
 import unicodedata
 import uuid
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from pathlib import Path, PurePosixPath
-from typing import Any, Callable, Literal, Mapping
+from typing import Any, Awaitable, BinaryIO, Callable, Literal, Mapping
 from urllib.parse import quote
 
+from anyio import CancelScope
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, ValidationError, model_validator
@@ -29,6 +30,7 @@ from src.openclank.file_policy import FilePolicyError, FilePolicyRepository
 from src.openclank.chat_lifecycle import ChatLifecycleService
 from src.openclank.files_facade import FilesFacade, FilesFacadeError, ProviderContext
 from src.openclank.files_host_provider import HostFilesProvider
+from src.openclank.provider_file_content import open_provider_file
 from src.openclank.files_principal import files_principal
 from src.openclank.files_managed_providers import (
     CopalFilesProvider,
@@ -552,6 +554,13 @@ class BinderResolveRequest(_StrictModel):
     expected_descriptor: dict[str, Any]
 
 
+class JournalFoldersRequest(_StrictModel):
+    expected_account_id: str = Field(min_length=1, max_length=256)
+    descriptor: dict[str, Any]
+    operation: Literal["list", "add", "remove"] = "list"
+    path: list[str] = Field(default_factory=list, max_length=64)
+
+
 class BinderCreateRequest(_StrictModel):
     resource_ref: str = Field(min_length=8, max_length=16_384)
     name: str = Field(min_length=1, max_length=256)
@@ -851,7 +860,7 @@ _ACTIVE_DOWNLOAD_TYPES = {
     "text/xml",
     "application/pdf",
 }
-_RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
+_RANGE_RE = re.compile(r"bytes=([0-9]*)-([0-9]*)")
 
 
 def _download_filename(value: str) -> tuple[str, str]:
@@ -873,37 +882,40 @@ def _range(value: str | None, size: int) -> tuple[int, int] | None:
     start_raw, end_raw = match.groups()
     if not start_raw and not end_raw:
         raise FilesFacadeError("requested range is unavailable", code="invalid_range")
+    def bounded_number(raw: str) -> int:
+        digits = raw.lstrip("0")
+        if len(digits) > len(str(size)):
+            return size
+        return min(int(digits or "0"), size)
+
     if not start_raw:
-        suffix = int(end_raw)
+        suffix = bounded_number(end_raw)
         if suffix <= 0:
             raise FilesFacadeError("requested range is unavailable", code="invalid_range")
         start = max(0, size - suffix)
         end = size - 1
     else:
-        start = int(start_raw)
-        end = int(end_raw) if end_raw else size - 1
+        start = bounded_number(start_raw)
+        end = bounded_number(end_raw) if end_raw else size - 1
         if start >= size or end < start:
             raise FilesFacadeError("requested range is unavailable", code="invalid_range")
         end = min(end, size - 1)
     return start, end
 
 
-def _open_path_content(content) -> tuple[int, os.stat_result]:
-    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
-    try:
-        descriptor = os.open(content.path, flags)
-        current = os.fstat(descriptor)
-    except OSError as exc:
+class _OwnedContentResponse(StreamingResponse):
+    """Release the content source when response sending ends or disconnects."""
+
+    def __init__(self, body, *, close: Callable[[], Awaitable[None]], **kwargs):
+        super().__init__(body, **kwargs)
+        self._close = close
+
+    async def __call__(self, scope, receive, send):
         try:
-            os.close(descriptor)
-        except (NameError, OSError):
-            pass
-        raise FilesFacadeError("resource content is unavailable", code="resource_unavailable") from exc
-    identity = (int(current.st_dev), int(current.st_ino), int(current.st_size), int(current.st_mtime_ns))
-    if not stat.S_ISREG(current.st_mode) or (content.expected_identity and identity != content.expected_identity):
-        os.close(descriptor)
-        raise FilesFacadeError("resource changed before it could be opened", code="resource_changed")
-    return descriptor, current
+            await super().__call__(scope, receive, send)
+        finally:
+            with CancelScope(shield=True):
+                await self._close()
 
 
 def setup_files_facade_routes(
@@ -3642,6 +3654,52 @@ def setup_files_facade_routes(
         except FilesFacadeError as error:
             _raise(error)
 
+    @router.post("/binders/folders")
+    async def journal_folders(body: JournalFoldersRequest, request: Request):
+        from routes import prefs_routes as prefs
+        username, account, catalog = _binder_catalog(request)
+        binder_id = body.descriptor.get("id")
+        if not isinstance(binder_id, str) or account != body.expected_account_id:
+            raise HTTPException(409, "Journal account changed")
+        descriptor = catalog["descriptors"].get(binder_id)
+        if descriptor != body.descriptor or binder_id not in catalog["configuredIds"] or not descriptor["enabled"]:
+            raise HTTPException(409, "Journal changed or is unavailable")
+        source = descriptor["source"]
+        ctx = context(request, workspace=source["workspaceId"])
+        if ctx.owner_subject_id != account:
+            raise HTTPException(409, "Journal account changed")
+        if body.operation != "list" and (not body.path or any(
+            not part.strip() or part in {".", ".."} or "/" in part or "\\" in part or
+            any(ord(c) < 32 or ord(c) == 127 or 0xD800 <= ord(c) <= 0xDFFF for c in part)
+            or len(part.encode("utf-8")) > 255 for part in body.path
+        )):
+            raise HTTPException(422, "Invalid Journal folder name")
+        try:
+            await facade(request, copal_workspace=source["workspaceId"]).resolve_binder_folder(ctx, source=source)
+        except FilesFacadeError as error:
+            _raise(error)
+        key = json.dumps([account, binder_id, source["workspaceId"], source["corpus"], source["root"]], separators=(",", ":"))
+        with prefs.PREFERENCE_LOCK:
+            new_user, new_account, latest = _binder_catalog(request)
+            if (new_user, new_account) != (username, account) or latest["descriptors"].get(binder_id) != descriptor or binder_id not in latest["configuredIds"] or repository.generation() != ctx.policy_generation:
+                raise HTTPException(409, "Journal changed or is unavailable")
+            current = prefs._load_for_user(username)
+            records = current.get("journal_folders", {})
+            paths = set(records.get(key, []))
+            path = "/".join(body.path)
+            if body.operation == "add":
+                paths.update("/".join(body.path[:i]) for i in range(1, len(body.path) + 1))
+                if len(paths) > 4096:
+                    raise HTTPException(422, "Journal folder limit reached")
+            elif body.operation == "remove":
+                if any(item.startswith(path + "/") for item in paths):
+                    raise HTTPException(409, "Remove nested folders first")
+                paths.discard(path)
+            if body.operation != "list":
+                current["journal_folders"] = {**records, key: sorted(paths)}
+                prefs._save_for_user(username, current, allow_binder_catalog=True)
+            return {"paths": sorted(paths)}
+
     @router.post("/binders/preview")
     async def preview_binder(body: BinderPreviewRequest, request: Request):
         from routes import prefs_routes as prefs
@@ -5366,11 +5424,10 @@ def setup_files_facade_routes(
     async def content_response(resource_ref, request, purpose="download", *, source_context=None, expected_revision=None, access_guard=None):
         """Download one provider resource through its opaque canonical ref.
 
-        This compatibility data plane opens provider-owned files once and keeps
-        the descriptor for the response. Host files will use the admitted Rust/
-        Tonic handle transport instead; no raw provider ID or path is accepted.
+        Provider-owned files are opened once and held for the response.
+        Host files use the admitted Rust handle stream.
         """
-        descriptor = None
+        handle = None
         try:
             ctx = source_context or context_for_ref(request, resource_ref)
             files = facade(request, copal_workspace=ctx.workspace_id)
@@ -5386,10 +5443,11 @@ def setup_files_facade_routes(
                 current_resource = await files.stat(ctx, resource_ref=resource_ref)
                 if current_resource.get("revision") != expected_revision:
                     raise FilesFacadeError("Submitted source changed; its saved evidence remains preserved", code="resource_changed")
-            if not guard():
+            allowed = await run_in_threadpool(guard) if source.path is not None else guard()
+            if not allowed:
                 raise FilesFacadeError("Submitted evidence access was revoked", code="permission_denied")
             if source.path is not None:
-                descriptor, current = _open_path_content(source)
+                handle, current = await run_in_threadpool(open_provider_file, source)
                 size = int(current.st_size)
                 modified_ms = int(current.st_mtime_ns // 1_000_000)
             elif source.stream is not None:
@@ -5411,9 +5469,6 @@ def setup_files_facade_routes(
             try:
                 selected = None if (if_range and if_range.strip() != etag) else _range(range_header, size)
             except FilesFacadeError as error:
-                if descriptor is not None:
-                    os.close(descriptor)
-                    descriptor = None
                 raise HTTPException(
                     416,
                     detail={"code": error.code, "message": str(error)},
@@ -5458,39 +5513,49 @@ def setup_files_facade_routes(
             if selected is not None:
                 headers["Content-Range"] = f"bytes {start}-{end}/{size}"
             if request.method == "HEAD":
-                if descriptor is not None:
-                    os.close(descriptor)
                 return Response(status_code=status_code, media_type=media_type, headers=headers)
 
             if source.stream is not None:
                 async def guarded_stream():
-                    async for chunk in source.stream(start, response_size):
-                        if not guard():
-                            raise _policy_aborted()
-                        yield chunk
+                    chunks = source.stream(start, response_size)
+                    try:
+                        async for chunk in chunks:
+                            if not guard():
+                                raise _policy_aborted()
+                            yield chunk
+                    finally:
+                        close = getattr(chunks, "aclose", None)
+                        if close is not None:
+                            with CancelScope(shield=True):
+                                await close()
 
                 body = guarded_stream()
-            elif descriptor is not None:
-                def path_chunks():
-                    remaining = response_size
-                    try:
-                        with os.fdopen(descriptor, "rb", closefd=True) as handle:
-                            handle.seek(start)
-                            while remaining > 0:
-                                if not guard():
-                                    raise _policy_aborted()
-                                chunk = handle.read(min(256 * 1024, remaining))
-                                if not chunk:
-                                    break
-                                remaining -= len(chunk)
-                                yield chunk
-                    finally:
-                        try:
-                            os.close(descriptor)
-                        except OSError:
-                            pass
+                return _OwnedContentResponse(
+                    body, close=body.aclose, status_code=status_code, media_type=media_type, headers=headers,
+                )
+            elif handle is not None:
+                pinned = handle
 
-                body = path_chunks()
+                def path_chunks():
+                    pinned.seek(start)
+                    remaining = response_size
+                    while remaining > 0:
+                        if not guard():
+                            raise _policy_aborted()
+                        chunk = pinned.read(min(256 * 1024, remaining))
+                        if not guard():
+                            raise _policy_aborted()
+                        if not chunk:
+                            raise FilesFacadeError("resource changed during transfer", code="resource_changed")
+                        remaining -= len(chunk)
+                        yield chunk
+
+                response = _OwnedContentResponse(
+                    path_chunks(), close=lambda: run_in_threadpool(pinned.close),
+                    status_code=status_code, media_type=media_type, headers=headers,
+                )
+                handle = None
+                return response
             else:
                 data = source.data or b""
 
@@ -5503,16 +5568,15 @@ def setup_files_facade_routes(
                 body = data_chunks()
             return StreamingResponse(body, status_code=status_code, media_type=media_type, headers=headers)
         except FilesFacadeError as error:
-            if descriptor is not None:
-                try:
-                    os.close(descriptor)
-                except OSError:
-                    pass
             if error.code == "invalid_range":
                 # Do not disclose a resource's size unless its owner-bound ref
                 # already resolved; the generic 416 body remains machine readable.
                 raise HTTPException(416, detail={"code": error.code, "message": str(error)}) from error
             _raise(error)
+        finally:
+            if handle is not None:
+                with CancelScope(shield=True):
+                    await run_in_threadpool(handle.close)
 
     @router.get("/thumbnail/{resource_ref}")
     async def thumbnail(

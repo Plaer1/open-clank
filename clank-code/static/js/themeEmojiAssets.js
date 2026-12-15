@@ -11,11 +11,9 @@ let activeLoads = 0;
 const loadWaiters = [];
 let catalogState = 'loading';
 let cacheEpoch = 0;
-let catalogueGeneration = null;
 
-export function invalidateThemeEmojiAssets(generation = null) {
+export function invalidateThemeEmojiAssets() {
   cacheEpoch++;
-  catalogueGeneration = generation;
   catalogPromise = null;
   catalogIndexPromise = null;
   loaded.clear();
@@ -24,45 +22,6 @@ export function invalidateThemeEmojiAssets(generation = null) {
   catalogState = 'loading';
 }
 
-
-async function localStateRequest(path, body = null) {
-  const response = await fetch(`/api/theme-emoji/local/${path}`, {
-    credentials:'same-origin', cache:'no-store',
-    ...(body === null ? {} : { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) }),
-  });
-  if (!response.ok) throw new Error('Local emoji theme state is unavailable');
-  const value = await response.json();
-  if (!value || typeof value !== 'object' || Array.isArray(value)
-      || !['unknown','accepted','declined','revoked'].includes(value.consent)
-      || !Number.isSafeInteger(value.consent_revision) || value.consent_revision < 0
-      || !Number.isSafeInteger(value.generation) || value.generation < 0
-      || typeof value.ready !== 'boolean' || (value.ready && value.consent !== 'accepted')
-      || typeof value.acquisition_available !== 'boolean'
-      || (value.catalogue_generation != null && (!Number.isSafeInteger(value.catalogue_generation) || value.catalogue_generation < 0))
-      || (value.selection_id != null && !/^[a-f0-9]{32}$/.test(value.selection_id))
-      || (value.prompt_required != null && typeof value.prompt_required !== 'boolean')
-      || (path === 'selection' && (!value.selection_id || typeof value.prompt_required !== 'boolean'))) {
-    throw new Error('Local emoji theme state is invalid');
-  }
-  return value;
-}
-
-export const readThemeEmojiLocalState = (accountId, { includeInventory = true } = {}) => localStateRequest(`status?expected_account_id=${encodeURIComponent(accountId)}&include_inventory=${includeInventory}`);
-export const beginThemeEmojiSelection = (accountId, pattern) => localStateRequest('selection', {pattern, expected_account_id:accountId});
-export const decideThemeEmojiSelection = (accountId, selectionId, revision, accepted) => localStateRequest('decision', {
-  selection_id:selectionId, expected_revision:revision, accepted, expected_account_id:accountId,
-});
-export const revokeThemeEmojiConsent = (accountId, revision) => localStateRequest('revoke', {expected_revision:revision, expected_account_id:accountId});
-export const cancelThemeEmojiUpdate = (accountId, revision) => localStateRequest('cancel', {expected_revision:revision, expected_account_id:accountId});
-export const setThemeEmojiUpdates = (accountId, revision, enabled) => localStateRequest('updates', {expected_revision:revision, expected_account_id:accountId, enabled});
-export async function deleteThemeEmojiArtwork(accountId, revision) {
-  const response = await fetch('/api/theme-emoji/local/delete', { credentials:'same-origin', cache:'no-store', method:'POST',
-    headers:{'Content-Type':'application/json'}, body:JSON.stringify({expected_account_id:accountId, expected_revision:revision}) });
-  if (!response.ok) throw new Error('Artwork deletion is unavailable');
-  const result = await response.json();
-  if (!result || !['removed','absent'].includes(result.outcome) || result.diskReclamation !== 'unconfirmed') throw new Error('Artwork deletion is unconfirmed');
-  return result;
-}
 
 async function fetchLocal(url, json = false) {
   let response;
@@ -87,13 +46,15 @@ export function getThemeEmojiCatalog() {
   if (!catalogPromise) {
     catalogState = 'loading';
     const epoch = cacheEpoch;
-    const suffix = catalogueGeneration == null ? '' : `?generation=${encodeURIComponent(catalogueGeneration)}`;
     const request = Promise.allSettled([
       fetchLocal('/api/theme-emoji/google/catalog', true),
       fetchLocal('/api/theme-emoji/kitchen/catalog'),
     ]).then(([googleResult, kitchenResult]) => {
       if (epoch !== cacheEpoch) throw new DOMException('Emoji catalogue changed', 'AbortError');
       const google = googleResult.value?.entries;
+      const params = new URLSearchParams();
+      if (googleResult.value?.packRevision) params.set('pack', googleResult.value.packRevision);
+      const suffix = params.size ? `?${params}` : '';
       const kitchen = kitchenResult.value?.split(/\r?\n/).filter(Boolean) || [];
       const entries = (Array.isArray(google) ? google : []).map(entry => ({ id: entry.id, kind: 'google',
         src: `/api/theme-emoji/google/${encodeURIComponent(entry.id)}${suffix}` }));

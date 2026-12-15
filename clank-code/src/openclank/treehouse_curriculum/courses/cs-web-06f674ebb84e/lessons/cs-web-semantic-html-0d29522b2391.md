@@ -1,5 +1,7 @@
 # Build meaningful HTML
 
+An HTML element describes the purpose of part of a page. A heading identifies a section and a navigation link provides a destination. Choosing those elements gives browsers information they can use for both display and navigation.
+
 - HTML gives a page structure: `title` names its browser tab, while `h1` is a visible main heading. Headings describe the content hierarchy.
 - `main` holds primary content; `nav` contains navigation. An anchor with `href` navigates; a button performs an action.
 - `<label for="name">Name</label><input id="name" name="name">` explicitly associates a name with a control.

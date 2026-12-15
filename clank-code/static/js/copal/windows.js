@@ -17,6 +17,7 @@ export function createOpenClankWindow({
   id,
   label,
   icon = label === 'Files' ? 'folder' : '',
+  titleEmoji = '',
   subtitle = 'Copal · Redb',
   minWidth = 560,
   minHeight = 420,
@@ -55,9 +56,15 @@ export function createOpenClankWindow({
   const small = document.createElement('small');
   small.textContent = subtitle;
   heading.append(title, small);
-  if (icon) {
+  if (icon || titleEmoji) {
     const titleIcon = document.createElement('span');
-    titleIcon.innerHTML = uiIcon(icon, 16, { role:'inherit', style:'margin-right:5px;' });
+    if (titleEmoji) {
+      titleIcon.textContent = titleEmoji;
+      titleIcon.style.marginInlineEnd = '5px';
+      titleIcon.setAttribute('aria-hidden', 'true');
+    } else {
+      titleIcon.innerHTML = uiIcon(icon, 16, { role:'inherit', style:'margin-right:5px;' });
+    }
     heading.prepend(titleIcon);
   }
   const actions = document.createElement('div');
@@ -197,6 +204,7 @@ export function createOpenClankWindow({
         restoreFn: () => windowApi.focus(),
         label,
         icon: icon || 'workspace',
+      titleEmoji,
       });
       Modals.injectMinimizeButton(root, id);
       onActivate?.(windowApi);

@@ -12,7 +12,7 @@ import { tmpdir } from "../fixture/fixture"
 const run = <A>(effect: Effect.Effect<A, any, Instruction.Service>) =>
   Effect.runPromise(effect.pipe(Effect.provide(Instruction.defaultLayer)))
 
-function loaded(filepath: string): MessageV2.WithParts[] {
+function loaded(filepath: string, tool: string): MessageV2.WithParts[] {
   const sessionID = SessionID.make("session-loaded-1")
   const messageID = MessageID.make("message-loaded-1")
 
@@ -36,7 +36,7 @@ function loaded(filepath: string): MessageV2.WithParts[] {
           sessionID,
           type: "tool",
           callID: "call-loaded-1",
-          tool: "read",
+          tool,
           state: {
             status: "completed",
             input: {},
@@ -191,7 +191,7 @@ describe("Instruction.resolve", () => {
     })
   })
 
-  test("skips instructions already reported by prior read metadata", async () => {
+  test.each(["read", "read_image"])("skips instructions already reported by prior %s metadata", async (tool) => {
     await using tmp = await tmpdir({
       init: async (dir) => {
         await Bun.write(path.join(dir, "subdir", "AGENTS.md"), "# Subdir Instructions")
@@ -208,7 +208,7 @@ describe("Instruction.resolve", () => {
               const filepath = path.join(tmp.path, "subdir", "nested", "file.ts")
               const id = MessageID.make("message-claim-3")
 
-              const results = yield* svc.resolve(loaded(agents), filepath, id)
+              const results = yield* svc.resolve(loaded(agents, tool), filepath, id)
               expect(results).toEqual([])
             }),
           ),

@@ -1,12 +1,11 @@
 use std::collections::BTreeMap;
 use std::fs;
+use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{self, Receiver, SyncSender};
-use std::thread::{self, JoinHandle};
 use thiserror::Error;
 
+#[cfg(unix)]
 use crate::driver_wire::{decode_response, encode, DriverEnvelope, DriverResponse};
-use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize};
 
 #[cfg(unix)]
 use nix::sys::signal::{killpg, Signal};
@@ -96,7 +95,35 @@ pub fn process_start_token(pid: u32) -> Result<String, ProcessIdentityError> {
     Err(ProcessIdentityError::Unsupported)
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+pub fn process_start_token(pid: u32) -> Result<String, ProcessIdentityError> {
+    use std::os::windows::io::{FromRawHandle, OwnedHandle};
+    use windows_sys::Win32::{
+        Foundation::FILETIME,
+        System::Threading::{GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
+    };
+    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if process.is_null() {
+        return Err(ProcessIdentityError::Io(
+            std::io::Error::last_os_error().to_string(),
+        ));
+    }
+    let _handle = unsafe { OwnedHandle::from_raw_handle(process) };
+    let mut times = [FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    }; 4];
+    let [birth, exit, kernel, user] = &mut times;
+    if unsafe { GetProcessTimes(process, birth, exit, kernel, user) } == 0 {
+        return Err(ProcessIdentityError::Io(
+            std::io::Error::last_os_error().to_string(),
+        ));
+    }
+    let ticks = (u64::from(birth.dwHighDateTime) << 32) | u64::from(birth.dwLowDateTime);
+    Ok(format!("windows:{ticks}"))
+}
+
+#[cfg(not(any(unix, windows)))]
 pub fn process_start_token(_pid: u32) -> Result<String, ProcessIdentityError> {
     Err(ProcessIdentityError::Unsupported)
 }
@@ -144,18 +171,22 @@ fn validate_program_shebang(program: &str) -> Result<(), ProcessSpecError> {
     if !path.is_absolute() {
         return Ok(());
     }
-    let Ok(bytes) = fs::read(path) else {
+    let Ok(mut file) = fs::File::open(path) else {
         return Ok(());
     };
-    if !bytes.starts_with(b"#!") {
+    let mut prefix = [0; 2];
+    if file.read_exact(&mut prefix).is_err() || prefix != *b"#!" {
         return Ok(());
     }
-    let line_end = bytes[2..]
+    let mut line = Vec::new();
+    if BufReader::new(file).read_until(b'\n', &mut line).is_err() {
+        return Ok(());
+    }
+    let line_end = line
         .iter()
         .position(|byte| *byte == b'\n' || *byte == b'\r')
-        .map(|index| index + 2)
-        .unwrap_or(bytes.len());
-    let line = String::from_utf8_lossy(&bytes[2..line_end]);
+        .unwrap_or(line.len());
+    let line = String::from_utf8_lossy(&line[..line_end]);
     let mut parts = line.split_whitespace();
     let Some(interpreter) = parts.next() else {
         return Err(ProcessSpecError::BadShebang);
@@ -183,44 +214,30 @@ pub enum PtySpawnError {
     Setup(String),
 }
 
-#[derive(Debug)]
-pub struct PtyOutputReader {
-    receiver: Receiver<Result<Vec<u8>, String>>,
-    join: Option<JoinHandle<()>>,
-}
-
-impl PtyOutputReader {
-    pub fn recv(&self) -> Option<Result<Vec<u8>, String>> {
-        self.receiver.recv().ok()
-    }
-
-    pub fn try_recv(&self) -> Option<Result<Vec<u8>, String>> {
-        self.receiver.try_recv().ok()
-    }
-
-    pub fn join(mut self) -> Result<(), String> {
-        self.join
-            .take()
-            .ok_or_else(|| "PTY reader thread already joined".to_owned())?
-            .join()
-            .map_err(|_| "PTY reader thread panicked".to_owned())
-    }
-}
-
-pub struct PtySession {
-    master: Box<dyn MasterPty + Send>,
-    child: Box<dyn Child + Send + Sync>,
-}
-
 /// PTY-backed driver process with one additional inherited fd 3 for the
-/// structured driver protocol. The descriptor is installed only for the
-/// child; the parent restores its own fd 3 immediately after spawn. PTY
+/// structured driver protocol. Only the child receives the descriptor. PTY
 /// reader/writer access remains separate from control framing.
 #[cfg(unix)]
 pub struct PtyControlProcess {
     master: fs::File,
     child: std::process::Child,
     control: UnixStream,
+}
+
+#[cfg(unix)]
+struct PtyMasterReader(fs::File);
+
+#[cfg(unix)]
+impl std::io::Read for PtyMasterReader {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        match self.0.read(buffer) {
+            // After the child closes its last slave descriptor, Linux reports
+            // EIO on the PTY master once its buffered output has been drained.
+            #[cfg(target_os = "linux")]
+            Err(error) if error.raw_os_error() == Some(nix::libc::EIO) => Ok(0),
+            result => result,
+        }
+    }
 }
 
 #[cfg(unix)]
@@ -363,7 +380,7 @@ impl PtyControlProcess {
     pub fn reader(&self) -> Result<Box<dyn std::io::Read + Send>, PtySpawnError> {
         self.master
             .try_clone()
-            .map(|file| Box::new(file) as Box<dyn std::io::Read + Send>)
+            .map(|file| Box::new(PtyMasterReader(file)) as Box<dyn std::io::Read + Send>)
             .map_err(|error| PtySpawnError::Setup(error.to_string()))
     }
 
@@ -451,173 +468,17 @@ fn dup_fd(source: RawFd) -> Result<RawFd, nix::errno::Errno> {
     }
 }
 
-impl PtySession {
-    pub fn spawn(
-        spec: &SpawnSpec,
-        allowed_environment: &[&str],
-        rows: u16,
-        cols: u16,
-    ) -> Result<Self, PtySpawnError> {
-        spec.validate(allowed_environment)?;
-        let pty_system = native_pty_system();
-        let pair = pty_system
-            .openpty(PtySize {
-                rows: rows.max(1),
-                cols: cols.max(1),
-                pixel_width: 0,
-                pixel_height: 0,
-            })
-            .map_err(|error| PtySpawnError::Setup(error.to_string()))?;
-        let mut command = CommandBuilder::new(&spec.program);
-        command.args(&spec.args);
-        command.cwd(&spec.cwd);
-        command.env_clear();
-        for (key, value) in &spec.environment {
-            command.env(key, value);
-        }
-        let child = pair
-            .slave
-            .spawn_command(command)
-            .map_err(|error| PtySpawnError::Setup(error.to_string()))?;
-        drop(pair.slave);
-        Ok(Self {
-            master: pair.master,
-            child,
-        })
-    }
-
-    pub fn reader(&self) -> Result<Box<dyn std::io::Read + Send>, PtySpawnError> {
-        self.master
-            .try_clone_reader()
-            .map_err(|error| PtySpawnError::Setup(error.to_string()))
-    }
-
-    pub fn writer(&self) -> Result<Box<dyn std::io::Write + Send>, PtySpawnError> {
-        self.master
-            .take_writer()
-            .map_err(|error| PtySpawnError::Setup(error.to_string()))
-    }
-
-    /// Start one dedicated blocking reader with a bounded handoff queue. A
-    /// later actor decides whether a full queue means backpressure, detach, or
-    /// replay-gap handling; the reader itself never grows memory unboundedly.
-    pub fn spawn_reader(
-        &self,
-        queue_frames: usize,
-        chunk_bytes: usize,
-    ) -> Result<PtyOutputReader, PtySpawnError> {
-        if queue_frames == 0
-            || chunk_bytes == 0
-            || chunk_bytes > crate::terminal_ring::MAX_TERMINAL_FRAME_BYTES
-        {
-            return Err(PtySpawnError::Setup(
-                "PTY reader bounds are invalid".to_owned(),
-            ));
-        }
-        let mut reader = self.reader()?;
-        let (sender, receiver) = mpsc::sync_channel(queue_frames);
-        let join = thread::Builder::new()
-            .name("openclank-pty-reader".to_owned())
-            .spawn(move || read_pty_chunks(&mut *reader, sender, chunk_bytes))
-            .map_err(|error| PtySpawnError::Setup(error.to_string()))?;
-        Ok(PtyOutputReader {
-            receiver,
-            join: Some(join),
-        })
-    }
-
-    pub fn wait(&mut self) -> Result<portable_pty::ExitStatus, PtySpawnError> {
-        self.child
-            .wait()
-            .map_err(|error| PtySpawnError::Setup(error.to_string()))
-    }
-
-    #[cfg(unix)]
-    pub fn kill(&mut self) -> Result<(), PtySpawnError> {
-        self.signal_group(Signal::SIGKILL)
-    }
-
-    #[cfg(not(unix))]
-    pub fn kill(&mut self) -> Result<(), PtySpawnError> {
-        self.child
-            .kill()
-            .map_err(|error| PtySpawnError::Setup(error.to_string()))
-    }
-
-    /// Send the provider's normal interrupt to its PTY process group. This is
-    /// deliberately separate from `kill`: Ctrl-C should retain terminal
-    /// semantics while supervisor shutdown can escalate to TERM/KILL.
-    #[cfg(unix)]
-    pub fn interrupt(&mut self) -> Result<(), PtySpawnError> {
-        self.signal_group(Signal::SIGINT)
-    }
-
-    /// Ask the provider process group to terminate after the grace period.
-    #[cfg(unix)]
-    pub fn terminate(&mut self) -> Result<(), PtySpawnError> {
-        self.signal_group(Signal::SIGTERM)
-    }
-
-    #[cfg(unix)]
-    fn signal_group(&mut self, signal: Signal) -> Result<(), PtySpawnError> {
-        if let Some(leader) = self.master.process_group_leader() {
-            killpg(Pid::from_raw(leader), signal)
-                .map_err(|error| PtySpawnError::Setup(error.to_string()))
-        } else {
-            self.child
-                .kill()
-                .map_err(|error| PtySpawnError::Setup(error.to_string()))
-        }
-    }
-
-    #[cfg(not(unix))]
-    pub fn interrupt(&mut self) -> Result<(), PtySpawnError> {
-        self.child
-            .kill()
-            .map_err(|error| PtySpawnError::Setup(error.to_string()))
-    }
-
-    #[cfg(not(unix))]
-    pub fn terminate(&mut self) -> Result<(), PtySpawnError> {
-        self.child
-            .kill()
-            .map_err(|error| PtySpawnError::Setup(error.to_string()))
-    }
-}
-
-fn read_pty_chunks(
-    reader: &mut dyn std::io::Read,
-    sender: SyncSender<Result<Vec<u8>, String>>,
-    chunk_bytes: usize,
-) {
-    loop {
-        let mut chunk = vec![0; chunk_bytes];
-        match reader.read(&mut chunk) {
-            Ok(0) => return,
-            Ok(size) => {
-                chunk.truncate(size);
-                if sender.send(Ok(chunk)).is_err() {
-                    return;
-                }
-            }
-            Err(error) => {
-                let _ = sender.send(Err(error.to_string()));
-                return;
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use std::io::Read;
 
     fn spec() -> SpawnSpec {
         SpawnSpec {
             program: "/usr/bin/provider".to_owned(),
             args: vec!["--structured".to_owned()],
-            cwd: PathBuf::from("/workspace"),
+            cwd: std::env::temp_dir(),
             environment: BTreeMap::from([("TERM".to_owned(), "xterm-256color".to_owned())]),
         }
     }
@@ -657,7 +518,7 @@ mod tests {
             value.validate(&["TERM"]),
             Err(ProcessSpecError::RelativeCwd)
         );
-        value.cwd = PathBuf::from("/workspace");
+        value.cwd = std::env::temp_dir();
         value.args = vec!["bad\0arg".to_owned()];
         assert_eq!(
             value.validate(&["TERM"]),
@@ -695,30 +556,32 @@ mod tests {
             cwd: PathBuf::from("/tmp"),
             environment: BTreeMap::new(),
         };
-        let mut session = PtySession::spawn(&value, &[], 24, 80).expect("spawn");
+        let mut session = PtyControlProcess::spawn(&value, &[], 24, 80).expect("spawn");
         let mut output = Vec::new();
         session
             .reader()
             .expect("reader")
             .read_to_end(&mut output)
             .expect("read");
-        session.wait().expect("wait");
-        assert!(String::from_utf8_lossy(&output).contains("pty-ok"));
+        assert!(session.wait().expect("wait").success());
+        assert_eq!(output, b"pty-ok");
     }
 
     #[cfg(unix)]
     #[test]
-    fn terminate_targets_the_provider_process_group() {
+    fn kill_targets_the_provider_process_group() {
+        use std::os::unix::process::ExitStatusExt;
+
         let value = SpawnSpec {
             program: "/bin/sh".to_owned(),
             args: vec!["-c".to_owned(), "sleep 30".to_owned()],
             cwd: PathBuf::from("/tmp"),
             environment: BTreeMap::new(),
         };
-        let mut session = PtySession::spawn(&value, &[], 24, 80).expect("spawn");
-        assert!(session.master.process_group_leader().is_some());
-        session.terminate().expect("terminate process group");
-        session.wait().expect("reap process group leader");
+        let mut session = PtyControlProcess::spawn(&value, &[], 24, 80).expect("spawn");
+        session.kill_group().expect("kill process group");
+        let status = session.wait().expect("reap process group leader");
+        assert_eq!(status.signal(), Some(Signal::SIGKILL as i32));
     }
 
     #[cfg(unix)]
@@ -730,27 +593,7 @@ mod tests {
             cwd: PathBuf::from("/tmp"),
             environment: BTreeMap::new(),
         };
-        assert!(PtySession::spawn(&value, &[], 24, 80).is_err());
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn bounded_reader_delivers_chunks_and_can_be_joined() {
-        let value = SpawnSpec {
-            program: "/usr/bin/printf".to_owned(),
-            args: vec!["reader-ok".to_owned()],
-            cwd: PathBuf::from("/tmp"),
-            environment: BTreeMap::new(),
-        };
-        let mut session = PtySession::spawn(&value, &[], 24, 80).expect("spawn");
-        let reader = session.spawn_reader(2, 3).expect("bounded reader");
-        let mut output = Vec::new();
-        while let Some(chunk) = reader.recv() {
-            output.extend(chunk.expect("reader chunk"));
-        }
-        reader.join().expect("reader join");
-        session.wait().expect("wait");
-        assert_eq!(output, b"reader-ok");
+        assert!(PtyControlProcess::spawn(&value, &[], 24, 80).is_err());
     }
 
     #[cfg(unix)]
@@ -765,16 +608,12 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn pty_control_process_keeps_structured_fd_separate_from_terminal_bytes() {
-        let python = ["/usr/bin/python3", "/opt/homebrew/bin/python3"]
-            .into_iter()
-            .find(|path| Path::new(path).is_file());
-        let Some(python) = python else {
-            return;
-        };
-        let script = "import os; os.write(3, b'control-ok'); os.write(1, b'pty-ok\\n')";
         let value = SpawnSpec {
-            program: python.to_owned(),
-            args: vec!["-c".into(), script.into()],
+            program: "/bin/sh".to_owned(),
+            args: vec![
+                "-c".to_owned(),
+                "printf %s control-ok >&3; printf %s pty-ok".to_owned(),
+            ],
             cwd: PathBuf::from("/tmp"),
             environment: BTreeMap::new(),
         };
@@ -791,8 +630,7 @@ mod tests {
             .expect("pty reader")
             .read_to_end(&mut terminal)
             .expect("terminal bytes");
-        process.wait().expect("reap");
-        assert!(String::from_utf8_lossy(&terminal).contains("pty-ok"));
-        assert!(!String::from_utf8_lossy(&terminal).contains("control-ok"));
+        assert!(process.wait().expect("reap").success());
+        assert_eq!(terminal, b"pty-ok");
     }
 }

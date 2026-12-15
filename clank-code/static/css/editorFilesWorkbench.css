@@ -113,14 +113,12 @@
   container-type:inline-size;
 }
 .copal-editor-graph-content {
-  display:grid; flex:1; grid-template-columns:40px clamp(195px,23cqw,274px) minmax(0,1fr);
+  display:grid; flex:1; grid-template-columns:minmax(0,1fr);
   min-width:0; min-height:0;
 }
-.copal-editor-graph-content > .copal-editor-activity-rail { grid-column:1; grid-row:1/-1; }
 .copal-editor-graph-sidebar {
   display:flex; flex-direction:column; gap:8px; min-width:0; min-height:0;
-  padding:8px; border-inline-end:1px solid var(--border); background:var(--panel);
-  overflow:auto;
+  padding:6px; overflow:auto;
 }
 .copal-editor-graph-sidebar label { display:grid; gap:4px; font-size:11px; }
 .copal-editor-graph-sidebar :is(input,select) { width:100%; min-width:0; }
@@ -135,10 +133,7 @@
 .copal-editor-graph-body > .copal-graph-wrap { height:auto; min-height:100%; }
 .copal-editor-graph-body > [data-code-graph] { height:100%; }
 .copal-editor-graph-code-surface:has(.code-map-workbench) { display:flex; flex:1 1 0; min-height:0; }
-@container (max-width: 520px) {
-  .copal-editor-graph-content { grid-template-columns:40px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); }
-  .copal-editor-graph-sidebar { max-height:28dvh; border-inline-end:0; border-block-end:1px solid var(--border); }
-}
+
 
 .code-map-table-panel,
 .code-map-project-panel { position:absolute; inset:0; padding:12px; overflow:auto; }

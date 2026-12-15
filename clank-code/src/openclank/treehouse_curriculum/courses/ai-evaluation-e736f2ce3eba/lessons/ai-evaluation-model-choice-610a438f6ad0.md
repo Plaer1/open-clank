@@ -1,5 +1,7 @@
 # Choose a feasible complete plan
 
+A fast model may need a second attempt or a more capable reviewer. Decide first which plans can meet the required quality and deadline. Compare prices only after accounting for any retries and review in those plans.
+
 A cheap or fast plan is useful only if it meets the task's acceptance conditions.
 
 These fictional complete-plan observations are supplied; they are not independent model benchmarks.

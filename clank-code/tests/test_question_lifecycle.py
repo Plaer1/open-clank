@@ -265,18 +265,13 @@ async def test_reply_endpoint_distinguishes_invalid_and_stale(monkeypatch):
 
 async def test_real_turn_stop_releases_question_before_new_prompt(monkeypatch, tmp_path):
     import src.openclank.acp_bridge as module
-    from unittest.mock import AsyncMock
+    from unittest.mock import AsyncMock, Mock
     monkeypatch.setattr(module, "odysseus_mcp_descriptors", lambda **_kwargs: ([], []))
-    monkeypatch.setattr("src.permission_mode.suppresses_questions", lambda _owner: False)
-    bridge = ACPBridge.__new__(ACPBridge)
-    bridge._session_map, bridge._session_context, bridge._session_state = {}, {}, {}
-    bridge._turns, bridge._queues, bridge._session_models = {}, {}, {}
-    bridge._owner, bridge._cwd = "alice", str(tmp_path)
-    bridge._memory_provider = bridge._managed_provider_context = bridge._delete_session_callback = None
-    bridge._logging_callbacks = None
+    monkeypatch.setattr("src.openclank.conversation_archive.get_conversation_archive", Mock())
+    bridge = ACPBridge(Mock(), str(tmp_path), owner="alice", session_map_path=tmp_path / "sessions.json")
     bridge._persist_session_state = lambda *_args, **_kwargs: None
     bridge.mapped_session_workspace = lambda _chat: str(tmp_path)
-    bridge.set_config_option = AsyncMock(return_value={})
+    bridge._set_session_config_option = AsyncMock(return_value={})
     bridge._cancel_code_context_requests = AsyncMock()
     async def open_session(**_kwargs):
         bridge._session_state["native-a"] = {}

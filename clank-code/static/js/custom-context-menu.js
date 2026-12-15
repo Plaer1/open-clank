@@ -1,7 +1,9 @@
+import { copyOrSelectText, writeClipboardText } from './clipboard-text.js';
 import { visibleWindowBounds } from './windowResize.js';
 import { dismissTopMenu, registerMenuDismiss } from './escMenuStack.js';
 import { IS_MAC } from './platform.js';
 import { hasUiIcon, uiIcon } from './uiIcons.js';
+import { FEEL, after, withinGrace } from './interactionFeel.js';
 
 // The Copal menu owns the editing interaction in every browser. It keeps the
 // target and its selection in a short lived context so opening the menu cannot
@@ -10,7 +12,7 @@ import { hasUiIcon, uiIcon } from './uiIcons.js';
 const STORAGE_KEY = 'openclank-custom-context-menu';
 const MENU_ID = 'openclank-context-menu';
 let active = null;
-let longPressTimer = null;
+let cancelLongPressTimer = null;
 let longPressOrigin = null;
 let heldTouch = null;
 const adapters = new WeakMap();
@@ -221,11 +223,6 @@ function setInputSelection(target, start, end, text) {
   return true;
 }
 
-async function clipboardWrite(text) {
-  if (!navigator.clipboard?.writeText) throw new Error('Clipboard writing is unavailable in this browser.');
-  await navigator.clipboard.writeText(text);
-}
-
 async function clipboardRead() {
   if (!navigator.clipboard?.readText) throw new Error('Clipboard reading is unavailable in this browser.');
   return navigator.clipboard.readText();
@@ -243,7 +240,7 @@ export function captureContextCommandTarget(target = document.activeElement) {
   return capture({ target, detail:0 });
 }
 
-export function isCapturedContextCurrent(request) {
+export function isCapturedContextCurrent(request, command) {
   if (!request || request.reserved || !targetVisible(request.target)) return false;
   if (request.objectTarget && (!targetVisible(request.objectTarget)
     || request.objectIdentity !== objectIdentity(request.objectTarget)
@@ -267,7 +264,16 @@ export function isCapturedContextCurrent(request) {
   }
   if (request.domSelection) {
     const selection = window.getSelection?.(), captured = request.domSelection;
-    if (!selection?.rangeCount || !request.target.contains(captured.start) || !request.target.contains(captured.end)) return false;
+    if (!request.target.contains(captured.start) || !request.target.contains(captured.end)) return false;
+    // Lifting the finger after a long press can collapse the selection before Copy is tapped.
+    if (command === 'copy' && request.modality === 'touch' && !request.editable && !request.adapter
+        && (!selection?.rangeCount || selection.isCollapsed)) {
+      const saved = request.domRange;
+      return saved.startContainer === captured.start && saved.startOffset === captured.startOffset
+        && saved.endContainer === captured.end && saved.endOffset === captured.endOffset
+        && saved.toString() === request.selection;
+    }
+    if (!selection?.rangeCount) return false;
     const range = selection.getRangeAt(0);
     return range.startContainer === captured.start && range.startOffset === captured.startOffset
       && range.endContainer === captured.end && range.endOffset === captured.endOffset;
@@ -319,7 +325,7 @@ export function capturedEditingCommands(request) {
 }
 
 export async function executeCapturedContextCommand(command, request) {
-  if (!isCapturedContextCurrent(request)) throw new Error('The original menu target changed. Reopen its menu.');
+  if (!isCapturedContextCurrent(request, command)) throw new Error('The original menu target changed. Reopen its menu.');
   if (command === 'check-spelling') command = 'spellcheck';
   if (['spellcheck', 'retry-spelling', 'add-word', 'remove-word'].includes(command) || command.startsWith('replace-spelling:')) assertSpellingTarget(request);
   if (command === 'retry-spelling') {
@@ -336,7 +342,7 @@ export async function executeCapturedContextCommand(command, request) {
     return;
   }
   if ((command === 'copy-link-address' || command === 'open-link') && request.link) {
-    if (command === 'copy-link-address') await clipboardWrite(request.link);
+    if (command === 'copy-link-address') await copyOrSelectText(request.link);
     else window.open(request.link, '_blank', 'noopener,noreferrer');
     return;
   }
@@ -356,9 +362,9 @@ export async function executeCapturedContextCommand(command, request) {
   if (command === 'undo' || command === 'redo' || command === 'select-all') {
     document.execCommand(command === 'select-all' ? 'selectAll' : command);
   } else if (command === 'copy') {
-    await clipboardWrite(selectedText(request));
+    await copyOrSelectText(selectedText(request));
   } else if (command === 'cut') {
-    const text = selectedText(request); await clipboardWrite(text);
+    const text = selectedText(request); await writeClipboardText(text);
     if (!isCapturedContextCurrent(request)) throw new Error('The original editing target changed during clipboard access.');
     localDelete(request);
   } else if (command === 'paste' || command === 'paste-plain') {
@@ -397,7 +403,7 @@ export async function executeCapturedContextCommand(command, request) {
     if (typeof service?.[action] !== 'function') throw new Error('The local spelling dictionary is unavailable.');
     await service[action]([word]);
   } else if (command === 'copy-link-address' && request.link) {
-    await clipboardWrite(request.link);
+    await copyOrSelectText(request.link);
   } else if (command.startsWith('replace-spelling:')) {
     const replacement = command.slice('replace-spelling:'.length);
     if (request.selectionRange) setInputSelection(request.target, request.selectionRange.start, request.selectionRange.end, replacement);
@@ -434,7 +440,7 @@ function closeMenu({ restore = true } = {}) {
   const prior = active;
   if (!prior) return;
   active = null;
-  clearTimeout(prior.hoverTimer);
+  prior.cancelHover?.();
   prior.child?.dismiss();
   prior.root.dismiss();
   if (prior.anchor) {
@@ -489,7 +495,7 @@ function placePanel(state, panel, opener = null) {
 }
 
 function closeChild(state, restore = true) {
-  clearTimeout(state.hoverTimer);
+  state.cancelHover?.();
   const child = state.child;
   if (!child) return;
   state.child = null;
@@ -507,7 +513,7 @@ function focusRow(panel, edge = 'first') {
 }
 
 function openChild(state, opener, entry, focus) {
-  clearTimeout(state.hoverTimer);
+  state.cancelHover?.();
   if (state.child?.opener === opener) {
     if (focus) focusRow(state.child, state.child.drill ? 'second' : 'first');
     return;
@@ -539,19 +545,20 @@ function repositionMenu() {
 }
 
 function hoverRow(state, button, entry) {
-  clearTimeout(state.hoverTimer);
+  state.cancelHover?.();
   if (state.child?.opener === button) return;
-  state.hoverTimer = setTimeout(() => {
+  // Coyote time: an open submenu survives a diagonal pointer path across other rows.
+  state.cancelHover = after(state.child ? FEEL.submenuSwitchMs : FEEL.submenuOpenMs, () => {
     if (active !== state) return;
     if (entry.children) openChild(state, button, entry, false);
     else closeChild(state, false);
-  }, state.child ? 260 : 140);
+  });
 }
 
 async function invoke(state, entry) {
   if (active !== state || entry.disabled || entry.disabledReason) return;
   try {
-    if (!state.isCurrent() || entry.isCurrent?.() === false) {
+    if (!state.isCurrent(entry.id) || entry.isCurrent?.() === false) {
       closeMenu({ restore:false });
       throw new Error('The original menu target changed. Reopen its menu.');
     }
@@ -618,7 +625,7 @@ function makePanel(state, label, items, opener = null) {
   element.setAttribute('role', 'menu');
   element.setAttribute('aria-label', label);
   element.tabIndex = -1;
-  const panel = { element, opener, rows:[] };
+  const panel = { element, opener, rows:[], typeahead:menuTypeahead(rowLabel) };
   if (opener) {
     opener.setAttribute('aria-controls', element.id);
     const back = document.createElement('button');
@@ -632,7 +639,7 @@ function makePanel(state, label, items, opener = null) {
     panel.back = back;
     panel.rows.push(back);
     element.append(back);
-    element.addEventListener('pointerenter', () => clearTimeout(state.hoverTimer));
+    element.addEventListener('pointerenter', () => state.cancelHover?.());
   }
   appendMenuRows(state, panel, items);
   element.addEventListener('keydown', event => {
@@ -651,7 +658,10 @@ function makePanel(state, label, items, opener = null) {
     else if (event.key === 'ArrowUp') next = rows[(index <= 0 ? rows.length : index) - 1];
     else if (event.key === 'Home') next = rows[0];
     else if (event.key === 'End') next = rows.at(-1);
-    else return;
+    else if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      next = panel.typeahead(rows, current, event.key);
+      if (!next) return;
+    } else return;
     event.preventDefault();
     event.stopImmediatePropagation();
     next?.focus();
@@ -665,6 +675,28 @@ function makePanel(state, label, items, opener = null) {
     element.remove();
   };
   return panel;
+}
+
+const rowLabel = row => row.querySelector('.openclank-context-label')?.textContent || row.textContent || '';
+
+/**
+ * Type-ahead for the rows of one menu. Letters typed within FEEL.typeaheadMs
+ * of each other extend the search; a later letter starts a new one. The search
+ * begins after the current row and wraps. Returns the matching row or null.
+ */
+export function menuTypeahead(labelOf) {
+  let typed = '', last = NaN;
+  return (rows, current, key, now = performance.now()) => {
+    const letter = key.toLowerCase();
+    typed = withinGrace(last, FEEL.typeaheadMs, now) ? typed + letter : letter;
+    last = now;
+    const at = rows.indexOf(current);
+    const rotated = [...rows.slice(at + 1), ...rows.slice(0, at + 1)];
+    const find = text => rotated.find(row => labelOf(row).trim().toLowerCase().startsWith(text));
+    let match = find(typed);
+    if (!match && typed !== letter) { typed = letter; match = find(typed); }
+    return match || null;
+  };
 }
 
 function showActionMenu({ items, target, anchor, x, y, isCurrent, origin, label, explicit = false }) {
@@ -752,7 +784,7 @@ function renderMenu(request) {
   const shown = showActionMenu({ items, target:request.target, x:request.x, y:request.y,
     origin:request.adapter?.focusOrigin?.(request)
       || (request.modality === 'keyboard' ? request.rawTarget : request.editable ? request.target : document.activeElement),
-    isCurrent:() => isCapturedContextCurrent(request) });
+    isCurrent:command => isCapturedContextCurrent(request, command) });
   const state = active;
   const spelling = request.spellingService?.service;
   if (shown && spellingWord && typeof spelling?.suggest === 'function') {
@@ -774,7 +806,7 @@ function renderMenu(request) {
 function onContextMenu(event) {
   if (!enabled() || event.defaultPrevented) return;
   if (event.target.closest?.('.openclank-context-menu')) { event.preventDefault(); return; }
-  if (heldTouch?.target.contains(event.target) && Date.now() - heldTouch.time < 900) { event.preventDefault(); return; }
+  if (heldTouch?.target.contains(event.target) && withinGrace(heldTouch.time, FEEL.heldTouchMs, Date.now())) { event.preventDefault(); return; }
   if (event.pointerType === 'touch' && (event.target.closest?.('[draggable="true"]') || editableTarget(event.target))) return;
   closeMenu({ restore:false });
   if (renderMenu(capture(event))) {
@@ -798,8 +830,8 @@ export function initCustomContextMenu() {
   if (window.__openClankContextMenuInitialized) return;
   window.__openClankContextMenuInitialized = true;
   const cancelLongPress = () => {
-    clearTimeout(longPressTimer);
-    longPressTimer = null;
+    cancelLongPressTimer?.();
+    cancelLongPressTimer = null;
     longPressOrigin = null;
   };
   document.addEventListener('contextmenu', event => {
@@ -815,17 +847,17 @@ export function initCustomContextMenu() {
     if (!enabled() || event.pointerType !== 'touch' || !event.isPrimary
       || target.closest('[draggable="true"],' + PROTECTED_TARGETS) || editableTarget(target)) return;
     longPressOrigin = { id:event.pointerId, x:event.clientX, y:event.clientY };
-    longPressTimer = setTimeout(() => {
+    cancelLongPressTimer = after(FEEL.longPressMs, () => {
       cancelLongPress();
       if (!target.isConnected) return;
       if (renderMenu(capture({ target, clientX:event.clientX, clientY:event.clientY, detail:1, pointerType:'touch' }))) {
         heldTouch = { target, id:event.pointerId, time:Date.now() };
       }
-    }, 550);
+    });
   }, true);
   document.addEventListener('pointermove', event => {
     if (event.pointerId !== longPressOrigin?.id) return;
-    if (Math.hypot(event.clientX - longPressOrigin.x, event.clientY - longPressOrigin.y) >= 8) cancelLongPress();
+    if (Math.hypot(event.clientX - longPressOrigin.x, event.clientY - longPressOrigin.y) >= FEEL.longPressSlopPx) cancelLongPress();
   }, { capture:true, passive:true });
   document.addEventListener('scroll', event => {
     cancelLongPress();
@@ -840,11 +872,11 @@ export function initCustomContextMenu() {
   }, { capture:true, passive:true });
   document.addEventListener('pointerup', event => {
     cancelLongPress();
-    if (event.pointerId === heldTouch?.id && Date.now() - heldTouch.time < 900) event.preventDefault();
+    if (event.pointerId === heldTouch?.id && withinGrace(heldTouch.time, FEEL.heldTouchMs, Date.now())) event.preventDefault();
   }, true);
   document.addEventListener('pointercancel', cancelLongPress, true);
   document.addEventListener('click', event => {
-    if (heldTouch && event.detail !== 0 && Date.now() - heldTouch.time < 900) {
+    if (heldTouch && event.detail !== 0 && withinGrace(heldTouch.time, FEEL.heldTouchMs, Date.now())) {
       heldTouch = null;
       event.preventDefault(); event.stopImmediatePropagation();
       return;
@@ -916,7 +948,7 @@ function capturedRenderObject(rawTarget, widget) {
   return { current, items:[
     { id:image ? 'open-image' : 'open-link', label:image ? 'Open image' : 'Open link in new tab', run:open },
     { id:image ? 'copy-image-address' : 'copy-link-address', label:image ? 'Copy image address' : 'Copy link address',
-      disabled:!navigator.clipboard?.writeText, run:() => clipboardWrite(url) },
+      run:() => copyOrSelectText(url) },
   ] };
 }
 
@@ -967,7 +999,6 @@ export function createCodeMirrorContextAdapter(editor, identity = {}) {
       const itemCurrent = item => {
         if (!captured?.atSelection && !['undo','redo','select-all'].includes(item.id)) return false;
         if (item.id === 'undo' && status?.canUndo === false || item.id === 'redo' && status?.canRedo === false) return false;
-        if (['copy','cut'].includes(item.id) && !navigator.clipboard?.writeText) return false;
         if (item.id === 'paste' && !navigator.clipboard?.readText) return false;
         return !item.disabledReason;
       };
@@ -1057,7 +1088,7 @@ export function createCodeMirrorContextAdapter(editor, identity = {}) {
       const captured = request.adapterContext; const view = editor.view;
       if (!isCurrent(request)) throw new Error('The original editing target changed before the command completed.');
       if (captured.widget && command !== 'see-source') {
-        if (command === 'copy' && captured.widgetSelection) { await clipboardWrite(captured.widgetSelection.toString()); return true; }
+        if (command === 'copy' && captured.widgetSelection) { await copyOrSelectText(captured.widgetSelection.toString()); return true; }
         return false;
       }
       const replace = (text) => { editor.replaceSelections?.(String(text ?? '')) || editor.replaceRange?.(captured.ranges[captured.mainIndex]?.anchor || 0, captured.ranges[captured.mainIndex]?.head || 0, String(text ?? '')); };
@@ -1086,8 +1117,8 @@ export function createCodeMirrorContextAdapter(editor, identity = {}) {
       }
       if (command === 'copy' || command === 'cut') {
         if (!hasSelectedText(request)) return;
-        if (!navigator.clipboard?.writeText) throw new Error('Clipboard writing is unavailable in this browser.');
-        await navigator.clipboard.writeText(captured.text);
+        if (command === 'copy') { await copyOrSelectText(captured.text); return true; }
+        await writeClipboardText(captured.text);
         if (!isCurrent(request)) throw new Error('The original editing target changed before the command completed.');
         if (command === 'cut') replace(''); return;
       }

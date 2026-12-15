@@ -8,6 +8,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import base64
 import sys
 import time
 import urllib.request
@@ -487,8 +488,8 @@ def setup_cookbook_routes(
             ),
             (
                 r"Either a revision or a version must be specified|transformers\.integrations\.hub_kernels|kernels/layer",
-                "vLLM/Transformers kernel package mismatch.",
-                [{"label": "update vLLM, Transformers, and kernels on this server", "op": "dependency", "package": "vllm transformers kernels"}],
+                "Transformers/kernels package mismatch.",
+                [{"label": "rerun the selected serving backend's recipe in Cookbook Dependencies on this server", "op": "manual"}],
             ),
             (
                 r"Address already in use|bind.*address.*in use",
@@ -521,7 +522,7 @@ def setup_cookbook_routes(
                 r"Please ensure sgl_kernel is properly installed",
                 "SGLang native kernel/runtime is missing or mismatched on this server.",
                 [
-                    {"label": "repair sglang-kernel in this Python environment", "op": "dependency", "package": "sglang-kernel"},
+                    {"label": "repair sglang-kernel using the installed SGLang version's requirement", "op": "manual"},
                     {"label": "if libnvrtc is still missing, install the matching CUDA/NVRTC runtime on this host", "op": "manual"},
                 ],
             ),
@@ -1070,22 +1071,16 @@ def setup_cookbook_routes(
         session_id = f"cookbook-{uuid.uuid4().hex[:8]}"
         wrapper_script = TMUX_LOG_DIR / f"{session_id}.sh"
 
-        # Custom download dir: point the HF cache at <dir>/hub via env vars
-        # (HF_HOME + HUGGINGFACE_HUB_CACHE) instead of --local-dir. local_dir
-        # produces a flat layout (<dir>/<name>/<file>) and the local-dir
-        # bookkeeping files (.cache/huggingface/.gitignore.lock), and it
-        # also breaks robust resume on flaky transfers — the blob-based hub
-        # cache survives SSL ReadError mid-stream by reusing <sha>.incomplete,
-        # local_dir does not. See issue #2722.
+        # Keep the standard Hub cache layout so completed blobs are reused across attempts.
         _dl_hf_home_shell = _shell_path(req.local_dir.rstrip("/")) if req.local_dir else None
-        _dl_pyarg = ""  # snapshot_download honors the env vars too — no kwarg needed
-
         # Build the hf download command. Redirection to suppress the interactive
         # "update available? [Y/n]" prompt is added per-platform further down
         # (< /dev/null on bash, $null | on PowerShell).
         hf_download_args = f"download {shlex.quote(req.repo_id)}"
         if req.include:
             hf_download_args += f" --include {shlex.quote(req.include)}"
+        if req.conservative_download:
+            hf_download_args += " --max-workers 1"
         hf_cmd = f"hf {hf_download_args}"
         ollama_cmd = f"ollama pull {shlex.quote(req.repo_id)}"
 
@@ -1098,7 +1093,7 @@ def setup_cookbook_routes(
         if _dl_hf_home_shell and not is_ollama_download:
             # Make hf download / snapshot_download honor the chosen dir via the
             # standard HF cache (gives us the models--org--name/blobs/... layout
-            # with resumable .incomplete blobs).
+            # with shared, content-addressed blobs).
             lines.append(f"export HF_HOME={_dl_hf_home_shell}")
             lines.append(f"export HUGGINGFACE_HUB_CACHE={_dl_hf_home_shell}/hub")
             lines.append(f"export HF_HUB_CACHE={_dl_hf_home_shell}/hub")
@@ -1109,11 +1104,8 @@ def setup_cookbook_routes(
         # activated venv. Local bash runs only — meaningless over SSH.
         if not req.remote_host:
             lines.append(_local_tooling_path_export(sys.executable))
-        # Best-effort install hf CLI (always). hf_transfer (Rust parallel downloader)
-        # is fast but flaky on large files — it tends to crash near the end at high
-        # throughput. Retries set disable_hf_transfer to fall back to the plain,
-        # slower-but-reliable downloader (resumes cleanly from the .incomplete files).
-        # Use `python3 -m pip` not `pip` — macOS has no bare `pip` command.
+        if not req.remote_host and req.env_prefix:
+            lines.append(_safe_env_prefix(req.env_prefix, bash_windows=IS_WINDOWS))
         if is_ollama_download:
             _append_local_ollama_download_command_lines(
                 lines,
@@ -1123,13 +1115,8 @@ def setup_cookbook_routes(
             )
         else:
             lines.append(f"command -v hf >/dev/null 2>&1 || {_pip_install_fallback_chain('huggingface_hub', upgrade=True)}")
-            if req.disable_hf_transfer:
-                lines.append("export HF_HUB_ENABLE_HF_TRANSFER=0")
-                lines.append("export HF_HUB_DOWNLOAD_MAX_WORKERS=4")
-            else:
-                lines.append(f"python3 -c 'import hf_transfer' 2>/dev/null || {_pip_install_fallback_chain('hf_transfer')}")
-                lines.append("python3 -c 'import hf_transfer' 2>/dev/null && export HF_HUB_ENABLE_HF_TRANSFER=1")
-                lines.append("export HF_HUB_DOWNLOAD_MAX_WORKERS=8")
+            if req.conservative_download:
+                lines.extend(["export HF_XET_HIGH_PERFORMANCE=0", "export HF_XET_NUM_CONCURRENT_RANGE_GETS=1"])
 
         remote = req.remote_host  # None for local
         is_windows = req.platform == "windows"
@@ -1155,8 +1142,7 @@ def setup_cookbook_routes(
                 ps_lines.append(f"$env:HF_TOKEN = '{_ps_squote(req.hf_token)}'")
             if req.local_dir and not is_ollama_download:
                 # Mirror the bash branch — point the HF cache at the user's dir
-                # via env vars instead of --local-dir, so resume works on flaky
-                # transfers (issue #2722).
+                # via env vars instead of --local-dir, so repeated downloads share completed files.
                 _dl_ps = _ps_squote(req.local_dir.rstrip("/"))
                 ps_lines.append(f"$env:HF_HOME = '{_dl_ps}'")
                 ps_lines.append(f"$env:HUGGINGFACE_HUB_CACHE = '{_dl_ps}/hub'")
@@ -1168,31 +1154,21 @@ def setup_cookbook_routes(
                 ps_lines.append(f"$null | ollama pull '{_ps_squote(req.repo_id)}'")
                 ps_lines.append('if ($LASTEXITCODE -eq 0) { Write-Host ""; Write-Host "DOWNLOAD_OK" } else { Write-Host ""; Write-Host "DOWNLOAD_FAILED (exit $LASTEXITCODE)" }')
             else:
-                # Try hf CLI, fall back to Python huggingface_hub, then auto-install
-                ps_lines.append('try {{')
-                ps_lines.append('  $hfPath = Get-Command hf -ErrorAction SilentlyContinue')
-                ps_lines.append('  if ($hfPath) {{')
-                # Pipe $null to stdin to suppress interactive "update available? [Y/n]" prompt
-                ps_lines.append(f'    $null | {hf_cmd}')
-                ps_lines.append('  }} else {{')
-                ps_lines.append('    python -c "import huggingface_hub" 2>$null')
-                ps_lines.append('    if ($LASTEXITCODE -eq 0) {{')
-                ps_lines.append('      Write-Host "hf CLI not found, using Python huggingface_hub..."')
-                ps_lines.append('      python -m pip install -q hf_transfer 2>$null')
-                ps_lines.append('      $env:HF_HUB_ENABLE_HF_TRANSFER = "1"')
-                ps_lines.append(f"      python -c \"import os; from huggingface_hub import snapshot_download; snapshot_download('{req.repo_id}'{_dl_pyarg}, max_workers=8)\"")
-                ps_lines.append('    }} else {{')
-                ps_lines.append('      Write-Host "Installing huggingface-hub..."')
-                ps_lines.append('      python -m pip install -q huggingface-hub hf_transfer')
-                ps_lines.append('      $env:HF_HUB_ENABLE_HF_TRANSFER = "1"')
-                ps_lines.append(f"      python -c \"import os; from huggingface_hub import snapshot_download; snapshot_download('{req.repo_id}'{_dl_pyarg}, max_workers=8)\"")
-                ps_lines.append('    }}')
-                ps_lines.append('  }}')
-                ps_lines.append('  if ($LASTEXITCODE -eq 0) {{ Write-Host ""; Write-Host "DOWNLOAD_OK" }}')
-                ps_lines.append('  else {{ Write-Host ""; Write-Host "DOWNLOAD_FAILED (exit $LASTEXITCODE)" }}')
-                ps_lines.append('}} catch {{')
-                ps_lines.append('  Write-Host ""; Write-Host "DOWNLOAD_FAILED ($_)"')
-                ps_lines.append('}}')
+                if req.conservative_download:
+                    ps_lines.extend(['$env:HF_XET_HIGH_PERFORMANCE = "0"', '$env:HF_XET_NUM_CONCURRENT_RANGE_GETS = "1"'])
+                ps_lines.extend([
+                    'if (Get-Command hf -ErrorAction SilentlyContinue) {',
+                    f'  $null | {hf_cmd}',
+                    '} else {',
+                    '  python -c "import huggingface_hub.cli.hf" 2>$null',
+                    '  if ($LASTEXITCODE -ne 0) {',
+                    '    python -m pip install --upgrade huggingface-hub',
+                    '    if ($LASTEXITCODE -ne 0) { Write-Host "DOWNLOAD_FAILED (installing huggingface-hub)"; exit 1 }',
+                    '  }',
+                    f'  $null | python -m huggingface_hub.cli.hf {hf_download_args}',
+                    '}',
+                    'if ($LASTEXITCODE -eq 0) { Write-Host "DOWNLOAD_OK" } else { Write-Host "DOWNLOAD_FAILED (exit $LASTEXITCODE)" }',
+                ])
             ps_lines.append(f'Remove-Item -Force "$HOME\\{remote_runner}" -ErrorAction SilentlyContinue')
             runner_path = TMUX_LOG_DIR / f"{session_id}_run.ps1"
             runner_path.write_text("\r\n".join(ps_lines) + "\r\n", encoding="utf-8")
@@ -1203,15 +1179,18 @@ def setup_cookbook_routes(
             _pf = f"-p {_port} " if _port and _port != "22" else ""
             # Start-Process creates a fully detached process that survives SSH disconnect
             launch_ps = (
-                "$sd = \\\"$env:TEMP\\open-clank-sessions\\\"; "
-                f"Start-Process powershell -ArgumentList '-ExecutionPolicy','Bypass','-File','$HOME\\{remote_runner}' "
-                f"-RedirectStandardOutput \\\"$sd\\{session_id}.log\\\" "
-                f"-RedirectStandardError \\\"$sd\\{session_id}.err.log\\\" "
-                f"-NoNewWindow -PassThru | ForEach-Object {{ $_.Id | Out-File \\\"$sd\\{session_id}.pid\\\" }}"
+                "$sd = Join-Path $env:TEMP 'open-clank-sessions'; "
+                "New-Item -ItemType Directory -Force $sd | Out-Null; "
+                f'$runner = Join-Path $HOME "{remote_runner}"; '
+                """$argsList = '-NoProfile -ExecutionPolicy Bypass -File "' + $runner + '"'; """
+                f'$process = Start-Process powershell -ArgumentList $argsList -RedirectStandardOutput "$sd\\{session_id}.log" '
+                f'-RedirectStandardError "$sd\\{session_id}.err.log" -NoNewWindow -PassThru; '
+                f'$process.Id | Out-File "$sd\\{session_id}.pid"'
             )
+            encoded = base64.b64encode(launch_ps.encode("utf-16le")).decode("ascii")
             setup_cmd = (
-                f"scp -O {_Pf}-q '{runner_path}' {remote}:{remote_runner} && "
-                f'ssh {_pf}{remote} "powershell -Command \\"{launch_ps}\\""'
+                f"scp -O {_Pf}-q {shlex.quote(str(runner_path))} {remote}:{remote_runner} && "
+                f"ssh {_pf}{remote} powershell -NoProfile -EncodedCommand {encoded}"
             )
 
         elif remote:
@@ -1240,10 +1219,6 @@ def setup_cookbook_routes(
             runner_lines.append('export PATH="$HOME/.local/bin:$HOME/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"')
             runner_lines.append('OPEN_CLANK_PY="$(command -v python3 || command -v python || true)"')
             runner_lines.append('if [ -z "$OPEN_CLANK_PY" ]; then echo "ERROR: python3/python not found on this server."; exit 127; fi')
-            # Install hf CLI + optional hf_transfer best-effort. Retries disable
-            # hf_transfer because the Rust parallel path is fast but has been
-            # flaky near the end of very large multi-file downloads.
-            # Use --break-system-packages on PEP-668 systems (Arch, newer Debian) so it doesn't bail.
             if is_ollama_download:
                 runner_lines.append('if command -v ollama >/dev/null 2>&1; then')
                 runner_lines.append(f'  OPEN_CLANK_OLLAMA_PULL_CMD={shlex.quote(ollama_cmd)}')
@@ -1260,28 +1235,18 @@ def setup_cookbook_routes(
                     python_cmd='"$OPEN_CLANK_PY" -m pip',
                     upgrade=True,
                 )
-                runner_lines.append(f"command -v hf >/dev/null 2>&1 || command -v huggingface-cli >/dev/null 2>&1 || {hf_hub_install}")
+                runner_lines.append(f"command -v hf >/dev/null 2>&1 || {hf_hub_install}")
                 runner_lines.append('hash -r 2>/dev/null || true')
-                runner_lines.append('OPEN_CLANK_HF_CLI="$(command -v hf || command -v huggingface-cli || true)"')
+                runner_lines.append('OPEN_CLANK_HF_CLI="$(command -v hf || true)"')
                 runner_lines.append('if [ -z "$OPEN_CLANK_HF_CLI" ]; then echo "ERROR: HF CLI not found after installing huggingface_hub."; exit 127; fi')
-                if req.disable_hf_transfer:
-                    runner_lines.append("export HF_HUB_ENABLE_HF_TRANSFER=0")
-                    runner_lines.append("export HF_HUB_DOWNLOAD_MAX_WORKERS=4")
-                else:
-                    hf_transfer_install = _pip_install_fallback_chain(
-                        "hf_transfer",
-                        python_cmd='"$OPEN_CLANK_PY" -m pip',
-                    )
-                    runner_lines.append(f"\"$OPEN_CLANK_PY\" -c 'import hf_transfer' 2>/dev/null || {hf_transfer_install}")
-                    runner_lines.append("\"$OPEN_CLANK_PY\" -c 'import hf_transfer' 2>/dev/null && export HF_HUB_ENABLE_HF_TRANSFER=1")
-                    runner_lines.append("export HF_HUB_DOWNLOAD_MAX_WORKERS=8")
+                if req.conservative_download:
+                    runner_lines.extend(["export HF_XET_HIGH_PERFORMANCE=0", "export HF_XET_NUM_CONCURRENT_RANGE_GETS=1"])
                 # Surface whether the HF token actually reached THIS server, so a gated
                 # download's "not authorized" failure can be told apart from a missing
                 # token (the token is masked — we only print applied / not-set).
                 runner_lines.append(_HF_TOKEN_STATUS_SNIPPET)
             # Wrap the download in a retry loop. Large HF/Ollama transfers can
-            # hit transient network failures; both backends resume cached partials.
-            mw = 4 if req.disable_hf_transfer else 8
+            # hit transient network failures; both backends can reuse cached data.
             runner_lines.append('_max_retries=10; _attempt=0; _ec=0')
             runner_lines.append('while [ $_attempt -lt $_max_retries ]; do')
             runner_lines.append('  _attempt=$((_attempt+1))')
@@ -1316,10 +1281,6 @@ def setup_cookbook_routes(
         else:
             # Local: run hf download in the background (tmux on POSIX, a detached
             # process + logfile on Windows where tmux doesn't exist).
-            if req.env_prefix:
-                lines.append(_safe_env_prefix(req.env_prefix, bash_windows=local_windows))
-            else:
-                lines.append("deactivate 2>/dev/null; hash -r")
             # Show whether the HF token reached this run (masked) — tells a gated
             # "not authorized" failure apart from a missing token.
             if not is_ollama_download:
@@ -2637,7 +2598,7 @@ def setup_cookbook_routes(
                 runner_lines.append('if printf "%s" "$OPEN_CLANK_MLX_IMAGE_MODEL" | grep -qi hidream; then')
                 runner_lines.append('  if ! "$OPEN_CLANK_MLX_IMAGE_CMD_PY" -c "import mlx, mlx_vlm, transformers, huggingface_hub, safetensors, numpy, PIL" >/dev/null 2>&1; then')
                 runner_lines.append('    echo "ERROR: HiDream MLX serving needs the model requirements in the launch Python: $OPEN_CLANK_MLX_IMAGE_CMD_PY."')
-                runner_lines.append('    echo "Install with: $OPEN_CLANK_MLX_IMAGE_CMD_PY -m pip install -U fastapi uvicorn python-multipart mlx mlx-vlm \'transformers>=4.57.0,<6.0\' huggingface_hub safetensors numpy pillow tqdm sentencepiece hf_transfer"')
+                runner_lines.append('    echo "Install with: $OPEN_CLANK_MLX_IMAGE_CMD_PY -m pip install -U fastapi uvicorn python-multipart mlx mlx-vlm \'transformers>=5.14,<6\' huggingface_hub safetensors numpy pillow tqdm sentencepiece"')
                 runner_lines.append('    OPEN_CLANK_PREFLIGHT_EXIT=127')
                 runner_lines.append('  fi')
                 runner_lines.append('elif printf "%s" "$OPEN_CLANK_MLX_IMAGE_MODEL" | grep -qi boogu; then')
@@ -2925,7 +2886,7 @@ def setup_cookbook_routes(
             cmd = f"ssh {pf}{host} '{setup_script}'"
         else:
             # Linux: auto-install tmux (via whichever package manager is available)
-            # and huggingface_hub + hf_transfer (falling back to --user/--break-system-packages
+            # and huggingface_hub (falling back to --user/--break-system-packages
             # on PEP-668 locked distros like Arch / newer Debian).
             setup_script = (
                 # Install tmux if missing — try common package managers; skip if no sudo
@@ -2939,9 +2900,9 @@ def setup_cookbook_routes(
                 "fi; "
                 "command -v tmux >/dev/null 2>&1 || echo 'WARNING: tmux missing and auto-install failed (need passwordless sudo). Install manually.'; "
                 # Install Python bits. Try system install first; fall back to --user --break-system-packages on PEP 668 systems.
-                "pip install -q huggingface_hub hf_transfer 2>/dev/null || "
-                "pip install --user --break-system-packages -q huggingface_hub hf_transfer 2>/dev/null || "
-                "pip3 install --user --break-system-packages -q huggingface_hub hf_transfer 2>/dev/null; "
+                "pip install -q huggingface_hub 2>/dev/null || "
+                "pip install --user --break-system-packages -q huggingface_hub 2>/dev/null || "
+                "pip3 install --user --break-system-packages -q huggingface_hub 2>/dev/null; "
                 "python3 -c 'from huggingface_hub import snapshot_download; print(\"OK\")'"
             )
             cmd = f"ssh {pf}{host} '{setup_script}'"
@@ -4650,7 +4611,7 @@ def setup_cookbook_routes(
 
                     # Capture last lines for progress. Prefer the "Downloading" line
                     # (real aggregate bytes) over "Fetching N files" (whole-file count that
-                    # lags with hf_transfer). Falls back to the true last line otherwise.
+                    # counts only completed files). Falls back to the true last line otherwise.
                     if is_alive:
                         try:
                             cap = subprocess.run(capture_cmd, timeout=4, capture_output=True, text=True)

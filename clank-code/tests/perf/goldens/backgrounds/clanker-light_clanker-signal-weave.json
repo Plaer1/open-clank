@@ -1,0 +1,57 @@
+{
+ "name": "clanker-light__clanker-signal-weave",
+ "reviewed": true,
+ "reviewNote": "Parent, 2026-12-07: capture viewed on a contact sheet (faint dark patterns also contrast-boosted); drawn and recognisable as this pattern. Anchors the preimage look.",
+ "capture": {
+  "theme": "clanker-light",
+  "pattern": "clanker-signal-weave",
+  "viewport": "1280x800",
+  "seeds": [
+   20261206,
+   77
+  ],
+  "settleMs": 2500,
+  "samplesPerSeed": 3,
+  "sampleGapMs": 700
+ },
+ "statistics": {
+  "width": 1280,
+  "height": 800,
+  "ground": "#f3eedb",
+  "tint": "#e6e0cf",
+  "dominant": [
+   {
+    "colour": "#ffeedd",
+    "share": 0.7053
+   },
+   {
+    "colour": "#eeeedd",
+    "share": 0.0851
+   },
+   {
+    "colour": "#ddddcc",
+    "share": 0.0694
+   },
+   {
+    "colour": "#eeddcc",
+    "share": 0.0308
+   },
+   {
+    "colour": "#eeeecc",
+    "share": 0.0148
+   }
+  ],
+  "coverage": 0.51233,
+  "strength": 7.83092,
+  "edgeDensity": 0.21559,
+  "meanLuminance": 0.90468
+ },
+ "tolerances": {
+  "groundDistance": 8,
+  "tintDistance": 16,
+  "coverage": 0.1537,
+  "strength": 2.34928,
+  "edgeDensity": 0.06468,
+  "meanLuminance": 0.01
+ }
+}

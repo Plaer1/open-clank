@@ -10,6 +10,7 @@ import { MessageV2 } from "@/session/message-v2"
 import { isAdmittedToolTimingTurn } from "@/session/tool-timing"
 import { Flag } from "@/flag/flag"
 import { managedSessionBinding, markerMatches } from "@/memory/session-scope"
+import { nativeIngressForActor } from "@/provider/native-driver-ingress"
 import DESCRIPTION from "./memory.txt"
 import DESCRIPTION_CHECKPOINT from "./memory.checkpoint.txt"
 import { withCheckpointDescription } from "./checkpoint-description"
@@ -57,6 +58,28 @@ export const MemoryTool = Tool.define<typeof parameters, Tool.Metadata, Memory.S
           // Tool.define validates the parsed object but invokes us with the
           // original arguments, so zod defaults are not applied here.
           const operation = args.operation ?? "search"
+          const native = nativeIngressForActor(ctx.sessionID, ctx.actorID ?? "main")
+          if (native) {
+            const bridge = native.o08
+            const callID = ctx.callID
+            if (!bridge || !callID) return { title: "Memory unavailable", output: "Scoped memory is unavailable for this turn.", metadata: {} }
+            const writeAllowed = isMemoryWriteEnabled(yield* config.get())
+            let operationID: string | null = null
+            if (operation === "save" && writeAllowed) {
+              operationID = yield* Effect.promise(() => bridge.memory(callID, ctx.abort, true, "prepare", null))
+              yield* ctx.metadata({ metadata: { memoryInferredOperationID: operationID } })
+              const active = bridge.admission(callID)
+              const parts = MessageV2.parts(ctx.messageID).filter((part) => part.type === "tool" && part.callID === callID)
+              const part = parts.length === 1 ? parts[0] : undefined
+              if (!active || !part || part.type !== "tool" || part.sessionID !== ctx.sessionID || part.tool !== "memory" ||
+                  part.execution !== "started" || part.state.status !== "running" || part.state.metadata?.memoryInferredOperationID !== operationID ||
+                  JSON.stringify(part.state.input) !== active.argumentsJSON || ctx.abort.aborted) {
+                throw new Error("Native Memory proposal source is unavailable")
+              }
+            }
+            const output = yield* Effect.promise(() => bridge.memory(callID, ctx.abort, writeAllowed, "execute", operationID))
+            return { title: "Memery " + operation, output, metadata: { truncated: false, ...(operationID && { memoryInferredOperationID: operationID }) } }
+          }
           if (operation === "manage") {
             const unavailable = {title: "Memery management unavailable", output: "Memery management is unavailable for this turn.", metadata: {state: "unavailable"}}
             const actor = ctx.extra?.actorExecution as ActorExecutionIdentity | undefined

@@ -1,5 +1,7 @@
 # Choose the existing worker and inspect its result
 
+If you only need a worker’s last answer, inspect its history. If you need more work, find the correct worker by its identity and workspace before asking it to continue. Continuing the conversation can start another model call.
+
 - Select a worker by identity, owner, workspace, route and recency. Asking an existing worker to continue starts new inference; use history inspection when you only need history.
 - Reuse relevant context without treating old output as newly verified. Keep a specifically requested model; do not silently substitute one.
 

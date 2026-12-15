@@ -1,0 +1,23 @@
+{
+  "id": "batch-190",
+  "group": "chat",
+  "surface": "chat",
+  "entry_count": 1,
+  "character_count": 112,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "chat.lifecycle.backgroundEnded",
+      "source": "The background connection ended before completion.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/chat.js:5154"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

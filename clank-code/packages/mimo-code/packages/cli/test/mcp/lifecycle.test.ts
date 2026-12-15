@@ -378,7 +378,7 @@ test(
       expect(execute).toBeDefined()
       yield* Effect.promise(() =>
         Promise.resolve(
-          execute?.({}, { toolCallId: "call_1", messages: [], abortSignal: new AbortController().signal }),
+          execute?.({}, { toolCallId: "call_1", messages: [], context: {}, abortSignal: new AbortController().signal }),
         ),
       )
 
@@ -408,10 +408,10 @@ test(
       yield* Effect.promise(() =>
         Promise.all([
           Promise.resolve(
-            execute?.({ index: 1 }, { toolCallId: "call_1", messages: [], abortSignal: new AbortController().signal }),
+            execute?.({ index: 1 }, { toolCallId: "call_1", messages: [], context: {}, abortSignal: new AbortController().signal }),
           ),
           Promise.resolve(
-            execute?.({ index: 2 }, { toolCallId: "call_2", messages: [], abortSignal: new AbortController().signal }),
+            execute?.({ index: 2 }, { toolCallId: "call_2", messages: [], context: {}, abortSignal: new AbortController().signal }),
           ),
         ]),
       )
@@ -420,12 +420,12 @@ test(
         {
           name: "test_tool",
           arguments: { index: 1 },
-          _meta: { "com.xiaomi.mimo/turn-lifecycle": context },
+          _meta: { "com.xiaomi.mimo/turn-lifecycle": { ...context, callId: "call_1" } },
         },
         {
           name: "test_tool",
           arguments: { index: 2 },
-          _meta: { "com.xiaomi.mimo/turn-lifecycle": context },
+          _meta: { "com.xiaomi.mimo/turn-lifecycle": { ...context, callId: "call_2" } },
         },
       ])
     }),
@@ -446,8 +446,8 @@ test(
       const tools = yield* mcp.tools(context)
       const execute = tools["metadata-only-server_test_tool"]?.execute
       expect(execute).toBeDefined()
-      yield* Effect.promise(() => Promise.resolve(execute?.({}, { toolCallId: "call_1", messages: [], abortSignal: new AbortController().signal })))
-      expect(serverState.toolCalls).toEqual([{ name: "test_tool", arguments: {}, _meta: { "com.xiaomi.mimo/turn-lifecycle": context } }])
+      yield* Effect.promise(() => Promise.resolve(execute?.({}, { toolCallId: "call_1", messages: [], context: {}, abortSignal: new AbortController().signal })))
+      expect(serverState.toolCalls).toEqual([{ name: "test_tool", arguments: {}, _meta: { "com.xiaomi.mimo/turn-lifecycle": { ...context, callId: "call_1" } } }])
       yield* MCP.notifyTurnLifecycle(yield* mcp.clients(), context, "completed")
       expect(serverState.notifications).toEqual([])
     }),
@@ -475,7 +475,7 @@ test(
       expect(execute).toBeDefined()
       const controller = new AbortController()
       const execution = Promise.resolve(
-        execute?.({}, { toolCallId: "call_1", messages: [], abortSignal: controller.signal }),
+        execute?.({}, { toolCallId: "call_1", messages: [], context: {}, abortSignal: controller.signal }),
       )
 
       expect(serverState.toolCallSignals).toEqual([controller.signal])
@@ -1459,12 +1459,12 @@ test(
     const tools = yield* mcp.tools(context, options)
     expect(Object.keys(tools).sort()).toEqual(["lifetools_private_browser_control", "lifetools_private_browser_status", "lifetools_private_unverified_tool", "other_browser_status"])
     const execute = tools.lifetools_private_browser_status?.execute
-    yield* Effect.promise(() => Promise.resolve(execute?.({}, { toolCallId: "call", messages: [], abortSignal: new AbortController().signal })))
-    expect(privateState.toolCalls).toEqual([{ name: "browser_status", arguments: {}, _meta: { "com.xiaomi.mimo/turn-lifecycle": context } }])
+    yield* Effect.promise(() => Promise.resolve(execute?.({}, { toolCallId: "call", messages: [], context: {}, abortSignal: new AbortController().signal })))
+    expect(privateState.toolCalls).toEqual([{ name: "browser_status", arguments: {}, _meta: { "com.xiaomi.mimo/turn-lifecycle": { ...context, callId: "call" } } }])
     const denied = tools.lifetools_private_unverified_tool?.execute
-    yield* Effect.promise(async () => { await expect(Promise.resolve(denied?.({}, { toolCallId: "deny", messages: [], abortSignal: new AbortController().signal }))).rejects.toThrow("host denied") })
+    yield* Effect.promise(async () => { await expect(Promise.resolve(denied?.({}, { toolCallId: "deny", messages: [], context: {}, abortSignal: new AbortController().signal }))).rejects.toThrow("host denied") })
     const external = tools.other_browser_status?.execute
-    yield* Effect.promise(() => Promise.resolve(external?.({}, { toolCallId: "external", messages: [], abortSignal: new AbortController().signal })))
+    yield* Effect.promise(() => Promise.resolve(external?.({}, { toolCallId: "external", messages: [], context: {}, abortSignal: new AbortController().signal })))
     expect(admitted).toEqual([["browser_status", "tool"], ["unverified_tool", "tool"], ["mcp__other__browser_status", "mcp_tool"]])
     expect(otherState.toolCalls).toEqual([{ name: "browser_status", arguments: {} }])
     expect(Object.keys(yield* mcp.tools({ ...context, executionRevision: -1 }, options))).toEqual([])

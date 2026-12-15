@@ -1,7 +1,7 @@
 {
   "name": "Open Clank",
   "short_name": "Open Clank",
-  "description": "具有记忆、文档和工具的自托管 AI 聊天机器人",
+  "description": "可自行部署的 AI 聊天应用，支持记忆、文档和工具",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -1,0 +1,82 @@
+diff --git a/dist/index.js b/dist/index.js
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -138,9 +138,16 @@
+ }
+ function getAudioFormat(mediaType) {
+ 	switch (mediaType) {
+-		case "audio/wav": return "wav";
++		case "audio/wav":
++		case "audio/x-wav": return "wav";
+ 		case "audio/mp3":
+ 		case "audio/mpeg": return "mp3";
++		case "audio/flac":
++		case "audio/x-flac": return "flac";
++		case "audio/mp4":
++		case "audio/m4a":
++		case "audio/x-m4a": return "m4a";
++		case "audio/ogg": return "ogg";
+ 		default: return null;
+ 	}
+ }
+@@ -683,6 +690,7 @@
+ 		const providerOptionsName = metadataKey;
+ 		let toolCallTracker;
+ 		const pendingToolCalls = /* @__PURE__ */ new Map();
++		const parsableArguments = (text) => { try { JSON.parse(text); return true; } catch { return false; } };
+ 		const forwardedToolCallIndices = /* @__PURE__ */ new Set();
+ 		const processToolCallDelta = (toolCallDelta) => {
+ 			const index = toolCallDelta.index;
+@@ -693,25 +701,31 @@
+ 			let pending = pendingToolCalls.get(index);
+ 			if (pending == null) {
+ 				pending = {
+-					id: toolCallDelta.id ?? null,
++					id: toolCallDelta.id || null,
++					name: null,
+ 					bufferedArguments: "",
++					lastValidArguments: null,
+ 					extraContent: toolCallDelta.extra_content ?? null
+ 				};
+ 				pendingToolCalls.set(index, pending);
+ 			} else {
+-				if (pending.id == null && toolCallDelta.id != null) pending.id = toolCallDelta.id;
++				if (!pending.id && toolCallDelta.id) pending.id = toolCallDelta.id;
+ 				if (pending.extraContent == null && toolCallDelta.extra_content != null) pending.extraContent = toolCallDelta.extra_content;
+ 			}
+ 			const argumentsDelta = toolCallDelta.function?.arguments;
+-			if (argumentsDelta != null) pending.bufferedArguments += argumentsDelta;
+-			const name = toolCallDelta.function?.name;
+-			if (name != null) {
++			if (argumentsDelta != null) {
++				pending.bufferedArguments += argumentsDelta;
++				if (argumentsDelta.trimStart().startsWith("{") && parsableArguments(argumentsDelta)) pending.lastValidArguments = argumentsDelta;
++			}
++			pending.name ||= toolCallDelta.function?.name;
++			if (pending.id && pending.name) {
+ 				const forwardDelta = {
+ 					index,
+ 					id: pending.id,
+ 					function: {
+-						name,
+-						arguments: pending.bufferedArguments
++						name: pending.name,
++						arguments: !parsableArguments(pending.bufferedArguments) && pending.lastValidArguments != null
++							? pending.lastValidArguments : pending.bufferedArguments
+ 					},
+ 					extra_content: pending.extraContent ?? void 0
+ 				};
+@@ -864,7 +878,12 @@
+ 					for (const [index, pending] of pendingToolCalls) toolCallTracker.processDelta({
+ 						index,
+ 						id: pending.id,
+-						function: { arguments: pending.bufferedArguments }
++						function: {
++							name: pending.name,
++							arguments: !parsableArguments(pending.bufferedArguments) && pending.lastValidArguments != null
++								? pending.lastValidArguments : pending.bufferedArguments
++						},
++						extra_content: pending.extraContent ?? void 0
+ 					});
+ 					pendingToolCalls.clear();
+ 					toolCallTracker.flush();

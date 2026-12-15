@@ -2,14 +2,14 @@
   "id": "batch-046",
   "group": "docs.openclank-docs-home",
   "surface": "docs",
-  "entry_count": 4,
-  "character_count": 2914,
+  "entry_count": 5,
+  "character_count": 4144,
   "complexity": "prose",
   "instruction": "-quiet, but with all required info. Preserve section order and levels, code examples, link and embed targets, and locked product names. Translate visible labels when supported.",
   "entries": [
     {
       "key": "docs.openclank-docs-home.body",
-      "source": "# Open Clank\n\nOpen Clank is a self-hosted AI workspace for turning ideas into finished work. Your personal agent works with your notes and files from day one.\n\n[[Journal|Copal]] is an open-source alternative to Obsidian. Its built-in [[Editor|file editor]] handles text, code and images. [[Graph]] maps links between journal pages, dependencies in your workspace and the files your notes refer to.\n\nLearn in [[TreeHouse]], a pre-alpha learning management suite. Track milestones on [Timeline](clank://timeline), [[Tasks and Continuations|schedule tasks]] and [[Calendar and Email|sync your calendar]].\n\n![Editor activity rail → Graph → Graph view. Journal & Wiki uses saved workspace pages and links. For Code, use File → Open folder… to select an authorized code folder, then expand a file to load symbols.](/static/docs/media/manual-graph-source-scope/preview.webp)\n\n*Graph source diagram. Inspect saved links in Journal & Wiki. In Code, check index coverage before interpreting a gap in the graph.*\n\n[[Accounts and Models|Connect your first model]] · [[Chat and Workspaces|Start a project chat]] · [[Manual Index|Browse the manual]]\n",
+      "source": "# Open Clank\n\nOpen Clank is a self-hosted AI workspace for turning ideas into finished work. Your personal agent works with your notes and files from day one.\n\n[[Journal|Copal]] is an open-source alternative to Obsidian. Its built-in [[Editor|file editor]] handles text, code and images. [[Graph]] maps links between journal pages, dependencies in your workspace and the files your notes refer to.\n\nLearn in [[TreeHouse]], a pre-alpha learning management suite. Track milestones on [Timeline](clank://timeline), [[Tasks and Continuations|schedule tasks]] and [[Calendar and Email|sync your calendar]].\n\n![Editor activity rail → Graph → Graph view. Journal and Wiki each show their own pages and links. For Code, use File → Open folder… to select an authorized code folder, then expand a file to load symbols.](/static/docs/media/manual-graph-source-scope/preview.webp)\n\n*Graph source diagram. Choose Journal or Wiki to inspect its saved links. In Code, check index coverage before interpreting a gap in the graph.*\n\n[[Accounts and Models|Connect your first model]] · [[Chat and Workspaces|Start a project chat]] · [[Manual Index|Browse the manual]]\n",
       "placeholders": [],
       "kind": "structured-prose",
       "status": "live",
@@ -50,6 +50,16 @@
       "locations": [],
       "context": "previous manual wording and translations retained outside the live guide",
       "complexity": "label"
+    },
+    {
+      "key": "docs.openclank-docs-home.body.compat-cc96506fdb46",
+      "source": "# Open Clank\n\nOpen Clank is a self-hosted AI workspace for turning ideas into finished work. Your personal agent works with your notes and files from day one.\n\n[[Journal|Copal]] is an open-source alternative to Obsidian. Its built-in [[Editor|file editor]] handles text, code and images. [[Graph]] maps links between journal pages, dependencies in your workspace and the files your notes refer to.\n\nLearn in [[TreeHouse]], a pre-alpha learning management suite. Track milestones on [Timeline](clank://timeline), [[Tasks and Continuations|schedule tasks]] and [[Calendar and Email|sync your calendar]].\n\n![Editor activity rail → Graph → Graph view. Journal & Wiki uses saved workspace pages and links. For Code, use File → Open folder… to select an authorized code folder, then expand a file to load symbols.](/static/docs/media/manual-graph-source-scope/preview.webp)\n\n*Graph source diagram. Inspect saved links in Journal & Wiki. In Code, check index coverage before interpreting a gap in the graph.*\n\n[[Accounts and Models|Connect your first model]] · [[Chat and Workspaces|Start a project chat]] · [[Manual Index|Browse the manual]]\n",
+      "placeholders": [],
+      "kind": "compatibility",
+      "status": "compatibility",
+      "locations": [],
+      "context": "previous manual wording and translations retained outside the live guide",
+      "complexity": "prose"
     }
   ]
 }

@@ -198,7 +198,8 @@ def _route_endpoint(calendar_routes, path, method):
 
 
 def _request(user="alice"):
-    return SimpleNamespace(state=SimpleNamespace(current_user=user))
+    return SimpleNamespace(state=SimpleNamespace(current_user=user, authenticated=True),
+                           app=SimpleNamespace(state=SimpleNamespace(auth_manager=SimpleNamespace(users={user: {}}))))
 
 
 def _calendar(owner, cal_id="cal-target"):

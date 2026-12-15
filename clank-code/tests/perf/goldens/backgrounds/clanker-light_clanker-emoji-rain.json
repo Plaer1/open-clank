@@ -1,0 +1,57 @@
+{
+ "name": "clanker-light__clanker-emoji-rain",
+ "reviewed": true,
+ "reviewNote": "Parent, 2026-12-07: capture viewed on a contact sheet (faint dark patterns also contrast-boosted); drawn and recognisable as this pattern. Anchors the preimage look.",
+ "capture": {
+  "theme": "clanker-light",
+  "pattern": "clanker-emoji-rain",
+  "viewport": "1280x800",
+  "seeds": [
+   20261206,
+   77
+  ],
+  "settleMs": 2500,
+  "samplesPerSeed": 3,
+  "sampleGapMs": 700
+ },
+ "statistics": {
+  "width": 1280,
+  "height": 800,
+  "ground": "#f3eedb",
+  "tint": "#f0e9d3",
+  "dominant": [
+   {
+    "colour": "#ffeedd",
+    "share": 0.9497
+   },
+   {
+    "colour": "#eeeedd",
+    "share": 0.0197
+   },
+   {
+    "colour": "#ffeecc",
+    "share": 0.0124
+   },
+   {
+    "colour": "#eeeecc",
+    "share": 0.0045
+   },
+   {
+    "colour": "#eeddcc",
+    "share": 0.0032
+   }
+  ],
+  "coverage": 0.10766,
+  "strength": 0.9348,
+  "edgeDensity": 0.04736,
+  "meanLuminance": 0.93013
+ },
+ "tolerances": {
+  "groundDistance": 8,
+  "tintDistance": 16,
+  "coverage": 0.11013,
+  "strength": 1.1577,
+  "edgeDensity": 0.05781,
+  "meanLuminance": 0.01
+ }
+}

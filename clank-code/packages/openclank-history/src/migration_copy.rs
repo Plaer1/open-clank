@@ -129,7 +129,7 @@ mod unix {
             if n==0 { break } size=size.checked_add(n as u64).ok_or_else(||fail("size overflow"))?;
             if size>limit { return Err(fail("byte budget exceeded"));
                 } h.update(&b[..n]);
-            } Ok((format!("{:x}",h.finalize()),size))
+            } Ok((hex::encode(h.finalize()),size))
     }
     fn scan_one(root: &Path, name: &str, path: &Path, out: &mut Vec<Entry>, total: &mut u64, depth: usize, limit:u64, deadline:Option<std::time::Instant>) -> io::Result<()> {
         if deadline.is_some_and(|d|std::time::Instant::now()>=d){return Err(fail("verification deadline"));
@@ -527,7 +527,7 @@ mod unix {
                 sum.update(&content);
                 }
         }
-        let actual=format!("{:x}",sum.finalize());
+        let actual=hex::encode(sum.finalize());
         if expected.is_some_and(|value|actual!=value){return Err(fail("content digest mismatch"));
             }Ok(actual)
     }

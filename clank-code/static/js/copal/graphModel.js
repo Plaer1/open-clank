@@ -6,9 +6,14 @@ import { buildReferenceIndex, resolveReference } from './markdownResources.js';
 // structure projection keeps its own local tree selection/camera state while
 // sharing this mode envelope.  `mind` is a legacy saved-state alias that
 // normalizes to `structure`; it is not a separate product identity.
-export const GRAPH_MODES = ['documents', 'structure', 'galaxy', 'code', 'memery'];
-export const LEGACY_MODE_ALIAS = { mind:'structure' };
-const DEFAULT_MODE = 'documents';
+export const GRAPH_MODES = ['journal', 'wiki', 'structure', 'galaxy', 'code', 'memery'];
+export const LEGACY_MODE_ALIAS = { mind:'structure', documents:'journal' };
+const DEFAULT_MODE = 'journal';
+export const isDocumentGraph = mode => mode === 'journal' || mode === 'wiki';
+export function graphCorpus(doc) {
+  if (doc.kind === 'wiki' || doc.recordKind === 'wikiArticle') return 'wiki';
+  return ['note','markdown'].includes(doc.kind) ? 'journal' : null;
+}
 const CAMERA = { x:0, y:0, w:1000, h:650 };
 
 // Numbers use their IEEE-754 identity, not language-specific decimal printing.
@@ -333,17 +338,19 @@ export function normalizeGraphState(source = {}) {
   // Legacy `mind` saved state projects onto structure mode so older entry
   // points keep their camera/selection instead of losing the workspace.
   const savedModes = source?.modes || {};
-  const journalDefault = source?.version !== 4;
+  const journalDefault = ![4, 5].includes(source?.version);
+  const oldDocuments = savedModes.documents;
+  const legacyGraph = oldDocuments?.filters?.kinds?.length === 1 && oldDocuments.filters.kinds[0] === 'wiki' ? 'wiki' : 'journal';
   const legacyMind = savedModes.mind || null;
   for (const mode of GRAPH_MODES) {
-    const saved = journalDefault && mode === 'documents' ? {}
-      : savedModes[mode] || (mode === 'structure' ? legacyMind : null) || {};
+    const saved = savedModes[mode] || (mode === legacyGraph ? oldDocuments : mode === 'structure' ? legacyMind : null) || {};
     const camera = Object.fromEntries(Object.entries(CAMERA).map(([key, fallback]) => {
       const value = Number(saved.camera?.[key]);
       return [key, Number.isFinite(value) && (!['w', 'h'].includes(key) || value >= 10 && value <= 100000) ? value : fallback];
     }));
     modes[mode] = {
       camera,
+      ...(isDocumentGraph(mode) ? {settings:normalizeGraphSettings(saved.settings || source.settings), documentSearch:String(saved.documentSearch || '')} : {}),
       networkCameras:Object.fromEntries(['gravity','web','map'].flatMap(layout=>{
         const v=saved.networkCameras?.[layout];
         return v && [v.cx,v.cy,v.scale].every(Number.isFinite) && v.scale>0 ? [[layout,{cx:v.cx,cy:v.cy,scale:v.scale}]] : [];
@@ -362,14 +369,14 @@ export function normalizeGraphState(source = {}) {
         // Kinds are validated against the live facet snapshot when it loads;
         // unknown values are kept here and reconciled by `reconcileFilters`
         // so a renamed/removed value degrades instead of hard-failing.
-        kinds:Array.isArray(saved.filters?.kinds) ? [...new Set(saved.filters.kinds.map(String))] : mode === 'galaxy' ? ['track', 'event'] : mode === 'documents' ? ['note', 'wiki'] : ['note', 'wiki', 'base', 'event'],
+        kinds:isDocumentGraph(mode) ? (saved.filters?.kinds?.length === 0 ? [] : [mode === 'wiki' ? 'wiki' : 'note']) : Array.isArray(saved.filters?.kinds) ? [...new Set(saved.filters.kinds.map(String))] : mode === 'galaxy' ? ['track', 'event'] : ['note', 'wiki', 'base', 'event'],
         folders:Array.isArray(saved.filters?.folders) ? [...new Set(saved.filters.folders.map(String))] : [],
         tags:Array.isArray(saved.filters?.tags) ? [...new Set(saved.filters.tags.map(String))] : [],
         properties:saved.filters?.properties && typeof saved.filters.properties === 'object' && !Array.isArray(saved.filters.properties)
           ? Object.fromEntries(Object.entries(saved.filters.properties).map(([key, values]) => [String(key), propertySelections(values)]))
           : {},
         ...(mode === 'galaxy' ? {showUnassigned:saved.filters?.showUnassigned === true} : {}),
-        includeOfficial:saved.filters?.includeOfficial ?? (mode === 'documents'),
+        includeOfficial:saved.filters?.includeOfficial ?? isDocumentGraph(mode),
       },
     };
   }
@@ -377,8 +384,8 @@ export function normalizeGraphState(source = {}) {
   // selection remains in `modes`, while this identity survives a Documents →
   // structure projection switch and can explicitly describe an unavailable source.
   const sharedSource = source?.source && typeof source.source === 'object' ? cloneEnvelope(source.source) : null;
-  const requestedMode = journalDefault ? DEFAULT_MODE : LEGACY_MODE_ALIAS[source?.mode] || source?.mode;
-  return { version:4, settings:normalizeGraphSettings(source?.settings), mode:GRAPH_MODES.includes(requestedMode) ? requestedMode : DEFAULT_MODE, source:sharedSource, modes };
+  const requestedMode = journalDefault ? DEFAULT_MODE : source.mode === 'documents' ? legacyGraph : LEGACY_MODE_ALIAS[source?.mode] || source?.mode;
+  return { version:5, settings:normalizeGraphSettings(source?.settings), mode:GRAPH_MODES.includes(requestedMode) ? requestedMode : DEFAULT_MODE, source:sharedSource, modes };
 }
 
 /**
@@ -672,7 +679,7 @@ export function matchesFilters(doc, filters = {}, facets = null) {
 }
 
 function documentKind(doc) {
-  return doc.kind === 'wiki' ? 'wiki' : doc.kind === 'base' ? 'base' : doc.kind === 'copal-event' ? 'event' : 'note';
+  return graphCorpus(doc) === 'wiki' ? 'wiki' : doc.kind === 'base' ? 'base' : doc.kind === 'copal-event' ? 'event' : 'note';
 }
 
 /** Apply real facet filters to a scoped document list. */

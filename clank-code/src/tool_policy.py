@@ -317,6 +317,7 @@ def resolve_turn_policy(
     last_user_message: object = "",
     memory_read_allowed: bool = True,
     theme_status_only: bool = False,
+    standalone_plan_draft: bool = False,
 ) -> TurnPolicyResolution:
     """Resolve request choices against caller-supplied live deny authority.
 
@@ -355,6 +356,8 @@ def resolve_turn_policy(
     if choices["mode"] == "plan":
         from src.tool_security import plan_mode_disabled_tools
         mode_denied = plan_mode_disabled_tools()
+        if standalone_plan_draft:
+            mode_denied.discard("update_plan")
         if theme_status: mode_denied = mode_denied - {"theme_emoji_assets"}
         disabled.update(mode_denied)
     elif choices["mode"] == "chat":

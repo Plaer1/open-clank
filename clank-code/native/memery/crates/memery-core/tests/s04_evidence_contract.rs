@@ -183,18 +183,22 @@ fn indistinguishable_duplicate_declarations_are_snapshot_local() {
 }
 
 #[test]
-fn unsupported_javascript_is_not_claimed_as_typescript_capability() {
-    for path in ["source.js", "source.jsx"] {
-        assert!(!language_capability(path).available);
-        let error = extract_evidence(
-            "checkout-root-contract",
-            path,
-            b"export function f() {}",
-            &ExtractionBudget::default(),
-        )
-        .unwrap_err();
-        assert_eq!(error.code, EvidenceErrorCode::UnsupportedLanguage);
+fn javascript_uses_its_own_grammar_and_unknown_extensions_remain_unsupported() {
+    for path in ["source.js", "source.jsx", "source.mjs", "source.cjs"] {
+        let capability = language_capability(path);
+        assert!(capability.available);
+        assert_eq!(capability.language, "javascript");
+        assert!(capability.grammar_version.starts_with("tree-sitter-javascript@"));
+        let file = extract(path, "export function f() {}");
+        assert_eq!(file.capability, capability);
+        assert!(file.declarations.iter().any(|decl| decl.name == "f"));
     }
+    let path = "source.unknown";
+    assert!(!language_capability(path).available);
+    let error = extract_evidence(
+        "checkout-root-contract", path, b"export function f() {}", &ExtractionBudget::default(),
+    ).unwrap_err();
+    assert_eq!(error.code, EvidenceErrorCode::UnsupportedLanguage);
 }
 
 #[test]

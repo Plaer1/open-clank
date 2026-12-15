@@ -172,14 +172,14 @@ pub fn identity_from_token(token: &str) -> String {
 pub fn insecure_decode_token(
     token: &str,
 ) -> Result<TokenData<JWTUserInfo>, jsonwebtoken::errors::Error> {
-    let header = jsonwebtoken::decode_header(token)?;
-    let key = jsonwebtoken::DecodingKey::from_secret(&[]);
-    let mut validation = jsonwebtoken::Validation::new(header.alg);
-    validation.insecure_disable_signature_validation();
-    validation.validate_aud = false;
-    validation.validate_exp = false;
-    validation.validate_nbf = false;
-    jsonwebtoken::decode::<JWTUserInfo>(token, &key, &validation)
+    // Typed claims are used for display and client-side routing. Trust and
+    // authorization are established by the authenticating server.
+    let decoded = jsonwebtoken::dangerous::insecure_decode::<JWTUserInfo>(token)?;
+    // Callers express expiry in milliseconds; reject claims outside that range.
+    if decoded.claims.expires > u64::MAX / 1000 {
+        return Err(jsonwebtoken::errors::ErrorKind::InvalidToken.into());
+    }
+    Ok(decoded)
 }
 
 /// The `iss` and `aud` of an [`unsigned_identity_token`].
@@ -190,7 +190,7 @@ pub const UNSIGNED_IDENTITY_ISSUER: &str = "lore-unsigned-identity";
 const UNSIGNED_IDENTITY_EXPIRES: u64 = 32_503_680_000;
 
 /// A token that names `identity` to a server with `server.trust_unsigned_identity`. Its
-/// HS256 signature uses an empty key and proves nothing: `jsonwebtoken` refuses
+/// HS256 signature uses a public zero key and proves nothing: `jsonwebtoken` refuses
 /// `alg: none` when it reads the header, so the token carries a real algorithm to stay
 /// readable by [`insecure_decode_token`] and the server.
 pub fn unsigned_identity_token(identity: &str) -> Result<String, jsonwebtoken::errors::Error> {
@@ -209,7 +209,9 @@ pub fn unsigned_identity_token(identity: &str) -> Result<String, jsonwebtoken::e
     jsonwebtoken::encode(
         &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256),
         &claims,
-        &jsonwebtoken::EncodingKey::from_secret(&[]),
+        // HMAC pads a short key with zeroes. This public value produces the
+        // same signature as the empty key used by the previous helper.
+        &jsonwebtoken::EncodingKey::from_secret(&[0; 32])?,
     )
 }
 

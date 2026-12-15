@@ -354,7 +354,7 @@ function ApiMethod(props: ApiMethodProps) {
     <DialogPrompt
       title={props.title}
       placeholder="API key"
-      description={
+      description={() => (
         {
           opencode: (
             <box gap={1}>
@@ -379,7 +379,7 @@ function ApiMethod(props: ApiMethodProps) {
             </box>
           ),
         }[props.providerID] ?? undefined
-      }
+      )}
       onConfirm={async (value) => {
         if (!value) return
         await sdk.client.auth.set({

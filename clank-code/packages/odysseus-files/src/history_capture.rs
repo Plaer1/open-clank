@@ -1410,14 +1410,14 @@ impl MutationCaptureHook for HistoryServiceHook {
             let fingerprint = Self::fingerprint(item.after.as_deref());
             let (resource_type, metadata) = match fs::symlink_metadata(&item.resource_id) {
                 Ok(stat) if stat.file_type().is_symlink() => ("Symlink", json!({"mode":mode(&stat), "size":stat.len(), "modified_millis":modified_millis(&stat), "opaque":{"target":fs::read_link(&item.resource_id).ok().map(|value| value.to_string_lossy().into_owned())}})),
-                Ok(stat) if stat.is_dir() => ("Directory", json!({"mode":mode(&stat), "size":null, "modified_millis":modified_millis(&stat), "opaque":{"manifest_digest":item.after.as_deref().map(|bytes| format!("sha256:{:x}", Sha256::digest(bytes)))}})),
+                Ok(stat) if stat.is_dir() => ("Directory", json!({"mode":mode(&stat), "size":null, "modified_millis":modified_millis(&stat), "opaque":{"manifest_digest":item.after.as_deref().map(|bytes| format!("sha256:{}", hex::encode(Sha256::digest(bytes))))}})),
                 Ok(stat) => ("File", json!({"mode":mode(&stat), "size":stat.len(), "modified_millis":modified_millis(&stat), "opaque":null})),
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound && item.after.is_none()
                     && prior.get("resource_type").and_then(Value::as_str) == Some("Directory") =>
                     ("Directory", json!({"mode":null, "size":null, "modified_millis":null, "opaque":null})),
                 Err(_) => ("File", json!({"mode":null, "size":null, "modified_millis":null, "opaque":null})),
             };
-            let after_digest = item.after.as_deref().map(|bytes| format!("sha256:{:x}", Sha256::digest(bytes)));
+            let after_digest = item.after.as_deref().map(|bytes| format!("sha256:{}", hex::encode(Sha256::digest(bytes))));
             let mut entry = json!({"resource_key":resource, "locator":{"display_name":item.resource_id.file_name().map(|name| name.to_string_lossy()).unwrap_or_default(), "location_label":item.resource_id.to_string_lossy(), "opaque_ref":resource_id},
                 "existence":if item.after.is_some() {"Present"} else {"Absent"}, "resource_type":resource_type, "metadata":metadata,
                 "content":item.after.as_deref().map(encode_base64), "staged_upload_id":null, "fingerprint":fingerprint,
@@ -1751,7 +1751,7 @@ impl HistoryServiceHook {
             if let Some(marker)=once_marker.as_ref() {entry["metadata"]["opaque"]=marker.clone();}
             if resource_type == "Directory" {
                 if let Some(content) = target.before.as_deref() {
-                    let manifest_digest = format!("sha256:{:x}", Sha256::digest(content));
+                    let manifest_digest = format!("sha256:{}", hex::encode(Sha256::digest(content)));
                     entry["metadata"]["opaque"] = json!({"manifest_digest": manifest_digest});
                     entry["coverage"]["content_digest"] = json!(manifest_digest);
                 }
@@ -1850,7 +1850,7 @@ impl MutationCaptureTicket for ServiceTicket {
                 ),
                 Ok(stat) if stat.is_dir() => (
                     "Directory",
-                    json!({"mode": mode(&stat), "size": null, "modified_millis": modified_millis(&stat), "opaque": {"manifest_digest": item.after.as_deref().map(|bytes| format!("sha256:{:x}", Sha256::digest(bytes)))}}),
+                    json!({"mode": mode(&stat), "size": null, "modified_millis": modified_millis(&stat), "opaque": {"manifest_digest": item.after.as_deref().map(|bytes| format!("sha256:{}", hex::encode(Sha256::digest(bytes))))}}),
                 ),
                 Ok(stat) => (
                     "File",
@@ -1861,7 +1861,7 @@ impl MutationCaptureTicket for ServiceTicket {
             let after_digest = item
                 .after
                 .as_deref()
-                .map(|bytes| format!("sha256:{:x}", Sha256::digest(bytes)));
+                .map(|bytes| format!("sha256:{}", hex::encode(Sha256::digest(bytes))));
             let entry = json!({
                 "resource_key": {"account_id": self.hook.account_id, "workspace_id": self.hook.workspace_id, "provider": "odysseus-files", "resource_id": resource_id},
                 "locator": {"display_name": physical_path.file_name().map(|name| name.to_string_lossy()).unwrap_or_default(), "location_label": physical_path.to_string_lossy(), "opaque_ref": resource_id},
@@ -2122,7 +2122,7 @@ mod windows_channel {
     impl Drop for Owned { fn drop(&mut self) { unsafe { CloseHandle(self.0); } } }
     pub fn exchange(path: &Path, frame: &[u8]) -> io::Result<Vec<u8>> {
         let logical = path.to_str().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "History endpoint is not Unicode"))?;
-        let name = format!(r"\\.\pipe\openclank-history-{:x}", Sha256::digest(logical.as_bytes()));
+        let name = format!(r"\\.\pipe\openclank-history-{}", hex::encode(Sha256::digest(logical.as_bytes())));
         let wide: Vec<u16> = name.encode_utf16().chain(Some(0)).collect();
         let deadline = Instant::now() + Duration::from_secs(10);
         let remaining = || deadline.saturating_duration_since(Instant::now()).as_millis().min(u32::MAX as u128) as u32;

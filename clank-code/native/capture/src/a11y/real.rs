@@ -1,7 +1,7 @@
 //! Thin zbus layer behind `A11yBus`. No rule lives here: it maps AT-SPI D-Bus calls to the trait and every call is time-bounded.
 //! Used through `ashpd::zbus` (already in the dependency tree); nothing is read from the screen and no input is injected.
 use super::{core, A11yBus, BusErr, Info, MAX_VALUE};
-use ashpd::zbus::{self, proxy::{Builder as ProxyBuilder, CacheProperties}, zvariant::OwnedObjectPath, Connection};
+use ashpd::zbus::{self, proxy::{Builder as ProxyBuilder, CacheProperties}, OwnedObjectPath, Connection};
 use std::{collections::HashMap, io::{self, Write}, sync::atomic::{AtomicBool, Ordering}, time::Duration};
 use tokio::{io::{AsyncBufReadExt, AsyncReadExt, BufReader}, sync::mpsc};
 
@@ -45,30 +45,30 @@ impl Real {
         if let Some(c) = &self.conn { return Ok(c.clone()); }
         let session = bounded(Connection::session()).await?;
         let addr: String = {
-            let p = bounded(ProxyBuilder::<'_, zbus::Proxy<'_>>::new(&session).destination("org.a11y.Bus")?.path("/org/a11y/bus")?.interface("org.a11y.Bus")?.cache_properties(CacheProperties::No).build()).await?;
+            let p = bounded(ProxyBuilder::<'_, zbus::Proxy<'_>>::new(&session).destination("org.a11y.Bus").path("/org/a11y/bus").interface("org.a11y.Bus").cache_properties(CacheProperties::No).build()).await?;
             bounded(p.call("GetAddress", &())).await?
         };
-        let conn = bounded(async { zbus::connection::Builder::address(addr.as_str())?.build().await }).await?;
+        let conn = bounded(zbus::connection::Builder::address(addr.as_str()).build()).await?;
         self.session = Some(session);
         self.conn = Some(conn.clone());
         Ok(conn)
     }
     async fn proxy(&mut self, o: &ObjRef, iface: &str) -> Result<zbus::Proxy<'static>, BusErr> {
         let conn = self.bus().await?;
-        bounded(ProxyBuilder::<'_, zbus::Proxy<'_>>::new(&conn).destination(o.dest.clone())?.path(o.path.clone())?.interface(iface.to_string())?.cache_properties(CacheProperties::No).build()).await
+        bounded(ProxyBuilder::<'_, zbus::Proxy<'_>>::new(&conn).destination(o.dest.clone()).path(o.path.clone()).interface(iface.to_string()).cache_properties(CacheProperties::No).build()).await
     }
     async fn pid_of(&mut self, dest: &str) -> (Option<u32>, Option<u64>, String) {
         if let Some(x) = self.pids.get(dest) { return x.clone(); }
         let mut out = (None, None, String::new());
         if let Ok(conn) = self.bus().await {
-            let p = ProxyBuilder::<'_, zbus::Proxy<'_>>::new(&conn).destination("org.freedesktop.DBus").and_then(|b| b.path("/org/freedesktop/DBus")).and_then(|b| b.interface("org.freedesktop.DBus")).map(|b| b.cache_properties(CacheProperties::No));
-            if let Ok(b) = p { if let Ok(p) = b.build().await {
+            let p = ProxyBuilder::<'_, zbus::Proxy<'_>>::new(&conn).destination("org.freedesktop.DBus").path("/org/freedesktop/DBus").interface("org.freedesktop.DBus").cache_properties(CacheProperties::No);
+            if let Ok(p) = p.build().await {
                 if let Ok(pid) = bounded(p.call::<_, _, u32>("GetConnectionUnixProcessID", &(dest,))).await {
                     let start = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok().and_then(|s| start_from_stat(&s));
                     let exe = std::fs::read_to_string(format!("/proc/{pid}/comm")).map(|s| s.trim().to_string()).unwrap_or_default();
                     out = (Some(pid), start, exe);
                 }
-            } }
+            }
         }
         self.pids.insert(dest.to_string(), out.clone());
         out
@@ -85,7 +85,7 @@ impl A11yBus for Real {
         if kids.is_empty() {
             // Nothing registered: either no application exposes accessibility or the switch is off.
             let session = self.session.clone().ok_or(BusErr::Unavailable)?;
-            let st = bounded(ProxyBuilder::<'_, zbus::Proxy<'_>>::new(&session).destination("org.a11y.Bus")?.path("/org/a11y/bus")?.interface("org.a11y.Status")?.cache_properties(CacheProperties::No).build()).await?;
+            let st = bounded(ProxyBuilder::<'_, zbus::Proxy<'_>>::new(&session).destination("org.a11y.Bus").path("/org/a11y/bus").interface("org.a11y.Status").cache_properties(CacheProperties::No).build()).await?;
             let on: bool = bounded(st.get_property("IsEnabled")).await.unwrap_or(false);
             if !on { return Err(BusErr::Disabled); }
         }

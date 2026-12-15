@@ -1,1 +1,1 @@
-B is dominated; A is feasible at cap 3, and C maximizes damage at cap 6; the uncertainty is tied to the model.
+B costs more than A and deals less damage. With a budget of 3, A fits and C does not. With a budget of 6, C gives the highest damage. If the damage numbers ignore accuracy, actual results could change the choice.

@@ -1,5 +1,7 @@
 # Choose a collection by its job
 
+A collection holds several values. In a list, position matters: the first score and the latest score can be different. A set answers a different question, such as whether a particular player is present at all.
+
 - A list preserves order and repeats; a tuple fixes its outer sequence; a dictionary maps unique keys to values; a set records unique members.
 - `len(x)` counts elements. Sequence `x[i]` indexes from zero; dictionary `x[key]` retrieves that key. Set membership ignores duplicates; iteration order is not promised here.
 

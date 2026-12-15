@@ -6,8 +6,8 @@ import pytest
 from src.memery_provider import MemeryProvider, MemoryRequestRejectedError, BROKER_MEMORY_TOOLS
 
 
-def test_private_review_denied_by_generic_dispatch():
-    provider = object.__new__(MemeryProvider)
+def test_private_review_denied_by_generic_dispatch(tmp_path):
+    provider = MemeryProvider(env={"FM_DB_PATH": str(tmp_path / "memory.db")})
     async def check():
         assert "_host_candidate_review" not in BROKER_MEMORY_TOOLS
         with pytest.raises(MemoryRequestRejectedError):
@@ -16,7 +16,7 @@ def test_private_review_denied_by_generic_dispatch():
             await provider._call_tool_transport("_host_candidate_review", {})
         from src.openclank import lifetools_server
         response = await lifetools_server.call_tool("_host_candidate_review", {})
-        assert response.isError
+        assert response.is_error
     asyncio.run(check())
 
 
@@ -57,17 +57,17 @@ def test_private_replay_returns_historical_without_preview():
     assert len(calls) == 1 and calls[0][2] == {"phase":"replay", "candidate_id":"candidate-1", "candidate_digest":"a"*64, "expected_v2_head":0, "selected_paths":["/value"], "request_key":"request-1", "reason":"approved"}
 
 
-def test_private_mirror_rechecks_sealed_preview_before_apply():
+def test_private_mirror_rechecks_sealed_preview_before_apply(tmp_path):
     import hashlib
     import json
     from src.memery_provider import _HostMirrorApply
 
-    provider = object.__new__(MemeryProvider)
+    provider = MemeryProvider(env={"FM_DB_PATH": str(tmp_path / "memory.db")})
     operation = {"version":"s03.published-update.v1", "owner":"alice", "workspace":"global", "project":"", "block_id":"block-1", "expected_revision":1, "payload":{"confidence":0.5}, "request_key":"req", "actor_type":"user", "actor_id":"alice", "reason":"review", "source_event_id":None, "approved_paths":["/confidence"], "producer":None}
     sealed = json.dumps(operation, separators=(",", ":"))
     digest = hashlib.sha256(sealed.encode()).hexdigest()
     calls = []
-    async def fake(owner, workspace, payload):
+    async def fake(owner, workspace, payload, **options):
         calls.append(payload["phase"])
         if payload["phase"] == "mirror_replay":
             return {"state":"needs_preview"}
@@ -76,12 +76,12 @@ def test_private_mirror_rechecks_sealed_preview_before_apply():
         return {"state":"applied","receipt_id":"receipt-2","binding":{"version":"s03.curated-mirror.v1","owner":"alice","workspace":"global","project":"","curated_id":"memory-1","block_id":"block-1","revision":2,"guarded_change_set_id":"change-2","semantic_sha256":"a"*64,"field_map":{"content":"/value"}},"applied":{"revision":2,"change_set_id":"change-2"},"field_decision":{}}
     provider._host_candidate_request = fake
     request = _HostMirrorApply("alice","global","memory-1","candidate","origin","prior",1,"req","review",("/confidence",),sealed,digest)
-    assert asyncio.run(provider._host_mirror_apply(request))["state"] == "applied"
+    assert asyncio.run(provider._host_mirror_apply(request, before_issue=lambda: True))["state"] == "applied"
     assert calls == ["mirror_replay", "mirror_preview", "mirror_apply"]
     calls.clear()
     wrong = _HostMirrorApply("alice","global","other","candidate","origin","prior",1,"req","review",("/confidence",),sealed,digest)
     with pytest.raises(MemoryRequestRejectedError):
-        asyncio.run(provider._host_mirror_apply(wrong))
+        asyncio.run(provider._host_mirror_apply(wrong, before_issue=lambda: True))
     assert calls == ["mirror_replay", "mirror_preview"]
 
 

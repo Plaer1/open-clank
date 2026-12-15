@@ -25,7 +25,7 @@ _CANONICAL_APPLET_PATH: dict[str, str] = {
     "mind": "/graph?mode=mind",
     "galaxy": "/graph?mode=galaxy",
     "treehouse": "/treehouse",
-    "files": "/files",
+    "files": "/editor?open=files",
     "calendar": "/calendar",
 }
 

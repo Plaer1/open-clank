@@ -12,13 +12,6 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const localPython = path.join(repo, 'venv', 'bin', 'python');
 const python = process.env.PYTHON || (fs.existsSync(localPython) ? localPython : 'python3');
 
-let staticServer;
-let base = process.argv[2] ? process.argv[2].replace(/\/$/, '') : '';
-if (!base) {
-  const staticPort = await new Promise((resolve, reject) => { const server = net.createServer(); server.once('error', reject); server.listen(0, '127.0.0.1', () => { const selected = server.address().port; server.close(() => resolve(selected)); }); });
-  staticServer = spawn(python, ['-m', 'http.server', String(staticPort), '--bind', '127.0.0.1'], { cwd: process.cwd(), stdio: 'ignore' });
-  base = `http://127.0.0.1:${staticPort}`;
-}
 const chromeCandidates = [
   process.env.OPEN_CLANK_CHROME_BIN,
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -32,6 +25,13 @@ if (!chrome) {
   process.exit(0);
 }
 
+let staticServer;
+let base = process.argv[2] ? process.argv[2].replace(/\/$/, '') : '';
+if (!base) {
+  const staticPort = await new Promise((resolve, reject) => { const server = net.createServer(); server.once('error', reject); server.listen(0, '127.0.0.1', () => { const selected = server.address().port; server.close(() => resolve(selected)); }); });
+  staticServer = spawn(python, ['-m', 'http.server', String(staticPort), '--bind', '127.0.0.1'], { cwd: repo, stdio: 'ignore' });
+  base = `http://127.0.0.1:${staticPort}`;
+}
 const port = await new Promise((resolve, reject) => {
   const server = net.createServer();
   server.once('error', reject);
@@ -89,23 +89,47 @@ try {
   };
   const waitFor = async (expression, label) => {
     const deadline = Date.now() + 15_000;
+    let lastError;
     while (Date.now() < deadline) {
-      try { if (await evaluate(expression)) return; } catch {}
+      try { if (await evaluate(expression)) return; } catch (error) { lastError = error; }
       await new Promise(resolve => setTimeout(resolve, 60));
     }
-    throw new Error(`Timed out waiting for ${label}`);
+    const observed = await evaluate(`(() => ({ path: location.pathname,
+      files: document.querySelector('[data-files-path]')?.textContent,
+      status: document.querySelector('.files-pane-status')?.textContent || document.querySelector('#copal-notes-modal .copal-workspace-status')?.textContent,
+      recentRequests: window.__filesRequests?.slice(-10),
+    }))()`);
+    throw new Error(`Timed out waiting for ${label}: ${JSON.stringify(observed)}`, { cause: lastError });
+  };
+
+  const clickControl = async (expression, count = 1) => {
+    const point = await evaluate(`(() => {
+      const element = ${expression};
+      if (!element) return null;
+      element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const bounds = element.getBoundingClientRect();
+      const x = bounds.x + bounds.width / 2;
+      const y = bounds.y + bounds.height / 2;
+      return { x, y, hit: element.contains(document.elementFromPoint(x, y)) };
+    })()`);
+    assert(point?.hit, `Expected a visible control at ${expression}: ${JSON.stringify(point)}`);
+    for (let clickCount = 1; clickCount <= count; clickCount += 1) {
+      const mouse = { x: point.x, y: point.y, button: 'left', clickCount };
+      await command('Input.dispatchMouseEvent', { type: 'mousePressed', ...mouse });
+      await command('Input.dispatchMouseEvent', { type: 'mouseReleased', ...mouse });
+    }
   };
 
   await command('Page.enable');
   await command('Runtime.enable');
-  await command('Page.navigate', { url: `${base}/login` });
-  await waitFor("document.readyState === 'complete'", 'Open Clank origin');
-  await evaluate(`(async () => {
+  const installFixture = `((realApp = false) => {
     localStorage.clear();
+    localStorage.setItem('openclank-auth-user', 'owner');
+    localStorage.setItem('openclank-auth-owner', 'owner');
     window.__filesOwner = 'owner';
     window.__filesRootsStatus = 200;
     window.__hostPolicyVisible = true;
-    localStorage.setItem('openclank-files-favorites:owner', JSON.stringify(['/work']));
+    if (!realApp) localStorage.setItem('openclank-files-favorites:owner', JSON.stringify(['/work']));
     window.__filesRequests = [];
     window.__filesRequestMethods = [];
     window.__filesChildrenBodies = [];
@@ -118,8 +142,8 @@ try {
     window.__chatArchived = false;
     window.__filesPlaces = [];
     window.__filesWatchActive = null;
+    window.__filesWatches = [];
     window.__hostChanged = false;
-    window.__codeOpenedResource = '';
     window.__workspaceResourceRequests = [];
     window.__workspaceUpdates = [];
     window.__revealRequests = [];
@@ -147,17 +171,7 @@ try {
     window.__addedLocations = [];
     window.__policyLocations = [];
     window._isAdmin = true;
-    window.codeEditorModule = {
-      async openResource(resourceRef) {
-        window.__codeOpenedResource = resourceRef;
-        return true;
-      },
-      async openPath(filePath) {
-        window.__codeOpenedResource = filePath;
-        return true;
-      },
-    };
-    window.copalModule = {
+    if (!realApp) window.copalModule = {
       async openResource(resourceRef) {
         const response = await fetch('/api/files-v1/open-resource', {
           method: 'POST',
@@ -171,9 +185,7 @@ try {
         window.__filesOpenedResource = resourceRef;
         window.__filesOpenedPayload = data.payload;
       },
-    };
-    window.impsModule = {
-      async openResource(resourceRef) {
+      async openImageResource(resourceRef) {
         const response = await fetch('/api/files-v1/open-resource', {
           method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ resource_ref: resourceRef }),
@@ -184,19 +196,26 @@ try {
         window.__impsOpenedPayload = data.payload;
       },
     };
-    const copalLauncher = document.createElement('button');
-    copalLauncher.dataset.copalView = 'notes';
-    copalLauncher.hidden = true;
-    copalLauncher.addEventListener('click', () => { window.__filesOpenedTarget = 'copal_notes'; });
-    document.body.append(copalLauncher);
+    if (!realApp) {
+      const copalLauncher = document.createElement('button');
+      copalLauncher.dataset.copalView = 'notes';
+      copalLauncher.hidden = true;
+      copalLauncher.addEventListener('click', () => { window.__filesOpenedTarget = 'copal_notes'; });
+      document.body.append(copalLauncher);
+    }
     const json = body => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
     const problem = (code, message, status = 409) => new Response(JSON.stringify({ detail: { code, message } }), { status, headers: { 'Content-Type': 'application/json' } });
+    const realFetch = window.fetch.bind(window);
     window.fetch = async (input, init = {}) => {
       const url = new URL(String(input), location.origin);
+      if (!url.pathname.startsWith('/api/')) return realFetch(input, init);
       window.__filesRequests.push(url.pathname + url.search);
       window.__filesRequestMethods.push([String(init.method || 'GET').toUpperCase(), url.pathname]);
-      if (url.pathname === '/api/auth/status') return json({ ok: true, username: window.__filesOwner, is_admin: true });
+      if (url.pathname === '/api/auth/status') return json({ ok: true, configured: true, authenticated: true, username: window.__filesOwner, account_id: 'account-' + window.__filesOwner, is_admin: true, privileges: {} });
       if (url.pathname === '/api/auth/users') return json({ users: [] });
+      if (url.pathname === '/api/copal/status') return json({ account_id: 'account-' + window.__filesOwner, storage_namespace: 'fixture-' + window.__filesOwner });
+      if (url.pathname === '/api/copal/documents') return json({ docs: [] });
+      if (url.pathname === '/api/copal/planning') return json({});
       if (url.pathname === '/api/file-policy/state') return json({
         version: 1, generation: 11, subject_id: 'account-owner', is_admin: true,
         reset_scopes: ['chat', 'workspace', 'location', 'all_agent'],
@@ -280,26 +299,29 @@ try {
           capabilities: ['children', 'stat', 'watch'], name: 'Home', preview_kind: null,
           provenance: { domain: 'host', favorite: true },
         }] : [], next_cursor: null, total: window.__hostPolicyVisible ? 1 : 0 });
-        if (body.parent_ref === 'rr1.host-home') return json({ entries: [{
-          id: 'resource-host-src', ref: 'rr1.host-src', provider: 'host', kind: 'folder',
-          capabilities: ['children', 'stat', 'watch'], name: 'src', modified_unix_ms: 1700000000000,
-        }, {
-          id: 'resource-host-readme', ref: 'rr1.host-readme', provider: 'host', kind: 'file',
-          capabilities: ['stat', 'open', 'preview', 'download'], name: 'README.md', size: 2097152,
-          mime_type: 'text/markdown', preview_kind: 'text', modified_unix_ms: 1700000000001,
-        }, {
-          id: 'resource-host-image', ref: 'rr1.host-image', provider: 'host', kind: 'file',
-          capabilities: ['stat', 'preview', 'download'], name: 'Native image.png', size: 68,
-          mime_type: 'image/png', preview_kind: 'image', modified_unix_ms: 1700000000002,
-        }, {
-          id: 'resource-host-track', ref: 'rr1.host-track', provider: 'host', kind: 'file',
-          capabilities: ['stat', 'preview', 'download'], name: 'track.mp3', size: 256,
-          mime_type: 'audio/mpeg', preview_kind: 'audio', modified_unix_ms: 1700000000003,
-        }, ...(window.__hostChanged ? [{
-          id: 'resource-host-watched', ref: 'rr1.host-watched', provider: 'host', kind: 'file',
-          capabilities: ['stat', 'download'], name: 'watched-change.txt', size: 7,
-          mime_type: 'text/plain', modified_unix_ms: 1700000000004,
-        }] : [])], next_cursor: null, total: window.__hostChanged ? 5 : 4 });
+        if (body.parent_ref === 'rr1.host-home') {
+          const entries = [{
+            id: 'resource-host-src', ref: 'rr1.host-src', provider: 'host', kind: 'folder',
+            capabilities: ['children', 'stat', 'watch'], name: 'src', modified_unix_ms: 1700000000000,
+          }, {
+            id: 'resource-host-readme', ref: 'rr1.host-readme', provider: 'host', kind: 'file',
+            capabilities: ['stat', 'open', 'preview', 'download'], name: 'README.md', size: 2097152,
+            mime_type: 'text/markdown', preview_kind: 'text', modified_unix_ms: 1700000000001,
+          }, {
+            id: 'resource-host-image', ref: 'rr1.host-image', provider: 'host', kind: 'file',
+            capabilities: ['stat', 'preview', 'download'], name: 'Native image.png', size: 68,
+            mime_type: 'image/png', preview_kind: 'image', modified_unix_ms: 1700000000002,
+          }, {
+            id: 'resource-host-track', ref: 'rr1.host-track', provider: 'host', kind: 'file',
+            capabilities: ['stat', 'preview', 'download'], name: 'track.mp3', size: 256,
+            mime_type: 'audio/mpeg', preview_kind: 'audio', modified_unix_ms: 1700000000003,
+          }, ...(window.__hostChanged ? [{
+            id: 'resource-host-watched', ref: 'rr1.host-watched', provider: 'host', kind: 'file',
+            capabilities: ['stat', 'download'], name: 'watched-change.txt', size: 7,
+            mime_type: 'text/plain', modified_unix_ms: 1700000000004,
+          }] : [])].filter(entry => !body.query || entry.name.toLowerCase().includes(body.query.toLowerCase()));
+          return json({ entries, next_cursor: null, total: entries.length });
+        }
         if (body.parent_ref === 'rr1.host-src') return json({ entries: [{
           id: 'resource-host-sub', ref: 'rr1.host-sub', provider: 'host', kind: 'folder',
           capabilities: ['children', 'stat', 'watch'], name: 'sub', modified_unix_ms: 10,
@@ -372,15 +394,18 @@ try {
       }
       if (url.pathname === '/api/files-v1/watch') {
         const body = JSON.parse(init.body || '{}');
+        const watch = { resourceRef: body.resource_ref, controller: null, cancelled: false };
+        window.__filesWatches.push(watch);
         const stream = new ReadableStream({
           start(controller) {
-            window.__filesWatchActive = { resourceRef: body.resource_ref, controller, cancelled: false };
+            watch.controller = controller;
+            window.__filesWatchActive = watch;
+            init.signal?.addEventListener('abort', () => {
+              if (!watch.cancelled) controller.close();
+              watch.cancelled = true;
+            }, { once: true });
           },
-          cancel() {
-            if (window.__filesWatchActive?.resourceRef === body.resource_ref) {
-              window.__filesWatchActive.cancelled = true;
-            }
-          },
+          cancel() { watch.cancelled = true; },
         });
         return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
       }
@@ -462,7 +487,7 @@ try {
       }
       if (url.pathname === '/api/files-v1/open-resource') {
         const body = JSON.parse(init.body || '{}');
-        if (body.resource_ref === 'rr1.host-readme-refreshed') return json({
+        if (['rr1.host-readme-refreshed', 'rr1.host-readme-exact'].includes(body.resource_ref)) return json({
           version: 1, target: { app: 'editor' },
           resource: {
             id: 'resource-host-readme', ref: 'rr1.host-readme-exact', provider: 'host', kind: 'file',
@@ -704,13 +729,126 @@ try {
         encoding: 'Utf8', newline: '\\n', size: 2097152, truncated: true,
         head_bytes: 230400, tail_bytes: 89600, work: { bytes_read: 320000, hashes_computed: 0 },
       }});
+      if (realApp && !url.pathname.startsWith('/api/files-v1/')) {
+        if (url.pathname === '/api/sessions') return json([]);
+        if (url.pathname === '/api/models') return json({ items: [] });
+        return json({});
+      }
       return new Response(JSON.stringify({ detail: 'unexpected acceptance request: ' + url.pathname }), { status: 404, headers: { 'Content-Type': 'application/json' } });
     };
-    const files = await import('/static/js/files.js?tree-acceptance=' + Date.now());
-    window.__filesModule = files.default;
+  })`;
+  const openHost = async () => evaluate(`(() => {
+    const provider = [...document.querySelectorAll('.files-provider-select')].find(node => node.getClientRects().length);
+    provider.value = 'host';
+    provider.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+
+  // Load the production shell and launcher wiring in a new document. Only
+  // the server responses above are substituted on this pass.
+  await command('Network.enable');
+  await command('Network.setBypassServiceWorker', { bypass: true });
+  const editorFixture = await command('Page.addScriptToEvaluateOnNewDocument', { source: `${installFixture}(true)` });
+  await command('Page.navigate', { url: `${base}/static/index.html` });
+  await waitFor("window.__odysseusAppStarted && !document.getElementById('app-loader') && document.getElementById('tool-files-btn')?.getClientRects().length", 'real main sidebar');
+  const filesTabs = "document.querySelectorAll('#copal-notes-modal [data-editor-files-tab]')";
+  const filesLabel = index => `${filesTabs}[${index}]?.querySelector('.copal-note-tab-label')`;
+  const filesClose = index => `${filesTabs}[${index}]?.querySelector('.copal-note-tab-close')`;
+  const listing = "document.querySelector('#copal-notes-modal [data-editor-files-panel] [data-files-body]')";
+  const pathLabel = "document.querySelector('#copal-notes-modal [data-editor-files-panel] [data-files-path]')?.textContent";
+  const atFolder = name => `${pathLabel}?.split(' / ').at(-1) === ${JSON.stringify(name)}`;
+  const entry = name => `[...(${listing}?.querySelectorAll('.files-entry') || [])].find(node => node.querySelector('.files-entry-name')?.textContent === ${JSON.stringify(name)})`;
+  const assertEditorOnly = async () => {
+    assert.equal(await evaluate("!!document.querySelector('#files-window, .files-window:not(.files-embedded)')"), false);
+    assert.equal(await evaluate("location.pathname"), '/editor');
+  };
+
+  await clickControl("document.getElementById('tool-files-btn')");
+  await waitFor(`${filesTabs}.length === 1 && ${pathLabel} === 'Clanker home'`, 'sidebar opens one Files tab in Editor');
+  await assertEditorOnly();
+  await openHost();
+  await waitFor(`${entry('src')}`, 'first tab Host Home');
+  await clickControl(entry('src'), 2);
+  await waitFor(`${atFolder('src')} && ${entry('lib.rs')}`, 'first tab navigated to src');
+  await evaluate(`window.__firstFilesBrowser = ${listing}.closest('.files-shell')`);
+
+  await clickControl("document.querySelector('#copal-notes-modal [data-editor-new-files-tab]')");
+  await waitFor(`${filesTabs}.length === 2 && ${pathLabel} === 'Clanker home'`, 'plus opens a second Files tab at home');
+  await openHost();
+  await waitFor(`${atFolder('Home')} && ${entry('README.md')}`, 'second tab Host Home');
+  await evaluate(`window.__secondFilesBrowser = ${listing}.closest('.files-shell')`);
+  assert.equal(await evaluate('window.__secondFilesBrowser !== window.__firstFilesBrowser && !window.__firstFilesBrowser.isConnected'), true);
+  await clickControl(filesLabel(0));
+  await waitFor(`${atFolder('src')} && ${entry('lib.rs')}`, 'first tab retained its folder after switching');
+  assert.equal(await evaluate(`${listing}.closest('.files-shell') === window.__firstFilesBrowser`), true);
+  await clickControl(filesLabel(1));
+  await waitFor(`${atFolder('Home')} && ${entry('README.md')}`, 'second tab retained its folder after switching');
+  assert.equal(await evaluate(`${listing}.closest('.files-shell') === window.__secondFilesBrowser`), true);
+
+  await clickControl("document.querySelector('#copal-notes-modal .copal-note-tab-scroll [data-editor-tab-empty]')", 2);
+  await waitFor(`${filesTabs}.length === 3 && ${pathLabel} === 'Clanker home'`, 'double click on blank tab bar opens one fresh Files tab');
+  await clickControl(filesClose(2));
+  await waitFor(`${filesTabs}.length === 2`, 'close fresh tab');
+  await clickControl(filesLabel(1));
+  await waitFor(`${entry('README.md')}`, 'second tab Markdown file');
+  await clickControl(entry('README.md'));
+  assert.equal(await evaluate(`${entry('README.md')}?.classList.contains('selected')`), true, 'single click selects the file');
+  await clickControl(entry('README.md'), 2);
+  await waitFor("!!document.querySelector('#copal-notes-modal .copal-note-tab[aria-selected=true] .copal-note-tab-label[title=\"README.md\"]') && document.getElementById('copal-notes-modal')?.textContent.includes('Host README')", 'double click opens a real Editor document tab');
+  assert.equal(await evaluate(`${filesTabs}.length`), 2);
+  await waitFor(`!${listing} && !window.copalModule.getActiveFilesBrowser()`, 'document tab hides Files without exposing its active browser');
+
+  await clickControl("document.querySelector('#copal-notes-modal [data-editor-files-button]')");
+  await waitFor(`${filesTabs}.length === 2 && !!${listing} && document.querySelector('#copal-notes-modal')?.dataset.editorActiveTab === 'files'`, 'Editor rail returns to a current Files tab');
+  await assertEditorOnly();
+  await clickControl(filesClose(1));
+  await waitFor(`${filesTabs}.length === 1`, 'one Files browser closed');
+  await clickControl(filesClose(0));
+  await waitFor(`${filesTabs}.length === 0 && !${listing}`, 'all Files browsers disposed when their tabs close');
+  await waitFor('window.__filesWatches.length > 0 && window.__filesWatches.every(watch => watch.cancelled)', 'all Files folder watches released');
+  assert.equal(await evaluate("!!document.querySelector('#copal-notes-modal .copal-note-tab-label[title=\"README.md\"]')"), true, 'closing Files tabs retains the document');
+  await assertEditorOnly();
+
+  await clickControl("document.getElementById('tool-files-btn')");
+  await waitFor(`${filesTabs}.length === 1 && ${pathLabel} === 'Clanker home'`, 'Files ready before account change');
+  await openHost();
+  await waitFor(entry('README.md'), 'previous owner files visible');
+  await evaluate(`(() => {
+    window.__previousFilesPanel = ${listing}.closest('[data-editor-files-panel]');
+    window.__filesOwner = 'other';
+    document.body.dataset.accountId = 'account-other';
+    const detail = { username: 'other', accountId: 'account-other' };
+    document.dispatchEvent(new CustomEvent('openclank:auth-user-ready', { detail }));
+    document.dispatchEvent(new CustomEvent('openclank:auth-context-changed', { detail }));
+  })()`);
+  await waitFor("!window.__previousFilesPanel.isConnected && !document.querySelector('#copal-notes-modal .copal-note-tab-label[title=\"README.md\"]')", 'old-account Files and document tabs retired');
+  await clickControl("document.getElementById('tool-files-btn')");
+  await waitFor(`${filesTabs}.length === 1 && ${pathLabel} === 'Clanker home'`, 'new owner gets an independent Files tab');
+  await openHost();
+  await waitFor(entry('other.txt'), 'new owner Host namespace');
+  assert.equal(await evaluate(`Boolean(${entry('README.md')})`), false, 'old-account files never appear in the new listing');
+  await clickControl(filesClose(0));
+  await waitFor(`${filesTabs}.length === 0 && !${listing}`, 'new owner Files tab closes');
+
+  process.stdout.write(JSON.stringify({ editorFiles: 'sidebar+rail+plus+blank-double-click+tab-isolation+document+cleanup+account-isolation' }) + '\n');
+  await command('Page.removeScriptToEvaluateOnNewDocument', { identifier: editorFixture.identifier });
+
+  await command('Page.navigate', { url: `${base}/login` });
+  await waitFor(`location.origin === ${JSON.stringify(base)} && document.readyState === 'complete'`, 'Open Clank origin');
+  await evaluate(`${installFixture}()`);
+  await evaluate(`(async () => {
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = '/static/style.css';
+    document.head.append(style);
+    const copal = await import('/static/js/copal.js');
+    window.copalModule = { ...copal.default, ...window.copalModule };
+    await copal.default.init();
+    const files = await import('/static/js/files.js');
     window.filesModule = files.default;
     await files.default.open();
   })()`);
+  await waitFor("document.querySelector('[data-files-path]')?.textContent === 'Clanker home'", 'initial Clanker home');
+  await openHost();
   await waitFor("document.querySelectorAll('[data-files-tree] [role=treeitem]').length === 5 && document.querySelector('[data-files-body]')?.textContent.includes('Native image.png')", 'initial opaque Files Home');
   const marqueeTrace = await evaluate(`(async () => {
     const body = document.querySelector('[data-files-body]');
@@ -741,9 +879,9 @@ try {
   }
 
   // Files and Settings share one Open Clank Add Location wizard. The Files
-  // shortcut remains standalone, and whole disk delegates access boundaries
+  // shortcut opens the wizard directly, and whole disk delegates access boundaries
   // to the host OS without silently making it the current/default folder.
-  await evaluate("window.__pathBeforeLocationWizard = document.querySelector('[data-files-path]')?.textContent || ''; document.querySelector('.files-toolbar-button[title=\"Add host location\"]').click()");
+  await evaluate("window.__pathBeforeLocationWizard = document.querySelector('[data-files-path]')?.textContent || ''; document.querySelector('.files-toolbar-button[title=\"Add host folder\"]').click()");
   await waitFor("document.querySelector('.file-location-wizard-backdrop:not([hidden])')", 'shared Add Location wizard');
   assert.equal(await evaluate("!document.getElementById('settings-modal') || document.getElementById('settings-modal').classList.contains('hidden')"), true, 'Files must not open Settings behind the shared wizard');
   await evaluate("document.querySelector('[data-location-kind=\"whole_root\"]').click()");
@@ -751,23 +889,50 @@ try {
   await evaluate("document.querySelector('[data-location-submit]').click()");
   await waitFor("window.__addedLocations.length === 1 && document.querySelector('.file-location-wizard-backdrop')?.hidden === true", 'whole-disk Location creation');
   assert.deepEqual(await evaluate("window.__addedLocations[0]"), {
-    path: '/', kind: 'whole_root', capabilities: ['read'], agent_access: true,
+    path: '/', kind: 'whole_root', capabilities: ['read'], app_access: false, agent_access: false,
   });
-  assert.equal(await evaluate("document.querySelector('[data-files-path]')?.textContent === window.__pathBeforeLocationWizard"), true, 'adding a Location must not change the active Files folder');
+  await waitFor("document.querySelector('[data-files-path]')?.textContent === window.__pathBeforeLocationWizard", 'original Files folder after location policy revalidation');
 
-  await waitFor("document.querySelector('[data-files-workspace-id=\"workspace-host-src\"]')?.textContent.includes('Source')", 'opaque Workspace catalog');
-  assert.equal(await evaluate("document.querySelector('[data-files-workspace-id=\"workspace-host-src\"]')?.title.includes('/work')"), false, 'Workspace catalog must not expose a host path');
-  await evaluate("document.querySelector('[title=\"Rename Source\"]').click()");
+  const workspaceRow = "document.querySelector('[data-files-workspaces] [data-tree-resource-id=\"resource-host-src\"] [data-explorer-row]')";
+  const favorite = id => `document.querySelector('[data-files-favorites] [data-tree-resource-id="${id}"]')`;
+  const menuCommand = id => `document.querySelector('.openclank-context-menu [data-command="files.${id}"]')`;
+  const openMenuGroup = async label => {
+    const group = `[...document.querySelectorAll('#openclank-context-menu [aria-haspopup=menu] .openclank-context-label')].find(node => node.textContent === ${JSON.stringify(label)})`;
+    await waitFor(group, `${label} menu group`);
+    await evaluate(`${group}.closest('button').click()`);
+  };
+  const runMenuCommand = async (id, group = null) => {
+    if (group) await openMenuGroup(group);
+    const command = menuCommand(id);
+    await waitFor(command, `${id} menu command`);
+    await evaluate(`${command}.click()`);
+  };
+  const openEntryMenu = async name => evaluate(`(() => {
+    const row = [...document.querySelectorAll('.files-entry')].find(node => node.querySelector('.files-entry-name')?.textContent === ${JSON.stringify(name)});
+    row.closest('.files-entry-frame').querySelector('[data-files-row-actions]').click();
+  })()`);
+  const openFilesViewMenu = async () => {
+    const view = "document.querySelector('.copal-notes-window[data-editor-active-tab=files] .workbench-menubar:not([hidden]) [data-workbench-menu=View]')";
+    await waitFor(view, 'Files View menu');
+    await evaluate(`${view}.click()`);
+  };
+  const workspaceAction = async command => {
+    await evaluate(`${workspaceRow}.querySelector('[data-explorer-action=workspace-actions]').click()`);
+    await runMenuCommand(command, 'Workspace');
+  };
+  await waitFor(`${workspaceRow}?.textContent.includes('Source')`, 'opaque Workspace catalog');
+  assert.equal(await evaluate(`${workspaceRow}?.title.includes('/work')`), false, 'Workspace catalog must not expose a host path');
+  await workspaceAction('workspace-rename');
   await waitFor("document.getElementById('styled-prompt-overlay') && !document.getElementById('styled-prompt-overlay').classList.contains('hidden')", 'Workspace rename prompt');
   await evaluate(`(() => {
     const input = document.getElementById('styled-prompt-input');
     input.value = 'Project Source';
     document.getElementById('styled-prompt-ok').click();
   })()`);
-  await waitFor("document.querySelector('[data-files-workspace-id=\"workspace-host-src\"]')?.textContent.includes('Project Source')", 'renamed Workspace catalog');
+  await waitFor(`${workspaceRow}?.textContent.includes('Project Source')`, 'renamed Workspace catalog');
   assert.deepEqual(await evaluate("window.__workspaceUpdates[0]"), { name: 'Project Source', expected_revision: 1 });
-  await evaluate("document.querySelector('[data-files-workspace-id=\"workspace-host-src\"]').click()");
-  await waitFor("document.querySelector('[data-files-path]')?.textContent.includes('src') && document.querySelector('[data-files-body]')?.textContent.includes('lib.rs')", 'Workspace opens through opaque Host ref');
+  await evaluate(`${workspaceRow}.click()`);
+  await waitFor("document.querySelector('[data-files-path]')?.textContent === 'Project Source' && document.querySelector('[data-files-body]')?.textContent.includes('lib.rs')", 'renamed Workspace opens through opaque Host ref');
 
   // The mounted Files authority is opaque. Home is the pinned opaque anchor;
   // opening it exercises the same real navigation path without reviving raw
@@ -775,14 +940,14 @@ try {
   const initialRawBrowseCount = await evaluate("window.__filesRequests.filter(request => request.startsWith('/api/odysseus-files/browse')).length");
   assert.equal(initialRawBrowseCount, 0, 'opaque startup must not browse a raw host path');
   assert.equal(await evaluate("!document.querySelector('[data-files-path]')?.textContent.includes('/work')"), true, 'the main Files view should open on the opaque Host/Home namespace');
-  await evaluate("document.querySelector('[data-files-favorite-id=\"resource-host-home\"]').click()");
+  await evaluate(`${favorite('resource-host-home')}.querySelector('[data-explorer-row]').click()`);
   await waitFor("document.querySelectorAll('.files-entry').length === 4 && document.querySelector('[data-files-path]')?.textContent === 'Home'", 'opaque Host Home favorite');
   assert.equal(await evaluate("window.__filesRequests.filter(request => request.startsWith('/api/odysseus-files/browse')).length"), initialRawBrowseCount);
 
   const before = await evaluate(`(() => ({
     treeIds: [...document.querySelectorAll('[data-files-tree] [data-tree-resource-id]')].map(node => node.dataset.treeResourceId),
     expanded: [...document.querySelectorAll('[data-files-tree] [aria-expanded]')].map(node => [node.dataset.treeResourceId, node.getAttribute('aria-expanded')]),
-    favorite: document.querySelector('[data-files-favorite-id]')?.textContent.trim(),
+    favorite: document.querySelector('[data-files-favorites] .files-tree-label')?.textContent.trim(),
     current: document.querySelector('[data-files-tree] [aria-current="page"]')?.dataset.treeResourceId,
     treeSvgs: document.querySelectorAll('[data-files-tree] .files-tree-icon svg').length,
     neutralController: document.querySelector('[data-files-tree]').classList.contains('oc-explorer-tree'),
@@ -840,11 +1005,11 @@ try {
   assert.equal(await evaluate("document.querySelector('.files-preview-zoom-label')?.textContent"), '125%');
   await evaluate("document.querySelector('.files-preview-head .files-toolbar-button')?.click()");
   assert.equal(await evaluate("window.__filesRequestMethods.some(([method, path]) => method === 'DELETE' && path.startsWith('/api/odysseus-files/preview-handles/'))"), false, 'resource_ref previews do not mint revocable host handles');
-  await evaluate("document.querySelector('.files-window')?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true }))");
-  assert.equal(await evaluate("document.querySelector('.files-window')?.classList.contains('hidden')"), false, 'Space preview must not minimize Files');
+  await evaluate("document.querySelector('[data-files-body]')?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true }))");
+  assert.equal(await evaluate("document.querySelector('.files-embedded')?.getClientRects().length > 0"), true, 'Space preview must leave the Editor Files tab visible');
   await waitFor("document.querySelector('.files-preview-image')", 'keyboard image preview');
-  await evaluate("document.querySelector('.files-window')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
-  assert.equal(await evaluate("document.querySelector('.files-window')?.classList.contains('hidden')"), false, 'Escape preview close must not close Files');
+  await evaluate("document.querySelector('[data-files-body]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  assert.equal(await evaluate("document.querySelector('.files-embedded')?.getClientRects().length > 0"), true, 'Escape preview close must leave the Editor Files tab visible');
   await waitFor("document.querySelector('[data-files-preview]')?.hidden === true", 'keyboard preview close');
 
   await evaluate(`(() => {
@@ -907,21 +1072,21 @@ try {
   assert.equal(after.iconKey, 'rust');
 
   await evaluate("document.querySelector('[data-files-favorite-toggle]').click()");
-  await waitFor("document.querySelector('[data-files-favorite-id=\"resource-host-src\"]')", 'new opaque favorite');
-  const favorites = await evaluate("[...document.querySelectorAll('[data-files-favorite-id]')].map(node => node.dataset.filesFavoriteId)");
+  await waitFor(favorite('resource-host-src'), 'new opaque favorite');
+  const favorites = await evaluate("[...document.querySelectorAll('[data-files-favorites] [data-tree-resource-id]')].map(node => node.dataset.treeResourceId)");
   assert.deepEqual(favorites, ['resource-host-home', 'resource-host-src']);
 
-  const sortOptions = await evaluate("[...document.querySelector('.files-sort-select').options].map(option => [option.value, option.textContent])");
+  await openFilesViewMenu();
+  const sortOptions = await evaluate("[...document.querySelectorAll('.workbench-menu-popup [data-command-id^=\"files.sort-\"]')].map(button => [button.dataset.commandId.slice('files.sort-'.length), button.querySelector('.workbench-command-label').textContent])");
   assert.deepEqual(sortOptions, [
-    ['name:asc', 'Name ↑'], ['name:desc', 'Name ↓'],
-    ['kind:asc', 'Type ↑'], ['kind:desc', 'Type ↓'],
-    ['modified:asc', 'Modified ↑'], ['modified:desc', 'Modified ↓'],
-    ['size:asc', 'Size ↑'], ['size:desc', 'Size ↓'],
+    ['name:asc', 'Sort: Name ↑'], ['name:desc', 'Sort: Name ↓'],
+    ['kind:asc', 'Sort: Type ↑'], ['kind:desc', 'Sort: Type ↓'],
+    ['modified:asc', 'Sort: Modified ↑'], ['modified:desc', 'Sort: Modified ↓'],
+    ['size:asc', 'Sort: Size ↑'], ['size:desc', 'Sort: Size ↓'],
   ]);
 
-  await evaluate("document.querySelector('[data-files-folders-first]').click()");
+  await evaluate("document.querySelector('.workbench-menu-popup [data-command-id=\"files.folders-first\"]').click()");
   await waitFor("window.__filesChildrenBodies.some(body => body.parent_ref === 'rr1.host-src' && body.sort?.directories_first === false)", 'folders-first cursor restart');
-  assert.equal(await evaluate("document.querySelector('[data-files-folders-first]').getAttribute('aria-pressed')"), 'false');
 
   await evaluate(`(() => {
     const select = document.querySelector('.files-mode-select');
@@ -935,7 +1100,7 @@ try {
   assert.equal(detailsSort.ariaSort, 'ascending');
   assert.equal(detailsSort.buttonAriaSortCount, 0, 'aria-sort belongs to columnheader, never a toolbar/button');
   assert.equal(detailsSort.rowCount, 3, 'Details exposes one header row plus two entry rows');
-  assert.equal(detailsSort.gridCells, 10);
+  assert.equal(detailsSort.gridCells, 12, 'each Details row includes its actions cell');
 
   await evaluate("document.querySelector('.files-sort-header-button[data-sort-key=modified]').click()");
   await waitFor("document.querySelector('[role=columnheader][aria-sort=ascending] .files-sort-header-button')?.dataset.sortKey === 'modified'", 'Details header sort state');
@@ -943,8 +1108,9 @@ try {
   assert.equal(detailsRequest, true, 'Details header should restart the opaque cursor with its complete wire SortSpec');
 
   // Restore folders-first before entering Columns so the directory remains first.
-  await evaluate("document.querySelector('[data-files-folders-first]').click()");
-  await waitFor("document.querySelector('[data-files-folders-first]').getAttribute('aria-pressed') === 'true'", 'folders first restore');
+  await openFilesViewMenu();
+  await evaluate("document.querySelector('.workbench-menu-popup [data-command-id=\"files.folders-first\"]').click()");
+  await waitFor("window.__filesChildrenBodies.at(-1)?.sort?.directories_first === true", 'folders first restore');
   await evaluate(`(() => { const select = document.querySelector('.files-mode-select'); select.value = 'columns'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('.files-column').length === 2 && document.querySelector('.files-column-sort-select')", 'Columns sort controls');
   assert.equal(await evaluate("document.querySelectorAll('.files-sort-header-button').length"), 0, 'Columns uses per-column controls, not a faux table toolbar');
@@ -954,11 +1120,7 @@ try {
   assert.equal(await evaluate("document.querySelector('.files-column:last-child .files-column-head').textContent.includes('sub')"), true);
 
   await evaluate(`(() => { const select = document.querySelector('.files-column[data-column-index="1"] .files-column-sort-select'); select.value = 'kind:desc'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-  await waitFor("document.querySelector('.files-column[data-column-index=\"1\"] .files-column-sort-select')?.value === 'kind:desc' && document.querySelectorAll('.files-column').length === 2", 'src column sort');
-  // A parent reload invalidates descendant columns; reopen the authorized
-  // child before applying its independent sort.
-  await evaluate("document.querySelector('.files-column[data-column-index=\"1\"] .files-column-entry.directory').click()");
-  await waitFor("document.querySelectorAll('.files-column').length === 3", 'reopened nested column');
+  await waitFor("document.querySelector('.files-column[data-column-index=\"1\"] .files-column-sort-select')?.value === 'kind:desc' && document.querySelectorAll('.files-column').length === 3", 'src column sort retains the nested column');
   await evaluate(`(() => { const select = document.querySelector('.files-column[data-column-index="2"] .files-column-sort-select'); select.value = 'size:desc'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelector('.files-column[data-column-index=\"2\"] .files-column-sort-select')?.value === 'size:desc'", 'nested column sort');
   assert.deepEqual(await evaluate("[...document.querySelectorAll('.files-column-sort-select')].map(select => select.value)"), ['name:asc', 'kind:desc', 'size:desc']);
@@ -1023,6 +1185,8 @@ try {
   })()`);
   await waitFor("[...document.querySelectorAll('.files-entry')].some(node => node.textContent.includes('Host locations'))", 'provider-wide search clear');
   await evaluate("[...document.querySelectorAll('.files-entry')].find(node => node.textContent.includes('Host locations')).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))");
+  await waitFor("document.querySelector('[data-files-path]')?.textContent.endsWith('Host locations')", 'opaque Host root');
+  await evaluate("(() => { const mode = document.querySelector('.files-mode-select'); mode.value = 'list'; mode.dispatchEvent(new Event('change')); })()");
   await waitFor("document.querySelector('.files-entry')?.textContent.includes('Home')", 'opaque Host anchor');
   await evaluate("[...document.querySelectorAll('.files-entry')].find(node => node.textContent.includes('Home')).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))");
   await waitFor("[...document.querySelectorAll('.files-entry')].some(node => node.textContent.includes('Native image.png'))", 'opaque Host file');
@@ -1058,13 +1222,13 @@ try {
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   })()`);
   await waitFor("window.__filesChildrenBodies.some(body => body.parent_ref === 'rr1.host-home' && body.query === 'Native')", 'opaque Host scoped search');
-  assert.equal(await evaluate("document.querySelector('[data-files-path]').textContent.includes('Search: Native')"), true);
+  await waitFor("document.querySelectorAll('[data-files-body] .files-entry').length === 1 && document.querySelector('[data-files-body] .files-entry-name')?.textContent === 'Native image.png'", 'committed Host search result');
   await evaluate(`(() => {
     const input = document.querySelector('[data-files-search]');
     input.value = '';
     input.dispatchEvent(new Event('search', { bubbles: true }));
   })()`);
-  await waitFor("document.querySelector('[data-files-path]').textContent.includes('Host locations') && !document.querySelector('[data-files-path]').textContent.includes('Search:')", 'opaque Host search clear');
+  await waitFor("document.querySelector('[data-files-path]').textContent.includes('Host locations') && document.querySelectorAll('[data-files-body] .files-entry').length === 5", 'opaque Host search clear');
 
   // A real Files double-click follows the facade target through
   // openManagedEntry and the Editor handoff, rather than the context-menu
@@ -1075,14 +1239,6 @@ try {
     mode.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
   await waitFor("[...document.querySelectorAll('.files-entry')].some(node => node.textContent.includes('README.md'))", 'opaque Host Markdown row');
-  const markdownActions = await evaluate(`(() => {
-    const row = [...document.querySelectorAll('.files-entry')].find(node => node.textContent.includes('README.md'));
-    row.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-    document.querySelector('[data-files-actions]').click();
-    return [...document.querySelectorAll('.files-action-menu-item')].map(node => node.textContent.trim());
-  })()`);
-  assert.equal(markdownActions.includes('Open in Editor'), true, 'text files expose the Editor action');
-  assert.equal(markdownActions.includes('Use as workspace'), false, 'files never expose the workspace action');
   await evaluate(`(() => {
     const row = [...document.querySelectorAll('.files-entry')].find(node => node.textContent.includes('README.md'));
     row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: 30, clientY: 30 }));
@@ -1102,38 +1258,31 @@ try {
     mode.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
   await waitFor("[...document.querySelectorAll('.files-entry')].some(node => node.textContent.includes('src'))", 'opaque Host folder in list view');
-  await evaluate(`(() => {
-    const row = [...document.querySelectorAll('.files-entry')].find(node => node.textContent.includes('README.md'));
-    row.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-    document.querySelector('[data-files-actions]').click();
-  })()`);
-  await waitFor("[...document.querySelectorAll('.files-action-menu-item')].some(node => node.textContent.trim() === 'Open in Editor')", 'Host Editor action');
-  await evaluate("[...document.querySelectorAll('.files-action-menu-item')].find(node => node.textContent.trim() === 'Open in Editor').click()");
-  await waitFor("window.__codeOpenedResource === 'rr1.host-readme-refreshed'", 'opaque Host ref handed to Editor compatibility path');
-  await evaluate(`(() => {
-    const row = [...document.querySelectorAll('.files-entry')].find(node => node.textContent.includes('src'));
-    row.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-    document.querySelector('[data-files-actions]').click();
-  })()`);
-  await waitFor("[...document.querySelectorAll('.files-action-menu-item')].some(node => node.textContent.includes('Use as workspace'))", 'Host Workspace action');
-  await evaluate("[...document.querySelectorAll('.files-action-menu-item')].find(node => node.textContent.includes('Use as workspace')).click()");
+  await openEntryMenu('README.md');
+  assert.equal(await evaluate("[...document.querySelectorAll('#openclank-context-menu .openclank-context-label')].some(node => node.textContent === 'Workspace')"), false, 'files never expose the workspace action');
+  await runMenuCommand('open-editor', 'Open with');
+  await waitFor("document.querySelector('#copal-notes-modal .copal-note-tab[aria-selected=true] .copal-note-tab-label[title=\"README.md\"]')", 'opaque Host ref handed to Editor context action');
+  await evaluate('window.filesModule.open()');
+  await waitFor("[...document.querySelectorAll('.files-entry')].some(node => node.textContent.includes('src'))", 'return to the Files folder');
+  await openEntryMenu('src');
+  await runMenuCommand('action-workspace.use', 'Workspace');
   await waitFor("window.__workspaceResourceRequests.some(body => body.resource_ref === 'rr1.host-src' && body.purpose === 'agent_workspace')", 'opaque Workspace handoff');
   await waitFor("localStorage.getItem('openclank-workspace-id') === 'workspace-host-src'", 'stable Workspace ID persisted');
   await waitFor("document.querySelector('[data-files-path]').textContent.includes('Home')", 'Host refresh after workspace handoff');
-  await waitFor("window.__filesPlaces.some(resource => resource.id === 'resource-host-src') && document.querySelector('[data-files-favorite-id=\"resource-host-src\"]')", 'opaque src Place retained after workspace refresh');
+  await waitFor(`window.__filesPlaces.some(resource => resource.id === 'resource-host-src') && ${favorite('resource-host-src')}`, 'opaque src Place retained after workspace refresh');
   await evaluate("[...document.querySelectorAll('.files-entry')].find(node => node.textContent.includes('src')).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))");
   await waitFor("document.querySelector('[data-files-path]').textContent.includes('src') && document.querySelector('[data-files-favorite-toggle]').disabled === false", 'opaque Host subfolder');
   await evaluate("document.querySelector('[data-files-favorite-toggle]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))");
   await waitFor("window.__filesRequestMethods.some(([method, pathname]) => method === 'DELETE' && pathname === '/api/files-v1/places/place-' + 'a'.repeat(32))", 'opaque Place removal');
-  await waitFor("!document.querySelector('[data-files-favorite-id=\"resource-host-src\"]')", 'opaque server Place removed');
+  await waitFor(`!${favorite('resource-host-src')}`, 'opaque server Place removed');
   assert.equal(await evaluate(`window.__filesRequestMethods.some(([method, pathname]) => method === 'DELETE' && pathname === '/api/files-v1/places/place-' + 'a'.repeat(32))`), true);
   assert.equal(await evaluate("localStorage.getItem('openclank-files-favorites:owner')?.includes('rr1.')"), false);
 
-  await evaluate("document.querySelector('[title=\"Archive Project Source\"]').click()");
+  await workspaceAction('workspace-archive');
   await waitFor("document.getElementById('styled-confirm-overlay') && !document.getElementById('styled-confirm-overlay').classList.contains('hidden')", 'Workspace archive confirmation');
   await evaluate("document.getElementById('styled-confirm-ok').click()");
   await waitFor("window.__workspaceUpdates.length === 2", 'Workspace archive request');
-  await waitFor("!document.querySelector('[data-files-workspace-id=\"workspace-host-src\"]') && window.__workspaceCatalog[0].workspace.archived === true", 'archived Workspace removed from active catalog');
+  await waitFor(`!${workspaceRow} && window.__workspaceCatalog[0].workspace.archived === true`, 'archived Workspace removed from active catalog');
   assert.deepEqual(await evaluate("window.__workspaceUpdates[1]"), { archived: true, expected_revision: 2 });
   assert.equal(await evaluate("localStorage.getItem('openclank-workspace-id')"), null, 'archiving the current Workspace clears the browser pointer');
 
@@ -1198,12 +1347,10 @@ try {
   await waitFor("[...document.querySelectorAll('.files-entry')].some(node => node.textContent.includes('Documents'))", 'Library folder for managed action');
   await evaluate("[...document.querySelectorAll('.files-entry')].find(node => node.textContent.includes('Documents')).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))");
   await waitFor("document.querySelector('.files-entry')?.textContent.includes('Archive from Files')", 'Library actionable document');
-  await evaluate("document.querySelector('.files-entry').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))");
-  await waitFor("document.querySelector('[data-files-actions]')?.disabled === false", 'managed Actions button');
-  await evaluate("document.querySelector('[data-files-actions]').click()");
-  await waitFor("[...document.querySelectorAll('.files-action-menu-item')].some(node => node.textContent.includes('Archive'))", 'Open Clank managed action menu');
-  await evaluate("[...document.querySelectorAll('.files-action-menu-item')].find(node => node.textContent.includes('Archive')).click()");
-  await waitFor("window.__fileArchived === true && document.querySelector('.files-empty')?.textContent.includes('No items')", 'opaque archive action reconciliation');
+  await openEntryMenu('Archive from Files');
+  await runMenuCommand('action-archive.set');
+  await waitFor("window.__fileArchived === true", 'opaque document archive request');
+  await waitFor("![...document.querySelectorAll('[data-files-body] .files-entry-name')].some(node => node.textContent === 'Archive from Files')", 'archived document removed from active folder');
   assert.equal(await evaluate(`window.__filesRequests.some(request => request.includes('archive-action-document'))`), false);
 
   await evaluate(`(() => {
@@ -1214,11 +1361,13 @@ try {
   await waitFor("[...document.querySelectorAll('.files-entry')].some(node => node.textContent.includes('Chats'))", 'Library chats folder');
   await evaluate("[...document.querySelectorAll('.files-entry')].find(node => node.textContent.includes('Chats')).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))");
   await waitFor("document.querySelector('.files-entry')?.textContent.includes('Archive chat from Files')", 'Library actionable chat');
-  assert.deepEqual(await evaluate("[...document.querySelector('.files-sort-select').options].filter(option => !option.disabled).map(option => option.value)"), ['name:asc', 'name:desc', 'modified:asc', 'modified:desc']);
-  await evaluate("document.querySelector('.files-entry').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); document.querySelector('[data-files-actions]').click()");
-  await waitFor("[...document.querySelectorAll('.files-action-menu-item')].some(node => node.textContent.includes('Archive'))", 'chat archive action');
-  await evaluate("[...document.querySelectorAll('.files-action-menu-item')].find(node => node.textContent.includes('Archive')).click()");
-  await waitFor("window.__chatArchived === true && document.querySelector('.files-empty')?.textContent.includes('No items')", 'shared chat lifecycle reconciliation');
+  await openFilesViewMenu();
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.workbench-menu-popup [data-command-id^=\"files.sort-\"][aria-disabled=false]')].map(button => button.dataset.commandId.slice('files.sort-'.length))"), ['name:asc', 'name:desc', 'modified:asc', 'modified:desc']);
+  await evaluate("document.querySelector('.copal-notes-window[data-editor-active-tab=files] .workbench-menubar:not([hidden]) [data-workbench-menu=View]').click()");
+  await openEntryMenu('Archive chat from Files');
+  await runMenuCommand('action-archive.set');
+  await waitFor("window.__chatArchived === true", 'opaque chat archive request');
+  await waitFor("![...document.querySelectorAll('[data-files-body] .files-entry-name')].some(node => node.textContent === 'Archive chat from Files')", 'archived chat removed from active folder');
   assert.equal(await evaluate(`window.__filesRequests.some(request => request.includes('chat-action-origin'))`), false);
 
   // The real document editor adapter consumes only the opaque ref, mounts the
@@ -1280,7 +1429,7 @@ try {
     if (!button) throw new Error('visible Parent folder control is unavailable');
     button.scrollIntoView({ block: 'center', inline: 'nearest' });
     const rect = button.getBoundingClientRect();
-    const root = document.getElementById('files-window').getBoundingClientRect();
+    const root = document.querySelector('.files-embedded').getBoundingClientRect();
     return { x: rect.left + rect.width / 2, y: Math.min(rect.bottom - 2, root.bottom - 2) };
   })()`);
   assert.equal(await evaluate(`document.elementFromPoint(${revealUpPoint.x}, ${revealUpPoint.y})?.closest('button')?.title`), 'Parent folder');
@@ -1328,7 +1477,8 @@ try {
   ]);
   assert.deepEqual((await evaluate("window.__reissueRequests"))[1], { resource_ref: 'rr1.library-chat-refreshed' });
   await evaluate("window.filesModule.close()");
-  await waitFor("getComputedStyle(document.querySelector('.files-window')).display === 'none'", 'Files hidden for exact download');
+  await waitFor("!document.querySelector('.files-embedded')", 'Files tab closed for exact download');
+  await evaluate("window.copalModule.close('notes')");
   const exactDownloadPoint = await evaluate(`(() => {
     const button = [...document.querySelectorAll('.doclib-exact-actions button')].find(node => node.textContent === 'Download');
     const rect = button.getBoundingClientRect();
@@ -1354,9 +1504,9 @@ try {
   assert.equal(exactResearch.body.includes('resource-library-research-exact'), false);
   await evaluate("window.__filesExactDocumentModule.closeLibrary()");
   await evaluate("(async () => { await window.filesModule.open(); return true; })()");
-  await waitFor("getComputedStyle(document.querySelector('.files-window')).display !== 'none'", 'Files reopened after exact download');
+  await waitFor("document.querySelector('.files-embedded')?.getClientRects().length > 0", 'Files reopened in Editor after exact download');
 
-  // Policy refresh is transactional for an open Files window. A facade 5xx
+  // Policy refresh is transactional for an open Files tab. A facade 5xx
   // must retain the current authorized view; a successful current-policy
   // projection that no longer contains the selected folder must remove all of
   // its old entries and fall back to the now-empty Host landing page.
@@ -1370,7 +1520,7 @@ try {
     window.__filesRootsStatus = 503;
     document.dispatchEvent(new CustomEvent('openclank:file-policy-changed'));
   })()`);
-  await waitFor("document.querySelector('.files-window .copal-workspace-status')?.textContent.includes('retained')", 'Files policy outage status');
+  await waitFor("document.querySelector('.files-embedded .files-pane-status')?.textContent.includes('retained')", 'Files policy outage status');
   assert.equal(await evaluate("document.querySelector('[data-files-body]')?.textContent.includes('Native image.png')"), true);
 
   await evaluate(`(() => {
@@ -1397,10 +1547,12 @@ try {
     window.__filesOwner = 'other';
     document.dispatchEvent(new CustomEvent('openclank:auth-user-ready', { detail: { username: 'other' } }));
   })()`);
+  await waitFor("document.querySelector('[data-files-path]')?.textContent === 'Clanker home'", 'Files returns to home for the new owner');
+  await openHost();
   await waitFor("document.querySelector('[data-files-path]')?.textContent.includes('Home') && document.querySelector('.files-entry')?.textContent.includes('other.txt')", 'Files account transition');
   const accountSwitch = await evaluate(`(() => ({
     treeIds: [...document.querySelectorAll('[data-files-tree] [data-tree-resource-id]')].map(node => node.dataset.treeResourceId),
-    visibleText: document.querySelector('.files-window')?.textContent || '',
+    visibleText: document.querySelector('.files-embedded')?.textContent || '',
     otherPrefs: !!localStorage.getItem('openclank-files-view-preferences:other'),
   }))()`);
   assert.deepEqual(accountSwitch.treeIds, ['resource-host-other-home', 'resource-host-other-file']);
@@ -1410,8 +1562,11 @@ try {
   process.stdout.write(JSON.stringify({ tree: 'persistent', favorites: 'pass', workspaces: 'opaque-lifecycle', glyphs: 'pass', textPreview: 'bounded', managedPreview: 'stream-capped', managedOpen: 'opaque', impsOpen: 'opaque', managedActions: 'opaque', managedShowInFiles: 'expired-ref-reissue+ancestor-up', hostInterop: 'opaque-workspace', locationWizard: 'shared-whole-disk', liveWatch: 'path-free', policyRevalidation: 'retain-5xx-purge-revoked', detailsSort: 'pass', columnSort: 'pass', columnKeyboard: 'pass', accountSwitch: 'pass' }) + '\n');
 } finally {
   if (socket) socket.close();
-  chromium.kill('SIGTERM');
-  await new Promise(resolve => chromium.once('exit', resolve));
+  if (chromium.exitCode === null && chromium.signalCode === null) {
+    const exited = new Promise(resolve => chromium.once('exit', resolve));
+    chromium.kill('SIGTERM');
+    await exited;
+  }
   if (staticServer) staticServer.kill('SIGTERM');
   fs.rmSync(profile, { recursive: true, force: true });
 }

@@ -1,0 +1,57 @@
+{
+ "name": "clanker-dark__perlin-flow",
+ "reviewed": true,
+ "reviewNote": "Parent, 2026-12-07: capture viewed on a contact sheet (faint dark patterns also contrast-boosted); drawn and recognisable as this pattern. Anchors the preimage look.",
+ "capture": {
+  "theme": "clanker-dark",
+  "pattern": "perlin-flow",
+  "viewport": "1280x800",
+  "seeds": [
+   20261206,
+   77
+  ],
+  "settleMs": 2500,
+  "samplesPerSeed": 3,
+  "sampleGapMs": 700
+ },
+ "statistics": {
+  "width": 1280,
+  "height": 800,
+  "ground": "#191a1e",
+  "tint": "#1d1d20",
+  "dominant": [
+   {
+    "colour": "#111111",
+    "share": 0.9748
+   },
+   {
+    "colour": "#111122",
+    "share": 0.0183
+   },
+   {
+    "colour": "#221122",
+    "share": 0.0024
+   },
+   {
+    "colour": "#112211",
+    "share": 0.0019
+   },
+   {
+    "colour": "#221111",
+    "share": 0.0016
+   }
+  ],
+  "coverage": 0.04035,
+  "strength": 0.18525,
+  "edgeDensity": 0.03755,
+  "meanLuminance": 0.1027
+ },
+ "tolerances": {
+  "groundDistance": 8,
+  "tintDistance": 16,
+  "coverage": 0.0121,
+  "strength": 0.05557,
+  "edgeDensity": 0.01126,
+  "meanLuminance": 0.01
+ }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { Effect } from "effect"
-import { buildFileManifest, buildSummaryMessage, buildTail, shrinkLargeToolResults } from "../../src/session/compaction"
+import { buildFileManifest, buildSummaryMessage, buildTail, overflowRecovery, shrinkLargeToolResults } from "../../src/session/compaction"
 import { Token } from "../../src/util"
 import { MessageV2 } from "../../src/session/message-v2"
 import { MessageID, PartID, SessionID } from "../../src/session/schema"
@@ -71,6 +71,26 @@ function tool(id: string, tool: string, input: Record<string, unknown>, output: 
 }
 
 describe("compaction projection", () => {
+  test("verbatim overflow recovery requires one bounded, real request at the end of its own history", () => {
+    const request = user("msg_request", "inspect the configuration")
+    const recover = (message: MessageV2.WithParts, history = [message]) => overflowRecovery(history, sessionID, "main", message)
+    expect(recover(request)).toContain("inspect the configuration")
+    expect(recover(user("msg_long", "x".repeat(2049)))).toBeUndefined()
+    expect(recover(request, [request, assistant("msg_completed", "msg_request", [])])).toBeUndefined()
+    const foreign = user("msg_foreign", "other chat")
+    foreign.info.sessionID = SessionID.make("ses_other")
+    expect(recover(request, [foreign, request])).toBeUndefined()
+    foreign.info.sessionID = sessionID
+    foreign.info.agentID = "worker"
+    expect(recover(request, [foreign, request])).toBeUndefined()
+    const part = request.parts[0]
+    if (part.type !== "text") throw new Error("expected test text")
+    part.synthetic = true
+    expect(recover(request)).toBeUndefined()
+    request.parts = [{ ...part, type: "file", mime: "image/png", url: "file:///tmp/picture.png" }]
+    expect(recover(request)).toBeUndefined()
+  })
+
   test("file manifest describes read ranges and write intent without file contents", () => {
     const messages = [
       assistant("msg_read", "msg_parent", [
@@ -139,9 +159,10 @@ describe("compaction projection", () => {
     expect(shrunk.state.metadata.compaction_tail_shrunk_tokens).toBe(10_000)
   })
 
-  test("summary wrapper records trigger and tail presence without an unreadable transcript path", () => {
+  test("summary wrapper records trigger, summary coverage, and tail presence without an unreadable transcript path", () => {
     const message = buildSummaryMessage("## Goal\nShip it", "provider-overflow", true)
     expect(message).toContain('trigger="provider-overflow"')
+    expect(message).toContain("user prompts and attachments")
     expect(message).toContain("Complete API rounds")
     expect(message).toContain("## Goal")
     expect(message).not.toContain("transcript-path")

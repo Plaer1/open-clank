@@ -181,33 +181,33 @@ fn partition_unresolved_exists_preserves_all_original_membership_predicates(){
 
 #[test]
 fn partition_unresolved_exists_bounds_many_same_file_occurrences_with_real_sqlite_vm(){
- let mut db=unresolved_sql_fixture();let tx=db.transaction().unwrap();
+ let mut db=unresolved_sql_fixture();crate::sqlite_budget::prepare_with_interval(&mut db,1000).unwrap();let tx=db.transaction().unwrap();
  {
   let mut node=tx.prepare("INSERT INTO nodes(row,id,file,kind,ordinal) VALUES(?1,?2,1,'occurrence',?1)").unwrap();
   let mut edge=tx.prepare("INSERT INTO edges VALUES(?1,NULL,NULL,'unresolved',1,0)").unwrap();
   let mut kind=tx.prepare("INSERT INTO occurrence_kinds VALUES(?1,1)").unwrap();
   for i in 1..=16000{let id=format!("{i:064x}");node.execute(params![i,format!("occ:{id}")]).unwrap();edge.execute(params![id]).unwrap();kind.execute(params![i]).unwrap();}
  }tx.commit().unwrap();
- let cancel=Arc::new(AtomicBool::new(false));let mut work=Work::new(MAX_WORK,&cancel);sql_guard(&db,&work,&cancel);
+ let cancel=Arc::new(AtomicBool::new(false));let mut work=Work::new(MAX_WORK,&cancel);let progress=sql_guard(&db,&work,&cancel).unwrap();
  assert!(db.query_row(PARTITION_HAS_UNRESOLVED_SQL,[],|r|r.get::<_,bool>(0)).unwrap());
- db.progress_handler(0,None::<fn()->bool>);
+ drop(progress);
  let positive_vm=work.vm.load(Ordering::Relaxed);assert!(positive_vm<=1000,"existence should stop at first matching occurrence, actual={positive_vm}");
- work=Work::new(MAX_WORK,&cancel);sql_guard(&db,&work,&cancel);
+ work=Work::new(MAX_WORK,&cancel);let progress=sql_guard(&db,&work,&cancel).unwrap();
  let previous=db.query_row(PREVIOUS_UNRESOLVED_SQL,[],|r|r.get::<_,i64>(0));
- db.progress_handler(0,None::<fn()->bool>);
+ drop(progress);
  let previous_vm=work.vm.load(Ordering::Relaxed);match previous{Ok(n)=>assert_eq!(n,16000),Err(e)=>assert!(e.to_string().contains("interrupted"),"unexpected prior-query failure: {e}")};
  // Worst-case absence still walks actual rows using the production SQL, with
  // unresolved-looking edges but an occurrence belonging to a different file. This forces identity
  // lookup rather than an edge-state-only shortcut. No timing-only oracle.
  db.execute("UPDATE nodes SET file=2",[]).unwrap();
- work=Work::new(MAX_WORK,&cancel);sql_guard(&db,&work,&cancel);
+ work=Work::new(MAX_WORK,&cancel);let progress=sql_guard(&db,&work,&cancel).unwrap();
  assert!(!db.query_row(PARTITION_HAS_UNRESOLVED_SQL,[],|r|r.get::<_,bool>(0)).unwrap());
- db.progress_handler(0,None::<fn()->bool>);
+ drop(progress);
  let absent_vm=work.vm.load(Ordering::Relaxed);assert!(absent_vm>0&&absent_vm<2_000_000,"keyed absence traversal must stay linear, actual={absent_vm}");
  let old:i64=db.query_row(PREVIOUS_UNRESOLVED_SQL,[],|r|r.get(0)).unwrap();assert_eq!(old,0);
  // Cancellation still interrupts the same SQL before summary admission.
- cancel.store(true,Ordering::Relaxed);work=Work::new(MAX_WORK,&cancel);sql_guard(&db,&work,&cancel);
- assert!(db.query_row(PARTITION_HAS_UNRESOLVED_SQL,[],|r|r.get::<_,bool>(0)).is_err());db.progress_handler(0,None::<fn()->bool>);
+ cancel.store(true,Ordering::Relaxed);work=Work::new(MAX_WORK,&cancel);let progress=sql_guard(&db,&work,&cancel).unwrap();
+ assert!(db.query_row(PARTITION_HAS_UNRESOLVED_SQL,[],|r|r.get::<_,bool>(0)).is_err());drop(progress);
  println!("S07_UNRESOLVED_SQL sqlite={} rows=16000 positive_vm={positive_vm} previous_vm={previous_vm} absent_vm={absent_vm}",rusqlite::version());
 }
 

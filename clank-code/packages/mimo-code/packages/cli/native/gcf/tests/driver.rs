@@ -1,5 +1,6 @@
 #[path = "../src/parser.rs"] mod parser;
 #[path = "../src/codec.rs"] mod codec;
+#[path = "../src/decoder.rs"] mod decoder;
 use std::io::{Read,Write};
 fn main() {
     let mut input = Vec::new(); std::io::stdin().read_to_end(&mut input).unwrap();

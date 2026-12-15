@@ -10,13 +10,16 @@ name = "copal_db"
 path = "src/lib.rs"
 
 [dependencies]
-base64 = "0.22"
 blake3 = "1"
-redb = "2"
+redb = "5"
+redb-v2 = { package = "redb", version = "=2.6.4" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-similar = "2"
-sha2 = "0.10"
+similar = "3"
 unicase = "2"
 unicode-normalization = "0.1"
-ulid = "1"
+ulid = "3"
+tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }

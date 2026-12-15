@@ -22,6 +22,8 @@ Design notes:
   user's local TZ correctly.
 """
 
+from src.calendar_time import imported_exdates, source_tzid
+
 import asyncio
 import hashlib
 import ipaddress
@@ -449,6 +451,8 @@ def _sync_blocking(owner: str, url: str, username: str, password: str, account_i
                                 existing.dtend = end_dt
                                 existing.all_day = all_day
                                 existing.is_utc = row_is_utc
+                                existing.tzid = source_tzid(dtstart_p.dt)
+                                existing.recurrence_exdates = json.dumps(imported_exdates(comp))
                                 existing.rrule = rrule
                                 existing.origin = "caldav"
                                 existing.remote_href = str(getattr(obj, "url", "") or "") or None
@@ -465,6 +469,8 @@ def _sync_blocking(owner: str, url: str, username: str, password: str, account_i
                                     dtend=end_dt,
                                     all_day=all_day,
                                     is_utc=row_is_utc,
+                                    tzid=source_tzid(dtstart_p.dt),
+                                    recurrence_exdates=json.dumps(imported_exdates(comp)),
                                     rrule=rrule,
                                     origin="caldav",
                                     remote_href=str(getattr(obj, "url", "") or "") or None,
@@ -529,6 +535,7 @@ def _event_payload(ev) -> dict:
         "dtend": ev.dtend,
         "all_day": ev.all_day,
         "is_utc": ev.is_utc,
+        "tzid": getattr(ev, "tzid", None),
         "rrule": ev.rrule or "",
         "recurrence_exdates": json.loads(ev.recurrence_exdates or "[]") if getattr(ev, "recurrence_exdates", "") else [],
     }

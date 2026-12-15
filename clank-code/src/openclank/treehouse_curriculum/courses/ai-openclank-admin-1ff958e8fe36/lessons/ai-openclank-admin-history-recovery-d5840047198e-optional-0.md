@@ -1,3 +1,5 @@
+Start by choosing the item you need to recover. Then inspect which backup or history actually includes it.
+
 - Portable account export, installation snapshot, document History/Lore and TreeHouse definitions cover different data. Inspect the actual inventory and recovery destination before a real restore.
 
 **Fictional inventory:** portable account export A includes curated memories, presets, skills, settings/features/preferences and achievement ledger, with documented sanitization. It excludes raw conversation turns, pending/rejected memory candidates, quarantine and graph overlays. Its import merges supported account data; it is not a whole-installation replacement.

@@ -1,1 +1,3 @@
-Reconstructing a supplied example and sampling a new one are different uses. A VAE models a distribution over latent variables rather than merely storing a smaller exact copy. A generated sample still needs evaluation for the intended task.
+In reconstruction, start with a specific example, encode it and try to reproduce it. In sampling, choose a latent value and generate an example from it. A variational autoencoder (VAE) learns a distribution over those latent values.
+
+Check a generated sample against the requirements of the task.

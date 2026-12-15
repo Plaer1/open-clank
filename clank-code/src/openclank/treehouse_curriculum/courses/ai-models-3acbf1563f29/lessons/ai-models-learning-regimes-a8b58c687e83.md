@@ -1,13 +1,14 @@
 # Identify where the learning signal comes from
 
-Supplied cards:
-- Labeled examples 1→A, 2→B.
-- Unlabeled points [0,1,9,10]; assign each to the nearer fixed center 0 or 10.
-- Feedback: action L has reward 0; action R has reward 1.
-- Sequence [a,b,c]: use prefix [a,b] to predict c.
-- Deployment context adds “answer in French”; no weight update is recorded.
-- Separate fine-tune receipt explicitly records changed weights saved as checkpoint Q2.
+A learning signal tells a training process how its prediction differed from a target or how an action scored. Find who or what supplied that signal in each of the examples below.
 
-Labels support supervised learning; grouping seeks structure; rewards give action feedback; the sequence supplies its own target. Context and training are separate. Group membership is not known class truth.
+| Example | Where the signal comes from |
+| --- | --- |
+| Labeled examples 1 → A and 2 → B | A label supplies the expected answer. This is supervised learning. |
+| Points [0, 1, 9, 10] with fixed centers 0 and 10 | Assign each point to its nearer center. The group comes from the distances. The exercise provides no class labels. |
+| Action L has reward 0 and action R has reward 1 | The reward gives feedback about an action. |
+| Sequence [a, b, c] | Use [a, b] as input and c as the expected next item. The sequence supplies its own target, a form of self-supervised learning. |
+| An instruction says “answer in French” | The instruction changes what the model reads for this answer. No weight update is recorded. |
+| A fine-tuning record says changed weights were saved as checkpoint Q2 | The saved weights are evidence of a training update. |
 
-Changed cases: move point 1 to 6; remove the saved-weight receipt but observe a changed answer. Use the declared nearest-center rule, and keep the missing training evidence unknown.
+For the second grouping, move the point at 1 to 6 and calculate its distance to each center again. For the changed-answer example, remove the saved-weight record. Which conclusions can you still draw from seeing a different answer?

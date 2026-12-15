@@ -60,7 +60,7 @@ fn target_digest(dirs:&[String],files:&[CompletedBlob])->io::Result<String> {
     for file in files {if items.insert(&file.path,(b'f',file.mode,Some(file))).is_some(){return Err(io::Error::other("worktree path conflict"));}}
     let mut digest=Sha256::new();digest.update(b"openclank.worktree.target.v2\0");
     for (path,(kind,mode,file)) in items {digest.update([kind]);digest.update(u32::try_from(path.len()).map_err(io::Error::other)?.to_be_bytes());digest.update(path.as_bytes());digest.update(mode.to_be_bytes());if let Some(file)=file {digest.update(file.size.to_be_bytes());digest.update(file.sha256.as_bytes());}}
-    Ok(format!("{:x}",digest.finalize()))
+    Ok(hex::encode(digest.finalize()))
 }
 
 fn verify_materialized_record(record:&ManagedJournalRecord,expected_dirs:&[String],expected_blobs:&[CompletedBlob],root:&File,deadline:std::time::Instant)->io::Result<()> {
@@ -84,14 +84,14 @@ fn verify_materialized_record(record:&ManagedJournalRecord,expected_dirs:&[Strin
             let fd=unsafe{libc::openat(dir.as_raw_fd(),name.as_ptr(),libc::O_RDONLY|libc::O_NOFOLLOW|libc::O_CLOEXEC|libc::O_NONBLOCK)};if fd<0{return Err(io::Error::last_os_error())}let mut file=unsafe{File::from_raw_fd(fd)};let before=file.metadata()?;
             if files.get(&blob.path)!=Some(&managed_object_identity(&file)?) || !before.is_file() || before.nlink()!=1 || before.mode()&0o777!=blob.mode || before.len()!=blob.size{return Err(io::Error::other("worktree file changed"))}
             let mut hasher=Sha256::new();let mut size=0u64;loop {current()?;let n=file.read(&mut buffer)?;if n==0{break}size+=n as u64;if size>blob.size{return Err(io::Error::other("worktree file changed"))}hasher.update(&buffer[..n]);}let after=file.metadata()?;
-            let mut named:libc::stat=unsafe{std::mem::zeroed()};if size!=blob.size || format!("{:x}",hasher.finalize())!=blob.sha256 || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()) || unsafe{libc::fstatat(dir.as_raw_fd(),name.as_ptr(),&mut named,libc::AT_SYMLINK_NOFOLLOW)}!=0 || named.st_dev as u64!=before.dev() || named.st_ino as u64!=before.ino(){return Err(io::Error::other("worktree file changed"))}
+            let mut named:libc::stat=unsafe{std::mem::zeroed()};if size!=blob.size || hex::encode(hasher.finalize())!=blob.sha256 || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()) || unsafe{libc::fstatat(dir.as_raw_fd(),name.as_ptr(),&mut named,libc::AT_SYMLINK_NOFOLLOW)}!=0 || named.st_dev as u64!=before.dev() || named.st_ino as u64!=before.ino(){return Err(io::Error::other("worktree file changed"))}
         }
         let witness:RegistrationWitness=serde_json::from_value(record.preparation.iter().find(|v|v["kind"]=="worktree_registration_accepted").and_then(|v|v.get("witness")).cloned().ok_or_else(||io::Error::other("worktree marker unavailable"))?).map_err(io::Error::other)?;
         let name=CString::new(".git").map_err(io::Error::other)?;let fd=unsafe{libc::openat(root.as_raw_fd(),name.as_ptr(),libc::O_RDONLY|libc::O_NOFOLLOW|libc::O_CLOEXEC|libc::O_NONBLOCK)};if fd<0{return Err(io::Error::last_os_error())}let mut marker=unsafe{File::from_raw_fd(fd)};let meta=marker.metadata()?;let expected=base64::engine::general_purpose::STANDARD.decode(&witness.marker.bytes_base64).map_err(io::Error::other)?;
         let sealed=record.preparation.iter().find(|v|v["kind"]=="worktree_container_sealed").ok_or_else(||io::Error::other("worktree container unavailable"))?;
         if !meta.is_file() || meta.nlink()!=1 || !matches!(meta.mode()&0o777,0o600|0o644) || sealed["marker_mode"].as_u64()!=Some((meta.mode()&0o777) as u64) || meta.dev()!=canonical_u64(&witness.marker.device)? || meta.ino()!=canonical_u64(&witness.marker.inode)? || meta.len()!=witness.marker.size{return Err(io::Error::other("worktree marker changed"))}
         let mut bytes=Vec::new();(&mut marker).take(4097).read_to_end(&mut bytes)?;let after=marker.metadata()?;let mut named:libc::stat=unsafe{std::mem::zeroed()};
-        if bytes!=expected || format!("{:x}",Sha256::digest(&bytes))!=witness.marker.sha256 || (meta.dev(),meta.ino(),meta.len(),meta.mode(),meta.mtime(),meta.mtime_nsec(),meta.ctime(),meta.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mode(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()) || unsafe{libc::fstatat(root.as_raw_fd(),name.as_ptr(),&mut named,libc::AT_SYMLINK_NOFOLLOW)}!=0 || named.st_dev as u64!=meta.dev() || named.st_ino as u64!=meta.ino(){return Err(io::Error::other("worktree marker changed"))}current()
+        if bytes!=expected || hex::encode(Sha256::digest(&bytes))!=witness.marker.sha256 || (meta.dev(),meta.ino(),meta.len(),meta.mode(),meta.mtime(),meta.mtime_nsec(),meta.ctime(),meta.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mode(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()) || unsafe{libc::fstatat(root.as_raw_fd(),name.as_ptr(),&mut named,libc::AT_SYMLINK_NOFOLLOW)}!=0 || named.st_dev as u64!=meta.dev() || named.st_ino as u64!=meta.ino(){return Err(io::Error::other("worktree marker changed"))}current()
 
 }
 
@@ -154,7 +154,7 @@ impl WorktreeStageWriter {
     fn finish_blob_inner(&mut self,ordinal:usize,git_oid:&str,source_sha256:&str)->io::Result<()> {
         if self.sealed || ordinal!=self.index {return Err(io::Error::other("worktree entry unavailable"));}
         let entry=self.plan.entries.get(self.index).ok_or_else(||io::Error::other("worktree entry unavailable"))?;
-        let digest=format!("{:x}",self.hasher.clone().finalize());
+        let digest=hex::encode(self.hasher.clone().finalize());
         if self.offset!=entry.size || entry.oid!=git_oid || !valid_hex(source_sha256,64) || digest!=source_sha256 {return Err(io::Error::other("worktree source changed"));}
         self.complete.push(CompletedBlob{path:entry.path.clone(),mode:entry.mode&0o777,oid:entry.oid.clone(),size:entry.size,sha256:digest});
         self.payload=self.payload.checked_add(entry.size).ok_or_else(||io::Error::other("worktree byte bound"))?;self.index+=1;self.offset=0;self.hasher=Sha256::new();Ok(())
@@ -171,7 +171,7 @@ impl WorktreeStageWriter {
         for blob in &self.complete {
             let mut hash=Sha256::new();let mut read=0u64;
             while read<blob.size {let n=((blob.size-read).min(CHUNK as u64)) as usize;self.file.read_exact_at(&mut buffer[..n],HEADER+position+read)?;hash.update(&buffer[..n]);read+=n as u64;}
-            if format!("{:x}",hash.finalize())!=blob.sha256 {return Err(io::Error::other("worktree stage changed"));}position+=blob.size;
+            if hex::encode(hash.finalize())!=blob.sha256 {return Err(io::Error::other("worktree stage changed"));}position+=blob.size;
         }
         let after=self.file.metadata()?;
         if (before.dev(),before.ino(),before.len(),before.nlink(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())
@@ -220,7 +220,7 @@ impl FileEngine {
         if directories!=args.directories || total!=args.total_bytes {return Err(EngineError::Conflict)}
         let rows:Vec<_>=plan.entries.iter().map(|e|serde_json::json!([e.path,e.mode,e.oid,e.size])).collect();
         let material=serde_json::json!(["openclank.git-worktree.plan.v1",plan.commit_oid,plan.tree_oid,rows,directories,total]);
-        if format!("{:x}",Sha256::digest(serde_json::to_vec(&material).map_err(io::Error::other)?))!=args.git_plan_digest {return Err(EngineError::Conflict)}
+        if hex::encode(Sha256::digest(serde_json::to_vec(&material).map_err(io::Error::other)?))!=args.git_plan_digest {return Err(EngineError::Conflict)}
         validate_root(self,scope,&args.root_path,&args.root_id)?;
         let hook=self.capture_hook.as_ref().ok_or(EngineError::Conflict)?;
         let account=hook.managed_account_id().map_err(EngineError::HistoryCapture)?;
@@ -374,7 +374,7 @@ impl WorktreeRedo {
         let root=PathBuf::from(self.record.plan["root_path"].as_str().ok_or(EngineError::Conflict)?);
         if !parent.is_absolute() || !parent.starts_with(root) || name.is_empty() || name=="." || name==".." || name.len()>255 || name.bytes().any(|v|v<32 || v==127 || v==b'/' || v==b'\\') {return Err(EngineError::Conflict)}
         let destination=parent.join(name);let destination=destination.to_str().ok_or(EngineError::Conflict)?;let text=format!("{}/.git\n",destination);
-        if text.len() as u64!=final_witness.backlink.size || format!("{:x}",Sha256::digest(text.as_bytes()))!=final_witness.backlink.sha256 {return Err(EngineError::Conflict)}
+        if text.len() as u64!=final_witness.backlink.size || hex::encode(Sha256::digest(text.as_bytes()))!=final_witness.backlink.sha256 {return Err(EngineError::Conflict)}
         let source:SourcePlan=serde_json::from_value(forward.plan["source"].clone()).map_err(io::Error::other)?;
         Ok(serde_json::json!({"registration":registration,"finalBacklink":final_witness.backlink,"targetOID":source.commit_oid,"treeOID":source.tree_oid,"destinationPath":destination,"privateTreePath":qpath,"privateAdminPath":dpath}))
     }
@@ -389,7 +389,7 @@ impl WorktreeRedo {
         let length=self.record.plan["container_length"].as_u64().ok_or(EngineError::Conflict)?;let before=stage.metadata()?;
         if !before.is_file() || before.nlink()!=1 || before.len()!=length || staged.get("identity")!=Some(&managed_object_identity(stage)?) {return Err(EngineError::Conflict)}
         let mut hash=Sha256::new();let mut offset=0u64;let mut buf=vec![0u8;CHUNK];while offset<length {if std::time::Instant::now()>=deadline{return Err(EngineError::Conflict)}let n=((length-offset).min(CHUNK as u64)) as usize;stage.read_exact_at(&mut buf[..n],offset)?;hash.update(&buf[..n]);offset+=n as u64;}
-        let after=stage.metadata()?;if self.record.plan["container_sha256"]!=format!("{:x}",hash.finalize()) || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()){return Err(EngineError::Conflict)}
+        let after=stage.metadata()?;if self.record.plan["container_sha256"]!=hex::encode(hash.finalize()) || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()){return Err(EngineError::Conflict)}
         verify_materialized_record(&forward,&dirs,&blobs,tree,deadline)?;Ok(forward)
     }
 
@@ -415,7 +415,7 @@ impl WorktreeRedo {
         let common=open(common_path)?;let worktrees=open(worktrees_path)?;let pair=|f:&File|->io::Result<(u64,u64)>{let m=f.metadata()?;Ok((m.dev(),m.ino()))};
         if pair(&common)?!=check_private_identity(&witness.common_git_identity)? || pair(&worktrees)?!=check_private_identity(&witness.worktrees_identity)? || pair(&admin)?!=check_private_identity(&witness.admin_identity)? {return Err(EngineError::Conflict)}
         let head=format!("{}\n",source.commit_oid);let destination=evidence["destinationPath"].as_str().ok_or(EngineError::Conflict)?;let backlink=format!("{destination}/.git\n");
-        if witness.head.size!=head.len() as u64 || witness.head.sha256!=format!("{:x}",Sha256::digest(head.as_bytes())) || witness.backlink.size!=backlink.len() as u64 || witness.backlink.sha256!=format!("{:x}",Sha256::digest(backlink.as_bytes())) {return Err(EngineError::Conflict)}
+        if witness.head.size!=head.len() as u64 || witness.head.sha256!=hex::encode(Sha256::digest(head.as_bytes())) || witness.backlink.size!=backlink.len() as u64 || witness.backlink.sha256!=hex::encode(Sha256::digest(backlink.as_bytes())) {return Err(EngineError::Conflict)}
         for (name,id) in [("HEAD.lock",&witness.locks.head),("gitdir.lock",&witness.locks.backlink),("index.lock",&witness.locks.index)] {verify_inverse_admin_lock(&admin,name,id)?;}
         verify_inverse_admin_file(&admin,"HEAD",&witness.head,4096,deadline)?;verify_inverse_admin_file(&admin,"gitdir",&witness.backlink,4096,deadline)?;verify_inverse_admin_file(&admin,"index",&witness.index,8*1024*1024,deadline)?;
         let root_path=PathBuf::from(self.record.plan["root_path"].as_str().ok_or(EngineError::Conflict)?);let root_id=self.record.plan["root_id"].as_str().ok_or(EngineError::Conflict)?.to_owned();validate_root(engine,scope,&root_path,&root_id)?;
@@ -557,7 +557,7 @@ impl WorktreeRedo {
             || prepared["action_id"]!=binding.action_id || prepared["state"]!="BeforeDurable" || prepared["resource_key"]!=binding.resource_key || std::time::Instant::now()>=deadline {return Err(EngineError::Conflict)}
         let before=file.metadata()?;if !before.is_file() || before.nlink()!=1 || before.len()!=binding.container_length || managed_object_identity(&file)?!=identity{return Err(EngineError::Conflict)}
         let mut hash=Sha256::new();let mut offset=0u64;let mut buf=vec![0u8;CHUNK];while offset<binding.container_length {if std::time::Instant::now()>=deadline{return Err(EngineError::Conflict)}let n=((binding.container_length-offset).min(CHUNK as u64)) as usize;file.read_exact_at(&mut buf[..n],offset)?;hash.update(&buf[..n]);offset+=n as u64;}
-        let after=file.metadata()?;if format!("{:x}",hash.finalize())!=binding.container_sha256 || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()){return Err(EngineError::Conflict)}
+        let after=file.metadata()?;if hex::encode(hash.finalize())!=binding.container_sha256 || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()){return Err(EngineError::Conflict)}
         let mut next=self.record.clone();next.preparation.push(serde_json::json!({"kind":"worktree_redo_history_complete","label":label,"identity":identity,"sha256":binding.container_sha256,"length":binding.container_length}));next.history_prepare=Some(prepared);next.phase=ManagedJournalPhase::HistoryPrepared;self.journal.write(&next)?;self.record=next;self.stage=Some(file);Ok(())
     }
 }
@@ -671,7 +671,7 @@ impl WorktreeInverse {
             || parsed.admin_name.bytes().any(|v|v<32 || v==127 || v==b'/' || v==b'\\')
             || parsed.marker.size==0 || parsed.marker.size>4096 || !valid_digest(&parsed.marker.sha256) {return Err(EngineError::Conflict)}
         let marker=base64::engine::general_purpose::STANDARD.decode(&parsed.marker.bytes_base64).map_err(io::Error::other)?;
-        if marker.len() as u64!=parsed.marker.size || format!("{:x}",Sha256::digest(&marker))!=parsed.marker.sha256 {return Err(EngineError::Conflict)}
+        if marker.len() as u64!=parsed.marker.size || hex::encode(Sha256::digest(&marker))!=parsed.marker.sha256 {return Err(EngineError::Conflict)}
         let index:PrivateFileWitness=serde_json::from_value(forward.preparation.iter().find(|v|v["kind"]=="worktree_index_accepted").and_then(|v|v.get("witness")).cloned().ok_or(EngineError::Conflict)?).map_err(io::Error::other)?;
         check_private_identity(&PrivateIdentity{device:index.device.clone(),inode:index.inode.clone()})?;
         if index.size==0 || index.size>8*1024*1024 || !valid_digest(&index.sha256) {return Err(EngineError::Conflict)}
@@ -688,7 +688,7 @@ impl WorktreeInverse {
             || name.len()>255 || name.bytes().any(|v|v<32 || v==127 || v==b'/' || v==b'\\') {return Err(EngineError::Conflict)}
         let destination=parent.join(name);let destination=destination.to_str().ok_or(EngineError::Conflict)?;
         let expected_backlink=format!("{}/.git\n",destination);
-        if destination.len()+6>4096 || expected_backlink.len() as u64!=final_witness.backlink.size || format!("{:x}",Sha256::digest(expected_backlink.as_bytes()))!=final_witness.backlink.sha256 {return Err(EngineError::Conflict)}
+        if destination.len()+6>4096 || expected_backlink.len() as u64!=final_witness.backlink.size || hex::encode(Sha256::digest(expected_backlink.as_bytes()))!=final_witness.backlink.sha256 {return Err(EngineError::Conflict)}
         Ok(serde_json::json!({"registration":registration,"finalBacklink":final_witness.backlink,"targetOID":source.commit_oid,"treeOID":source.tree_oid,"destinationPath":destination}))
     }
     pub(crate) fn check_binding(&self,engine:&FileEngine,scope:&AppScope,owner:&str,binding:&Binding,target:&Path)->Result<(),EngineError>{
@@ -764,7 +764,7 @@ impl WorktreeInverse {
             || hook.managed_account_id().map_err(EngineError::HistoryCapture)?!=self.record.plan["history_account_id"].as_str().ok_or(EngineError::Conflict)? {return Err(EngineError::Conflict)}
         let before=file.metadata()?;if !before.is_file() || before.nlink()!=1 || before.len()!=length || managed_object_identity(&file)?!=identity{return Err(EngineError::Conflict)}
         let mut hash=Sha256::new();let mut offset=0u64;let mut buffer=vec![0u8;CHUNK];while offset<length {if std::time::Instant::now()>=deadline{return Err(EngineError::Conflict)}let count=((length-offset).min(CHUNK as u64)) as usize;file.read_exact_at(&mut buffer[..count],offset)?;hash.update(&buffer[..count]);offset+=count as u64;}
-        let after=file.metadata()?;if format!("{:x}",hash.finalize())!=expected_sha || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()){return Err(EngineError::Conflict)}
+        let after=file.metadata()?;if hex::encode(hash.finalize())!=expected_sha || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()){return Err(EngineError::Conflict)}
         let mut next=self.record.clone();next.preparation.push(serde_json::json!({"kind":"worktree_inverse_stage_complete","label":label,"identity":identity,"fingerprint":fingerprint,"version_id":version}));self.journal.write(&next)?;self.record=next;self.stage=Some(file);Ok(())
     }
     fn inverse_inventory(&self)->Result<(ManagedJournalRecord,Vec<String>,Vec<CompletedBlob>),EngineError>{
@@ -791,7 +791,7 @@ impl WorktreeInverse {
         let length=self.record.plan["original_container_length"].as_u64().filter(|v|*v>0 && *v<=HEADER+MAX_TOTAL).ok_or(EngineError::Conflict)?;
         let before=file.metadata()?;if !before.is_file() || before.nlink()!=1 || before.len()!=length || staged.get("identity")!=Some(&managed_object_identity(file)?) {return Err(EngineError::Conflict)}
         let mut hash=Sha256::new();let mut offset=0u64;let mut buffer=vec![0u8;CHUNK];while offset<length {if std::time::Instant::now()>=deadline{return Err(EngineError::Conflict)}let count=((length-offset).min(CHUNK as u64)) as usize;file.read_exact_at(&mut buffer[..count],offset)?;hash.update(&buffer[..count]);offset+=count as u64;}
-        let after=file.metadata()?;if format!("{:x}",hash.finalize())!=expected || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()) {return Err(EngineError::Conflict)}
+        let after=file.metadata()?;if hex::encode(hash.finalize())!=expected || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()) {return Err(EngineError::Conflict)}
         let (forward,dirs,blobs)=self.inverse_inventory()?;
         let intent=forward.preparation.iter().find(|v|v["kind"]=="worktree_private_directory_intent").ok_or(EngineError::Conflict)?;
         let parent_path=PathBuf::from(intent["destination_parent"].as_str().ok_or(EngineError::Conflict)?);let name=intent["destination_name"].as_str().ok_or(EngineError::Conflict)?;
@@ -860,7 +860,7 @@ impl WorktreeInverse {
         let before=stage.metadata()?;let length=self.record.plan["original_container_length"].as_u64().ok_or(EngineError::Conflict)?;
         if !before.is_file() || before.nlink()!=1 || before.len()!=length || staged.get("identity")!=Some(&managed_object_identity(stage)?) {return Err(EngineError::Conflict)}
         let mut hash=Sha256::new();let mut offset=0u64;let mut bytes=vec![0u8;CHUNK];while offset<length {if std::time::Instant::now()>=deadline{return Err(EngineError::Conflict)}let count=((length-offset).min(CHUNK as u64)) as usize;stage.read_exact_at(&mut bytes[..count],offset)?;hash.update(&bytes[..count]);offset+=count as u64;}
-        let after=stage.metadata()?;if self.record.plan["original_container_sha256"]!=format!("{:x}",hash.finalize())
+        let after=stage.metadata()?;if self.record.plan["original_container_sha256"]!=hex::encode(hash.finalize())
             || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()){return Err(EngineError::Conflict)}
         let registration:RegistrationWitness=serde_json::from_value(forward.preparation.iter().find(|v|v["kind"]=="worktree_registration_accepted")
             .and_then(|v|v.get("witness")).cloned().ok_or(EngineError::Conflict)?).map_err(io::Error::other)?;
@@ -875,7 +875,7 @@ impl WorktreeInverse {
         check_private_identity(&PrivateIdentity{device:witness.index.device.clone(),inode:witness.index.inode.clone()})?;
         if witness.index.size==0 || witness.index.size>8*1024*1024 || !valid_digest(&witness.index.sha256){return Err(EngineError::Conflict)}
         let marker=base64::engine::general_purpose::STANDARD.decode(&registration.marker.bytes_base64).map_err(io::Error::other)?;
-        if marker.len()!=registration.marker.size as usize || format!("{:x}",Sha256::digest(&marker))!=registration.marker.sha256 {return Err(EngineError::Conflict)}
+        if marker.len()!=registration.marker.size as usize || hex::encode(Sha256::digest(&marker))!=registration.marker.sha256 {return Err(EngineError::Conflict)}
         let marker=std::str::from_utf8(&marker).map_err(io::Error::other)?;
         let text=marker.strip_prefix("gitdir: ").and_then(|v|v.strip_suffix('\n')).filter(|v|!v.chars().any(char::is_control)).ok_or(EngineError::Conflict)?;
         let admin_path=PathBuf::from(text);let worktrees_path=admin_path.parent().ok_or(EngineError::Conflict)?;let common_path=worktrees_path.parent().ok_or(EngineError::Conflict)?;
@@ -891,8 +891,8 @@ impl WorktreeInverse {
         let expected_head=format!("{}\n",source.commit_oid);let intent=forward.preparation.iter().find(|v|v["kind"]=="worktree_private_directory_intent").ok_or(EngineError::Conflict)?;
         let parent_path=PathBuf::from(intent["destination_parent"].as_str().ok_or(EngineError::Conflict)?);let target_name=intent["destination_name"].as_str().ok_or(EngineError::Conflict)?;
         let expected_backlink=format!("{}/.git\n",parent_path.join(target_name).to_str().ok_or(EngineError::Conflict)?);
-        if witness.head.size!=expected_head.len() as u64 || witness.head.sha256!=format!("{:x}",Sha256::digest(expected_head.as_bytes()))
-            || witness.backlink.size!=expected_backlink.len() as u64 || witness.backlink.sha256!=format!("{:x}",Sha256::digest(expected_backlink.as_bytes())) {return Err(EngineError::Conflict)}
+        if witness.head.size!=expected_head.len() as u64 || witness.head.sha256!=hex::encode(Sha256::digest(expected_head.as_bytes()))
+            || witness.backlink.size!=expected_backlink.len() as u64 || witness.backlink.sha256!=hex::encode(Sha256::digest(expected_backlink.as_bytes())) {return Err(EngineError::Conflict)}
         verify_inverse_admin_file(&admin,"HEAD",&witness.head,4096,deadline)?;verify_inverse_admin_file(&admin,"gitdir",&witness.backlink,4096,deadline)?;verify_inverse_admin_file(&admin,"index",&witness.index,8*1024*1024,deadline)?;
         for (name,identity) in [("HEAD.lock",&witness.locks.head),("gitdir.lock",&witness.locks.backlink),("index.lock",&witness.locks.index)] {verify_inverse_admin_lock(&admin,name,identity)?;}
         let parent=open_managed_directory(&forward,&parent_path)?;if intent.get("destination_parent_identity")!=Some(&managed_object_identity(&parent)?) {return Err(EngineError::Conflict)}
@@ -1043,7 +1043,7 @@ fn verify_inverse_admin_file(admin:&File,name:&str,witness:&PrivateFileWitness,l
     if !before.is_file() || before.nlink()!=1 || (before.dev(),before.ino())!=expected || before.len()!=witness.size || before.len()==0 || before.len()>limit || !valid_digest(&witness.sha256) {return Err(io::Error::other("worktree Git file changed"))}
     let mut digest=Sha256::new();let mut count=0u64;let mut chunk=vec![0u8;CHUNK];loop {if std::time::Instant::now()>=deadline{return Err(io::Error::other("worktree Git deadline"))}let n=file.read(&mut chunk)?;if n==0{break}count+=n as u64;if count>limit{return Err(io::Error::other("worktree Git file changed"))}digest.update(&chunk[..n]);}
     let after=file.metadata()?;let mut named:libc::stat=unsafe{std::mem::zeroed()};
-    if count!=witness.size || format!("{:x}",digest.finalize())!=witness.sha256 || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec())
+    if count!=witness.size || hex::encode(digest.finalize())!=witness.sha256 || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec())
         || unsafe{libc::fstatat(admin.as_raw_fd(),component.as_ptr(),&mut named,libc::AT_SYMLINK_NOFOLLOW)}!=0 || (named.st_dev as u64,named.st_ino as u64)!=expected {return Err(io::Error::other("worktree Git file changed"))}Ok(())
 }
 
@@ -1086,7 +1086,7 @@ impl WorktreeStageWriter {
             let marker=&witness.marker;let identity=PrivateIdentity{device:marker.device.clone(),inode:marker.inode.clone()};let (mdev,mino)=check_private_identity(&identity)?;
             if marker.size==0 || marker.size>4096 || !valid_hex(&marker.sha256,64) || marker.bytes_base64.len()>5464 {return Err(io::Error::other("worktree marker unavailable"));}
             let expected=base64::engine::general_purpose::STANDARD.decode(&marker.bytes_base64).map_err(io::Error::other)?;
-            if expected.len()!=marker.size as usize || base64::engine::general_purpose::STANDARD.encode(&expected)!=marker.bytes_base64 || format!("{:x}",Sha256::digest(&expected))!=marker.sha256 {return Err(io::Error::other("worktree marker unavailable"));}
+            if expected.len()!=marker.size as usize || base64::engine::general_purpose::STANDARD.encode(&expected)!=marker.bytes_base64 || hex::encode(Sha256::digest(&expected))!=marker.sha256 {return Err(io::Error::other("worktree marker unavailable"));}
             let name=CString::new(".git").map_err(io::Error::other)?;let raw=unsafe{libc::openat(private.file.as_raw_fd(),name.as_ptr(),libc::O_RDONLY|libc::O_NOFOLLOW|libc::O_CLOEXEC|libc::O_NONBLOCK)};
             if raw<0{return Err(io::Error::last_os_error());}let mut file=unsafe{File::from_raw_fd(raw)};let before=file.metadata()?;
             if !before.is_file() || before.nlink()!=1 || !matches!(before.mode()&0o777,0o600|0o644) || (before.dev(),before.ino(),before.len())!=(mdev,mino,marker.size) {return Err(io::Error::other("worktree marker changed"));}
@@ -1171,7 +1171,7 @@ impl WorktreeStageWriter {
             let name=CString::new(".git").map_err(io::Error::other)?;let fd=unsafe{libc::openat(private.file.as_raw_fd(),name.as_ptr(),libc::O_RDONLY|libc::O_NOFOLLOW|libc::O_CLOEXEC|libc::O_NONBLOCK)};
             if fd<0{return Err(io::Error::last_os_error())}let mut file=unsafe{File::from_raw_fd(fd)};let meta=file.metadata()?;let expected=base64::engine::general_purpose::STANDARD.decode(&witness.marker.bytes_base64).map_err(io::Error::other)?;
             if !meta.is_file() || meta.nlink()!=1 || !matches!(meta.mode()&0o777,0o600|0o644) || meta.dev()!=canonical_u64(&witness.marker.device)? || meta.ino()!=canonical_u64(&witness.marker.inode)? || meta.len()!=witness.marker.size {return Err(io::Error::other("worktree marker changed"));}
-            let mut bytes=Vec::new();(&mut file).take(4097).read_to_end(&mut bytes)?;if bytes!=expected || format!("{:x}",Sha256::digest(&bytes))!=witness.marker.sha256{return Err(io::Error::other("worktree marker changed"));}
+            let mut bytes=Vec::new();(&mut file).take(4097).read_to_end(&mut bytes)?;if bytes!=expected || hex::encode(Sha256::digest(&bytes))!=witness.marker.sha256{return Err(io::Error::other("worktree marker changed"));}
             let mut named:libc::stat=unsafe{std::mem::zeroed()};if unsafe{libc::fstatat(private.file.as_raw_fd(),name.as_ptr(),&mut named,libc::AT_SYMLINK_NOFOLLOW)}!=0 || named.st_dev as u64!=meta.dev() || named.st_ino as u64!=meta.ino(){return Err(io::Error::other("worktree marker changed"));}Ok(())
         };
         // The existing journal rewrites one bounded record. Reserve the
@@ -1198,7 +1198,7 @@ impl WorktreeStageWriter {
             current(deadline)?;let blob=&self.complete[index];let path=blob.path.clone();let mode=blob.mode;let size=blob.size;let expected=blob.sha256.clone();let (parent,name)=path.rsplit_once('/').unwrap_or(("",path.as_str()));let dir=open_parent(&private.file,parent,&dirs)?;let component=CString::new(name).map_err(io::Error::other)?;
             let fd=unsafe{libc::openat(dir.as_raw_fd(),component.as_ptr(),libc::O_WRONLY|libc::O_CREAT|libc::O_EXCL|libc::O_NOFOLLOW|libc::O_CLOEXEC,mode)};if fd<0{return Err(io::Error::last_os_error())}let mut file=unsafe{File::from_raw_fd(fd)};let mut offset=0u64;let mut hash=Sha256::new();
             while offset<size {current(deadline)?;let count=((size-offset).min(CHUNK as u64)) as usize;self.file.read_exact_at(&mut buffer[..count],HEADER+payload_offset+offset)?;hash.update(&buffer[..count]);file.write_all(&buffer[..count])?;offset+=count as u64;}
-            if format!("{:x}",hash.finalize())!=expected {return Err(io::Error::other("worktree staged blob changed"));}
+            if hex::encode(hash.finalize())!=expected {return Err(io::Error::other("worktree staged blob changed"));}
             if unsafe{libc::fchmod(file.as_raw_fd(),mode)}!=0{return Err(io::Error::last_os_error())}file.sync_all()?;dir.sync_all()?;let metadata=file.metadata()?;
             if !metadata.is_file() || metadata.nlink()!=1 || metadata.len()!=size || metadata.mode()&0o777!=mode{return Err(io::Error::other("worktree file changed"));}
             let identity=managed_object_identity(&file)?;files.insert(path,(identity,index));payload_offset+=size;
@@ -1208,7 +1208,7 @@ impl WorktreeStageWriter {
             let fd=unsafe{libc::openat(dir.as_raw_fd(),name.as_ptr(),libc::O_RDONLY|libc::O_NOFOLLOW|libc::O_CLOEXEC|libc::O_NONBLOCK)};if fd<0{return Err(io::Error::last_os_error())}let mut file=unsafe{File::from_raw_fd(fd)};
             if &managed_object_identity(&file)?!=expected{return Err(io::Error::other("worktree file identity changed"))}let blob=self.complete.get(*index).ok_or_else(||io::Error::other("worktree file unavailable"))?;let before=file.metadata()?;let mut hash=Sha256::new();let mut count=0u64;
             loop {current(deadline)?;let n=file.read(&mut buffer)?;if n==0{break}count+=n as u64;if count>blob.size{return Err(io::Error::other("worktree file changed"))}hash.update(&buffer[..n]);}
-            let after=file.metadata()?;if count!=blob.size || format!("{:x}",hash.finalize())!=blob.sha256 || before.mode()&0o777!=blob.mode || before.nlink()!=1 || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()){return Err(io::Error::other("worktree file changed"));}
+            let after=file.metadata()?;if count!=blob.size || hex::encode(hash.finalize())!=blob.sha256 || before.mode()&0o777!=blob.mode || before.nlink()!=1 || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()){return Err(io::Error::other("worktree file changed"));}
         }
         let mut expected_children:std::collections::BTreeMap<String,BTreeSet<std::ffi::OsString>>=std::collections::BTreeMap::new();
         expected_children.entry(String::new()).or_default().insert(".git".into());
@@ -1237,7 +1237,7 @@ impl WorktreeStageWriter {
         if self.record.preparation.iter().any(|v|v["kind"].as_str().is_some_and(|k|k.starts_with("worktree_container_"))) || !self.record.preparation.iter().any(|v|v["kind"]=="worktree_materialize_complete") {return Err(io::Error::other("worktree container unavailable"));}
         let witness:RegistrationWitness=serde_json::from_value(self.record.preparation.iter().find(|v|v["kind"]=="worktree_registration_accepted").and_then(|v|v.get("witness")).cloned().ok_or_else(||io::Error::other("worktree registration unavailable"))?).map_err(io::Error::other)?;
         let marker=base64::engine::general_purpose::STANDARD.decode(&witness.marker.bytes_base64).map_err(io::Error::other)?;
-        if marker.is_empty() || marker.len()>4096 || format!("{:x}",Sha256::digest(&marker))!=witness.marker.sha256 {return Err(io::Error::other("worktree marker unavailable"));}
+        if marker.is_empty() || marker.len()>4096 || hex::encode(Sha256::digest(&marker))!=witness.marker.sha256 {return Err(io::Error::other("worktree marker unavailable"));}
         let marker_name=CString::new(".git").map_err(io::Error::other)?;let fd=unsafe{libc::openat(private.file.as_raw_fd(),marker_name.as_ptr(),libc::O_RDONLY|libc::O_NOFOLLOW|libc::O_CLOEXEC|libc::O_NONBLOCK)};
         if fd<0{return Err(io::Error::last_os_error())}let mut marker_file=unsafe{File::from_raw_fd(fd)};let meta=marker_file.metadata()?;
         if !meta.is_file() || meta.nlink()!=1 || !matches!(meta.mode()&0o777,0o600|0o644) || meta.dev()!=canonical_u64(&witness.marker.device)? || meta.ino()!=canonical_u64(&witness.marker.inode)? || meta.len()!=marker.len() as u64{return Err(io::Error::other("worktree marker changed"));}
@@ -1253,12 +1253,12 @@ impl WorktreeStageWriter {
         let mut next=self.record.clone();next.preparation.push(serde_json::json!({"kind":"worktree_container_intent","identity":self.identity,"target_manifest_sha256":target,"entry_count":count}));self.journal.write(&next)?;self.record=next;
         current()?;self.file.write_all_at(b"OCKTREE2",0)?;self.file.write_all_at(&(4u32*1024*1024).to_be_bytes(),8)?;self.file.write_all_at(&header,12)?;self.file.write_all_at(&marker,HEADER+self.payload)?;
         let length=HEADER.checked_add(self.payload).and_then(|v|v.checked_add(marker.len() as u64)).ok_or_else(||io::Error::other("worktree size bound"))?;self.file.set_len(length)?;self.file.sync_all()?;
-        let mut blob_offset=0u64;let mut buffer=vec![0u8;CHUNK];for blob in &self.complete {let mut hash=Sha256::new();let mut count=0u64;while count<blob.size {current()?;let n=((blob.size-count).min(CHUNK as u64)) as usize;self.file.read_exact_at(&mut buffer[..n],HEADER+blob_offset+count)?;hash.update(&buffer[..n]);count+=n as u64;}if format!("{:x}",hash.finalize())!=blob.sha256{return Err(io::Error::other("worktree stage changed"));}blob_offset+=blob.size;}
+        let mut blob_offset=0u64;let mut buffer=vec![0u8;CHUNK];for blob in &self.complete {let mut hash=Sha256::new();let mut count=0u64;while count<blob.size {current()?;let n=((blob.size-count).min(CHUNK as u64)) as usize;self.file.read_exact_at(&mut buffer[..n],HEADER+blob_offset+count)?;hash.update(&buffer[..n]);count+=n as u64;}if hex::encode(hash.finalize())!=blob.sha256{return Err(io::Error::other("worktree stage changed"));}blob_offset+=blob.size;}
         let before=self.file.metadata()?;let mut full=Sha256::new();let mut position=0u64;while position<length {current()?;let n=((length-position).min(CHUNK as u64)) as usize;self.file.read_exact_at(&mut buffer[..n],position)?;full.update(&buffer[..n]);position+=n as u64;}
         let after=self.file.metadata()?;if managed_object_identity(&self.file)?!=self.identity || !before.is_file() || before.nlink()!=1 || before.len()!=length || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()){return Err(io::Error::other("worktree stage changed"));}
         let mut marker_after=vec![0u8;marker.len()];marker_file.read_exact_at(&mut marker_after,0)?;let later=marker_file.metadata()?;
         if marker_after!=marker || (meta.dev(),meta.ino(),meta.len(),meta.mtime(),meta.mtime_nsec(),meta.ctime(),meta.ctime_nsec())!=(later.dev(),later.ino(),later.len(),later.mtime(),later.mtime_nsec(),later.ctime(),later.ctime_nsec()) || unsafe{libc::fstatat(private.file.as_raw_fd(),marker_name.as_ptr(),&mut named,libc::AT_SYMLINK_NOFOLLOW)}!=0 || named.st_dev as u64!=meta.dev() || named.st_ino as u64!=meta.ino(){return Err(io::Error::other("worktree marker changed"));}
-        let digest=format!("{:x}",full.finalize());self.verify_private(private)?;
+        let digest=hex::encode(full.finalize());self.verify_private(private)?;
         let mut next=self.record.clone();next.preparation.push(serde_json::json!({"kind":"worktree_container_sealed","label":LABEL,"identity":self.identity,"sha256":digest,"length":length,"entry_count":count,"target_manifest_sha256":target,"marker_mode":meta.mode()&0o777}));self.journal.write(&next)?;self.record=next;Ok((digest,length))
     }
     fn verify_history_container(&self,deadline:std::time::Instant)->io::Result<()> {
@@ -1266,7 +1266,7 @@ impl WorktreeStageWriter {
         let length=sealed["length"].as_u64().filter(|n|*n<=HEADER+MAX_TOTAL).ok_or_else(||io::Error::other("worktree container bound"))?;let expected=sealed["sha256"].as_str().filter(|s|valid_hex(s,64)).ok_or_else(||io::Error::other("worktree container digest unavailable"))?;
         let before=self.file.metadata()?;if !before.is_file() || before.nlink()!=1 || before.len()!=length || sealed.get("identity")!=Some(&managed_object_identity(&self.file)?) {return Err(io::Error::other("worktree container changed"));}
         let mut hash=Sha256::new();let mut buffer=vec![0u8;CHUNK];let mut offset=0u64;while offset<length {if std::time::Instant::now()>=deadline{return Err(io::Error::other("worktree verification deadline"))}let n=((length-offset).min(CHUNK as u64)) as usize;self.file.read_exact_at(&mut buffer[..n],offset)?;hash.update(&buffer[..n]);offset+=n as u64;}
-        let after=self.file.metadata()?;if format!("{:x}",hash.finalize())!=expected || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()){return Err(io::Error::other("worktree container changed"))}Ok(())
+        let after=self.file.metadata()?;if hex::encode(hash.finalize())!=expected || (before.dev(),before.ino(),before.len(),before.mtime(),before.mtime_nsec(),before.ctime(),before.ctime_nsec())!=(after.dev(),after.ino(),after.len(),after.mtime(),after.mtime_nsec(),after.ctime(),after.ctime_nsec()){return Err(io::Error::other("worktree container changed"))}Ok(())
     }
     /// Recheck the exact recorded tree through a pinned root directory, whether
     /// still private or already published. No mutation or retry is performed.
@@ -1324,7 +1324,7 @@ impl WorktreeStageWriter {
             self.verify_private(private)?;self.verify_materialized_tree(&private.file,deadline)?;let (_,path,_)=self.checked_destination(engine,scope)?;
             let hook=engine.capture_hook.as_ref().ok_or(EngineError::Conflict)?;let root_id=self.record.plan["root_id"].as_str().ok_or(EngineError::Conflict)?;
             if hook.managed_account_id().map_err(EngineError::HistoryCapture)?!=self.record.plan["history_account_id"].as_str().ok_or(EngineError::Conflict)? || hook.managed_actor_id().map_err(EngineError::HistoryCapture)?!=self.record.plan["history_actor_id"].as_str().ok_or(EngineError::Conflict)? || !hook.managed_worktree_capture_ready(root_id,deadline).map_err(EngineError::HistoryCapture)? {return Err(EngineError::Conflict)}
-            let candidate=format!("{}/.git\n",path.to_str().ok_or(EngineError::Conflict)?);let sha=format!("{:x}",Sha256::digest(candidate.as_bytes()));
+            let candidate=format!("{}/.git\n",path.to_str().ok_or(EngineError::Conflict)?);let sha=hex::encode(Sha256::digest(candidate.as_bytes()));
             let mut next=self.record.clone();next.phase=ManagedJournalPhase::Committing;self.journal.write(&next)?;self.record=next;
             let mut next=self.record.clone();next.commit_progress.push(serde_json::json!({"kind":"worktree_backlink_lock_intent","candidate_sha256":sha,"private_identity":private.identity}));self.journal.write(&next)?;self.record=next;Ok(())
         })();if result.is_err(){self.failed=true;}result
@@ -1384,7 +1384,7 @@ impl WorktreeStageWriter {
             let parent_path=PathBuf::from(intent["destination_parent"].as_str().ok_or(EngineError::Conflict)?);let name=intent["destination_name"].as_str().ok_or(EngineError::Conflict)?;
             engine.authorize_stage_directory_scoped(scope,&parent_path)?;let parent=open_managed_directory(&self.record,&parent_path)?;if intent.get("destination_parent_identity")!=Some(&managed_object_identity(&parent)?) {return Err(EngineError::Conflict)}
             let target=parent_path.join(name);let expected=format!("{}/.git\n",target.to_str().ok_or(EngineError::Conflict)?);
-            if witness.backlink.size!=expected.len() as u64 || format!("{:x}",Sha256::digest(expected.as_bytes()))!=witness.backlink.sha256 {return Err(EngineError::Conflict)}
+            if witness.backlink.size!=expected.len() as u64 || hex::encode(Sha256::digest(expected.as_bytes()))!=witness.backlink.sha256 {return Err(EngineError::Conflict)}
             let component=CString::new(name.as_bytes()).map_err(io::Error::other)?;let fd=unsafe{libc::openat(parent.as_raw_fd(),component.as_ptr(),libc::O_RDONLY|libc::O_DIRECTORY|libc::O_NOFOLLOW|libc::O_CLOEXEC)};
             if fd<0{return Err(io::Error::last_os_error().into())}let published=unsafe{File::from_raw_fd(fd)};if managed_object_identity(&published)?!=private.identity{return Err(EngineError::Conflict)}self.verify_materialized_tree(&published,deadline)?;
             let mut named:libc::stat=unsafe{std::mem::zeroed()};let pm=published.metadata()?;if unsafe{libc::fstatat(parent.as_raw_fd(),component.as_ptr(),&mut named,libc::AT_SYMLINK_NOFOLLOW)}!=0 || named.st_dev as u64!=pm.dev() || named.st_ino as u64!=pm.ino(){return Err(EngineError::Conflict)}
@@ -1428,18 +1428,18 @@ mod tests {
         let temp=tempfile::tempdir().unwrap();let journal=ManagedJournal::open(&temp.path().join("complete"),"fixture-worktree-00001").unwrap();journal.write(&record(&journal)).unwrap();
         let mut writer=WorktreeStageWriter::begin(journal,"owner",&"a".repeat(64)).unwrap();
         writer.write_chunk(0,0,&[0,255]).unwrap();writer.write_chunk(0,2,&[1]).unwrap();
-        let file_hash=format!("{:x}",Sha256::digest([0,255,1]));writer.finish_blob(0,&"c".repeat(40),&file_hash).unwrap();writer.finish_blob(1,&"d".repeat(40),&format!("{:x}",Sha256::digest([]))).unwrap();
+        let file_hash=hex::encode(Sha256::digest([0,255,1]));writer.finish_blob(0,&"c".repeat(40),&file_hash).unwrap();writer.finish_blob(1,&"d".repeat(40),&hex::encode(Sha256::digest([]))).unwrap();
         let target=writer.seal_target().unwrap();assert_eq!(target,"cd8231e8764bbb73920c6ff1327099ef343a8137a45381479ec778a6aba31410");let mut bytes=[0u8;3];writer.file.read_exact_at(&mut bytes,HEADER).unwrap();assert_eq!(bytes,[0,255,1]);
         let target_parent=File::open(temp.path()).unwrap();let private=writer.create_private_directory(&target_parent,temp.path(),"published").unwrap();
         assert!(private.path.is_dir());assert_eq!(managed_object_identity(&private.file).unwrap(),private.identity);
         writer.registration_issued(&private).unwrap();let marker=b"gitdir: /private/admin\n";fs::write(private.path.join(".git"),marker).unwrap();
-        let meta=fs::metadata(private.path.join(".git")).unwrap();let pm=private.file.metadata().unwrap();let f=serde_json::json!({"device":meta.dev().to_string(),"inode":meta.ino().to_string(),"size":marker.len(),"sha256":format!("{:x}",Sha256::digest(marker))});
+        let meta=fs::metadata(private.path.join(".git")).unwrap();let pm=private.file.metadata().unwrap();let f=serde_json::json!({"device":meta.dev().to_string(),"inode":meta.ino().to_string(),"size":marker.len(),"sha256":hex::encode(Sha256::digest(marker))});
         let mut marker_value=f.clone();marker_value["bytesBase64"]=serde_json::json!(base64::engine::general_purpose::STANDARD.encode(marker));
         let witness:RegistrationWitness=serde_json::from_value(serde_json::json!({"privateIdentity":{"device":pm.dev().to_string(),"inode":pm.ino().to_string()},"marker":marker_value,"adminName":"admin","adminIdentity":{"device":"1","inode":"2"},"backlink":f,"head":f})).unwrap();
         writer.accept_registration(&private,&witness).unwrap();writer.index_issued(&private,&"a".repeat(40)).unwrap();let index:PrivateFileWitness=serde_json::from_value(f.clone()).unwrap();writer.accept_index(&private,&index).unwrap();assert_eq!(writer.materialize_private(&private,std::time::Instant::now()+std::time::Duration::from_secs(30)).unwrap(),target);
         assert_eq!(fs::read(private.path.join("nested/binary")).unwrap(),[0,255,1]);assert_eq!(fs::read(private.path.join("zero")).unwrap(),b"");
         let (container_sha,container_len)=writer.seal_history_container(&private,std::time::Instant::now()+std::time::Duration::from_secs(30)).unwrap();
-        let mut container=vec![0;container_len as usize];writer.file.read_exact_at(&mut container,0).unwrap();assert_eq!(&container[..8],b"OCKTREE2");assert_eq!(format!("{:x}",Sha256::digest(&container)),container_sha);
+        let mut container=vec![0;container_len as usize];writer.file.read_exact_at(&mut container,0).unwrap();assert_eq!(&container[..8],b"OCKTREE2");assert_eq!(hex::encode(Sha256::digest(&container)),container_sha);
         let header_len=u32::from_be_bytes(container[8..12].try_into().unwrap()) as usize;let manifest:serde_json::Value=serde_json::from_slice(&container[12..12+header_len]).unwrap();assert_eq!(manifest["source"]["target_manifest_sha256"],target);assert_eq!(manifest["entries"].as_array().unwrap().last().unwrap()["owner"],"source_worktree");assert_eq!(manifest["entries"].as_array().unwrap().last().unwrap()["mode"],meta.mode()&0o777);
         writer.verify_materialized_tree(&private.file,std::time::Instant::now()+std::time::Duration::from_secs(30)).unwrap();
         use std::os::unix::fs::PermissionsExt;let changed_mode=if meta.mode()&0o777==0o600 {0o644}else{0o600};fs::set_permissions(private.path.join(".git"),fs::Permissions::from_mode(changed_mode)).unwrap();assert!(writer.verify_materialized_tree(&private.file,std::time::Instant::now()+std::time::Duration::from_secs(30)).is_err());fs::set_permissions(private.path.join(".git"),fs::Permissions::from_mode(meta.mode()&0o777)).unwrap();
@@ -1451,7 +1451,7 @@ mod tests {
         assert!(writer.write_chunk(0,1,&[7]).is_err());assert!(writer.write_chunk(0,0,&[0,255,1]).is_err());drop(writer);
         let failed=ManagedJournal::open_existing(&temp.path().join("failed"),"fixture-worktree-00002",true).unwrap().unwrap();assert!(WorktreeStageWriter::begin(failed,"owner",&"a".repeat(64)).is_err());
         let drift=ManagedJournal::open(&temp.path().join("drift"),"fixture-worktree-00003").unwrap();drift.write(&record(&drift)).unwrap();let mut writer=WorktreeStageWriter::begin(drift,"owner",&"a".repeat(64)).unwrap();
-        writer.write_chunk(0,0,&[0,255,1]).unwrap();writer.finish_blob(0,&"c".repeat(40),&file_hash).unwrap();writer.finish_blob(1,&"d".repeat(40),&format!("{:x}",Sha256::digest([]))).unwrap();writer.file.write_all_at(&[7],HEADER).unwrap();
+        writer.write_chunk(0,0,&[0,255,1]).unwrap();writer.finish_blob(0,&"c".repeat(40),&file_hash).unwrap();writer.finish_blob(1,&"d".repeat(40),&hex::encode(Sha256::digest([]))).unwrap();writer.file.write_all_at(&[7],HEADER).unwrap();
         assert!(writer.seal_target().is_err());assert!(writer.seal_target().is_err());
         let oversized=SourcePlan{commit_oid:"a".repeat(40),tree_oid:"b".repeat(40),entries:(0..8000).map(|n|SourceEntry{path:format!("{n:05}{}","x".repeat(600)),mode:0o100644,oid:"c".repeat(40),size:0}).collect()};
         assert!(validate_plan(&oversized).is_err(),"oversized manifest must fail before stage allocation");

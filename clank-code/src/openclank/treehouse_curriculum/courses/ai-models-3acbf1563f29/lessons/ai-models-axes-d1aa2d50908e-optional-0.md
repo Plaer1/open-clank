@@ -1,1 +1,1 @@
-A GAN can use convolutional networks for its generator and discriminator. A mixture-of-experts layer can be part of a Transformer. These labels can describe different parts of the same system, so a comparison needs a shared axis.
+A model can fit several descriptions at once. A GAN can use convolutional networks for its generator and discriminator. A Transformer can include a mixture-of-experts layer. When comparing two models, ask the same question about both, such as which training objective each uses.

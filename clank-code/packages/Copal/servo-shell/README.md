@@ -4,6 +4,8 @@ Status: scaffold/probe, not production shell.
 
 Copal desktop target is Servo-only. This crate exists to keep the product target concrete while the React/CodeMirror workbench stabilizes.
 
+The renderer uses system SQLite 3.54.0 or newer. Install its development files and pkg-config before running the package scripts. Ship a matching SQLite runtime with any standalone shell distribution.
+
 Commands:
 
 ```bash
@@ -12,7 +14,7 @@ bun run servo:probe
 bun run servo:runtime-check
 ```
 
-`servo:check` verifies the scaffold. `servo:probe` cargo-checks direct imports from the public `servo = 0.3.0` crate: `ServoBuilder`, `WebViewBuilder`, and `SoftwareRenderingContext`.
+`servo:check` verifies the scaffold. `servo:probe` cargo-checks direct imports from the public `servo = 0.8.0` crate: `ServoBuilder`, `WebViewBuilder`, and `SoftwareRenderingContext`.
 
 `servo:runtime-check` cargo-checks the first real runtime shell path. It creates a winit window, a Servo `WindowRenderingContext`, a `Servo` runtime with an event-loop waker, and a `WebView` navigated to `COPAL_URL`.
 

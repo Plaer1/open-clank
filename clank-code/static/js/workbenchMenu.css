@@ -131,7 +131,7 @@
   color: var(--color-muted); font-size: 11px; line-height: 1.35; min-height: 30px;
 }
 .copal-notes-window .copal-workspace-title small { display: none; }
-.copal-notes-workspace .copal-shell-side-header.left { min-height: 32px; flex-basis: 32px; gap: 3px; }
+.copal-notes-workspace .copal-shell-side-header.left { gap: 3px; }
 .copal-notes-workspace .copal-shell-side-header.left strong { font-size: 11px; }
 .copal-notes-workspace .copal-shell-side-header.left .copal-btn { padding: 3px 5px; min-width: 24px; }
 .copal-notes-workspace .copal-explorer-tools { display: flex; gap: 4px; align-items: center; padding: 3px 6px; }
@@ -151,7 +151,6 @@
 .copal-notes-workspace .copal-folder-row > .copal-resource-row-icon { flex: 0 0 14px; }
 .copal-notes-workspace .copal-file-kind { color: var(--accent); flex: none; }
 .copal-notes-workspace .copal-readonly-badge { color: var(--color-muted); font-size: 9px; flex: none; }
-.copal-notes-workspace .copal-note-tabs { min-height: 32px; flex-basis: 32px; }
 .copal-notes-workspace .copal-note-tab { flex-basis: 160px; min-width: 110px; }
 .copal-notes-workspace .copal-note-tab-label { font-size: 11px; padding: 6px; }
 .copal-notes-workspace .copal-note-tab.active { box-shadow: inset 0 -1px var(--accent); }

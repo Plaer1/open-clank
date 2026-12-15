@@ -1,1 +1,1 @@
-The exit is initially unreachable; opening the middle row's rightmost cell connects the path; the explanation honors four-neighbor movement.
+The full middle wall blocks the exit. Opening the rightmost cell of that row joins the top and bottom paths. A corner contact alone does not help because the allowed moves do not include diagonals.

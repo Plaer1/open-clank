@@ -21,6 +21,7 @@ from openclank.official_docs import (  # noqa: E402
     OFFICIAL_ROOT_FOLDER,
     PRODUCT_MARKER,
     article_by_id,
+    buddy_help_prompt,
     encode_official_note,
     is_user_modified_content,
     known_names,
@@ -100,10 +101,12 @@ def test_manifest_describes_current_architecture_not_obsolete_storage():
 
 def test_manifest_links_platform_claims_to_scope_and_evidence():
     limits = article_by_id("openclank-docs-limits")["body"]
-    for platform in ("macOS", "Windows", "Linux", "Docker"):
+    for platform in ("macOS", "Windows", "Linux"):
         assert f"| {platform} |" in limits
     assert "[[Desktop Capture and Host Opening]]" in limits
     assert "docs/known-limits.md" in limits
+    setup = article_by_id("openclank-docs-setup")["body"]
+    assert "**Minimal** · On Linux x86_64 with AVX2" in setup
 
 
 def test_home_task_links_resolve_to_installed_handbook_articles():
@@ -131,10 +134,47 @@ def test_buddy_help_retrieves_evidence_for_the_selected_control(label, suffix, c
     assert control in evidence
 
 
+def test_buddy_selected_text_has_a_localized_guide_prompt():
+    prompt = buddy_help_prompt("Selected text", "es")
+    assert "quoted content" in prompt
+    assert prompt.endswith("Answer in Spanish.")
+    with pytest.raises(ValueError, match="Unknown Open Clank help target"):
+        buddy_help_prompt("A user-supplied excerpt")
+
+
 def test_official_document_bodies_round_trip_cleanly():
     for article in official_articles():
         decoded = json.loads(encode_official_note(article["body"], {"docId": article["id"]}))
         assert decoded["body"]["type"] == "doc"
+
+
+@pytest.mark.parametrize(("asset_id", "canonical_dir"), [
+    ("emoji-pool-default", "appearance"),
+    ("setup-first-run", "accounts-models"),
+])
+def test_stored_handbook_previews_resolve_to_shared_media(asset_id, canonical_dir, monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setenv("OPENCLANK_CONVERSATION_ARCHIVE_DB", str(tmp_path / "archive.sqlite3"))
+    from app import app
+    from src.openclank.official_docs_assets import place_article_media
+
+    old_url = f"/static/docs/media/{asset_id}/preview.webp"
+    canonical_url = f"/static/docs/media/{canonical_dir}/preview.webp"
+    current_body = place_article_media(f"{{{{manual-media:{asset_id}}}}}", [asset_id])
+    assert canonical_url in current_body and old_url not in current_body
+
+    stored = json.loads(encode_official_note(f"![Earlier capture]({old_url})", {"docId": "fixture"}))
+    stored_source = stored["body"]["blocks"][0]["source"]
+    stored_url = re.fullmatch(r"!\[Earlier capture\]\(([^)]+)\)", stored_source)[1]
+    assert stored_url == old_url
+    client = TestClient(app.router)
+    legacy = client.get(stored_url, follow_redirects=False)
+    canonical = client.get(canonical_url, follow_redirects=False)
+    assert legacy.status_code == canonical.status_code == 200
+    assert legacy.headers["content-type"] == canonical.headers["content-type"] == "image/webp"
+    assert legacy.content == canonical.content
+    assert client.get(stored_url, headers={"If-None-Match": canonical.headers["etag"]}).status_code == 304
 
 
 # ── Provisioning: fresh owner ────────────────────────────────────────────────

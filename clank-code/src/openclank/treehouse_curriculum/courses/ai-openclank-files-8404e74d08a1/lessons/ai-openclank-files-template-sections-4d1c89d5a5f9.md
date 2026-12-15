@@ -1,5 +1,7 @@
 # Insert and revise one template section
 
+To add one standard section to an existing note, place the cursor where the section belongs and insert the intended template. Read the result in context before saving, especially if the note already has similar headings.
+
 - Open Review in Editor and place the cursor deliberately. Choose Tools → Insert template, then select the intended template.
 
 **Complete offline inputs:**

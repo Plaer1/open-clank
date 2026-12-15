@@ -147,7 +147,7 @@ fn provider_engine_sends_authenticated_before_live_and_after_frames() {
     digest.update(&snapshot);
     let expected = odysseus_files::Fingerprint {
         algorithm: "sha256",
-        value: format!("sha256:{:x}:{}", digest.finalize(), snapshot.len()),
+        value: format!("sha256:{}:{}", hex::encode(digest.finalize()), snapshot.len()),
     };
     engine
         .replace_if_fingerprint_app(&path, Some(&expected), b"after")

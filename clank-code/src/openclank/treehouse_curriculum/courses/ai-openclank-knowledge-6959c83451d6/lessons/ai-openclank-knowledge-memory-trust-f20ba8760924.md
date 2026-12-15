@@ -1,5 +1,7 @@
 # Separate stored, eligible and injected memory
 
+A saved memory can belong to a particular owner and have conditions on when it can be used. Check its origin, eligibility and whether this request actually included it before saying the model saw it.
+
 - Inspect the owner, provenance and lifecycle of a memory. Stored content is not automatically approved, eligible or included in this request.
 - A conversation reset does not establish that native memory or history was deleted.
 

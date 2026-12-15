@@ -1,1 +1,1 @@
-Positions are 2.6,3.2,3.8; movement depends on simulated elapsed time rather than the number of rendered frames.
+The positions are 2.6, 3.2, and 3.8. Each game step adds 0.6 because the same amount of simulated time passes each time. Drawing a second picture between updates adds no simulated time.

@@ -14,7 +14,9 @@ view.render({
 
 Phase | Host input | Intents
 --- | --- | ---
-welcome | platform (mac, linux, windows), Linux mode (integrated or portable) | close, mode, review, portable
+welcome | platform (mac, linux, windows), Linux mode (integrated or portable) | close, mode, terms
+terms | generated offline terms text | back, credits
+credits | generated notice titles, texts and rendered Markdown | back, notice-link, review
 review | resolved destination, existing flag, optional choices with id/label/checked | back, option, install
 working | message, percent (null for unknown), canCancel | cancel while available
 error | actionable message, optional technical details, canRetry | close, retry if offered
@@ -23,6 +25,8 @@ complete | committed destination and completion message | launch, close
 closed | optional farewell for standalone preview | none
 
 Mode and option intents carry id and checked. Render a new snapshot after accepting a selection. Disable duplicate install/retry at the host boundary. Tie progress and callbacks to the current operation, ignore late events, and report completion only after the destination is usable. During rollback, show working with a cleanup message until the host can report the actual result. An update needs explicit confirmation in Review. If an installation appears after review, return to Review with existing set. Resolve paths and user identity in the host.
+
+Generate the credits data with `scripts/installer_notices.py`. All platforms sort by the displayed title, with case ignored. The reader opens Acknowledgments initially and keeps its place in the alphabetical list. The offline UI kit includes generated notice data for the preview. Windows selects the credits language from the Windows UI language. The Windows picker and WebKit reader use the same translated titles. License texts retain their original language and reading direction.
 
 ## Visual primitives
 The portable token names and values are in the :root block of theme.css. The primitives cover the attached title strip, six-color accent rule, numbered-free step rail, well for paths, radio and checkbox rows, primary and secondary actions, determinate and indeterminate progress, success state and expandable error detail. A compact window moves the rail above the content. Keyboard focus is cyan, progress changes use a polite status region and do not move focus, and state is conveyed with text as well as color.

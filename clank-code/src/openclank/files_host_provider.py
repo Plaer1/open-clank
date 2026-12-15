@@ -20,7 +20,7 @@ import sys
 import tempfile
 import time
 import uuid
-from contextlib import nullcontext
+from contextlib import aclosing, nullcontext
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable, Mapping
@@ -198,7 +198,7 @@ class HostFilesProvider:
             try:
                 task.result()
             except FilesServiceError as exc:
-                if dispatched and exc.code not in {"denied", "invalid_path", "malformed_request", "policy_generation_changed", "conflict"}:
+                if dispatched and exc.code not in {"denied", "invalid_path", "malformed_request", "policy_generation_changed", "conflict", "destination_exists"}:
                     return False
             except BaseException:
                 # Without a definite successful response the underlying write
@@ -1434,17 +1434,35 @@ class HostFilesProvider:
             revision=revision,
         )
 
-    def _selected_folder_rename_capability(self, context: ProviderContext, entry: ProviderResource) -> ProviderResource:
+    def _with_folder_rename(self, context: ProviderContext, entry: ProviderResource, scope) -> ProviderResource:
         if entry.kind != "folder" or "write" not in entry.capabilities:
             return entry
-        try:
-            if self.selected_folder_required(context, source_origin_id=entry.origin_id, source_is_directory=True):
-                return replace(entry, capabilities=tuple((*entry.capabilities, "rename")))
-        except Exception:
-            pass
-        return entry
+        return self._folder_rename_capabilities(context, (entry,), scope)[0]
 
-    def _folder_rename_capabilities(self, context: ProviderContext, entries: tuple[ProviderResource, ...]) -> tuple[ProviderResource, ...]:
+    def _ordinary_rename_locations(self, context, paths, scope):
+        """Only children of writable parents may move. Keep grant anchors intact."""
+        list_locations = getattr(self.operation_store, "list_locations", None)
+        if not callable(list_locations):
+            return set()
+        protected = set()
+        for location in list_locations(include_disabled=True):
+            path = Path(_native_path_identity(location.canonical_path))
+            protected.update((path, *path.parents))
+        assignments = () if scope.get("host") else self.registry.visibility_for_subject(context.owner_username)
+        allowed = set()
+        writable_parents = {}
+        for path in paths:
+            candidate = Path(path)
+            if candidate == candidate.parent or candidate in protected:
+                continue
+            parent = str(candidate.parent)
+            if parent not in writable_parents:
+                writable_parents[parent] = self._path_writable(context, parent, scope, assignments=assignments)
+            if writable_parents[parent]:
+                allowed.add(path)
+        return allowed
+
+    def _folder_rename_capabilities(self, context: ProviderContext, entries: tuple[ProviderResource, ...], scope) -> tuple[ProviderResource, ...]:
         from src.openclank.media_ownership import MediaProvenance
         folders = {
             os.path.normcase(os.path.abspath(_path(entry.origin_id))): entry.origin_id
@@ -1457,6 +1475,7 @@ class HostFilesProvider:
             return entries
         counts: dict[str, int] = {}
         selected: set[str] = set()
+        media_folders: set[str] = set()
 
         def inspect(row):
             receipt = row.get("receipt")
@@ -1466,6 +1485,8 @@ class HostFilesProvider:
                 path = Path(os.path.normcase(os.path.abspath(os.path.join(
                     record.canonical_root, *record.document_path.replace("\\", "/").split("/")
                 ))))
+                media = Path(os.path.normcase(os.path.abspath(os.path.join(record.canonical_root, record.resolved_media_dir()))))
+                media_folders.update(folders[str(parent)] for parent in (media, *media.parents) if str(parent) in folders)
                 for parent in (path, *path.parents):
                     origin = folders.get(str(parent))
                     if origin is not None:
@@ -1481,9 +1502,13 @@ class HostFilesProvider:
         except Exception:
             # Listing remains usable when media provenance can't be confirmed.
             return entries
+        ordinary = {path for path, origin in folders.items() if origin not in counts and origin not in media_folders}
+        if ordinary:
+            allowed = self._ordinary_rename_locations(context, ordinary, scope)
+            selected.update(folders[path] for path in allowed)
         return tuple(
             replace(entry, capabilities=(*entry.capabilities, "rename"))
-            if entry.origin_id in selected and counts[entry.origin_id] <= 256 else entry
+            if entry.origin_id in selected and counts.get(entry.origin_id, 0) <= 256 else entry
             for entry in entries
         )
 
@@ -1739,26 +1764,48 @@ class HostFilesProvider:
             if cursor or snapshot:
                 raise FilesFacadeError("provider cursor is stale", code="stale_cursor")
             client = self._client(context, scope)
+            payload = {
+                "query": query,
+                "max_results": limit,
+                "max_entries": 10_000,
+                "max_depth": 32,
+                "max_bytes_per_file": 0,
+                "include_hidden": False,
+                "case_sensitive": False,
+            }
             try:
-                response = await client.request("filename_search", path, {
-                    "query": query,
-                    "max_results": limit,
-                    "max_entries": 10_000,
-                    "max_depth": 32,
-                    "max_bytes_per_file": 0,
-                    "include_hidden": False,
-                    "case_sensitive": False,
-                })
+                try:
+                    response = await client.request("filename_search", path, {
+                        **payload, "include_entry_stats": True, "compact_entry_stats": True,
+                    })
+                except FilesServiceError as error:
+                    if error.code != "backpressure":
+                        raise
+                    # A batch of long paths can outgrow the unary frame even
+                    # when the paths-only response still fits.
+                    response = await client.request("filename_search", path, payload)
                 search_data = response.get("data") or {}
-                matches = tuple(str(item) for item in search_data.get("matches") or ()
-                                if self._TRASH_DIR not in Path(str(item)).parts)
+                matches = search_data.get("matches") or ()
+                stats = search_data.get("entry_stats")
+                if stats is not None and (not isinstance(stats, list) or len(stats) != len(matches)):
+                    raise FilesFacadeError("Host search metadata is unavailable", code="provider_unavailable")
                 search_complete = search_data.get("complete")
                 if not isinstance(search_complete, bool):
                     search_complete = None
                 rows: list[ProviderResource] = []
-                for match in matches:
-                    metadata = await client.request("stat", match, {"include_fingerprint": False})
-                    data = metadata.get("data") or {}
+                for index, match in enumerate(matches):
+                    match = str(match)
+                    if self._TRASH_DIR in Path(match).parts:
+                        continue
+                    if stats is None:
+                        # Older native services return only match paths.
+                        metadata = await client.request("stat", match, {"include_fingerprint": False})
+                        data = metadata.get("data") or {}
+                    else:
+                        metadata = response
+                        data = stats[index]
+                        if not isinstance(data, Mapping):
+                            raise FilesFacadeError("Host search metadata is unavailable", code="provider_unavailable")
                     canonical = str(data.get("path") or match)
                     rows.append(self._resource(
                         canonical,
@@ -1834,7 +1881,7 @@ class HostFilesProvider:
             if str(row.get("name") or "") and str(row.get("name")) != self._TRASH_DIR
         )
         if any(entry.kind == "folder" and "write" in entry.capabilities for entry in entries):
-            entries = await asyncio.to_thread(self._folder_rename_capabilities, context, entries)
+            entries = await asyncio.to_thread(self._folder_rename_capabilities, context, entries, scope)
         next_cursor = data.get("next_cursor")
         return ProviderPage(
             entries,
@@ -1971,7 +2018,7 @@ class HostFilesProvider:
         native_thumbnails = response.get("native_thumbnails")
         if include_fingerprint or native_thumbnails is not None:
             native_thumbnails = bool(native_thumbnails)
-        return self._selected_folder_rename_capability(context, self._resource(
+        return self._with_folder_rename(context, self._resource(
             canonical,
             name=Path(canonical).name or canonical,
             kind=str(data.get("kind") or "other"),
@@ -1983,7 +2030,7 @@ class HostFilesProvider:
                       {"kind": "hostDirectoryRevision", "value": directory_revision} if directory_revision else None),
             native_available=native_thumbnails,
             native_icon_available=bool(response.get("native_icons")),
-        ))
+        ), scope)
 
     async def ordinary_create_resource(self, context: ProviderContext, *, parent_origin_id: str,
                                        name: str, text: str, operation_id: str,
@@ -2195,19 +2242,26 @@ class HostFilesProvider:
             updated = await self.stat(context, origin_id=_origin(destination))
             return replace(updated, action_receipt={"action_id":str(action_id), "status":"complete", "phase":"complete",
                 "durable":True, "receipt":{"action_id":str(action_id), "outcome":action}})
-        if not fingerprint:
-            raise FilesFacadeError("Host resource revision is unavailable", code="provider_unavailable")
+        is_folder = self._is_directory_kind(str(current_data.get("kind") or ""))
+        move_args = {"destination": destination}
+        if not is_folder:
+            if not fingerprint:
+                raise FilesFacadeError("Host resource revision is unavailable", code="provider_unavailable")
+            move_args["expected_fingerprint"] = {"algorithm": "sha256", "value": fingerprint}
         try:
             async def preflight():
                 if os.path.normpath(destination) != os.path.normpath(path):
-                    await self._preflight_managed_media_move(
-                        context, path, destination,
-                        source_is_directory=self._is_directory_kind(str(current_data.get("kind") or "")),
-                    )
+                    await self._preflight_managed_media_move(context, path, destination, source_is_directory=is_folder)
+                if is_folder:
+                    fresh = await self.stat(context, origin_id=origin_id)
+                    if action != "rename" or "rename" not in fresh.capabilities:
+                        raise FilesFacadeError("Host folder cannot be renamed here", code="resource_unavailable")
+                    if fresh.origin_id != origin_id or fresh.kind != "folder" or (
+                        expected_revision and expected_revision != fresh.revision
+                    ):
+                        raise FilesFacadeError("Host folder changed", code="resource_changed")
             await self._run_claimed_host_mutation(context, [path, destination], lambda: self._client(context, scope).request(
-                "move",
-                path,
-                {"destination": destination, "expected_fingerprint": {"algorithm": "sha256", "value": fingerprint}},
+                "move", path, move_args,
             ), preflight=preflight)
         except FilesFacadeError as exc:
             if (exc.code != "managed_media_move_unsupported" or self._is_directory_kind(str(current_data.get("kind") or ""))
@@ -2230,7 +2284,7 @@ class HostFilesProvider:
             return replace(updated, action_receipt={"action_id": str(action_id), "status": "complete", "phase": "complete",
                 "durable": True, "receipt": {"action_id": str(action_id), "outcome": action}})
         except FilesServiceError as exc:
-            if exc.code == "conflict":
+            if exc.code in {"conflict", "destination_exists"}:
                 raise FilesFacadeError("Host resource changed or destination already exists", code="resource_changed") from exc
             raise _service_error(exc) from exc
         updated = await self.stat(context, origin_id=_origin(destination))
@@ -4591,14 +4645,16 @@ class HostFilesProvider:
                 window = min(remaining, 250 * 1024 * 1024)
                 before = offset
                 try:
-                    async for chunk in client.stream_read_handle(
+                    chunks = client.stream_read_handle(
                         handle,
                         offset=offset,
                         length=window,
-                    ):
-                        offset += len(chunk)
-                        remaining -= len(chunk)
-                        yield chunk
+                    )
+                    async with aclosing(chunks):
+                        async for chunk in chunks:
+                            offset += len(chunk)
+                            remaining -= len(chunk)
+                            yield chunk
                 except FilesServiceError as exc:
                     raise _service_error(exc) from exc
                 # A short object stream must not spin another request.

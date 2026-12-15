@@ -506,6 +506,8 @@ async def _build_context_owner_probe(
     prefs=None,
     incognito=True,
     message="hello",
+    preface=(),
+    prior_messages=(),
 ):
     captured = {
         "prefs_owner": None,
@@ -545,7 +547,7 @@ async def _build_context_owner_probe(
     def fake_build_context_preface(**kwargs):
         captured["preface_owner"] = kwargs["owner"]
         captured["preface_use_memory"] = kwargs["use_memory"]
-        return [], [], []
+        return list(preface), [], []
 
     async def fake_maybe_compact(sess, endpoint_url, model, messages, headers, owner=None, **kwargs):
         captured["compact_owner"] = owner
@@ -572,7 +574,7 @@ async def _build_context_owner_probe(
         model="test-model",
         headers={},
         history=[],
-        messages=[],
+        messages=list(prior_messages),
     )
     sess.get_context_messages = lambda: list(sess.messages)
 
@@ -588,6 +590,23 @@ async def _build_context_owner_probe(
     )
 
     return ctx, captured
+
+
+@pytest.mark.asyncio
+async def test_foreground_context_retains_empty_web_result_without_prior_chat(monkeypatch):
+    from src.prompt_security import untrusted_context_message
+
+    web_result = untrusted_context_message("web search results", "")
+    ctx, _ = await _build_context_owner_probe(
+        monkeypatch,
+        {"current_user": "alice"},
+        incognito=False,
+        preface=[web_result],
+        prior_messages=[{"role": "user", "content": "previous chat"}],
+    )
+    assert ctx.web_lookup_prepared
+    assert ctx.web_sources == []
+    assert ctx.foreground_context == [web_result["content"], "[Context - current date/time]"]
 
 
 @pytest.mark.asyncio

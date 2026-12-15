@@ -422,6 +422,13 @@ def test_mimo_tool_policy_applies_chat_incognito_and_aliases():
         assert policy["grep"] is False
         assert policy["lifetools_*_read_file"] is False
     assert _mimo_tool_policy({"lane": "auxiliary", "incognito": True}) == {"*": False}
+    assert "question" not in ordinary
+    assert "question" not in incognito
+    question = {"allowed_tools": ["ask_user"], "forced_tools": ["ask_user"]}
+    assert _mimo_tool_policy(question)["question"] is True
+    for limits in ({"interaction_policy": "fail_on_interaction"}, {"disabled_tools": ["ask_user"]},
+                   {"hidden_tools": ["ask_user"]}, {"disabled_tools": ["question"]}, {"allowed_tools": []}):
+        assert _mimo_tool_policy({**question, **limits})["question"] is False
     tools_off = _mimo_tool_policy({"lane": "agent", "allowed_tools": []})
     assert tools_off["*"] is False
     assert tools_off["frankenmemory_*"] is False
@@ -429,7 +436,7 @@ def test_mimo_tool_policy_applies_chat_incognito_and_aliases():
     assert tools_off["lifetools_*_read_file"] is False
     policy = _mimo_tool_policy({
         "mode": "agent",
-        "disabled_tools": ["write_file", "manage_memory"],
+        "disabled_tools": ["write_file", "manage_memory", "recall_memory"],
     })
     assert policy["edit"] is False
     assert policy["apply_patch"] is False
@@ -445,6 +452,19 @@ def test_mimo_tool_policy_applies_chat_incognito_and_aliases():
     assert brokered["lifetools_*_read_file"] is True
     assert brokered["lifetools_*_grep"] is True
     assert brokered["lifetools_*_write_file"] is False
+    assert brokered["bash"] is False
+    personal = {"mode": "agent", "authority_workspace_id": "", "account_shell_enabled": True,
+                "brokered_file_tools": ["read_file", "write_file"], "hidden_tools": ["write_file"]}
+    assert _mimo_tool_policy(personal)["bash"] is True
+    assert _mimo_tool_policy(personal)["lifetools_*_read_file"] is True
+    assert _mimo_tool_policy(personal)["lifetools_*_write_file"] is False
+    assert _mimo_tool_policy({**personal, "disabled_tools": ["bash"]})["bash"] is False
+    workspace = {"mode": "agent", "authority_workspace_id": "workspace-1"}
+    assert _mimo_tool_policy({**workspace, "account_shell_enabled": False})["bash"] is False
+    assert _mimo_tool_policy(workspace)["bash"] is True
+    assert _mimo_tool_policy(workspace)["shell"] is False
+    assert _mimo_tool_policy({**workspace, "disabled_tools": ["bash"]})["bash"] is False
+    assert _mimo_tool_policy({**workspace, "allowed_tools": []})["bash"] is False
 
 
 async def test_owner_supervisor_pool_starts_once_and_partitions_home(monkeypatch, tmp_path):
@@ -1318,3 +1338,28 @@ def test_managed_supervisor_exposes_no_runtime_provider_auth_cache_api():
     assert "MimoAuthStore" not in source
     assert "MimoProjectionState" not in source
     assert "MIMOCODE_PROVIDER_AUTH_FD" not in source
+
+
+@pytest.mark.parametrize(("failure", "code"), [
+    (ConnectionError("private address"), "AGENT_CONNECTION_LOST"),
+    (TimeoutError("private address"), "AGENT_CONNECTION_TIMEOUT"),
+])
+def test_runtime_connection_failures_have_safe_distinct_causes(failure, code):
+    frame, done = _typed_error_sse(failure)
+    assert json.loads(frame.split("data: ", 1)[1])["code"] == code
+    assert "private address" not in frame
+    assert done == "data: [DONE]\n\n"
+
+
+def test_native_prompt_errors_surface_known_causes_only():
+    from src.openclank.acp_client import RPCError
+    from src.model_dispatch import agent_error_payload
+
+    for message, code in [
+        ("Prompt ended before an assistant result", "AGENT_RESULT_MISSING"),
+        ("managed turn has no admitted actor execution identity", "AGENT_ACTOR_UNAVAILABLE"),
+        ("private address", "AGENT_RPC_ERROR"),
+    ]:
+        payload = agent_error_payload(RPCError(-32603, message))
+        assert payload["code"] == code
+        assert "private address" not in payload["error"]

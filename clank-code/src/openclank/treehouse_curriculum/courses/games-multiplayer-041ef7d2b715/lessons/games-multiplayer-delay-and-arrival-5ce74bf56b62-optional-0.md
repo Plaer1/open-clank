@@ -1,1 +1,1 @@
-A: constant 100 ms. B: 100,130,105,160 ms; declared variation metric 60 ms. C: known drop. Payload 2000 B/s = 16000 bit/s before overhead. RTT 200 ms; one-way 100 ms assumes symmetric paths. Capacity does not erase delay.
+A’s packets all take 100 ms. B’s take 100, 130, 105, and 160 ms, a spread of 60 ms. C has a declared drop. Twenty 100-byte updates carry 2,000 bytes, or 16,000 bits, per second before overhead. The separate reply arrives 200 ms after the request. Half of that is a one-way estimate only if the two directions take equal time and processing time is negligible.

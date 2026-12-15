@@ -6,6 +6,9 @@ import { Config } from "@/config"
 import { Flag } from "@/flag/flag"
 import { managedSessionBinding, markerMatches } from "@/memory/session-scope"
 import { ManagedProvider } from "@/acp/managed-provider"
+import { nativeIngressForActor } from "@/provider/native-driver-ingress"
+import { checkpointActor } from "@/openclank-runtime/native-actor"
+import { directManagedDriverActive } from "@/openclank-runtime/turn-scope"
 import { RecoverableError } from "@/tool/recoverable"
 import { isMemoryWriteEnabled } from "@/memory/write-gate"
 import { TaskRegistry } from "@/task/registry"
@@ -46,7 +49,15 @@ type OperationalProgress = OperationalSnapshotItem & { taskRef: { sessionID: str
 type OperationalSnapshot = { checkpoint: OperationalSnapshotItem; notes: OperationalSnapshotItem; progress: { items: OperationalProgress[]; complete: boolean } }
 async function readOperationalSnapshot(sessionID: SessionID, actor: import("@/actor/turn").ActorExecutionIdentity | undefined): Promise<OperationalSnapshot> {
   const unavailable = () => new RecoverableError("Operational checkpoint context is unavailable for this turn")
-  if (!actor || actor.sessionID !== sessionID || !actor.rootOperationID || !actor.innerTurnID || !ManagedProvider.enabled() || Flag.OPEN_CLANK_PRIVATE_RUNTIME) throw unavailable()
+  if (Flag.OPEN_CLANK_PRIVATE_RUNTIME || (actor && actor.sessionID !== sessionID)) throw unavailable()
+  const native = directManagedDriverActive() && (!actor || actor.actorID === "main")
+    ? nativeIngressForActor(sessionID, "main") : undefined
+  if (native?.o08 && !native.signal.aborted && native.o08.remoteTools.some(({ name }) => name === "workflow_artifact")) {
+    const result = await native.o08.workflowSnapshot().catch(() => { throw unavailable() })
+    if (native.signal.aborted || nativeIngressForActor(sessionID, "main") !== native) throw unavailable()
+    return verifyOperationalSnapshot(result, unavailable)
+  }
+  if (!actor || actor.sessionID !== sessionID || !actor.rootOperationID || !actor.innerTurnID || !ManagedProvider.enabled()) throw unavailable()
   const identity = { sessionID, rootOperationID: actor.rootOperationID, actorID: actor.actorID, executionRevision: actor.executionRevision, innerTurnID: actor.innerTurnID }
   const binding = managedSessionBinding(sessionID), scope = ManagedProvider.currentScope(sessionID,actor.actorID,actor.executionRevision)
   const issuer = ManagedProvider.currentActorToolTimingIssuer(sessionID,actor.actorID,actor.executionRevision,actor.rootOperationID)
@@ -63,7 +74,13 @@ async function readOperationalSnapshot(sessionID: SessionID, actor: import("@/ac
   }
   if (!current()) throw unavailable()
   const result = await ManagedProvider.managedHostCall("_openclank/session/v1/workflow/snapshot/read",identity).catch(() => { throw unavailable() })
-  if (!current() || !result || Object.keys(result).sort().join(",")!=="checkpoint,notes,progress") throw unavailable()
+  if (!current()) throw unavailable()
+  return verifyOperationalSnapshot(result, unavailable)
+}
+
+function verifyOperationalSnapshot(raw: unknown, unavailable: () => Error): OperationalSnapshot {
+  if (!raw || typeof raw !== "object" || Object.keys(raw).sort().join(",")!=="checkpoint,notes,progress") throw unavailable()
+  const result = raw as OperationalSnapshot
   const verify = (item: unknown): item is OperationalSnapshotItem => {
     if (!item || typeof item!=="object") return false
     const value=item as Record<string,unknown>
@@ -99,7 +116,6 @@ async function readOperationalSnapshot(sessionID: SessionID, actor: import("@/ac
     if (value.state==="found") { bytes+=Buffer.byteLength(value.text,"utf8");if (bytes>262144) throw unavailable() }
     items.push({...value,taskRef:ref})
   }
-  if (!current()) throw unavailable()
   return {checkpoint:result.checkpoint,notes:result.notes,progress:{items,complete:progress.complete}}
 }
 
@@ -742,6 +758,11 @@ export const layer: Layer.Layer<
     // A private, memoryless, missing or transitioning managed binding cannot use them.
     const artifactsAllowed = (sessionID: SessionID) => {
       if (Flag.OPEN_CLANK_PRIVATE_RUNTIME) return false
+      if (directManagedDriverActive()) {
+        const ingress = nativeIngressForActor(sessionID, "main")
+        return !!ingress && !ingress.signal.aborted &&
+          ingress.o08?.remoteTools.some(({ name }) => name === "workflow_artifact") === true
+      }
       if (!ManagedProvider.enabled()) return true
       const binding = managedSessionBinding(sessionID)
       return !!binding && markerMatches(sessionID, binding) && binding.memoryEnabled && !binding.authority && !binding.transition
@@ -850,7 +871,9 @@ export const layer: Layer.Layer<
       const endMessageID = msgs[adjustedIdx]?.info.id ?? candidateID
 
       if (!artifactsAllowed(input.sessionID)) return "skipped" as const
-      if (!input.actorExecution || !input.admittedModel || input.admittedModel.providerID !== input.model.providerID || input.admittedModel.id !== input.model.modelID) {
+      const native = directManagedDriverActive() ? nativeIngressForActor(input.sessionID, "main") : undefined
+      if ((!native && !input.actorExecution) || !input.admittedModel ||
+          input.admittedModel.providerID !== input.model.providerID || input.admittedModel.id !== input.model.modelID) {
         yield* bus.publish(SessionStatus.Event.Status, { sessionID: input.sessionID, status: {
           type: "notice", message: "Checkpoint unavailable: the admitted writer source or model is missing."
         } }).pipe(Effect.ignore)
@@ -1146,8 +1169,9 @@ export const layer: Layer.Layer<
 
       return yield* Effect.uninterruptible(Effect.gen(function* () {
       if (!artifactsAllowed(input.sessionID)) return "skipped" as const
-      workflowSource = input.actorExecution ? captureWorkflowSource(input.actorExecution) : undefined
-      if (!workflowSource) {
+      const nativeWriter = native && checkpointActor(input.sessionID, writerChildSession.id, expectedCheckpointRevision)
+      workflowSource = !native && input.actorExecution ? captureWorkflowSource(input.actorExecution) : undefined
+      if (!nativeWriter && !workflowSource) {
         yield* bus.publish(SessionStatus.Event.Status, { sessionID: input.sessionID, status: {
           type: "notice", message: "Checkpoint unavailable: the admitted writer source has expired."
         } }).pipe(Effect.ignore)
@@ -1164,6 +1188,8 @@ export const layer: Layer.Layer<
         // emits a false topic-missing reflection that loops the writer up to
         // MAX_PRE_REACT.
         parentSessionID: input.sessionID,
+        ...(nativeWriter ? { nativeDelegation: nativeWriter, parentActorID: "main",
+          onActorID: (id: string) => CheckpointContext.set(input.sessionID, id, { priorTitles, expectedRevisions: [], expectedCheckpointRevision }) } : {}),
         ...(workflowSource && input.actorExecution ? { parentActorID: input.actorExecution.actorID,
           onActorID: (id: string) => {
             if (!workflowSource || !bindWorkflowChild(workflowSource, writerChildSession.id, id)) {
@@ -1176,7 +1202,7 @@ export const layer: Layer.Layer<
         description: `checkpoint writer for session ${input.sessionID} covering ${rangeDesc}`,
         task: promptText,
         context: "full",
-        tools: ["workflow_artifact", "task"],
+        tools: nativeWriter ? ["workflow_artifact"] : ["workflow_artifact", "task"],
         model: {
           providerID: input.model.providerID as ProviderID,
           modelID: input.model.modelID as ModelID,
@@ -1212,7 +1238,7 @@ export const layer: Layer.Layer<
         settled = writers.get(input.sessionID) === slot && slot.preparing === generation && slot.writing === result.outcome
         if (!settled) return
         slot.phase = "draining"
-        if (outcome.status === "success" && workflowSource && workflowCheckpointCommitted(workflowSource)) {
+        if (outcome.status === "success" && (nativeWriter?.committed() || workflowSource && workflowCheckpointCommitted(workflowSource))) {
           yield* Effect.sync(() =>
             Database.use((d) =>
               d.update(SessionTable)

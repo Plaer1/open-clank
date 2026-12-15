@@ -230,7 +230,29 @@ export function registerInputContext(element, context) {
   if (isEligible(entry)) touch(entry);
   installNavigationListeners();
   if (value.modalId && activeModalId === value.modalId) activateInputContext(value);
+  queuePrune();
   return () => unregisterInputContext(element);
+}
+
+// A registration belongs to its element. A menu or pane that a re-render
+// discarded without unregistering would otherwise stay in `contexts` (and in
+// its closed owner's detached set) and keep the whole discarded tree alive.
+// The sweep runs after the registering task, when a new tree is attached.
+let pruneQueued = false;
+function queuePrune() {
+  if (pruneQueued) return;
+  pruneQueued = true;
+  queueMicrotask(() => { pruneQueued = false; pruneDetachedInputContexts(); });
+}
+
+export function pruneDetachedInputContexts() {
+  let pruned = 0;
+  for (const entry of [...contexts.values()]) {
+    if (entry.element.isConnected !== false || contexts.get(entry.element) !== entry) continue;
+    unregisterInputContext(entry.element, { preserveChildren: false });
+    pruned += 1;
+  }
+  return pruned;
 }
 
 export function updateInputContext(element, context) {

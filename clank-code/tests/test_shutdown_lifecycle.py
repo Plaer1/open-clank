@@ -5,6 +5,12 @@ from src import agent_runs
 from src.shutdown_lifecycle import run_shutdown_phase
 
 
+@pytest.fixture(autouse=True)
+def isolate_lifespan_gate(monkeypatch):
+    # These tests invoke application shutdown without always entering startup.
+    monkeypatch.setattr(agent_runs, "_accepting_runs", True)
+
+
 @pytest.mark.asyncio
 async def test_shutdown_phase_reports_success_and_duration(caplog):
     ran = []
@@ -82,6 +88,121 @@ async def test_agent_run_shutdown_joins_replaced_drain_cleanup():
     assert replacement.task.done()
     assert not agent_runs._DRAIN_TASKS
     assert not agent_runs._RUNS
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("cancel_before_first_instruction", [False, True])
+async def test_third_run_waits_for_original_writer_cleanup(cancel_before_first_instruction):
+    entered = asyncio.Event()
+    unwinding = asyncio.Event()
+    release = asyncio.Event()
+    third_started = asyncio.Event()
+
+    async def first():
+        try:
+            entered.set()
+            await asyncio.Event().wait()
+            yield ""
+        finally:
+            unwinding.set()
+            await release.wait()
+
+    async def middle():
+        pytest.fail("Superseded second producer should never execute")
+        yield ""
+
+    async def last():
+        third_started.set()
+        yield "data: third\n\n"
+
+    original = agent_runs.start("chain", first())
+    await asyncio.wait_for(entered.wait(), 1)
+    second = agent_runs.start("chain", middle())
+    if not cancel_before_first_instruction:
+        await asyncio.wait_for(unwinding.wait(), 1)
+    third = agent_runs.start("chain", last())
+    try:
+        await asyncio.wait_for(unwinding.wait(), 1)
+        await asyncio.gather(second.task, return_exceptions=True)
+        await asyncio.sleep(0)
+        assert not original.settled.done()
+        assert not third_started.is_set()
+    finally:
+        release.set()
+        await asyncio.wait_for(third.task, 1)
+        await agent_runs.shutdown()
+    assert third_started.is_set()
+
+
+@pytest.mark.asyncio
+async def test_shutdown_fences_late_starts_and_joins_stopped_writer():
+    entered, unwinding, release, persisted = (asyncio.Event() for _ in range(4))
+
+    async def producer():
+        try:
+            entered.set()
+            await asyncio.Event().wait()
+            yield ""
+        finally:
+            unwinding.set()
+            await release.wait()
+            persisted.set()
+
+    run = agent_runs.start("stopping", producer(), owner="alice")
+    await asyncio.wait_for(entered.wait(), 1)
+    assert agent_runs.stop("stopping", run.run_id)
+    await asyncio.wait_for(unwinding.wait(), 1)
+    assert agent_runs.stop("stopping", run.run_id)
+    stopping = asyncio.create_task(agent_runs.shutdown())
+    try:
+        await asyncio.sleep(0)
+        assert not stopping.done()
+        late = producer()
+        try:
+            with pytest.raises(agent_runs.RunAdmissionClosed):
+                agent_runs.start("late", late, owner="alice")
+        finally:
+            await late.aclose()
+        assert agent_runs.get_run("stopping") is run
+        assert agent_runs._DRAIN_TASK_OWNERS[run.task] == "alice"
+    finally:
+        release.set()
+        await asyncio.wait_for(stopping, 1)
+    assert persisted.is_set()
+    assert not agent_runs._RUNS
+    assert not agent_runs._DRAIN_TASKS
+
+    from routes.chat_routes import _require_detached_admission
+    from fastapi import HTTPException
+    agent_runs.set_accepting_runs(False)
+    with pytest.raises(HTTPException) as closed:
+        _require_detached_admission()
+    assert closed.value.status_code == 503
+    assert closed.value.detail["code"] == "server_shutting_down"
+    agent_runs.set_accepting_runs(True)
+    _require_detached_admission()
+
+
+@pytest.mark.asyncio
+async def test_shutdown_during_preprocessing_precedes_user_history_insert(monkeypatch):
+    from types import SimpleNamespace
+    from fastapi import HTTPException
+    from routes import chat_helpers, chat_routes
+
+    monkeypatch.setattr(chat_helpers, "extract_preset", lambda *args, **kwargs: object())
+    monkeypatch.setattr(chat_helpers, "session_persona_override", lambda sid, preset: preset)
+
+    async def stop_during_preprocessing(*args, **kwargs):
+        agent_runs.set_accepting_runs(False)
+        return object()
+
+    monkeypatch.setattr(chat_helpers, "preprocess", stop_during_preprocessing)
+    monkeypatch.setattr(chat_helpers, "add_user_message", lambda *a, **kw: pytest.fail("Unexpected write"))
+    request = SimpleNamespace(state=SimpleNamespace(current_user="alice"), app=SimpleNamespace(state=SimpleNamespace()))
+    with pytest.raises(HTTPException) as closed:
+        await chat_helpers.build_chat_context(SimpleNamespace(owner="alice"), request, None, None,
+            message="hello", session_id="session", before_user_message=chat_routes._require_detached_admission)
+    assert closed.value.status_code == 503
 
 
 @pytest.mark.asyncio

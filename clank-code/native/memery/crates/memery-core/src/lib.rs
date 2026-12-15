@@ -22,6 +22,7 @@ pub mod provider;
 pub mod record;
 pub mod repository;
 pub mod retrieval;
+mod sqlite_budget;
 pub mod store;
 pub mod writer_fence;
 

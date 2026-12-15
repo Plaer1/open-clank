@@ -754,6 +754,8 @@ const commentSourceReveal = StateEffect.define<Array<{from:number;to:number}>>()
 function buildCommentDecorations(state: EditorState, language: string, renderPreview?: (source:string) => HTMLElement | null, visibleRanges: readonly { from:number; to:number }[] = [], comments: SourceCommentRegion[] = [], onSeeSource?: (range: { from:number; to:number; source:string; markdown:string }, event: Event) => void, inset?:CommentInsetOptions, revealed:readonly {from:number;to:number}[]=[]): DecorationSet {
   const active = state.selection.ranges;
   const decorations = comments.flatMap(comment => {
+    // The source map includes unfinished parser tokens. Keep their text available for typing.
+    if (comment.form.close && !comment.close) return [];
     if (!visibleRanges.some(visible => visible.from < comment.to && visible.to > comment.from)) return [];
     if (revealed.some(range=>range.from<=comment.to&&range.to>=comment.from) || active.some(selection => selection.from < selection.to && selection.from <= comment.to && selection.to >= comment.from)) return [];
     const attributes = { 'data-comment-source-from':String(comment.from), 'data-comment-source-to':String(comment.to) };
@@ -884,7 +886,10 @@ function createOpenClankEditor(options: MarkdownEditorOptions) {
     extensions:[
       gutterCompartment.of(showLineNumbers ? [lineNumbers()] : []),
       highlightSpecialChars(), ...(options.historyOwner ? [] : [history({ minDepth:2000 })]), foldGutter(), drawSelection(), dropCursor(), spellingField,
-      EditorState.allowMultipleSelections.of(true), indentOnInput(),
+      EditorState.allowMultipleSelections.of(true),
+      EditorView.clickAddsSelectionRange.of(event => event.altKey ||
+        (/Mac|iPhone|iPad/.test(navigator.platform) ? event.metaKey : event.ctrlKey)),
+      indentOnInput(),
       ...(lineSeparator ? [EditorState.lineSeparator.of(lineSeparator)] : []),
       // Open Clank is the owned highlighter. CodeMirror's default remains only as
       // a true fallback for syntax nodes our semantic palette does not cover; if
@@ -1256,7 +1261,10 @@ function createOpenClankEditor(options: MarkdownEditorOptions) {
     if (query === undefined && main.empty) {
       const word = view.state.wordAt(main.head);
       if (!word) return false;
-      view.dispatch({ selection:EditorSelection.range(word.from, word.to), userEvent:'select' }); return true;
+      const ranges = view.state.selection.ranges.map(range =>
+        range.empty ? (view.state.wordAt(range.head) ?? range) : range);
+      view.dispatch({ selection:EditorSelection.create(ranges, view.state.selection.mainIndex), userEvent:'select' });
+      return true;
     }
     const needle = String(query ?? view.state.doc.sliceString(main.from, main.to));
     if (!needle) return false;

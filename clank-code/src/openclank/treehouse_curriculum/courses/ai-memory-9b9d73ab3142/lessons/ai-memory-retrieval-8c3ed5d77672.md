@@ -1,6 +1,7 @@
 # Retrieve, inspect and cite
 
-- Retrieval selects external information to supply in model context. Storing or indexing a record does not automatically inject it, and none of these steps trains the weights.
+Ask “When does registration close?” and a search might return last year's notice beside this year's. Open the result, check the date and course, and cite the sentence that answers the question. An index helps a search find the notice. The model sees a passage only when it is included in the request. Looking up that passage leaves the trained parameters unchanged.
+
 - Trace documents → metadata/index → candidates → date/scope selection → selected passage in context → grounded answer.
 
 Fictional query: **As of 2026-11-03, how long can a standard customer return an unopened item?**

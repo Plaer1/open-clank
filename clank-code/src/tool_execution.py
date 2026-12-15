@@ -1266,7 +1266,7 @@ HOST_PUBLISH_REQUIREMENT_CHECK: Optional[Callable[[str], Awaitable[dict]]] = Non
 _legacy_plan_children = weakref.WeakKeyDictionary()
 
 
-def _bind_legacy_plan_child(child, session_id, owner):
+def _bind_legacy_plan_child(child, session_id, owner, *, root=None, workspace_enabled=False):
     """Bind one actual tool task while called by its admitted drain task."""
     from src import agent_runs
     run=agent_runs.get_run(str(session_id or ""));parent=asyncio.current_task()
@@ -1276,7 +1276,7 @@ def _bind_legacy_plan_child(child, session_id, owner):
                 or run.admission is None or run.admission_barrier is not agent_runs._ACCOUNT_REQUEST_BARRIER
                 or run.admission.stop.is_set()): return
         run.admission_barrier.assert_live_admission(run.owner,run.admission)
-        _legacy_plan_children[child]=(run,parent,run.admission,run.admission_barrier)
+        _legacy_plan_children[child]=(run,parent,run.admission,run.admission_barrier,root,workspace_enabled)
     except Exception:return
 
 
@@ -1351,9 +1351,9 @@ async def _direct_fallback(
             parent = binding[1] if binding else None
             admission = binding[2] if binding else None
             barrier = binding[3] if binding else None
-            def current_authority():
+            def live_plan_task():
                 try:
-                    if (run is None or session is None or not account or task is None or asyncio.current_task() is not task
+                    if (run is None or session is None or not account or task is None or task.done()
                             or binding is None or _legacy_plan_children.get(task) is not binding or binding[0] is not run
                             or parent is None or parent.done() or parent.cancelling() or task.cancelling() or agent_runs.get_run(str(session_id)) is not run
                             or run.task is not parent or run.status != "running" or run.owner != normalized_owner.lower()
@@ -1366,7 +1366,36 @@ async def _direct_fallback(
                     return not barrier._fenced(normalized_owner)
                 except Exception:
                     return False
-            if current_authority(): ctx["current_authority"] = current_authority
+            def current_authority():
+                return asyncio.current_task() is task and live_plan_task()
+            if current_authority():
+                ctx["current_authority"] = current_authority
+                if getattr(session, "workspace_id", None) or get_active_workspace():
+                    ctx["workspace_plan_required"] = True
+                    state = agent_runs._WORKSPACE_PLAN_STATE
+                    if (state is not None and len(binding) == 6 and binding[5] and binding[4]
+                            and authority_workspace_id and session.workspace_id == authority_workspace_id):
+                        from routes.chat_routes import _agent_memory_read_allowed, _load_prefs_for_user
+                        from src.openclank.native_plan_draft import NativeWorkspacePlanWriter
+                        from src.openclank.transcript_projection import get_mimo_state
+                        from uuid import uuid4
+
+                        identity = {"sessionID": str(session_id), "rootOperationID": binding[4], "actorID": "main",
+                                    "executionRevision": 0, "innerTurnID": binding[4], "toolCallID": uuid4().hex}
+                        writer = NativeWorkspacePlanWriter(state=state, owner=owner, account=account, chat=session_id,
+                            workspace=get_active_workspace(), workspace_id=authority_workspace_id)
+                        def current_workspace():
+                            return (live_plan_task() and agent_runs._WORKSPACE_PLAN_STATE is state
+                                    and session.workspace_id == authority_workspace_id
+                                    and state.auth_manager.account_id(owner) == account
+                                    and _agent_memory_read_allowed(_load_prefs_for_user(owner) or {}))
+                        async def save_workspace_plan(text):
+                            if not current_authority() or not current_workspace():
+                                return None
+                            previous = get_mimo_state(session_id, owner=owner).get("plan_state") or {}
+                            return await writer.save(text, identity, current_workspace, expected=(
+                                previous.get("revision", 0), previous.get("digest"), previous.get("status")))
+                        ctx["save_workspace_plan"] = save_workspace_plan
 
         from src.agent_tools import TOOL_HANDLERS
         if tool in TOOL_HANDLERS:
@@ -1387,10 +1416,11 @@ async def _document_tool_dispatch(
     content: str,
     session_id: Optional[str] = None,
     owner: Optional[str] = None,
+    root_operation_id: Optional[str] = None,
 ) -> Optional[Dict]:
     """Route a document tool through TOOL_HANDLERS with the right ctx shape."""
     from src.agent_tools import TOOL_HANDLERS
-    ctx = {"session_id": session_id, "owner": owner}
+    ctx = {"session_id": session_id, "owner": owner, "root_operation_id": root_operation_id}
     if tool in TOOL_HANDLERS:
         return await TOOL_HANDLERS[tool](content, ctx)
     return None
@@ -1820,6 +1850,11 @@ async def _execute_tool_block_impl(
             owner=owner,
             authority_workspace_id=authority_workspace_id,
         ) or {"error": f"{tool}: execution failed", "exit_code": 1}
+    elif tool == "web_search":
+        # A personal search subscription is selected by the authenticated chat owner.
+        from src.agent_tools import TOOL_HANDLERS
+        desc = "web_search"
+        result = await TOOL_HANDLERS[tool](content, {"owner": owner, "progress_cb": progress_cb})
     elif tool in _MCP_TOOL_MAP:
         first_line = content.split(chr(10))[0][:80]
         desc = f"{tool}: {first_line}"
@@ -1880,7 +1915,7 @@ async def _execute_tool_block_impl(
         # src/agent_tools/model_interaction_tools.py.
         first_line = content.split(chr(10))[0].strip()[:60]
         desc = f"{tool}: {first_line}" if first_line else tool
-        result = await _document_tool_dispatch(tool, content, session_id, owner) \
+        result = await _document_tool_dispatch(tool, content, session_id, owner, root_operation_id) \
             or {"error": f"{tool}: execution failed", "exit_code": 1}
     elif tool in ("create_session", "list_sessions", "send_to_session", "manage_session"):
         # Migrated to the agent_tools registry (#3629): dispatched through

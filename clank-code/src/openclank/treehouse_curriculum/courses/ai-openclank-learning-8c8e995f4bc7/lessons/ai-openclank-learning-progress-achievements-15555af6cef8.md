@@ -1,8 +1,11 @@
 # Separate current requirements from history
 
-- Current completion follows the current required assignment set. Historical receipts remain history when requirements change or progress resets.
-- Elective work contributes to its own scope; it does not silently add a core requirement. Artwork is a display, not a separate completion authority.
+To find what is left in a course, compare your submitted work with its current required assignments. An older achievement can document earlier progress even when the course has since changed.
 
-**Offline card:** required course C has two responses; one is submitted under generation 3. Historical generation 2 had a complete receipt. Another equally weighted required course is complete. The root's current mean is (1/2 + 1)/2 = 75%. Reset C creates generation 4 pending; the generation-2 receipt still exists historically.
+## Work out current progress
 
-Four Main Quests have independent scopes. Do not average unrelated roots or treat a historical trophy as a current requirement receipt.
+Required course C has two required responses. In the current set of progress records (generation 3), the learner has submitted one. An earlier set (generation 2) contains a record of completing the course.
+
+Another equally weighted required course is complete. The current Main Quest progress is the mean of the two course fractions: (½ + 1) ÷ 2 = 75%.
+
+Resetting course C starts generation 4 with its work pending. The generation-2 completion still records what happened earlier. Elective work counts toward its own course, and each Main Quest tracks its own requirements.

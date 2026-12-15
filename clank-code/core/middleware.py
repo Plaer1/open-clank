@@ -145,9 +145,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             # auditing every JS-set style attribute. Since inline styles
             # don't execute script, the residual risk is visual-only.
             frame_source = "frame-src 'self' http://*.artifacts.localhost:*; " if is_app_shell_html else "frame-src 'self'; "
+            wasm_source = " 'wasm-unsafe-eval'" if is_app_shell_html else ""
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; "
-                f"script-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net; "
+                f"script-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net{wasm_source}; "
                 "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
                 "font-src 'self' https://cdn.jsdelivr.net; "
                 "img-src 'self' data: blob: https:; "

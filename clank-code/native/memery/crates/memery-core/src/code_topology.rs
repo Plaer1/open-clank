@@ -14,7 +14,7 @@ pub struct Limits {pub files:usize,pub nodes:usize,pub edges:usize,pub work:usiz
 #[serde(deny_unknown_fields)]
 pub struct Request {pub version:u8,pub profile:String,pub paths:Vec<String>,pub expected_receipt:QueryReceipt,pub limits:Limits}
 pub fn unavailable()->QueryError {QueryError{code:"unavailable".into(),message:"Indexed topology unavailable".into()}}
-pub fn sha(bytes:&[u8])->String {format!("{:x}",Sha256::digest(bytes))}
+pub fn sha(bytes:&[u8])->String {hex::encode(Sha256::digest(bytes))}
 pub fn canonical<T:Serialize>(v:&T)->Result<Vec<u8>,QueryError>{let value=serde_json::to_value(v).map_err(|_|unavailable())?;serde_json::to_vec(&value).map_err(|_|unavailable())}
 /// Serialize canonical output without growing the retained byte buffer past its admitted limit.
 pub fn canonical_bounded<T:Serialize>(v:&T,limit:usize)->Result<Vec<u8>,QueryError>{

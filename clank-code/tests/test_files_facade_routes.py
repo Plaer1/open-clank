@@ -1184,6 +1184,160 @@ def test_content_get_head_range_and_stale_owner_are_opaque(tmp_path):
         assert "Range.md" not in denied_get.text
 
 
+
+def test_managed_path_content_reuses_one_open_for_get_head_and_ranges(tmp_path, monkeypatch):
+    import asyncio
+    import os
+
+    import routes.files_facade_routes as routes
+    from src.openclank.files_facade import ProviderContent
+
+    app, owner, _sessions = _app(tmp_path)
+    asyncio.run(app.state.copal_bridge.call("create", {
+        "owner": "alice", "workspace_id": "default", "name": "Managed.md",
+        "kind": "note", "content": "metadata only",
+    }))
+    path = tmp_path / "blob"
+    path.write_bytes(b"0123456789")
+    current = path.stat()
+    identity = (current.st_dev, current.st_ino, current.st_size, current.st_mtime_ns)
+
+    async def content(provider, context, *, origin_id):
+        return ProviderContent(origin_id, "blob", "application/octet-stream",
+                               path=path, expected_identity=identity)
+
+    opened = []
+    real_open = routes.open_provider_file
+
+    def observe(source):
+        handle, metadata = real_open(source)
+        opened.append(handle)
+        return handle, metadata
+
+    monkeypatch.setattr(routes.CopalFilesProvider, "content", content)
+    monkeypatch.setattr(routes, "open_provider_file", observe)
+    with TestClient(app) as client:
+        resource = _resource(client, "copal", "Documents", "Managed.md")
+        url = f"/api/files-v1/content/{resource['ref']}"
+        assert client.get(url).content == b"0123456789"
+        partial = client.get(url, headers={"Range": "bytes=2-" + "9" * 5000})
+        assert (partial.status_code, partial.content) == (206, b"23456789")
+        assert partial.headers["content-range"] == "bytes 2-9/10"
+        head = client.head(url, headers={"Range": "bytes=-2"})
+        assert (head.status_code, head.content) == (206, b"")
+        assert head.headers["content-range"] == "bytes 8-9/10"
+        assert head.headers["content-length"] == "2"
+        invalid = client.get(url, headers={"Range": "bytes=" + "9" * 5000 + "-"})
+        assert invalid.status_code == 416
+        assert invalid.headers["content-range"] == "bytes */10"
+        assert len(opened) == 4
+        assert all(handle.closed for handle in opened)
+
+        replacement = tmp_path / "replacement"
+        replacement.write_bytes(b"0123456789")
+        os.replace(replacement, path)
+        changed = client.get(url)
+        assert changed.status_code == 409
+        assert changed.json()["detail"]["code"] == "resource_changed"
+        owner["value"] = "bob"
+        assert client.get(url).status_code == 404
+        assert len(opened) == 4
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("disconnect_after", [0, 1])
+async def test_pinned_file_response_closes_on_disconnect(tmp_path, disconnect_after):
+    from starlette.requests import ClientDisconnect
+    from routes.files_facade_routes import _OwnedContentResponse
+    from starlette.concurrency import run_in_threadpool
+
+    path = tmp_path / "blob"
+    path.write_bytes(b"firstsecond")
+    handle = path.open("rb")
+    chunks_read = 0
+
+    def body():
+        nonlocal chunks_read
+        for _ in range(2):
+            chunks_read += 1
+            yield handle.read(5)
+
+    sent = 0
+
+    async def send(message):
+        nonlocal sent
+        if sent == disconnect_after:
+            raise BrokenPipeError
+        sent += 1
+
+    async def receive():
+        pytest.fail("ASGI 2.4 uses the write failure to signal disconnect")
+
+    response = _OwnedContentResponse(body(), close=lambda: run_in_threadpool(handle.close))
+    with pytest.raises(ClientDisconnect):
+        await response({"type": "http", "asgi": {"spec_version": "2.4"}}, receive, send)
+    assert handle.closed
+    assert chunks_read == disconnect_after
+
+
+@pytest.mark.asyncio
+async def test_pinned_file_response_closes_on_disconnect_notification(tmp_path):
+    import anyio
+    from routes.files_facade_routes import _OwnedContentResponse
+    from starlette.concurrency import run_in_threadpool
+
+    path = tmp_path / "blob"
+    path.write_bytes(b"body")
+    handle = path.open("rb")
+    first_chunk = anyio.Event()
+
+    async def body():
+        yield handle.read()
+        await anyio.sleep_forever()
+
+    async def send(message):
+        if message["type"] == "http.response.body":
+            first_chunk.set()
+
+    async def receive():
+        await first_chunk.wait()
+        return {"type": "http.disconnect"}
+
+    response = _OwnedContentResponse(body(), close=lambda: run_in_threadpool(handle.close))
+    with anyio.fail_after(3):
+        await response({"type": "http", "asgi": {"spec_version": "2.3"}}, receive, send)
+    assert handle.closed
+
+
+def test_managed_file_open_rejects_fifo_symlink_and_stale_attachment_identity(tmp_path):
+    import os
+    from src.openclank.files_facade import FilesFacadeError, ProviderContent
+    from src.openclank.provider_file_content import open_provider_file, read_bounded_provider_file
+
+    if not hasattr(os, "mkfifo") or not hasattr(os, "O_NOFOLLOW"):
+        pytest.skip("requires POSIX filesystem flags")
+    path = tmp_path / "blob"
+    path.write_bytes(b"payload")
+    stat = path.stat()
+    expected = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns)
+    content = ProviderContent("blob", "blob", "application/octet-stream", path=path,
+                              expected_identity=expected)
+    assert read_bounded_provider_file(content, 7) == b"payload"
+    with pytest.raises(FilesFacadeError, match="configured limit"):
+        read_bounded_provider_file(content, 6)
+    path.rename(tmp_path / "original")
+    path.symlink_to(tmp_path / "original")
+    with pytest.raises(FilesFacadeError, match="content is unavailable"):
+        open_provider_file(content)
+    path.unlink()
+    os.mkfifo(path)
+    with pytest.raises(FilesFacadeError, match="resource changed"):
+        open_provider_file(content)
+    path.unlink()
+    path.write_bytes(b"payload")
+    with pytest.raises(FilesFacadeError, match="resource changed"):
+        read_bounded_provider_file(content, 8)
+
 def test_active_document_download_is_forced_attachment_and_sanitized(tmp_path):
     app, _owner, sessions = _app(tmp_path)
     db = sessions()

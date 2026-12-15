@@ -557,8 +557,8 @@ class FilesystemRootRegistry:
     def agent_scope(self, owner: str, active_workspace: str | None = None,
                     app_visibility: list[dict[str, Any]] | None = None, *,
                     workspace_id: str | None = None, chat_id: str | None = None,
-                    registered_only: bool = False) -> dict[str, Any]:
-        """Mint one canonical AgentScope; paths only narrow existing bindings."""
+                    registered_only: bool = False, workspace_focus: bool = False) -> dict[str, Any]:
+        """Project current grants. Ordinary chat uses its workspace as a path focus."""
         empty = {"approved_root_ids": [], "root_capabilities": {}, "active_folder": None}
         from src.openclank.operation_approvals import _authority_context
         context = _authority_context(owner, repository=self.repository)
@@ -587,6 +587,11 @@ class FilesystemRootRegistry:
             if not self._contains(bound_path, candidate):
                 return finish(empty)
             active_workspace = candidate
+        # Validate the binding above even in a focused chat. The Files service
+        # treats active_folder as a hard boundary, so keep it only for callers
+        # that explicitly need workspace-narrowed authority.
+        if workspace_focus:
+            active_workspace = None
         broad_roots = {} if registered_only else self.full_agent_roots(owner, subject)
         if broad_roots:
             path = str(Path(active_workspace).expanduser().resolve(strict=False)) if active_workspace else None
@@ -616,7 +621,7 @@ class FilesystemRootRegistry:
                 continue
             if root.get("lifetime") == "chat" and not chat_id:
                 continue
-            target_location = workspace.location_id if workspace else root["location_id"]
+            target_location = workspace.location_id if workspace and not workspace_focus else root["location_id"]
             caps = self.repository.people_capabilities(subject, target_location, workspace_id=stable_id or None,
                 chat_id=chat_id, binding_class="agent") & set(root.get("physical_capabilities", root.get("capabilities")) or [])
             caps &= self.repository.people_capabilities(

@@ -2,8 +2,8 @@
   "id": "batch-145",
   "group": "editor",
   "surface": "editor",
-  "entry_count": 61,
-  "character_count": 7015,
+  "entry_count": 62,
+  "character_count": 7076,
   "complexity": "mixed",
   "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
@@ -752,6 +752,19 @@
         "static/js/editor/build/controls.js:14"
       ],
       "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.new.files.tab",
+      "source": "New Files Tab",
+      "placeholders": [],
+      "kind": "js",
+      "status": "live",
+      "locations": [
+        "static/js/files.js",
+        "static/js/copal/notesFeature.js"
+      ],
+      "context": "structured extraction: editor files-tabs action",
       "complexity": "label"
     }
   ]

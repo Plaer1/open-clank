@@ -1,5 +1,7 @@
 # Check package contents and access separately
 
+A course package can carry lesson definitions and included resources. Before sharing, inspect what the package contains and which linked files a recipient can actually open after import.
+
 - Export definitions and inspect their included resources. Import can create new private identities; it is not a grant to every linked file.
 - Keep user responses, profile data and credentials out of a definitions-only package.
 

@@ -25,7 +25,7 @@ export function gcInboxRows(cutoffMs: number) {
   )
 }
 
-export class InboxReceiverNotFound extends Schema.TaggedErrorClass<InboxReceiverNotFound>()(
+export class InboxReceiverNotFound extends Schema.TaggedError<InboxReceiverNotFound>()(
   "InboxReceiverNotFound",
   {
     receiverSessionID: Schema.String,
@@ -33,7 +33,7 @@ export class InboxReceiverNotFound extends Schema.TaggedErrorClass<InboxReceiver
   },
 ) {}
 
-export class InboxInvalidMessage extends Schema.TaggedErrorClass<InboxInvalidMessage>()(
+export class InboxInvalidMessage extends Schema.TaggedError<InboxInvalidMessage>()(
   "InboxInvalidMessage",
   { reason: Schema.String },
 ) {}

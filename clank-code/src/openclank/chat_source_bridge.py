@@ -2289,18 +2289,18 @@ def guarded_source_mutation(request=None, *, state=None, owner, chat_id, message
                         pre_fence()
                 yield
             return
-        from src.openclank.acp_supervisor_adapter import AcpSupervisorAdapter
+        from src.openclank.agent_supervisor_factory import guarded_source_lifecycle
         from src.openclank.memory_job_admission import TargetAuthority
         from src.openclank.session_map import OwnerSessionMap
         supervisor = getattr(app_state, 'mimo_supervisor', None)
         auth = getattr(app_state, 'auth_manager', None)
-        if (not isinstance(supervisor, AcpSupervisorAdapter) or auth is None or type(owner) is not str or not owner
+        if (auth is None or type(owner) is not str or not owner
             or type(chat_id) is not str or not chat_id or type(message_ids) not in (tuple, list)
             or type(_bulk) is not bool or (not _bulk and len(message_ids) > 128)
             or any(type(item) is not str or not item or len(item) > 512 for item in message_ids)):
             raise HostSourceFenceUnavailable('host source authority unavailable')
         try:
-            pool = supervisor.owner_lifecycle_pool()
+            pool = guarded_source_lifecycle(supervisor)
             account = auth.account_id(owner)
             authority = TargetAuthority(auth_manager=auth, supervisor=pool)
             if not account or auth.username_for_account_id(account) != owner:
@@ -2314,7 +2314,11 @@ def guarded_source_mutation(request=None, *, state=None, owner, chat_id, message
                 if async_guard is not None:
                     await stack.enter_async_context(async_guard)
                 try:
-                    if auth.account_id(owner) != account or authority.resolve(account) != binding:
+                    if (
+                        auth.account_id(owner) != account or authority.resolve(account) != binding
+                        or canonical_source_provider(app_state) is not provider
+                        or getattr(app_state, 'mimo_supervisor', None) is not supervisor
+                    ):
                         raise ValueError('host source authority changed')
                 except Exception as exc:
                     raise HostSourceFenceUnavailable('host source authority changed') from exc
@@ -2359,7 +2363,11 @@ def guarded_source_mutation(request=None, *, state=None, owner, chat_id, message
                         await fence_projected_source(mapping=mapping, guard=acquired, provider=provider,
                             target_authority=authority, account_id=account, chat_id=chat_id, message_id=message_id)
                 try:
-                    if auth.account_id(owner) != account or authority.resolve(account) != binding:
+                    if (
+                        auth.account_id(owner) != account or authority.resolve(account) != binding
+                        or canonical_source_provider(app_state) is not provider
+                        or getattr(app_state, 'mimo_supervisor', None) is not supervisor
+                    ):
                         raise ValueError('host source authority changed')
                 except Exception as exc:
                     raise HostSourceFenceUnavailable('host source authority changed') from exc

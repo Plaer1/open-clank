@@ -1,5 +1,7 @@
 # Read a Group's actual conversation order
 
+A Group lets several participants answer a question. In a sequential round, a later participant can respond to an earlier answer. In a parallel round each participant starts with the existing conversation. Follow the order shown below to work out who saw what.
+
 - Sequential Group response order can be shuffled; later responders can see earlier responses in that round. Read the supplied order instead of assuming alphabetical order.
 - Parallel participants respond to the round's existing context; synchronization makes the other replies available for the next message.
 

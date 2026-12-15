@@ -1,1 +1,1 @@
-Give 5, 256 possible patterns, and distinguish exact mathematical number from stored approximation.
+The 1 bits in 00000101 occupy the places worth 4 and 1, giving 5. Eight bits have 2⁸ = 256 patterns, too few for all integers. A program can also format an approximate floating-point value as a short decimal, hiding the difference between the stored value and the intended fraction.

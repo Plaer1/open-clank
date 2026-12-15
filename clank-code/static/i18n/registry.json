@@ -961,6 +961,66 @@
         " · due {0}",
         ""
       ]
+    },
+    "ui.follow.up.saved.for.retry.value": {
+      "0": [
+        "An answer for this question is already saved. Retry the saved answer or refresh its status.",
+        "An answer is already queued.",
+        "Chat mapping revision is unavailable.",
+        "Could not verify this chat mapping for cancellation.",
+        "Durable follow-ups require a signed-in, saved chat.",
+        "Steering needs an active turn and plain text. Use Ctrl+Enter to queue this draft.",
+        "The active account or chat changed before this follow-up was captured.",
+        "The chat mapping changed before this follow-up could be withdrawn.",
+        "The original actor session is unavailable.",
+        "The original server queue is no longer available.",
+        "The original server queue is unavailable.",
+        "The selected chat changed.",
+        "The selected chat mapping changed before admission.",
+        "The selected chat or account changed before admission.",
+        "The selected chat or account changed while the request was in flight.",
+        "The selected worker or chat is unavailable.",
+        "The server returned an invalid steering receipt.",
+        "This follow-up belongs to a different signed-in chat.",
+        "This follow-up requires its signed-in, saved chat.",
+        "This input could not be cancelled.",
+        "This question is missing its verified chat or actor binding.",
+        "*"
+      ]
+    },
+    "ui.message.was.not.submitted.value": {
+      "0": [
+        "An answer for this question is already saved. Retry the saved answer or refresh its status.",
+        "An answer is already queued.",
+        "Chat mapping revision is unavailable.",
+        "Could not verify this chat mapping for cancellation.",
+        "Durable follow-ups require a signed-in, saved chat.",
+        "Steering needs an active turn and plain text. Use Ctrl+Enter to queue this draft.",
+        "The active account or chat changed before this follow-up was captured.",
+        "The chat mapping changed before this follow-up could be withdrawn.",
+        "The original actor session is unavailable.",
+        "The original server queue is no longer available.",
+        "The original server queue is unavailable.",
+        "The selected chat changed.",
+        "The selected chat mapping changed before admission.",
+        "The selected chat or account changed before admission.",
+        "The selected chat or account changed while the request was in flight.",
+        "The selected worker or chat is unavailable.",
+        "The server returned an invalid steering receipt.",
+        "This follow-up belongs to a different signed-in chat.",
+        "This follow-up requires its signed-in, saved chat.",
+        "This input could not be cancelled.",
+        "This question is missing its verified chat or actor binding.",
+        "*"
+      ]
+    },
+    "ui.value.reached.its.wait.limit.the.connection.closed": {
+      "0": [
+        "Preparing turn",
+        "Submitting turn to Host",
+        "Waiting for first output",
+        "Receiving response"
+      ]
     }
   }
 }

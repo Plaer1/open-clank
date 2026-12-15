@@ -117,13 +117,17 @@ def resolve_outcome(target, source, documents):
 def resolve(target, source, documents):
     return resolve_outcome(target, source, documents)[1]
 
-async def catalogue(bridge, scope):
+async def catalogue(bridge, scope, *, graph_read=False):
     from routes.copal_routes import _note_view
-    listed = await bridge.call('reference_snapshot', {**scope, 'corpus':'all'}, timeout=60)
+    listed = await bridge.call('reference_snapshot', {**scope, 'corpus':'all', **({'graph_read':True} if graph_read else {})}, timeout=60)
+    return indexed_catalogue((_note_view(doc) for doc in listed.get('docs', [])), listed.get('coverage'), graph_read=graph_read)
+
+
+def indexed_catalogue(documents, coverage, *, graph_read):
     class ScopedCatalogue(list):
         pass
-    result = ScopedCatalogue(_note_view(doc) for doc in listed.get('docs', []))
-    result.coverage = dict(listed.get('coverage') or {'complete': False, 'generation': None})
+    result = ScopedCatalogue(documents)
+    result.coverage = dict(coverage or {'complete': False, 'generation': None})
     result.name_index, result.basename_index, result.alias_index = {}, {}, {}
     for doc in result:
         for table, keys in ((result.name_index, [normalized(doc.get('name'))]),
@@ -134,6 +138,13 @@ async def catalogue(bridge, scope):
     def uncertain(doc):
         properties = doc.get('properties')
         aliases = properties.get('aliases') if isinstance(properties, dict) else None
+        # A preserved plain Markdown Wiki has a known name and readable body.
+        # Graph reads can use it when no legacy header might supply aliases.
+        if (graph_read and doc.get('kind') == 'wiki' and doc.get('storage') == 'files'
+                and doc.get('recoveryState') == 'legacy-import' and doc.get('sourceFormat') == 'markdown'
+                and not doc.get('note_error') and (doc.get('_plainMarkdown') is True or (isinstance(doc.get('text'), str)
+                and not doc['text'].lstrip('\ufeff \t\r\n').startswith('---')))):
+            return False
         return (doc.get('note_error') or doc.get('recoveryState') in {'legacy-import', 'unsupported-future', 'malformed-preserved'}
                 or (aliases is not None and not isinstance(aliases, str)
                     and not (isinstance(aliases, list) and all(isinstance(item, str) for item in aliases))))

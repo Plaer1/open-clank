@@ -8,6 +8,7 @@ import copy
 
 from typing import Iterable, Optional
 from fastapi import APIRouter, HTTPException, Request
+from src import background_registry, theme_schema
 from src.auth_helpers import allowed_model_ids, get_current_user
 from src.constants import USER_PREFS_FILE
 
@@ -150,6 +151,101 @@ _TRUST_PREF_KINDS = "memory_trust_auto_kinds"
 _TRUST_KINDS = frozenset({"instruction", "persona", "fact", "episodic", "fabric", "wiki"})
 _MOBILE_CONTROL_SIDE_PREF = "mobile_control_side"
 _MOBILE_CONTROL_SIDES = frozenset({"left", "right", "system"})
+_LOGIN_THEME_KEY = "publish_login_theme"
+# Only fields rendered by the public login page may cross the account boundary.
+# Theme names, colour keys and bounds come from the browser's theme schema;
+# patterns and control bounds from its background registry.
+_LOGIN_THEMES = theme_schema.THEMES
+_LOGIN_PATTERNS = background_registry.PATTERN_IDS
+_LOGIN_ADVANCED_COLORS = theme_schema.ADVANCED_COLORS
+_LOGIN_CONTROLS = background_registry.CONTROL_BOUNDS
+
+
+def _can_publish_login_theme(manager, user):
+    return bool(user) and manager.login_theme_owner() == user
+
+
+def _theme_dict(value):
+    return value if isinstance(value, dict) else {}
+
+
+def _public_color(value):
+    if theme_schema.is_color(value):
+        return value.strip().upper()
+
+
+def _public_appearance_fields(values, fields):
+    result = {}
+    for key, allowed in fields.items():
+        value = values.get(key)
+        if allowed is bool:
+            valid = type(value) is bool
+        elif isinstance(allowed, range):
+            valid = type(value) in (int, float) and value in allowed
+        elif isinstance(allowed, set):
+            valid = isinstance(value, str) and value in allowed
+        else:
+            valid = type(value) in (int, float) and allowed[0] <= value <= allowed[1]
+        if valid:
+            result[key] = value
+    return result
+
+
+def _project_login_theme(theme):
+    """Allow only rendered color roles, public presets and bounded active-effect settings."""
+    if isinstance(theme, str) and theme in _LOGIN_THEMES:
+        return {"name": theme}
+    if not isinstance(theme, dict):
+        return None
+    name = _theme_dict(theme.get("identity")).get("name") or theme.get("name")
+    result = {"name": name if isinstance(name, str) and name in _LOGIN_THEMES else theme_schema.DEFAULT_THEME}
+    background = _theme_dict(theme.get("background"))
+    pattern = background.get("pattern", theme.get("bgPattern"))
+    if isinstance(pattern, str) and pattern in _LOGIN_PATTERNS:
+        result["pattern"] = pattern
+        controls = _theme_dict(background.get("controls", theme.get("bgEffectControls")))
+        selected = _public_appearance_fields(_theme_dict(controls.get(pattern)), _LOGIN_CONTROLS.get(pattern, {}))
+        if selected:
+            result["controls"] = {pattern: selected}
+
+    overrides = _theme_dict(theme.get("overrides"))
+    palette = {**_theme_dict(theme.get("colors")), **_theme_dict(theme.get("palette")), **_theme_dict(overrides.get("colors"))}
+    advanced = {**_theme_dict(palette.get("advanced")), **_theme_dict(theme.get("advanced")), **_theme_dict(overrides.get("advanced"))}
+    for group, source, roles in (("colors", palette, theme_schema.COLOR_ROLES),
+                                 ("advanced", advanced, _LOGIN_ADVANCED_COLORS)):
+        colors = {key: color for key in roles if (color := _public_color(source.get(key)))}
+        if colors:
+            result[group] = colors
+    if color := _public_color(background.get("effectColor", theme.get("bgEffectColor"))):
+        result["effectColor"] = color
+
+    typography = _theme_dict(theme.get("typography"))
+    layout = _theme_dict(theme.get("layout"))
+    appearance = {
+        "effectIntensity": background.get("effectIntensity", theme.get("bgEffectIntensity")),
+        "effectSize": background.get("effectSize", theme.get("bgEffectSize")),
+        "frosted": background.get("frosted", theme.get("frosted")),
+        "font": typography.get("font", theme.get("font")),
+        "density": typography.get("density", theme.get("density")),
+        "edgeHardness": 50 if layout.get("useDefaultHardness") is True else layout.get("edgeHardness"),
+    }
+    result.update(_public_appearance_fields(appearance, {
+        **theme_schema.BOUNDS, "frosted": bool, "font": theme_schema.FONTS, "density": theme_schema.DENSITIES,
+    }))
+    return result
+
+
+def public_login_theme(manager):
+    """Resolve the installation owner for each anonymous request."""
+    try:
+        owner = manager.login_theme_owner()
+        if owner:
+            prefs = _load_for_user(owner)
+            if prefs.get(_LOGIN_THEME_KEY) is not False and _can_publish_login_theme(manager, owner):
+                return _project_login_theme(prefs.get("theme"))
+    except (AttributeError, OSError, ValueError, TypeError):
+        pass
+    return None
 
 
 def _load():
@@ -218,10 +314,10 @@ def _save_for_user_unlocked(user: Optional[str], prefs: dict):
 def _protected_preferences(current, proposed, *, allow_logging=False, allow_memory_policy=False, allow_provider_method_policy=False, allow_binder_catalog=False, allow_legacy_memory=False, allow_skill_draft_policy=False, allow_document_vector_policy=False):
     from src.openclank.memery_preferences import DEFAULTS
     updated = dict(proposed)
-    protected = [_HEX_EVOLVE_KEY, "code_vector_search_consent"]
+    protected = [_HEX_EVOLVE_KEY, "code_vector_search_consent", _LOGIN_THEME_KEY]
     if not allow_skill_draft_policy: protected.append('_skill_draft_policy_version')
     if not allow_document_vector_policy: protected.extend(('_document_vector_profile_version','document_vector_profile'))
-    if not allow_binder_catalog: protected.append(_BINDER_CATALOG_KEY)
+    if not allow_binder_catalog: protected.extend((_BINDER_CATALOG_KEY, "journal_folders"))
     if not allow_provider_method_policy: protected.append(_PROVIDER_METHOD_POLICY_KEY)
     if not allow_memory_policy: protected.append(_MEMORY_POLICY_KEY)
     if not allow_legacy_memory: protected.extend(('memory_mode', 'auto_memory', 'memory_enabled', 'memory_question_seeds', 'memory_assistant_interpretation', 'memory_policy_importance_enabled', 'memory_policy_connections_enabled', 'memory_policy_consolidation_enabled', 'memory_policy_consolidation_interval_days', 'memory_shadow_ranking_enabled', 'memory_policy_connections_predicate'))
@@ -421,8 +517,10 @@ def setup_prefs_routes():
         user = get_current_user(request)
         prefs = _load_for_user(user)
         prefs.pop(_BINDER_CATALOG_KEY, None)
+        prefs.pop("journal_folders", None)
         prefs.pop(_HEX_EVOLVE_KEY, None)
         prefs.pop("code_vector_search_consent", None)
+        prefs.pop(_LOGIN_THEME_KEY, None)
         marker=prefs.pop('_document_vector_profile_version',None)
         if type(marker) is not int or marker!=1:prefs.pop('document_vector_profile',None)
         if _MOBILE_CONTROL_SIDE_PREF in prefs:
@@ -731,7 +829,17 @@ def setup_prefs_routes():
 
     @router.get("/{key}")
     async def get_pref(request: Request, key: str):
-        if key in {_BINDER_CATALOG_KEY, _HEX_EVOLVE_KEY}:
+        if key in {_BINDER_CATALOG_KEY, _HEX_EVOLVE_KEY, "journal_folders"}:
+            raise HTTPException(404, "Preference unavailable")
+        if key in {"theme", "custom-themes"}:
+            user, account = binder_owner(request)
+            prefs = _load_for_user(user)
+            result = {"key": key, "value": prefs.get(key), "account_id": account}
+            if key == "theme":
+                result["can_publish_login"] = _can_publish_login_theme(request.app.state.auth_manager, user)
+                result["login_enabled"] = result["can_publish_login"] and prefs.get(_LOGIN_THEME_KEY) is not False
+            return result
+        if key == _LOGIN_THEME_KEY:
             raise HTTPException(404, "Preference unavailable")
         if key == 'memory_policy_consolidation_interval_days':
             user, account = binder_owner(request)
@@ -771,8 +879,36 @@ def setup_prefs_routes():
         from src.openclank.memery_preferences import DEFAULTS
         if key in DEFAULTS:
             raise HTTPException(422, "Use Memery settings to update recall preferences")
-        if key in {_BINDER_CATALOG_KEY, _HEX_EVOLVE_KEY}:
+        if key in {_BINDER_CATALOG_KEY, _HEX_EVOLVE_KEY, "journal_folders"}:
             raise HTTPException(422, "Preference unavailable")
+        if key in {"theme", "custom-themes", _LOGIN_THEME_KEY}:
+            user, account = binder_owner(request)
+            allowed_fields = {"value", "expected_account_id"}
+            if key == "theme" and body.get("initialize") is True:
+                allowed_fields.add("initialize")
+            if set(body) != allowed_fields or body.get("expected_account_id") != account:
+                raise HTTPException(409, "The authenticated account changed or the request is invalid")
+            value = body["value"]
+            manager = request.app.state.auth_manager
+            with PREFERENCE_LOCK:
+                if binder_owner(request) != (user, account) or manager.is_account_lifecycle_fenced(user):
+                    raise HTTPException(409, "The authenticated account changed")
+                prefs = _load_for_user(user)
+                if key == _LOGIN_THEME_KEY:
+                    if type(value) is not bool:
+                        raise HTTPException(422, "Expected a boolean login theme preference")
+                    if not _can_publish_login_theme(manager, user):
+                        raise HTTPException(403, "Only the installation owner can set the sign-in appearance")
+                elif not isinstance(value, dict):
+                    raise HTTPException(422, "Expected a theme object")
+                elif key == "custom-themes":
+                    error = theme_schema.custom_themes_error(value, background_registry.PATTERN_IDS)
+                    if error:
+                        raise HTTPException(422, f"Invalid custom theme: {error}")
+                if not body.get("initialize") or prefs.get(key) is None:
+                    prefs[key] = value
+                    _save_for_user_unlocked(user, prefs)
+            return {"key": key, "value": prefs[key], "account_id": account}
         if key == 'memory_policy_consolidation_interval_days':
             user, account = binder_owner(request)
             if type(body) is not dict or set(body)!={'value','expected_account_id'} or body['expected_account_id']!=account:

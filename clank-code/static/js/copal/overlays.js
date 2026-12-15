@@ -11,13 +11,12 @@
 import { bindMenuDismiss } from '../escMenuStack.js';
 import {
   clearActiveModal,
+  getInputContextEntry,
   registerInputContext,
   setActiveModal,
-  unregisterInputContext,
 } from './inputContext.js';
 
 let overlaySequence = 0;
-const overlayContexts = new WeakMap();
 
 function wireOverlayContext(element, kind) {
   const modalId = `${kind}:${element.id || ++overlaySequence}`;
@@ -28,23 +27,27 @@ function wireOverlayContext(element, kind) {
     blockingModal: true,
     capabilities: { keyboard: true, pointer: true, wheel: true },
   };
-  const unregister = registerInputContext(element, context);
-  const activate = () => setActiveModal(modalId);
+  let unregister = registerInputContext(element, context);
+  // The registry drops a registration whose element left the document. An
+  // overlay that is attached again registers again when it is next used.
+  const activate = () => {
+    if (!getInputContextEntry(element)) unregister = registerInputContext(element, context);
+    setActiveModal(modalId);
+  };
   element.addEventListener('focusin', activate, true);
   element.addEventListener('pointerdown', activate, true);
-  overlayContexts.set(element, { modalId, unregister });
-  return { modalId, unregister };
+  return { modalId, activate, unregister: () => unregister() };
 }
 
 export function wireDialog(dialog, { dismissable = true, restoreFocus = true } = {}) {
   const previous = restoreFocus ? document.activeElement : null;
   const overlay = wireOverlayContext(dialog, 'dialog');
   const openState = new MutationObserver(() => {
-    if (dialog.open) setActiveModal(overlay.modalId);
+    if (dialog.open) overlay.activate();
     else clearActiveModal(overlay.modalId);
   });
   openState.observe(dialog, { attributes:true, attributeFilter:['open'] });
-  if (dialog.open) setActiveModal(overlay.modalId);
+  if (dialog.open) overlay.activate();
   // dismissable:false is best-effort: the platform's close watcher only honors
   // preventDefault on cancel after user activation, so a determined user can
   // always escape. Callers must therefore stay correct when the dialog closes
@@ -93,7 +96,7 @@ export function wirePopover(details) {
   });
   details.addEventListener('toggle', () => {
     if (details.open && !release) {
-      setActiveModal(overlay.modalId);
+      overlay.activate();
       release = bindMenuDismiss(details, () => {
         release = null;
         details.open = false;

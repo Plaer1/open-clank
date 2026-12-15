@@ -31,14 +31,14 @@ def _turn(value):
 
 class RootedAgentFilesClient(AgentFilesClient):
     """Agent Files scope with an independently selected existing History root."""
-    def __init__(self, owner, workspace, *, workspace_id, chat_id, history_root_id, history_root_path):
+    def __init__(self, owner, workspace, *, workspace_id, chat_id, history_root_id, history_root_path, workspace_focus=False):
         if (not isinstance(history_root_id,str) or not history_root_id or not isinstance(history_root_path,str)
                 or not os.path.isabs(history_root_path) or os.path.realpath(history_root_path)!=history_root_path):
             raise ValueError('workflow History root unavailable')
         self._workflow_history_root_id=history_root_id
         self._workflow_history_root_path=history_root_path
         super().__init__(owner,workspace,workspace_id=workspace_id,chat_id=chat_id,
-            registered_only=not history_root_id.startswith(FilesystemRootRegistry.FULL_AGENT_ROOT_PREFIX))
+            workspace_focus=workspace_focus, registered_only=not history_root_id.startswith(FilesystemRootRegistry.FULL_AGENT_ROOT_PREFIX))
         # Files refreshes History before first process start; prime the actual
         # AgentScope so that refresh can select the authorized History root.
         self._service_environment()

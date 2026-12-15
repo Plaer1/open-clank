@@ -1,3 +1,3 @@
-Record “turned left twice” before “was confused.”
+Write “turned left twice” before guessing why the player turned.
 
-A preference statement without an observed attempt cannot tell you whether the rule communicated its effect.
+Ask the tester to try the rule once. Then use what happened to interpret their comments.

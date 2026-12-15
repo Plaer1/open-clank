@@ -1,6 +1,8 @@
 import { describe, expect } from "bun:test"
+import path from "path"
 import { Effect, Layer } from "effect"
 import { Auth } from "../../src/auth"
+import { Global } from "../../src/global"
 import * as CrossSpawnSpawner from "../../src/effect/cross-spawn-spawner"
 import { provideTmpdirInstance } from "../fixture/fixture"
 import { testEffect } from "../lib/effect"
@@ -113,6 +115,27 @@ describe("Auth", () => {
         },
       },
     })
+
+  it.live("mixed API metadata stays on disk when another account is updated", () =>
+    provideTmpdirInstance(() =>
+      Effect.gen(function* () {
+        const file = path.join(Global.Path.data, "auth.json")
+        const original = JSON.parse(store("sk-mixed"))
+        const account = original.pools.xiaomi.accounts["legacy:xiaomi"]
+        account.credential.metadata = { project: "example", platform_linked: true, nested: { version: 1 } }
+        yield* Effect.promise(() => Bun.write(file, JSON.stringify(original)))
+        const auth = yield* Auth.Service
+        expect(yield* auth.get("xiaomi")).toEqual({
+          type: "api", key: "sk-mixed", metadata: { project: "example" },
+        })
+        yield* auth.set("example", { type: "api", key: "sk-other" })
+        const persisted = yield* Effect.promise(() => Bun.file(file).json())
+        expect(persisted.pools.xiaomi.accounts["legacy:xiaomi"].credential).toEqual(account.credential)
+        yield* auth.remove("xiaomi")
+        yield* auth.remove("example")
+      }),
+    ),
+  )
 
   it.live("inject supplies credentials without touching the environment", () =>
     provideTmpdirInstance(() =>

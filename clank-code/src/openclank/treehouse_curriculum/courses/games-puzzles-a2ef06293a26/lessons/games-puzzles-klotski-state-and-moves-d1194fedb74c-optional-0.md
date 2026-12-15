@@ -1,1 +1,1 @@
-A can move right or down initially; B has at least one valid in-bounds empty neighbor; the rejected move identifies overlap or a board boundary.
+A can move right or down at the start. B can move down from (2,1) to (2,2), which is inside the board and empty. Moving B right would put it off the board.

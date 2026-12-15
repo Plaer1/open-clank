@@ -1,1 +1,3 @@
-Use invented recipients and text in the exercise response, not a live mailbox. Include a recipient-resolution check, attachment check and the final authorization step. Reading this plan does not send a message or prove any mail configuration works.
+Use invented contact details to practice resolving a recipient and checking an attachment. Write the message as an unsent draft.
+
+Name the authorization and delivery evidence you would need before reporting a send.

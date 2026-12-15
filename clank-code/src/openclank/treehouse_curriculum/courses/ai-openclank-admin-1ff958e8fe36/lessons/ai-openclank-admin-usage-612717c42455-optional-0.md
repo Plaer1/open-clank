@@ -1,1 +1,3 @@
-If one provider omits cached-token counts, record cached input as unknown. Do not calculate a cache-hit ratio from zero. When comparing delegated work, include workers and synthesis or label the narrower session scope.
+If a provider omits the number of cached tokens, leave the count unknown. A zero would mean the provider actually reported no cached input.
+
+For a delegated task, include both the workers and the final synthesis. If the report covers one session, label that scope.

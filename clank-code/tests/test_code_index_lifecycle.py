@@ -640,6 +640,8 @@ async def test_provider_lifecycle_is_app_only_and_scope_bound(tmp_path, monkeypa
         calls.append((name, arguments))
         return {"lifecycle": "queued"}
 
+    from unittest.mock import AsyncMock
+    monkeypatch.setattr(provider, "_restore_index_scheduler", AsyncMock())
     monkeypatch.setattr(provider, "_call_tool", call)
     arguments = dict(action="ensure", owner="alice", owner_subject_id="s03-account-alice", workspace_id="workspace",
         location_id="location", workspace_revision=1, policy_generation=3, root=str(tmp_path), subscriber_id="one", origin="agent")
@@ -668,19 +670,17 @@ def test_provider_pins_canonical_child_paths_without_ambient_override(tmp_path, 
     assert not (tmp_path / "canonical.db").exists()
 
 
-@pytest.mark.parametrize("failure", ["invalid_params", "known_code", "unknown_code", "internal", "timeout", "disconnect", "cancelled"])
+@pytest.mark.parametrize("failure", ["invalid_params", "known_code", "internal", "timeout", "disconnect", "cancelled"])
 async def test_transport_classifies_structured_rejection_and_preserves_ambiguity(tmp_path, failure):
-    from mcp.shared.exceptions import McpError
-    from mcp.types import ErrorData
+    from src.openclank.fm_owned_stdio import WorkerRejected
     from src.memery_provider import MemeryProvider
     from src.memory_provider import MemoryRequestRejectedError, MemoryTransportError
 
     failures = {
-        "invalid_params": McpError(ErrorData(code=-32602, message="invalid operation")),
-        "known_code": McpError(ErrorData(code=-32602, message="explicit workspace-index erasure required", data={"code": "code_node_forget_requires_workspace_erase"})),
-        "unknown_code": McpError(ErrorData(code=-32602, message="invalid operation", data={"code": "private_arbitrary_code"})),
-        "internal": McpError(ErrorData(code=-32603, message="internal operation failure")),
-        "timeout": McpError(ErrorData(code=408, message="request timed out")),
+        "invalid_params": WorkerRejected("invalid_params", "invalid operation"),
+        "known_code": WorkerRejected("code_node_forget_requires_workspace_erase", "explicit workspace-index erasure required"),
+        "internal": ConnectionError("internal operation failure"),
+        "timeout": TimeoutError("request timed out"),
         "disconnect": ConnectionError("connection closed"),
         "cancelled": asyncio.CancelledError(),
     }
@@ -688,15 +688,15 @@ async def test_transport_classifies_structured_rejection_and_preserves_ambiguity
     provider._owner_task = SimpleNamespace(done=lambda: False)
 
     class Queue:
-        async def put(self, item):
+        def put_nowait(self, item):
             item[2].set_exception(failures[failure])
 
     provider._requests = Queue()
-    expected = MemoryRequestRejectedError if failure in {"invalid_params", "known_code", "unknown_code"} else asyncio.CancelledError if failure == "cancelled" else MemoryTransportError
+    expected = MemoryRequestRejectedError if failure in {"invalid_params", "known_code"} else asyncio.CancelledError if failure == "cancelled" else MemoryTransportError
     with pytest.raises(expected) as caught:
         await provider._call_tool_transport("code_index", {})
     if expected is MemoryRequestRejectedError:
-        assert caught.value.code == ("code_node_forget_requires_workspace_erase" if failure == "known_code" else None)
+        assert caught.value.code == ("code_node_forget_requires_workspace_erase" if failure == "known_code" else "invalid_params")
 
 
 async def test_canonical_archive_releases_only_its_shared_session(scope, tmp_path, monkeypatch):

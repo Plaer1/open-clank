@@ -1,5 +1,7 @@
 # Make a narrow source edit
 
+Source mode shows the text you can edit directly. For a spelling change, inspect the matching text, replace only the intended occurrence, then save and reopen. Colored syntax alone says nothing about whether code runs.
+
 - Source mode exposes text. Highlighting does not prove compilation, execution or a language-server rename.
 - Limit a replacement to the intended identifiers; comments and strings may contain the same word for a different purpose.
 

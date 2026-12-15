@@ -6,9 +6,7 @@ import * as uiModule from './ui.js';
  * In-browser code runner for Python (Pyodide), JavaScript, and HTML
  */
 
-let pyodideInstance = null;
-let pyodideLoading = false;
-const pyodideQueue = [];
+let browserPython;
 
 /**
  * Get or create an output panel below the <pre> element
@@ -142,43 +140,26 @@ function addCloseBtn(_panel) { /* no-op */ }
 /**
  * Lazy-load Pyodide from CDN
  */
-function loadPyodide() {
-  if (pyodideInstance) return Promise.resolve(pyodideInstance);
-  if (pyodideLoading) {
-    return new Promise((resolve, reject) => {
-      pyodideQueue.push({ resolve, reject });
-    });
+async function loadBrowserPython() {
+  // Check the page policy before downloading the runtime. Some Pyodide startup
+  // requests never settle if the shell blocks WebAssembly or CDN connections.
+  try {
+    await WebAssembly.compile(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]));
+  } catch {
+    throw new Error('WebAssembly is unavailable on this page.');
   }
-  pyodideLoading = true;
+  const indexURL = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
+  const { loadClassicScript } = await import('./loadClassicScript.js');
+  await loadClassicScript(indexURL + 'pyodide.js');
+  return window.loadPyodide({ indexURL });
+}
 
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js';
-    script.onload = () => {
-      window.loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.27.5/full/' })
-        .then(py => {
-          pyodideInstance = py;
-          pyodideLoading = false;
-          pyodideQueue.forEach(q => q.resolve(py));
-          pyodideQueue.length = 0;
-          resolve(py);
-        })
-        .catch(err => {
-          pyodideLoading = false;
-          pyodideQueue.forEach(q => q.reject(err));
-          pyodideQueue.length = 0;
-          reject(err);
-        });
-    };
-    script.onerror = () => {
-      pyodideLoading = false;
-      const err = new Error('Failed to load Pyodide');
-      pyodideQueue.forEach(q => q.reject(err));
-      pyodideQueue.length = 0;
-      reject(err);
-    };
-    document.head.appendChild(script);
+function loadPyodide() {
+  browserPython ??= loadBrowserPython().catch(error => {
+    browserPython = null;
+    throw error;
   });
+  return browserPython;
 }
 
 /**

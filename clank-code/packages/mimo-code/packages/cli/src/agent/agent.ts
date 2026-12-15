@@ -27,7 +27,8 @@ import { Skill } from "../skill"
 import { Effect, Context, Layer } from "effect"
 import { InstanceState } from "@/effect"
 import * as Option from "effect/Option"
-import * as OtelTracer from "@effect/opentelemetry/Tracer"
+import * as OtelTracer from "@effect/opentelemetry/OtelTracer"
+import { providerTelemetry } from "@/provider/telemetry"
 
 // Only the original built-in owner may mark its actual post-configuration object.
 const bundledChatPrompts = new WeakMap<object, {prompt:string; mode:string; native:boolean | undefined}>()
@@ -552,13 +553,10 @@ export const layer = Layer.effect(
         const isOpenaiOauth = model.providerID === "openai" && authInfo?.type === "oauth"
 
         const params = {
-          experimental_telemetry: {
-            isEnabled: cfg.experimental?.openTelemetry,
-            tracer,
-            metadata: {
-              userId: cfg.username ?? "unknown",
-            },
-          },
+          allowSystemInMessages: true,
+          telemetry: providerTelemetry(tracer, "agent.generate", {
+            "user.id": cfg.username ?? "unknown",
+          }),
           temperature: 0.3,
           messages: [
             ...(isOpenaiOauth

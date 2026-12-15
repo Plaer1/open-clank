@@ -1,8 +1,10 @@
-# A controller sees a measurement
+# Adjusting difficulty from player attempts
 
-- A difficulty controller acts on observations: a miss count, completion time or damage taken. Those are imperfect proxies for skill.
+A game might widen a timing window after several misses. It can count the misses, but cannot tell from that count alone whether the player is struggling, experimenting, or simply away from the controls.
+
+- A game can watch the number of misses, time taken, or damage received. Each gives an incomplete picture of skill.
 - Separate state, observation, decision and action. If a learner pauses to read, elapsed time may rise while their skill is unchanged.
 - Update gently and test delayed responses. Changing difficulty every instant can make the system chase its own effects.
-- Compare technical efficiency (resources per result), player outcome and resilience. A lean system with no spare capacity may handle disturbances poorly.
+- Ask how much work the system does for each result, whether it helps the player, and how well it handles unexpected events. A system using all its capacity may have trouble recovering from a sudden change.
 
-**Self-check:** Sketch an assist that observes three attempts before changing an input window. Give a false signal, a limit on adjustment and a way to let the player override it.
+**Self-check:** Design a timing assist that waits for three attempts before adjusting. Give an example of three attempts that could mislead it. Set a limit on the adjustment and explain how a player can override it.

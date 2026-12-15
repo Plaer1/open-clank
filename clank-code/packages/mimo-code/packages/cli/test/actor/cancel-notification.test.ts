@@ -1,5 +1,5 @@
 import { NodeFileSystem } from "@effect/platform-node"
-import { FetchHttpClient } from "effect/unstable/http"
+import { FetchHttpClient } from "effect/http"
 import { afterEach, describe, expect } from "bun:test"
 import { Deferred, Effect, Exit, Fiber, Layer, Logger } from "effect"
 import { eq, and } from "drizzle-orm"

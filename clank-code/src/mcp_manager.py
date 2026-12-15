@@ -147,8 +147,8 @@ def mcp_tool_is_readonly(tool: Dict) -> bool:
             read_hint = ann.get("readOnlyHint")
             destructive = ann.get("destructiveHint")
         else:
-            read_hint = getattr(ann, "readOnlyHint", None)
-            destructive = getattr(ann, "destructiveHint", None)
+            read_hint = getattr(ann, "read_only_hint", None)
+            destructive = getattr(ann, "destructive_hint", None)
     if read_hint is True:
         return True
     if read_hint is False or destructive is True:
@@ -168,6 +168,7 @@ class McpManager:
         self._tools: Dict[str, List[Dict]] = {}
         # server_id -> MCP ClientSession
         self._sessions: Dict[str, Any] = {}
+        self._native_mcp_revisions: dict[str, tuple[object, str]] = {}
         # A persistent owner task enters, serves, and exits each MCP transport.
         # AnyIO cancel scopes must be exited by the task that entered them.
         self._connect_tasks: Dict[str, asyncio.Task] = {}
@@ -193,7 +194,7 @@ class McpManager:
             records.append({
                 "name": tool.name,
                 "description": tool.description or "",
-                "input_schema": tool.inputSchema if hasattr(tool, "inputSchema") else {},
+                "input_schema": tool.input_schema,
                 "annotations": getattr(tool, "annotations", None),
             })
         return records
@@ -295,6 +296,7 @@ class McpManager:
             if not ready.done():
                 ready.set_result(False)
             if self._connect_tasks.get(server_id) is current:
+                self._native_mcp_revisions.pop(server_id, None)
                 if observed:
                     self._observations.update(server_id, observed[0], status='error' if failed else 'disconnected')
                 self._connect_tasks.pop(server_id, None)
@@ -368,6 +370,15 @@ class McpManager:
                 or server_id in self._sessions
             ):
                 await self.disconnect_server(server_id)
+            from src.openclank.native_mcp_tools import server_revision
+
+            revision = await asyncio.to_thread(server_revision, server_id) if not self.is_builtin(server_id) else None
+            if revision and (revision.name, revision.transport) != (name, transport):
+                revision = None
+            if revision and (revision.command, revision.args, revision.env, revision.url) != (
+                command, args or [], env or {}, url,
+            ):
+                revision = None
             if transport == "stdio":
                 res = await self._connect_stdio(server_id, name, command, args or [], env or {})
             elif transport == "sse":
@@ -379,6 +390,9 @@ class McpManager:
                 res = False
             if res:
                 self._generation += 1
+                session = self._sessions.get(server_id)
+                if session is not None and revision is not None:
+                    self._native_mcp_revisions[server_id] = (session, revision.digest)
             return res
         except Exception as e:
             logger.error(f"Failed to connect MCP server {name} ({server_id}): {e}")
@@ -578,12 +592,13 @@ class McpManager:
 
             async def _open(stack: AsyncExitStack):
                 from mcp import ClientSession
-                from mcp.client.streamable_http import streamablehttp_client
+                from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
                 from src.mcp_oauth import build_provider
 
                 provider = build_provider(server_id, url, on_redirect=_on_redirect)
-                read_stream, write_stream, _get_session_id = await stack.enter_async_context(
-                    streamablehttp_client(url, auth=provider)
+                client = await stack.enter_async_context(create_mcp_http_client(auth=provider))
+                read_stream, write_stream = await stack.enter_async_context(
+                    streamable_http_client(url, http_client=client)
                 )
                 session = await stack.enter_async_context(ClientSession(read_stream, write_stream))
                 await session.initialize()
@@ -610,6 +625,7 @@ class McpManager:
             return False
 
     async def disconnect_server(self, server_id: str):
+        self._native_mcp_revisions.pop(server_id, None)
         """Disconnect a generic MCP server; Browser clients require their adapter."""
         if server_id in self._protected_browser_clients or str(server_id).startswith(_BROWSER_CLIENT_PREFIX):
             raise PermissionError("Protected Browser clients are controlled by the Browser adapter")
@@ -773,14 +789,14 @@ class McpManager:
                 output_parts.append(content.text)
             elif getattr(content, 'type', '') == 'image' and hasattr(content, 'data'):
                 # Image content (e.g. Playwright screenshots)
-                mime = getattr(content, 'mimeType', 'image/png')
+                mime = content.mime_type
                 images.append({"data": content.data, "mimeType": mime})
                 output_parts.append(f"[Screenshot captured ({mime})]")
             elif hasattr(content, 'data'):
                 output_parts.append(str(content.data))
 
         output = "\n".join(output_parts)
-        is_error = getattr(result, 'isError', False)
+        is_error = result.is_error
 
         result_dict = {
             "stdout": output if not is_error else "",
@@ -915,6 +931,25 @@ class McpManager:
         if observation and observation['status'] in {'connected', 'degraded'} and server_id not in self._sessions:
             observation['status'] = 'stale'
         return observation
+
+    def native_mcp_tool_names(self):
+        return tuple(
+            (server_id, tool["name"])
+            for server_id in self._native_mcp_revisions.copy()
+            for tool in tuple(self._tools.get(server_id, ()))
+        )
+
+    def native_mcp_identity(self, server_id, tool_name):
+        from src.openclank.native_mcp_tools import native_mcp_schema
+
+        opening = self._native_mcp_revisions.get(server_id)
+        observation = self.get_observation(server_id)
+        if (opening is None or not observation or observation["status"] != "connected"
+                or self._sessions.get(server_id) is not opening[0]):
+            return None
+        matches = [tool for tool in self._tools.get(server_id, ()) if tool["name"] == tool_name]
+        schema = native_mcp_schema(server_id, matches[0]) if len(matches) == 1 else None
+        return (opening[0], observation["generation"], opening[1], schema) if schema else None
 
     def get_server_status(self, server_id: str) -> Dict:
         """Get generic server status; protected Browser IDs are opaque."""

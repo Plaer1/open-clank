@@ -53,6 +53,6 @@ codex plugin add openclank@personal
 python3 ~/plugins/openclank/scripts/openclank_api.py capabilities
 ```
 
-Codex must use `/api/codex/*` endpoints. SSH, Docker, direct Python imports, database queries, and MCP internals bypass Open Clank Settings and must not be used for user data access.
+Codex must use `/api/codex/*` endpoints. SSH, container shells, direct Python imports, database queries, and MCP internals bypass Open Clank Settings and must not be used for user data access.
 
 [Setup](../../docs/setup.md) · [Security](../../SECURITY.md)

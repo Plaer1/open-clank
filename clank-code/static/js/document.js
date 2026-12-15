@@ -9539,12 +9539,8 @@ function _wireExpandedDocumentEditor(textarea) {
   function ensureDocx() {
     if (_docxReady) return _docxReady;
     if (window.docx) return (_docxReady = Promise.resolve());
-    _docxReady = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = '/static/lib/docx.umd.min.js';
-      s.onload = resolve;
-      s.onerror = () => reject(new Error('Failed to load DOCX library'));
-      document.head.appendChild(s);
+    _docxReady = import('/static/lib/document-bundles/word.js').then(docx => {
+      window.docx = docx;
     });
     return _docxReady;
   }
@@ -9553,12 +9549,8 @@ function _wireExpandedDocumentEditor(textarea) {
   function ensureHtml2Pdf() {
     if (_html2pdfReady) return _html2pdfReady;
     if (window.html2pdf) return (_html2pdfReady = Promise.resolve());
-    _html2pdfReady = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = '/static/lib/html2pdf.bundle.min.js';
-      s.onload = resolve;
-      s.onerror = () => reject(new Error('Failed to load PDF library'));
-      document.head.appendChild(s);
+    _html2pdfReady = import('/static/lib/document-bundles/pdf.js').then(({ default: html2pdf }) => {
+      window.html2pdf = html2pdf;
     });
     return _html2pdfReady;
   }

@@ -74,7 +74,7 @@ def test_vendor_manifest_pins_toolchain_lock_catalog_and_license():
     manifest = engine_build.load_vendor_manifest(ROOT)
     vendor = ROOT / "packages" / "mimo-code"
 
-    assert manifest["toolchain"]["bun"]["version"] == "1.4.0"
+    assert manifest["toolchain"]["bun"]["version"] == "1.4.5"
     assert set(manifest["build"]["tier_1_targets"]) == {
         "linux-x64",
         "linux-arm64",
@@ -105,8 +105,8 @@ def test_build_generation_is_offline_and_bun_version_is_exact():
     assert '"test", "tool", "fixtures", "models-api.json"' in generate
     assert "MODELS_DEV_API_JSON" not in generate
     assert "process.versions.bun !== expectedBunVersion" in version
-    assert "bun ci" in build
-    assert "bun install" not in build
+    assert "${process.execPath} ci" in build
+    assert "${process.execPath} install" not in build
     assert "splitting: false" in build
 
 
@@ -243,7 +243,16 @@ def test_source_fingerprint_distinguishes_admitted_config_and_similar_directory_
     admitted.mkdir()
     (admitted / "config.ts").write_text("export const value = 1\n", encoding="utf-8")
     (source / ".env.example").write_text("PLACEHOLDER=value\n", encoding="utf-8")
+    sdk_generations = [source / "packages/sdk/src/gen", source / "packages/sdk/src/v2/gen"]
+    for directory in sdk_generations:
+        directory.mkdir(parents=True)
+        (directory / "sdk.gen.ts").write_text("export const method = 1\n", encoding="utf-8")
     initial = engine_build.source_fingerprint(source)
+    for directory in sdk_generations:
+        generated = directory / "sdk.gen.ts"
+        generated.write_text("export const method = 2\n", encoding="utf-8")
+        assert engine_build.source_fingerprint(source) != initial
+        generated.write_text("export const method = 1\n", encoding="utf-8")
 
     (admitted / "config.ts").write_text("export const value = 2\n", encoding="utf-8")
     assert engine_build.source_fingerprint(source) != initial

@@ -4,7 +4,7 @@
 //! receipts. It never performs a live mutation and never replays one during reconciliation.
 
 use crate::retention::{BudgetError, ExpiryRecord, ExpiryState, PersistedReservation, PolicySet};
-use redb::{Database, ReadableTable, ReadableTableMetadata, TableDefinition};
+use redb::{Database, ReadableDatabase, ReadableTable, ReadableTableMetadata, TableDefinition};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -622,7 +622,7 @@ fn origin_scope(record:&ActionRecord)->CatalogResult<Option<String>> {
     let Some(origin)=record.managed_tool_origin_v1.as_ref().filter(|o|o.is_valid()) else{return Ok(None)};
     let bytes=serde_json::to_vec(&(&record.actor_account_id,&record.resource_key.workspace_id,&origin.host_chat_id,
         &origin.engine_session_id,&origin.root_operation_id,&origin.actor_id,origin.execution_revision,&origin.inner_turn_id))?;
-    Ok(Some(format!("{:x}",Sha256::digest(bytes))))
+    Ok(Some(hex::encode(Sha256::digest(bytes))))
 }
 
 pub(crate) fn ordered_keys(record:&ActionRecord)->CatalogResult<(BTreeSet<String>,BTreeSet<String>)> {
@@ -787,7 +787,7 @@ fn prepare_index_copy(source: &Path, destination: &Path, batch: usize, ordered:b
     verify_file.sync_all()?;
     if let Some(file) = target_file.as_mut() { file.sync_all()?; }
     drop(verify_file); drop(target_file);
-    let source_digest = format!("{:x}", digest.finalize());
+    let source_digest = hex::encode(digest.finalize());
     let identity = std::fs::symlink_metadata(&target)?;
     let source_text = source_path.to_str().ok_or("source path is not UTF-8")?.to_owned();
     // Never open an arbitrary existing destination through recovering redb.
@@ -803,7 +803,7 @@ fn prepare_index_copy(source: &Path, destination: &Path, batch: usize, ordered:b
         let inspect_metadata = inspect_file.metadata()?;
         let owned_inspect = OwnedVerification { path: inspect_path.clone(), dev: inspect_metadata.dev(), ino: inspect_metadata.ino() };
         std::io::copy(&mut existing, &mut inspect_file)?; inspect_file.sync_all()?; drop(inspect_file);
-        let inspection = Database::open(&inspect_path)?;
+        let inspection = crate::catalog_format::open_owned_copy(&inspect_path)?;
         {
             let read = inspection.begin_read()?; let meta = read.open_table(META)?;
             let schema: u32 = serde_json::from_slice(meta.get("schema")?.ok_or("copy schema missing")?.value())?;
@@ -814,8 +814,8 @@ fn prepare_index_copy(source: &Path, destination: &Path, batch: usize, ordered:b
         }
         drop(inspection); drop(owned_inspect); drop(existing);
     }
-    let verification = Database::open(&verify_path)?;
-    let copy = Database::open(&target)?;
+    let verification = crate::catalog_format::open_owned_copy(&verify_path)?;
+    let copy = crate::catalog_format::open_owned_copy(&target)?;
     let after_open = std::fs::symlink_metadata(&target)?;
     if !after_open.file_type().is_file() || after_open.dev() != identity.dev() || after_open.ino() != identity.ino() { return Err("copy identity changed".into()); }
     let baseline = verification.begin_read()?;
@@ -970,7 +970,7 @@ fn prepare_index_copy(source: &Path, destination: &Path, batch: usize, ordered:b
     }
     input.seek(SeekFrom::Start(0))?; let mut final_digest = Sha256::new();
     loop { let count = input.read(&mut buffer)?; if count == 0 { break; } final_digest.update(&buffer[..count]); }
-    if format!("{:x}", final_digest.finalize()) != source_digest { return Err("source changed during preparation".into()); }
+    if hex::encode(final_digest.finalize()) != source_digest { return Err("source changed during preparation".into()); }
     let incarnation=if origin_profile {
         let mut random=[0u8;32];std::fs::File::open("/dev/urandom")?.read_exact(&mut random)?;
         Some(random.iter().map(|byte|format!("{byte:02x}")).collect::<String>())
@@ -1006,7 +1006,7 @@ mod change_index_tests {
         {use sha2::{Digest,Sha256};use std::os::unix::fs::MetadataExt;let resume=temp.path().join("resume.redb");std::fs::copy(&source,&resume).unwrap();
             {let db=Database::open(&resume).unwrap();let identity=std::fs::metadata(&resume).unwrap();let read=db.begin_read().unwrap();let actions=read.open_table(ACTIONS).unwrap();let first:ActionRecord=serde_json::from_slice(actions.get("a").unwrap().unwrap().value()).unwrap();drop(actions);drop(read);
             let write=db.begin_write().unwrap();write.delete_table(CHANGE_INDEX).unwrap();write.delete_table(CHANGE_REVISIONS).unwrap();{let _=write.open_table(CHANGE_INDEX).unwrap();let _=write.open_table(CHANGE_REVISIONS).unwrap();let _=write.open_table(TIME_INDEX).unwrap();let _=write.open_table(ORIGIN_INDEX).unwrap();}write_change_index(&write,None,&first).unwrap();write_ordered_indexes(&write,None,&first).unwrap();
-            let saved=CopyPreparation{version:2,source_path:source.canonicalize().unwrap().to_str().unwrap().into(),source_digest:format!("{:x}",Sha256::digest(&original)),copy_device:identity.dev(),copy_inode:identity.ino(),last_action:Some("a".into())};{let mut meta=write.open_table(META).unwrap();meta.remove(CHANGE_INDEX_COMPLETE).unwrap();meta.remove(CHANGE_INDEX_POLICY).unwrap();meta.insert(CHANGE_PREPARING,serde_json::to_vec(&saved).unwrap().as_slice()).unwrap();}write.commit().unwrap();}
+            let saved=CopyPreparation{version:2,source_path:source.canonicalize().unwrap().to_str().unwrap().into(),source_digest:hex::encode(Sha256::digest(&original)),copy_device:identity.dev(),copy_inode:identity.ino(),last_action:Some("a".into())};{let mut meta=write.open_table(META).unwrap();meta.remove(CHANGE_INDEX_COMPLETE).unwrap();meta.remove(CHANGE_INDEX_POLICY).unwrap();meta.insert(CHANGE_PREPARING,serde_json::to_vec(&saved).unwrap().as_slice()).unwrap();}write.commit().unwrap();}
             prepare_ordered_index_copy(&source,&resume,1).unwrap();let resumed=Catalog::open(&resume,"owner").unwrap();assert_eq!(resumed.ordered_changes("owner",&key,Some("a"),None,None,10).unwrap().items.len(),3);assert_eq!(std::fs::read(&source).unwrap(),original);
         }
         let c=Catalog::open(&target,"owner").unwrap();{let read=c.db.begin_read().unwrap();let meta=read.open_table(META).unwrap();let schema:u32=serde_json::from_slice(meta.get("schema").unwrap().unwrap().value()).unwrap();assert_eq!(schema,3);assert_ne!(schema,2,"format-2 opener refuses this profile");}let page=c.ordered_changes("owner",&key,None,None,None,1).unwrap();assert_eq!(page.items[0].0.action_id,"a");
@@ -1094,7 +1094,7 @@ mod change_index_tests {
             write.delete_table(CHANGE_INDEX).unwrap(); write.delete_table(CHANGE_REVISIONS).unwrap();
             { let _index = write.open_table(CHANGE_INDEX).unwrap(); let _revisions = write.open_table(CHANGE_REVISIONS).unwrap(); }
             write_change_index(&write, None, &action("a", &key)).unwrap();
-            let saved = CopyPreparation {version:1,source_path:source.canonicalize().unwrap().to_str().unwrap().into(),source_digest:format!("{:x}",Sha256::digest(&original)),copy_device:identity.dev(),copy_inode:identity.ino(),last_action:Some("a".into())};
+            let saved = CopyPreparation {version:1,source_path:source.canonicalize().unwrap().to_str().unwrap().into(),source_digest:hex::encode(Sha256::digest(&original)),copy_device:identity.dev(),copy_inode:identity.ino(),last_action:Some("a".into())};
             { let mut meta=write.open_table(META).unwrap();meta.insert(CHANGE_PREPARING,serde_json::to_vec(&saved).unwrap().as_slice()).unwrap(); }
             write.commit().unwrap();
         }
@@ -1132,7 +1132,7 @@ impl Catalog {
             let revision=serde_json::from_slice::<u64>(revisions.get(scope.as_str())?.ok_or("workspace revision unavailable")?.value())?;
             scopes.push((scope.clone(),resource,revision));if scopes.len()>32{return Err("workspace scope overflow".into())}seek=format!("{scope};");
         }
-        let scope_digest=format!("{:x}",Sha256::digest(serde_json::to_vec(&scopes.iter().map(|(s,_,r)|(s,r)).collect::<Vec<_>>())?));
+        let scope_digest=hex::encode(Sha256::digest(serde_json::to_vec(&scopes.iter().map(|(s,_,r)|(s,r)).collect::<Vec<_>>())?));
         if last.as_ref().is_some_and(|(_,id,scope)|id.is_empty() || id.len()>512 || !scopes.iter().any(|(known,_,_)|known==scope)) {return Err("workspace cursor unavailable".into())}
         if expected_incarnation.is_some_and(|v|v!=incarnation) || expected_scopes.is_some_and(|v|v!=scope_digest) {return Err("stale workspace cursor".into())}
         if fence_only {return Ok((incarnation,scope_digest,Vec::new(),None))}
@@ -1283,34 +1283,42 @@ impl Catalog {
         Ok(IndexedChangePage { revision, items, next_action_id })
     }
 
+    fn validate_existing(db: &Database) -> CatalogResult<()> {
+        let read = db.begin_read()?;
+        let meta = read.open_table(META).map_err(|_| "missing history catalog metadata; use .clanker/tools/native/history catalog conversion")?;
+        let schema = meta.get("schema")?.ok_or("unversioned history catalog; use .clanker/tools/native/history catalog conversion")?;
+        let stored: u32 = serde_json::from_slice(schema.value())?;
+        if !matches!(stored, SCHEMA_VERSION | LEGACY_SCHEMA_VERSION | ORDERED_SCHEMA_VERSION | CHECKPOINT_SCHEMA_VERSION | ORIGIN_SCHEMA_VERSION) { return Err(format!("unsupported history catalog schema {stored}").into()); }
+        if meta.get(CHANGE_PREPARING)?.is_some() { return Err("catalog copy preparation incomplete".into()); }
+        if stored==ORIGIN_SCHEMA_VERSION && !meta.get(ORIGIN_INCARNATION)?.is_some_and(|v|v.value().len()==64 && v.value().iter().all(u8::is_ascii_hexdigit)) {return Err("origin catalog incarnation unavailable".into());}
+        if stored==ORIGIN_SCHEMA_VERSION {read.open_table(ORIGIN_TIME_INDEX).map_err(|_|"origin time index unavailable")?;}
+        if matches!(stored, SCHEMA_VERSION | ORDERED_SCHEMA_VERSION | CHECKPOINT_SCHEMA_VERSION | ORIGIN_SCHEMA_VERSION) && (!meta.get(CHANGE_INDEX_COMPLETE)?.is_some_and(|v| v.value() == b"true") ||
+            !meta.get(CHANGE_INDEX_POLICY)?.is_some_and(|v| v.value() == CHANGE_POLICY_VALUE)) { return Err("change index policy unavailable".into()); }
+        for table in [ACTIONS, POLICIES, RESERVATIONS, EXPIRY, RESTORES] {
+            read.open_table(table).map_err(|_| "missing current history catalog table; use .clanker/tools/native/history catalog conversion")?;
+        }
+        if matches!(stored, SCHEMA_VERSION | ORDERED_SCHEMA_VERSION | CHECKPOINT_SCHEMA_VERSION | ORIGIN_SCHEMA_VERSION) {
+            read.open_table(CHANGE_INDEX).map_err(|_| "missing change index")?;
+            read.open_table(CHANGE_REVISIONS).map_err(|_| "missing change revisions")?;
+        }
+        if matches!(stored, ORDERED_SCHEMA_VERSION | CHECKPOINT_SCHEMA_VERSION | ORIGIN_SCHEMA_VERSION) {
+            if !meta.get(ORDERED_POLICY)?.is_some_and(|v|v.value()==ORDERED_POLICY_VALUE) {return Err("ordered index policy unavailable".into());}
+            read.open_table(TIME_INDEX).map_err(|_|"missing recorded time index")?;
+            read.open_table(ORIGIN_INDEX).map_err(|_|"missing origin index")?;
+        }
+        Ok(())
+    }
+
     pub fn open(path: impl AsRef<Path>, account_id: &str) -> CatalogResult<Self> {
         let path = path.as_ref().to_path_buf();
         let existing = path.exists();
-        let db = if existing { Database::open(&path)? } else { Database::create(&path)? };
-        if existing {
-            let read = db.begin_read()?;
-            let meta = read.open_table(META).map_err(|_| "missing history catalog metadata; use .clanker/tools/native/history catalog conversion")?;
-            let schema = meta.get("schema")?.ok_or("unversioned history catalog; use .clanker/tools/native/history catalog conversion")?;
-            let stored: u32 = serde_json::from_slice(schema.value())?;
-            if !matches!(stored, SCHEMA_VERSION | LEGACY_SCHEMA_VERSION | ORDERED_SCHEMA_VERSION | CHECKPOINT_SCHEMA_VERSION | ORIGIN_SCHEMA_VERSION) { return Err(format!("unsupported history catalog schema {stored}").into()); }
-            if meta.get(CHANGE_PREPARING)?.is_some() { return Err("catalog copy preparation incomplete".into()); }
-            if stored==ORIGIN_SCHEMA_VERSION && !meta.get(ORIGIN_INCARNATION)?.is_some_and(|v|v.value().len()==64 && v.value().iter().all(u8::is_ascii_hexdigit)) {return Err("origin catalog incarnation unavailable".into());}
-            if stored==ORIGIN_SCHEMA_VERSION {read.open_table(ORIGIN_TIME_INDEX).map_err(|_|"origin time index unavailable")?;}
-            if matches!(stored, SCHEMA_VERSION | ORDERED_SCHEMA_VERSION | CHECKPOINT_SCHEMA_VERSION | ORIGIN_SCHEMA_VERSION) && (!meta.get(CHANGE_INDEX_COMPLETE)?.is_some_and(|v| v.value() == b"true") ||
-                !meta.get(CHANGE_INDEX_POLICY)?.is_some_and(|v| v.value() == CHANGE_POLICY_VALUE)) { return Err("change index policy unavailable".into()); }
-            for table in [ACTIONS, POLICIES, RESERVATIONS, EXPIRY, RESTORES] {
-                read.open_table(table).map_err(|_| "missing current history catalog table; use .clanker/tools/native/history catalog conversion")?;
-            }
-            if matches!(stored, SCHEMA_VERSION | ORDERED_SCHEMA_VERSION | CHECKPOINT_SCHEMA_VERSION | ORIGIN_SCHEMA_VERSION) {
-                read.open_table(CHANGE_INDEX).map_err(|_| "missing change index")?;
-                read.open_table(CHANGE_REVISIONS).map_err(|_| "missing change revisions")?;
-            }
-            if matches!(stored, ORDERED_SCHEMA_VERSION | CHECKPOINT_SCHEMA_VERSION | ORIGIN_SCHEMA_VERSION) {
-                if !meta.get(ORDERED_POLICY)?.is_some_and(|v|v.value()==ORDERED_POLICY_VALUE) {return Err("ordered index policy unavailable".into());}
-                read.open_table(TIME_INDEX).map_err(|_|"missing recorded time index")?;
-                read.open_table(ORIGIN_INDEX).map_err(|_|"missing origin index")?;
-            }
-        }
+        let db = if existing {
+            let db = crate::catalog_format::open_existing(&path, Self::validate_existing)?;
+            Self::validate_existing(&db)?;
+            db
+        } else {
+            crate::catalog_format::open_current(&path, true)?
+        };
         let catalog = Self {
             db: Arc::new(db),
             path,

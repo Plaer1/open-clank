@@ -17,6 +17,8 @@ def refresh(bundle, native, output):
     package.verify_bundle(bundle)
     if any((bundle / '_internal/bin' / name).exists() or (native / name).exists() for name in (package.OPTIONAL_CAPTURE, package.OPTIONAL_FRAME)):
         raise RuntimeError('Optional capture requires a fresh package build and notices')
+    if (bundle / '_internal/bin' / package.NATIVE_SUPERVISOR).exists():
+        raise RuntimeError('Native agent pair requires a fresh package build')
     if output.exists(): raise RuntimeError('Refresh output exists; preserve it')
     original = json.loads((bundle / 'build-provenance.json').read_text())
     before = {item['path']:item['sha256'] for item in original['source_inputs']}

@@ -1,3 +1,3 @@
-Evaluate the incumbent's future decision before the entrant's current one.
+Decide what the existing player would do if someone entered. Use that answer when deciding whether to enter.
 
-Do not treat an announced threat as a binding action.
+A promised threat matters here only if the existing player has a reason to carry it out.

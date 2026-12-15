@@ -1,6 +1,7 @@
 # Attach to the intended document
 
-- An attachment belongs to a resource and insertion position. Save and reopen the same resource to inspect its persisted reference.
+When you insert an attachment into a note, check which note is open and where the cursor is. Save and reopen that note to see whether the attachment reference was stored at the intended position.
+
 - Delayed operations must retain their intended target or ask you to retarget; current focus alone is not consent to change destinations.
 
 **Offline asset specification:** blue-square.png, 16 × 16 pixels, fully opaque blue; original first-party practice asset, MIT; alt text `Solid blue square`. No generated file or real upload is claimed here.

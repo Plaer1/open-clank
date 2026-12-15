@@ -1,3 +1,7 @@
+import { request, isAborted } from './util/request.js';
+import { inventory } from './storage.js';
+import { capability } from './platform.js';
+
 // Explicit owner-scoped inventory; this panel has no deletion authority.
 export function mountStorageInventory(root) {
   let controller = null, epoch = 0;
@@ -8,6 +12,16 @@ export function mountStorageInventory(root) {
   const output = document.createElement('div'); output.className = 'logging-source'; output.textContent = 'Not measured.';
   root.replaceChildren(title, hint, button, output);
   const clear = () => { epoch++; controller?.abort(); controller = null; output.textContent = 'Not measured.'; };
+  // What this browser itself holds, against the key registry (storageKeys.js).
+  const browserRows = () => {
+    const held = inventory(), unknown = held.filter(row => !row.declared).map(row => row.key);
+    const state = area => { const answer = capability(area); return answer.available ? 'available' : answer.reason; };
+    return [
+      ['Browser storage, local / session', `${state('localStorage')} / ${state('sessionStorage')}`],
+      ['Browser storage, keys / bytes', `${held.length} / ${held.reduce((sum, row) => sum + row.bytes, 0)}`],
+      ['Browser storage keys not in the registry', unknown.length ? `${unknown.length}: ${unknown.slice(0, 5).join(', ')}${unknown.length > 5 ? ', …' : ''}` : 'none'],
+    ];
+  };
   const render = value => {
     const capture = value.capture || {}, artifacts = value.artifacts || {};
     const rows = [
@@ -23,6 +37,7 @@ export function mountStorageInventory(root) {
       ['Account media, acknowledged records / recorded bytes', `${artifacts.account_media?.acknowledged?.records ?? 'unknown'} / ${artifacts.account_media?.acknowledged?.recorded_bytes ?? 'unknown'}`],
       ['Physical unique disk usage', 'not measured'],
       ['Files and vault, Lore, chat archive, native memory and code index', 'not measured'],
+      ...browserRows(),
     ];
     output.replaceChildren(...rows.map(([label, amount]) => { const row = document.createElement('p'); row.textContent = `${label}: ${amount ?? 'unknown'}`; return row; }));
   };
@@ -31,13 +46,11 @@ export function mountStorageInventory(root) {
     if (!originalAccount) { output.textContent = 'Account unavailable.'; return; }
     controller = new AbortController(); output.textContent = 'Measuring…';
     try {
-      const response = await fetch('/api/diagnostics/storage', {credentials:'same-origin', cache:'no-store', signal:controller.signal});
-      if (!response.ok) throw new Error('Storage inventory unavailable');
-      const value = await response.json();
+      const value = await request('/api/diagnostics/storage', {cache:'no-store', signal:controller.signal});
       if (serial !== epoch || originalAccount !== account() || !root.isConnected) return;
       render(value);
     } catch (error) {
-      if (serial === epoch && originalAccount === account() && error.name !== 'AbortError' && root.isConnected) output.textContent = 'Storage inventory unavailable.';
+      if (serial === epoch && originalAccount === account() && !isAborted(error) && root.isConnected) output.textContent = 'Storage inventory unavailable.';
     }
   };
   button.addEventListener('click', refresh);

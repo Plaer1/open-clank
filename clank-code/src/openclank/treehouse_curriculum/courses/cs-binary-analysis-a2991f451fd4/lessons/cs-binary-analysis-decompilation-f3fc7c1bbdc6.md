@@ -1,5 +1,7 @@
 # Infer source structure cautiously
 
+A decompiler proposes source-like code from machine instructions. Several source expressions can produce the same instructions. An observed addition gives evidence about the calculation while leaving the original variable name unknown.
+
 - A decompiler reconstructs expressions and control flow; original source names, comments and intent may be unrecoverable.
 - This hand-authored excerpt supplies instruction evidence; it is not a recorded tool run. Given: SP+12 stores32-bit value2.
 

@@ -363,7 +363,7 @@ fn linux_native_content_admission_bounds_and_revalidation() {
     let render=|broker: &ThumbnailBroker| broker.render_app(&engine,&scope,&image,&generation,ThumbnailRequest::new(32,32,1.).with_deadline(Duration::from_secs(8)),ThumbnailCancellationToken::new());
     let result=render(&broker).unwrap();
     let mut reader=png::Decoder::new(std::io::Cursor::new(result.bytes)).read_info().unwrap();
-    let mut bytes=vec![0;reader.output_buffer_size()]; let frame=reader.next_frame(&mut bytes).unwrap();
+    let mut bytes=vec![0;reader.output_buffer_size().unwrap()]; let frame=reader.next_frame(&mut bytes).unwrap();
     assert_eq!((frame.width,frame.height),(32,16)); assert_eq!(&bytes[..4],&[200,30,70,255]);
     assert_eq!(broker.render_app(&engine,&scope,directory.path(),&generation,ThumbnailRequest::new(32,32,1.),ThumbnailCancellationToken::new()),Err(ThumbnailError::NotEligible));
     let outside=tempdir().unwrap(); let denied=outside.path().join("denied.png");fs::write(&denied,TEST_PNG).unwrap();

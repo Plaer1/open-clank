@@ -27,3 +27,26 @@ test('rare inversion uses the one-in-ten-thousand spawn threshold', () => {
   assert.equal(make(JUNCTION_RARE_UPWARD_PROBABILITY - Number.EPSILON).direction, -1);
   assert.equal(make(JUNCTION_RARE_UPWARD_PROBABILITY).direction, 1);
 });
+
+for (const mode of ['matrix', 'emoji']) {
+  test(`${mode} trails remember prior head states and reset between lanes`, () => {
+    const scene = createJunctionRainScene({ width: 80, height: 180, mode, emojiCharset: '🌵🌙',
+      controls: { flicker: 1, rareUpward: false }, random: () => .25 });
+    assert.equal(scene.controls.speed, .33);
+    const head = scene.drops[0];
+    const before = { y: head.y, ch: head.ch, emoji: head.emoji, asset: head.emoji ? {} : null };
+    head.paintedAsset = before.asset;
+    head.emojiAssetId = 'previous';
+    head.themeEmojiAssetAssigned = true;
+    stepJunctionRain(scene, { deltaSeconds: .05, random: () => .99 });
+    assert.deepEqual(head.trail[0], before);
+    assert.notEqual(head.ch, before.ch);
+    assert.equal(head.themeEmojiAssetAssigned, false);
+    for (let frame = 0; frame < 90; frame++) stepJunctionRain(scene, { deltaSeconds: .05 });
+    assert.ok(head.trail.length > 1 && head.trail.length <= 4);
+    assert.ok(head.trail.every(sample => sample.y < head.y));
+    head.y = scene.height + 10 * head.drawSize;
+    stepJunctionRain(scene, { deltaSeconds: .05 });
+    assert.equal(head.trail.length, 0);
+  });
+}

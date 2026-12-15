@@ -50,6 +50,7 @@ class LooseCopalRepository:
         # source conversion must not refresh unrelated owner records as a
         # side effect. Ordinary repositories keep the full refresh behavior.
         self._refresh_prefix = refresh_prefix
+        self._graph_projection = (None, {})
         self.data_dir = Path(data_dir).expanduser().resolve()
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self._guarded = GuardedCommitCoordinator(self.data_dir)
@@ -1583,7 +1584,9 @@ class LooseCopalRepository:
         )
         return receipt
 
-    def _refresh_external_files(self, vault: Path, manifest: dict[str, Any]) -> None:
+    def _refresh_external_files(
+        self, vault: Path, manifest: dict[str, Any], *, document_ids: list[str] | None = None, directory: str = "",
+    ) -> None:
         """Refresh mutable local files and canonical reference metadata.
 
         Shared official records never probe an owner vault path.  Their source
@@ -1591,8 +1594,13 @@ class LooseCopalRepository:
         one operation so pagination and indexes receive an invalidation.
         """
         changed = False
-        for record in manifest.get("documents", {}).values():
+        documents = manifest.get("documents", {})
+        records = documents.values() if document_ids is None else (documents.get(value) for value in document_ids)
+        prefix = f"{directory}/" if directory else ""
+        for record in records:
             if not isinstance(record, dict) or record.get("trashed"):
+                continue
+            if prefix and not str(record.get("name") or "").startswith(prefix):
                 continue
             if self._refresh_prefix is not None and not str(record.get("name") or "").startswith(self._refresh_prefix):
                 continue
@@ -1870,11 +1878,26 @@ class LooseCopalRepository:
                 expected=args.get("expected"),
             )
         vault, manifest = self._scope(args)
-        if self._refresh_prefix is None and operation in {"status", "scoped_status", "metadata_page", "list", "index", "search", "reference_snapshot"}:
+        if self._refresh_prefix is None and operation in {"status", "scoped_status", "metadata_page", "list", "index", "search", "reference_snapshot", "graph_snapshot"}:
             manifest = self._ensure_official_references(vault, manifest, args)
         action_id = str(args.get("action_id") or args.get("actionId") or args.get("commandId") or "").strip() or None
         documents = manifest["documents"]
-        self._refresh_external_files(vault, manifest)
+        selected_ids = None
+        if operation == "get" and args.get("expected_head"):
+            selected_ids = [str(args.get("id") or "")]
+        elif operation == "read_selected":
+            selected_ids = args["ids"]
+        directory = str(args.get("directory") or "") if operation == "metadata_page" else ""
+        self._refresh_external_files(vault, manifest, document_ids=selected_ids, directory=directory)
+        if operation == "read_selected":
+            rows, missing = [], []
+            for document_id in selected_ids:
+                record = documents.get(document_id)
+                if not isinstance(record, dict) or record.get("trashed") or record.get("kind") in {"compatibility", "copal-operation"}:
+                    missing.append(document_id)
+                else:
+                    rows.append(self._record_doc(vault, record, include_body=True))
+            return {"docs": rows, "missing": missing}
         if operation == "open_default_journal":
             self._validate_mutable_owner(args.get("owner"))
             if args.get("workspace_id") != "default":
@@ -1942,13 +1965,35 @@ class LooseCopalRepository:
             hidden = str(args.get("hidden") or "exclude")
             if hidden not in {"exclude", "include", "only"}:
                 raise CopalBridgeError("unsupported hidden filter")
+            directory = str(args.get("directory") or "")
+            prefix = f"{directory}/" if directory else ""
+            excluded_kinds = set(args.get("exclude_kinds") or ())
+            lean = operation == "metadata_page" and args.get("lean") is True and args.get("sort_key") != "size"
+            corpus = args.get("corpus")
+
+            def in_corpus(record):
+                if not corpus or corpus == "all":
+                    return True
+                if args.get("journal_catalog"):
+                    return (record.get("kind") == "wiki") is (corpus == "wiki")
+                return record.get("corpus") == corpus
+
+            def listed_metadata(record):
+                if not lean:
+                    return self._record_doc(vault, record, include_body=False)
+                return {**record, "hidden": any(
+                    part.startswith(".") and len(part) > 1 for part in PurePosixPath(str(record["name"])).parts
+                )}
+
             rows = [
-                self._record_doc(vault, record, include_body=False)
+                listed_metadata(record)
                 for record in documents.values()
                 if isinstance(record, dict)
                 and bool(record.get("trashed")) is (state == "trash")
                 and (not args.get("kind") or record.get("kind") == args.get("kind"))
-                and (not args.get("corpus") or args.get("corpus") == "all" or record.get("corpus") == args.get("corpus"))
+                and in_corpus(record)
+                and record.get("kind") not in excluded_kinds
+                and str(record.get("name") or "").startswith(prefix)
             ]
             if hidden != "include":
                 rows = [row for row in rows if bool(row.get("hidden")) is (hidden == "only")]
@@ -1996,7 +2041,7 @@ class LooseCopalRepository:
             page = rows[offset:offset + limit]
             next_cursor = str(offset + len(page)) if offset + len(page) < len(rows) else None
             return {
-                "docs": page,
+                "docs": [self._record_doc(vault, row, include_body=False) for row in page] if lean else page,
                 "total": len(rows),
                 "next_cursor": next_cursor,
                 "snapshot": snapshot,
@@ -2023,16 +2068,26 @@ class LooseCopalRepository:
             if record is None:
                 return None
             return self._record_doc(vault, record, include_body=True)
-        if operation == "reference_snapshot":
+        if operation in {"reference_snapshot", "graph_snapshot"}:
+            graph = operation == "graph_snapshot"
+            query = str(args.get("query") or "").casefold()
+            limit = 20000 if graph or args.get("graph_read") is True else 5000
+            old_vault, previous_rows = self._graph_projection
+            reuse = graph and old_vault == vault and not query
+            next_rows = {}
+            if graph:
+                from routes.copal_routes import _graph_row
             # The registered manifest is the scoped corpus.  A missing, changing,
             # or over-budget entry makes the snapshot incomplete, never absent.
             records = [r for r in documents.values() if isinstance(r, dict) and not r.get("trashed")]
-            rows, checks, complete, total_bytes = [], [], len(records) <= 5000 and all(isinstance(r, dict) for r in documents.values()), 0
-            for record in records[:5000]:
+            rows, checks, complete, total_bytes = [], [], len(records) <= limit and all(isinstance(r, dict) for r in documents.values()), 0
+            for record in records[:limit]:
                 try:
                     if not isinstance(record.get("id"), str) or not isinstance(record.get("name"), str):
                         complete = False
                         continue
+                    witness = None
+                    cached = previous_rows.get(record["id"]) if reuse else None
                     if self._is_official_reference(record):
                         # Installed reference heads carry the encoded byte size.
                         # Reject unknown or over-budget metadata before hydration.
@@ -2052,11 +2107,21 @@ class LooseCopalRepository:
                     else:
                         path = vault / str(record.get("path") or "")
                         before = path.stat()
-                        total_bytes += before.st_size
-                        if before.st_size > 2 * 1024 * 1024 or total_bytes > 32 * 1024 * 1024:
+                        # Binary and compatibility rows contribute identity and stat
+                        # witnesses. Only hydrated text consumes the body budget.
+                        include_body = record.get("kind") not in {"asset", "compatibility"}
+                        body_size = before.st_size if include_body else 0
+                        total_bytes += body_size
+                        if body_size > 2 * 1024 * 1024 or total_bytes > 32 * 1024 * 1024:
                             complete = False
                             continue
-                        row = self._record_doc(vault, record, include_body=True)
+                        witness = (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns)
+                        if cached and cached[0] == record and cached[1] == witness:
+                            checks.append((path, witness))
+                            rows.append(cached[2])
+                            next_rows[record["id"]] = cached
+                            continue
+                        row = self._record_doc(vault, record, include_body=include_body)
                         after = path.stat()
                         if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns):
                             complete = False
@@ -2068,6 +2133,10 @@ class LooseCopalRepository:
                     if total_bytes > 32 * 1024 * 1024:
                         complete = False
                         continue
+                    if graph:
+                        row = _graph_row(row, query)
+                        if not query:
+                            next_rows[record["id"]] = (record, witness, row)
                     rows.append(row)
                 except (OSError, UnicodeError, CopalBridgeError, ValueError, KeyError, TypeError):
                     complete = False
@@ -2078,6 +2147,8 @@ class LooseCopalRepository:
                         complete = False
                 except OSError:
                     complete = False
+            if graph and complete and not query:
+                self._graph_projection = (vault, next_rows)
             rows.sort(key=lambda row: str(row.get("id") or ""))
             evidence = {"owner": str(args.get("owner") or ""), "workspace": str(args.get("workspace_id") or ""),
                         "records": [[row.get("id"), row.get("head"), row.get("name"), row.get("kind"),

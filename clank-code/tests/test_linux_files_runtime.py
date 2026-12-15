@@ -175,3 +175,62 @@ async def test_real_host_and_managed_gio_dispatch(tmp_path, desktop, monkeypatch
         for client in clients: client.close()
         managed.unlink(missing_ok=True)
         sessions.kw['bind'].dispose()
+
+
+async def test_explorer_renames_ordinary_host_directory(tmp_path, monkeypatch):
+    folder = tmp_path / 'Before'
+    folder.mkdir()
+    (folder / 'nested.txt').write_text('keep')
+    protected = tmp_path / 'Grant'
+    protected.mkdir()
+    clients = {}
+    def native(owner, scope):
+        key = (owner, json.dumps(scope, sort_keys=True))
+        if key not in clients:
+            clients[key] = OdysseusFilesClient(owner, app_scope=scope, transport='framed',
+                                               binary=os.environ['OPEN_CLANK_FILES_SERVICE_BIN'])
+        return clients[key]
+    app, _, _ = _app(tmp_path, native)
+    monkeypatch.setattr(OdysseusFilesClient, '_registry', lambda self: app.state.host_registry)
+    registry = app.state.host_registry
+    for anchor in (tmp_path, protected):
+        grant = registry.add('alice', str(anchor), 'recursive_directory', ['read', 'write'])
+        registry.assign_visibility('alice', 'alice', grant['id'], ['read', 'write'])
+    media = tmp_path / 'Attachments'
+    media.mkdir()
+    managed = tmp_path / 'With media'
+    managed.mkdir()
+    (managed / 'note.md').write_text('Keep the attachment')
+    generation = app.state.file_policy_repository.generation()
+    app.state.file_policy_repository.reserve_operation(
+        owner_subject_id='account-alice', operation_id='__host_media__explorer', request_digest='fixture',
+        generation=generation, receipt={'provenance': {
+            'canonical_root': str(tmp_path), 'origin': 'workspace', 'owner_subject_id': 'account-alice',
+            'document_id': 'note', 'document_path': 'With media/note.md', 'asset_name': 'image.png',
+            'asset_digest': 'sha256:' + 'a' * 64 + ':4', 'layout_version': 2, 'media_dir': 'Attachments',
+        }})
+    root_ref = issue_resource_ref(owner_subject_id='account-alice', provider='host', origin_id=_origin(str(tmp_path)),
+        kind='folder', capabilities=['stat', 'children'], policy_generation=generation).token
+    try:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://fixture') as client:
+            page = await client.post('/api/files-v1/children', json={'parent_ref': root_ref})
+            assert page.status_code == 200, page.text
+            rows = {row['name']: row for row in page.json()['entries']}
+            assert 'rename' in rows['Before']['capabilities']
+            assert 'rename' not in rows['Grant']['capabilities']
+            assert 'rename' not in rows['With media']['capabilities']
+            assert 'rename' not in rows['Attachments']['capabilities']
+            async def rename(name):
+                return await client.post('/api/files-v1/action', json={'resource_ref': rows['Before']['ref'],
+                                                                      'action': 'rename', 'args': {'name': name}})
+            collision = await rename('Grant')
+            assert collision.status_code == 409, collision.text
+            assert (folder / 'nested.txt').read_text() == 'keep'
+            renamed = await rename('After')
+            assert renamed.status_code == 200, renamed.text
+            assert renamed.json()['resource']['name'] == 'After'
+            assert not folder.exists()
+            assert (tmp_path / 'After' / 'nested.txt').read_text() == 'keep'
+    finally:
+        for client in clients.values():
+            client.close()

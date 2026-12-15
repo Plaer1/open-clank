@@ -142,24 +142,24 @@ def test_unset_non_linux_no_file_stays_legacy_no_prepare():
     assert profile == "legacy-v16" and not os.path.exists(path)
 
 
-def test_unset_non_linux_v16_file_stays_legacy_untouched():
-    path = _db(16)
+@pytest.mark.parametrize(("version", "expected"), [(16, "legacy-v16"), (17, "guarded-v17"), (18, "guarded-v18")])
+def test_unset_non_linux_existing_file_retains_profile_untouched(version, expected):
+    path = _db(version)
     before = _snapshot(path)
     with _linux(False), _no_prepare():
         profile = fd.resolve_memory_store_profile(path)
-    assert profile == "legacy-v16"
+    assert profile == expected
     assert _snapshot(path) == before
 
 
 # ---- env set -----------------------------------------------------------------------------------------------
 
-def test_env_legacy_wins_even_with_a_guarded_file_present():
+def test_mismatched_env_profile_refuses_to_touch_the_database():
     path = _db(18)
     before = _snapshot(path)
     os.environ["OPENCLANK_MEMORY_STORE_PROFILE"] = "legacy-v16"
-    with _linux(), _no_prepare():
-        profile = fd.resolve_memory_store_profile(path)
-    assert profile == "legacy-v16"
+    with _linux(), _no_prepare(), pytest.raises(RuntimeError, match="configured legacy-v16, existing guarded-v18"):
+        fd.resolve_memory_store_profile(path)
     assert _snapshot(path) == before
 
 

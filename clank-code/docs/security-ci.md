@@ -17,7 +17,6 @@ settings or recent workflow outcomes have been inspected.
 | `workflow-security.yml` / `actionlint`, `zizmor (Actions SAST)` | Pull requests, main pushes and manual dispatch; syntax/security lint failures | Check logs |
 | `dependency-review.yml` / `dependency-review (PR gate)` | PR-only job; fails for newly introduced moderate-or-worse dependency advisories | PR check/logs |
 | `dependency-review.yml` / `pip-audit (advisory)` | Requirements audit with `continue-on-error: true` | Job output; no SARIF upload is configured here |
-| `container-scan.yml` / `hadolint (Dockerfile lint)` | Pull requests, main pushes and manual dispatch; Dockerfile lint failures | Check logs |
 | `container-trivy.yml` / `Trivy (image scan, advisory)` | Path-filtered PR/manual scan, advisory | Job output |
 | `container-trivy.yml` / `Trivy (image scan + SARIF upload)` | Path-filtered main-push scan, advisory, with SARIF upload | Job output and accepted code-scanning upload |
 | `codeql.yml` / `Analyze (actions)`, `Analyze (javascript-typescript)`, `Analyze (python)` | Pushes to dev/main, PRs targeting dev, weekly schedule | Check logs and accepted code-scanning findings |
@@ -57,16 +56,14 @@ not an inspected current setting in this guide.
 Review dependency graph, Dependabot alerts/security updates and code-scanning
 settings in the repository. CodeQL already uses checked-in advanced setup;
 avoid accidentally enabling a conflicting second setup. The configured
-[Dependabot file](../../.github/dependabot.yml) requests weekly pip, npm,
-GitHub Actions and Docker updates. Review actual PRs/results rather than
+[Dependabot file](../../.github/dependabot.yml) lists the package ecosystems and update schedule. Review actual PRs/results rather than
 assuming every configured update or scan ran successfully.
 
-[Contributing](../../.github/CONTRIBUTING.md) · [Beta 1 limits](known-limits.md)
+[Contributing](../../.github/CONTRIBUTING.md) · [Known limits](known-limits.md)
 
 ## Exact artifact boundary
 
-`scripts/check_release_artifacts.py` checks actual index bytes and the modeled
-Docker context, with scanner output kept value-silent. `--paths-only` verifies
+`scripts/check_release_artifacts.py` scans the staged files without printing matched values. `--paths-only` verifies
 exclusions; content mode requires the verified Gitleaks executable. An assembled
 package uses `--export-root` so ignore rules cannot hide files already copied
 into it. External/broken export symlinks are refused.

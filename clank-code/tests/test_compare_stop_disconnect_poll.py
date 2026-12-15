@@ -290,6 +290,36 @@ async def test_detached_typed_error_remains_error_after_done_sentinel():
     assert agent_runs.get_status(session_id) == "error"
 
 
+@pytest.mark.asyncio
+async def test_reconnect_after_error_waits_for_saved_message_and_done():
+    session = "sess-error-persistence"
+    error_buffered = asyncio.Event()
+    finish_save = asyncio.Event()
+
+    async def stream():
+        yield 'event: error\ndata: {"error":"Provider failed","status":502}\n\n'
+        error_buffered.set()
+        await finish_save.wait()
+        yield 'data: {"type":"message_saved","id":"saved"}\n\n'
+        yield "data: [DONE]\n\n"
+
+    run = agent_runs.start(session, stream())
+    try:
+        await asyncio.wait_for(error_buffered.wait(), 1)
+        assert agent_runs.is_active(session)
+        subscription = agent_runs.subscribe(session, expected_run=run, after_seq=1)
+        next_frame = asyncio.create_task(anext(subscription))
+        await asyncio.sleep(0)
+        assert not next_frame.done()
+        finish_save.set()
+        assert '"type":"message_saved"' in await asyncio.wait_for(next_frame, 1)
+        assert [frame async for frame in subscription] == ["id: 3\ndata: [DONE]\n\n"]
+        assert agent_runs.get_status(session) == "error"
+    finally:
+        finish_save.set()
+        await run.task
+
+
 # --------------------------------------------------------------------------- #
 # chat_stream: Compare panes must NOT be detached, so the Stop button (closing
 # the SSE) cancels the upstream generator promptly — exercising the same
@@ -388,3 +418,54 @@ async def test_cancellation_contract_holds_for_chat_and_agent_shaped_streams(mod
 
     assert sink.saves == [mode_chunks[0]]
     assert sink.completions == []
+
+
+@pytest.mark.asyncio
+async def test_bounded_replay_recovers_slow_reader_without_blocking_fast_one(monkeypatch):
+    monkeypatch.setattr(agent_runs, "_REPLAY_MAX_FRAMES", 3)
+    monkeypatch.setattr(agent_runs, "_REPLAY_MAX_BYTES", 220)
+    finish = asyncio.Event()
+
+    async def producer():
+        await finish.wait()
+        yield "data: [DONE]\n\n"
+
+    run = agent_runs.start("bounded-test", producer())
+    fast = agent_runs.subscribe("bounded-test", expected_run=run)
+    slow = agent_runs.subscribe("bounded-test", expected_run=run)
+    try:
+        for i in range(16):
+            agent_runs._publish(run, 'data: {"delta":"' + str(i) + '🧶"}\n\n')
+            assert (await anext(fast)).startswith(f"id: {i + 1}\n")
+            if i == 0:
+                assert (await anext(slow)).startswith("id: 1\n")
+            assert len(run.buffer) <= 3 and run.buffer_bytes <= 220
+
+        assert "event: replay_gap" in await anext(slow)
+        question = 'data: {"type":"ask_user","data":{"request_id":"q"}}\n\n'
+        agent_runs._publish(run, question)
+        assert question in await anext(slow)
+        assert question in await anext(fast)
+
+        # A single oversized payload must also respect the cap. A subscriber
+        # already in recovery continues waiting for the exact original run.
+        agent_runs._publish(run, "data: " + "🧶" * 100 + "\n\n")
+        assert not run.buffer and run.buffer_bytes == 0
+        assert "event: replay_gap" in await anext(fast)
+        finish.set()
+        await run.task
+        for sub in (slow, fast):
+            notice = await anext(sub)
+            assert 'event: replay_settled' in notice and run.run_id in notice
+            assert '"status": "done"' in notice
+            with pytest.raises(StopAsyncIteration):
+                await anext(sub)
+        late = [item async for item in agent_runs.subscribe("bounded-test", expected_run=run)]
+        assert len(late) == 2 and "event: replay_gap" in late[0] and "event: replay_settled" in late[1]
+        exact = [item async for item in agent_runs.subscribe("bounded-test", expected_run=run, after_seq=run.first_seq - 1)]
+        assert len(exact) == 1 and "data: [DONE]" in exact[0]
+    finally:
+        finish.set()
+        await fast.aclose()
+        await slow.aclose()
+        await agent_runs.shutdown()

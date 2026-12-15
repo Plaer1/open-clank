@@ -100,7 +100,7 @@ export type AttemptEvidence = {
   localNotBefore?: string
 }
 
-export class SelectionError extends Schema.TaggedErrorClass<SelectionError>()("ProviderAccountSelectionError", {
+export class SelectionError extends Schema.TaggedError<SelectionError>()("ProviderAccountSelectionError", {
   code: Schema.Literals(["no_eligible_account", "binding_conflict", "committed", "grant_revoked"]),
   message: Schema.String,
 }) {}

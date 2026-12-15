@@ -1,1 +1,1 @@
-Results are 3 and 4; the patch requires both A and B and reports a missing dependency instead of silently applying.
+Loading B then A leaves speed 3. Loading A, B, then the patch leaves speed 4. The patch expects both A and B. If either is missing, report which dependency is needed before applying the patch.

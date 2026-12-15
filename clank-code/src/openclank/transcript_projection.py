@@ -128,6 +128,30 @@ def record_managed_turn_receipt(receipt: dict) -> None:
         db.commit()
 
 
+def managed_main_execution_floor(chat_id: str, owner: str, native_id: str) -> int:
+    """Read the authenticated monotonic counter, without reviving an execution grant."""
+    state = get_mimo_state(chat_id, owner=owner)
+    binding = state.get("managed_binding") or {}
+    if (binding.get("owner"), binding.get("stableChatID"), binding.get("engineSessionID")) != (owner, chat_id, native_id):
+        raise ValueError("Managed actor counter binding changed")
+    container = state.get("managed_turn_receipts", {"version": 1, "items": {}})
+    if type(container) is not dict or container.get("version") != 1 or type(container.get("items")) is not dict:
+        raise ValueError("Managed actor receipt state unavailable")
+    items = container["items"]
+    key = _managed_receipt_key({"sessionID": native_id, "actorID": "main"})
+    if key not in items:
+        return 0
+    envelope = items[key]
+    receipt = envelope.get("payload") if type(envelope) is dict else None
+    if (type(receipt) is not dict or type(envelope.get("mac")) is not str
+            or not hmac.compare_digest(envelope["mac"], _managed_receipt_mac(receipt))
+            or (receipt.get("owner"),receipt.get("chatID"),receipt.get("rootSessionID"),receipt.get("sessionID"),receipt.get("actorID"))
+                   != (owner,chat_id,native_id,native_id,"main")
+            or type(receipt.get("executionRevision")) is not int or not 0 <= receipt["executionRevision"] < 2**53 - 1):
+        raise ValueError("Managed actor receipt authentication unavailable")
+    return receipt["executionRevision"]
+
+
 def read_managed_turn_receipt(chat_id: str, owner: str, identity: dict) -> dict | None:
     """Read only an exact receipt from the still-current host chat binding."""
     with SessionLocal() as db:
@@ -380,11 +404,12 @@ def get_mimo_state(session_id: str, owner: Optional[str] = None) -> dict:
         db.close()
 
 
-def assert_directory_execution_active(session_id: str, owner: str) -> None:
+def assert_directory_execution_active(session_id: str, owner: str) -> dict:
     """Refuse retired or malformed host execution scopes; history stays readable."""
     state = get_mimo_state(session_id, owner=owner)
     if "directory_retired_by" in state:
         raise RuntimeError("host directory execution scope is retired or invalid")
+    return state
 
 
 def retire_directory_execution_scope(session_id: str, owner: str, account: str,
@@ -619,7 +644,7 @@ def save_mimo_state(
         else:
             after.pop("managed_binding", None)
         # Canonical plan and feedback have their own transaction owner.
-        for key in ("plan_state", "plan_feedback", "selected_history_import", "directory_retired_by"):
+        for key in ("plan_state", "plan_feedback", "selected_history_import", "directory_retired_by", "native_text_v1"):
             if key in previous: after[key] = previous[key]
             else: after.pop(key, None)
         # Native snapshot writers never own the recoverable history boundary.
@@ -729,6 +754,9 @@ def save_managed_binding(
         state = dict(session.mimo_state or {})
         if "directory_retired_by" in state:
             raise RuntimeError("host directory execution scope is retired or invalid")
+        native = state.get("native_text_v1")
+        if isinstance(native, dict) and "transfer" in native:
+            raise RuntimeError("session history now belongs to the native runtime")
         previous = state.get("managed_binding")
         previous = dict(previous) if isinstance(previous, dict) else {}
         actual = int(previous.get("workspaceRevision") or 0)

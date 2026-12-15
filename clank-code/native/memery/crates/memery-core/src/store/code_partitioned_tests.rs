@@ -168,26 +168,32 @@ fn concurrent_audit_misses_do_not_hold_memo_mutex_across_sql_or_share_connection
 fn sqlite_work_guard_preserves_exact_budget_and_fresh_counter(){
     // Drive callbacks directly: no sleeping or load-dependent wall clock.
     let mut guard=sqlite_work_guard(2000);
-    assert!(!guard()); // previous VM estimate 0
-    assert!(!guard()); // 1000
-    assert!(!guard()); // 2000: preserve the original inclusive comparison
-    assert!(guard());  // 3000
+    assert!(!guard(1000)); // previous VM estimate 0
+    assert!(!guard(1000)); // 1000
+    assert!(!guard(1000)); // 2000: preserve the original inclusive comparison
+    assert!(guard(1000));  // 3000
     let mut fresh=sqlite_work_guard(2000);
-    assert!(!fresh());
+    assert!(!fresh(1000));
     let mut zero=sqlite_work_guard(0);
-    assert!(!zero());
-    assert!(zero());
+    assert!(!zero(1000));
+    assert!(zero(1000));
 }
 
 #[test]
 fn sqlite_work_guard_bounds_real_vm_and_recovers_with_new_budget(){
-    let db=Connection::open_in_memory().unwrap();
+    let mut db=Connection::open_in_memory().unwrap();
+    crate::sqlite_budget::prepare_with_interval(&mut db,1000).unwrap();
     let sql="WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<10000) SELECT sum(x) FROM n";
-    install_sqlite_work_guard(&db,0);
-    let failure=db.query_row(sql,[],|r|r.get::<_,i64>(0)).unwrap_err();
+    let tx=db.transaction().unwrap();
+    let progress=install_sqlite_work_guard(&tx,0).unwrap();
+    let failure=tx.query_row(sql,[],|r|r.get::<_,i64>(0)).unwrap_err();
     assert!(matches!(&failure,rusqlite::Error::SqliteFailure(error,_) if error.code==rusqlite::ErrorCode::OperationInterrupted));
     assert_eq!(qerr(&failure).code,"budget_exceeded");
-    install_sqlite_work_guard(&db,1_000_000);
+    drop(progress);
+    drop(tx);
+    assert!(db.is_autocommit());
+    assert_eq!(db.query_row(sql,[],|r|r.get::<_,i64>(0)).unwrap(),50_005_000);
+    let _progress=install_sqlite_work_guard(&db,1_000_000).unwrap();
     assert_eq!(db.query_row(sql,[],|r|r.get::<_,i64>(0)).unwrap(),50_005_000);
 }
 
@@ -196,7 +202,7 @@ fn sqlite_work_guard_is_shared_by_both_sites_without_elapsed_deadline(){
     // Guard wiring is part of the regression: neither audited open nor the
     // indexed query may quietly retain a separate elapsed-time interruption.
     let source=include_str!("code_partitioned.rs");
-    assert_eq!(source.matches("install_sqlite_work_guard(").count(),3);
+    assert_eq!(source.matches("install_sqlite_work_guard(").count(),4);
     assert!(source.contains("install_sqlite_work_guard(&db,128_000_000)"));
     assert!(source.contains("install_sqlite_work_guard(&generation.db,query.budgets.work.saturating_mul(32))"));
     assert!(!source.contains("Instant::"));

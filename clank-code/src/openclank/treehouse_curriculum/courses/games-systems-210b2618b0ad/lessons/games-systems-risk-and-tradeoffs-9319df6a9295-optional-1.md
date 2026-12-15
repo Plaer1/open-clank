@@ -1,3 +1,3 @@
-Draw feasible choices before optimizing.
+Cross out the choices above the spending limit before comparing damage.
 
-Do not call the cheapest or highest-damage option universally best.
+State your budget and objective beside the item you choose. A different budget can change the answer.

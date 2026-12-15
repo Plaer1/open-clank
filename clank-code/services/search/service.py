@@ -18,15 +18,6 @@ from .core import _call_provider
 from .providers import PROVIDER_INFO, _get_provider_key, _get_search_settings, _get_result_count
 from src.constants import SEARXNG_INSTANCE
 
-ANTIGRAVITY_PREREQUISITES = (
-    "subscription_selected_account_credential_lease",
-    "provider_authoritative_retrieval_source_events",
-)
-ANTIGRAVITY_UNAVAILABLE_REASON = (
-    "Antigravity subscription adapter unshipped: upstream must expose selected-account OAuth credential leases "
-    "and authoritative retrieval source events. Installed CLI keyring sign-in and Gemini API-key SDK mode do not supply this authority."
-)
-
 SCHEMA_VERSION = 1
 _VALID_CALLERS = {"chat", "research", "code"}
 _VALID_MODES = {"results", "read", "answer"}
@@ -45,6 +36,36 @@ _DEFAULT_CALL_PROVIDER = _call_provider
 _DEFAULT_GET_SETTINGS = _get_search_settings
 _DEFAULT_GET_COUNT = _get_result_count
 _DEFAULT_FETCH_WEBPAGE = fetch_webpage_content
+
+
+def account_search_settings(owner, settings):
+    from src.settings import PER_USER_SEARCH_SETTING_KEYS, DEFAULT_SETTINGS
+    from routes.prefs_routes import _load_for_user
+
+    prefs = _load_for_user(owner) if owner else {}
+    settings = dict(settings)
+    for key in PER_USER_SEARCH_SETTING_KEYS:
+        if key in prefs:
+            settings[key] = prefs[key]
+        elif settings.get(key) == "antigravity":
+            # A global or legacy setting must never select a personal subscription.
+            settings[key] = DEFAULT_SETTINGS[key]
+    return settings
+
+
+def antigravity_account(owner, manager=None):
+    if not owner:
+        return ""
+    if manager is None:
+        from core.models import get_session_manager_instance
+        state = getattr(get_session_manager_instance(), "lifecycle_context", None)
+        manager = getattr(state, "auth_manager", None)
+    if not manager or manager.is_account_lifecycle_fenced(owner):
+        return ""
+    account_id = manager.account_id(owner)
+    if not account_id or manager.username_for_account_id(account_id) != owner:
+        return ""
+    return account_id
 
 
 def _credential_from_snapshot(settings: dict, provider: str) -> str:
@@ -257,7 +278,7 @@ class SearchService:
         *, owner: str = "", caller: str = "chat", mode: Optional[str] = None,
         provider: Optional[str] = None, account_id: Optional[str] = None,
         model_route: Optional[str] = None, count: Optional[int] = None,
-        freshness: Optional[str] = None, deadline: float = 30.0,
+        freshness: Optional[str] = None, deadline: Optional[float] = None,
         request_id: Optional[str] = None, operation_id: Optional[str] = None,
         locale: str = "en", extraction: str = "none",
         intent: str = "web", managed_route_id: Optional[str] = None,
@@ -278,7 +299,7 @@ class SearchService:
         started = time.monotonic()
         def _early_failure(query, caller, mode, selected, code, message, started, status="failed"):
             response = self._failure(query, caller, mode, selected, code, message, started, status=status)
-            if selected == "mimo":
+            if selected in {"mimo", "antigravity"}:
                 response.account_scope = "subscription-unbound"
                 response.actual_provider = ""
             return response
@@ -304,21 +325,19 @@ class SearchService:
         try:
             if count is not None and (isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 50):
                 raise ValueError
-            if isinstance(deadline, bool) or not isinstance(deadline, (int, float)) or not 0.01 <= deadline <= 120:
+            if deadline is not None and (isinstance(deadline, bool) or not isinstance(deadline, (int, float)) or not 0.01 <= deadline <= 120):
                 raise ValueError
         except (TypeError, ValueError):
             return _early_failure(query, caller, mode, provider or "", "invalid_request", "count or deadline out of range", started)
         settings = dict(_settings_snapshot) if _settings_snapshot is not None else dict(_get_search_settings())
+        settings = account_search_settings(owner, settings)
         purpose_key = {"research": "research_search_provider", "code": "code_search_provider"}.get(caller, "search_provider")
         selected = provider if provider is not None else str(settings.get(purpose_key) or settings.get("search_provider") or "searxng")
-        if selected == "antigravity":
-            response = _early_failure(query, caller, mode, selected, "unsupported_capability", ANTIGRAVITY_UNAVAILABLE_REASON, started, status="unavailable")
-            response.actual_provider = ""  # No provider was dispatched.
-            response.account_scope = "subscription-unbound"
-            return response
+        if deadline is None:
+            deadline = 120.0 if selected == "antigravity" else 30.0
         if mode == "answer" and selected != "mimo":
             return _early_failure(query, caller, mode, selected, "unsupported_mode", "grounded answer helper is not qualified", started)
-        if selected not in PROVIDER_INFO and selected != "mimo":
+        if selected not in PROVIDER_INFO and selected not in {"mimo", "antigravity"}:
             return _early_failure(query, caller, mode, selected, "unsupported_provider", "provider is not registered", started)
         if intent == "image" and selected != "brave":
             return _early_failure(query, caller, mode, selected, "unsupported_capability",
@@ -347,6 +366,16 @@ class SearchService:
             return _early_failure(query, caller, mode, selected, "invalid_request", "count out of range", started)
         if selected == "disabled":
             return _early_failure(query, caller, mode, selected, "unavailable", "search is disabled", started, status="unavailable")
+        if selected == "antigravity":
+            from .antigravity_profile import research_available
+            account = antigravity_account(owner)
+            if not account or not research_available(account):
+                return _early_failure(query, caller, mode, selected, "auth_required",
+                                      "Connect Google Antigravity for this Open Clank account first.",
+                                      started, status="unavailable")
+            snapshot = SearchRouteSnapshot(selected, selected, "model-account", account, "", timeout=deadline,
+                                           cancelled=threading.Event(), expires_at=started + deadline)
+            return PreparedSearch(query.strip(), caller, mode, selected, owner, count, freshness, deadline, started, (snapshot,))
         candidates = [] if selected == "mimo" else [selected]
         if provider is None and selected != "mimo":
             configured = settings.get("search_fallback_chain") or []
@@ -398,6 +427,8 @@ class SearchService:
     async def execute_prepared_external(self, prepared: PreparedSearch) -> SearchResponse:
         if prepared.selected == "mimo" or prepared.managed_prepared is not None:
             raise ValueError("managed MiMo cannot enter external execution")
+        if prepared.selected == "antigravity":
+            return await self._execute_antigravity(prepared)
         async def run(index: int) -> SearchResponse:
             snapshot = prepared.snapshots[index]
             selected = snapshot.actual_provider
@@ -546,6 +577,50 @@ class SearchService:
 
         return await run(0)
 
+    async def _execute_antigravity(self, prepared: PreparedSearch) -> SearchResponse:
+        from .antigravity import AntigravityResearchError, research_web
+
+        snapshot = prepared.snapshots[0]
+        response = SearchResponse(prepared.query, [], 0, caller=prepared.caller, mode=prepared.mode,
+                                  selected_provider="antigravity", actual_provider="", account_scope="model-account",
+                                  account_id=snapshot.account_id)
+        try:
+            await self._acquire_admission(snapshot)
+            try:
+                if antigravity_account(prepared.owner) != snapshot.account_id:
+                    raise PermissionError
+                response.actual_provider = "antigravity"
+                query = prepared.query
+                if prepared.freshness:
+                    query += f"\nPrefer sources published within the past {prepared.freshness}."
+                    response.warnings.append("Date preference was supplied to the research assistant; publication dates were not verified.")
+                rows = await asyncio.wait_for(research_web(account_id=snapshot.account_id, query=query,
+                                              count=prepared.count, timeout=snapshot.remaining_timeout(),
+                                              cancelled=snapshot.cancelled), timeout=snapshot.remaining_timeout())
+                if antigravity_account(prepared.owner) != snapshot.account_id:
+                    raise PermissionError
+            finally:
+                _ADMISSION.release()
+            response.results = [SearchResult(row["url"], row["title"], row["content"][:8192],
+                                content=row["content"] if prepared.mode == "read" else None,
+                                provider_metadata={"provider": "antigravity", "source": "research_assistant"})
+                                for row in rows[:prepared.count]]
+            response.total = len(response.results)
+        except PermissionError:
+            response.status = "unavailable"
+            response.error = {"code": "account_changed", "message": "Antigravity research account changed."}
+        except AntigravityResearchError as exc:
+            response.status = "unavailable" if exc.code in {"auth_required", "unavailable"} else "failed"
+            response.error = {"code": exc.code, "message": str(exc)}
+        except TimeoutError:
+            response.status = "failed"
+            response.error = {"code": "timeout", "message": "Antigravity research timed out."}
+        except asyncio.CancelledError:
+            snapshot.cancelled.set()
+            raise
+        response.elapsed_ms = int((time.monotonic() - prepared.started) * 1000)
+        return response
+
     async def search(
         self,
         query: str,
@@ -554,7 +629,7 @@ class SearchService:
         *, owner: str = "", caller: str = "chat", mode: Optional[str] = None,
         provider: Optional[str] = None, account_id: Optional[str] = None,
         model_route: Optional[str] = None, count: Optional[int] = None,
-        freshness: Optional[str] = None, deadline: float = 30.0,
+        freshness: Optional[str] = None, deadline: Optional[float] = None,
         request_id: Optional[str] = None, operation_id: Optional[str] = None,
         locale: str = "en", extraction: str = "none",
         intent: str = "web", managed_route_id: Optional[str] = None,

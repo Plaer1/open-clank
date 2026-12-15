@@ -92,7 +92,7 @@ Approve the terminal in the browser. Use `--no-browser` to open the displayed UR
 """,
     'openclank-docs-editor': """# Editor
 
-Keep a source file, its reference image and your notes open in the same Editor. An image tab brings its own canvas, layers and history. Text tabs bring back your writing tools. Use **Text**, **Wiki** and **Graph** on Editor’s left rail to return to your files, read linked pages or follow their connections.
+Keep a source file, its reference image and your notes open in the same Editor. An image tab brings its own canvas, layers and history. Use **Files** on Editor’s left rail to browse folders, **Text** to return to writing, **Wiki** to read linked pages and **Graph** to follow their connections.
 
 ## Explore the workspace
 
@@ -103,6 +103,8 @@ Keep a source file, its reference image and your notes open in the same Editor. 
 In supported source files, native comments render Markdown, including images. Click a comment to edit the prose in place. Open its context menu and choose **See source** to edit the raw comment. Leaving the inset updates the draft. **Save** writes the change to the source file. See [[Source Editing]] for syntax selection and conflicts when another program edits the same file.
 
 ## Open and arrange work
+
+Select **+** or double-click empty space on the tab bar to open a Files tab. With Editor focused, use Command+T on macOS or Ctrl+T on Windows and Linux. From a Files tab, open a file to add it to Editor as a document tab.
 
 Split a tab right or below from its menu to keep the reference beside the work. While **Text** is active, select its button to hide or reopen Explorer. **Details** follows the active document.
 
@@ -156,7 +158,7 @@ A source can stay beside its claim.[^source]
 """,
     'openclank-docs-files-imps': """# Files and image editing
 
-Open an image from [Files](clank://files) to work on it alongside your text tabs in [[Editor]]. Files keeps its own location while Editor’s file sidebar follows the workspace you opened.
+Open [Files](clank://files) from Editor’s rail to browse your folders and open images alongside text tabs in [[Editor]]. Each Files tab keeps its own location. Editor’s file sidebar follows the document workspace you opened.
 
 ## Image projects in Editor
 
@@ -179,7 +181,7 @@ Select saved HTML and choose **Open in Browser** for its preview. On a source fo
 
 ## Windows, split panes and views
 
-Split a Files window right or below to keep the source and destination visible. Each pane has independent navigation. In a drag between panes, hold Option on macOS or Control on Windows/Linux to copy instead of moving. **Keep Both** retries a name collision with a new name.
+In a Files tab, use **Split right** or **Split below** to keep the source and destination visible. Each pane has independent navigation. To copy by dragging between panes, hold Option on macOS or Control on Windows and Linux. **Keep Both** retries a name collision with a new name.
 
 ## Create a file in Files
 
@@ -187,7 +189,7 @@ Split a Files window right or below to keep the source and destination visible. 
 """,
     'openclank-docs-graph': """# Graph
 
-Open [Graph](clank://graph) from the Editor rail. In **Graph view**, choose **Journal & Wiki** to follow page links or **Code** to follow relationships in saved source code.
+Open [Graph](clank://graph) from the Editor rail. In **Graph view**, choose **Journal** for linked notes, **Wiki** for linked wiki pages, or **Code** for relationships in saved source code.
 
 {{manual-media:manual-graph-source-scope}}
 
@@ -197,7 +199,7 @@ Filter by folder, kind, tag or property. Clear filters if the view is empty. Use
 
 ## Try a small graph
 
-Create **Field Notes** and **Reading List** in the same [[Journal]]. Add `[[Reading List]]` to Field Notes and save it. In **Journal & Wiki**, select the Reading List node linked to Field Notes to open that page. See [[Wiki Recipes]] for more link and embed examples.
+Create **Field Notes** and **Reading List** in the same [[Journal]]. Add `[[Reading List]]` to Field Notes and save it. In the **Journal** graph, select the Reading List node linked to Field Notes to open that page. See [[Wiki Recipes]] for more link and embed examples.
 
 ## Code Graph
 
@@ -319,7 +321,13 @@ The owner and administrators can set **Permissions → Full filesystem access** 
 
 ## Account and administration
 
-Set up your authenticator under **Account → Two-Factor Authentication**. For a provider login, see [[Accounts and Models]]. Administrators manage scoped API tokens at `/api/tokens`.
+Set up your authenticator under **Account → Two-Factor Authentication**. For a model provider login, see [[Accounts and Models]]. Administrators manage scoped API tokens at `/api/tokens`.
+
+### Sign in with Google
+
+If your administrator enables Google sign-in, sign in with your Open Clank password on the configured HTTPS address. Open **Account** and find **Google sign-in** below **Two-Factor Authentication**. Confirm your Open Clank password and enter an authenticator code or an unused Open Clank backup code if you use two-factor authentication, then link your Google account. The next time you sign in, choose **Sign in with Google**. If Open Clank requests a second factor, enter an authenticator code or an unused Open Clank backup code.
+
+If you see a Cloudflare sign-in first, complete it to reach the Open Clank sign-in page. Your Open Clank password and existing second factor still work there. Each Open Clank backup code works once. Use **Google sign-in** in Account to unlink your Google account. Administrators can follow the [self-hosted sign-in guide](https://github.com/Plaer1/open-clank/blob/main/clank-code/docs/authentication.md).
 
 Check **Logging → Storage inventory**, or use the administrator’s **System → Stack health**, **Terminal Logs** and **Data Backup**. For what backups cover, see [[Recovery#Restore an installation|Restore an installation]].
 
@@ -372,7 +380,6 @@ Check your exact package and checksum. [Beta 2 release and artifact records](htt
 | macOS | Apple Silicon package for macOS 15 or later. Ad-hoc signed. |
 | Windows | Use an architecture offered by the release. Installed-package checks are recorded per artifact. |
 | Linux | Source setup is documented. App and package qualification remain open. |
-| Docker | Legacy files. Unsupported. |
 
 For installation steps see [[Setup and First Run]]. For source and package evidence see the [known limits](https://github.com/Plaer1/open-clank/blob/main/clank-code/docs/known-limits.md).
 
@@ -397,8 +404,20 @@ Check [[Limits and Platform Support]] for your target.
 - **macOS** · Copy the packaged **OpenClank.app** to Applications. Use the menu-bar icon’s **Open** to show the app and **Quit** to stop its service.
 - **Windows** · Use the matching release installer. Start menu **Open Clank** opens the app and **Stop Open Clank** stops its service.
 - **Source** · Follow the platform steps for Python, Rust, native workers and matching offline artwork. Start the service with `openclank server start`. [Setup guide and artwork instructions](https://github.com/Plaer1/open-clank/blob/main/clank-code/docs/setup.md).
+- **Minimal** · On Linux x86_64 with AVX2, run the packaged server in a Minimal box and open it in your browser.
 
 The default local address is `http://127.0.0.1:7777`.
+
+### Minimal
+
+With Min 0.7.4, prepare a private directory with the files listed in `clank-code/docs/minimal.md`. From that directory run
+
+```sh
+min session activate --name open-clank --network host_ip --no-loadouts --no-hooks . &&
+  min session exec open-clank 'sh /workbench/serve.sh start'
+```
+
+Open `http://127.0.0.1:7777` in your browser. To stop the server, replace `start` with `stop` in the second command. Run it with `start` again to reopen the same profile.
 
 ## Sign in
 
@@ -456,9 +475,15 @@ In **Settings → Integrations → Chat channels**, turn on **Allow chat channel
 
 Capture a screen or window into Files, then point feedback at a **moment in the recording**. The assistant can receive the selected frame or time range in the original task. See [[OpenClank/Deliverables#Review a recording|Review a recording]].
 
+## Manage Steam on Linux
+
+In Agent mode, ask for Steam's status or a graceful restart. Open Clank checks the desktop user's native Steam installation directly. If a game is running, Steam stays open. Screen capture and window reading are separate permissions.
+
+For theme debugging, ask for local CEF debugging when restarting Steam. Open Clank checks the client before shutdown and verifies Steam owns the loopback listener on port 8080 afterward. When a client or port cannot be verified, the response explains which check failed.
+
 ## Capture and OCR
 
-Enable **Settings → AI Defaults → Desktop → Allow screen capture and recording**. Ask for the display, window or region you need and select it in the system chooser. If OCR is available, check its text and bounding boxes against the retained image.
+Enable **Settings → Permissions → Desktop → Allow screen capture and recording**. Ask for the display, window or region you need and select it in the system chooser. If OCR is available, check its text and bounding boxes against the retained image.
 
 Linux uses the desktop portal and capture helper. macOS needs Screen Recording permission. Windows capture requires its native helper and an interactive desktop.
 
@@ -601,7 +626,7 @@ Drag a title bar to an edge and release when the snap preview appears. Left and 
 
 ## Choose a split or another window
 
-- **Files** · **Window → New Files Window** opens an independent browser. **Split right** and **Split below** let you browse two places in one window.
+- **Files** · **Window → New Files Tab** adds an independent browser in Editor. **Split right** and **Split below** show two places in that tab.
 - **Editor** · **Window → Split editor right…** or **Split editor below…** lets you choose a document for the new group. Two views of the same document share one draft. **Go → Previous document** follows document history. Back in Editor’s file sidebar follows folder history.
 """),
     ('openclank-docs-source-editing', 'Source Editing', """# Source Editing
@@ -679,7 +704,7 @@ Open Clank ships under AGPL-3.0-or-later. Each included component keeps its own 
 - Google supplies Noto Emoji and Emoji Kitchen artwork. [Xavier Salazar’s catalogue](https://github.com/xsalazar/emoji-kitchen) supplies the Kitchen combination data. The Apache-2.0 notice applies to the Noto SVG artwork. See **Settings → Help → Emoji credits**.
 - The Comic Clank Project Authors provide **Comic Clank** and **Comic Clank Mono** under the SIL Open Font License 1.1. Choose either family in Appearance. The wordmark uses Comic Clank Mono Bold. See `static/fonts/ComicClank-OFL.txt`.
 
-The repository records editors, renderers, fonts, design studies and their notices. [Acknowledgments](https://github.com/Plaer1/open-clank/blob/main/clank-code/ACKNOWLEDGMENTS.md) · [Bundled components](https://github.com/Plaer1/open-clank/blob/main/clank-code/licenses/BUNDLED-COMPONENTS.md)
+The repository records editors, renderers, fonts, design studies and their notices. [Acknowledgments](/api/copal/official/credits) · [Bundled components](/api/copal/official/credits?document=licenses%2FBUNDLED-COMPONENTS.md) · [Reference credits](/api/copal/official/credits?document=licenses%2FREFERENCE-CREDITS.md)
 """),
     ('openclank-docs-journal', 'Journal', """# Journal
 

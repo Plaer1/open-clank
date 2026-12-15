@@ -1,5 +1,6 @@
 import { browserSnapshotAdmission, type BrowserSnapshotWitness } from "@/session/browser-snapshot-admission"
 import { toolPresentationProgress } from "./tool-progress"
+import { elicitationRecorder, toolMessageID } from "./tool-context"
 import { dynamicTool, type Tool, jsonSchema, type JSONSchema7 } from "ai"
 import { createHash } from "node:crypto"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
@@ -35,7 +36,7 @@ import { HostMcp } from "./host"
 import { ManagedClient } from "./managed-client"
 import { EffectBridge } from "@/effect"
 import { InstanceState } from "@/effect"
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process"
+import { ChildProcess, ChildProcessSpawner } from "effect/process"
 import * as CrossSpawnSpawner from "@/effect/cross-spawn-spawner"
 import { McpSampling } from "./sampling"
 import { SessionID } from "@/session/schema"
@@ -542,7 +543,7 @@ export function convertMcpTool(mcpTool: MCPToolDef, client: MCPClient, timeout?:
           innerTurnID:context.innerTurnID as string, messageID:context.backgroundMessageID,
           toolCallID:options.toolCallId, toolName:managedOrdinaryFilesName }
         if (!await ManagedProvider.claimFreshTaskCall(identity)) throw new Error("File mutation unavailable for this invocation")
-        const privateContext = options.experimental_context as Record<PropertyKey, unknown> | undefined
+        const privateContext = options.context as Record<PropertyKey, unknown> | undefined
         const observer = privateContext?.[managedFileObserver] as { beginManaged?: (fact: unknown, actionID:string)=>Promise<void>; completeManaged?: (actionID:string, actionRef:string)=>Promise<void>; currentManaged?:()=>boolean } | undefined
         if (!observer?.beginManaged || !observer.completeManaged || !observer.currentManaged) throw new Error("File capture membership unavailable")
         let result
@@ -760,15 +761,21 @@ export function convertMcpTool(mcpTool: MCPToolDef, client: MCPClient, timeout?:
         actorID:context.actorID,executionRevision:context.executionRevision,innerTurnID:context.innerTurnID},toolCallID:options.toolCallId} : undefined
       if (context) McpSampling.setActiveSession(client, SessionID.make(context.sessionId))
       const started = Date.now()
-      const progress = toolPresentationProgress(options.experimental_context)
-      const finish = McpElicitation.beginCall(client, context?.sessionId, options.abortSignal)
+      const progress = toolPresentationProgress(options.context)
+      const record = elicitationRecorder(options.context)
+      const finish = McpElicitation.beginCall(client, context?.sessionId, options.abortSignal, {
+        turnID: context?.turnId,
+        callID: options.toolCallId,
+        messageID: toolMessageID(options.context),
+        ...(record ? { record } : {}),
+      })
       let result: Awaited<ReturnType<MCPClient["callTool"]>>
       try {
         result = await client.callTool(
         {
           name: mcpTool.name,
           arguments: (args || {}) as Record<string, unknown>,
-          ...(context && supportsTurnLifecycle(client) ? { _meta: { [TURN_LIFECYCLE_CAPABILITY]: context, ...(outlineRequest ? {"openclank.source-outline-request.v1":outlineRequest} : {}) } } : {}),
+          ...(context && supportsTurnLifecycle(client) ? { _meta: { [TURN_LIFECYCLE_CAPABILITY]: { ...context, callId: options.toolCallId }, ...(outlineRequest ? {"openclank.source-outline-request.v1":outlineRequest} : {}) } } : {}),
         },
         CallToolResultSchema,
         {
@@ -1073,7 +1080,7 @@ export const layer = Layer.effect(
                 return bus
                   .publish(TuiEvent.ToastShow, {
                     title: "MCP Authentication Required",
-                    message: `Server "${key}" requires authentication. Run: opencode mcp auth ${key}`,
+                    message: `Server "${key}" requires authentication. Run: openclank-engine mcp auth ${key}`,
                     variant: "warning",
                     duration: 8000,
                   })

@@ -1,3 +1,3 @@
-Separate which texel is sampled from which surface wins.
+First ask which pixels of the texture are being sampled. Separately, ask which of two physical surfaces appears in front.
 
-Do not treat every artifact as a shader math bug.
+Try a texture-filtering change and a depth or decal change separately to see which symptom each affects.

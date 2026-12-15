@@ -428,7 +428,7 @@ async fn batch_expiry_removes_every_payload_root_after_reopen() {
     coordinator.record_live("batch-1", LiveReceipt { committed_resources: Vec::new(), action_id: "batch-1".into(), status: LiveStatus::Committed, fingerprint: None }).unwrap();
     let after = ["source", "destination", "created"].into_iter().map(|id| {
         let content = format!("{id}-after");
-        let fingerprint = format!("sha256:{:x}:{}", Sha256::digest(content.as_bytes()), content.len());
+        let fingerprint = format!("sha256:{}:{}", hex::encode(Sha256::digest(content.as_bytes())), content.len());
         BatchAfterInput {
             resource_key: key(id), locator: Some(Locator::from(id)), existence: ResourceExistence::Present,
             resource_type: ResourceType::File, metadata: ResourceMetadata { mode: Some(0o640), size: Some(content.len() as u64), modified_millis: Some(7), opaque: None },

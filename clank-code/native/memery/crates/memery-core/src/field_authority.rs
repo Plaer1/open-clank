@@ -172,7 +172,7 @@ mod tests {
         use sha2::{Digest, Sha256};
         for vector in fixture["receipt_vectors"].as_array().unwrap() {
             let raw = vector["operation_json"].as_str().unwrap();
-            assert_eq!(format!("{:x}", Sha256::digest(raw.as_bytes())), vector["sha256"].as_str().unwrap());
+            assert_eq!(hex::encode(Sha256::digest(raw.as_bytes())), vector["sha256"].as_str().unwrap());
             parse_unique_json(raw).unwrap();
         }
         assert!(parse_unique_json("{\"x\":1,\"x\":2}").is_err());

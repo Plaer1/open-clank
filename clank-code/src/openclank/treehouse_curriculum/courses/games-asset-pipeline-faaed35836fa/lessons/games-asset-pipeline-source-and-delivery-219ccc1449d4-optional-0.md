@@ -1,1 +1,1 @@
-The response preserves source and identifies frame/rig information that a flattened output may omit.
+Keep the sprite's layered source and the frame size, order, pivot, and timing beside the exported frames. For a rigged prop, keep the model and posing controls. An exported animation may play the motion without preserving the handles needed to edit it.

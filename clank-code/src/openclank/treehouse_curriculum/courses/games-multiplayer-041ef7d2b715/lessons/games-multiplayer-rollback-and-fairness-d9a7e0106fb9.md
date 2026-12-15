@@ -1,8 +1,10 @@
-# Replay without duplicating effects
+# Replaying a round after a late input
+
+A tick is one step of the game clock. When a late input disagrees with a guess, restore the saved state before that tick and run the steps again. A hit sound already heard during the first run needs separate handling.
 
 - Lockstep waits for the inputs needed for a tick. Rollback predicts missing input, then restores and re-simulates when a prediction differs.
 - Replaying requires the relevant saved state: positions, timers, random-generator state and other simulation inputs. Fixed steps alone do not guarantee matching results.
-- Server rewind for a shot asks which historical view should be judged. It is a fairness policy, distinct from replaying a local simulation.
+- When judging a shot, the server can look back at an earlier moment. Choosing whose view to use affects fairness. This is a separate decision from rerunning a player's own moves after receiving a correction.
 - Presentation needs event handling too: re-simulating a tick should not play the same sound or award the same external purchase again.
 
-**Self-check:** Start x=0. Predicted inputs for ticks 1–3 are +1,+1,+1; actual tick 2 is −1. Restore the state after tick 1 and replay through tick 3. Name one state item and one side effect requiring special handling.
+**Self-check:** Start at x=0 and predict a move of +1 at each of three ticks. You learn that the actual second move was −1. Go back to the position after tick 1 and work forward through tick 3 again. Name one fact you need to restore and one effect you must avoid triggering twice.

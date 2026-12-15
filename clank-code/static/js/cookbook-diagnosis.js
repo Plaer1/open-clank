@@ -139,6 +139,12 @@ function _taskForDiagnosisPanel(panel) {
   return (_loadTasks() || []).find(t => t.sessionId === taskId) || null;
 }
 
+function _openServingRecipe(panel) {
+  const task = _taskForDiagnosisPanel(panel);
+  const backend = panel?.querySelector('[data-field="backend"]')?.value || task?.payload?._fields?.backend || '';
+  _openCookbookDependencies(backend, { expandRecipe: backend, model: task?.payload?.repo_id });
+}
+
 function _pythonFromServeCmd(cmd) {
   const s = String(cmd || '');
   const abs = s.match(/(?:^|\s)(\/[^\s]+\/bin\/python3?)(?=\s+-m\s+(?:sglang\.launch_server|mlx_lm\.server))/);
@@ -156,28 +162,8 @@ function _pythonForDiagnosisPanel(panel) {
     : 'python3';
 }
 
-function _sglangKernelRepairCommand(panel) {
-  return `${_pythonForDiagnosisPanel(panel)} -m pip install -U --force-reinstall --no-cache-dir sglang-kernel`;
-}
-
 function _mlxLmInstallCommand(panel) {
   return `${_pythonForDiagnosisPanel(panel)} -m pip install -U mlx-lm`;
-}
-
-async function _repairSglangKernel(panel) {
-  const task = _taskForDiagnosisPanel(panel);
-  uiModule.showToast('Repairing sglang-kernel on the selected server...');
-  await _launchServeTask(
-    'repair-sglang-kernel',
-    'pip-update',
-    _sglangKernelRepairCommand(panel),
-    null,
-    task?.remoteHost || undefined,
-    task ? {
-      serverKey: task.remoteServerKey || task.remoteHost || '',
-      serverName: task.remoteServerName || task.remoteHost || '',
-    } : null,
-  );
 }
 
 async function _installMlxLm(panel) {
@@ -512,13 +498,11 @@ export const ERROR_PATTERNS = [
   {
     pattern: /sgl_kernel[\s\S]*(Python\.h|libnuma\.so\.1|common_ops|libnvrtc\.so)|(?:Python\.h|libnuma\.so\.1|common_ops|libnvrtc\.so)[\s\S]*sgl_kernel|Could not load any common_ops library|Please ensure sgl_kernel is properly installed/i,
     message: 'SGLang native kernel/runtime is missing or mismatched on this server.',
-    suggestion: 'Suggested action: relaunch with Open Clank’s venv CUDA library path fix. If the venv does not contain the matching NVIDIA runtime libs, run Repair sglang-kernel.',
+    suggestion: 'Relaunch to apply the venv CUDA library path fix. If the runtime libraries are missing or mismatched, open the SGLang recipe in Dependencies to resolve the versions together.',
     fixes: [
       { label: 'Edit / relaunch serve', action: (panel) => _openServeEditFromDiagnosis(panel) },
-      { label: 'Repair sglang-kernel', action: (panel) => _repairSglangKernel(panel) },
-      { label: 'Copy repair command', action: (panel) => _copyText(_sglangKernelRepairCommand(panel)) },
       { label: 'Copy OS package command', action: () => _copyText('sudo apt-get install -y libnuma-dev python3.12-dev build-essential') },
-      { label: 'Open Dependencies', action: () => _openCookbookDependencies('sglang') },
+      { label: 'Open Dependencies', action: () => _openCookbookDependencies('sglang', { expandRecipe: 'sglang' }) },
     ],
   },
   {
@@ -621,28 +605,17 @@ export const ERROR_PATTERNS = [
   },
   {
     pattern: /does not recognize this architecture|model type.*but Transformers does not/i,
-    message: 'Model architecture too new for installed vLLM/transformers.',
+    message: 'The serving backend does not recognize this model architecture.',
     fixes: [
       { label: 'Try --trust-remote-code', action: (panel) => _serveAutoRetry(panel, '--trust-remote-code'), autofix: true },
-      { label: 'Update vLLM on server', action: () => {
-        // Use the venv's python3 by absolute path when configured (SSH non-
-        // interactive sessions often pick user-site Python over the venv).
-        const _vp = (_envState.env === 'venv' && _envState.envPath)
-          ? `${_envState.envPath.replace(/\/+$/, '')}/bin/python3` : 'python3';
-        _launchServeTask('update-vllm', 'pip-update', `${_vp} -m pip install -U vllm transformers`);
-      }},
+      { label: 'Open Dependencies', action: _openServingRecipe },
     ],
   },
   {
     pattern: /Either a revision or a version must be specified|transformers\.integrations\.hub_kernels|kernels\/layer/i,
     message: 'Transformers/kernels package mismatch.',
     fixes: [
-      { label: 'Repair kernel package', action: () => {
-        const _vp = (_envState.env === 'venv' && _envState.envPath)
-          ? `${_envState.envPath.replace(/\/+$/, '')}/bin/python3` : 'python3';
-        _launchServeTask('repair-kernels', 'pip-update', `${_vp} -m pip install --user --break-system-packages "kernels<0.15"`);
-      }},
-      { label: 'Open Dependencies', action: () => _openCookbookDependencies('sglang') },
+      { label: 'Open Dependencies', action: _openServingRecipe },
     ],
   },
   {

@@ -1163,7 +1163,7 @@ def setup_document_routes(session_manager, upload_handler=None) -> APIRouter:
         annotations the frontend already renders.
         """
         import json
-        import fitz
+        import pymupdf as fitz
         from src.pdf_form_doc import find_source_upload_id
         from src.document_processor import _load_vl_settings
         from src.openclank.modality_facade import describe_image

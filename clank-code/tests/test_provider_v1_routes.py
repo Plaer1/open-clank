@@ -2574,3 +2574,31 @@ def test_comfy_family_requires_installed_media_service(provider_api, monkeypatch
     assert response.headers["cache-control"] == "private, no-store"
     state.provider_store = object()
     assert [f["id"] for f in client.get("/api/v1/providers/families").json()["families"]] == ["openai"]
+
+
+def test_skeleton_key_requires_browser_admin_and_exact_destination(provider_api):
+    client, store, _ = provider_api
+    auth = client.app.state.auth_manager
+    client.base_url = "https://testserver"
+    auth.is_admin = lambda owner: owner == "alice"
+    auth.account_id = lambda owner: "account-" + owner
+    auth.get_username_for_token = lambda cookie: "alice" if cookie == "test-cookie" else None
+    parent = _create_connection(client).json()
+    base = "/api/v1/providers/skeleton-key"
+    assert client.get(base + "/destinations").status_code == 403
+    client.cookies.set("open_clank_session", "test-cookie")
+    assert client.get(base + "/destinations", headers={"x-test-user": "bob"}).status_code == 403
+    assert parent["id"] in [r["id"] for r in client.get(base + "/destinations").json()["connections"]]
+    url = base + "/" + parent["id"]
+    payload = {"label": "Imported API key", "api_key": "sk-disposable-test-only"}
+    headers = {"Origin": "https://other.invalid", "X-OpenClank-Account": "account-alice",
+               "X-OpenClank-Provider": "openai", "Idempotency-Key": "one-import"}
+    assert client.post(url, headers=headers, json=payload).status_code == 403
+    headers["Origin"] = "https://testserver"
+    for key, value in [("X-OpenClank-Account", "stale"), ("X-OpenClank-Provider", "other")]:
+        assert client.post(url, headers={**headers, key: value}, json=payload).status_code == 409
+    for _ in range(2):
+        response = client.post(url, headers=headers, json=payload)
+        assert response.status_code == 200
+        assert response.json() == {"imported": True}
+    assert len(store.list_accounts(owner="alice", connection_id=parent["id"])) == 1

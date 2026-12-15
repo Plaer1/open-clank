@@ -1,1 +1,3 @@
-A content correction need not change evidence requirements. New required work can make current progress pending while preserving an earlier completion receipt. Required subject fractions determine the root's exact progress; rounded display percentages cannot grant completion.
+A wording fix can leave a learner’s required work unchanged. Adding a required assignment can reopen current progress while an earlier completion remains in history.
+
+TreeHouse calculates progress using the exact fractions of required subject work. A rounded percentage on screen can hide a remaining assignment.

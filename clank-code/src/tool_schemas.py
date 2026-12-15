@@ -25,6 +25,7 @@ logger = logging.getLogger(__name__)
 # are Rust-AgentScope adapters, while mimo's native aliases are forced off by
 # ``_mimo_tool_policy``.
 OPENTHESIUS_BRIDGE_EXCLUDED_TOOLS = {
+    "host_application",  # Native foreground Agent only.
     "bash",         # mimo: bash tool
     "python",       # mimo: bash tool (python invocation)
     "get_workspace", # mimo: cwd via config
@@ -48,6 +49,15 @@ _REQUIRED_NATIVE_TOOL_ARGS = {
 # public schema names may be exposed through the private Rust-backed lifetools
 # namespace when the server projects a current AgentScope.
 FUNCTION_TOOL_SCHEMAS = [
+    {"type": "function", "function": {
+        "name": "host_application",
+        "description": "Inspect or gracefully restart native Steam on the actual Linux desktop. Use for Steam process status, restart or local remote debugging. The workspace shell is isolated from host processes. This tool needs no screen capture or accessibility tree. A running Steam game prevents restart. The result reports verified Steam PID and debugger listener state. It does not read window contents.",
+        "parameters": {"type": "object", "additionalProperties": False,
+                       "properties": {"app": {"type": "string", "enum": ["steam"]},
+                                      "action": {"type": "string", "enum": ["status", "restart"]},
+                                      "local_debugging": {"type": "boolean", "description": "When restarting, request Steam CEF debugging on localhost port 8080."}},
+                       "required": ["app", "action"]},
+    }},
     {'type': 'function',
      'function': {'name': 'media_job',
                   'description': 'List configured compatible media profiles, submit an operation with '
@@ -127,7 +137,7 @@ FUNCTION_TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "bash",
-            "description": "Run a shell command (full access). Prefer a dedicated tool whenever one fits the job (reading, writing, editing, searching, or listing files); use bash only for what no dedicated tool covers (installs, git, builds, running programs, system info). Do NOT create or edit files via bash redirects/heredocs/sed -- use the dedicated file tools.",
+            "description": "Run a command in the agent shell. Its working directory and home are the workspace, and its process list can be isolated. Use absolute host paths supplied by the user for files outside the workspace. Use host application controls for desktop application lifecycle operations when available. Prefer a dedicated tool whenever one fits the job (reading, writing, editing, searching, or listing files); use bash only for what no dedicated tool covers (installs, git, builds, running programs, system info). Do NOT create or edit files via bash redirects/heredocs/sed -- use the dedicated file tools.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -189,7 +199,7 @@ FUNCTION_TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "read_file",
-            "description": "Read a file from disk. Optionally read a line range with offset/limit for large files.",
+            "description": "Read a file within the account’s Agent file grants, including absolute paths in Personal chats or outside the selected workspace. Optionally read a line range with offset/limit for large files.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -284,7 +294,7 @@ FUNCTION_TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "get_workspace",
-            "description": "Return the absolute path of the active workspace folder. File tools are confined to it; shell invocations are workspace-write-contained with bubblewrap when available. Takes no arguments.",
+            "description": "Return the absolute path of the active workspace folder. Use it as the starting directory for relative paths. Agent file permissions apply to absolute paths as well. Takes no arguments.",
             "parameters": {"type": "object", "properties": {}, "required": []}
         }
     },
@@ -1504,7 +1514,7 @@ FUNCTION_TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "inspect_desktop",
-            "description": "Read the accessibility tree of an application window on the user's REAL Linux desktop (element names, roles, actions and values; secret-looking values are hidden, but that filter is not a guarantee). Only when the user asked, and only if they switched on 'accessibility tree reading' in Settings. Each read (list_apps, list_windows, app_state) needs the user's approval, shown as plain text; handshake needs none and tells whether it can work. app_state returns a snapshot_id and element ids ('root' or dotted child numbers) that control_desktop element actions use. A field_purpose=file_location marks the unique source-backed GTK3.24 C/C.UTF-8 chooser location candidate; the user may need to reveal the location field first, and other profiles are unavailable. Password managers are never listed. A snapshot expires after two minutes or when the window changes; read again instead of guessing.",
+            "description": "Read the accessibility tree of an application window on the user's REAL Linux desktop (element names, roles, actions and values; secret-looking values are hidden, but that filter is not a guarantee). Use it for requested window inspection. The handshake reports whether inspection is available. Shell process management and reading local files do not require desktop accessibility. Each read (list_apps, list_windows, app_state) needs the user's approval, shown as plain text; handshake needs none and tells whether it can work. app_state returns a snapshot_id and element ids ('root' or dotted child numbers) that control_desktop element actions use. A field_purpose=file_location marks the unique source-backed GTK3.24 C/C.UTF-8 chooser location candidate; the user may need to reveal the location field first, and other profiles are unavailable. Password managers are never listed. A snapshot expires after two minutes or when the window changes; read again instead of guessing.",
             "parameters": {
                 "type": "object",
                 "additionalProperties": False,
@@ -1655,7 +1665,6 @@ for _browser_tool_name, _browser_tool_description, _browser_actions in (
             "description": _browser_tool_description,
             "parameters": {
                 "type": "object",
-                "additionalProperties": False,
                 "oneOf": [
                     {
                         "type": "object", "additionalProperties": False,

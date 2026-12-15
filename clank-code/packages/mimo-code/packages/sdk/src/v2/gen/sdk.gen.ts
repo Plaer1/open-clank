@@ -156,6 +156,7 @@ import type {
   PtyUpdateErrors,
   PtyUpdateResponses,
   QuestionAnswer,
+  QuestionElicitationReply,
   QuestionListResponses,
   QuestionNeverAskResponses,
   QuestionRejectErrors,
@@ -1089,6 +1090,7 @@ export class Session extends HeyApiClient {
       search?: string
       limit?: number
       archived?: boolean
+      view?: "full" | "brief"
     },
     options?: Options<never, ThrowOnError>,
   ) {
@@ -1105,6 +1107,7 @@ export class Session extends HeyApiClient {
             { in: "query", key: "search" },
             { in: "query", key: "limit" },
             { in: "query", key: "archived" },
+            { in: "query", key: "view" },
           ],
         },
       ],
@@ -4491,6 +4494,9 @@ export class Question extends HeyApiClient {
       directory?: string
       workspace?: string
       answers?: Array<QuestionAnswer>
+      source?: string
+      reason?: string
+      elicitation?: QuestionElicitationReply
     },
     options?: Options<never, ThrowOnError>,
   ) {
@@ -4503,6 +4509,9 @@ export class Question extends HeyApiClient {
             { in: "query", key: "directory" },
             { in: "query", key: "workspace" },
             { in: "body", key: "answers" },
+            { in: "body", key: "source" },
+            { in: "body", key: "reason" },
+            { in: "body", key: "elicitation" },
           ],
         },
       ],

@@ -2,6 +2,8 @@ import { applyEdgeDock, clearRightDock, chatVisiblePlacementRect, inlineDesktopC
 import { nextToolWindowZ } from './toolWindowZOrder.js';
 import { fitTileSplits } from './tileWidths.js';
 import { windowViewportBounds, observeWindowWorkspace, clampFloatingWindow, isBlockingAppletFrame } from './windowResize.js';
+import { frameTask } from './frameTask.js';
+import { FEEL, impact } from './interactionFeel.js';
 
 /**
  * tileManager.js — desktop window tiling for tool modals.
@@ -340,7 +342,7 @@ if (typeof document !== 'undefined') document.addEventListener('pointermove', (e
   if (chatDrag?.pointerId === e.pointerId) {
     const drag = chatDrag;
     if (inlineDesktopChat() !== drag.chat) { finishChatDrag(e, false); return; }
-    if (!drag.anchor && Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY) < 6) return;
+    if (!drag.anchor && Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY) < FEEL.tileDragSlopPx) return;
     if (!drag.titleBar.hasPointerCapture(e.pointerId)) drag.titleBar.setPointerCapture(e.pointerId);
     drag.anchor = chatDropAnchor(e);
     if (!drag.anchor) { _hideGhost(); return; }
@@ -353,7 +355,7 @@ if (typeof document !== 'undefined') document.addEventListener('pointermove', (e
   if (_tracking?.pointerId !== e.pointerId || !_isDesktop()) return;
   const dx = e.clientX - _tracking.startX;
   const dy = e.clientY - _tracking.startY;
-  if (Math.hypot(dx, dy) < 6) return;
+  if (Math.hypot(dx, dy) < FEEL.tileDragSlopPx) return;
 
   // Unsnap on first significant move.
   if (_tracking.fullWorkspace && isAppletMaximized(_tracking.content)) {
@@ -398,7 +400,7 @@ function finishChatDrag(event, commit) {
   // A tap on the title still opens its menu. A drag ends with a click too.
   const swallow = click => { click.preventDefault(); click.stopPropagation(); };
   drag.titleBar.addEventListener('click', swallow, {capture:true,once:true});
-  setTimeout(() => drag.titleBar.removeEventListener('click',swallow,true),50);
+  setTimeout(() => drag.titleBar.removeEventListener('click',swallow,true),FEEL.dragClickGuardMs);
 }
 
 if (typeof document !== 'undefined') {
@@ -414,7 +416,11 @@ if (typeof document !== 'undefined') {
       tracking.content.dataset._tilePreSnap = JSON.stringify(tracking.previous || _floatingSnapshot(tracking.content));
       tracking.content.dataset._tileZone = tracking.sourceZone;
       swapTiledPanes(zone);
-    } else if (zone) _applySnap(tracking.content,zone.rect,zone.name,tracking.previous);
+    } else if (zone) {
+      _applySnap(tracking.content,zone.rect,zone.name,tracking.previous);
+      // Impact frame: the dropped window lands in its zone.
+      impact(tracking.content);
+    }
     else if (tracking.sourceZone) _reclampAllThrottled();
   });
   const cancelDrag = event => {
@@ -684,13 +690,10 @@ function _reclampAll() {
   syncSplitHandles(layout.seams || [],frames);
 }
 
-let _reclampPending = false;
+// One reclamp per frame on the frame clock, and none while the tab is hidden.
+const _reclampTask = typeof document !== 'undefined' ? frameTask(_reclampAll) : null;
 function _reclampAllThrottled() {
-  if (_reclampPending) return;
-  _reclampPending = true;
-  requestAnimationFrame(() => {
-    try { _reclampAll(); } finally { _reclampPending = false; }
-  });
+  _reclampTask?.request();
 }
 
 if (typeof window !== 'undefined') {

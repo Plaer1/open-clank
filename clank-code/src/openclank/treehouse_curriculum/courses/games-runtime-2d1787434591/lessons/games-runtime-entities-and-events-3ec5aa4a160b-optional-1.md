@@ -1,3 +1,3 @@
-Separate a one-time key-spent action from the persistent door state.
+Separate spending the key once from remembering that the door is open afterward.
 
-If replaying a notification changes inventory again, move that mutation into the authoritative transition.
+If loading spends the key again, look for code that applies the original payment while recreating a sound or notification.

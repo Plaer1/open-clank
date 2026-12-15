@@ -87,6 +87,72 @@ class S07ContextEvidence:
     selected: tuple[tuple[str, MemoryRevisionRef], ...]
     features: dict | None = None  # curated_id -> found.features v1, delivered ids only
 
+
+async def publish_s07_context(*, provider, authority, evidence, receipt, current, mark=lambda _: None):
+    """Publish receipt-backed S07 observations under the caller's held canonical chat guard."""
+    import asyncio
+
+    from src.memory_provider import FoundObservation
+    from src.memery_provider import _HostContextAdmittedObservation, _HostObservationProjection
+    from src.memery_external_sources import SourceRef
+    from src.openclank.memory_job_admission import _completed_turn_thread
+
+    if (type(evidence) is not S07ContextEvidence or type(evidence.source) is not SourceRef
+            or type(receipt) is not dict
+            or set(receipt) != {"contextPartID", "attestationID", "textSHA256", "dispatchID", "bodySHA256"}
+            or not 1 <= len(evidence.selected) <= 3):
+        return False
+    source, target = evidence.source, evidence.target
+    send_features = False
+    if evidence.features:
+        from routes.prefs_routes import PREFERENCE_LOCK, _load_for_user
+
+        def shadow_pref():
+            try:
+                with PREFERENCE_LOCK:
+                    return _load_for_user(evidence.owner).get("memory_shadow_ranking_enabled") is True
+            except Exception:
+                return False
+
+        send_features = await asyncio.to_thread(shadow_pref) and await provider._host_negotiate_found_features(
+            owner=target.memory_owner, workspace_id=target.memory_workspace,
+        )
+    for record_id, ref in evidence.selected:
+        mark("found_check")
+        if not await current():
+            return False
+        mark("append_found")
+        found = await provider._host_append_found(FoundObservation(
+            target.memory_owner, target.memory_workspace, source, evidence.invocation, ref,
+            features=found_features_for(send_features, evidence.features, record_id),
+        ))
+        mark("origin_lookup")
+        cursor, matches = "o:", []
+        while cursor is not None:
+            result, cancelled = await _completed_turn_thread(
+                lambda: provider._host_source_refs(
+                    account_id=source.account_id, chat_id=source.chat_id, message_id=source.message_id,
+                    target_authority=authority, after_job_id=cursor, limit=128,
+                )
+            )
+            if cancelled:
+                raise asyncio.CancelledError
+            rows, following = result
+            matches.extend(row for row in rows if type(row) is _HostObservationProjection and row.source == source)
+            if len(matches) > 1 or (following is not None and (not following.startswith("o:") or following <= cursor)):
+                return False
+            cursor = following
+        mark("admitted_check")
+        if len(matches) != 1 or not await current():
+            return False
+        mark("append_admitted")
+        await provider._host_append_context_admitted(_HostContextAdmittedObservation(
+            matches[0], found["event_id"], receipt["contextPartID"], receipt["attestationID"],
+            receipt["textSHA256"], receipt["dispatchID"], receipt["bodySHA256"],
+        ))
+    mark("final_check")
+    return await current()
+
 @dataclass(frozen=True)
 class Selection:
     policy: str

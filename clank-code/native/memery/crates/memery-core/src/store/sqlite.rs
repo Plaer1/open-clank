@@ -1087,7 +1087,7 @@ impl SqliteStore {
     }
 
     pub fn open_legacy(path: &str, embedding_dim: usize, expected_id: Option<&str>) -> Result<Self, rusqlite::Error> {
-        let conn = match expected_id {
+        let mut conn = match expected_id {
             Some(expected) => {
                 let conn = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE)?;
                 let actual: String = conn.query_row("SELECT value FROM fm_meta WHERE key='database_id'", [], |row| row.get(0))?;
@@ -1096,6 +1096,7 @@ impl SqliteStore {
             }
             None => Connection::open(path)?,
         };
+        crate::sqlite_budget::prepare(&mut conn)?;
         crate::writer_fence::register_writer_capability(&conn)?;
         // Admission precedes WAL, chmod, cleanup, and projection writes.
         Self::admit_schema(&conn)?;
@@ -1137,7 +1138,8 @@ impl SqliteStore {
         if canonical != Path::new(path) { return Err(Self::schema_error("guarded path must be canonical")); }
         let before = std::fs::symlink_metadata(path).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
         if !before.file_type().is_file() { return Err(Self::schema_error("guarded path is not a regular file")); }
-        let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX | OpenFlags::SQLITE_OPEN_NOFOLLOW)?;
+        let mut conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX | OpenFlags::SQLITE_OPEN_NOFOLLOW)?;
+        crate::sqlite_budget::prepare(&mut conn)?;
         conn.execute_batch("BEGIN DEFERRED")?;
         let schema_cookie:i64=conn.query_row("PRAGMA schema_version",[],|r|r.get(0))?;
         let after = std::fs::symlink_metadata(path).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
@@ -1740,7 +1742,8 @@ impl SqliteStore {
     }
 
     pub fn memory(embedding_dim: usize) -> Result<Self, rusqlite::Error> {
-        let conn = Connection::open_in_memory()?;
+        let mut conn = Connection::open_in_memory()?;
+        crate::sqlite_budget::prepare(&mut conn)?;
         crate::writer_fence::register_writer_capability(&conn)?;
         conn.execute_batch("PRAGMA foreign_keys=ON;")?;
         let store = Self {
@@ -10479,9 +10482,9 @@ impl SqliteStore {
         workspace_id: &str,
         limit: usize,
         offset: usize,
-    ) -> Result<Vec<MemoryRecord>, rusqlite::Error> {
+    ) -> Result<(Vec<MemoryRecord>, Option<usize>), rusqlite::Error> {
         if owner.trim().is_empty() || workspace_id.trim().is_empty() {
-            return Ok(vec![]);
+            return Ok((vec![], None));
         }
         let conn = self.conn.lock().unwrap();
         let mut statement = conn.prepare(
@@ -10500,8 +10503,10 @@ impl SqliteStore {
                 Self::row_to_record,
             )?
             .collect::<Result<_, _>>()?;
+        // The cursor counts scanned rows, including any hidden by lineage.
+        let next = (rows.len() == limit).then(|| offset + rows.len());
         Self::filter_curated_event_lineage(&conn, owner, &mut rows)?;
-        Ok(rows)
+        Ok((rows, next))
     }
 
     pub fn list_pinned_curated(
@@ -10787,12 +10792,11 @@ impl SqliteStore {
            request.curated_id.as_ref().is_some_and(|id| id.is_empty() || id.len()>512 || id.trim()!=id || id.chars().any(char::is_control)) {return Err("prepared knowledge unavailable".into());}
         let deadline=std::time::Instant::now()+std::time::Duration::from_millis(250);
         let conn=self.conn.try_lock().map_err(|_|"prepared knowledge busy".to_string())?;
-        let previous=unsafe {rusqlite::ffi::sqlite3_limit(conn.handle(),rusqlite::ffi::SQLITE_LIMIT_LENGTH,-1)};
-        unsafe {rusqlite::ffi::sqlite3_limit(conn.handle(),rusqlite::ffi::SQLITE_LIMIT_LENGTH,previous.min(65536));}
+        let _length = crate::sqlite_budget::LengthLimit::new(&conn, 65536);
         let interrupted=std::sync::Arc::new(AtomicBool::new(false));let flag=interrupted.clone();
-        conn.progress_handler(128,Some(move || {let stop=std::time::Instant::now()>=deadline;if stop {flag.store(true,Ordering::Relaxed);}stop}));
         let result=(|| {
             let tx=conn.unchecked_transaction().map_err(|_|"prepared knowledge unavailable".to_string())?;
+            let progress = crate::sqlite_budget::ProgressScope::start(&tx, move |_| {let stop=std::time::Instant::now()>=deadline;if stop {flag.store(true,Ordering::Relaxed);}stop}).map_err(|error| error.to_string())?;
             crate::repository::require_guarded_epoch(&tx).map_err(|_|"prepared knowledge unavailable".to_string())?;
             crate::repository::require_mirror_context_index(&tx).map_err(|_|"prepared knowledge unavailable".to_string())?;
             crate::repository::require_policy_projection(&tx,&request.account_id,&request.workspace_id,Some(&request.policy_projection)).map_err(|_|"prepared knowledge unavailable".to_string())?;
@@ -10842,9 +10846,9 @@ impl SqliteStore {
                 serde_json::json!({"version":1,"state":if partial {"partial"} else {"ready"},"items":&items[start..end],"generation":fingerprint,"next":next,"complete":!more&&!partial})
             };
             if interrupted.load(Ordering::Relaxed)||std::time::Instant::now()>=deadline {return Err("prepared knowledge deadline".into());}
+            drop(progress);
             tx.commit().map_err(|_|"prepared knowledge unavailable".to_string())?;Ok(result)
         })();
-        conn.progress_handler(0,None::<fn()->bool>);unsafe {rusqlite::ffi::sqlite3_limit(conn.handle(),rusqlite::ffi::SQLITE_LIMIT_LENGTH,previous);}
         result
     }
 
@@ -10858,13 +10862,12 @@ impl SqliteStore {
         let conn=self.conn.try_lock().map_err(|_|"bounded recall busy".to_string())?;
         // Cap any single SQLite value/row, including linked receipt metadata,
         // while the shared connection is exclusively held by this read.
-        let previous_length_limit=unsafe { rusqlite::ffi::sqlite3_limit(conn.handle(),rusqlite::ffi::SQLITE_LIMIT_LENGTH,-1) };
-        unsafe { rusqlite::ffi::sqlite3_limit(conn.handle(),rusqlite::ffi::SQLITE_LIMIT_LENGTH,previous_length_limit.min(65536)); }
+        let _length = crate::sqlite_budget::LengthLimit::new(&conn, 65536);
         let interrupted=std::sync::Arc::new(AtomicBool::new(false));
         let flag=interrupted.clone(); let cancellation=cancel.clone();
-        conn.progress_handler(128,Some(move || { let stop=cancellation.load(Ordering::Relaxed) || std::time::Instant::now()>=deadline; if stop {flag.store(true,Ordering::Relaxed);} stop }));
         let result=(|| {
             let tx=conn.unchecked_transaction().map_err(|_|"bounded recall unavailable".to_string())?;
+            let progress = crate::sqlite_budget::ProgressScope::start(&tx, move |_| { let stop=cancellation.load(Ordering::Relaxed) || std::time::Instant::now()>=deadline; if stop {flag.store(true,Ordering::Relaxed);} stop }).map_err(|error| error.to_string())?;
             let rows=Self::bounded_curated_fts_checked(&tx,query,limit,owner,workspace)?;
             let mut refs=Vec::with_capacity(rows.len());
             for hit in &rows {
@@ -10872,11 +10875,10 @@ impl SqliteStore {
                 refs.push(if hit.record.owner.as_deref()==Some(owner) && hit.record.workspace_id==workspace { crate::repository::found_ref_for_curated(&tx,owner,workspace,&hit.record.id,&hit.record.content).ok() } else {None});
             }
             if interrupted.load(Ordering::Relaxed) || cancel.load(Ordering::Relaxed) || std::time::Instant::now()>=deadline {return Err("bounded recall cancelled".to_string());}
+            drop(progress);
             tx.commit().map_err(|_|"bounded recall unavailable".to_string())?;
             Ok((rows,refs))
         })();
-        conn.progress_handler(0,None::<fn()->bool>);
-        unsafe { rusqlite::ffi::sqlite3_limit(conn.handle(),rusqlite::ffi::SQLITE_LIMIT_LENGTH,previous_length_limit); }
         result
     }
 
@@ -10890,12 +10892,11 @@ impl SqliteStore {
             if item.curated_id.is_empty() || item.curated_id.len()>512 || !ids.insert(&item.curated_id) || r.version!=1 || r.provider!="fm-v2" || r.owner!=owner || r.workspace_id!=workspace || r.project_id.is_some() || r.revision<1 {return Err("bounded recall unavailable".into());}
         }
         let conn=self.conn.try_lock().map_err(|_|"bounded recall busy".to_string())?;
-        let previous=unsafe {rusqlite::ffi::sqlite3_limit(conn.handle(),rusqlite::ffi::SQLITE_LIMIT_LENGTH,-1)};
-        unsafe {rusqlite::ffi::sqlite3_limit(conn.handle(),rusqlite::ffi::SQLITE_LIMIT_LENGTH,previous.min(65536));}
+        let _length = crate::sqlite_budget::LengthLimit::new(&conn, 65536);
         let interrupted=std::sync::Arc::new(AtomicBool::new(false));let flag=interrupted.clone();let cancellation=cancel.clone();
-        conn.progress_handler(128,Some(move || {let stop=cancellation.load(Ordering::Relaxed)||std::time::Instant::now()>=deadline;if stop {flag.store(true,Ordering::Relaxed);}stop}));
         let result=(|| {
             let tx=conn.unchecked_transaction().map_err(|_|"bounded recall unavailable".to_string())?;
+            let progress = crate::sqlite_budget::ProgressScope::start(&tx, move |_| {let stop=cancellation.load(Ordering::Relaxed)||std::time::Instant::now()>=deadline;if stop {flag.store(true,Ordering::Relaxed);}stop}).map_err(|error| error.to_string())?;
             let targets=selected.iter().map(|item|LegacyLineageTarget{kind:LegacyLineageKind::Curated,owner:owner.into(),workspace:workspace.into(),id:item.curated_id.clone()}).collect::<Vec<_>>();
             if !Self::rejected_legacy_lineage(&tx,&targets).map_err(|_|"bounded recall unavailable".to_string())?.is_empty() {return Err("bounded recall unavailable".into());}
             for item in selected {
@@ -10906,10 +10907,9 @@ impl SqliteStore {
                 if current!=item.reference {return Err("bounded recall changed".into());}
             }
             if interrupted.load(Ordering::Relaxed)||cancel.load(Ordering::Relaxed)||std::time::Instant::now()>=deadline {return Err("bounded recall cancelled".into());}
+            drop(progress);
             tx.commit().map_err(|_|"bounded recall unavailable".to_string())?;Ok(())
         })();
-        conn.progress_handler(0,None::<fn()->bool>);
-        unsafe {rusqlite::ffi::sqlite3_limit(conn.handle(),rusqlite::ffi::SQLITE_LIMIT_LENGTH,previous);}
         result
     }
 
@@ -11926,6 +11926,21 @@ impl MemoryStore for SqliteStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn memory_page_advances_past_hidden_lineage() {
+        let store = SqliteStore::memory(4).unwrap();
+        {
+            let conn = store.conn.lock().unwrap();
+            for (id, source) in [("a", "provider_dossier.v1"), ("b", "manual")] {
+                conn.execute("INSERT INTO curated(id,content,source_type,owner,created_at,updated_at) VALUES(?1,'note',?2,'alice','2026-12-02','2026-12-02')", params![id, source]).unwrap();
+            }
+        }
+        let (first, cursor) = store.list_curated_records("alice", "global", 1, 0).unwrap();
+        assert!(first.is_empty());
+        let (second, _) = store.list_curated_records("alice", "global", 1, cursor.unwrap()).unwrap();
+        assert_eq!(second[0].id, "b");
+    }
 
     #[test]
     fn m5_purge_reader_disposable_held_store() {

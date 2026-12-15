@@ -45,10 +45,25 @@ def _engine_readiness(engine_verifier: Callable[[], Any] | None = None) -> Dict[
         return {"ok": False, "errors": [str(exc)]}
 
 
+def native_foreground_readiness(supervisor: Any, startup_error: str | None, *, native_process=None) -> dict | None:
+    if startup_error:
+        return {"ok": False, "error": startup_error}
+    lane = getattr(supervisor, "guarded_native_foreground", None)
+    native = lane.native if lane is not None else getattr(native_process, "supervisor", None)
+    if native is None:
+        return None
+    status = native.readiness()
+    if not status.get("ok"):
+        return {"ok": False, "error": "The native chat driver disconnected."}
+    return status
+
+
 def check_readiness(
     *,
     engine_verifier: Callable[[], Any] | None = None,
     supervisor: Any | None = None,
+    native_foreground_error: str | None = None,
+    native_foreground_process: Any | None = None,
 ) -> Dict[str, object]:
     """Run the readiness checks and return a JSON-serialisable report.
 
@@ -105,6 +120,11 @@ def check_readiness(
             checks["engine_supervisor"] = dict(snapshot)
         except Exception as exc:
             checks["engine_supervisor"] = {"ok": False, "error": str(exc)}
+
+    foreground = native_foreground_readiness(supervisor, native_foreground_error,
+                                             native_process=native_foreground_process)
+    if foreground is not None:
+        checks["native_foreground"] = foreground
 
     ready = all(bool(c.get("ok")) for c in checks.values())
     return {

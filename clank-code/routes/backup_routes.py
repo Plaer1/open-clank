@@ -38,6 +38,50 @@ def _sanitize_export(value, removed: list[str], path: str = ""):
     return value
 
 
+_PRESET_LISTS = ("user_templates", "group_presets")
+
+
+def _validate_preset_restore(presets, user):
+    if not isinstance(presets, dict):
+        raise HTTPException(400, "The presets section of this backup must be a JSON object.")
+    for key in _PRESET_LISTS:
+        if key not in presets:
+            continue
+        if not isinstance(presets[key], list):
+            raise HTTPException(400, "The backup must list user templates in an array." if key == "user_templates"
+                                    else "The backup must list group presets in an array.")
+        for item in presets[key]:
+            if not isinstance(item, dict) or not isinstance(item.get("id"), str) or not item["id"].strip():
+                raise HTTPException(400, "Each user template in the backup needs a text ID." if key == "user_templates"
+                                        else "Each group preset in the backup needs a text ID.")
+
+    if "default_personas" in presets:
+        personas = presets["default_personas"]
+        if not isinstance(personas, dict):
+            raise HTTPException(400, "The default personas section of this backup must be a JSON object.")
+        if user and user in personas:
+            persona = personas[user]
+            if not isinstance(persona, dict) or not all(isinstance(persona.get(field), str)
+                                                        for field in ("name", "system_prompt")):
+                raise HTTPException(400, "The default persona needs a name and a system prompt.")
+
+
+def _merge_preset_list(saved, incoming):
+    # Keep unidentifiable legacy entries. Duplicate IDs keep the first position
+    # and the last value, including on repeated restores.
+    merged, positions = [], {}
+    for collection in (saved if isinstance(saved, list) else [], incoming):
+        for item in collection:
+            item_id = item.get("id") if isinstance(item, dict) else None
+            if isinstance(item_id, str) and item_id.strip():
+                if item_id in positions:
+                    merged[positions[item_id]] = item
+                    continue
+                positions[item_id] = len(merged)
+            merged.append(item)
+    return merged
+
+
 def setup_backup_routes(memory_manager, preset_manager, skills_manager, memory_provider=None) -> APIRouter:
     router = APIRouter(tags=["backup"])
 
@@ -82,8 +126,11 @@ def setup_backup_routes(memory_manager, preset_manager, skills_manager, memory_p
                 break
         memory_authority = getattr(memory_provider, "provider_id", "unknown")
 
-        # Presets (shared across users — export all)
+        # Templates and groups are shared, but default personas are per account.
         presets = preset_manager.get_all()
+        personas = presets.pop("default_personas", None)
+        if user and isinstance(personas, dict) and user in personas:
+            presets["default_personas"] = {user: personas[user]}
 
         # Skills (filtered by owner when auth is enabled)
         skills = skills_manager.load(owner=user)
@@ -95,8 +142,9 @@ def setup_backup_routes(memory_manager, preset_manager, skills_manager, memory_p
         features = load_features()
 
         # User preferences
-        from routes.prefs_routes import _load_for_user
+        from routes.prefs_routes import _LOGIN_THEME_KEY, _load_for_user
         preferences = _load_for_user(user)
+        preferences.pop(_LOGIN_THEME_KEY, None)
 
         removed_secret_fields = []
         memories = _sanitize_export(memories, removed_secret_fields, "memories")
@@ -172,6 +220,9 @@ def setup_backup_routes(memory_manager, preset_manager, skills_manager, memory_p
 
         if not isinstance(body, dict):
             raise HTTPException(400, "Expected a JSON object")
+
+        if "presets" in body:
+            _validate_preset_restore(body["presets"], user)
 
         manifest = body.get("manifest") if isinstance(body.get("manifest"), dict) else {}
         expected_memory_hash = manifest.get("memory_sha256")
@@ -338,14 +389,23 @@ def setup_backup_routes(memory_manager, preset_manager, skills_manager, memory_p
             imported.append(f"{added} skills")
 
         # ── Presets ──
-        if "presets" in body and isinstance(body["presets"], dict):
+        if "presets" in body:
             current = preset_manager.get_all()
             for key, value in body["presets"].items():
-                if isinstance(value, dict):
+                if key == "default_personas":
+                    continue
+                if key in _PRESET_LISTS:
+                    current[key] = _merge_preset_list(current.get(key), value)
+                elif isinstance(value, (dict, list)):
                     current[key] = value
-                elif isinstance(value, list):
-                    current[key] = value
-            preset_manager.save(current)
+            if not preset_manager.save(current):
+                raise HTTPException(500, "Could not save the restored presets.")
+            personas = body["presets"].get("default_personas", {})
+            if user and user in personas:
+                from src.default_persona import set_default_persona
+                persona = personas[user]
+                set_default_persona(user, name=persona["name"], system_prompt=persona["system_prompt"],
+                                    preset_manager=preset_manager)
             imported.append("presets")
 
         # ── Settings ──

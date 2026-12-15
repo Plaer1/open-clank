@@ -10,11 +10,9 @@ import asyncio
 import imaplib
 import smtplib
 import email
-import email.header
 import email.utils
 from email.message import EmailMessage
 import re
-import html
 import json
 import sqlite3
 import sys
@@ -31,6 +29,10 @@ from mcp.types import Tool, TextContent
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src.email_mime import (
+    decoded_header as _decode_header, extract_attachment as _extract_attachment_to_disk,
+    extract_text as _extract_text, list_attachments as _list_attachments_from_msg, message_attachment_dir,
+)
 from src.openclank.mcp_tool_server import ToolServer
 
 
@@ -504,31 +506,6 @@ def _folder_role_from_name(name: str) -> str:
     return ""
 
 
-def _decode_header(raw):
-    """Decode MIME encoded header."""
-    if not raw:
-        return ""
-    try:
-        # make_header concatenates per RFC 2047: no spurious space between an
-        # encoded-word and adjacent plain text (plain runs keep their own
-        # whitespace), and whitespace between two adjacent encoded-words is
-        # dropped. The old " ".join produced "Re:  Jose" style double spaces
-        # on every non-ASCII subject or sender.
-        return str(email.header.make_header(email.header.decode_header(raw)))
-    except Exception:
-        # Malformed header or unknown charset: lossy per-part decode
-        decoded = []
-        for data, charset in email.header.decode_header(raw):
-            if isinstance(data, bytes):
-                try:
-                    decoded.append(data.decode(charset or "utf-8", errors="replace"))
-                except LookupError:
-                    decoded.append(data.decode("utf-8", errors="replace"))
-            else:
-                decoded.append(data)
-        return "".join(decoded)
-
-
 def _uid_from_fetch_meta(meta_b: bytes) -> str:
     m = re.search(rb"UID\s+(\d+)", meta_b or b"")
     return m.group(1).decode("ascii", errors="ignore") if m else ""
@@ -772,36 +749,6 @@ def _unsubscribe_email(uid, folder="INBOX", account=None, method_index=0, allow_
         "send_result": result,
         "pending": bool(result.get("pending")),
     }
-
-
-def _extract_text(msg):
-    """Extract plain text body from email message."""
-    if msg.is_multipart():
-        text_parts = []
-        for part in msg.walk():
-            ct = part.get_content_type()
-            cd = str(part.get("Content-Disposition", ""))
-            if ct == "text/plain" and "attachment" not in cd:
-                payload = part.get_payload(decode=True)
-                if payload:
-                    charset = part.get_content_charset() or "utf-8"
-                    text_parts.append(payload.decode(charset, errors="replace"))
-            elif ct == "text/html" and not text_parts and "attachment" not in cd:
-                payload = part.get_payload(decode=True)
-                if payload:
-                    charset = part.get_content_charset() or "utf-8"
-                    raw_html = payload.decode(charset, errors="replace")
-                    text = re.sub(r"<br\s*/?>", "\n", raw_html, flags=re.I)
-                    text = re.sub(r"<[^>]+>", "", text)
-                    text = html.unescape(text)
-                    text_parts.append(text.strip())
-        return "\n".join(text_parts)
-    else:
-        payload = msg.get_payload(decode=True)
-        if payload:
-            charset = msg.get_content_charset() or "utf-8"
-            return payload.decode(charset, errors="replace")
-    return ""
 
 
 def _get_cached_summaries():
@@ -1156,67 +1103,6 @@ def _search_emails(query, folders=None, max_results=20, account=None):
         except Exception: pass
     # Cap total across folders.
     return out[: max_results * len(folders)]
-
-
-def _list_attachments_from_msg(msg):
-    """Return attachment metadata."""
-    if not msg.is_multipart():
-        return []
-    attachments = []
-    idx = 0
-    for part in msg.walk():
-        if part.is_multipart():
-            continue
-        cd = str(part.get("Content-Disposition", ""))
-        ct = part.get_content_type()
-        if ct in ("text/plain", "text/html") and "attachment" not in cd:
-            continue
-        filename = part.get_filename()
-        if filename:
-            filename = _decode_header(filename)
-        else:
-            filename = f"attachment_{idx}"
-        payload = part.get_payload(decode=True)
-        size = len(payload) if payload else 0
-        attachments.append({
-            "index": idx,
-            "filename": filename,
-            "content_type": ct,
-            "size": size,
-        })
-        idx += 1
-    return attachments
-
-
-def _extract_attachment_to_disk(msg, index, target_dir):
-    """Extract a specific attachment to disk."""
-    if not msg.is_multipart():
-        return None
-    idx = 0
-    for part in msg.walk():
-        if part.is_multipart():
-            continue
-        cd = str(part.get("Content-Disposition", ""))
-        ct = part.get_content_type()
-        if ct in ("text/plain", "text/html") and "attachment" not in cd:
-            continue
-        if idx == index:
-            filename = part.get_filename()
-            if filename:
-                filename = _decode_header(filename)
-            else:
-                filename = f"attachment_{idx}"
-            safe_name = re.sub(r"[^\w\s\-.]", "_", filename).strip()
-            payload = part.get_payload(decode=True)
-            if not payload:
-                return None
-            os.makedirs(target_dir, exist_ok=True)
-            filepath = os.path.join(target_dir, safe_name)
-            with open(filepath, "wb") as f:
-                f.write(payload)
-            return filepath
-        idx += 1
-    return None
 
 
 def _read_email(uid=None, message_id=None, folder="INBOX", account=None):
@@ -2060,12 +1946,12 @@ def _download_attachment(uid, index, folder="INBOX", account=None):
     raw = msg_data[0][1]
     msg = email.message_from_bytes(raw)
 
-    target_dir = Path(MAIL_ATTACHMENTS_DIR) / f"{folder}_{uid}"
+    target_dir = message_attachment_dir(MAIL_ATTACHMENTS_DIR, _current_owner(), _load_config(account).get("account_id"), folder, uid)
     filepath = _extract_attachment_to_disk(msg, index, target_dir)
     if not filepath:
         return {"error": f"Attachment index {index} not found"}
     size = os.path.getsize(filepath)
-    return {"path": filepath, "filename": os.path.basename(filepath), "size": size}
+    return {"path": str(filepath), "filename": filepath.name, "size": size}
 
 
 # ── MCP Tool Registration ──

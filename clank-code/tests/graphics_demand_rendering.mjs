@@ -115,8 +115,12 @@ test('no-rAF fallback cancellation respects hide, suspend and replacement',async
 });
 
 test('uncancellable rAF callback cannot steal or paint a newer demand request',()=>{
-  const f=fixture({cancel:false});let paints=0;const o=owner(f,{paint(){paints++;}}).start();const stale=[...f.pending.values()][0];
-  o.suspend();o.resume();assert.equal(f.pending.size,2);stale(16);assert.equal(paints,0);assert.equal(o.running,true);f.pump(32);assert.equal(paints,1);assert.equal(f.pending.size,0);o.dispose();
+  // The window's one frame chain survives a cancel it cannot perform and serves
+  // the newer request exactly once; no second chain is stacked beside it.
+  const f=fixture({cancel:false});let paints=0;const o=owner(f,{paint(){paints++;}}).start();
+  o.suspend();assert.equal(o.running,false);o.resume();assert.equal(f.pending.size,1);assert.equal(o.running,true);
+  f.pump(16);assert.equal(paints,1);assert.equal(f.pending.size,0);f.pump(32);assert.equal(paints,1);
+  o.suspend();f.pump(48);assert.equal(paints,1);o.dispose();
 });
 
 test('demand replacement coexists with one unchanged continuous owner',()=>{

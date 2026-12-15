@@ -1,26 +1,17 @@
-# Beta 2 known limits
+# Beta 4 known limits
 
-Beta 2 is the second beta release. macOS is the current build/dogfood focus.
-Windows source support is working and tested, including authenticated startup,
-Files, Editor save/reopen and History restore, native PNG/JPEG/MP4 thumbnails,
-and host application dispatch. Shared fixes were also tested on macOS. Install
-only architectures offered by the release; consult artifact provenance for the
-source, target and bounded installed-package coverage. Linux remains
-unqualified. Docker is not officially supported or tested; retained Docker
-files and instructions are unsupported legacy reference.
+[Beta 4](beta4.md) targets Linux x86_64, Windows 11 x64 and Apple Silicon on macOS 15 or later. Check the [release page](https://github.com/Plaer1/open-clank/releases) for the available builds.
 
-| Surface | macOS | Windows | Linux |
-| --- | --- | --- | --- |
-| Source launcher / service | Current development/dogfood path | Setup/Check and authenticated startup tested with x64 Python plus ARM Engine/sidecars | Source setup available; unqualified |
-| Files and Editor | Approved Locations, save/reopen and recovery tested | Files, workspace binding, Editor save/reopen and History restore tested | Unqualified |
-| Native previews / host apps | Native helpers and host dispatch tested | Native PNG/JPEG/MP4 thumbnails, icons and Paint dispatch tested; PDF/DOCX use the native fallback when no handler is available | Unqualified |
-| Release packages | Apple Silicon macOS 15+; see artifact provenance | Native ARM64/x64 when offered by the release; see artifact provenance | Unqualified |
-| Local models | Metal/Apfel or compatible endpoints with backend-specific formats | Use a compatible endpoint or supported local runtime; GPU serving requirements depend on the backend | Runtime/driver requirements depend on the backend; native app unqualified |
-| Docker | Unsupported; no official testing | Unsupported; no official testing | Unsupported; no official testing |
+- **Linux** requires glibc and AVX2. On a busy system the first launch can exceed the setup timeout. Try the installed desktop entry after startup completes.
+- **Windows** uses an unsigned installer. Stop the application and remove an older installation before reusing its folder.
+- **macOS** uses an ad hoc signature. Gatekeeper may block the unnotarized Setup app.
+- **Local models** depend on the runtime, drivers and model format. You can also connect to a compatible model server.
 
 Files uses cross-platform framed transport. Opt-in Tonic transport is
 macOS-specific. Native previews depend on installed handlers; an unavailable
 handler can produce a fallback rather than document-content pixels.
+
+For current container requirements and verified platforms, see [Open Clank with Minimal](minimal.md).
 
 ## Code Graph
 
@@ -59,9 +50,7 @@ Agent processes inherit the server account's OS access. Account privileges,
 agent scopes and typed approvals are application controls, not a process
 sandbox. [SECURITY.md](../../.github/SECURITY.md) explains deployment boundaries.
 
-Declarative Hexes activation does not authorize custom executable checks. Beta 2
-does not yet provide a supported fresh-install workflow to grant or revoke that
-execution trust. Missing, expired or revoked trust remains refused.
+Executable Hex checks require separate trust. Enabling declarative rules grants no permission to run custom checks.
 
 ## Treehouse learning
 
@@ -146,7 +135,7 @@ still open the shared read-only handbook; personal pages remain personal.
 
 Windows Files, Editor and native image/video thumbnails are implemented and
 tested. Native release coverage is recorded in the corresponding artifact
-provenance; Linux remains unqualified.
+provenance.
 
 ## Fresh source-install evidence — October 6, 2026
 
@@ -183,6 +172,4 @@ specific workflows; they do not establish complete product or delivery
 acceptance. Record the installed revision, selected backend and reproduction
 steps when reporting a similar result.
 
-Machine version is `1.0.3`. [Beta 2 notes](beta2.md) describe the label and
-reporting details. Public release assets/tags must be verified at publication;
-these guides do not invent a download or release date.
+See [Beta 4 notes](beta4.md) for the current release label and package names.

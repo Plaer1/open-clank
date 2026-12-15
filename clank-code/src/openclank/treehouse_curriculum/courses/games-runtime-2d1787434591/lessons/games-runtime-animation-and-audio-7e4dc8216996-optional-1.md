@@ -1,3 +1,3 @@
-Give events stable tick/sequence identities, or suppress presentation during replay.
+Give the hit an identifier based on its game step and sequence number, or skip its effects during replay.
 
-If an animation notification applies damage repeatedly, separate simulation from presentation.
+If one hit takes health away twice, trace which part applies the damage and which parts only show or play the result.

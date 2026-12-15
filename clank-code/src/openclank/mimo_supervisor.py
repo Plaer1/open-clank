@@ -100,6 +100,19 @@ _OPEN_CLANK_DATA_DIR = (
 _OPEN_CLANK_SKILLS_DIR = str(Path(_OPEN_CLANK_DATA_DIR) / "skills")
 
 
+def personal_chat_directory(owner: str | None) -> Path:
+    configured = os.environ.get("OPEN_CLANK_GLOBAL_CWD")
+    if configured and Path(configured).expanduser().is_dir():
+        configured_cwd = Path(configured).expanduser().resolve()
+    else:
+        # A Personal chat needs a working directory even with no Files grant.
+        # Keep it stable across worker generations and separate from app code.
+        owner_key = hashlib.sha256((owner or "").encode()).hexdigest()
+        configured_cwd = Path(_OPEN_CLANK_DATA_DIR) / "personal-folders" / owner_key
+        configured_cwd.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return configured_cwd
+
+
 def _inject_skill_catalog(env: dict[str, str]) -> None:
     """Point an isolated worker at the central, owner-filtered skill catalogue."""
     env["OPEN_CLANK_CONTROL_DATA_DIR"] = _OPEN_CLANK_DATA_DIR
@@ -179,7 +192,8 @@ async def _managed_search_delegate(**kwargs):
                 "preparedRequest": _thaw_json(prepared.managed_prepared.payload),
             }
         response = await service.execute_prepared_external(prepared)
-        return {"kind": "external_result", "response": response.as_dict()}
+        kind = "external_result" if response.account_scope == "deployment-service" else "finalized"
+        return {"kind": kind, "response": response.as_dict()}
     prepared = kwargs.get("prepared")
     service = SearchService()
     if action == "finalize":
@@ -498,6 +512,15 @@ class MimoSupervisor:
         if self._runtime_home is not None:
             self._runtime_home.mkdir(parents=True, exist_ok=True, mode=0o700)
             self._runtime_home.chmod(0o700)
+            if (self._partitioned and not self._private_runtime and self._lifecycle_epoch is not None
+                    and self._runtime_home.parent.name == "generations"):
+                stamp = self._runtime_home / ".session-lifecycle-epoch"
+                try:
+                    with stamp.open("x") as marker:
+                        marker.write(str(self._lifecycle_epoch))
+                except FileExistsError:
+                    if stamp.is_symlink() or stamp.read_text() != str(self._lifecycle_epoch):
+                        raise RuntimeError("Managed session generation owner lifetime changed")
             private_home = self._bootstrap_directory()
             private_home.mkdir(parents=True, exist_ok=True, mode=0o700)
             private_home.chmod(0o700)
@@ -739,17 +762,7 @@ class MimoSupervisor:
             raise
 
         # Create the bridge (B2: owner flows through for lifetools MCP context)
-        configured_cwd = Path(
-            os.environ.get("OPEN_CLANK_GLOBAL_CWD")
-            or str(REPO_ROOT)
-        ).expanduser()
-        if not configured_cwd.is_dir():
-            logger.warning(
-                "configured OPEN_CLANK_GLOBAL_CWD is missing: %s; using %s",
-                configured_cwd,
-                REPO_ROOT,
-            )
-            configured_cwd = REPO_ROOT
+        configured_cwd = personal_chat_directory(self._owner)
         self._bridge = ACPBridge(
             self._client,
             str(configured_cwd),
@@ -769,6 +782,25 @@ class MimoSupervisor:
                 else None
             ),
         )
+        if self._partitioned and not self._private_runtime and self._runtime_home is not None:
+            from src.openclank.native_session_recovery import pending_restore, restore_mapped_session
+            worker_process = self._proc
+            self._recovery_actor_instance = None
+
+            def recover_native_session(session, workspace, binding_current, chat):
+                from src.openclank.transcript_projection import managed_main_execution_floor
+                def current():
+                    ready = getattr(self, "_recovery_generation_current", None)
+                    return (callable(ready) and ready() and self._proc is worker_process
+                            and worker_process.returncode is None and not self._stopping and binding_current())
+                return restore_mapped_session(self._runtime_home, self._owner, self._lifecycle_epoch,
+                                              session, workspace, engine_binary, current,
+                                              actor_instance=self._recovery_actor_instance,
+                                              host_floor=managed_main_execution_floor(chat, self._owner, session))
+
+            self._bridge._recover_native_session = recover_native_session
+            self._bridge._native_history_transfer_pending = lambda session: pending_restore(
+                self._runtime_home, self._lifecycle_epoch, session)
         self._bridge._s05_foreground_runtime = getattr(self, '_s05_foreground_runtime', None)
         self._bridge._s05_profile = getattr(self, '_s05_profile', None)
         # Bind bridge-derived search context to this exact callback generation.
@@ -834,6 +866,10 @@ class MimoSupervisor:
                 self._bridge.open_session(cwd=str(self._bootstrap_directory()), with_agent_tools=False),
                 timeout=_MODEL_CATALOG_WARMUP_TIMEOUT,
             )
+            if getattr(self._bridge, "_recover_native_session", None) is not None:
+                from src.openclank.native_session_recovery import fresh_actor_instance
+                self._recovery_actor_instance = await asyncio.to_thread(
+                    fresh_actor_instance, self._runtime_home, catalog_session)
             logger.info(
                 "mimo model catalog warmed: %d models", len(self._bridge.available_models)
             )
@@ -1140,7 +1176,7 @@ class MimoSupervisor:
     async def refresh_model_catalog(self, *, owner: str | None = None) -> list:
         """Refresh Open Clank agent's authenticated provider/model catalog in-place."""
         if not self._bridge or not self.is_alive():
-            raise RuntimeError("mimo ACP is unavailable")
+            raise SupervisorAdmissionError("SUPERVISOR_UNAVAILABLE", "The agent runtime is unavailable. Try again when it is running.")
         session_id = await self._bridge.open_session(
             cwd=str(self._bootstrap_directory()), with_agent_tools=False
         )
@@ -1256,7 +1292,7 @@ class MimoSupervisor:
     ) -> dict:
         """Refresh one canonical session's negotiated Open Clank agent control plane."""
         if not self._bridge or not self.is_alive():
-            raise RuntimeError("mimo ACP is unavailable")
+            raise SupervisorAdmissionError("SUPERVISOR_UNAVAILABLE", "The agent runtime is unavailable. Try again when it is running.")
         await self._bridge.ensure_session(session_id, cwd=cwd, owner=owner)
         for _ in range(10):
             state = self._bridge.negotiated_state(session_id)
@@ -1276,7 +1312,7 @@ class MimoSupervisor:
     ) -> dict:
         """Acknowledge and persist a typed Open Clank agent session config value."""
         if not self._bridge or not self.is_alive():
-            raise RuntimeError("mimo ACP is unavailable")
+            raise SupervisorAdmissionError("SUPERVISOR_UNAVAILABLE", "The agent runtime is unavailable. Try again when it is running.")
         return await self._bridge.set_config_option(
             session_id,
             config_id,
@@ -1295,7 +1331,7 @@ class MimoSupervisor:
     ) -> None:
         """Delete a Open Clank agent-side session and forget any Open Clank remap."""
         if not self._bridge or not self.is_alive():
-            raise RuntimeError("mimo ACP is unavailable")
+            raise SupervisorAdmissionError("SUPERVISOR_UNAVAILABLE", "The agent runtime is unavailable. Try again when it is running.")
         if _chat_guard is not None:
             self._bridge._durable_session_map.validate_chat_guard(odysseus_session, _chat_guard)
             current = await self._bridge._durable_session_map.async_lookup(odysseus_session)
@@ -1494,7 +1530,7 @@ class MimoSupervisor:
     ) -> httpx.Response:
         """Call one mapped session API through this worker's private client."""
         if not self._bridge or not self.is_alive():
-            raise RuntimeError("mimo ACP is unavailable")
+            raise SupervisorAdmissionError("SUPERVISOR_UNAVAILABLE", "The agent runtime is unavailable. Try again when it is running.")
         if session_id not in self._bridge.mapped_sessions():
             await self._bridge.ensure_session(session_id, owner=owner)
         mimo_session = self._bridge.mapped_session_id(session_id)
@@ -2184,7 +2220,7 @@ class MimoSupervisor:
             raise ValueError("unsupported orchestration child read endpoint")
         orchestration_read_suffix(suffix)
         if not self._bridge or not self.is_alive():
-            raise RuntimeError("mimo ACP is unavailable")
+            raise SupervisorAdmissionError("SUPERVISOR_UNAVAILABLE", "The agent runtime is unavailable. Try again when it is running.")
         if root_session_id not in self._bridge.mapped_sessions():
             await self._bridge.ensure_session(root_session_id, owner=owner)
         root_native_id = self._bridge.mapped_session_id(root_session_id)
@@ -2236,7 +2272,7 @@ class MimoSupervisor:
         if not allowed or ".." in path.split("/"):
             raise ValueError("unsupported child input endpoint")
         if not self._bridge or not self.is_alive():
-            raise RuntimeError("mimo ACP is unavailable")
+            raise SupervisorAdmissionError("SUPERVISOR_UNAVAILABLE", "The agent runtime is unavailable. Try again when it is running.")
         if root_session_id not in self._bridge.mapped_sessions():
             await self._bridge.ensure_session(root_session_id, owner=owner)
         root_native_id = self._bridge.mapped_session_id(root_session_id)
@@ -2275,7 +2311,7 @@ class MimoSupervisor:
     ) -> httpx.Response:
         """Read workflow state for the mapped root or a proven direct peer child."""
         if not self._bridge or not self.is_alive():
-            raise RuntimeError("mimo ACP is unavailable")
+            raise SupervisorAdmissionError("SUPERVISOR_UNAVAILABLE", "The agent runtime is unavailable. Try again when it is running.")
         if root_session_id not in self._bridge.mapped_sessions():
             await self._bridge.ensure_session(root_session_id, owner=owner)
         root_native_id = self._bridge.mapped_session_id(root_session_id)
@@ -3157,6 +3193,14 @@ class MimoSupervisorPool:
             lifecycle_epoch=lifecycle_epoch if lifecycle_epoch is not None else self._durable_owner_epoch(owner),
             private_runtime=private_runtime,
         )
+        if not private_runtime:
+            def recovery_generation_current():
+                state = self._owner_state(owner)
+                return (state.active is worker and owner not in self._owner_lifecycle_blocked
+                        and self._durable_owner_epoch(owner) == worker._lifecycle_epoch
+                        and not any(count for other, count in state.in_flight.copy().items()
+                                    if other is not worker and not getattr(other, "_private_runtime", False)))
+            worker._recovery_generation_current = recovery_generation_current
         worker._s05_foreground_runtime = getattr(self, '_s05_foreground_runtime', None)
         worker._s05_profile = getattr(self, '_s05_profile', None)
         worker._managed_policy_installer = self._managed_policy_installers.get(self._key(owner))

@@ -44,14 +44,11 @@ const DIRECT = Object.freeze({
   achievements: '/treehouse',
   timeline: '/timeline',
   todo: '/todo',
-  files: '/files',
+  files: '/editor',
   browser: '/browser',
   calendar: '/calendar',
   email: '/email',
   memory: '/memory',
-  // Compatibility /gallery links resolve to Files, where the provisioned
-  // Gallery folder lives.
-  gallery: '/files',
   tasks: '/tasks',
   library: '/library',
   cookbook: '/cookbook',
@@ -154,6 +151,7 @@ export function appletPath(name, opts = {}) {
     path = DIRECT[seg.target] || '/';
   }
   const params = normalizeSearch(opts.search);
+  if (seg.target === 'files') params.set('open', 'files');
   if (seg.view === 'achievements') params.set('section', 'achievements');
   else if (seg.view === 'treehouse') params.delete('section');
   // A newly built address never inherits a one-shot TreeHouse share token.
@@ -225,8 +223,9 @@ export function resolveAppletLocation(pathname, search) {
 
   const params = normalizeSearch(search);
   if (segment === 'editor') {
-    if (params.get('view') === 'graph') seg = SEGMENTS.graph;
-    if (params.get('view') === 'wiki') seg = SEGMENTS.wiki;
+    if (params.get('open') === 'files') seg = SEGMENTS.files;
+    else if (params.get('view') === 'graph') seg = SEGMENTS.graph;
+    else if (params.get('view') === 'wiki') seg = SEGMENTS.wiki;
   }
   if (seg.view === 'treehouse' && params.get('section') === 'achievements') seg = SEGMENTS.achievements;
   if (seg.view === 'achievements') params.set('section', 'achievements');
@@ -253,6 +252,7 @@ export function resolveAppletLocation(pathname, search) {
   } else if (seg.target === 'settings') {
     canonicalPath = settingsPanel ? `/settings/${encodeURIComponent(settingsPanel)}` : '/settings';
   } else {
+    if (seg.target === 'files') params.set('open', 'files');
     canonicalPath = withQuery(DIRECT[seg.target] || '/', params);
   }
 

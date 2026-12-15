@@ -1,14 +1,8 @@
 # Open Clank Setup Guide
 
-**Beta 3 (1.0.3)** ships a [Windows x64 installer](#windows-release-package) and two [Linux x86_64 downloads](#linux). The Beta 3 macOS installer is pending. For an existing installation, see [Upgrading](upgrading.md) before switching packages.
+For a fresh installation, find **Beta 4** on the [releases page](https://github.com/Plaer1/open-clank/releases). Choose [macOS](#macos), [Linux](#linux) or [Windows](#windows-release-package). If you already use Open Clank, follow [Upgrading](upgrading.md) first.
 
-Docker is not officially supported or tested. Docker/Compose instructions in
-this guide are retained only as unsupported legacy reference, not an official
-installation path or a Beta 2 release qualification requirement.
-
-Native setup is the primary path, especially on Apple Silicon when local
-serving needs Metal. The commands below describe a **fresh installation**.
-For existing data, begin with [upgrading](upgrading.md).
+Each platform has two editions. `with-emoji` includes the offline Kitchen pack. `no-emoji` uses regular emoji by default. Download just one installer and its matching `.sha256` file. Check the file before opening it. On Linux run `sha256sum -c <filename>.sha256`. On macOS use `shasum -a 256 -c <filename>.sha256`. On Windows compare `Get-FileHash .\<filename> -Algorithm SHA256` with the digest in the checksum file. Replace `<filename>` with the downloaded name, including its extension.
 
 ## Find the handbook
 
@@ -27,52 +21,9 @@ actions.
 
 ### macOS
 
-#### Beta 3 setup wizard
+On Apple Silicon with macOS 15 or later, mount the downloaded `.dmg`, open **Open Clank Setup** and review the terms and credits. Follow the wizard to install OpenClank.app in your Applications folder. Eject the disk image and launch the installed app. Quit the running app from its menu bar icon before updating.
 
-On Apple Silicon with macOS 15 or later, expand `Open-Clank-1.0.3-macos-arm64-Setup.zip` in Finder and open **Open Clank Setup**. Review the terms and credits, then choose **Copy to Applications**. Setup copies the app to `~/Applications/OpenClank.app`. Open it from that folder when ready. An update replaces the application bundle and keeps your data. Setup updates older setting names in your saved Mac launch profile and its selected configuration file. If two names have conflicting values, Setup stops and preserves the original installation. If the installed app is running, quit it from its menu-bar icon before updating.
-
-The local Beta 3 build uses an ad-hoc signature. Apple has not notarized it.
-
-#### Earlier DMG release
-
-The most recent packaged Mac download is the [Beta 2 Apple Silicon DMG](https://github.com/Plaer1/open-clank/releases/download/v1.0.3-beta.2/Open-Clank-1.0.3-macos-arm64.dmg) for macOS 15 or later. See its [release](https://github.com/Plaer1/open-clank/releases/tag/v1.0.3-beta.2) for the checksum, source revision and target. No Intel/universal or older macOS support is claimed. This Beta app is
-ad-hoc signed, without Developer ID signing or notarization. Check its release
-checksum and signing information before deciding to open it; these instructions
-do not disable Gatekeeper.
-
-Mount the DMG, drag **OpenClank.app** to Applications, then eject the DMG.
-The app includes private Python, Engine and native helpers and needs no checkout,
-Homebrew, Cargo or system Python. Download the artwork part and
-`emoji-assets.parts.json` from the separate
-[`v1.0.2-beta.1-artwork-compact` release](https://github.com/Plaer1/open-clank/releases/tag/v1.0.2-beta.1-artwork-compact)
-which is already public, keeping both files together in one directory. Install them with the
-app's packaged command in Terminal:
-
-```bash
-"/Applications/OpenClank.app/Contents/Resources/runtime/openclank" assets assemble --parts /path/to/emoji-parts
-"/Applications/OpenClank.app/Contents/Resources/runtime/openclank" assets verify
-```
-
-The default pack destination is `~/.open-clank/data/assets/google-emoji/emoji-assets.pack`.
-Assembly verifies the full pinned payload and writes outside the sealed `.app`;
-never add artwork or editable data inside the application bundle. If using
-`OPEN_CLANK_DATA_DIR`, use the same configured directory for assembly and launch.
-
-Open **OpenClank.app**. Its pyramid-and-eye menu-bar icon offers **Open** to
-show the browser UI and **Quit** to stop the server generation owned by that
-app. It has no Dock icon. Open uses the configured loopback address, normally
-`http://127.0.0.1:7777`. Create the first administrator through mandatory browser
-setup, then sign in. Reopening retains user data. Missing artwork returns an
-install hint rather than fetching a CDN. Removing the app does not remove
-personal application data or the installed pack.
-
-For a custom data directory or port, packaged Finder launches use the supported
-per-user launch profile at
-`~/Library/Application Support/OpenClank/macos-launch-profile.json`. The profile
-selects `OPEN_CLANK_DATA_DIR` and optionally `APP_PORT`; use the same profile for
-the packaged artwork command. Setting an environment variable in an unrelated
-Terminal does not change a running Finder-launched app. Source launcher settings
-are described separately below.
+The beta uses an ad hoc signature and has no Apple notarization. Gatekeeper may block it. The source installation below is another option.
 
 #### macOS source alternative
 
@@ -81,19 +32,12 @@ Install Homebrew, ARM-native Python 3.11 or later, [Rust/Cargo](https://rustup.r
 and Xcode Command Line Tools (`xcode-select --install`). This alternative builds
 locally; Intel Macs remain unqualified.
 
-For the Beta 3 source, clone the release tag and obtain the [offline artwork](#offline-emoji-artwork) if needed.
+From the root of the matching Beta 4 source checkout, run the following commands. For optional artwork, see [Offline emoji artwork](#offline-emoji-artwork).
 
-```bash
-git clone --branch v1.0.3-beta.3 --depth 1 https://github.com/Plaer1/open-clank.git
-cd open-clank
-python3 scripts/emoji_asset_bundle.py assemble --parts /path/to/emoji-parts
-python3 scripts/emoji_asset_bundle.py verify
+```sh
+cd clank-code
 ./start-macos.sh
 ```
-
-[Artwork assembly](#offline-emoji-artwork) verifies the pinned payload before
-first launch. In a checkout of current `main`, run the assembly and launcher commands from
-`open-clank/clank-code/` with artwork matching its bundled manifest.
 
 The launcher prepares the venv, runs setup and starts the validated bootstrap.
 On Apple Silicon, use ARM-native Python rather than a Rosetta interpreter.
@@ -111,41 +55,29 @@ network path and HTTPS are configured.
 
 ### Linux
 
-For an x86_64 GNU/glibc system with AVX2, download the [Beta 3 AppImage](https://github.com/Plaer1/open-clank/releases/download/v1.0.3-beta.3/Open-Clank-Beta-3-Setup-x86_64.AppImage), make it executable, and open the setup window:
+Use an x86_64 GNU/Linux system with glibc and AVX2. From the download directory, run the following commands for the smaller edition. For the full edition substitute `with-emoji` in both commands.
 
 ```sh
-chmod +x Open-Clank-Beta-3-Setup-x86_64.AppImage
-./Open-Clank-Beta-3-Setup-x86_64.AppImage
+chmod u+x Open-Clank-Beta-4-linux-x86_64-no-emoji.AppImage
+./Open-Clank-Beta-4-linux-x86_64-no-emoji.AppImage
 ```
 
-Choose **Add to my applications** or **Run this AppImage once**. The graphical setup uses system Python 3, PyGObject, GTK 3 and WebKitGTK 4.1.
+Choose the integrated installation for a desktop entry or use portable mode to run the AppImage directly. Setup can open in your browser when the GTK interface is unavailable. First launch can take several minutes.
 
-On a Linux desktop with the testing launcher installed, choose **Open Clank Testing** or run `openclank -testing`. The first launch copies the installed app, databases and journal. Later launches reopen that private copy. Sign in with your usual account. The testing tray has a blue exclamation mark and opens `http://127.0.0.2:7787`.
+#### Run in a Minimal box
 
-Testing starts as a separate service. Its mode is fixed for the life of that process. It starts with fresh History and sign-in sessions, disconnected host folders, and background integrations paused. Changes to the testing copy stay there. Each tray’s Quit action stops its own instance.
-
-For manual installation, download the [Beta 3 tarball](https://github.com/Plaer1/open-clank/releases/download/v1.0.3-beta.3/Open-Clank-Beta-3-linux-x86_64.tar.gz) and run these commands in a fresh directory containing the download:
-
-```sh
-tar -xzf Open-Clank-Beta-3-linux-x86_64.tar.gz
-./openclank/openclank server start --open-browser
-```
-
-Keep the extracted directory together. Run `./openclank/openclank server stop` to stop it. See [Linux packaging](linux-package.md) for host requirements.
+For an isolated server on Linux x86_64 with AVX2, follow [Open Clank with Minimal](minimal.md). The guide covers startup, browser access and keeping your data between sessions.
 
 #### Linux from source
 
-From a fresh source checkout, create a virtual environment, install the
-matching artwork, and run setup:
+From the root of a fresh Beta 4 source checkout, create a virtual environment, install the
+dependencies and run setup.
 
 ```bash
-git clone https://github.com/Plaer1/open-clank.git
-cd open-clank/clank-code
+cd clank-code
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-# Obtain matching parts first; see Offline emoji artwork below.
-python scripts/emoji_asset_bundle.py assemble --parts /path/to/emoji-parts
 python setup.py
 openclank server start
 openclank server status
@@ -159,70 +91,15 @@ selected model. Cookbook background downloads and serves use `tmux`.
 
 ### Windows release package
 
-Download the [Beta 3 Windows x64 installer](https://github.com/Plaer1/open-clank/releases/download/v1.0.3-beta.3/Open-Clank-1.0.3-windows-x64-Setup.exe) and run it from your Windows account. This build is unsigned and Windows may warn when opening it.
+Run the downloaded `-Setup.exe` on Windows 11 x64. The beta installer is unsigned. Review the terms and choose an installation directory. Setup defaults to `%LOCALAPPDATA%\Programs\Open Clank Beta\windows-x64`. If a previous beta occupies that folder, follow [Upgrading](upgrading.md) before replacing it.
 
-Setup defaults to `%LOCALAPPDATA%\Programs\Open Clank Beta\windows-x64` and preserves your global Python and PATH settings. The private Python runtime, managed engine and native workers ship with the installer.
-
-The complete offline-artwork task is selected by default. It downloads about
-449 MB of pinned release artwork with progress and retry, or accepts a folder
-containing the part and `emoji-assets.parts.json`. Setup verifies every
-file and assembles the pinned pack into writable personal application data.
-You may skip artwork and later run the assembly command below without
-uninstalling; missing artwork does not enable any runtime CDN fallback.
-
-Start menu **Open Clank** runs `openclank.exe server start --open-browser`;
-**Stop Open Clank** runs `openclank.exe server stop`. The desktop shortcut is
-optional and off by default. Setup does not automatically launch the app when
-installation finishes. Launch Open Clank and follow mandatory browser setup to
-create the first administrator, then sign in normally. The server remains on
-loopback by default. Uninstall removes the installed program and shortcuts,
-while preserving personal data and installed artwork; it is not a data reset.
-
-If you skipped offline artwork during setup, download the [artwork parts](#offline-emoji-artwork). From the installation's `payload` folder, run in PowerShell:
-
-```powershell
-.\openclank.exe assets assemble --parts C:\path\to\emoji-parts
-.\openclank.exe assets verify
-```
-
-Assembly installs the pinned pack in normal writable application data, outside
-`_internal`. `OPEN_CLANK_DATA_DIR` can select an explicit data directory; use the
-same value for assembly, verification and server startup. Open
-`http://127.0.0.1:7777` and follow first-run setup to create the administrator.
-Run `.\openclank.exe server stop` to stop the owned server. Running
-`.\openclank.exe` without arguments opens the TUI/device authorization flow. Missing artwork leaves artwork endpoints unavailable with an install
-hint; it does not silently fetch from a CDN.
+Setup includes a private Python runtime, the engine and native helpers. The full edition embeds the emoji pack. Start **Open Clank** from the Start menu to open the local setup page. **Stop Open Clank** stops the server. Uninstalling removes the application and shortcuts and keeps your personal data.
 
 ### Windows
 
 **Windows source support is working and tested.** Use the repository's [one-command launcher](#native-windows), which prepares
 the environment and starts the service. The manual Windows setup is also
 documented there.
-
-<a id="docker-compose-alternative"></a>
-
-## Docker Compose (unsupported legacy reference)
-
-Docker has no official support or testing. The following retained instructions
-are legacy reference only; use native/source setup for Open Clank.
-
-Historical Compose invocation:
-
-```bash
-docker compose up -d --build
-```
-
-The app binds to `127.0.0.1:7777` by default. If the initial administrator
-password is generated for a non-interactive setup, inspect the local setup
-output with `docker compose logs odysseus`; change the password after first
-login and do not share those logs. Set `APP_BIND=0.0.0.0` only when the
-installation is behind a trusted LAN/VPN or reverse proxy with authentication
-configured. Review the Compose volumes before recreating containers so data
-stays in the intended locations.
-
-On Apple Silicon, Docker cannot access the host's Metal GPU. Use the native
-launcher when Cookbook needs Metal acceleration. The details below cover
-unsupported legacy Docker GPU and host-daemon integrations.
 
 ## First sign-in and model access
 
@@ -248,6 +125,8 @@ failed/unconfigured attempts remain pending. Private courses and sharing stay
 separate. Existing stores can need explicit operator activation; first login
 does not retire or migrate old learning data.
 
+To bring over conversations or memory notes from another harness, open **Settings → Import work & memories**. [Supported export formats](harness-import.md).
+
 ## Start, stop and inspect
 
 After setup installs the command into the virtual environment, activate that
@@ -260,8 +139,7 @@ openclank server stop
 ```
 
 These commands manage the service started through the CLI. Stop a foreground
-launcher/bootstrap with Ctrl+C in its terminal; stop Compose with
-`docker compose stop`. Stop the actual deployment's writers and any other
+launcher/bootstrap with Ctrl+C in its terminal. Stop the actual deployment's writers and any other
 workers sharing its stores before restore or conversion.
 
 The CLI uses the selected client profile's address, initially
@@ -290,31 +168,13 @@ Use [the upgrade preflight](upgrading.md) for existing data: record the installe
 revision/deployment and actual stores, stop relevant writers, preserve verified
 recovery copies, and apply only the conversions that installation needs.
 Setup refuses certain legacy stores/settings; changing a path does not move
-data. A dependency refresh or Compose rebuild is not a migration.
+data. After changing builds, follow the migration steps for your installed version.
 
 Review [backup coverage](backup-restore.md), including Copal, History and host
-workspaces. The unsupported legacy `update_windows.bat` is a Docker updater (fast-forward pull, Compose
-rebuild/restart and dangling-image cleanup), not a native Windows updater or
-conversion tool.
+workspaces.
 
 <details>
-<summary>Cookbook and troubleshooting notes; Docker instructions are unsupported legacy reference</summary>
-
-Docker/Compose commands and helper files below are unsupported legacy reference.
-They carry no official support, testing or release qualification requirement.
-The native macOS notes describe the native launcher separately.
-
-**Unsupported legacy Docker bundled services.** Compose starts Open Clank, SearXNG, and ntfy.
-Memery stores memory/RAG locally in the mounted SQLite data directory;
-it does not need a second vector service. The bundled service ports bind to
-`127.0.0.1` by default, so
-they are reachable from the host but not exposed to your LAN/public internet
-unless you opt in.
-
-**Cookbook storage in Docker.** Downloads live in `./data/huggingface`
-(`~/.cache/huggingface` in the container). Cookbook-installed Python CLIs and
-serve engines live in `./data/local` (`~/.local` in the container), so they
-survive container recreation.
+<summary>Cookbook and local models</summary>
 
 **Remote servers.** In **Cookbook -> Settings -> Servers**, generate the
 Open Clank SSH key and add the public key to the remote server's
@@ -322,224 +182,6 @@ Open Clank SSH key and add the public key to the remote server's
 
 ```bash
 ssh-copy-id -i data/ssh/id_ed25519.pub user@server
-```
-
-**Host Docker access (explicit opt-in).** Default Docker Compose intentionally
-does not mount `/var/run/docker.sock`. You can still connect Open Clank to
-existing Ollama, vLLM, and other OpenAI-compatible endpoints without Docker
-socket access.
-
-Cookbook/local Docker-daemon management requires the opt-in overlay below. Raw
-Docker socket access is high-trust because it can effectively grant broad
-control over the host Docker daemon. Remote server Docker workflows over SSH
-remain preferred.
-
-Place these values in `.env`, or export them in the shell before running
-`docker compose`:
-
-```bash
-COMPOSE_FILE=docker-compose.yml:docker/host-docker.yml
-DOCKER_GID=<host docker group gid>
-```
-
-Combine host Docker access with a GPU overlay when both are intentionally
-required:
-
-```bash
-COMPOSE_FILE=docker-compose.yml:docker/gpu.nvidia.yml:docker/host-docker.yml
-# or
-COMPOSE_FILE=docker-compose.yml:docker/gpu.amd.yml:docker/host-docker.yml
-```
-
-**Docker GPU overlays.** CPU-only users can skip this section. Cookbook can
-only detect GPUs that Docker exposes to the container — if the host runtime or
-device passthrough is not configured, Cookbook sees the iGPU, another card, or
-CPU instead of your intended GPU.
-
-For NVIDIA, `scripts/check-docker-gpu.sh` diagnoses GPU passthrough and can
-optionally install the host runtime or update `.env`.
-
-```bash
-# Read-only diagnostic (default — installs nothing, never edits .env):
-scripts/check-docker-gpu.sh
-
-# Print OS-specific install commands without running them:
-scripts/check-docker-gpu.sh --print-install-commands
-
-# Install NVIDIA Container Toolkit on Ubuntu/Debian (requires sudo):
-scripts/check-docker-gpu.sh --install-nvidia-toolkit
-
-# Write COMPOSE_FILE to .env (only when GPU passthrough is confirmed working):
-scripts/check-docker-gpu.sh --enable-nvidia-overlay
-
-# Full assisted setup — install toolkit, then enable overlay if passthrough works:
-scripts/check-docker-gpu.sh --install-nvidia-toolkit --enable-nvidia-overlay
-```
-#### Arch Linux NVIDIA Docker notes
-
-On Arch Linux, verify the host NVIDIA driver and Docker GPU passthrough before enabling the Open Clank NVIDIA overlay.
-
-Install the required packages:
-
-```bash
-sudo pacman -Syu
-sudo pacman -S docker docker-compose nvidia-container-toolkit nvidia-utils
-sudo systemctl enable --now docker
-```
-
-Configure Docker to use the NVIDIA container runtime:
-
-```bash
-sudo nvidia-ctk runtime configure --runtime=docker
-sudo systemctl restart docker
-```
-
-Verify the host GPU:
-
-```bash
-nvidia-smi
-```
-
-Verify Docker GPU passthrough:
-
-```bash
-docker run --rm --gpus all nvidia/cuda:12.9.0-base-ubuntu22.04 nvidia-smi
-```
-
-Then enable the Open Clank NVIDIA compose overlay:
-
-```env
-COMPOSE_FILE=docker-compose.yml:docker/gpu.nvidia.yml
-```
-
-Rebuild and verify the GPU inside the Open Clank container:
-
-```bash
-docker compose up -d --build
-docker compose exec odysseus nvidia-smi -L
-```
-
-For first-time local model testing on 8 GB laptop GPUs, start with GGUF/Q4 models on llama.cpp before trying GPTQ/AWQ models on vLLM or SGLang. This keeps the first run simpler while confirming GPU passthrough works.
-
-**WSL2 + snap Docker.** If the NVIDIA check fails with this error, Docker may be
-installed via snap:
-
-```text
-failed to fulfil mount request: open /usr/lib/wsl/lib/libdxcore.so: no such file or directory
-```
-
-Check with `snap list docker` or:
-
-```bash
-docker info --format '{{.DockerRootDir}}'
-```
-
-A Docker root under `/var/snap/docker/` means snap confinement can prevent
-Docker from seeing WSL2's `/usr/lib/wsl/lib` GPU libraries even when the files
-exist on the host. Reinstalling or reconfiguring `nvidia-container-toolkit` will
-not fix that. Remove snap Docker, install the official apt-based Docker Engine
-([Docker docs](https://docs.docker.com/engine/install/ubuntu/)), then configure
-the NVIDIA runtime again:
-
-```bash
-sudo snap remove docker
-sudo nvidia-ctk runtime configure --runtime=docker
-sudo systemctl restart docker
-```
-
-Then re-run `scripts/check-docker-gpu.sh`.
-
-Safety notes:
-- The app never installs host GPU runtime automatically.
-- The app never edits `.env` automatically.
-- `.env` is only modified when `--enable-nvidia-overlay` is explicitly passed,
-  and only after GPU passthrough succeeds. `--yes` skips prompts but does not
-  bypass the passthrough gate.
-- `.env.bak.*` backups created by `--enable-nvidia-overlay` are ignored by
-  Git and the Docker build context.
-
-To enable manually without the script, add this to `.env`:
-
-```bash
-COMPOSE_FILE=docker-compose.yml:docker/gpu.nvidia.yml
-```
-
-**AMD / ROCm.** AMD setup is read-only diagnostic plus manual `.env` edit. Run:
-
-```bash
-scripts/check-docker-amd-gpu.sh
-```
-
-Then add the reported values to `.env`, replacing `RENDER_GID` with your host's
-numeric render group id:
-
-```bash
-COMPOSE_FILE=docker-compose.yml:docker/gpu.amd.yml
-RENDER_GID=989
-```
-
-For NVIDIA/AMD GPU support, also read the comments in the selected overlay file: docker/gpu.nvidia.yml or docker/gpu.amd.yml.
-
-**Stack-management UIs (Portainer, Coolify, Dockhand, etc.).** These tools
-often accept only a single Compose file and do not reliably honor `COMPOSE_FILE`
-or multiple `-f` overlays. CLI users should keep using the `COMPOSE_FILE`
-overlay workflow above. For stack UIs, point the stack at one of the standalone
-files instead, which bundle the base stack plus the GPU settings:
-
-- `docker-compose.gpu-nvidia.yml` — still requires the NVIDIA Container Toolkit
-  on the host.
-- `docker-compose.gpu-amd.yml` — still requires host ROCm/kfd/DRI setup, the
-  `video`/`render` group membership, and `RENDER_GID` when needed.
-
-The base `docker-compose.yml` plus the `docker/gpu.*.yml` overlays remain the
-source of truth; the standalone files mirror them for single-file deployments.
-
-Verify after enabling either overlay:
-
-```bash
-docker compose exec odysseus nvidia-smi -L   # NVIDIA
-docker compose exec odysseus sh -lc 'test -e /dev/kfd && test -d /dev/dri && ls -l /dev/kfd /dev/dri/renderD*'  # AMD
-```
-
-> **GPU passthrough ≠ llama.cpp CUDA.** `nvidia-smi` passing inside the
-> container confirms Docker GPU access, but llama.cpp also needs `cudart` and
-> the CUDA Toolkit at runtime. If Cookbook logs show `Unable to find cudart
-> library`, `Could NOT find CUDAToolkit`, `CUDA Toolkit not found`, or
-> tensors/layers assigned to CPU, that is a Cookbook/llama.cpp build issue —
-> not a Docker passthrough failure. Reinstall the serve engine via
-> **Cookbook → Dependencies** to get a CUDA-enabled build.
->
-> The same split applies to AMD/ROCm: seeing `/dev/kfd` and `/dev/dri` inside
-> the container confirms device passthrough, not ROCm userspace or a
-> ROCm-enabled vLLM/llama.cpp build. `rocm-smi` and `rocminfo` are not expected
-> inside the slim Open Clank image.
-
-**Ollama with Docker.** If Ollama runs on the host, add this endpoint in
-Settings:
-
-```text
-http://host.docker.internal:11434/v1
-```
-
-Ollama must listen outside its own loopback interface:
-
-```bash
-OLLAMA_HOST=0.0.0.0:11434 ollama serve
-```
-
-This connects Open Clank in Docker to an Ollama server that is already running on
-your host machine; it does not start Ollama inside the container.
-`host.docker.internal` is Docker's hostname for the host machine from inside the
-container. Cookbook **Serve** is a separate workflow for serving downloaded
-models through Open Clank/llama.cpp, so Windows users with an existing Ollama
-install usually only need to add the endpoint in Settings.
-
-**Useful checks.**
-
-```bash
-docker compose ps
-docker compose logs --tail=120 odysseus
-  docker compose logs odysseus | grep -E 'Memery|DEGRADED|ERROR'
 ```
 
 **macOS details.** The launcher attempts optional Homebrew installs for `tmux`,
@@ -553,42 +195,29 @@ CUDA/ROCm environment. Connect compatible endpoints through **Provider/Model Man
 
 ### Native Windows
 
-Windows source Setup/Check, authenticated startup, Files, Editor save/reopen
-and History restore, native PNG/JPEG/MP4 thumbnails, and host application dispatch
-have passed focused Windows checks. Shared fixes were also tested on macOS.
-The tested source setup used x64 Python with ARM Engine and native sidecars.
-For native ARM64 or x64 frozen packages, use only architectures offered by the
-release and consult artifact provenance for installed-package coverage.
-CI artifact definitions alone do not qualify a package.
+For the packaged edition, see [Windows release package](#windows-release-package).
 
 **Launcher for a fresh installation** (creates the venv, installs
-dependencies, runs setup and starts the validated bootstrap). First clone
-and [obtain the matching artwork parts](#offline-emoji-artwork):
+dependencies, runs setup and starts the validated bootstrap). Start at the root of the Beta 4 source checkout. See [offline emoji artwork](#offline-emoji-artwork) for the optional pack.
 
 ```powershell
-git clone https://github.com/Plaer1/open-clank.git
-cd open-clank/clank-code
-# Download the matching manifest and single part before this command.
-py -3.11 scripts/emoji_asset_bundle.py assemble --parts C:\path\to\emoji-parts
+cd clank-code
 powershell -ExecutionPolicy Bypass -File .\launch-windows.ps1
 ```
 
 Or do it by hand:
 
 ```powershell
-git clone https://github.com/Plaer1/open-clank.git
-cd open-clank/clank-code
-py -3.11 -m venv venv
+cd clank-code
+py -3.14 -m venv venv
 venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-# Obtain matching parts first; see Offline emoji artwork below.
-python scripts/emoji_asset_bundle.py assemble --parts C:\path\to\emoji-parts
 python setup.py
 python scripts/openclank_bootstrap.py serve --host 127.0.0.1 --port 7777
 ```
 
 If `python` points at an older interpreter, use `py -3.12` (or another installed
-3.11+ version) for the venv step.
+3.11–3.14 version) for the venv step.
 
 **Exposing on a LAN/Tailscale (Windows):** the launcher binds to `127.0.0.1` and
 does **not** read `APP_BIND` / `OPEN_CLANK_HOST` from `.env`, so editing `.env`
@@ -603,7 +232,7 @@ The foreground bootstrap takes the same address as `--host 0.0.0.0`. Bind
 outside loopback only for a trusted LAN/VPN such as Tailscale; authenticate
 with a real account and do not expose the port directly to the public internet.
 
-**Requirements:** Python 3.11+, [Rust/Cargo](https://rustup.rs/) and the Visual
+**Requirements:** Python 3.11–3.14, [Rust/Cargo](https://rustup.rs/) and the Visual
 Studio C++ Build Tools/Windows SDK for your Python/host architecture. Setup
 builds the native memory, History, Files and Windows thumbnail workers from
 source and may fetch pinned Bun/build dependencies for the managed engine.
@@ -648,7 +277,7 @@ an explicit launcher flag.
 A grab-bag of small gotchas that otherwise turn into long debugging sessions.
 
 - **Copy buttons do nothing over a plain-HTTP Tailscale/LAN URL.** Browsers only expose the clipboard API (`navigator.clipboard`) on **secure origins** — HTTPS, or `localhost`. Over `http://100.x.y.z:7777` it is blocked. Serve over HTTPS (see *HTTPS + LAN/Tailscale exposure* above); `localhost` is exempt, so copy still works on the host itself.
-- **Self-hosted ntfy reminders don't reach your phone.** Two things: (1) the bundled ntfy binds to loopback by default — to reach it from your phone set `NTFY_BIND` to your host/Tailscale IP and `NTFY_BASE_URL` to the same server URL in `.env`, then recreate the ntfy container (see the `NTFY_*` block in `.env.example`); (2) in the ntfy **Android** app, subscribe to the topic with **Instant delivery** enabled — non-`ntfy.sh` servers don't get instant push otherwise.
+- **Self-hosted ntfy reminders.** Configure an ntfy server URL reachable from Open Clank and the phone. In the Android ntfy app, subscribe to the topic and enable **Instant delivery**.
 - **Local mail (Dovecot) login fails: "Plaintext authentication disallowed on non-encrypted connections."** Your IMAP/SMTP server is refusing cleartext auth over an unencrypted link. Prefer enabling TLS on the mail server; on a trusted LAN only, you can allow cleartext (Dovecot: `disable_plaintext_auth = no`).
 - **Calendar/contacts (Radicale) won't sync.** Point Open Clank at the **full collection URL** with its trailing slash — e.g. `http://host:5232/<user>/<collection-id>/` — not just the server root. Radicale shows this address for each calendar/address book in its web UI.
 
@@ -668,11 +297,9 @@ A grab-bag of small gotchas that otherwise turn into long debugging sessions.
 install does not create a lockfile. For a fresh macOS/Linux source environment:
 
 ```bash
-uv venv venv --python 3.13
+uv venv venv --python 3.14
 uv pip install --python venv/bin/python -r requirements.txt
 source venv/bin/activate
-# Obtain matching parts first; see Offline emoji artwork below.
-python scripts/emoji_asset_bundle.py assemble --parts /path/to/emoji-parts
 python setup.py
 openclank server start
 ```
@@ -703,6 +330,7 @@ login and mailbox authorization are separate.
 ## Security Notes
 Open Clank is a self-hosted workspace with powerful local tools: shell access, file uploads, model downloads, web research, email/calendar integrations, and API tokens. Treat it like an admin console.
 
+- In Agent mode, the selected workspace is the starting folder for relative paths. Personal chats can use absolute paths. Both use the Agent file permissions configured for the account. A grant limited to a workspace or chat applies only in that workspace or chat. Shell access has its own permission.
 - Application access always requires an authenticated account, including local development.
 - Use `SECURE_COOKIES=true` when Open Clank is served through HTTPS by a trusted reverse proxy or private access gateway.
 - Do not expose it directly to the public internet without HTTPS and a trusted reverse proxy or private access layer.
@@ -724,9 +352,12 @@ Open Clank serves plain HTTP on its app port. For a native/source installation, 
 4. Keep raw service and model ports internal-only.
 
 Cloudflare Access, Tailscale, Caddy, nginx, and Traefik can all fit this pattern; none are required by Open Clank. If your access layer reaches Open Clank on the same host, proxy to `http://127.0.0.1:7777` and use `SECURE_COOKIES=true` for the HTTPS entrypoint.
+
+For Cloudflare Tunnel and Access, native Google sign-in, or both, see [Sign-in for a self-hosted Open Clank](authentication.md).
+
 `ALLOWED_ORIGINS` lists exact permitted origins for cross-origin browser/API clients; ordinary same-origin reverse-proxy access usually does not need a special CORS entry.
 
-Common internal-only service ports (legacy Compose examples do not establish Docker support):
+Common private service ports
 
 | Port | Service |
 |---|---|
@@ -748,12 +379,9 @@ Key settings:
 
 | Variable | Default | Description |
 |---|---|---|
-| `SEARXNG_INSTANCE` | `http://localhost:8080` | SearXNG URL. Unsupported legacy Compose overrides this to `http://searxng:8080`. |
-| `SEARXNG_SECRET` | generated by legacy Compose bootstrap | Optional SearXNG cookie/CSRF secret. Leave blank unless you need to pin it. |
-| `APP_BIND` | `127.0.0.1` | macOS/foreground bootstrap default; also used by unsupported legacy Compose. Windows uses `-BindHost`; CLI uses its profile. |
-| `APP_PORT` | `7777` | macOS/foreground bootstrap default; also used by unsupported legacy Compose. Windows uses `-Port`; CLI uses its profile. |
-| `APP_DATA_DIR` | `./data` | Unsupported legacy Compose host directory for application data volumes. |
-| `APP_LOGS_DIR` | `./logs` | Unsupported legacy Compose host directory for application logs. |
+| `SEARXNG_INSTANCE` | `http://localhost:8080` | SearXNG URL. |
+| `APP_BIND` | `127.0.0.1` | macOS and foreground bootstrap default. Windows uses `-BindHost`; CLI uses its profile. |
+| `APP_PORT` | `7777` | macOS and foreground bootstrap default. Windows uses `-Port`; CLI uses its profile. |
 | `ALLOWED_ORIGINS` | `http://localhost,http://127.0.0.1` | Comma-separated exact permitted origins for cross-origin browser/API clients. |
 | `SECURE_COOKIES` | request scheme | When unset, HTTPS ASGI requests receive Secure cookies and HTTP requests do not. Set `true` behind a trusted proxy or private access gateway unless its configured proxy middleware establishes the HTTPS ASGI scheme; a caller-supplied `X-Forwarded-Proto` header is never trusted directly. |
 | `OPEN_CLANK_DATA_DIR` | source `data/`; frozen `~/.open-clank/data` | Native data root. Does not move existing data. |
@@ -775,8 +403,7 @@ Setup/app dotenv loading preserves exported environment values. Bootstrap resolv
 data/host/port before app import: export critical native path settings or pass
 `--data-dir` explicitly, rather than assuming a file-only change is sufficient.
 macOS loads `.env` in the launcher; Windows bind/port flags and CLI profiles use
-the separate precedence above. Compose `APP_DATA_DIR`/`APP_LOGS_DIR` are host
-mounts, not native data-root settings.
+the separate precedence above.
 
 All upload-limit vars are validated (must be a positive integer) and optional; an invalid value fails fast at startup.
 
@@ -808,8 +435,7 @@ docs/      operator setup, upgrade and reference guides
 
 Fresh source checkouts default to `clank-code/data/` (Git-ignored). Existing source installations can keep their checkout-root profile. See [updating an existing source checkout](upgrading.md#updating-an-existing-source-checkout).
 Frozen builds default to `~/.open-clank/data`; native overrides use
-`OPEN_CLANK_DATA_DIR`. Compose host
-mounts use `APP_DATA_DIR`. Current hosted source uses one Files-backed backend:
+`OPEN_CLANK_DATA_DIR`. Current hosted source uses one Files-backed backend:
 Editor/Wiki uses the loose vault at `COPAL_LOOSE_ROOT` or `DATA_DIR/copal-vaults`.
 Preserve that entire root, including document files, `.copal` identity/revision/
 history/trash metadata and associated media. An independent loose-root override
@@ -829,69 +455,22 @@ To back up or restore the configured data paths, see the
 
 ## Offline emoji artwork
 
-Install this pack if you want the full artwork available offline on first launch.
-Git checkouts, source archives, macOS DMGs and Windows ZIPs omit the large pack.
-Emoji Drift starts with regular emoji and replaces them with artwork as it is
-downloaded after you grant consent. The shared one-part download below installs
-the full offline artwork once. The supporting artwork release is separate from
-application downloads.
+Emoji Drift and Emoji Rain use the local Notomoji Kitchen Lean pack when it
+is installed. Regular emoji are available as a fallback.
 
-Obtain these two installation files from the release matching your source or package on the
-[artwork release](https://github.com/Plaer1/open-clank/releases/tag/v1.0.2-beta.1-artwork-compact):
+Beta 4’s pack contains all 147,000 Kitchen pairs as lossless WebP, including
+17 local restorations. It also contains 1,218 new family combinations and
+regular Noto emoji as SVGs. [Artwork credits](../licenses/GOOGLE-EMOJI-NOTICE.md)
 
-- `emoji-assets.parts.json`
-- `emoji-assets.pack.part-001`
-
-Save them together in one directory. With GitHub CLI installed, the equivalent
-commands below download assets only; they do not create or publish a release.
-Beta 3 uses the separate `v1.0.2-beta.1-artwork-compact` supporting release. Use the
-command to obtain the already-published artwork and confirm both installation files are present.
-The application downloads are on the [Beta 3 release](https://github.com/Plaer1/open-clank/releases/tag/v1.0.3-beta.3).
+For manual setup, stop Open Clank and place the matching `emoji-assets.pack`
+under `static/vendor/google-emoji/` in a source installation, or under
+`assets/google-emoji/` in a packaged app’s data directory. Move any existing
+pack aside so you can restore it if needed. Then verify and restart.
 
 ```bash
-gh release download v1.0.2-beta.1-artwork-compact --repo Plaer1/open-clank --dir emoji-parts --pattern 'emoji-assets.parts.json' --pattern 'emoji-assets.pack.part-*'
-python3 scripts/emoji_asset_bundle.py assemble --parts emoji-parts
 python3 scripts/emoji_asset_bundle.py verify
 ```
 
-For the macOS app, use its [packaged CLI](#macos-app-package) for assembly and
-verification rather than the source Python script. On Windows, the same `gh`
-command works in PowerShell. A source installation
-uses `py -3.11` in place of `python3`; a release package uses
-`.\openclank.exe assets assemble --parts <directory>` and
-`.\openclank.exe assets verify`. GitHub CLI is optional: downloading both installation files in a browser
-and running the assembly command with their directory works too. For files
-provided directly by the maintainer, skip the `gh` command and supply that local
-directory with `--parts`.
-
-This pack requires the matching compact-schema application or source revision;
-do not replace an older app's pack alone. The compact runtime uses schema2 SQLite: exact Google SVG (compressed only at rest) and 160px lossless Kitchen WebP. All available identities remain offline. Raw local acquisition provenance is retained privately and is not a release asset.
-
-Assembly verifies every part, the pinned total hash/size, SQLite integrity and
-runtime catalog counts, then publishes the pack atomically at
-`static/vendor/google-emoji/emoji-assets.pack` for source installations, or
-`assets/google-emoji/emoji-assets.pack` beneath normal application data for
-frozen Windows/macOS packages. The pinned pack is 449,189,888
-bytes with SHA-256
-`42adf0a79e4012ae71be7f5b3c348b51cdbfddc254a02829547cb60a58a4074c`.
-An existing pack is verified and never silently replaced. Wrong, incomplete or
-mismatched assets are refused; obtain the matching parts before continuing.
-Allow about 0.84 GiB for the downloaded part and temporary assembled pack.
-The macOS archive, expanded source, parts and pack require roughly 1.1 GiB
-before Python/Bun/Cargo dependencies, native build outputs and application data;
-reserve several additional GiB for setup. An uncached installation disk ceiling
-has not been measured. After successful
-assembly and verification, the downloaded parts can be removed to reclaim
-about 0.42 GiB. Runtime reads the local pack; it never fetches artwork from a CDN.
-
-Maintainers prepare local parts, each at most 512 MiB, with:
-
-```bash
-python3 scripts/emoji_asset_bundle.py split --parts /path/to/local-release-parts
-```
-
-This copies the verified installed pack and writes a part manifest; it does not
-upload artwork, modify the pack, or fetch upstream sources. Preserve the shipped
-artwork notices. Private acquisition tools/receipts are not public installation
-or build dependencies. The retained Dockerfile is unsupported legacy reference,
-not an official build or release target.
+A packaged app can use its `openclank assets verify` command. The Beta 4 pack
+is 453,985,280 bytes with SHA-256
+`189e825b3564d7ffb12faceb2ab2c067f3ebcb5d5b4368b322d505b54b9ba41c`.

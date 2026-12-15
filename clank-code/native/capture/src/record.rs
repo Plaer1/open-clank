@@ -125,10 +125,10 @@ pub async fn run(raw_fd:i32, version:u8) {
  let session=tokio::select!{r=portal.create_session(Default::default())=>match r{Ok(v)=>v,Err(_)=>return},_=rx.recv()=>return,_=&mut deadline=>return};
  let setup=async {
   let mut closed=session.receive_closed().await.map_err(|_|())?;
-  let options=SelectSourcesOptions::default().set_cursor_mode(CursorMode::Embedded).set_sources(SourceType::Monitor|SourceType::Window).set_multiple(false).set_persist_mode(PersistMode::DoNot);
+  let options=SelectSourcesOptions::default().set_cursor_mode(CursorMode::EMBEDDED).set_sources(SourceType::MONITOR|SourceType::WINDOW).set_multiple(false).set_persist_mode(PersistMode::DoNot);
   tokio::select!{r=portal.select_sources(&session,options)=>{r.map_err(|_|())?.response().map_err(|_|())?;},_=closed.next()=>return Err(()),_=rx.recv()=>return Err(()),_=&mut deadline=>return Err(())}
   let response=tokio::select!{r=portal.start(&session,None,Default::default())=>r.map_err(|_|())?.response().map_err(|_|())?,_=closed.next()=>return Err(()),_=rx.recv()=>return Err(()),_=&mut deadline=>return Err(())};
-  if response.streams().len()!=1{return Err(());}let stream=&response.streams()[0];let kind=match stream.source_type(){Some(SourceType::Monitor)=>"monitor",Some(SourceType::Window)=>"window",_=>"unknown"};
+  if response.streams().len()!=1{return Err(());}let stream=&response.streams()[0];let kind=match stream.source_type(){Some(SourceType::MONITOR)=>"monitor",Some(SourceType::WINDOW)=>"window",_=>"unknown"};
   let logical=stream.size().filter(|(w,h)|*w>0&&*h>0&&*w<=65536&&*h<=65536);
   let remote=tokio::select!{r=portal.open_pipe_wire_remote(&session,Default::default())=>r.map_err(|_|())?,_=closed.next()=>return Err(()),_=rx.recv()=>return Err(()),_=&mut deadline=>return Err(())};
   if req.deadline_ms.saturating_sub(now()) < req.duration_ms.saturating_add(5000) { return Err(()); }

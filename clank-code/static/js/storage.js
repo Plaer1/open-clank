@@ -1,33 +1,13 @@
 // static/js/storage.js
 // Centralized localStorage access with key constants and JSON parse safety
 
+import { STORAGE_KEYS, AREAS, describeKey } from './storageKeys.js';
+
 // ── Key constants ──
-export const KEYS = {
-  THEME: 'openclank-theme',
-  TOGGLES: 'openclank-toggles',
-  SIDEBAR_COLLAPSED: 'sidebar-collapsed',
-  SIDEBAR_WIDTH: 'sidebar-width',
-  SIDEBAR_SIDE: 'sidebar-side',
-  CURRENT_SESSION: 'currentSessionId',
-  COMPARE_SAVE: 'compare-save-results',
-  COMPARE_CHAT: 'compare-continue-chat',
-  COMPARE_BLIND: 'compare-blind',
-  COMPARE_RANDOM: 'compare-randomize',
-  MODELS_EXPANDED: 'openclank-model-expanded',
-  MODEL_ENDPOINTS: 'openclank-model-endpoints',
-  MODEL_SELECTED: 'openclank-selected-model',
-  SORT_ORDER: 'openclank-sessions-sort',
-  CHAT_SEARCH_SCOPE: 'openclank-search-scope',
-  INCOGNITO: 'openclank-incognito',
-  RAG_ACTIVE: 'openclank-rag-active',
-  MCP_ACTIVE: 'openclank-mcp-active',
-  SECTION_ORDER: 'sidebar-section-order',
-  ADMIN_LAST_TAB: 'admin-last-tab',
-  DENSITY: 'openclank-density',
-  UI_SCALE: 'openclank-ui-scale',
-  WORKSPACE: 'openclank-workspace',
-  WORKSPACE_ID: 'openclank-workspace-id'
-};
+// Declared once in storageKeys.js; KEYS is the view of the rows that carry an id.
+export const KEYS = Object.freeze(Object.fromEntries(
+  STORAGE_KEYS.filter((row) => row[7]).map((row) => [row[7], row[0]]),
+));
 
 /**
  * Safely get and parse a JSON value from localStorage.
@@ -50,8 +30,10 @@ export function getJSON(key, fallback) {
 export function setJSON(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch (e) {
     console.warn('[Storage] Failed to set key "' + key + '":', e.message);
+    return false;
   }
 }
 
@@ -73,8 +55,10 @@ export function get(key, fallback) {
 export function set(key, value) {
   try {
     localStorage.setItem(key, value);
+    return true;
   } catch (e) {
     console.warn('[Storage] Failed to set key "' + key + '":', e.message);
+    return false;
   }
 }
 
@@ -87,6 +71,25 @@ export function remove(key) {
   } catch (e) {
     // Ignore removal errors
   }
+}
+
+/**
+ * What this browser holds, against the registry: one row per stored key with
+ * its size in UTF-16 bytes and its declaration (null when unregistered).
+ */
+export function inventory() {
+  const rows = [];
+  for (const [area, name] of Object.entries(AREAS)) {
+    try {
+      const store = globalThis[name];
+      for (let i = 0; i < store.length; i++) {
+        const key = store.key(i);
+        if (key === null) continue;
+        rows.push({ key, area, bytes: 2 * (key.length + (store.getItem(key) || '').length), declared: describeKey(key, area) });
+      }
+    } catch (e) { /* storage unavailable: nothing is held */ }
+  }
+  return rows;
 }
 
 // ── Toggle state helpers ──
@@ -119,6 +122,7 @@ export function setToggle(name, value) {
 
 const Storage = {
   KEYS,
+  inventory,
   getJSON,
   setJSON,
   get,

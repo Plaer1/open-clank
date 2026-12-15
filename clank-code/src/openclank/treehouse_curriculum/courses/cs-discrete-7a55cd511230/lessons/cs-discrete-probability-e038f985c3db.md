@@ -1,5 +1,7 @@
 # Probability, conditioning, expectation
 
+Conditioning narrows the outcomes under consideration. On a fair die, given that the roll is odd, only 1, 3 and 5 remain. Exactly one exceeds 4, so its conditional probability is 1/3.
+
 - Assign nonnegative outcome probabilities summing to 1. Independence is an assumption to check, not a synonym for different events.
 - Conditioning restricts to the observed event: P(A|B)=P(A∩B)/P(B), when P(B)>0.
 - Expected value is the probability-weighted average; it need not be a possible individual outcome.

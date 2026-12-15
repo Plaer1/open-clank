@@ -1,6 +1,33 @@
 /** Scene-only history pixel capture and restore; DOM views subscribe separately. */
 import { createImageSceneAuthority } from './state.js';
 import { cloneArtProject } from './artProjectMetadata.js';
+import { releaseCanvas } from '../graphics/surfaceBudget.js';
+
+// Undo and redo snapshots are full copies of every layer and mask. Beside the
+// step limit the scene's owner passes, they may hold this many bytes of pixels;
+// the oldest undo steps are dropped first (a 4K layer is 33 MiB per step).
+export const IMAGE_HISTORY_MAX_BYTES = 512 * 1024 * 1024;
+
+/** Pixel bytes one history snapshot holds (layers, masks and the wand selection). */
+export function imageSnapshotBytes(snapshot) {
+  let bytes = snapshot?.wand?.imageData?.data.length || 0;
+  for (const layer of snapshot?.layers || []) {
+    bytes += layer.imageData?.data.length || 0;
+    for (const mask of layer.masks || []) bytes += mask.imageData?.data.length || 0;
+  }
+  return bytes;
+}
+
+/** Free the canvases of layers (and their masks, caches and inpaint sources) that left the scene. */
+export function releaseLayerCanvases(layers) {
+  for (const layer of layers || []) {
+    releaseCanvas(layer.canvas);
+    for (const mask of layer.masks || []) releaseCanvas(mask.canvas);
+    releaseCanvas(layer._adjCache);
+    releaseCanvas(layer._adjFinal);
+    for (const key of ['ai', 'base', 'mask']) releaseCanvas(layer.inpaintSource?.[key]);
+  }
+}
 
 // Private immutable backing is copied once per live sidecar identity, never PNG-encoded per history entry.
 const sidecarHandles=new WeakMap(), sidecarBacking=new WeakMap();
@@ -23,7 +50,7 @@ export function createImageScene({state, document, limit, persistence = null, on
   if (!state || !document?.createElement) throw new TypeError('image scene dependencies required');
   const scene = createImageSceneAuthority({state, ...ownership, onChange:revision => { state.editEpoch += 1; onChange(revision); },
     ...(persistence ? {isDirty:() => persistence.dirty,canDispose:() => persistence.canDispose(),onDispose:() => clearImageScene(state)} : {})});
-  scene.installHistory({limit, capture:() => captureImageScene(state),
+  scene.installHistory({limit, maxBytes:IMAGE_HISTORY_MAX_BYTES, sizeOf:imageSnapshotBytes, capture:() => captureImageScene(state),
     restore:snapshot => { const dimsChanged = restoreImageScene(state,snapshot,document); scene.project({kind:'historyRestore',snapshot,dimsChanged}); },
     onChanged:() => scene.project({kind:'historyChanged'}),
   });
@@ -32,6 +59,7 @@ export function createImageScene({state, document, limit, persistence = null, on
 
 function clearImageScene(state) {
   if (state.persistTimer) { clearTimeout(state.persistTimer); state.persistTimer=null; }
+  releaseLayerCanvases(state.layers); releaseCanvas(state.wandMask);
   state.layers=[]; state.undoStack=[]; state.redoStack=[]; state.layerOffsets.clear();
   state.wandMask=null; state.wandLayerId=null; state.wandLastSeed=null; state.lastInpaintLayerId=null; state._editableExtras=null;
   state.imageId=null; state.imageRef=null; state.managedProvider=null; state.managedResourceId=null; state.projectId=null; state.projectRevision=0; state.expectedImageRevision='';

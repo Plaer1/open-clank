@@ -66,3 +66,14 @@ def build_agent_supervisor(
             )
         return RustSupervisorAdapter(socket_path, session_binding, **options)
     raise AssertionError(f"unhandled agent supervisor backend: {selected}")
+
+
+def guarded_source_lifecycle(supervisor: AgentSupervisor):
+    """Resolve the qualified lifecycle owner for host source fencing."""
+    from src.openclank.acp_supervisor_adapter import AcpSupervisorAdapter
+
+    if not isinstance(supervisor, AcpSupervisorAdapter):
+        raise AgentSupervisorConfigurationError(
+            "guarded source fencing requires a durable owner lifecycle and source binding"
+        )
+    return supervisor.owner_lifecycle_pool()

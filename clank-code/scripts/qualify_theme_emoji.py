@@ -6,16 +6,14 @@ from contextlib import closing
 import hashlib
 import json
 from pathlib import Path
-import re
 import sqlite3
 import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from scripts.emoji_runtime_schema import assert_schema, decoded_blob, webp_dimensions
+from scripts.emoji_runtime_schema import IDENTITY, assert_schema, decoded_blob, webp_dimensions
 
 CHECK = "concurrent-cold-theme-emoji-catalogs-and-native-images"
-_ID = re.compile(r"^[gk]:[0-9a-f]+(?:-[0-9a-f]+)*(?:_[0-9a-f]+(?:-[0-9a-f]+)*)?$")
 
 
 def qualify_theme_emoji(base, cookies, manifest: Path, pack: Path) -> dict:
@@ -53,17 +51,23 @@ def qualify_theme_emoji(base, cookies, manifest: Path, pack: Path) -> dict:
         raise RuntimeError("Actual packaged emoji catalogs disagree with the sealed manifest")
     google_ids = [entry["id"] for entry in entries]
     if (len(set(google_ids)) != len(google_ids)
-            or any(not _ID.fullmatch(identity) or not identity.startswith("g:") for identity in google_ids)
-            or any(not _ID.fullmatch(identity) or not identity.startswith("k:") for identity in kitchen)):
+            or any(not IDENTITY.fullmatch(identity) or not identity.startswith("g:") for identity in google_ids)
+            or any(not IDENTITY.fullmatch(identity) or not identity.startswith("k:") for identity in kitchen)):
         raise RuntimeError("Actual packaged emoji identities are malformed or duplicated")
     samples = {}
     # The qualifier already admitted the complete pinned pack with CLI verify.
-    # Read only two expected blob identities to bind HTTP bytes to that artifact.
+    # Bind one HTTP sample per source and format to the verified pack.
     with closing(sqlite3.connect(pack.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
         db.execute("PRAGMA query_only=ON")
         assert_schema(db)
-        for kind, identity, format_name in (("google", google_ids[0], "svg"),
-                                             ("kitchen", kitchen[0], expected["kitchen_format"])):
+        formats = ("webp", "svg") if expected["kitchen_format"] == "mixed" else (expected["kitchen_format"],)
+        choices = [("google", google_ids[0], "svg")]
+        for fmt in formats:
+            row = db.execute("SELECT r.identity FROM runtime_assets r JOIN blobs b ON b.id=r.blob_id WHERE r.identity LIKE 'k:%' AND b.format=? ORDER BY r.identity LIMIT 1", (fmt,)).fetchone()
+            if not row:
+                raise RuntimeError("Expected Kitchen image format is unavailable")
+            choices.append(("kitchen", row[0], fmt))
+        for kind, identity, format_name in choices:
             row = db.execute("SELECT b.sha256,b.format,b.codec,b.decoded_bytes,b.data,b.width,b.height FROM runtime_assets r JOIN blobs b ON b.id=r.blob_id WHERE r.identity=?", (identity,)).fetchone()
             if not row or row[1] != format_name:
                 raise RuntimeError("Verified emoji sample is outside the sealed image profile")
@@ -83,7 +87,7 @@ def qualify_theme_emoji(base, cookies, manifest: Path, pack: Path) -> dict:
                 if (width, height) != row[5:7] or max(width, height) > profile["max_dimension"]:
                     raise RuntimeError("Actual Kitchen WebP dimensions disagree with the sealed profile")
                 sample.update(width=width, height=height)
-            samples[kind] = sample
+            samples[kind if kind == "google" or len(formats) == 1 else f"kitchen_{format_name}"] = sample
     return {"cold_catalog_seconds": round(cold_seconds, 3), "request_timeout_seconds": 30,
             "google_sampler": len(entries), "available_kitchen": len(kitchen),
             "unavailable_kitchen": len(expected["exceptions"]), "samples": samples}

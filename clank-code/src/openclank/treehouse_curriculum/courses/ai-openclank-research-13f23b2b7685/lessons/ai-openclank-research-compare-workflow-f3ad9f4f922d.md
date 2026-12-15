@@ -1,5 +1,7 @@
 # Compare answers before choosing a winner
 
+Use the same question for both answers, and decide beforehand what a good answer must include. Inspect the content before revealing model identities or voting so that the name does not decide your preference.
+
 - Fix the prompt and criteria before judging. Reveal identifies models; Vote records a preference. Neither is a correctness check by itself.
 
 **Prompt:** `Three boxes contain 4 pencils each. Two pencils are given away. Return pencils left, then one equation. ≤12 words.`

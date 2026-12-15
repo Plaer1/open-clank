@@ -1,8 +1,11 @@
+import { bindChatPrint } from './js/chatPrint.js';
 import { uiIcon, mountUiIcons } from './js/uiIcons.js';
 // ============================================
 // Odysseus UI — Main Application Orchestrator
 // ES6 module — entry point, no exports (wires all modules together)
 // ============================================
+import { mountAdminAgentAccess, setAgentComposerAccess } from './js/adminAgentAccess.js';
+import { mountFrameRateMeter } from './js/graphics/frameRate.js';
 import { mountComposerHeight } from './js/composerHeight.js';
 import Storage from './js/storage.js';
 import uiModule from './js/ui.js';
@@ -64,6 +67,7 @@ import * as researchPanelModule from './js/research/panel.js';
 import ttsModule from './js/tts-ai.js';
 import spinnerModule from './js/spinner.js';
 import { initKeyboardShortcuts } from './js/keyboard-shortcuts.js';
+import { foregroundToolWindow } from './js/editor/filesPaneContext.js';
 import { initSidebarLayout, syncRailSide } from './js/sidebar-layout.js?v=20261004sidebarhamburger1';
 import { initSectionCollapse, initSectionDrag } from './js/section-management.js';
 import initPermissionModeControl from './js/permission-mode.js';
@@ -101,7 +105,9 @@ function _submitChatFormDirect(form) {
 
 function _isForegroundChatBusy() {
   const sendBtn = document.querySelector('.send-btn');
-  return !!window.__odysseusChatBusy
+  const selected = sessionModule?.getCurrentSessionId?.();
+  return !!(selected && chatModule?.hasActiveStream?.(selected))
+    || !!window.__odysseusChatBusy
     || Date.now() < (window.__odysseusChatBusyUntil || 0)
     || !!document.querySelector('.send-btn[data-mode="streaming"], .send-btn.send-pending')
     || (sendBtn && (sendBtn.title || '').toLowerCase().includes('stop'));
@@ -114,7 +120,6 @@ function _submitComposerFollowUp(forceAfterTurn, input) {
     uiModule.showToast('Wait for the current turn to start, then press Ctrl+Enter again.');
     return true;
   }
-  window.__odysseusQueueStreamingSubmit = Date.now();
   return false;
 }
 
@@ -152,7 +157,6 @@ function _submitMobileQueuedInput(input) {
   if (chatModule && chatModule.queueStreamingComposerRequest && chatModule.queueStreamingComposerRequest()) {
     return true;
   }
-  window.__odysseusQueueStreamingSubmit = now;
   const form = document.getElementById('chat-form');
   _submitChatFormDirect(form);
   return true;
@@ -340,6 +344,7 @@ async function _createDirectChatFromPreferredModel() {
 // EVENT LISTENERS INITIALIZATION
 // ============================================
 function initializeEventListeners() {
+  mountFrameRateMeter(el('settings-show-fps'));
   // Chat form submission
 //  document.getElementById('chat-form').addEventListener('submit', chatModule.handleChatSubmit);
 
@@ -569,30 +574,7 @@ function initializeEventListeners() {
     });
   }
 
-  // Export: PDF
-  const exportPdfBtn = el('export-pdf-btn');
-  if (exportPdfBtn) {
-    exportPdfBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      exportMenu.classList.remove('open');
-      const meta = sessionModule.getSessions().find(s => s.id === sessionModule.getCurrentSessionId());
-      const sessionName = meta ? meta.name : 'Open Clank Chat';
-      const originalTitle = document.title;
-      document.title = sessionName;
-      const chatHistory = document.getElementById('chat-history');
-      if (chatHistory) chatHistory.dataset.printTitle = sessionName;
-      document.querySelectorAll('#chat-history details:not([open])').forEach(d => {
-        d.setAttribute('open', '');
-        d.dataset.printOpened = '1';
-      });
-      window.print();
-      document.title = originalTitle;
-      document.querySelectorAll('#chat-history details[data-print-opened]').forEach(d => {
-        d.removeAttribute('open');
-        d.removeAttribute('data-print-opened');
-      });
-    });
-  }
+  bindChatPrint(el('export-pdf-btn'), exportMenu, sessionModule, uiModule);
 
   // Export: Save to Docs
   const exportDocBtn = el('export-doc-btn');
@@ -878,6 +860,8 @@ function initializeEventListeners() {
       console.warn('fresh chat stream detach failed:', e);
     }
     if (sessionModule) sessionModule.setCurrentSessionId(null);
+    const input = el('message');
+    if (input) input.disabled = false;
     const box = el('chat-history');
     if (box) box.innerHTML = '';
     if (chatModule && chatModule.showWelcomeScreen) {
@@ -911,15 +895,14 @@ function initializeEventListeners() {
     }
     if (toolBtn) toolBtn.classList.toggle('active', active);
     if (chk) chk.checked = active;
-    // Research disables shell access
+    // Research suspends shell access for this turn. Restore the account's
+    // ordinary composer preference when leaving Research.
     const bashChk = el('bash-toggle');
     const bashBtn = el('bash-toggle-btn');
-    if (active) {
-      if (bashChk && bashChk.checked) {
-        bashChk.checked = false;
-        if (bashBtn) bashBtn.classList.remove('active');
-        saveToolPref('bash', (loadToggleState().mode || 'chat'), false);
-      }
+    if (bashChk) {
+      bashChk.checked = !active && loadToolPref('bash');
+      bashBtn?.classList.toggle('active', bashChk.checked);
+      bashBtn?.setAttribute('aria-pressed', String(bashChk.checked));
     }
     const s = loadToggleState(); s.research = active; saveToggleState(s);
     updatePlusDot();
@@ -1114,6 +1097,20 @@ function initializeEventListeners() {
     copalModule.open('notes');
   });
   const toolFilesBtn = el('tool-files-btn');
+  if (toolFilesBtn) {
+    const syncFilesTool = () => {
+      const active = foregroundToolWindow()?.matches('.copal-notes-window[data-editor-active-tab="files"]') === true;
+      toolFilesBtn.classList.toggle('active', active);
+      if (active) toolFilesBtn.setAttribute('aria-current', 'page');
+      else toolFilesBtn.removeAttribute('aria-current');
+    };
+    for (const event of ['editor-active-tab-changed', 'odysseus:modal-opened', 'odysseus:modal-closed',
+      'odysseus:modal-minimized', 'odysseus:modal-restored']) window.addEventListener(event, syncFilesTool);
+    const syncAfterActivation = () => queueMicrotask(syncFilesTool);
+    document.addEventListener('focusin', syncAfterActivation, true);
+    document.addEventListener('pointerdown', syncAfterActivation, true);
+    syncFilesTool();
+  }
   if (toolFilesBtn) toolFilesBtn.addEventListener('click', (event) => {
     event.preventDefault();
     history.pushState({}, '', appletPath('files'));
@@ -1310,25 +1307,11 @@ function initializeEventListeners() {
   }
 
   const privilegeHidden = new WeakMap();
-  const privilegeDisabled = new WeakMap();
-  let privilegesChanged = false;
+  const agentAccess = mountAdminAgentAccess();
+  let privilegeVersion = 0;
   function applyAccountPrivileges(privileges) {
     window._userPrivileges = privileges;
-    const agentBlocked = privileges.can_use_agent !== true;
-    document.querySelectorAll('.send-btn, #message').forEach(control => {
-      if (agentBlocked) {
-        if (!privilegeDisabled.has(control)) {
-          privilegeDisabled.set(control, { disabled: control.disabled, title: control.title });
-        }
-        control.disabled = true;
-        control.title = 'Agent access is disabled for this account';
-      } else if (privilegeDisabled.has(control)) {
-        const saved = privilegeDisabled.get(control);
-        control.disabled = saved.disabled;
-        control.title = saved.title;
-        privilegeDisabled.delete(control);
-      }
-    });
+    setAgentComposerAccess(privileges.can_use_agent === true);
     function showIfAllowed(control, allowed) {
       if (!control) return;
       if (!allowed) {
@@ -1351,34 +1334,47 @@ function initializeEventListeners() {
     const { accountId, privileges } = event.detail || {};
     const current = document.body?.dataset?.accountId || window.currentAccountId;
     if (!accountId || (current && current !== accountId) || !privileges) return;
-    privilegesChanged = true;
+    privilegeVersion++;
+    agentAccess.updatePrivileges(accountId, privileges, event.detail.adminAgentAccess);
     applyAccountPrivileges(privileges);
     window.sessionModule?.updateModelPicker?.();
     document.dispatchEvent(new CustomEvent('open-clank:providers-updated', { detail: { source: 'account-access' } }));
   });
 
   // Fetch auth status — populate user bar and show admin button if admin
-  fetch(`${API_BASE}/api/auth/status`, { credentials: 'same-origin' })
-    .then(r => r.json())
-    .then(d => {
-      window._isAdmin = !!d.is_admin;
-      if (d.is_admin && userBarAdmin) userBarAdmin.style.display = '';
-      const userBarName = el('user-bar-name');
-      const userBarAvatar = el('user-bar-avatar');
-      if (userBarName && d.username) {
-        let displayName = d.username;
-        // Mask email addresses
-        if (displayName.includes('@')) {
-          const [local, domain] = displayName.split('@');
-          const ext = domain.includes('.') ? domain.slice(domain.lastIndexOf('.')) : '';
-          displayName = local.charAt(0) + '•••@••••' + ext;
+  let authVersion = 0;
+  function refreshUserBar() {
+    const version = ++authVersion, permissionVersion = privilegeVersion;
+    agentAccess.clear();
+    fetch(`${API_BASE}/api/auth/status`, { credentials: 'same-origin', cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        const account = document.body.dataset.accountId;
+        if (!d || version !== authVersion || (account && d.account_id !== account)) return;
+        window._isAdmin = !!d.is_admin;
+        if (userBarAdmin) userBarAdmin.style.display = d.is_admin ? '' : 'none';
+        const userBarName = el('user-bar-name');
+        const userBarAvatar = el('user-bar-avatar');
+        if (userBarName && d.username) {
+          let displayName = d.username;
+          // Mask email addresses
+          if (displayName.includes('@')) {
+            const [local, domain] = displayName.split('@');
+            const ext = domain.includes('.') ? domain.slice(domain.lastIndexOf('.')) : '';
+            displayName = local.charAt(0) + '•••@••••' + ext;
+          }
+          userBarName.textContent = displayName;
+          if (userBarAvatar) userBarAvatar.textContent = d.username.charAt(0).toUpperCase();
         }
-        userBarName.textContent = displayName;
-        if (userBarAvatar) userBarAvatar.textContent = d.username.charAt(0).toUpperCase();
-      }
-      if (d.privileges && !privilegesChanged) applyAccountPrivileges(d.privileges);
-    })
-    .catch(() => {});
+        if (d.privileges && permissionVersion === privilegeVersion) {
+          agentAccess.show(d);
+          applyAccountPrivileges(d.privileges);
+        }
+      })
+      .catch(() => {});
+  }
+  document.addEventListener('openclank:auth-context-changed', refreshUserBar);
+  refreshUserBar();
 
   // Session sort dropdown
   const sortBtn = el('session-sort-btn');
@@ -1791,19 +1787,43 @@ function initializeEventListeners() {
 
   const CHAT_MODES = ['chat', 'plan', 'agent'];
 
-  function getChatMode() {
-    const mode = String(loadToggleState().chat_mode || 'agent');
-    return CHAT_MODES.includes(mode) ? mode : 'agent';
+  // Unsaved drafts and private chats keep their mode in this tab only.
+  const transientModes = new Map();
+  function modeScope(sid) {
+    const owner = document.body.dataset.accountId || window.currentAccountId || '';
+    return JSON.stringify([owner, sid || sessionModule.getSessionNavigationToken()]);
+  }
+
+  function getChatMode(sid = sessionModule.getCurrentSessionId()) {
+    const scope = modeScope(sid);
+    const saved = transientModes.get(scope) || (sid && Storage.get('openclank:chat-mode:' + scope));
+    if (CHAT_MODES.includes(saved)) return saved;
+    const legacy = loadToggleState().chat_mode;
+    if (legacy === 'plan' && sid && sid === legacyPlanChat) return 'plan';
+    return legacy === 'chat' ? 'chat' : 'agent';
+  }
+
+  const legacyPlanChat = Storage.get('lastSessionId');
+  function restoreLegacyPlan() {
+    const st = loadToggleState();
+    if (st.chat_mode !== 'plan' || !legacyPlanChat || !(document.body.dataset.accountId || window.currentAccountId)) return;
+    const key = 'openclank:chat-mode:' + modeScope(legacyPlanChat);
+    if (!Storage.get(key)) Storage.set(key, 'plan');
+    delete st.chat_mode;
+    delete st.plan_mode;
+    saveToggleState(st);
   }
 
   function setChatMode(mode, options = {}) {
     const normalized = CHAT_MODES.includes(mode) ? mode : 'agent';
-    const st = loadToggleState();
-    st.chat_mode = normalized;
-    // plan_mode stays as the persisted flag the stream-end plan capture
-    // (chat.js) keys off.
-    st.plan_mode = normalized === 'plan';
-    saveToggleState(st);
+    const sid = sessionModule.getCurrentSessionId();
+    const scope = modeScope(sid);
+    if (sid && !sessionModule.isCurrentSessionIncognito()) Storage.set('openclank:chat-mode:' + scope, normalized);
+    else transientModes.set(scope, normalized);
+    renderChatMode(normalized, options);
+  }
+
+  function renderChatMode(normalized = getChatMode(), options = {}) {
     if (typeof window.__odysseusInteractionModeSync === 'function') {
       window.__odysseusInteractionModeSync(normalized);
     }
@@ -1820,6 +1840,9 @@ function initializeEventListeners() {
       const resChk = el('research-toggle');
       if (resChk && resChk.checked) _syncResearchIndicator(false);
     }
+    document.dispatchEvent(new CustomEvent('openclank:interaction-mode-changed', {
+      detail: { sessionId: sessionModule.getCurrentSessionId(), mode: normalized },
+    }));
     if (!options.silent && uiModule?.showToast) {
       const labels = {
         chat: 'Chat mode — read-only tools',
@@ -1836,6 +1859,7 @@ function initializeEventListeners() {
   }
 
   // Plan Execute / external callers flip modes through these globals.
+  window.__odysseusGetChatMode = getChatMode;
   window.__odysseusSetPlanMode = (active) => setPlanMode(active, { silent: true });
   window.__odysseusSetChatMode = (mode) => setChatMode(mode, { silent: true });
 
@@ -1915,13 +1939,19 @@ function initializeEventListeners() {
   setupToggle('web-toggle-btn', 'web-toggle', 'web');
   setupToggle('bash-toggle-btn', 'bash-toggle', 'bash');
 
-  // Composer mode control (chat / plan / agent). ACP provider mode is mapped
-  // server-side from this captured Open Clank choice.
+  // Composer shows Chat or Agent; /plan selects Agent's read-only planning policy.
   initInteractionModeControl({
     getMode: getChatMode,
     setMode: (mode) => setChatMode(mode),
   });
-  setChatMode(getChatMode(), { silent: true });
+  const refreshMode = () => {
+    restoreLegacyPlan();
+    renderChatMode(getChatMode(), { silent: true });
+  };
+  document.addEventListener('odysseus:session-selected', refreshMode);
+  document.addEventListener('openclank:chat-status-scope', refreshMode);
+  document.addEventListener('openclank:auth-context-changed', refreshMode);
+  refreshMode();
   initCustomContextMenu();
   // Shared command launchers and one shortcut router; applets mount local menus.
   initWorkbenchMenu({
@@ -2358,40 +2388,17 @@ function initializeEventListeners() {
     }
   })();
 
-  // ── Auto-hide model picker when textarea area is too narrow ──
-  (function initModelPickerResponsive() {
+  // Keep the placeholder compact in narrow chat panes.
+  (function initComposerPlaceholder() {
     const inputTop = document.querySelector('.chat-input-top');
-    const pickerWrap = el('model-picker-wrap');
-    if (!inputTop || !pickerWrap) return;
-
-    const PLACEHOLDER_COMPACT_WIDTH = 400;
-    const PICKER_HIDE_WIDTH = 220;
-    const TOOLBAR_HIDE_WIDTH = 160;
-	    const textarea = el('message');
-	    const inputBottom = document.querySelector('.chat-input-bottom');
-	    const _isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-	    let _placeholderHintOn = false;
-
-    function checkPickerOverflow() {
-      // Skip responsive collapse on mobile — keyboard open/close causes flicker
-      if (_isMobile) return;
-      const w = inputTop.clientWidth;
-      // Hide model picker
-      pickerWrap.classList.toggle('picker-auto-hidden', w < PICKER_HIDE_WIDTH);
-      // Keep a prompt inside the composer even when the picker crowds the row.
-      // A blank placeholder makes the mobile/compact empty state feel broken.
-      if (textarea) {
-        textarea.setAttribute('placeholder', w < PLACEHOLDER_COMPACT_WIDTH ? 'Message...' : 'Message Open Clank...');
-      }
-      // Hide entire bottom toolbar (tools, mode toggle) — only send button remains
-      if (inputBottom) {
-        inputBottom.classList.toggle('toolbar-auto-hidden', w < TOOLBAR_HIDE_WIDTH);
-      }
+    const textarea = el('message');
+    if (!inputTop || !textarea || 'ontouchstart' in window || navigator.maxTouchPoints > 0) return;
+    function checkPlaceholder() {
+      textarea.setAttribute('placeholder', inputTop.clientWidth < 400 ? 'Message...' : 'Message Open Clank...');
     }
-
-    const ro = new ResizeObserver(() => requestAnimationFrame(checkPickerOverflow));
+    const ro = new ResizeObserver(() => requestAnimationFrame(checkPlaceholder));
     ro.observe(inputTop);
-    checkPickerOverflow();
+    checkPlaceholder();
   })();
 
   // TTS Mode toggle (separate from overflow IIFE for safety)
@@ -2512,8 +2519,6 @@ function initializeEventListeners() {
 
   // ── Incognito mode toggle (on welcome screen) ──
   const incognitoBtn = el('incognito-btn');
-  const INCOGNITO_EYE_OPEN = uiIcon("eye",18,{"role":"inherit"});
-  const INCOGNITO_EYE_CLOSED = uiIcon("eye-off",18,{"role":"inherit"});
   const SESSION_ICON_CHAT = uiIcon("chat",12,{"role":"inherit"});
   const SESSION_ICON_INCOGNITO = uiIcon("eye-off",12,{"role":"inherit"});
 
@@ -2534,49 +2539,14 @@ function initializeEventListeners() {
       const chk = el('incognito-toggle');
       chk.checked = !chk.checked;
       incognitoBtn.classList.toggle('active', chk.checked);
-      const tipEl = el('welcome-tip');
-      incognitoBtn.title = chk.checked ? 'Disable Temporary Agent' : 'Enable Temporary Agent — no memory or history saved';
-      const welcomeName = document.querySelector('.welcome-name');
+      incognitoBtn.setAttribute('aria-pressed', String(chk.checked));
+      incognitoBtn.title = chk.checked ? 'Nobody mode active — click to deactivate' : 'Enable Nobody mode — no memory, no history saved';
+      if (ws) { ws.style.animation = 'none'; ws.offsetHeight; ws.style.animation = 'welcome-enter 0.3s ease-out both'; }
       if (chk.checked) {
-        incognitoBtn.innerHTML = INCOGNITO_EYE_CLOSED + '<span class="incognito-label">Temporary Agent</span>';
-        if (welcomeName) {
-          welcomeName.dataset.originalHtml = welcomeName.innerHTML;
-          welcomeName.innerHTML = uiIcon("eye-off",16,{"role":"inherit","className":"welcome-boat"}) + "Temporary Agent";
-          // Restart the L→R clip-wipe reveal on the new label
-          welcomeName.style.animation = 'none';
-          welcomeName.offsetHeight;
-          welcomeName.style.animation = '';
-        }
-        if (ws) { ws.style.animation = 'none'; ws.offsetHeight; ws.style.animation = 'welcome-enter 0.3s ease-out both'; }
-        const welcomeSub = el('welcome-sub');
-        if (welcomeSub) {
-          if (!welcomeSub.dataset.originalText) welcomeSub.dataset.originalText = welcomeSub.textContent;
-          welcomeSub.textContent = 'A fresh Agent session for this window only.';
-          welcomeSub.style.display = '';
-        }
-        if (tipEl) { tipEl.dataset.originalTip = tipEl.textContent; tipEl.textContent = 'Not saved and memory stays off. Approved files, commands, and external actions are not undone.'; tipEl.style.opacity = '0.5'; tipEl.style.marginTop = '8px'; }
         const ts = Storage.getJSON(Storage.KEYS.TOGGLES, {});
         ts.research = false;
         Storage.setJSON(Storage.KEYS.TOGGLES, ts);
       } else {
-        incognitoBtn.innerHTML = INCOGNITO_EYE_OPEN + '<span class="incognito-label">Temporary Agent</span>';
-        if (welcomeName && welcomeName.dataset.originalHtml) {
-          welcomeName.innerHTML = welcomeName.dataset.originalHtml;
-          // Restart the L→R clip-wipe reveal on the restored label
-          welcomeName.style.animation = 'none';
-          welcomeName.offsetHeight;
-          welcomeName.style.animation = '';
-        }
-        if (ws) { ws.style.animation = 'none'; ws.offsetHeight; ws.style.animation = 'welcome-enter 0.3s ease-out both'; }
-        const welcomeSub2 = el('welcome-sub');
-        if (welcomeSub2) {
-          if (welcomeSub2.dataset.originalText) {
-            welcomeSub2.textContent = welcomeSub2.dataset.originalText;
-            delete welcomeSub2.dataset.originalText;
-          }
-          welcomeSub2.style.display = '';
-        }
-        if (tipEl && tipEl.dataset.originalTip) { tipEl.textContent = tipEl.dataset.originalTip; tipEl.style.opacity = ''; tipEl.style.marginTop = ''; }
         // Remove stale state left by the retired Nobody/Chat implementation.
         const _ts = Storage.getJSON(Storage.KEYS.TOGGLES, {});
         delete _ts.nobody_prev_mode;
@@ -3149,10 +3119,23 @@ function initializeEventListeners() {
     }, { passive: true });
   })();
 
+  function _hintNewChat() {
+    const accountId = document.body?.dataset.accountId;
+    if (!accountId) return;
+    window.__odysseusAuthContextPromise?.then(auth => {
+      if (!auth?.newChatIntent || auth.accountId !== accountId || document.body?.dataset.accountId !== accountId) return;
+      return fetch('/api/auth/new-chat-intent', {
+        method: 'POST', credentials: 'same-origin', headers: { 'X-Openclank-Account': accountId },
+      });
+    }).catch(() => {});
+  }
+
   async function _handleNewChatAction({ preferModel = true, focus = true } = {}) {
       if (!sessionModule) return;
       if (_closeCompareIfActive()) return;
       _deactivateIncognito();
+      chatWorkspaceModule.restoreChat();
+      if (preferModel) _hintNewChat();
       // Clear character on new chat
       if (presetsModule && presetsModule.deactivateCharacter) presetsModule.deactivateCharacter();
       // Clear research mode if active
@@ -3170,7 +3153,7 @@ function initializeEventListeners() {
       }
   }
 
-  bindBuddyLauncher([el('buddy-launcher'), el('rail-buddy')], async (element, owner) => {
+  bindBuddyLauncher([el('buddy-launcher'), el('rail-buddy')], async (element, owner, selection) => {
     const input = el('message');
     const sameAccount = () => (document.body?.dataset.accountId || window.currentAccountId) === owner;
     if (!sameAccount() || !input) return;
@@ -3185,7 +3168,7 @@ function initializeEventListeners() {
     const navigation = sessionModule.getSessionNavigationToken();
     await _handleNewChatAction({preferModel:false,focus:false});
     if (!sameAccount() || sessionModule.getSessionNavigationToken() !== navigation+1 || sessionModule.getCurrentSessionId()) return;
-    await chatModule.sendBuddyExplanation(element);
+    await chatModule.sendBuddyExplanation(element, selection);
   });
 
   // New session button on icon rail
@@ -3207,12 +3190,14 @@ function initializeEventListeners() {
       if (!sessionModule) return;
       if (_closeCompareIfActive()) return;
       _deactivateIncognito();
+      chatWorkspaceModule.restoreChat();
+      _hintNewChat();
       _startFreshChat();
       document.querySelectorAll('.session-item.active').forEach(s => s.classList.remove('active'));
       // Focus the composer synchronously so mobile keyboards pop open.
       // iOS Safari only honours programmatic focus inside the original click
       // callback — a setTimeout breaks the user-gesture chain.
-      const _input = el('message-input');
+      const _input = el('message');
       if (_input) { try { _input.focus(); } catch (_) {} }
     });
   }
@@ -3746,7 +3731,6 @@ function startOdysseusApp() {
   // ── Dual-purpose send/mic button ──
   const sendBtn = document.querySelector('.send-btn');
   const messageInput = el('message');
-  const modelPickerWrap = document.getElementById('model-picker-wrap');
 
   function _readComposerPromptHistory() {
     const chatBox = document.getElementById('chat-history');
@@ -3846,7 +3830,7 @@ function startOdysseusApp() {
 
   function _updateStreamingSubmitButton() {
     if (!sendBtn || sendBtn.dataset.mode !== 'streaming') return false;
-    const hasText = messageInput && messageInput.value.trim().length > 0;
+    const hasText = !!messageInput?.value.trim() || _hasAttachments();
     const nextPhase = hasText ? 'queue' : 'processing';
     if (sendBtn.dataset.phase === nextPhase) return true;
     sendBtn.dataset.phase = nextPhase;
@@ -3964,8 +3948,8 @@ function startOdysseusApp() {
       const hasText = messageInput && messageInput.value.trim().length > 0;
       const hasFiles = _hasAttachments();
 
+      if ((hasText || hasFiles) && chatModule.queueStreamingComposerRequest()) return;
       if (sendBtn.dataset.mode === 'streaming') {
-        if (hasText) window.__odysseusQueueStreamingSubmit = Date.now();
         handleSubmit(e);
         return;
       }
@@ -4030,25 +4014,18 @@ function startOdysseusApp() {
     });
   }
 
-  // Toggle mic/send icon on input change + hide model picker after enough text
+  // Update the send button and compact plan indicator as the draft changes
   if (messageInput) {
     const _debouncedUpdateIcon = uiModule.debounce(_updateSendBtnIcon, 50);
-		    const _MODEL_PICKER_HIDE_CHARS = 23;
-		    const _syncModelPickerAutohide = () => {
-		      const compactMobile = _isMobileChatInput() && !!(messageInput.value || '').trim();
-		      const hidePicker = compactMobile || (messageInput.value || '').replace(/\s/g, '').length >= _MODEL_PICKER_HIDE_CHARS;
-		      if (modelPickerWrap) {
-		        modelPickerWrap.classList.toggle('model-picker-autohide', hidePicker);
-		      }
-	      const planStatus = el('plan-mode-status');
-	      if (planStatus) {
-	        planStatus.classList.toggle('plan-mode-status-autohide', hidePicker);
-	      }
-	    };
-    window._syncModelPickerAutohide = _syncModelPickerAutohide;
-    _syncModelPickerAutohide();
+    const syncPlanStatus = () => {
+      const text = messageInput.value.trim();
+      el('plan-mode-status')?.classList.toggle('plan-mode-status-autohide',
+        (_isMobileChatInput() && !!text) || text.replace(/\s/g, '').length >= 23);
+    };
+    window.syncComposerPlanStatus = syncPlanStatus;
+    syncPlanStatus();
     messageInput.addEventListener('input', () => {
-      _syncModelPickerAutohide();
+      syncPlanStatus();
       if (sendBtn && sendBtn.dataset.mode === 'streaming') {
         _updateSendBtnIcon();
       } else {
@@ -4239,6 +4216,7 @@ function startOdysseusApp() {
       .finally(() => {
         const loader = document.getElementById('app-loader');
         if (loader) {
+          loader.style.pointerEvents = 'none';
           loader.style.opacity = '0';
           setTimeout(() => {
             loader.remove();

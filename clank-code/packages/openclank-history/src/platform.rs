@@ -263,8 +263,8 @@ mod windows {
     impl Listener {
         pub fn bind(logical: &str) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
             let name = format!(
-                r"\\.\pipe\openclank-history-{:x}",
-                Sha256::digest(logical.as_bytes())
+                r"\\.\pipe\openclank-history-{}",
+                hex::encode(Sha256::digest(logical.as_bytes()))
             );
             let pending = create(&name, true)?;
             Ok(Self { name, pending })
@@ -351,6 +351,21 @@ mod windows {
             Ok(())
         }
     }
+    pub(crate) fn publish_catalog_upgrade(
+        source: &Path,
+        destination: &Path,
+        replace: bool,
+    ) -> io::Result<()> {
+        let source: Vec<u16> = source.as_os_str().encode_wide().chain(Some(0)).collect();
+        let destination: Vec<u16> = destination.as_os_str().encode_wide().chain(Some(0)).collect();
+        // Same-volume move. WRITE_THROUGH requests durable completion and
+        // REPLACE_EXISTING applies only to the active catalog.
+        let flags = 0x8 | u32::from(replace);
+        if unsafe { MoveFileExW(source.as_ptr(), destination.as_ptr(), flags) } == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
     pub fn finish_publication(path: &Path) -> io::Result<()> {
         use std::os::windows::fs::MetadataExt;
         let metadata = std::fs::symlink_metadata(path)?;
@@ -383,6 +398,8 @@ mod windows {
 pub use windows::{
     Listener, Stream, available_bytes, finish_publication, protect_private_directory, publish,
 };
+#[cfg(windows)]
+pub(crate) use windows::publish_catalog_upgrade;
 
 #[cfg(unix)]
 pub fn protect_private_directory(path: &Path) -> io::Result<()> {
@@ -393,6 +410,20 @@ pub fn protect_private_directory(path: &Path) -> io::Result<()> {
 #[cfg(unix)]
 pub fn publish(source: &Path, destination: &Path) -> io::Result<()> {
     std::fs::rename(source, destination)
+}
+
+#[cfg(unix)]
+pub(crate) fn publish_catalog_upgrade(
+    source: &Path,
+    destination: &Path,
+    replace: bool,
+) -> io::Result<()> {
+    if replace {
+        std::fs::rename(source, destination)?;
+    } else {
+        std::fs::hard_link(source, destination)?;
+    }
+    finish_publication(destination)
 }
 
 pub fn symlink(target: &str, destination: &Path) -> io::Result<()> {

@@ -60,7 +60,7 @@ for (const config of [
               expect(model.api.npm).toBe("@ai-sdk/anthropic")
               expect(model.api.id).toBe(apiID)
               const language = yield* provider.getLanguage(model)
-              const result = yield* Effect.promise(() =>
+              const result = yield* Effect.promise(async () =>
                 language.doGenerate({
                   maxOutputTokens: 16,
                   prompt: [{ role: "user", content: [{ type: "text", text: "hi" }] }],

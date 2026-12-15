@@ -51,9 +51,9 @@ fn chunk_boundaries(
     } else {
         let chunker = fastcdc::v2020::FastCDC::with_level(
             buffer.as_ref(),
-            FRAGMENT_SIZE_MINIMUM as u32,
-            FRAGMENT_SIZE_EXPECTED as u32,
-            FRAGMENT_SIZE_THRESHOLD as u32,
+            FRAGMENT_SIZE_MINIMUM,
+            FRAGMENT_SIZE_EXPECTED,
+            FRAGMENT_SIZE_THRESHOLD,
             fastcdc::v2020::Normalization::Level1,
         );
         Ok(chunker.map(|c| (c.offset, c.offset + c.length)).collect())

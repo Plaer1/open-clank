@@ -1,1 +1,1 @@
-The three outcomes are distinguished; graph topology/cost determines search, while layout controls presentation.
+At a goal, show the route. When every reachable board has been checked with no goal, report that the goal is unreachable under these rules. If the search stops early, say it is incomplete. Zooming moves dots on the page while the legal moves and their costs stay the same.

@@ -11,8 +11,6 @@ focused checks. Shared fixes were also tested on macOS. Install only the native
 architectures offered by the published release, and check each artifact's
 provenance for its source and target. Linux release support is coming soon and
 remains unqualified.
-Docker is not officially supported or tested. Retained Docker material is
-unsupported legacy reference and does not gate the Beta 1 release.
 
 **Beta 1 is a human release label. The machine version remains `1.0.2`.**
 The installed revision identifies the actual source/build. These notes do not

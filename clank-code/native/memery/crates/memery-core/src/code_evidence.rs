@@ -482,7 +482,7 @@ fn bounded_json<T: Serialize>(value: &T, maximum: usize) -> Result<usize, Eviden
 pub fn language_capability(rel_path: &str) -> LanguageCapability {
     if rel_path.ends_with(".sql") { return LanguageCapability {language:"sql_static".into(),dialect:"sqlite_shaped_subset".into(),parser:"bounded_lexer".into(),grammar_version:"sql-static-v2".into(),extractor_version:EXTRACTOR_VERSION.into(),available:true,binding_level:"syntactic_declaration_only".into(),limitations:vec!["No SQL execution or database identity".into(),"Unsupported statements make coverage partial".into()]}; }
     if rel_path.rsplit('/').next() == Some("package.json") {
-        return LanguageCapability {language:"package_manifest".into(),dialect:"package_json".into(),parser:"serde_json+bounded_key_spans".into(),grammar_version:"serde_json@1.0.150".into(),extractor_version:EXTRACTOR_VERSION.into(),available:true,binding_level:"static_manifest_keys_only".into(),limitations:vec!["Dependency keys and bounded literal local import aliases; scripts and arbitrary values are excluded".into(),"Declared package association is inferred, not runtime resolution".into()]};
+        return LanguageCapability {language:"package_manifest".into(),dialect:"package_json".into(),parser:"serde_json+bounded_key_spans".into(),grammar_version:"serde_json@1.0.154".into(),extractor_version:EXTRACTOR_VERSION.into(),available:true,binding_level:"static_manifest_keys_only".into(),limitations:vec!["Dependency keys and bounded literal local import aliases; scripts and arbitrary values are excluded".into(),"Declared package association is inferred, not runtime resolution".into()]};
     }
     let extension = rel_path.rsplit('.').next().unwrap_or("");
     if extension == "go" {
@@ -602,7 +602,7 @@ impl Builder<'_> {
         if nodes.len() < 12 { return Ok(StructuralShape { version: 1, status: "skipped_trivial".into(), body: Some(span(body)), nodes: vec![], sha256: None }); }
         let encoded = serde_json::to_vec(&nodes).map_err(|_| error(EvidenceErrorCode::InvalidEvidence, "shape encoding"))?;
         use sha2::Digest;
-        let hash = format!("{:x}", sha2::Sha256::digest(encoded));
+        let hash = hex::encode(sha2::Sha256::digest(encoded));
         Ok(StructuralShape { version: 1, status: "complete".into(), body: Some(span(body)), nodes, sha256: Some(hash) })
     }
     fn locator(&self, node: Node<'_>) -> SourceLocator {
@@ -2510,7 +2510,7 @@ pub fn validate_file_evidence(
             use sha2::Digest;
             let valid_body = shape.body.as_ref().is_some_and(|body| body.start_byte >= d.source.span.start_byte && body.end_byte <= d.source.span.end_byte && body.start_byte <= body.end_byte);
             let valid_nodes = shape.nodes.len() <= 4096 && shape.nodes.iter().all(|node| node.len() <= 256) && shape.nodes.iter().map(String::len).sum::<usize>() <= 65536;
-            let hash = serde_json::to_vec(&shape.nodes).ok().map(|data| format!("{:x}", sha2::Sha256::digest(data)));
+            let hash = serde_json::to_vec(&shape.nodes).ok().map(|data| hex::encode(sha2::Sha256::digest(data)));
             shape.version != 1 || !valid_body || !valid_nodes || match shape.status.as_str() {
                 "complete" => shape.nodes.len() < 12 || shape.sha256 != hash,
                 "skipped_budget" | "skipped_trivial" => !shape.nodes.is_empty() || shape.sha256.is_some(),
@@ -3894,8 +3894,8 @@ pub fn observe_on_disk_library(binding:&crate::code::WorkspaceBinding,package:&s
     if again.bytes!=first.bytes || decl_again.bytes!=declaration.bytes || crate::code::directory_identity(&binding.root).map_err(|_|denied())?!=identity {return Err(denied());}
     binding.validate().map_err(|_|denied())?;
     Ok(serde_json::json!({"schema":"open-clank.library-observation/v1","state":"current","workspace_id":binding.workspace_id,"package":package,
-      "manifest":{"rel_path":manifest_rel.to_str().ok_or_else(denied)?,"sha256":format!("{:x}",Sha256::digest(&first.bytes)),"size":first.bytes.len(),"name":package,"version":fields.version},
-      "declaration":{"rel_path":rel,"sha256":format!("{:x}",Sha256::digest(&declaration.bytes)),"size":declaration.bytes.len(),"items":items,"omitted":omitted},
+      "manifest":{"rel_path":manifest_rel.to_str().ok_or_else(denied)?,"sha256":hex::encode(Sha256::digest(&first.bytes)),"size":first.bytes.len(),"name":package,"version":fields.version},
+      "declaration":{"rel_path":rel,"sha256":hex::encode(Sha256::digest(&declaration.bytes)),"size":declaration.bytes.len(),"items":items,"omitted":omitted},
       "partial":true,"reasons":["manifest_declared_types_only","exports_and_runtime_unproved"]}))
 }
 

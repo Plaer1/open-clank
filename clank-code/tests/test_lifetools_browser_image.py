@@ -16,13 +16,16 @@ def _module(name, **attrs):
 
 class BrowserLifetoolsImageTests(unittest.IsolatedAsyncioTestCase):
     async def test_screenshot_is_an_mcp_image_not_prompt_base64(self):
+        identity = {"sessionID": "ses_fixture", "rootOperationID": "root", "actorID": "main",
+                    "executionRevision": 1, "innerTurnID": "turn"}
+
         class Item:
             def __init__(self, **kwargs):
                 self.__dict__.update(kwargs)
 
         class Server:
             def __init__(self, *_args, **_kwargs):
-                pass
+                self.request_context = Item(meta=Item(model_extra={"com.xiaomi.mimo/turn-lifecycle": identity}))
 
             def list_tools(self):
                 return lambda fn: fn
@@ -49,7 +52,9 @@ class BrowserLifetoolsImageTests(unittest.IsolatedAsyncioTestCase):
             module._BROWSER_MUTATIONS_ENABLED = False
             image_data = "iVBORw0KGgo="
 
-            async def fake_call(self, *_args, **_kwargs):
+            async def fake_call(self, *_args, managed_identity, **_kwargs):
+                if managed_identity != identity:
+                    raise AssertionError("Browser broker received the wrong managed turn identity")
                 return {"targetId": "target-synthetic", "observationGeneration": 3,
                         "result": {"stdout": "screenshot attached", "images": [
                             {"data": image_data, "mimeType": "image/png"}

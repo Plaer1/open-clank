@@ -13,6 +13,6 @@ add_executable(openclank-tray openclank-tray.cpp)
 qt_add_resources(openclank-tray "openclank_tray_icon"
     PREFIX "/"
     BASE "../../static/icons"
-    FILES "../../static/icons/open-clank-mark.svg" "../../static/icons/open-clank-testing.svg")
+    FILES "../../static/icons/open-clank-mark.svg")
 target_link_libraries(openclank-tray PRIVATE Qt6::Widgets Qt6::DBus)
 install(TARGETS openclank-tray RUNTIME DESTINATION bin)

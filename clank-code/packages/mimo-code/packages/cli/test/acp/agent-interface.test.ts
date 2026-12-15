@@ -54,6 +54,25 @@ describe("acp.agent interface compliance", () => {
 })
 
 
+test("standalone ACP advertises Open Clank Engine with its original terminal-auth method id", async () => {
+  const previous = process.env.OPEN_CLANK_MANAGED
+  delete process.env.OPEN_CLANK_MANAGED
+  try {
+    const result = await ACP.Agent.prototype.initialize.call({} as ACP.Agent, {
+      protocolVersion: 1,
+      clientCapabilities: { _meta: { "terminal-auth": true } },
+    })
+    expect(result.authMethods?.[0]).toMatchObject({
+      id: "opencode-login",
+      description: "Run `openclank-engine auth login` in the terminal",
+      _meta: { "terminal-auth": { command: "openclank-engine", args: ["auth", "login"] } },
+    })
+    expect(result.agentInfo?.name).toBe("Open Clank Engine")
+  } finally {
+    if (previous !== undefined) process.env.OPEN_CLANK_MANAGED = previous
+  }
+})
+
 describe("ACP native command argument transport", () => {
   test("preserves multiline, repeated whitespace and trailing argument bytes", () => {
     expect(parseCommandText("/review  first\n  second\tthird ")).toEqual({ name: "review", args: " first\n  second\tthird " })

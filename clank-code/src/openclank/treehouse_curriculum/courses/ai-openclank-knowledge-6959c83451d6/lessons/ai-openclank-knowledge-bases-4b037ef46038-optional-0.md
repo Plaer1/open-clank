@@ -1,1 +1,3 @@
-Use two synthetic notes with an explicit status property and a writable Base. Save a filter, reopen it and check which note appears. If testing a row edit, preserve the source first and verify the source value afterward; denied writes are not completed edits.
+Make two sample notes with a status field. In a writable Base, save a filter and reopen it to see which notes match.
+
+Before trying a row edit, preserve the source. Afterward inspect the source value to see whether the change was saved.

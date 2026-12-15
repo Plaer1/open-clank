@@ -4879,7 +4879,7 @@ impl LocalImmutableStore {
         let mut referenced = false;
         for bucket_index in 0..bucket_count {
             let (copied_size, bucket_referenced) =
-                Self::compact_bucket_packfile(group, group_index, bucket_index, packfile).await;
+                Self::compact_bucket_packfile(group, group_index, bucket_index, packfile).await?;
             compacted_size += copied_size;
             referenced |= bucket_referenced;
 
@@ -4964,14 +4964,14 @@ impl LocalImmutableStore {
     /// changing only their packfile and offset. The entries are re-pointed in the live bucket, so
     /// an entry added since the copies were taken that deduplicates to a copied location is
     /// re-pointed too. A payload that cannot be copied is left where it is. Returns the bytes
-    /// copied, and whether an entry of the bucket still points into `packfile`, as when a copy
-    /// failed.
+    /// copied, and whether an entry of the bucket still points into `packfile`, as when new entries appeared during the copy. Copy or sync errors
+    /// reach the caller before the original packfile is retired.
     pub async fn compact_bucket_packfile(
         group: &ImmutableStoreGroup,
         group_index: usize,
         bucket_index: usize,
         packfile: u32,
-    ) -> (usize, bool) {
+    ) -> Result<(usize, bool), StoreError> {
         let mut locations: Vec<(u32, u32)> = group
             .bucket(bucket_index)
             .read()
@@ -4982,7 +4982,7 @@ impl LocalImmutableStore {
             .map(|entry| (entry.data.pack_offset, entry.data.size_payload))
             .collect();
         if locations.is_empty() {
-            return (0, false);
+            return Ok((0, false));
         }
         locations.sort_unstable();
         locations.dedup();
@@ -4990,33 +4990,22 @@ impl LocalImmutableStore {
         let mut copies: Vec<(u32, u32, crate::PackStoreRef)> = Vec::with_capacity(locations.len());
         let mut copied_size = 0;
         for &(offset, size) in &locations {
-            match Self::copy_payload(group, packfile, offset, size).await {
-                Ok(copy) => {
-                    debug_assert!(
-                        copy.id != packfile,
-                        "Compaction wrote data to same packfile being repacked"
-                    );
-                    copies.push((offset, size, copy));
-                    copied_size += size as usize;
-                }
-                Err(err) => {
-                    lore_base::lore_warn!(
-                        "Packstore compactor could not copy group {group_index} packfile {packfile} offset {offset}: {err}"
-                    );
-                }
-            }
+            let copy = Self::copy_payload(group, packfile, offset, size)
+                .await
+                .forward_with::<StoreError, _>(|| {
+                    format!("Failed copying group {group_index} packfile {packfile} offset {offset}")
+                })?;
+            debug_assert_ne!(copy.id, packfile);
+            copies.push((offset, size, copy));
+            copied_size += size as usize;
         }
         drop(locations);
-        if copies.is_empty() {
-            return (copied_size, true);
-        }
-
         let mut flushed = Vec::with_capacity(1);
         for (_, _, copy) in &copies {
             if !flushed.contains(&copy.id) {
-                if group.packstore.flush(copy.id, true).await.is_err() {
-                    return (copied_size, true);
-                }
+                group.packstore.flush(copy.id, true).await.forward_with::<StoreError, _>(|| {
+                    format!("Failed syncing group {group_index} replacement packfile {}", copy.id)
+                })?;
                 flushed.push(copy.id);
             }
         }
@@ -5043,7 +5032,7 @@ impl LocalImmutableStore {
             "Packstore compactor group {group_index} bucket {bucket_index} packfile {packfile} rewrote {} payloads, {copied_size} bytes",
             copies.len()
         );
-        (copied_size, referenced)
+        Ok((copied_size, referenced))
     }
 
     /// Copy the `size` bytes at `offset` in `packfile` into a packfile taking writes.

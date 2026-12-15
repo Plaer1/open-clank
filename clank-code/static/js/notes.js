@@ -4,6 +4,7 @@
  */
 
 import uiModule from './ui.js';
+import { placeProductTip } from './buddyTip.js';
 import { spawnConfetti } from './compare/vote.js';
 import * as Modals from './modalManager.js';
 import { attachColorPicker } from './colorPicker.js';
@@ -146,25 +147,23 @@ function _showNotesFirstOpenHint(pane) {
   `;
   document.body.appendChild(hint);
 
-  const place = () => {
+  const stopPlacement = placeProductTip(hint, () => {
     const r = pane.getBoundingClientRect();
-    const hw = hint.offsetWidth || 260;
-    hint.style.top = Math.max(12, r.top + 58) + 'px';
-    hint.style.left = Math.min(window.innerWidth - hw - 12, Math.max(12, r.left + 18)) + 'px';
-  };
+    return {top:r.top + 58, left:r.left + 18};
+  });
   const close = () => {
-    window.removeEventListener('resize', place);
+    if (hint.classList.contains('tour-hint-out')) return;
+    stopPlacement();
+    clearTimeout(timer);
     hint.classList.add('tour-hint-out');
     setTimeout(() => hint.remove(), 180);
   };
 
   requestAnimationFrame(() => {
-    place();
     hint.classList.add('tour-hint-in');
   });
-  window.addEventListener('resize', place);
   hint.querySelector('.tour-hint-dismiss')?.addEventListener('click', close);
-  setTimeout(close, 6500);
+  const timer = setTimeout(close, 6500);
 }
 
 function _notesFullscreenSafeRect() {

@@ -1,5 +1,6 @@
 import { clearCache, measureNaturalWidth, prepare } from '../vendor/pretext-matrix.js';
 import { createBoundedCache } from './resources.js';
+import { releaseCanvas } from './surfaceBudget.js';
 
 const RASTER_SIZE = 48;
 const MATRIX_FONT = '400 48px monospace';
@@ -11,7 +12,10 @@ const MAX_GLYPHS = 160;
  * provides ink bounds and paints the reusable mask at a fixed resolution.
  */
 export function createMatrixGlyphCache(doc) {
-  const measure = doc.createElement('canvas').getContext('2d');
+  // Text metrics only: one pixel, not the default 300 x 150.
+  const measureCanvas = doc.createElement('canvas');
+  measureCanvas.width = measureCanvas.height = 1;
+  const measure = measureCanvas.getContext('2d');
   const glyphs = createBoundedCache({ maxEntries:MAX_GLYPHS });
   let disposed = false;
   if (measure) {
@@ -46,6 +50,7 @@ export function createMatrixGlyphCache(doc) {
     return {
       source, x:left / RASTER_SIZE, y:top / RASTER_SIZE,
       width:width / RASTER_SIZE, height:height / RASTER_SIZE,
+      dispose() { releaseCanvas(source); },
     };
   }
 
@@ -63,6 +68,7 @@ export function createMatrixGlyphCache(doc) {
       if (disposed) return;
       disposed = true;
       glyphs.clear();
+      releaseCanvas(measureCanvas);
       clearCache();
     },
   };

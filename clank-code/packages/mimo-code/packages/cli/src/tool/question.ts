@@ -2,6 +2,7 @@ import z from "zod"
 import { Effect } from "effect"
 import * as Tool from "./tool"
 import { Question } from "../question"
+import { claimDirectQuestion, directChatO08Tools } from "@/openclank-runtime/turn-scope"
 import DESCRIPTION from "./question.txt"
 
 const parameters = z.object({
@@ -25,6 +26,7 @@ export const QuestionTool = Tool.define<typeof parameters, Metadata, Question.Se
       parameters,
       execute: (params: z.infer<typeof parameters>, ctx: Tool.Context<Metadata>) =>
         Effect.gen(function* () {
+          const native = directChatO08Tools(ctx.sessionID)
           // never-ask mode: the tool stays visible so the model keeps routing
           // every decision through it, but instead of blocking for a human we
           // hand the decision back to the model — it knows which option fits
@@ -48,6 +50,8 @@ export const QuestionTool = Tool.define<typeof parameters, Metadata, Question.Se
           }
 
           if (params.blocking === false) {
+            if (native && (!ctx.callID || native.admission(ctx.callID)?.toolName !== "question"))
+              throw new Error("Native optional question authority is unavailable")
             const actorID = typeof ctx.extra?.registeredActorID === "string" ? ctx.extra.registeredActorID : undefined
             if (!actorID) throw new Error("optional question requires a registered actor identity")
             const actorExecution = ctx.extra?.actorExecution as { actorID?: string; executionRevision?: number } | undefined
@@ -74,6 +78,9 @@ export const QuestionTool = Tool.define<typeof parameters, Metadata, Question.Se
             }
           }
 
+          using admission = native && ctx.callID && native.admission(ctx.callID)?.toolName === "question"
+            ? claimDirectQuestion(ctx.sessionID, ctx.messageID, ctx.callID) : undefined
+          if (native && !admission) throw new Error("Native Chat question authority is unavailable")
           const answers = yield* question.ask({
             sessionID: ctx.sessionID,
             questions: params.questions,

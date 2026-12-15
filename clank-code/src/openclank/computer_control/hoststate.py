@@ -628,6 +628,18 @@ class ControlState:
             self.launches.clear()
             self.leases = NativeTargetRegistry(clock=self.clock)
             self.pixel.clear(); self.snaps.clear(); self.windows.clear(); self.holds.clear()
+        return self._end_helpers(entries, launches)
+
+    def retire_native_scope(self, scope: tuple) -> None:
+        """Retire only the helpers and pending launches of this exact native turn."""
+        with self._lock:
+            entries = [(pid, self.helpers.pop(pid)) for pid, entry in list(self.helpers.items())
+                       if entry.get("scope") == scope]
+            launches = [self.launches.pop(key) for key, entry in list(self.launches.items())
+                        if entry.get("scope") == scope]
+        self._end_helpers(entries, launches)
+
+    def _end_helpers(self, entries, launches):
         for launch in launches:
             launch["pipe"].cancel()
         ended = 0

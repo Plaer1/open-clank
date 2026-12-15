@@ -17,6 +17,7 @@ import logging
 import uuid
 from typing import Any, AsyncGenerator, List, Dict, Optional, Set
 
+from src import background_registry
 from src.endpoint_resolver import ResolvedModelTarget
 from src.model_dispatch import stream_agent_target
 from src.model_context import estimate_tokens
@@ -615,7 +616,7 @@ Maintain a structured task list for multi-step coding work. Use it when the task
     "get_workspace": """\
 ```get_workspace
 ```
-Return the absolute path of the active workspace folder. File tools are CONFINED to it (paths can be RELATIVE to it); the shell starts there (cwd) but is NOT sandboxed. Call this first when the user says "the project"/"the code"/"this folder" without a path, instead of asking them. No arguments.""",
+Return the absolute path of the active workspace folder. Resolve relative paths there. Use the file tools on absolute paths wherever this account has granted access. Call this first when the user says "the project"/"the code"/"this folder" without a path, instead of asking them. No arguments.""",
 
     "create_document": """\
 ```create_document
@@ -732,7 +733,7 @@ If the user asks for a reminder/alarm before the event, pass `reminder_minutes` 
     "send_to_session": "- ```send_to_session``` — Send a message to another session. Line 1 = session_id, rest = message. Use for orchestrating work across sessions.",
     "search_chats": "- ```search_chats``` — Search past session transcripts for direct conversation evidence. Use when user asks 'did we discuss X?', 'find the conversation about Y', or when prior chat context is more appropriate than persistent memory.",
     "pipeline": "- ```pipeline``` — Run a multi-step AI pipeline. Args (JSON) with ordered steps, each specifying a model and prompt. Use for complex workflows.",
-    "ui_control": "- ```ui_control``` — Control the UI: toggle tools on/off, OPEN PANELS, open email reply drafts, switch models, change themes. Commands: `toggle <name> on/off` (names: bash/shell, web/search, research, incognito, document_editor/documents), `open_panel <name>` (panels: documents, files, email, sessions, notes, memories/brain, skills, settings, cookbook), `open_email_reply <uid> <folder> <reply|reply-all|ai-reply> <body text>` (opens an email compose document pre-filled with body, DOES NOT send; use this for normal “write/draft a reply saying X” requests), `switch_model <name>`, `set_theme <preset>`, `create_theme <name> <bg> <fg> <panel> <border> <accent>` (optional key=val for advanced colors AND background effects: bgPattern=<none|clanker-routefield|clanker-kene-weave|clanker-signal-weave|clanker-matrix-rain|clanker-emoji-rain|clanker-emoji-drift|dots|synapse|rain|constellations|perlin-flow|petals|sparkles|embers>, bgEffectColor=#RRGGBB, bgEffectIntensity=<num>, bgEffectSize=<num>, frosted=true|false). \"open documents\" / \"open library\" / \"show gallery\" / \"open inbox\" / \"open notes\" / \"open cookbook\" all map to `open_panel <name>`; \"show gallery\" opens Files. Built-in theme presets: clanker-dark, clanker-light, dark, light, midnight, paper, cyberpunk, retrowave, forest, ocean, ume, copper, terminal, organs, lavender, gpt, claude, cute. For any other vibe/name, use create_theme.",
+    "ui_control": "- ```ui_control``` — Control the UI: toggle tools on/off, OPEN PANELS, open email reply drafts, switch models, change themes. Commands: `toggle <name> on/off` (names: bash/shell, web/search, research, incognito, document_editor/documents), `open_panel <name>` (panels: documents, files, email, sessions, notes, memories/brain, skills, settings, cookbook), `open_email_reply <uid> <folder> <reply|reply-all|ai-reply> <body text>` (opens an email compose document pre-filled with body, DOES NOT send; use this for normal “write/draft a reply saying X” requests), `switch_model <name>`, `set_theme <preset>`, `create_theme <name> <bg> <fg> <panel> <border> <accent>` (optional key=val for advanced colors AND background effects: bgPattern=<" + "|".join(background_registry.LISTED_PATTERN_IDS) + ">, bgEffectColor=#RRGGBB, bgEffectIntensity=<num>, bgEffectSize=<num>, frosted=true|false). \"open documents\" / \"open library\" / \"show gallery\" / \"open inbox\" / \"open notes\" / \"open cookbook\" all map to `open_panel <name>`; \"show gallery\" opens Files. Built-in theme presets: clanker-dark, clanker-light, dark, light, midnight, paper, cyberpunk, retrowave, forest, ocean, ume, copper, terminal, organs, lavender, gpt, claude, cute. For any other vibe/name, use create_theme.",
     "ask_user": "- ```ask_user``` — Ask the user a multiple-choice question when the task is genuinely ambiguous and the answer changes what you do next (pick an approach, confirm an assumption, choose a target). Args (JSON): {\"question\": \"...\", \"options\": [{\"label\": \"...\", \"description\": \"...\"?}, ...], \"multi\": false?}. 2-6 options. The user gets clickable buttons; calling this ENDS your turn and their choice comes back as your next message. Prefer sensible defaults — only ask when you truly can't proceed well without their input.",
     "update_plan": "- ```update_plan``` — While executing an approved plan, write the plan back: tick steps done or revise them. Args (JSON): {\"plan\": \"- [x] done step\\n- [ ] next step\"}. Always pass the COMPLETE checklist, not a diff. Call it after finishing each step (mark it `- [x]`) and whenever the user asks to change the plan. The user's docked plan window updates live. Does nothing if there's no active plan.",
     "list_served_models": "- ```list_served_models``` — Show what the Cookbook (LLM-serving subsystem) is currently running. NO args. Use this for ANY 'what's running' / 'what's serving' / 'show my cookbook' / 'is anything up' query. DO NOT shell out (`ps aux`, `docker ps`, etc.) — this tool is the source of truth. Failed serve tasks include recent logs plus diagnosis/retry suggestions; use those suggestions to call `serve_model` again with an adjusted command when appropriate.",
@@ -3853,6 +3854,7 @@ async def stream_agent_loop(
     total_start = time.time()
     time_to_first_token = None
     first_token_received = False
+    saved_workspace_plan = False
     tool_events = []   # Persist tool executions for history reload
     round_texts = []   # Cleaned text per round for history reload
     # Completion-verifier state (mechanism 3a). _effectful_used flips on when
@@ -4553,6 +4555,23 @@ async def stream_agent_loop(
                     + "\n\n"
                 )
                 break
+            if (plan_mode and authority_workspace_id and _intent_text and not saved_workspace_plan
+                    and tool_policy and not tool_policy.blocks("update_plan") and "update_plan" not in disabled_tools):
+                from src.tool_execution import _bind_legacy_plan_child, _release_legacy_plan_child
+                final = ToolBlock("update_plan", json.dumps({"plan": _intent_text}))
+                task = asyncio.create_task(execute_tool_block(final, session_id=session_id, owner=owner,
+                    disabled_tools=disabled_tools, tool_policy=tool_policy, workspace=workspace,
+                    authority_workspace_id=authority_workspace_id))
+                _bind_legacy_plan_child(task, session_id, owner, root=root_operation_id,
+                    workspace_enabled=not tool_policy.blocks("workflow_artifact") and "workflow_artifact" not in disabled_tools)
+                try:
+                    _, result = await task
+                finally:
+                    _release_legacy_plan_child(task)
+                if "plan_update" in result:
+                    yield f'data: {json.dumps({"type": "plan_update", "data": result["plan_update"]})}\n\n'
+                else:
+                    yield f'data: {json.dumps({"error": result.get("error", "Workspace plan save failed")})}\n\n'
             break  # no tools — done
 
         # ── Loop-breaker (Terminus-style stall detector) ──────────────
@@ -4739,7 +4758,9 @@ async def stream_agent_loop(
                 _tool_task = asyncio.create_task(_run_tool())
                 if block.tool_type == "update_plan":
                     from src.tool_execution import _bind_legacy_plan_child
-                    _bind_legacy_plan_child(_tool_task, session_id, owner)
+                    _bind_legacy_plan_child(_tool_task, session_id, owner, root=root_operation_id,
+                        workspace_enabled=bool(tool_policy and not tool_policy.blocks("workflow_artifact")
+                                               and "workflow_artifact" not in disabled_tools))
                 try:
                     # Drain progress events as they arrive — block until the
                     # next event OR the tool finishes (sentinel = None).
@@ -4879,6 +4900,7 @@ async def stream_agent_loop(
             # Push it to the frontend so the stored plan + docked window update
             # live. Does NOT end the turn — the agent keeps working.
             if "plan_update" in result:
+                saved_workspace_plan = True
                 yield (
                     f'data: {json.dumps({"type": "plan_update", "data": result["plan_update"]})}\n\n'
                 )

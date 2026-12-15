@@ -6,7 +6,6 @@ export function mountComposerHeight(textarea, autoResize) {
   const handle = bar?.querySelector('.composer-height-handle');
   if (!pane || !handle || handle.dataset.ready) return;
   handle.dataset.ready = 'true';
-  const welcome = pane.querySelector('#welcome-screen');
   let preferred = 0;
   let drag = null;
   function update() {
@@ -14,15 +13,9 @@ export function mountComposerHeight(textarea, autoResize) {
     pane.style.setProperty('--composer-pane-height', usable + 'px');
     const compact = usable <= 540;
     pane.toggleAttribute('data-compact-welcome', compact);
-    let limit = usable * .48;
-    if (pane.classList.contains('welcome-active') && welcome?.offsetHeight) {
-      const style = getComputedStyle(welcome);
-      const freeSpace = parseFloat(style.marginTop) + parseFloat(style.marginBottom);
-      const clipped = Math.max(0, welcome.scrollHeight - welcome.clientHeight);
-      // Leave breathing room on both sides of the centered welcome group.
-      limit = Math.min(limit, textarea.offsetHeight + freeSpace - clipped - (compact ? 16 : 64));
-    }
-    const maximum = Math.max(24, Math.floor(limit));
+    // The welcome panel can scroll as the user grows the composer. Its own
+    // margins change during layout and cannot set a stable drag ceiling.
+    const maximum = Math.max(24, Math.floor(usable * .48));
     const minimum = Math.min(preferred, maximum);
     textarea.style.setProperty('--composer-height-limit', maximum + 'px');
     textarea.style.setProperty('--composer-height-floor', minimum + 'px');
@@ -60,13 +53,6 @@ export function mountComposerHeight(textarea, autoResize) {
   });
   const observer = new ResizeObserver(update);
   observer.observe(pane);
-  observer.observe(bar);
-  if (welcome) {
-    observer.observe(welcome);
-    for (const child of welcome.children) {
-      if (child instanceof HTMLElement && child.tagName !== 'SCRIPT') observer.observe(child);
-    }
-  }
   window.visualViewport?.addEventListener('resize', update);
   textarea.addEventListener('input', () => requestAnimationFrame(() => handle.setAttribute('aria-valuenow', String(textarea.offsetHeight))));
   update();

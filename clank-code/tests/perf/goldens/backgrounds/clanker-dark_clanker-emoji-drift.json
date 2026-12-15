@@ -1,0 +1,57 @@
+{
+ "name": "clanker-dark__clanker-emoji-drift",
+ "reviewed": true,
+ "reviewNote": "Parent, 2026-12-07: capture viewed on a contact sheet (faint dark patterns also contrast-boosted); drawn and recognisable as this pattern. Anchors the preimage look.",
+ "capture": {
+  "theme": "clanker-dark",
+  "pattern": "clanker-emoji-drift",
+  "viewport": "1280x800",
+  "seeds": [
+   20261206,
+   77
+  ],
+  "settleMs": 2500,
+  "samplesPerSeed": 3,
+  "sampleGapMs": 700
+ },
+ "statistics": {
+  "width": 1280,
+  "height": 800,
+  "ground": "#191a1e",
+  "tint": "#322f2a",
+  "dominant": [
+   {
+    "colour": "#111111",
+    "share": 0.9676
+   },
+   {
+    "colour": "#333333",
+    "share": 0.0079
+   },
+   {
+    "colour": "#333311",
+    "share": 0.0049
+   },
+   {
+    "colour": "#222222",
+    "share": 0.0037
+   },
+   {
+    "colour": "#332222",
+    "share": 0.0033
+   }
+  ],
+  "coverage": 0.03444,
+  "strength": 0.91797,
+  "edgeDensity": 0.01759,
+  "meanLuminance": 0.1051
+ },
+ "tolerances": {
+  "groundDistance": 8,
+  "tintDistance": 16,
+  "coverage": 0.01033,
+  "strength": 0.27539,
+  "edgeDensity": 0.00528,
+  "meanLuminance": 0.01
+ }
+}

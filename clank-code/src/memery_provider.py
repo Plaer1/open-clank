@@ -817,7 +817,6 @@ class MemeryProvider(MemoryProvider):
         guarded_v17: bool = False,
         guarded_preparation=None,
         host_worker=False,
-        testing_broker: bool | None = None,
     ):
         if guarded_v17 and guarded_preparation is None:
             raise ValueError("guarded memory requires host preparation")
@@ -863,7 +862,7 @@ class MemeryProvider(MemoryProvider):
         if self._broker_url:
             if self._guarded_v17:
                 raise ValueError("guarded memory cannot use a broker")
-            if not is_instance_broker_url(self._broker_url, testing=testing_broker) or not self._broker_token:
+            if not is_instance_broker_url(self._broker_url) or not self._broker_token:
                 raise ValueError(
                     "Memery broker must be authenticated plain HTTP on loopback"
                 )

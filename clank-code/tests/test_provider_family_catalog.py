@@ -28,9 +28,9 @@ def test_bundled_family_catalog_matches_pinned_engine_inputs():
     assert bundled["catalog_key"].startswith("pfcat_")
     assert len(bundled["catalog_key"]) == len("pfcat_") + 64
     assert bundled["catalog_identity"]["model_catalog_sha256"] == (
-        "33f836f532fd8ada58f255f11030ff5500d45b0cf7e63587772221050ffb1f48"
+        "3595f259b98f5dff524317aee8acfce4bd8944129b7767bf38a7ff9ad49b8c7a"
     )
-    assert len(bundled["families"]) == 88
+    assert len(bundled["families"]) == 97
     assert "google-vertex" not in _families_by_id(bundled)["google"]["adapters"]
 
 
@@ -100,7 +100,10 @@ def test_bundle_never_invents_dynamic_oauth_methods():
     assert len([family for family in payload["families"] if family["id"] == "llmgateway"]) == 1
     assert families["kimi-for-coding"]["auth_methods_complete"] is True
     assert all(
-        method["type"] in {"api", "none"}
+        method["type"] in {"api", "none"} or (
+            family["id"] == "anthropic" and method["type"] == "oauth"
+            and method["id"] in {"oauth:0", "oauth:1"}
+        )
         for family in payload["families"]
         for method in family["auth_methods"]
     )

@@ -16,6 +16,7 @@ export function createWikiWorkspace({ h, core }) {
   installStyles();
   let query = '', collection = 'all';
   let backlinkPanel = null, backlinkKey = null;
+  let sidebarBody = null, sidebarScope = null;
   const authoring = createWikiAuthoring({ h,
     capture:() => core.capture(), isCurrent:target => core.isCurrent(target),
     documents:() => core.documents(), notify:message => core.notify(message),
@@ -40,8 +41,12 @@ export function createWikiWorkspace({ h, core }) {
     if (!list.childElementCount) list.append(h('p', { class:'copal-empty-inline', text:query ? 'No matching pages.' : 'No pages in this collection.' }));
     nav.replaceChildren(list);
   }
-  function chrome() {
+  function navigation() {
     const target = core.capture();
+    if (target.scope !== sidebarScope) {
+      query = ''; collection = 'all';
+      sidebarScope = target.scope;
+    }
     const nav = h('div', { class:'copal-wiki-navigation-results' });
     const search = h('input', { type:'search', class:'copal-wiki-search', placeholder:'Search pages and content', 'aria-label':'Search Wiki', value:query });
     search.addEventListener('input', () => { query = search.value; renderNavigation(nav); });
@@ -51,42 +56,44 @@ export function createWikiWorkspace({ h, core }) {
       for (const child of collections.children) child.setAttribute('aria-pressed', String(child.dataset.collection === id));
       renderNavigation(nav);
     }, { 'data-collection':id, 'aria-pressed':String(collection === id) }));
-    const aside = h('aside', { class:'copal-wiki-navigation', 'aria-label':'Wiki navigation' },
-      h('header', {}, h('strong', { text:'Wiki' }), button('New page', () => core.create())), search, collections, nav);
+    const aside = h('nav', { class:'copal-wiki-navigation', 'aria-label':'Wiki navigation' },
+      button('New page', core.create), search, collections, nav);
     renderNavigation(nav);
-    const toolbar = h('div', { class:'copal-wiki-page-actions' },
-      h('strong', { class:'copal-wiki-title', text:target?.name || 'Choose a page' }),
-      ...[['live','Rich'], ['source','Source'], ['reading','Read']].map(([mode,label]) => button(label, () => core.mode(mode), { 'aria-pressed':String(target?.mode === mode) })),
-      button(core.pinned().includes(target?.docId) ? 'Unpin' : 'Pin', () => target?.docId && core.pin(target.docId), { disabled:!target?.docId }),
-      button('Save', () => core.save(), { disabled:!target?.docId || target.readOnly }),
-      button('History', () => target?.docId && core.history(target.docId), { disabled:!target?.docId }),
-      button('Open in Editor', () => target?.docId && core.openEditor(target.docId), { disabled:!target?.docId }));
-    const tools = h('div', { class:'copal-wiki-tools' }, toolbar);
-    if (target?.readOnly) tools.append(h('div', { class:'copal-wiki-readonly' },
-      h('span', { text:'This article is read-only.' }),
-      ...(core.canCopy?.(target.doc) ? [button('Make editable copy', () => core.copy(target.doc))] : [])));
-    else if (target?.editor) tools.append(authoring.toolbar());
     const key = target?.docId ? JSON.stringify([target.scope,target.generation,target.docId,target.head]) : null;
     if (!key || key !== backlinkKey) {
       backlinkKey = key;
       backlinkPanel = key ? core.connections(target) : h('span');
     }
-    const backlinks = backlinkPanel;
-    const menu = h('details', { class:'copal-wiki-library-menu' }, h('summary', { text:'Library' }),
-      button('Import .memes', () => core.importMemes()), button('Export .memes', () => core.exportMemes()),
-      button('Page properties', () => core.properties()), button('Links and relations', () => core.links()));
-    tools.append(h('div', { class:'copal-wiki-library-actions' }, backlinks, menu));
-    return { aside, tools };
+    if (key) aside.append(backlinkPanel);
+    if (target?.readOnly) aside.append(h('span', { class:'copal-wiki-readonly', text:'This article is read-only.' }));
+    if (core.manualFooter) aside.append(core.manualFooter());
+    return aside;
   }
-  // Called after core render. Never replace the core editor node or reconstruct
-  // it when typing; its mount/unmount and selection ownership stay in the core.
+
+  function commands(target, add) {
+    const missing = target.docId ? '' : 'Choose a page';
+    add('wiki-pin', core.pinned().includes(target.docId) ? 'Unpin' : 'Pin', 'Go', () => core.pin(target.docId), missing);
+    if (core.canCopy(target.doc)) add('wiki-editable-copy', 'Make editable copy', 'File', () => core.copy(target.doc));
+    add('wiki-properties', 'Page properties', 'View', core.properties, missing);
+    add('wiki-links', 'Links and relations', 'View', core.links, missing);
+    const editing = target.editor && !target.readOnly ? '' : 'Open an editable page in Rich or Source view first.';
+    for (const [id, label, run] of authoring.actions) add('wiki-' + id, label, 'Edit', run, editing);
+  }
+
+  function setEditorSidebar(body) {
+    if (sidebarBody === body) return;
+    const previous = sidebarBody?.querySelector(':scope > .copal-wiki-navigation');
+    sidebarBody = body;
+    if (!body) {
+      previous?.remove();
+      return;
+    }
+    body.replaceChildren(previous || navigation());
+  }
+
   function decorate(shell) {
-    if (!shell) return;
-    shell.classList.add('copal-wiki-workspace');
-    shell.querySelector(':scope > .copal-wiki-navigation')?.remove();
-    shell.querySelector(':scope > .copal-wiki-tools')?.remove();
-    const { aside, tools } = chrome();
-    shell.prepend(tools, aside);
+    shell?.classList.add('copal-wiki-workspace');
+    if (sidebarBody?.isConnected) sidebarBody.replaceChildren(navigation());
   }
-  return { decorate };
+  return { decorate, commands, setEditorSidebar };
 }

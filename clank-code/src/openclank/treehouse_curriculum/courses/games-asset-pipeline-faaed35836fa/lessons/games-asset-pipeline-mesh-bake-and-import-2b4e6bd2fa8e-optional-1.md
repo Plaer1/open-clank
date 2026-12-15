@@ -1,3 +1,3 @@
-Use a checker texture and one labeled face.
+Put a checker pattern on the box and mark one face. That makes stretched UVs or a flipped face easier to see.
 
-If a complex asset fails, reduce it to the smallest feature that crosses the boundary.
+If the full model fails, try exporting just the one feature you need to check.

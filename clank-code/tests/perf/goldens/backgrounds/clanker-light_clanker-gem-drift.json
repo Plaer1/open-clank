@@ -1,0 +1,57 @@
+{
+ "name": "clanker-light__clanker-gem-drift",
+ "reviewed": true,
+ "reviewNote": "Parent, 2026-12-07: capture viewed on a contact sheet (faint dark patterns also contrast-boosted); drawn and recognisable as this pattern. Anchors the preimage look.",
+ "capture": {
+  "theme": "clanker-light",
+  "pattern": "clanker-gem-drift",
+  "viewport": "1280x800",
+  "seeds": [
+   20261206,
+   77
+  ],
+  "settleMs": 2500,
+  "samplesPerSeed": 3,
+  "sampleGapMs": 700
+ },
+ "statistics": {
+  "width": 1280,
+  "height": 800,
+  "ground": "#f3eedb",
+  "tint": "#eae4d2",
+  "dominant": [
+   {
+    "colour": "#ffeedd",
+    "share": 0.9249
+   },
+   {
+    "colour": "#eeeedd",
+    "share": 0.0358
+   },
+   {
+    "colour": "#eeddcc",
+    "share": 0.0118
+   },
+   {
+    "colour": "#ddddcc",
+    "share": 0.0086
+   },
+   {
+    "colour": "#eeeecc",
+    "share": 0.005
+   }
+  ],
+  "coverage": 0.12848,
+  "strength": 1.58292,
+  "edgeDensity": 0.0643,
+  "meanLuminance": 0.9273
+ },
+ "tolerances": {
+  "groundDistance": 8,
+  "tintDistance": 16,
+  "coverage": 0.03854,
+  "strength": 0.47488,
+  "edgeDensity": 0.01929,
+  "meanLuminance": 0.01
+ }
+}

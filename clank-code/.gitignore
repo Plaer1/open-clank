@@ -102,6 +102,8 @@ output.txt.txt
 *.jpg
 *.jpeg
 *.png
+!static/brand/open-clank/installer/windows/triangle.png
+!static/brand/open-clank/installer/windows/wordmark.png
 # Declared vendored source assets and focused fixture remain portable build inputs.
 !packages/mimo-code/assets/readme/mimo-desktop-cn.jpg
 !packages/mimo-code/assets/readme/mimo-desktop-en.jpg

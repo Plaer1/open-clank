@@ -73,7 +73,7 @@ export const layer = Layer.effect(
 
         return instance
       }),
-      { phase: "late" },
+      { phase: "late", initializeImmediately: true },
     )
 
     function getOrCreate<D extends BusEvent.Definition>(state: State, def: D) {

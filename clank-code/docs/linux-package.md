@@ -7,6 +7,8 @@ server owned by this installation. Open the loopback URL printed by start.
 Persistent data belongs in `~/.open-clank/data` or the configured data root,
 not inside the extracted directory. Keep the complete directory together.
 
+To run this package in an isolated environment, follow [Open Clank with Minimal](minimal.md).
+
 The host supplies glibc and ordinary system libraries. The optional native
 KDE adapter requires compatible Qt6 and KF6 KIO libraries. Without those,
 the native thumbnail backend is unavailable. Ordinary Files operations and
@@ -21,16 +23,17 @@ an independent authenticity proof. Check the separately delivered archive
 SHA256 before extraction. Preserve relative internal symbolic links and modes.
 No system installation, provider credentials or model download is required.
 
-Build from `clank-code/` in a matching source checkout using Rust 1.99.0, Bun 1.4.0, standalone CPython
-3.13.17, PyInstaller 6.16.0 and patchelf 0.17.2.4. Install requirements in that private Python;
+Build from `clank-code/` in a matching source checkout using Rust 1.100.1, Bun 1.4.5, standalone CPython
+3.14.10, PyInstaller 6.22.3 and patchelf 0.19.3.0. Install requirements in that private Python;
 run `pip check`. Build locked release binaries `memery-worker`, `memery-migrate`,
 `openclank-history-service`, `openclank-history-prepare-copy`,
-`openclank-history-index-copy`, `odysseus-files-service`, and
-`odysseus-linux-thumbnail-helper`. Build `odysseus-kde-thumbnail-adapter` from
-`native/linux` with CMake, Qt6 and KF6KIO. Put all eight
-binaries in one staging directory. Build and verify the Engine using
+`openclank-history-index-copy`, `odysseus-files-service`,
+`odysseus-linux-thumbnail-helper`, and `openclank-agent-supervisor`. Build the
+Supervisor from this checkout's `packages/openclank-agent-supervisor/Cargo.toml`.
+Build `odysseus-kde-thumbnail-adapter` and `openclank-tray` together from `native/linux` in a Debian 13 build environment with CMake, `qt6-base-dev` and `libkf6kio-dev`. The AppImage builder checks both binaries against the Qt 6.8 baseline. They load the target desktop’s Qt and KIO libraries and preview plugins.
+Put all nine binaries in the `--native-bin` staging directory. Build and verify the Engine using
 `scripts/openclank_engine.py --install-root ENGINE build --target linux-x64`.
-Then run:
+Collect component notices with `scripts/linux_notices.py`, then run the builder.
 
 ```sh
 OPENCLANK_BUILD_PYTHON=/private/python/bin/python3 ./build-linux-portable.sh \
@@ -39,6 +42,49 @@ OPENCLANK_BUILD_PYTHON=/private/python/bin/python3 ./build-linux-portable.sh \
   --notices /verified/component-notices
 python3 scripts/linux_package.py verify --bundle /extracted/openclank
 ```
+
+The Supervisor defaults to `<native-bin>/openclank-agent-supervisor`. Use
+`--native-agent-supervisor PATH` to override its location. The notice collector
+includes the Supervisor's locked dependency closure by default. The builder
+checks the executable, bus schema and matching notices before assembling the
+package and records the Supervisor's build ID. Qualify the relocated archive
+from a fresh directory with its bundled interpreter.
+
+```sh
+env -i PATH=/usr/bin:/bin HOME=/tmp \
+  ./openclank/_internal/python/bin/python3 -I \
+  ./openclank/_internal/scripts/qualify_linux_native_agent_pair.py
+```
+
+The check runs an isolated local text turn, restarts both processes, verifies
+persisted engine history and rejects a duplicate submit. It uses a local
+synthetic provider. Managed account and tool parity require separate qualification.
+
+AppImage payload staging takes the same prepared notice directory as its final
+positional argument `NOTICES`. It takes the Supervisor from
+`<native>/openclank-agent-supervisor` and accepts the same path override.
+
+```sh
+python3 scripts/appimage/stage_payload.py OUT PYTHON ENGINE NATIVE VENDOR NOTICES
+```
+
+Add `--warm` to check the optional managed Linux warm slot. It compares
+foreground admission for a cold owner and a prewarmed owner, verifies that
+each gets its own Engine process, and checks that the warm intent creates no
+account profile, callback socket or provider request. Set
+`OPEN_CLANK_AGENT_SUPERVISOR_WARM_DRIVER=1` on an explicitly selected native
+Linux lane to enable the feature. The default is off.
+
+The signed-in composer starts in Agent mode. Choose Chat for read-only answers,
+or use `/plan` to start planning in Agent mode. Chat status shows when planning
+is active. These turns use the Rust supervisor and the bundled MiMo Engine for managed models. The Host sends the effective tool permissions, handles approval and
+records the turn. Reopening a saved chat uses its existing session. A failed
+native admission surfaces in Chat. The regular chat path has no ACP fallback.
+
+The archive check above covers packaging and process recovery. To qualify a
+deployment, send from the default Agent composer with a tool-capable model,
+approve a tool call, restart the Host, and continue the saved chat. Verify that both replies belong
+to the original session while ACP process creation is disabled in the fixture.
 
 The optional Linux Screenshot portal helper is built separately from the pinned
 `native/capture/Cargo.lock` with `cargo build --locked --release --manifest-path
@@ -93,8 +139,8 @@ uncommitted Linux changes, in build provenance. The accompanying source
 archive contains those corresponding files without checkout metadata or build
 products. `scripts/linux_notices.py --output NOTICES --python-archive FULL`
 collects notices using the same installed Python environment and native Cargo
-cache. FULL is the standalone Python 3.13.17+20261021 x86_64 GNU full archive,
-SHA256 `344eec7e761e7b3dccce0ce2d91a3e70d40f8ff5d3ce7d907d979c23e8451fc7`.
+cache. FULL is the standalone Python 3.14.10+20261201 x86_64 GNU full archive,
+SHA256 `a302dcf98d9950dafdc2e724040f683957d776666d0a915e510b49d3809c607e`.
 The install-only Python asset URL and SHA256 are pinned in the builder.
 Engine dependencies require node-gyp 11.5.0 and Node in the build PATH;
 keep their package manifest and caches in a separate build-tools directory.
@@ -126,17 +172,3 @@ new process. Use `server start --open-browser` for initial launch and restart;
 that supported browser-app path admits the owned authentication endpoint.
 `server status` may report running with readiness unavailable without
 authentication. Authenticated application routes remain protected.
-
-## Private testing instance
-
-On a Linux desktop with a registered standalone `openclank.service`, use **Open Clank Testing** in Applications or run `openclank -testing`. The first launch copies the installed app and seeds a private profile from the live data. Later launches resume the testing copy. Its browser origin is `http://127.0.0.2:7787`. The gold tray Eyecon with the blue exclamation mark controls this instance.
-
-To register the launcher from `clank-code/`, build the Qt tray and install the user units:
-
-```sh
-cmake -S native/linux -B /tmp/openclank-native-build
-cmake --build /tmp/openclank-native-build --target openclank-tray
-python3 -B native/linux/install-testing.py --tray-bin /tmp/openclank-native-build/openclank-tray
-```
-
-This entry point supports standalone Linux installations with the bundled Python runtime and a live server on port 7777. It requires systemd user mount and PID namespaces, Qt 6, KF6 KIO build headers and Linux Landlock ABI 9 or newer. A compatible Beta 3 installation receives the testing bootstrap in its private copy. The setup reports unsupported storage layouts or kernels before serving. Use `journalctl --user -u openclank-testing-seed -u openclank-testing` to inspect startup.

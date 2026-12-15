@@ -3,7 +3,7 @@
   "group": "award",
   "surface": "award",
   "entry_count": 78,
-  "character_count": 7001,
+  "character_count": 7045,
   "complexity": "mixed",
   "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
@@ -21,7 +21,7 @@
     },
     {
       "key": "award.oc.baggage-included.title",
-      "source": "Baggage Included",
+      "source": "Move With Attachments",
       "placeholders": [],
       "kind": "structured-label",
       "status": "live",
@@ -141,7 +141,7 @@
     },
     {
       "key": "award.oc.first-light.title",
-      "source": "open your clanker",
+      "source": "First Launch",
       "placeholders": [],
       "kind": "structured-label",
       "status": "live",
@@ -189,7 +189,7 @@
     },
     {
       "key": "award.oc.fresh-mould.title",
-      "source": "Fresh Mould",
+      "source": "Template Document",
       "placeholders": [],
       "kind": "structured-label",
       "status": "live",
@@ -201,7 +201,7 @@
     },
     {
       "key": "award.oc.full-house.summary",
-      "source": "Earn every normal achievement in this catalog.",
+      "source": "Earn the original 32 visible achievements and four mystery achievements.",
       "placeholders": [],
       "kind": "structured-label",
       "status": "live",
@@ -225,7 +225,7 @@
     },
     {
       "key": "award.oc.house-colours.summary",
-      "source": "Save a theme and see it rehydrate.",
+      "source": "Save a theme, then reopen settings with that theme selected.",
       "placeholders": [],
       "kind": "structured-label",
       "status": "live",
@@ -357,7 +357,7 @@
     },
     {
       "key": "award.oc.nothing-up-sleeve.title",
-      "source": "Nothing Up My Sleeve",
+      "source": "Source Round Trip",
       "placeholders": [],
       "kind": "structured-label",
       "status": "live",
@@ -381,7 +381,7 @@
     },
     {
       "key": "award.oc.numbers-with-manners.title",
-      "source": "Numbers With Manners",
+      "source": "Table Formula",
       "placeholders": [],
       "kind": "structured-label",
       "status": "live",
@@ -393,7 +393,7 @@
     },
     {
       "key": "award.oc.on-the-clock.summary",
-      "source": "Run a scheduled task you created to success.",
+      "source": "Create a scheduled task and let it finish successfully.",
       "placeholders": [],
       "kind": "structured-label",
       "status": "live",
@@ -525,7 +525,7 @@
     },
     {
       "key": "award.oc.return-of-the-byte.title",
-      "source": "Return of the Byte",
+      "source": "Version Restored",
       "placeholders": [],
       "kind": "structured-label",
       "status": "live",
@@ -573,7 +573,7 @@
     },
     {
       "key": "award.oc.same-clank-new-digs.title",
-      "source": "Same Clank, New Digs",
+      "source": "Conversation Across Workspaces",
       "placeholders": [],
       "kind": "structured-label",
       "status": "live",
@@ -897,7 +897,7 @@
     },
     {
       "key": "award.oc.clankshop-play.summary",
-      "source": "Deliberately view a Clankshop game presentation.",
+      "source": "Open a game in Clankshop.",
       "placeholders": [],
       "kind": "structured-label",
       "status": "live",

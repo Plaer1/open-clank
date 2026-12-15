@@ -1,1 +1,1 @@
-An actual run shows movement, one score transition and a reset; the answer assigns each state to its owner.
+Identify the player’s position component, the shared round resource, and the system that changes the round when the shapes touch. Compare those roles with the movement, one scoring change, and reset you saw during your run.

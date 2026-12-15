@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { withCopalBrowser } from './helpers/copal_browser_fixture.mjs';
 
 const page = `<!doctype html><meta charset="utf-8"><body>
-<textarea id="editor">alpha beta</textarea><textarea id="editor-two">gamma delta</textarea><a href="/target">target</a>
+<p id="message">fresh text</p><textarea id="editor">alpha beta</textarea><textarea id="editor-two">gamma delta</textarea><a href="/target">target</a>
 <script type="module">
   window.__setupMenu = async () => {
     const { initCustomContextMenu } = await import('/static/js/custom-context-menu.js?context-browser');
@@ -35,7 +35,7 @@ await withCopalBrowser({ page }, async ({ evaluate, until }) => {
   await until('document.querySelectorAll("#openclank-context-menu button").length > 0');
   const opened = await evaluate('window.__menuState()');
   assert.equal(opened.prevented, true);
-  assert(opened.labels.includes('Copy'));
+  assert(await evaluate('!!document.querySelector("#openclank-context-menu button[data-command=copy]")'));
   assert(!opened.labels.some(label => /browser menu/i.test(label)), 'native browser handoff must not be offered');
   assert.deepEqual(opened.selection, [6, 10], 'selection belongs to the original textarea');
   // A second right-click replaces the first captured request while the menu
@@ -55,6 +55,19 @@ await withCopalBrowser({ page }, async ({ evaluate, until }) => {
   await evaluate('document.querySelector("#openclank-context-menu button[data-command=cut]").click()');
   await until('document.querySelector("#editor").value === "alpha "');
   assert.equal((await evaluate('window.__menuState()')).clipboard, 'beta');
+  // On phones, releasing the long press can collapse the original range before tapping Copy.
+  await evaluate(`(() => {
+    const message = document.querySelector('#message');
+    const selection = getSelection();
+    selection.setBaseAndExtent(message.firstChild, 0, message.firstChild, 5);
+    message.dispatchEvent(new PointerEvent('contextmenu', {
+      bubbles:true, cancelable:true, pointerType:'touch', detail:1, clientX:10, clientY:10
+    }));
+    selection.collapse(message.firstChild, 0);
+  })()`);
+  await until('document.querySelector("#openclank-context-menu button[data-command=copy]")');
+  await evaluate('document.querySelector("#openclank-context-menu button[data-command=copy]").click()');
+  await until('window.__clipboard === "fresh"');
   // Moving a touch pointer cancels the pending long-press context menu.
   await evaluate(`(() => {
     const input = document.querySelector('#editor-two');

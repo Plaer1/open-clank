@@ -142,11 +142,11 @@ def test_writeback_validates_saved_url_before_remote_call(monkeypatch):
 
     prefs_mod = types.ModuleType("routes.prefs_routes")
     prefs_mod._load_for_user = lambda owner: {
-        "caldav": {
+        "caldav_accounts": [{
             "url": " https://dav.example.com/calendars/home/ ",
             "username": owner,
             "password": "enc:pw",
-        }
+        }]
     }
     secret_mod = types.ModuleType("src.secret_storage")
     secret_mod.decrypt = lambda value: "plain-password"
@@ -176,6 +176,7 @@ def test_writeback_validates_saved_url_before_remote_call(monkeypatch):
         return func(*args, **kwargs)
 
     monkeypatch.setattr(sync, "validate_caldav_url", fake_validate)
+    monkeypatch.setattr(wb, "_persist_writeback_result", lambda *args, **kwargs: None)
     monkeypatch.setattr(wb, "_writeback_blocking", fake_writeback_blocking)
     monkeypatch.setattr(wb.asyncio, "to_thread", inline_to_thread)
 
@@ -200,11 +201,11 @@ def test_writeback_rejects_unsafe_saved_url_before_remote_call(monkeypatch):
 
     prefs_mod = types.ModuleType("routes.prefs_routes")
     prefs_mod._load_for_user = lambda owner: {
-        "caldav": {
+        "caldav_accounts": [{
             "url": "http://evil.example/latest/meta-data",
             "username": owner,
             "password": "enc:pw",
-        }
+        }]
     }
     secret_mod = types.ModuleType("src.secret_storage")
     secret_mod.decrypt = lambda value: "plain-password"
@@ -226,6 +227,7 @@ def test_writeback_rejects_unsafe_saved_url_before_remote_call(monkeypatch):
         return func(*args, **kwargs)
 
     monkeypatch.setattr(sync, "validate_caldav_url", fake_validate)
+    monkeypatch.setattr(wb, "_persist_writeback_result", lambda *args, **kwargs: None)
     monkeypatch.setattr(wb, "_writeback_blocking", fake_writeback_blocking)
     monkeypatch.setattr(wb.asyncio, "to_thread", inline_to_thread)
 

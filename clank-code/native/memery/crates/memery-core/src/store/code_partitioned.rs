@@ -164,12 +164,12 @@ pub(crate) fn visual_link_hash(h:&mut blake3::Hasher,src:i64,dst:i64,kind:u8,sta
 pub(crate) fn visual_finish_hash(h:&mut blake3::Hasher,status:&str,partial:bool){h.update(b"s");h.update(status.as_bytes());h.update(&[u8::from(partial)]);}
 // Bound SQLite work, not elapsed I/O/scheduler time. A policy scan or cold
 // filesystem must not exhaust a caller's unchanged deterministic work budget.
-fn sqlite_work_guard(maximum:usize)->impl FnMut()->bool+Send+'static{
- let counter=std::sync::atomic::AtomicUsize::new(0);
- move||counter.fetch_add(1000,Ordering::Relaxed)>maximum
+fn sqlite_work_guard(maximum:usize)->impl FnMut(usize)->bool+Send+'static{
+ let mut steps=0usize;
+ move |interval| { let exhausted=steps>maximum;steps=steps.saturating_add(interval);exhausted }
 }
-fn install_sqlite_work_guard(db:&Connection,maximum:usize){
- db.progress_handler(1000,Some(sqlite_work_guard(maximum)));
+fn install_sqlite_work_guard(db:&Connection,maximum:usize)->Result<crate::sqlite_budget::ProgressScope,rusqlite::Error>{
+ crate::sqlite_budget::ProgressScope::start(db,sqlite_work_guard(maximum))
 }
 fn run_name(run:&str)->Result<String,String>{
  let id=run.strip_prefix("codegen_").ok_or("invalid partition generation")?;
@@ -488,9 +488,10 @@ fn projection_revision(conn: &Connection) -> Result<(i64, u64), String> {
 pub(crate) struct Generation {
  pub db:OwnedConnection,path:PathBuf,directory:CacheDirectory,pin:File,remove:bool,
  pub source_bytes:usize,pub records:usize,pub resolution_rows:usize,disk_limit:u64,
+ read_progress:Option<crate::sqlite_budget::ProgressScope>,
  audit_memo:Option<(std::sync::Arc<AuditMemo>,AuditKey)>,
 }
-impl Drop for Generation {fn drop(&mut self){if let Some(db)=self.db.0.take(){let _=db.close();}if self.remove{if let Some(name)=self.path.file_name().and_then(|p|p.to_str()){let _=unlink_at(&self.directory,name);}}}}
+impl Drop for Generation {fn drop(&mut self){drop(self.read_progress.take());if let Some(db)=self.db.0.take(){let _=db.close();}if self.remove{if let Some(name)=self.path.file_name().and_then(|p|p.to_str()){let _=unlink_at(&self.directory,name);}}}}
 impl Generation {
  pub fn create(conn:&Connection,scope:&GraphScope,checkout:&str,run:&str,policy:&str)->Result<Self,String>{
   let folder=directory_scope(conn,scope,checkout,true)?.ok_or("unavailable: partition cache directory missing")?;
@@ -517,7 +518,7 @@ impl Generation {
   let disk_limit=crate::code_index_limits::current().max_generation_bytes;
   db.pragma_update(None,"page_size",4096).map_err(err)?;
   db.pragma_update(None,"max_page_count",disk_limit/4096).map_err(err)?;
-  let value=Self{db:OwnedConnection(Some(db)),path,directory:folder,pin,remove:true,source_bytes:0,records:0,resolution_rows:0,disk_limit,audit_memo:None};
+  let value=Self{db:OwnedConnection(Some(db)),path,directory:folder,pin,remove:true,source_bytes:0,records:0,resolution_rows:0,disk_limit,read_progress:None,audit_memo:None};
   // This database is private staging. A crash before seal cannot publish it.
   // Seal closes the writer and explicitly syncs both file and directory
   // before the durable FM head can reference the generation.
@@ -536,11 +537,12 @@ impl Generation {
   let folder=directory_scope(conn,scope,&receipt.checkout_id,false)?.ok_or("reindex_required: partition cache directory missing")?;let name=run_name(&receipt.head_generation)?;let path=folder.path.join(run_name(&receipt.head_generation)?);
   lock(&folder.pin,false)?;
   let pin=open_at(&folder,&name,false,false).map_err(|_|"reindex_required: partition cache is missing".to_owned())?;same_file(&pin,&path)?;lock(&pin,false)?;
-  let db=Connection::open_with_flags(pinned_path(&pin,true)?,rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY|rusqlite::OpenFlags::SQLITE_OPEN_URI).map_err(err)?;same_file(&pin,&path)?;
+  let mut db=Connection::open_with_flags(pinned_path(&pin,true)?,rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY|rusqlite::OpenFlags::SQLITE_OPEN_URI).map_err(err)?;same_file(&pin,&path)?;
+  crate::sqlite_budget::prepare_with_interval(&mut db,1000).map_err(err)?;
+  let progress=install_sqlite_work_guard(&db,128_000_000).map_err(err)?;
   db.execute_batch("PRAGMA query_only=ON; PRAGMA temp_store=MEMORY; PRAGMA cache_size=-8192; BEGIN").map_err(err)?;
-  install_sqlite_work_guard(&db,128_000_000);
   for (key,wanted) in [("owner",scope.owner.as_str()),("workspace",scope.workspace_id.as_str()),("checkout",receipt.checkout_id.as_str()),("run",receipt.head_generation.as_str()),("producer",receipt.config_fingerprint.as_str()),("sealed","1"),("version","1")]{let found:Option<String>=db.query_row("SELECT CASE WHEN length(CAST(value AS BLOB))<=4096 THEN value END FROM meta WHERE key=?1",params![key],|r|r.get(0)).map_err(err)?;if found.as_deref()!=Some(wanted){return Err("reindex_required: partition receipt differs".into());}}
-  let mut value=Self{db:OwnedConnection(Some(db)),path,directory:folder,pin,remove:false,source_bytes:0,records:0,resolution_rows:0,disk_limit:MAX_DISK,audit_memo:None};
+  let mut value=Self{db:OwnedConnection(Some(db)),path,directory:folder,pin,remove:false,source_bytes:0,records:0,resolution_rows:0,disk_limit:MAX_DISK,read_progress:Some(progress),audit_memo:None};
   let key=if let Some((expected,_))=memo{value.verify_stamp(expected)?;AuditKey::new(scope,receipt,expected,&value.stamp()?)}else{None};
   if let (Some(key),Some((expected,memo)))=(&key,memo){if memo.contains(key){
    let _hit=crate::code_metrics::span(crate::code_metrics::Stage::GenerationAuditHit);
@@ -764,9 +766,19 @@ impl Generation {
  fn build_visual_summary_with_budget_and_progress(&mut self,check:&mut impl FnMut()->Result<(),String>,maximum:usize,progress:&mut impl FnMut(&str,Option<usize>,Option<usize>,&str)->Result<(),String>,previous:Option<&PriorExtraction>)->Result<(),String>{
   progress("visual_summary",None,None,"files")?;
   if !self.remove{return Err("denied: published summary is immutable".into());}check()?;
-  self.db.execute_batch("BEGIN IMMEDIATE").map_err(|e|self.storage_error(e))?;
-  let exhausted=std::sync::Arc::new(AtomicBool::new(false));let flag=exhausted.clone();let mut vm=0usize;let interval=maximum.clamp(1,1000);
-  self.db.progress_handler(interval as i32,Some(move||{vm=vm.saturating_add(interval);if vm>maximum{flag.store(true,Ordering::Relaxed);true}else{false}}));
+  let interval=maximum.clamp(1,1000) as i32;
+  crate::sqlite_budget::prepare_with_interval(self.db.0.as_mut().unwrap(),interval).map_err(err)?;
+  let tx=rusqlite::Transaction::new_unchecked(&self.db,rusqlite::TransactionBehavior::Immediate)
+   .map_err(|e|self.storage_error(e))?;
+  let exhausted=std::sync::Arc::new(AtomicBool::new(false));
+  let flag=exhausted.clone();
+  let mut vm=0usize;
+  let budget=crate::sqlite_budget::ProgressScope::start(&tx,move |steps|{
+   vm=vm.saturating_add(steps);
+   let stop=vm>maximum;
+   if stop {flag.store(true,Ordering::Relaxed);}
+   stop
+  }).map_err(err)?;
   let built=(||{
    self.db.execute_batch("DELETE FROM visual_files; DELETE FROM visual_links; DELETE FROM visual_regions").map_err(|e|self.storage_error(e))?;
    let partial:bool=self.db.query_row("SELECT EXISTS(SELECT 1 FROM edges e CROSS JOIN nodes o INDEXED BY sqlite_autoindex_nodes_1 ON o.id='occ:'||e.occurrence AND o.file=e.file AND o.kind='occurrence' CROSS JOIN occurrence_kinds k ON k.occurrence=o.row WHERE k.kind BETWEEN 1 AND 14 AND (e.state NOT IN('exact','inferred') OR e.target IS NULL))",[],|r|r.get(0)).map_err(err)?;
@@ -814,13 +826,13 @@ impl Generation {
    let metadata=VisualSummaryMetadata{version:2,status:status.into(),files:ids.len(),links:links.len(),resolved_rows:rows,partial,digest:hash.finalize().to_hex().to_string()};
    self.db.execute("INSERT OR REPLACE INTO meta VALUES('visual_summary',?1)",params![serde_json::to_string(&metadata).map_err(err)?]).map_err(|e|self.storage_error(e))?;check()?;self.check_disk()
   })();
-  self.db.progress_handler(0,None::<fn()->bool>);
+  drop(budget);
   if let Err(error)=built{
-   if !self.db.is_autocommit(){self.db.execute_batch("ROLLBACK").map_err(|e|self.storage_error(e))?;}
+   if tx.is_autocommit(){drop(tx);}else{tx.rollback().map_err(|e|self.storage_error(e))?;}
    if exhausted.load(Ordering::Relaxed)||error=="budget_exceeded: compact summary capacity"{return self.mark_visual_summary_budget(check);}
    return Err(error);
   }
-  self.db.execute_batch("COMMIT").map_err(|e|self.storage_error(e))?;self.check_disk()
+  tx.commit().map_err(|e|self.storage_error(e))?;self.check_disk()
  }
  fn write_visual_regions(&self,files:&BTreeMap<i64,(String,String)>,mut stats:BTreeMap<i64,VisualRegion>,
    previous:Option<&PriorExtraction>,check:&mut impl FnMut()->Result<(),String>)->Result<(),String>{
@@ -1516,8 +1528,9 @@ impl SqliteStore {
    let generation=Generation::open_memoized(&conn,scope,&receipt,&source.evidence_cache_identity,&self.code_query_audit).map_err(qerr)?;
    (generation,receipt,registration,snapshot.ok_or_else(||qerr(quota()))?,coverage.ok_or_else(||qerr(quota()))?)
   };
-  let (generation,receipt,registration,snapshot,coverage)=captured;
-  install_sqlite_work_guard(&generation.db,query.budgets.work.saturating_mul(32));
+  let (mut generation,receipt,registration,snapshot,coverage)=captured;
+  drop(generation.read_progress.take());
+  let _progress=install_sqlite_work_guard(&generation.db,query.budgets.work.saturating_mul(32)).map_err(qerr)?;
   let source:CodeSourceSnapshot=serde_json::from_str(&snapshot).map_err(qerr)?;let coverage:Vec<ScanCoverage>=serde_json::from_str(&coverage).map_err(qerr)?;
   generation.verify_stamp(&source.evidence_cache_identity).map_err(qerr)?;
   if coverage.len()>1_000_000{return Err(qerr(quota()));}
@@ -1598,7 +1611,7 @@ impl SqliteStore {
   use crate::code_topology as t;
   request.validate()?;
   let before=self.code_read_fence(scope,binding,Some(&request.expected_receipt))?;
-  let (generation,receipt,registration,snapshot,coverage)={let conn=self.conn.lock().unwrap();let receipt=super::code_evidence::current_receipt(&conn,scope,binding,None).map_err(super::code_query::store_error)?;
+  let (mut generation,receipt,registration,snapshot,coverage)={let conn=self.conn.lock().unwrap();let receipt=super::code_evidence::current_receipt(&conn,scope,binding,None).map_err(super::code_query::store_error)?;
    if receipt.config_fingerprint!=crate::code::producer_fingerprint() {return Err(t::unavailable());}
    let partitioned=is_partitioned(&conn,scope,&receipt).map_err(qerr)?;
    let (registration,snapshot,coverage):(String,Option<String>,Option<String>)=conn.query_row("SELECT c.registration_id,CASE WHEN length(CAST(r.source_snapshot AS BLOB))<=65536 THEN r.source_snapshot END,CASE WHEN length(CAST(r.coverage AS BLOB))<=67108864 THEN r.coverage END FROM code_index_runs r JOIN code_registrations c ON c.owner=r.owner AND c.workspace_id=r.workspace_id AND c.checkout_id=r.codebase WHERE r.owner=?1 AND r.workspace_id=?2 AND r.codebase=?3 AND r.run_id=?4",params![scope.owner,scope.workspace_id,receipt.checkout_id,receipt.head_generation],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).map_err(qerr)?;
@@ -1611,9 +1624,12 @@ impl SqliteStore {
   let (policy,identity)=policy_fence(binding,&source).map_err(qerr)?;
   let mut raw_files=BTreeMap::new();
   let mut raw_resolutions=BTreeMap::new();
-  let (coverage,mut work,mut bytes)=if let Some(generation)=&generation {
+  let _progress=if let Some(generation)=&mut generation {
    generation.verify_stamp(&source.evidence_cache_identity).map_err(qerr)?;
-   install_sqlite_work_guard(&generation.db,request.limits.work.saturating_mul(32));
+   drop(generation.read_progress.take());
+   Some(install_sqlite_work_guard(&generation.db,request.limits.work.saturating_mul(32)).map_err(qerr)?)
+  } else {None};
+  let (coverage,mut work,mut bytes)=if generation.is_some() {
    let coverage:Vec<ScanCoverage>=serde_json::from_str(&coverage).map_err(qerr)?;
    let work=coverage.len();
    (coverage,work,0usize)

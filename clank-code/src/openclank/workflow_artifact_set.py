@@ -5,6 +5,7 @@ callbacks below are private Host guards, never model- or client-issued grants.
 """
 from __future__ import annotations
 
+import hashlib
 import os
 from collections.abc import Mapping
 
@@ -15,12 +16,101 @@ from src.openclank.workflow_file_access import (workflow_create, workflow_create
 from src.plan_approval import (bind_artifact_association, bind_artifact_member,
     reserve_artifact_set, join_artifact_association, workflow_member_path, record_metaplan_create, record_member_create, pending_artifact_write,
     create_initial_workflow_draft, transition_workflow_plan)
-from src.plan_files import metaplan_relpath
+from src.plan_files import metaplan_relpath, plan_documents, refresh_plan_document
 
 
-async def apply(*, facade, context, chat_id: str, workspace_root: str, subject: Mapping,
+async def apply(**request):
+    """A root plan save completes only after its linked Files members are bound."""
+    if (request['role'] != 'metaplan' or request.get('initial_plan_allowed') is not True
+            or request.get('read') or request['status']):
+        result = await _apply_member(**request)
+        if request['role'] == 'metaplan' and request['status'] and result.get('state') == 'complete':
+            plan = get_mimo_state(request['chat_id'], owner=request['context'].owner_username).get('plan_state') or {}
+            if plan.get('plan_files_pending'):
+                return {**result, 'state': 'partial'}
+        return result
+
+    if not request['current_sync']() or not await request['current']():
+        return {'state': 'unavailable', 'operationID': request['operation_id']}
+    text = request['text']
+    if isinstance(text, str):
+        # A read/edit/write client can send the rendered file back. Regenerate
+        # the host-owned navigation footer without recursively including it.
+        import re
+        footer = re.search(r"\n\n## Plan files\n\n(?:- \[.*?\]\([a-z0-9-]+/[a-z0-9-]+\.md\)\n)+\n"
+                           r"\[Workspace notes\]\(\.\./robonotes/[a-z0-9-]+/00-index\.md\)\s*\Z", text)
+        if footer:
+            text = text[:footer.start()]
+            request = {**request, 'text': text}
+    if not isinstance(text, str) or not text.strip() or len(text) > 8192:
+        return {'state': 'unavailable', 'operationID': request['operation_id']}
+    def plan_state():
+        return get_mimo_state(request['chat_id'], owner=request['context'].owner_username).get('plan_state') or {}
+    before = plan_state()
+    association = before.get('artifact_association') or {}
+    meta = (association.get('members') or {}).get('metaplan') or {}
+    intent = (before.get('artifact_set') or {}).get('metaplan_create') or {}
+    path = meta.get('relative_path') or intent.get('relative_path') or before.get('artifact_relpath')
+    if not path:
+        path = metaplan_relpath(text)
+        provider = request['facade']._providers.get('host')
+        if provider is None:
+            return {'state':'unavailable', 'operationID':request['operation_id']}
+        target = os.path.join(request['workspace_root'], *path.split('/'))
+        try:
+            await provider.stat(request['context'], origin_id=_origin(target))
+        except Exception:
+            # Create-only Files admission decides whether this path is actually available.
+            pass
+        else:
+            topic = os.path.basename(path)[:-3]
+            suffix = hashlib.sha256((request['chat_id'] + '/' + str(before.get('revision', 0))).encode()).hexdigest()[:12]
+            path = '.clanker/futures/' + topic[:47].rstrip('-') + '-' + suffix + '.md'
+    documents = plan_documents(text, path)
+    master = await _apply_member(**request, file_text=documents.pop(('metaplan', None)), initial_path=path, prepare_parent=True)
+    if master.get('state') != 'complete':
+        return master
+    plan = plan_state()
+    expected = (plan.get('revision'), plan.get('digest'), plan.get('status'))
+    if plan.get('plan') != text.strip() or not await request['current']():
+        return {'state': 'partial', 'operationID': request['operation_id']}
+    for (role, name), content in documents.items():
+        key = role if name is None else role + ':' + name
+        child_id = 'workflowop_' + hashlib.sha256((request['operation_id'] + '/' + key).encode()).hexdigest()
+        child = {**request, 'role': role, 'name': name, 'operation_id': child_id, 'writer_identity': None,
+                 'initial_plan_allowed': False, 'expected_plan': expected, 'expected_revision': None}
+        members = (plan_state().get('artifact_association') or {}).get('members') or {}
+        if key in members:
+            observed = await _apply_member(**{**child, 'read': True, 'text': None})
+            if (observed.get('state') != 'found' or (not members[key].get('pending_write')
+                    and observed['revision'] != members[key].get('revision'))):
+                return {'state': 'partial', 'operationID': request['operation_id']}
+            refreshed = refresh_plan_document(observed['text'], content)
+            if refreshed == observed['text'] and not members[key].get('pending_write'):
+                continue
+            content = refreshed
+            child['expected_revision'] = observed['revision']
+        result = await _apply_member(**{**child, 'text': content}, prepare_parent=True)
+        if result.get('state') != 'complete':
+            return {'state': 'partial', 'operationID': request['operation_id']}
+    latest = plan_state()
+    if expected != (latest.get('revision'), latest.get('digest'), latest.get('status')) or not await request['current']():
+        return {'state': 'partial', 'operationID': request['operation_id']}
+    if latest.get('plan_files_pending'):
+        from src.openclank.transcript_projection import mutate_plan_state
+        def finish(stored):
+            if stored != latest:
+                raise ValueError("Workspace plan files changed while finalizing")
+            stored.pop('plan_files_pending', None)
+            return stored
+        mutate_plan_state(request['chat_id'], request['context'].owner_username, finish,
+                          current_authority=request['current_sync'])
+    return master
+
+
+async def _apply_member(*, facade, context, chat_id: str, workspace_root: str, subject: Mapping,
                 role: str, name: str | None, operation_id: str, text: str | None,
-                expected_revision: Mapping | None, status: bool, current, current_sync, history_identity, writer_session_id: str, client_factory, history_root_id: str, history_root_path: str, task_ref=None, read: bool = False, initial_plan_allowed: bool = False, writer_identity=None):
+                expected_revision: Mapping | None, status: bool, current, current_sync, history_identity, writer_session_id: str, client_factory, history_root_id: str, history_root_path: str, task_ref=None, read: bool = False, initial_plan_allowed: bool = False, writer_identity=None, expected_plan=None, file_text=None, initial_path=None, prepare_parent=False):
     """Execute an already authenticated invocation or query its original status.
 
     `current_sync` is the exact Host account/turn/plan transaction fence;
@@ -31,12 +121,20 @@ async def apply(*, facade, context, chat_id: str, workspace_root: str, subject: 
     if (not all(callable(fn) for fn in (current,current_sync,history_identity,client_factory))
             or current_sync() is not True or await current() is not True): return unavailable
     plan = get_mimo_state(chat_id,owner=context.owner_username).get('plan_state')
+    if expected_plan is not None and ((plan or {}).get('revision', 0), (plan or {}).get('digest'), (plan or {}).get('status')) != expected_plan:
+        return unavailable
     if plan is None and initial_plan_allowed is True and role == 'metaplan' and not status and not read and expected_revision is None:
         if not isinstance(text,str) or not text.strip() or len(text)>8192 or await current() is not True or current_sync() is not True:
             return unavailable
         # The existing plan owner performs a create-only CAS; no approval is granted.
         plan = create_initial_workflow_draft(chat_id,context.owner_username,text,current_authority=current_sync)
         if await current() is not True or current_sync() is not True: return unavailable
+    if (isinstance(plan, dict) and initial_plan_allowed and role == 'metaplan' and not status and not read
+            and not plan.get('artifact_association') and not plan.get('artifact_set') and expected_revision is None
+            and (plan.get('status') == 'cleared' or plan.get('plan') != text.strip())):
+        from src.plan_approval import save_plan_draft
+        plan = save_plan_draft(chat_id, context.owner_username, text, current_authority=current_sync,
+            expected_revision=plan['revision'], expected_digest=plan['digest'], expected_status=plan['status'])
     if not isinstance(plan,dict) or plan.get('status') == 'cleared': return unavailable
     revision,digest = plan.get('revision'),plan.get('digest')
     if type(revision) is not int or revision < 1 or not isinstance(digest,str): return unavailable
@@ -50,6 +148,9 @@ async def apply(*, facade, context, chat_id: str, workspace_root: str, subject: 
     if role == 'metaplan' and not status and not read and isinstance(text,str) and text.strip()!=str(plan.get('plan') or '').strip():
         if initial_plan_allowed is not True or expected_revision is None or len(text)>8192: return unavailable
         old_assoc=plan.get('artifact_association');old_set=plan.get('artifact_set')
+        if (not isinstance(old_assoc, dict) or old_assoc.get('account_id') != context.owner_subject_id
+                or old_assoc.get('workspace_id') != context.workspace_id):
+            return unavailable
         old_members=old_assoc.get('members') if isinstance(old_assoc,dict) else None
         intents=old_assoc.get('create_intents') if isinstance(old_assoc,dict) else None
         if not isinstance(old_members,dict) or not isinstance(old_set,dict) or not isinstance(old_members.get('metaplan'),dict): return unavailable
@@ -69,7 +170,16 @@ async def apply(*, facade, context, chat_id: str, workspace_root: str, subject: 
                 if key != (member.get('role') if member.get('name') is None else member.get('role')+':'+member.get('name')) or member.get('relative_path')!=workflow_member_path(meta_path,member.get('role'),member.get('name')):
                     return unavailable
                 observed=await resolve_workflow_member(facade,context,workspace_root=workspace_root,member=member,history_identity=history_identity,current=guard)
-                if member.get('revision') != observed.get('revision'): return unavailable
+                if member.get('revision') != observed.get('revision'):
+                    if member.get('role') not in {'slice', 'ledger', 'concern'}:
+                        return unavailable
+                    path = os.path.join(workspace_root, *member['relative_path'].split('/'))
+                    tag = await qualified_workflow_object_tag(context, path=path, expected_revision=observed['revision'],
+                        workspace_root=workspace_root, chat_id=chat_id, history_root_id=history_root_id,
+                        history_root_path=history_root_path, current=guard)
+                    if not tag or tag != member.get('object_tag'):
+                        return unavailable
+                    member = {**member, 'revision': observed['revision']}
                 if key=='metaplan' and observed.get('revision')!=expected_revision: return {'state':'conflict','operationID':operation_id}
                 checked[key]=member
             except Exception:return unavailable
@@ -120,7 +230,7 @@ async def apply(*, facade, context, chat_id: str, workspace_root: str, subject: 
             metaplan=intent.get('relative_path')
     else:
         intent=reserved.get('metaplan_create')
-        metaplan=(intent.get('relative_path') if isinstance(intent,dict) else None) or plan.get('artifact_relpath') or metaplan_relpath(str(plan.get('plan') or ''))
+        metaplan=(intent.get('relative_path') if isinstance(intent,dict) else None) or plan.get('artifact_relpath') or initial_path or metaplan_relpath(str(plan.get('plan') or ''))
     relative=workflow_member_path(metaplan,role,name)
     root=os.path.realpath(workspace_root)
     target=os.path.abspath(os.path.join(root,*relative.split('/')))
@@ -144,6 +254,11 @@ async def apply(*, facade, context, chat_id: str, workspace_root: str, subject: 
     if member is not None:
         resource=await resolve_workflow_member(facade,context,workspace_root=root,member=member,
                                                history_identity=history_identity,current=guard)
+        if (file_text is not None and expected_plan is not None and not member.get('pending_write')
+                and expected_revision == member.get('revision') == resource.get('revision')):
+            raw = file_text.encode()
+            if expected_revision == {'kind':'hostFingerprint', 'value':f'sha256:{hashlib.sha256(raw).hexdigest()}:{len(raw)}'}:
+                return {'state':'complete', 'operationID':operation_id, 'revision':expected_revision, 'resourceRef':resource['ref']}
         if read:
             return await workflow_read(facade,context,resource_ref=resource['ref'],resource_id=member['resource_id'],
                 workspace_root=root,chat_id=chat_id,history_resource_id=member['history_resource_id'],history_identity=history_identity,current=guard,history_root_id=history_root_id,history_root_path=history_root_path)
@@ -151,6 +266,8 @@ async def apply(*, facade, context, chat_id: str, workspace_root: str, subject: 
                   key=operation_id,history_resource_id=member['history_resource_id'],history_identity=history_identity,current=guard,client_factory=client_factory)
         if not status:
             pending=member.get('pending_write')
+            if pending is None and expected_revision != resource.get('revision'):
+                return {'state':'conflict', 'operationID':operation_id}
             if pending is not None and not (pre_reserved and pending=={'operation_id':operation_id}):
                 if not isinstance(pending,dict) or not isinstance(pending.get('operation_id'),str): return unavailable
                 original_id=pending['operation_id']; original=await workflow_status(**{**args,'key':original_id})
@@ -165,7 +282,7 @@ async def apply(*, facade, context, chat_id: str, workspace_root: str, subject: 
             if not pre_reserved:
                 pending_artifact_write(chat_id,context.owner_username,artifact_set_id=set_id,role=role,name=name,
                     operation_id=operation_id,expected_revision=revision,expected_digest=digest,writer_authority=current_sync,current_authority=current_sync)
-        result=await workflow_status(**args) if status else await workflow_replace(**args,expected_revision=expected_revision,text=text,workflow_origin=workflow_origin)
+        result=await workflow_status(**args) if status else await workflow_replace(**args,expected_revision=expected_revision,text=file_text if file_text is not None else text,workflow_origin=workflow_origin)
         if not status and result.get('state')=='complete':
             if not await guard(): return {'state':'unknown','operationID':operation_id}
             tag=await object_tag(result['revision'])
@@ -220,7 +337,11 @@ async def apply(*, facade, context, chat_id: str, workspace_root: str, subject: 
     try:
         entry=await provider.stat(context,origin_id=_origin(parent_path))
     except Exception:
-        return unavailable
+        from src.openclank.workflow_file_access import ensure_workflow_parent
+        if not prepare_parent or not await ensure_workflow_parent(facade, context, workspace_root=root, relative=relative,
+                chat_id=chat_id, history_root_id=history_root_id, history_root_path=history_root_path, current=guard):
+            return unavailable
+        entry = await provider.stat(context, origin_id=_origin(parent_path))
     if entry.origin_id != _origin(parent_path) or entry.kind not in {'folder','provider_root'}: return unavailable
     parent=facade._resource(context,'host',entry,parent_stable_id=None)
     if role == 'metaplan':
@@ -243,7 +364,7 @@ async def apply(*, facade, context, chat_id: str, workspace_root: str, subject: 
             resource_id=resource['id'],history_resource_id=history_id,revision=resource['revision'],object_tag=tag,expected_revision=revision,expected_digest=digest,
             writer_authority=current_sync,current_authority=current_sync,task_ref=task_ref)
         return True
-    result=await workflow_create(facade,context,parent_ref=parent['ref'],name=os.path.basename(target),text=text,
+    result=await workflow_create(facade,context,parent_ref=parent['ref'],name=os.path.basename(target),text=file_text if file_text is not None else text,
         expected_parent_revision=parent['revision'],key=operation_id,session_id=writer_session_id,client_factory=client_factory,current=guard,history_identity=history_identity,bind=bind,workflow_origin=workflow_origin)
     if result.get('state') == 'complete':
         resource=result['resource']; return {'state':'complete','operationID':operation_id,'resourceRef':resource['ref'],'revision':resource['revision']}

@@ -304,8 +304,7 @@ async def read_managed_files(worker, current, owner, account, chat):
             for key in ('source','destination'):
                 if raw.get(key):
                     target = os.path.realpath(raw[key])
-                    if os.path.commonpath((base,target)) != base: raise ValueError('outside workspace')
-                    detail[key] = os.path.relpath(target,base)
+                    detail[key] = os.path.relpath(target,base) if os.path.splitdrive(base)[0] == os.path.splitdrive(target)[0] and os.path.commonpath((base,target)) == base else target
             if raw.get('source_fingerprint'): detail['source_fingerprint'] = raw['source_fingerprint']
         except (KeyError, TypeError, ValueError):
             complete = False

@@ -633,3 +633,25 @@ async def test_scheduled_task_honors_global_disabled_tools(monkeypatch):
     assert "read_file" not in offered
     assert "edit_file" in offered   # shell default NOT globally disabled
     assert "web_fetch" in offered   # RAG-selected tool preserved
+
+
+def test_task_destination_belongs_to_original_owner():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+    from core.database import Session as Chat
+    from src.task_scheduler import _owned_task_session
+
+    engine = create_engine("sqlite://")
+    Chat.__table__.create(engine)
+    with Session(engine) as db:
+        chat = Chat(id="saved", owner="alice", name="Saved", endpoint_url="", model="")
+        db.add(chat)
+        db.commit()
+        task = SimpleNamespace(session_id=chat.id, owner="alice", host_account_id="account-a")
+        assert _owned_task_session(db, task) is chat
+        task.owner = "bob"
+        with pytest.raises(RuntimeError, match="TASK_SESSION_UNAVAILABLE"):
+            _owned_task_session(db, task)
+        task.session_id = "absent"
+        with pytest.raises(RuntimeError, match="TASK_SESSION_UNAVAILABLE"):
+            _owned_task_session(db, task)

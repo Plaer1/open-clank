@@ -2,7 +2,7 @@ use crate::MutationCaptureHook;
 use crate::engine::{OrdinaryWriteCapture, OrdinaryCreateCapture, SearchDetails};
 use crate::{
     ActiveAgentFolder, AgentScope, AppScope, Capability, ClientRequest, EngineError, FileEngine,
-    Fingerprint, Operation, PolicyGeneration, ProtocolError, ProtocolErrorCode, RequestContext,
+    FileReadPage, Fingerprint, Operation, PolicyGeneration, ProtocolError, ProtocolErrorCode, RequestContext,
     RequestEnvelope, SearchOptions, Target, ThumbnailBroker, ThumbnailCancellationToken,
     ThumbnailError, ThumbnailPng, ThumbnailRequest, TrashEntry, TrustLane,
 };
@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::fs::{self, File, Metadata, OpenOptions};
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::io::{Read, Seek, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -280,7 +280,7 @@ impl ObjectIdentity {
     pub(crate) fn opaque_tag(&self) -> String {
         let mut digest = Sha256::new();
         digest.update(format!("odysseus-file-object-v1:{self:?}").as_bytes());
-        format!("{:x}", digest.finalize())
+        hex::encode(digest.finalize())
     }
 }
 
@@ -679,7 +679,7 @@ impl FileService {
         let path_dir=OpenOptions::new().read(true).custom_flags(libc::O_DIRECTORY|libc::O_NOFOLLOW|libc::O_CLOEXEC|libc::O_NONBLOCK).open(path).map_err(|_| self.stale_handle(audit_id))?;
         if before!=after || before!=ObjectIdentity::from_file(&path_dir).map_err(|_| self.stale_handle(audit_id))? {return Err(self.stale_handle(audit_id));}
         let metadata=dir.metadata().map_err(|_| self.stale_handle(audit_id))?;
-        let directory_id=format!("{:x}",Sha256::digest(format!("odysseus-directory-identity-v1:{}:{}",metadata.dev(),metadata.ino()).as_bytes()));
+        let directory_id=hex::encode(Sha256::digest(format!("odysseus-directory-identity-v1:{}:{}",metadata.dev(),metadata.ino()).as_bytes()));
         Ok(json!({"protocol":crate::PROTOCOL_VERSION,"data":{"path":canonical,"entries":entries,"object_tag":before.opaque_tag(),"directory_id":directory_id,"complete":reasons.is_empty(),"omitted_count":omitted,"reasons":reasons},"audit_id":audit_id}))
     }
 
@@ -1123,7 +1123,7 @@ impl FileService {
             digest.update(sequence.to_le_bytes());
             let now_ns = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|value| value.as_nanos()).unwrap_or_default();
             digest.update(now_ns.to_le_bytes());
-            let token = format!("fs-stage-{:x}", digest.finalize());
+            let token = format!("fs-stage-{}", hex::encode(digest.finalize()));
             let path = root.join(format!("{token}.data"));
             let marker_path = root.join(format!("{token}.json"));
             let mut options = OpenOptions::new();
@@ -1230,7 +1230,7 @@ impl FileService {
         let mut stage = stages.remove(&args.stage_id).expect("owned stage disappeared while locked");
         drop(stages);
         if stage.length != args.length
-            || format!("sha256:{:x}", stage.digest.clone().finalize()) != args.digest
+            || format!("sha256:{}", hex::encode(stage.digest.clone().finalize())) != args.digest
         {
             StageStore::remove_stage_files(&stage);
             return Err(Self::stage_error("staging digest or length is invalid", audit_id));
@@ -1252,7 +1252,7 @@ impl FileService {
                 let mut bytes = Vec::with_capacity(stage.length as usize);
                 stage.file.rewind().and_then(|_| (&mut stage.file).take(stage.length + 1).read_to_end(&mut bytes))
                     .map_err(|_| Self::stage_error("staged replacement unavailable", audit_id))?;
-                if bytes.len() as u64 != stage.length || format!("sha256:{:x}", Sha256::digest(&bytes)) != args.digest {
+                if bytes.len() as u64 != stage.length || format!("sha256:{}", hex::encode(Sha256::digest(&bytes))) != args.digest {
                     return Err(Self::stage_error("staged replacement changed", audit_id));
                 }
                 serialize_engine(self.engine.replace_if_fingerprint_scoped(&self.identity.app_scope,
@@ -1352,15 +1352,35 @@ impl FileService {
         Ok((file, path, descriptor_metadata))
     }
 
+    fn stat_path(
+        &self,
+        path: &Path,
+        include_fingerprint: bool,
+    ) -> Result<crate::engine::FileStat, EngineError> {
+        match self.identity.lane {
+            TrustLane::App => self.engine.stat_scoped(
+                &self.identity.app_scope,
+                path,
+                include_fingerprint,
+            ),
+            TrustLane::Agent => self.engine.stat(
+                self.identity.owner_id(),
+                &self.identity.scope(),
+                path,
+                include_fingerprint,
+            ),
+        }
+    }
+
     fn stat_handle(
         &self,
         handle: &crate::ResourceHandle,
         include_fingerprint: bool,
         audit_id: &str,
     ) -> Result<Value, ProtocolError> {
-        let (mut file, path, metadata) = self.resolve_file_handle(handle, audit_id)?;
+        let (file, path, metadata) = self.resolve_file_handle(handle, audit_id)?;
         let fingerprint = include_fingerprint
-            .then(|| fingerprint_descriptor(&mut file))
+            .then(|| fingerprint_descriptor(&file))
             .transpose()
             .map_err(|error| engine_protocol(EngineError::Io(error), audit_id))?;
         Ok(json!({
@@ -1382,43 +1402,96 @@ impl FileService {
         handle: &crate::ResourceHandle,
         args: ReadRangeArgs,
         audit_id: &str,
-    ) -> Result<Value, ProtocolError> {
+    ) -> Result<FileReadPage, ProtocolError> {
         if args.length > self.engine.config().max_read_bytes {
             return Err(engine_protocol(EngineError::LimitExceeded, audit_id));
         }
-        let (mut file, path, metadata) = self.resolve_file_handle(handle, audit_id)?;
-        file.seek(SeekFrom::Start(args.offset))
-            .map_err(|error| engine_protocol(EngineError::Io(error), audit_id))?;
+        let (file, path, metadata) = self.resolve_file_handle(handle, audit_id)?;
         let mut bytes = vec![0_u8; args.length];
-        let read = file
-            .read(&mut bytes)
+        let read = read_descriptor_at(&file, args.offset, &mut bytes)
             .map_err(|error| engine_protocol(EngineError::Io(error), audit_id))?;
         bytes.truncate(read);
         let end = args.offset.saturating_add(read as u64);
         let eof = end >= metadata.len();
         let fingerprint = args
             .include_fingerprint
-            .then(|| fingerprint_descriptor(&mut file))
+            .then(|| fingerprint_descriptor(&file))
             .transpose()
             .map_err(|error| engine_protocol(EngineError::Io(error), audit_id))?;
-        Ok(json!({
-            "protocol": crate::PROTOCOL_VERSION,
-            "data": {
-                "path": path,
-                "offset": args.offset,
-                "bytes": bytes,
-                "next_offset": if eof { Value::Null } else { json!(end) },
-                "eof": eof,
-                "fingerprint": fingerprint,
-                "work": {
-                    "entries_visited": 0,
-                    "bytes_read": read,
-                    "hashes_computed": if args.include_fingerprint { 1 } else { 0 },
-                    "cache_hits": 0,
-                },
+        Ok(FileReadPage {
+            path,
+            offset: args.offset,
+            bytes,
+            next_offset: (!eof).then_some(end),
+            eof,
+            fingerprint,
+            work: crate::WorkCost {
+                bytes_read: read as u64,
+                hashes_computed: u64::from(args.include_fingerprint),
+                ..Default::default()
             },
-            "audit_id": audit_id,
-        }))
+        })
+    }
+
+    fn read_range(
+        &self,
+        target: &Target,
+        args: ReadRangeArgs,
+        audit_id: &str,
+    ) -> Result<FileReadPage, ProtocolError> {
+        match target {
+            Target::Handle(handle) => self.read_handle(handle, args, audit_id),
+            Target::Path(path) => {
+                let path = Path::new(path);
+                let page = match self.identity.lane {
+                    TrustLane::App => self.engine.read_range_scoped(
+                        &self.identity.app_scope,
+                        path,
+                        args.offset,
+                        args.length,
+                        args.include_fingerprint,
+                    ),
+                    TrustLane::Agent => self.engine.read_range(
+                        self.identity.owner_id(),
+                        &self.identity.scope(),
+                        path,
+                        args.offset,
+                        args.length,
+                        args.include_fingerprint,
+                    ),
+                };
+                page.map_err(|error| engine_protocol(error, audit_id))
+            }
+        }
+    }
+
+    #[cfg(all(
+        feature = "tonic-transport",
+        any(target_os = "macos", target_os = "linux", windows)
+    ))]
+    pub(crate) fn read_stream_page(
+        &self,
+        request: ClientRequest,
+        offset: u64,
+        length: usize,
+    ) -> Result<FileReadPage, ProtocolError> {
+        let (operation, envelope, audit_id) = self.bind_request(request)?;
+        if operation != Operation::ReadRange {
+            return Err(ProtocolError::new(
+                ProtocolErrorCode::MalformedRequest,
+                "streaming read requires a read_range envelope",
+                Some(audit_id),
+            ));
+        }
+        self.read_range(
+            &envelope.target,
+            ReadRangeArgs {
+                offset,
+                length,
+                include_fingerprint: false,
+            },
+            &audit_id,
+        )
     }
 
     fn bind_request(
@@ -1757,7 +1830,7 @@ impl FileService {
                         let n=file.read(&mut buf).map_err(|_|self.stale_handle(&audit_id))?;if n==0{break;}
                         size=size.checked_add(n as u64).ok_or_else(||self.stale_handle(&audit_id))?;
                         if size>identity.size{return Err(self.stale_handle(&audit_id));}digest.update(&buf[..n]);}
-                    if size!=identity.size || format!("sha256:{:x}:{}",digest.finalize(),size)!=args.expected_fingerprint
+                    if size!=identity.size || format!("sha256:{}:{}",hex::encode(digest.finalize()),size)!=args.expected_fingerprint
                         || ObjectIdentity::from_file(&file).map_err(|_|self.stale_handle(&audit_id))?!=identity {return Err(self.stale_handle(&audit_id));}
                     let (_,before,before_root)=self.checkpoint_open(&binding,&path,&audit_id)?;
                     if before!=identity || before_root!=root_identity {return Err(self.stale_handle(&audit_id));}
@@ -1797,7 +1870,7 @@ impl FileService {
                             loop {if Instant::now()>=deadline{return Err(self.stale_handle(&audit_id));}
                                 let count=file.read(&mut buffer).map_err(|_|self.stale_handle(&audit_id))?;if count==0{break;}
                                 if bytes.len().saturating_add(count)>identity.size as usize{return Err(self.stale_handle(&audit_id));}bytes.extend_from_slice(&buffer[..count]);}
-                            let fingerprint=format!("sha256:{:x}:{}",Sha256::digest(&bytes),bytes.len());
+                            let fingerprint=format!("sha256:{}:{}",hex::encode(Sha256::digest(&bytes)),bytes.len());
                             if bytes.len() as u64!=identity.size || fingerprint!=input.expected_fingerprint
                                 || ObjectIdentity::from_file(&file).map_err(|_|self.stale_handle(&audit_id))?!=identity {return Err(self.stale_handle(&audit_id));}
                             ticket.stage(index,&bytes,deadline).map_err(|_|self.stale_handle(&audit_id))?;
@@ -1852,7 +1925,7 @@ impl FileService {
                     loop {if Instant::now()>=deadline{return Err(self.stale_handle(&audit_id));}let n=file.read(&mut buffer).map_err(|_| self.stale_handle(&audit_id))?;if n==0{break;}total=total.checked_add(n as u64).ok_or_else(||self.stale_handle(&audit_id))?;if total>before.size || total>args.max_bytes{return Err(self.stale_handle(&audit_id));}digest.update(&buffer[..n]);}
                     let (_,_,current)=self.authorized_open_identity(&path,&audit_id)?;
                     if Instant::now()>=deadline || total!=before.size || ObjectIdentity::from_file(&file).map_err(|_| self.stale_handle(&audit_id))?!=before || current!=before{return Err(self.stale_handle(&audit_id));}
-                    return Ok(json!({"protocol":crate::PROTOCOL_VERSION,"data":{"path":canonical,"size":total,"sha256":format!("{:x}",digest.finalize()),"object_tag":before.opaque_tag()},"audit_id":audit_id}));
+                    return Ok(json!({"protocol":crate::PROTOCOL_VERSION,"data":{"path":canonical,"size":total,"sha256":hex::encode(digest.finalize()),"object_tag":before.opaque_tag()},"audit_id":audit_id}));
                 }
                 #[cfg(not(target_os = "linux"))]
                 {return Err(ProtocolError::new(ProtocolErrorCode::Unsupported,"snapshot hash unavailable",Some(audit_id)));}
@@ -1883,23 +1956,10 @@ impl FileService {
                         let metadata = file.metadata().map_err(|_| self.stale_handle(&audit_id))?;
                         Ok(json!({"protocol": crate::PROTOCOL_VERSION, "data": {"path":canonical, "kind":crate::engine::FileKind::File, "size":metadata.len(), "modified_unix_ms":metadata_modified_ms(&metadata), "object_tag":identity.opaque_tag()}, "audit_id":audit_id}))
                     }
-                    Target::Path(path) => {
-                        let path = PathBuf::from(path);
-                        let result = match self.identity.lane {
-                            TrustLane::App => self.engine.stat_scoped(
-                                &self.identity.app_scope,
-                                &path,
-                                args.include_fingerprint,
-                            ),
-                            TrustLane::Agent => self.engine.stat(
-                                self.identity.owner_id(),
-                                &self.identity.scope(),
-                                &path,
-                                args.include_fingerprint,
-                            ),
-                        };
-                        serialize_engine(result, &audit_id)
-                    }
+                    Target::Path(path) => serialize_engine(
+                        self.stat_path(Path::new(path), args.include_fingerprint),
+                        &audit_id,
+                    ),
                 }
             }
             Operation::ReadRange => {
@@ -1911,30 +1971,8 @@ impl FileService {
                             Some(audit_id.clone()),
                         )
                     })?;
-                match &envelope.target {
-                    Target::Handle(handle) => self.read_handle(handle, args, &audit_id),
-                    Target::Path(path) => {
-                        let path = PathBuf::from(path);
-                        let result = match self.identity.lane {
-                            TrustLane::App => self.engine.read_range_scoped(
-                                &self.identity.app_scope,
-                                &path,
-                                args.offset,
-                                args.length,
-                                args.include_fingerprint,
-                            ),
-                            TrustLane::Agent => self.engine.read_range(
-                                self.identity.owner_id(),
-                                &self.identity.scope(),
-                                &path,
-                                args.offset,
-                                args.length,
-                                args.include_fingerprint,
-                            ),
-                        };
-                        serialize_engine(result, &audit_id)
-                    }
-                }
+                let page = self.read_range(&envelope.target, args, &audit_id)?;
+                Ok(json!({"protocol": crate::PROTOCOL_VERSION, "data": page, "audit_id": audit_id}))
             }
             Operation::ReadLines => {
                 let path = target_path(&envelope.target, &audit_id)?;
@@ -2490,8 +2528,10 @@ impl FileService {
                     return Err(ProtocolError::new(ProtocolErrorCode::Unsupported,
                         "search mode is unsupported", Some(audit_id.clone())));
                 }
-                let (options, details) = args.into_options();
                 let content = operation == Operation::ContentSearch;
+                let include_entry_stats = !content && args.include_entry_stats;
+                let compact_entry_stats = args.compact_entry_stats;
+                let (options, details) = args.into_options();
                 let result = match self.identity.lane {
                     TrustLane::App => self.engine.app_search_with_details(
                         &self.identity.app_scope, &path, &options, &details, content,
@@ -2500,7 +2540,32 @@ impl FileService {
                         self.identity.owner_id(), &self.identity.scope(), &path, &options, &details, content,
                     ),
                 };
-                serialize_engine(result, &audit_id)
+                if !include_entry_stats {
+                    return serialize_engine(result, &audit_id);
+                }
+                let result = result.map_err(|error| engine_protocol(error, &audit_id))?;
+                // Use the same per-path scope check as a separate stat for
+                // each hit, and keep fingerprints out of the listing path.
+                let stats = result
+                    .matches
+                    .iter()
+                    .map(|path| self.stat_path(path, false))
+                    .collect::<Result<Vec<_>, _>>()
+                    .map_err(|error| engine_protocol(error, &audit_id))?;
+                let mut entry_stats = json!(stats);
+                let mut data = json!(result);
+                if compact_entry_stats {
+                    // The aligned match already carries this path. Keep canonical aliases.
+                    let matches = data["matches"].as_array().expect("matches array");
+                    let stats = entry_stats.as_array_mut().expect("stats array");
+                    for (path, stat) in matches.iter().zip(stats) {
+                        if stat["path"] == *path {
+                            stat.as_object_mut().expect("stat object").remove("path");
+                        }
+                    }
+                }
+                data["entry_stats"] = entry_stats;
+                Ok(json!({"protocol": crate::PROTOCOL_VERSION, "data": data, "audit_id": audit_id}))
             }
             _ => Err(ProtocolError::new(
                 ProtocolErrorCode::Unsupported,
@@ -2761,6 +2826,10 @@ struct SearchOptionsWire {
     #[serde(default)]
     locations: bool,
     #[serde(default)]
+    include_entry_stats: bool,
+    #[serde(default)]
+    compact_entry_stats: bool,
+    #[serde(default)]
     cursor: Option<Value>,
     #[serde(default = "default_max_results")]
     max_results: usize,
@@ -2813,20 +2882,41 @@ fn default_max_bytes() -> usize {
     1024 * 1024
 }
 
-fn fingerprint_descriptor(file: &mut File) -> std::io::Result<crate::engine::Fingerprint> {
-    file.seek(SeekFrom::Start(0))?;
+fn read_descriptor_at(file: &File, offset: u64, buffer: &mut [u8]) -> std::io::Result<usize> {
+    // try_clone shares the underlying cursor, so a separate seek followed
+    // by read can interfere with another reader using the same handle.
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::FileExt::read_at(file, buffer, offset)
+    }
+    #[cfg(windows)]
+    {
+        std::os::windows::fs::FileExt::seek_read(file, buffer, offset)
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        use std::io::SeekFrom;
+        let mut file = file;
+        file.seek(SeekFrom::Start(offset))?;
+        file.read(buffer)
+    }
+}
+
+fn fingerprint_descriptor(file: &File) -> std::io::Result<crate::engine::Fingerprint> {
     let mut digest = Sha256::new();
     let mut buffer = [0_u8; 128 * 1024];
+    let mut offset = 0;
     loop {
-        let read = file.read(&mut buffer)?;
+        let read = read_descriptor_at(file, offset, &mut buffer)?;
         if read == 0 {
             break;
         }
         digest.update(&buffer[..read]);
+        offset += read as u64;
     }
     Ok(crate::engine::Fingerprint {
         algorithm: "sha256",
-        value: format!("{:x}", digest.finalize()),
+        value: hex::encode(digest.finalize()),
     })
 }
 
@@ -3129,7 +3219,7 @@ mod thumbnail_cache_tests {
             std::os::unix::fs::symlink(&decoy, &stage_path).unwrap();
             decoy
         };
-        let finished = service.stage_finish(StageFinishArgs { expected_fingerprint: None, stage_id: id, target: root.join("finished").display().to_string(), length: 5, digest: format!("sha256:{:x}", Sha256::digest(b"hello")) }, "audit-2");
+        let finished = service.stage_finish(StageFinishArgs { expected_fingerprint: None, stage_id: id, target: root.join("finished").display().to_string(), length: 5, digest: format!("sha256:{}", hex::encode(Sha256::digest(b"hello"))) }, "audit-2");
         assert!(finished.is_ok(), "{finished:?}");
         assert_eq!(fs::read(root.join("finished")).unwrap(), b"hello");
         #[cfg(unix)]

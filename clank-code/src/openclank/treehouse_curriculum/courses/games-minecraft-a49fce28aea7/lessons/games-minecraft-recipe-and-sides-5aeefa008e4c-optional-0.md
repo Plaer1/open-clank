@@ -1,1 +1,1 @@
-Actual crafting accepts the intended ingredient and rejects the unrelated one; the response distinguishes client presentation from shared game rules.
+Try the recipe with the intended ingredient and then with the unrelated ingredient. The game should consume and produce items only when the recipe matches. A texture can change what the result looks like but cannot authorize the craft.

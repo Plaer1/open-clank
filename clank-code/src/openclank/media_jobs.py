@@ -347,6 +347,9 @@ class MediaCoordinator:
     async def _submit(self, identity: Mapping[str,Any], job_id: str, request: Mapping[str,Any], *, expected_revision=None):
         identity=dict(identity); adapter=self._adapter(identity)
         if request_digest(request)!=identity['request_digest'] or not await self._scope(identity): raise MediaUnavailable('media source changed')
+        if identity['adapter_id'] in bg_jobs._S05_MEDIA_MODELS and callable(self.foreground_runtime):
+            if getattr(self.foreground_runtime(), 'foreground_only', False):
+                raise MediaUnavailable('Earlier foreground work remains unresolved. Model media submission is unavailable.')
         claim=await self._claim(identity,job_id,'submit',expected_revision=expected_revision); token=claim['token']
         if identity['adapter_id'] in bg_jobs._S05_MEDIA_MODELS:
             try:await self._foreground_start(identity,claim)

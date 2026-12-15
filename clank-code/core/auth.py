@@ -5,6 +5,7 @@ Config stored in data/auth.json. Uses bcrypt directly.
 
 import enum
 import copy
+import hashlib
 import importlib
 import json
 import math
@@ -71,9 +72,17 @@ def _saved_privileges(user: dict) -> dict:
     return {key: value for key, value in stored.items() if key in DEFAULT_PRIVILEGES}
 
 
+def regular_agent_access(user: dict, owner_id: str | None) -> bool | None:
+    """Return the master switch for an administrator/owner, or None for ordinary accounts."""
+    if user.get("is_admin") is True or (owner_id and user.get("account_id") == owner_id):
+        return user.get("admin_agent_access", True) is True
+    return None
+
+
 def _effective_privileges(user: dict, owner_id: str | None) -> dict:
+    regular_agent = regular_agent_access(user, owner_id)
     if owner_id and user.get("account_id") == owner_id and user.get("full_access") is True:
-        return copy.deepcopy(ADMIN_PRIVILEGES)
+        return {**copy.deepcopy(ADMIN_PRIVILEGES), "can_use_agent": regular_agent}
     saved = _saved_privileges(user)
     effective = {**DEFAULT_PRIVILEGES, **saved}
     if (user.get("privilege_policy") != 1
@@ -89,6 +98,12 @@ def _effective_privileges(user: dict, owner_id: str | None) -> dict:
         saved.get("allowed_models") or saved.get("allowed_models_restricted") is True
     ):
         effective["block_all_models"] = False
+    if regular_agent is not None:
+        effective["can_use_agent"] = regular_agent
+        if regular_agent:
+            effective["can_use_bash"] = True
+            for key in ("can_use_browser", "can_use_documents"):
+                effective[key] = saved.get(key, True)
     for key in _OPTIONAL_FEATURES:
         effective[key] = effective[key] is True
     return copy.deepcopy(effective)
@@ -185,6 +200,7 @@ class AuthManager:
         # Guards mutations of self._sessions and the on-disk sessions.json.
         # Validate/create/revoke run concurrently from the FastAPI threadpool.
         self._sessions_lock = threading.RLock()
+        self._native_browser_generations: dict[str, tuple[int, frozenset[bytes]]] = {}
         # Guards all mutations of self._config and the on-disk auth.json so
         # concurrent create/delete/rename/privilege operations don't interleave
         # and corrupt the user database.
@@ -593,6 +609,24 @@ class AuthManager:
         value = str(user.get("account_id") or "").strip()
         return value or None
 
+    def native_browser_owner(self, username: str) -> tuple[str, int] | None:
+        """Bind native admission to an immutable account with a live browser session."""
+        subject = self.account_id(username)
+        if not subject or self.is_account_lifecycle_fenced(username):
+            return None
+        now = time.time()
+        with self._sessions_lock:
+            active = frozenset(
+                hashlib.sha256(token.encode()).digest() for token, session in self._sessions.items()
+                if session.get("username") == username
+                and now < min(float(session.get("expiry", 0)), self._session_absolute_expiry(session) or 0)
+            )
+            generation, previous = self._native_browser_generations.get(subject, (1, frozenset()))
+            if not previous.issubset(active):
+                generation += 1
+            self._native_browser_generations[subject] = (generation, active)
+            return (subject, generation) if active else None
+
     def username_for_account_id(self, account_id: str) -> Optional[str]:
         """Resolve an immutable account identity to its current display key."""
         expected = str(account_id or "").strip()
@@ -603,10 +637,20 @@ class AuthManager:
                 return username
         return None
 
+    def login_theme_owner(self) -> Optional[str]:
+        """Return the active first-run owner's username for public appearance."""
+        with self._config_lock:
+            owner = self.username_for_account_id(self._config.get("first_run_owner"))
+        if owner and not self.is_account_lifecycle_fenced(owner):
+            return owner
+        return None
+
     def list_users(self) -> List[Dict[str, Any]]:
+        owner = self.login_theme_owner()
         return [
             {
                 "username": u,
+                "is_owner": u == owner,
                 "account_id": d.get("account_id"),
                 "is_admin": d.get("is_admin", False),
                 "privileges": self.get_privileges(u),
@@ -667,6 +711,25 @@ class AuthManager:
             if self._is_account_lifecycle_fenced(username) or not self.filesystem_access_eligible(username, account_id):
                 return None
             return repository.set_full_filesystem_access(account_id, scope, enabled)
+
+    def set_admin_agent_access(self, username: str, account_id: str, enabled: bool) -> Optional[dict]:
+        """Set the regular Agent switch for the signed-in administrator or owner."""
+        if type(enabled) is not bool:
+            raise ValueError("Agent access requires a boolean")
+        with self._config_lock:
+            user = self.users.get(username)
+            if (not account_id or not user or user.get("account_id") != account_id
+                    or self._is_account_lifecycle_fenced(username)):
+                return None
+            current = regular_agent_access(user, self._config.get("first_run_owner"))
+            if current is None:
+                return None
+            if current != enabled:
+                candidate = copy.deepcopy(self._config)
+                candidate["users"][username]["admin_agent_access"] = enabled
+                self._commit_config(candidate)
+            return {"account_id": account_id, "admin_agent_access": enabled,
+                    "privileges": self.get_privileges(username)}
 
     def set_owner_full_access(self, username: str, account_id: str, enabled: bool) -> bool:
         from src.openclank.memory_policy_projection import policy_coordinator
@@ -790,6 +853,8 @@ class AuthManager:
             updated["privileges"] = _saved_privileges(target)
             updated["privilege_policy"] = 1
             updated["is_admin"] = is_admin
+            if updated.get("account_id") != self._config.get("first_run_owner"):
+                updated.pop("admin_agent_access", None)
             account_id = str(target.get("account_id") or "")
             retire_files = bool(not is_admin and account_id and account_id != self._config.get("first_run_owner"))
             if retire_files:
@@ -873,7 +938,10 @@ class AuthManager:
 
     def totp_verify(self, username: str, code: str) -> bool:
         """Verify a TOTP code for login."""
-        username = username.strip().lower()
+        with self._config_lock:
+            return self._totp_verify_locked(username.strip().lower(), code)
+
+    def _totp_verify_locked(self, username: str, code: str) -> bool:
         user = self.users.get(username, {})
         if not user.get("totp_enabled"):
             return True  # 2FA not enabled, always pass
@@ -886,11 +954,10 @@ class AuthManager:
         # Check backup codes first
         backup = user.get("totp_backup_codes", [])
         if code in backup:
-            with self._config_lock:
-                backup.remove(code)
-                self._config["users"][username]["totp_backup_codes"] = backup
-                self._save()
-            logger.info(f"Backup code used for '{username}' ({len(backup)} remaining)")
+            candidate = copy.deepcopy(self._config)
+            candidate["users"][username]["totp_backup_codes"].remove(code)
+            self._commit_config(candidate)
+            logger.info(f"Backup code used for '{username}' ({len(backup) - 1} remaining)")
             return True
         totp = pyotp.TOTP(secret)
         return totp.verify(code, valid_window=1)
@@ -933,25 +1000,89 @@ class AuthManager:
         the middleware knows it may refresh the cookie's max_age as the
         session slides."""
         username = username.strip().lower()
-        token = secrets.token_hex(32)
-        now = time.time()
         with self._config_lock:
             if normalize_known_username(self.users, username) is None:
                 logger.warning("Refused to issue session for unavailable user '%s'", username)
                 return None
-            with self._sessions_lock:
-                self._sessions[token] = {
-                    "username": username,
-                    "expiry": now + TOKEN_TTL,
-                    "created": now,
-                    "touched": now,
-                    # Cookie Max-Age is derived from this same issuance tick,
-                    # never from a later time.time() call in the route.
-                    "cookie_issued_at": now,
-                    "remember": bool(remember),
-                }
+            return self._create_session_locked(username, remember)
+
+    def _create_session_locked(self, username: str, remember: bool) -> str:
+        token = secrets.token_hex(32)
+        now = time.time()
+        with self._sessions_lock:
+            self._sessions[token] = {
+                "username": username,
+                "expiry": now + TOKEN_TTL,
+                "created": now,
+                "touched": now,
+                # Cookie Max-Age is derived from this same issuance tick,
+                # never from a later time.time() call in the route.
+                "cookie_issued_at": now,
+                "remember": bool(remember),
+            }
         self._save_sessions()
         return token
+
+    @staticmethod
+    def _google_link_revision(record: dict) -> bytes | None:
+        password = record.get("password_hash")
+        if not isinstance(password, str):
+            return None
+        binding = (password, record.get("totp_enabled"), record.get("totp_secret"), record.get("google_oidc_subject"))
+        return hashlib.sha256(json.dumps(binding).encode()).digest()
+
+    def google_link_proof(self, username: str, password: str, totp_code: str) -> bytes | None:
+        record = self.users.get(username, {})
+        revision = self._google_link_revision(record)
+        if not revision:
+            return None
+        try:
+            verified = _verify_password(password, record["password_hash"])
+        except ValueError:
+            return None
+        if not verified:
+            return None
+        with self._config_lock:
+            if self._google_link_revision(self.users.get(username, {})) != revision:
+                return None
+            return revision if self._totp_verify_locked(username, totp_code) else None
+
+    def google_update_link(self, account_id: str, browser_token: str, proof: bytes, subject: str | None) -> bool:
+        with self._config_lock, self._sessions_lock:
+            owner = self.get_username_for_token(browser_token)
+            if not owner or self.account_id(owner) != account_id:
+                return False
+            if self._google_link_revision(self.users[owner]) != proof:
+                return False
+            if subject and any(
+                user.get("google_oidc_subject") == subject
+                for username, user in self.users.items() if username != owner
+            ):
+                return False
+            candidate = copy.deepcopy(self._config)
+            if subject is None:
+                candidate["users"][owner].pop("google_oidc_subject", None)
+            else:
+                candidate["users"][owner]["google_oidc_subject"] = subject
+            self._commit_config(candidate)
+            return True
+
+    def google_create_session(self, subject: str, totp_code: str, remember: bool,
+                              *, expected_account: str | None = None) -> tuple[str, str | None]:
+        with self._config_lock:
+            owners = [owner for owner, user in self.users.items()
+                      if normalize_known_username(self.users, owner) and user.get("google_oidc_subject") == subject]
+            if len(owners) != 1 or self._is_account_lifecycle_fenced(owners[0]):
+                return "unlinked", None
+            owner = owners[0]
+            account = self.account_id(owner)
+            if not account or (expected_account is not None and expected_account != account):
+                return "unlinked", None
+            if self.totp_enabled(owner) and not totp_code:
+                return "totp_required", account
+            if not self._totp_verify_locked(owner, totp_code):
+                return "totp_invalid", None
+            return "ok", self._create_session_locked(owner, remember)
 
     def _slide_session_expiry(self, session: Dict[str, Any], now: float) -> bool:
         """Extend a valid session's expiry on activity (sliding expiration).
@@ -1148,6 +1279,8 @@ class AuthManager:
             "is_admin": self.is_admin(username) if username else False,
         }
         if authenticated:
+            result["is_owner"] = username == self.login_theme_owner()
             result["privileges"] = self.get_privileges(username)
             result["full_access"] = self.full_access_status(username)
+            result["admin_agent_access"] = regular_agent_access(self.users[username], self._config.get("first_run_owner")) is True
         return result

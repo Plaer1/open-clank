@@ -167,8 +167,18 @@ export function buildReferenceIndex(documents) {
   return { names, basenames, aliases };
 }
 
+export function isOfficialCreditLink(target) {
+  return /^\/api\/copal\/official\/credits(?:\?document=licenses%2F(?:BUNDLED-COMPONENTS|REFERENCE-CREDITS)\.md)?$/.test(target);
+}
+
+export function officialCreditURL(target) {
+  const locale = globalThis.openClankI18n?.locale || 'en';
+  return target + (target.includes('?') ? '&' : '?') + 'lang=' + encodeURIComponent(locale);
+}
+
 export function resolveReference(reference, { documents, origin = null, index = null } = {}) {
   const raw = reference.target.trim();
+  if (isOfficialCreditLink(raw)) return { status:'external', url:officialCreditURL(raw), reference };
   // Installed handbook renditions are same-origin static resources, not
   // owner document names. Keep the authority and path narrow: no encoding,
   // traversal, query or fragment is accepted by this publication namespace.

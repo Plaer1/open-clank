@@ -1,0 +1,602 @@
+{
+  "id": "batch-183",
+  "group": "imps",
+  "surface": "imps",
+  "entry_count": 48,
+  "character_count": 6645,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "workflow.import.openclaw.choose",
+      "source": "Choose a session JSONL file or an HTML file from /export.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.import.pi.tree",
+      "source": "The Pi session tree is incomplete or ambiguous.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:33"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.import.work.memories",
+      "source": "Import work & memories",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.an.events.jsonl.export",
+      "source": "Choose an events.jsonl export.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:6"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.rollout.jsonl.file",
+      "source": "Choose a rollout JSONL file.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:8"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.conversation.jsonl.file",
+      "source": "Choose a conversation JSONL file.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:9"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.sessions.export.in.jsonl.format",
+      "source": "Choose a sessions export in JSONL format.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:10"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.an.exported.message.list.or.stream.json.transcript",
+      "source": "Choose an exported message list or stream-json transcript.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:11"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.messages.jsonl",
+      "source": "Choose messages.jsonl.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:12"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.session.export.in.json.format",
+      "source": "Choose a session export in JSON format.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:13"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.session.jsonl.file",
+      "source": "Choose a session JSONL file.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:15"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.markdown.or.plain.text.note",
+      "source": "Choose a Markdown or plain-text note.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:48"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.you.can.also.use.a.transcript.with.user.and.assistant.headings",
+      "source": "You can also use a transcript with User: and Assistant: headings.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:49"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.letta.memory.block.json.is.also.supported",
+      "source": "Letta memory-block JSON is also supported.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:43"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.you.can.also.select.an.exported.memories.table.json.file",
+      "source": "You can also select an exported memories-table JSON file.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:44"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.a.pi.jsonl.session.can.supply.its.latest.compaction.summary",
+      "source": "A Pi JSONL session can supply its latest compaction summary.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:45"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.select.a.nonempty.export.of.0.mib.or.less",
+      "source": "Select a nonempty export of {0} MiB or less.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.sign.in.to.preview.an.import",
+      "source": "Sign in to preview an import.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:90"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.import.sends.this.text.to.your.configured.memery.model.for.extraction.review",
+      "source": "Import sends this text to your configured Memery model for extraction. Review its suggestions before saving memories.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:101"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.send.for.memory.review",
+      "source": "Send for memory review",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:102"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.sample.of.first.messages",
+      "source": "Sample of first messages",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:116"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.all.user.and.assistant.messages.in.the.selected.conversations.will.be.saved",
+      "source": "All user and assistant messages in the selected conversations will be saved as chat history. Importing does not run any turns.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:120"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "harness.import.ready.to.import.into.0",
+      "source": "Ready to import into {0}.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.ready.to.import.into.your.account",
+      "source": "Ready to import into your account.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:125"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.could.not.read.the.file.or.account.choose.a.utf.8.export",
+      "source": "Could not read the file or account. Choose a UTF-8 export.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:127"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.pending.review.0",
+      "source": "Pending review: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.chat.import.failed.http.0",
+      "source": "Chat import failed (HTTP {0}).",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.chat.import.could.not.be.confirmed",
+      "source": "Chat import could not be confirmed.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js:165"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.0.imported.1.already.present",
+      "source": "{0} imported. {1} already present.",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.confirmed.0",
+      "source": "Confirmed: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.invalid.transcript.json.on.record.0",
+      "source": "Invalid transcript JSON on record {0}.",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessWorkImport.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.shorter.note.or.split.it.into.separate.imports.up.to",
+      "source": "Choose a shorter note or split it into separate imports (up to 20 sections of 15,000 characters).",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:7"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.pi.session.containing.a.compaction.summary",
+      "source": "Choose a Pi session containing a compaction summary.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:28"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.this.pi.branch.contains.context.edits.select.a.reviewed.memory.note.instead",
+      "source": "This Pi branch contains context edits. Select a reviewed memory note instead.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:41"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.final.pi.session.branch.has.no.readable.compaction.summary",
+      "source": "The final Pi session branch has no readable compaction summary.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:45"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.json.array.exported.from.the.empryo.memories.table.including.hidden",
+      "source": "Choose a JSON array exported from the Empryo memories table, including hidden and superseded_by.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:53"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.no.current.visible.empryo.memories.were.found",
+      "source": "No current, visible Empryo memories were found.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:56"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.one.utf.8.text.memory.file.of.10.mib.or.less",
+      "source": "Choose one UTF-8 text memory file of 10 MiB or less.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:62"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.letta.memory.file.contains.invalid.json",
+      "source": "The Letta memory file contains invalid JSON.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:67"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.letta.memory.blocks.containing.a.label.and.a.text.value.for",
+      "source": "Choose Letta memory blocks containing a label and a text value for every block.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:72"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.empryo.memory.file.contains.invalid.json",
+      "source": "The Empryo memory file contains invalid JSON.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:78"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.pi.session.contains.invalid.json.lines",
+      "source": "The Pi session contains invalid JSON lines.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:83"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.markdown.or.plain.text.note.letta.memory.blocks.empryo.memory",
+      "source": "Choose a Markdown or plain-text note, Letta memory blocks, Empryo memory rows, or a Pi session with a summary.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:88"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.selected.memory.file.must.contain.readable.utf.8.text",
+      "source": "The selected memory file must contain readable UTF-8 text.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:91"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.a.memory.import.selection.is.required",
+      "source": "A memory import selection is required.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:98"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.memory.import.could.not.be.confirmed.retry.this.selection",
+      "source": "The memory import could not be confirmed. Retry this selection.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:112"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.extraction.failed.for.a.memory.section",
+      "source": "Extraction failed for a memory section.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:114"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.could.not.open.the.original.memery.import.review",
+      "source": "Could not open the original Memery import review.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/harnessMemoryImport.js:121"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

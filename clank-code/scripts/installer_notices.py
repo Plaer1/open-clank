@@ -1,5 +1,6 @@
 """Collect the actual release's plain-text notices for offline installer readers."""
 import argparse
+from collections import Counter
 import json
 import os
 import sys
@@ -21,13 +22,38 @@ def is_notice(path):
                           p.name, re.I) or "licenses" in p.parts)
 
 
+def notice_labels(docs):
+    """Return path-to-label mappings in the same display order for every reader."""
+    labels = {}
+    for name, body in docs.items():
+        path = PurePosixPath(name)
+        if name == "ACKNOWLEDGMENTS.md":
+            label = "Acknowledgments"
+        elif name == "LICENSE":
+            label = "Open Clank · AGPL-3.0-or-later"
+        elif path.suffix.lower() == ".md" and (heading := re.match(r"\s*# ([^\r\n]+)", body)):
+            label = heading[1].strip()
+        elif path.stem.lower() in {"license", "notice", "copying", "copyright"} and len(path.parts) > 1:
+            label = f"{path.parent.name} · {path.name}"
+        else:
+            label = path.name
+        labels[name] = label
+    duplicates = Counter(label.casefold() for label in labels.values())
+    for name, label in labels.items():
+        if duplicates[label.casefold()] > 1:
+            labels[name] = f"{label} ({name})"
+    return dict(sorted(labels.items(), key=lambda item: (item[1].casefold(), item[0])))
+
+
 def collect(payload, *, compiled_engine=False):
     docs = {}
     docs["ACKNOWLEDGMENTS.md"] = (ROOT / "ACKNOWLEDGMENTS.md").read_text(encoding="utf-8")
     docs["LICENSE"] = (ROOT.parent / "LICENSE").read_text(encoding="utf-8")
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from src.openclank.official_credits import SOURCE_NOTICES
     for pattern in ("licenses/*", "static/fonts/*-OFL.txt", "static/js/copal/*LICENSE*",
-                    "static/vendor/google-emoji/noto-svg/*LICENSE", "packages/mimo-code/LICENSE",
-                    "packages/openclank-history/vendor/lore/LICENSE"):
+            "static/js/vendor/*LICENSE*", "static/vendor/google-emoji/noto-svg/*LICENSE", *SOURCE_NOTICES):
         for path in sorted(ROOT.glob(pattern)):
             if path.is_file():
                 docs[path.relative_to(ROOT).as_posix()] = path.read_text(encoding="utf-8")
@@ -40,6 +66,7 @@ def collect(payload, *, compiled_engine=False):
                                    PurePosixPath(name).name in {"package.json", "SKILL.md"})
 
     def record(name, body):
+        name = name.removeprefix("licenses/upstream/")
         if is_notice(name):
             docs[name] = body
         elif name.endswith("package.json"):
@@ -99,9 +126,9 @@ def collect(payload, *, compiled_engine=False):
         lines = ["# MiMo Code package and skill licenses", "", "## Declared licenses", ""]
         lines.extend(f"- `{name[len(mimo):]}` — {value}" for name, value in sorted(declarations.items()))
         lines.extend(["", "## Component notices", ""])
-        lines.extend(f"- [{name[len(mimo):]}]({name})" for name in sorted(docs) if name.startswith(mimo))
+        lines.extend(f"- [{label}]({name})" for name, label in notice_labels(docs).items() if name.startswith(mimo))
         docs["MiMo Code package and skill licenses.md"] = "\n".join(lines)
-    return docs
+    return {name: docs[name] for name in notice_labels(docs)}
 
 
 def rtf_text(text):
@@ -174,9 +201,11 @@ def windows_notices(directory, docs):
     )
     terms = rtf_text(TERMS.read_text(encoding="utf-8"))
     (directory / "terms.rtf").write_text(header + terms + "}", encoding="ascii")
+    labels = notice_labels(docs)
     names = []
-    for number, (name, body) in enumerate(docs.items()):
-        names.append(name.replace("\n", " ").replace("\r", " "))
+    for number, (name, label) in enumerate(labels.items()):
+        names.append(label.replace("\n", " ").replace("\r", " "))
+        body = docs[name]
         if name.lower().endswith(".md"):
             rich = CreditsRtf()
             rich.feed(markdown.markdown(body, extensions=["tables", "fenced_code"]))
@@ -186,6 +215,19 @@ def windows_notices(directory, docs):
             body = rtf_text(body)
         (directory / f"notice-{number}.rtf").write_text(header + body + "}", encoding="ascii")
     (directory / "notice-list.txt").write_text("\n".join(names), encoding="utf-8-sig")
+    from src.openclank.official_credits import CREDIT_LABELS, NAV_TITLE, NOTICE_LIST, credit_locales, credit_strings
+    for locale in credit_locales():
+        messages = credit_strings(locale)
+        rows = []
+        for number, (name, label) in enumerate(labels.items()):
+            translated = messages[CREDIT_LABELS[name][0]] if name in CREDIT_LABELS else label
+            rows.append((translated, number))
+        rows.sort(key=lambda row: row[0].casefold())
+        # Keep resource numbers independent of the localized sort order.
+        lines = [messages[NAV_TITLE[0]], messages[NOTICE_LIST[0]], messages[CREDIT_LABELS["ACKNOWLEDGMENTS.md"][0]]]
+        lines.extend(f"{number}\t{label}" for label, number in rows)
+        (directory / f"credits-{locale}.txt").write_text("\n".join(lines), encoding="utf-8-sig")
+
 
 
 if __name__ == "__main__":
@@ -204,7 +246,7 @@ if __name__ == "__main__":
         renderer = MarkdownIt("commonmark", {"html": False}).enable("table")
         renderer.disable("image")
         rendered = {name: renderer.render(body) for name, body in docs.items() if name.lower().endswith(".md")}
-        data = dict(terms=TERMS.read_text(), notices=docs, markdown=rendered)
+        data = dict(terms=TERMS.read_text(), notices=docs, markdown=rendered, labels=notice_labels(docs))
         args.out.write_text("window.setupDocuments = " + json.dumps(data) + ";\n", encoding="utf-8")
     else:
         args.out.write_text("\n\n".join(f"{name}\n\n{body}" for name, body in docs.items()), encoding="utf-8-sig")

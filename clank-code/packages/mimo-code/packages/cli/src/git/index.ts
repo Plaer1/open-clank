@@ -2,8 +2,8 @@ import { isDeepStrictEqual } from 'node:util'
 import { gitExecutable } from './index-physical'
 import * as CrossSpawnSpawner from "@/effect/cross-spawn-spawner"
 import { Effect, Layer, Context, Stream, Cause } from "effect"
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process"
-import type { ChildProcessHandle } from "effect/unstable/process/ChildProcessSpawner"
+import { ChildProcess, ChildProcessSpawner } from "effect/process"
+import type { ChildProcessHandle } from "effect/process/ChildProcessSpawner"
 import { createPhysicalBranch, fetchPhysicalCommit, inspectPhysicalRemote, probePhysicalRemote, pushPhysicalCommit, applyPhysicalCheckout, previewPhysicalCheckout, previewCheckoutCandidate, previewPhysicalIndex, inspectPhysicalIndex, previewPhysicalCommit, applyPhysicalCommit, applyPhysicalIndex, type PhysicalIndexPreview, type PhysicalIndexInspection, type PhysicalCommitPreview, type CommitAction, type CommitPhase, type CommitResult, type IndexAction, type IndexPhase, type IndexResult } from './index-physical'
 
 const cfg = [

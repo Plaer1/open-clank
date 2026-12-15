@@ -1,6 +1,6 @@
 import { Effect, Layer, Redacted, Schema } from "effect"
-import { HttpApiBuilder, HttpApiMiddleware, HttpApiSecurity } from "effect/unstable/httpapi"
-import { HttpRouter, HttpServer, HttpServerRequest } from "effect/unstable/http"
+import { HttpApiBuilder, HttpApiMiddleware, HttpApiSecurity } from "effect/http-api"
+import { HttpRouter, HttpServer, HttpServerRequest } from "effect/http"
 import { AppRuntime } from "@/effect/app-runtime"
 import { InstanceRef, WorkspaceRef } from "@/effect/instance-ref"
 import { Observability } from "@/effect"
@@ -35,7 +35,7 @@ function decode(input: string) {
   }
 }
 
-class Unauthorized extends Schema.TaggedErrorClass<Unauthorized>()(
+class Unauthorized extends Schema.TaggedError<Unauthorized>()(
   "Unauthorized",
   { message: Schema.String },
   { httpApiStatus: 401 },
@@ -85,7 +85,7 @@ const auth = Layer.succeed(
   }),
 )
 
-class DirectoryAccessDenied extends Schema.TaggedErrorClass<DirectoryAccessDenied>()(
+class DirectoryAccessDenied extends Schema.TaggedError<DirectoryAccessDenied>()(
   "DirectoryAccessDenied",
   { message: Schema.String },
   { httpApiStatus: 403 },

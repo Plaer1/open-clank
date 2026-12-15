@@ -76,7 +76,7 @@ def _is_secret_key(name: str) -> bool:
     return name.endswith(("_api_key", "_key", "_token", "_secret"))
 
 
-def get_search_config() -> Dict[str, Any]:
+def get_search_config(*, provider: str | None = None) -> Dict[str, Any]:
     """Get current search configuration including active provider info.
 
     Never returns stored API keys: callers — including the unauthenticated
@@ -85,9 +85,9 @@ def get_search_config() -> Dict[str, Any]:
     """
     config = SEARCH_CONFIG.copy()
     settings = _get_search_settings()
-    provider = settings.get("search_provider", "searxng")
+    provider = provider or settings.get("search_provider", "searxng")
     config["active_provider"] = provider
-    config["has_api_key"] = bool(_get_provider_key(provider))
+    config["has_api_key"] = provider not in {"mimo", "antigravity"} and bool(_get_provider_key(provider))
     config["result_count"] = _get_result_count()
     if provider == "searxng":
         from .providers import _get_search_instance

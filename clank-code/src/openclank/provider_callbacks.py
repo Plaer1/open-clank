@@ -104,6 +104,14 @@ class _FreshMainBinding:
     selection: object
     seal: object
 
+    @property
+    def candidate_json(self):
+        return self.admission.option_context_json
+
+    @property
+    def root_nonce(self):
+        return self.root.provider_root_nonce
+
     def assert_current(self):
         if self.seal is not _FRESH_MAIN_SEAL or self.admission._root is not self.root or self.admission._callback is not self.callback:
             raise ManagedProviderCallbackError('fresh main authority unavailable')
@@ -500,6 +508,61 @@ class ManagedProviderCallbacks:
             return identity, route
         finally:
             db.close()
+
+    async def _require_current_actor_binding(
+        self, identity: Mapping[str, Any], route: Mapping[str, Any],
+    ) -> None:
+        current = await self._validate_actor_execution(
+            identity, model_id=route["modelID"], model_route_id=route["modelRouteID"],
+            provider_id=route["providerID"], connection_id=route["connectionID"],
+            billing_lane=route["billingLane"], grant_id=route["grantID"],
+        )
+        authority = current.get("authority")
+        expected = {**authority, "holderID": self._holder_id} if authority else None
+        if route.get("privateAuthority") != expected:
+            raise ManagedProviderCallbackError("provider binding private authority changed")
+
+    async def issue_driver_credential_lease(
+        self, *, binding_id: str, session_id: str, root_operation_id: str,
+        actor_id: str, execution_revision: int, binding_revision: int, credential_revision: int,
+        projection_revision: tuple[int, int, int] | None = None, grant_id: str | None = None,
+    ) -> str:
+        """Issue an opaque callback token for an already-admitted actor."""
+        identity, route = await asyncio.to_thread(self._binding_execution_identity, binding_id)
+        expected = {
+            "scopeKind": "actor_execution",
+            "sessionID": session_id,
+            "rootOperationID": root_operation_id,
+            "actorID": actor_id,
+            "executionRevision": execution_revision,
+        }
+        if (
+            type(execution_revision) is not int
+            or type(binding_revision) is not int
+            or type(credential_revision) is not int
+            or binding_revision != route["bindingRevision"]
+            or credential_revision != route["credentialRevision"]
+            or identity != expected
+            or route["grantID"] != grant_id
+            or (grant_id is not None and projection_revision is None)
+            or route["privateAuthority"] is not None
+        ):
+            raise ManagedProviderCallbackError("driver lease requires an exact owned actor binding")
+        await self._require_current_actor_binding(identity, route)
+
+        def issue() -> str:
+            with self._generation_lock:
+                if self._generation_closed.is_set():
+                    raise ManagedProviderCallbackError("managed provider generation is closed")
+                grant = self._store.lease_credential(
+                    owner=self._owner, holder_id=self._holder_id, binding_id=binding_id,
+                    root_operation_id=root_operation_id, expected_binding_revision=binding_revision,
+                    expected_credential_revision=credential_revision, defer_disclosure=True,
+                    expected_driver_projection=projection_revision, grant_id=grant_id,
+                )
+                return grant.lease_id
+
+        return await asyncio.to_thread(issue)
 
     def _validate_prepared_auxiliary(self, identity: Mapping[str, Any], route: Mapping[str, Any]) -> None:
         """Recheck a frozen selection independently of optional capture state."""
@@ -2027,11 +2090,7 @@ class ManagedProviderCallbacks:
                 } and request.get("bindingID"):
                     identity, route = await asyncio.to_thread(self._binding_execution_identity, request["bindingID"])
                     if identity["scopeKind"] == "actor_execution":
-                        current = await self._validate_actor_execution(identity, model_id=route["modelID"],
-                            model_route_id=route["modelRouteID"], provider_id=route["providerID"],
-                            connection_id=route["connectionID"], billing_lane=route["billingLane"], grant_id=route["grantID"])
-                        if route.get("privateAuthority") != ({**current["authority"], "holderID": self._holder_id} if current.get("authority") else None):
-                            raise ManagedProviderCallbackError("provider binding private authority changed")
+                        await self._require_current_actor_binding(identity, route)
                     else:
                         auxiliary = (identity, route)
                 elif method in {
@@ -2045,17 +2104,7 @@ class ManagedProviderCallbacks:
                     if request.get("rootOperationID") not in (None, identity["rootOperationID"]):
                         raise ManagedProviderCallbackError("provider operation root does not match its binding")
                     if identity["scopeKind"] == "actor_execution":
-                        current = await self._validate_actor_execution(
-                            identity,
-                            model_id=route["modelID"],
-                            model_route_id=route["modelRouteID"],
-                            provider_id=route["providerID"],
-                            connection_id=route["connectionID"],
-                            billing_lane=route["billingLane"],
-                            grant_id=route["grantID"],
-                        )
-                        if route.get("privateAuthority") != ({**current["authority"], "holderID": self._holder_id} if current.get("authority") else None):
-                            raise ManagedProviderCallbackError("provider binding private authority changed")
+                        await self._require_current_actor_binding(identity, route)
                     else:
                         auxiliary = (identity, route)
                 result = await asyncio.to_thread(self._dispatch_provider_generation, method, request, trusted_private_authority, auxiliary, trusted_options)

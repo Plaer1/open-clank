@@ -4,11 +4,6 @@
 
 const MODES = Object.freeze(['manual', 'yolo', 'auto']);
 const LABELS = Object.freeze({ manual: 'Manual', yolo: 'Yolo', auto: 'Auto' });
-const TOASTS = Object.freeze({
-  manual: 'Permission mode: manual — approve each action',
-  yolo: 'Permission mode: yolo — auto-approve, questions allowed',
-  auto: 'Permission mode: auto — no prompts, no questions',
-});
 
 function normalize(value) {
   const mode = String(value || '').trim().toLowerCase();
@@ -40,7 +35,6 @@ export function initPermissionModeControl({
     button.disabled = pending;
     button.setAttribute('aria-busy', String(pending));
     button.setAttribute('aria-label', `Permission mode: ${LABELS[committed]}`);
-    button.setAttribute('title', `${TOASTS[committed]}`);
     button.dataset.permissionMode = committed;
   };
 
@@ -93,7 +87,7 @@ export function initPermissionModeControl({
       if (destroyed || ticket !== generation) return;
       committed = normalize(data && data.value);
       render();
-      notify(TOASTS[committed], 2000);
+      notify(`Permission mode: ${LABELS[committed]}`, 2000);
     } catch (error) {
       if (destroyed || ticket !== generation || error?.name === 'AbortError') return;
       committed = prior;

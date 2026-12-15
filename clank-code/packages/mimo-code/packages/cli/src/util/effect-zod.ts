@@ -1,3 +1,4 @@
+import * as SchemaGetter from "effect/SchemaGetter"
 import { Effect, Option, Schema, SchemaAST } from "effect"
 import z from "zod"
 
@@ -109,12 +110,15 @@ function encoded(ast: SchemaAST.AST): z.ZodTypeAny {
 // Transformations built via pure `SchemaGetter.transform(fn)` (the common
 // decodeTo case) resolve synchronously, so running with no services is safe.
 // Effectful / middleware-based transforms will surface as Effect defects.
+function decodeGetter(transformation: SchemaAST.Link["transformation"], input: Option.Option<unknown>) {
+  const effect = transformation._tag === "Middleware"
+    ? transformation.decode(Effect.succeed(input), EMPTY_PARSE_OPTIONS)
+    : SchemaGetter.run(transformation.decode, input, EMPTY_PARSE_OPTIONS)
+  return Effect.runSyncExit(effect as Effect.Effect<Option.Option<unknown>, unknown>)
+}
+
 function decode(transformation: SchemaAST.Link["transformation"], value: unknown): unknown {
-  const exit = Effect.runSyncExit(
-    (transformation.decode as any).run(Option.some(value), EMPTY_PARSE_OPTIONS) as Effect.Effect<
-      Option.Option<unknown>
-    >,
-  )
+  const exit = decodeGetter(transformation, Option.some(value))
   if (exit._tag === "Failure") throw new Error(`effect-zod: transform failed: ${String(exit.cause)}`)
   return Option.getOrElse(exit.value, () => value)
 }
@@ -154,14 +158,16 @@ function applyChecks(out: z.ZodTypeAny, checks: SchemaAST.Checks, ast: SchemaAST
 }
 
 // Translate a well-known Effect Schema filter into a native Zod method call on
-// `out`. Dispatch is keyed on `filter.annotations.meta._tag`, which every
+// `out`. Dispatch is keyed on the stable Effect representation identifier, which every
 // built-in check factory (isInt, isGreaterThan, isPattern, …) attaches at
 // construction time. Returns `undefined` for unrecognised filters so the
 // caller can fall back to the generic .superRefine path.
 function translateFilter(out: z.ZodTypeAny, filter: SchemaAST.Filter<unknown>): z.ZodTypeAny | undefined {
-  const meta = (filter.annotations as { meta?: Record<string, unknown> } | undefined)?.meta
-  if (!meta || typeof meta._tag !== "string") return undefined
-  switch (meta._tag) {
+  const representation = filter.annotations?.representation as { id?: unknown; payload?: Record<string, unknown> } | undefined
+  const id = representation?.id
+  if (typeof id !== "string" || !id.startsWith("effect/schema/")) return undefined
+  const meta = representation?.payload ?? {}
+  switch (id.slice("effect/schema/".length)) {
     case "isInt":
       return call(out, "int")
     case "isFinite":
@@ -185,16 +191,18 @@ function translateFilter(out: z.ZodTypeAny, filter: SchemaAST.Filter<unknown>): 
       return call(out, "min", meta.minLength)
     case "isMaxLength":
       return call(out, "max", meta.maxLength)
-    case "isLengthBetween": {
+    case "isBetweenLength": {
       const lo = call(out, "min", meta.minimum)
       if (!lo) return undefined
       return call(lo, "max", meta.maximum)
     }
     case "isPattern":
-      return call(out, "regex", meta.regExp)
-    case "isStartsWith":
+      return typeof meta.source === "string" && typeof meta.flags === "string"
+        ? call(out, "regex", new RegExp(meta.source, meta.flags))
+        : undefined
+    case "isStartingWith":
       return call(out, "startsWith", meta.startsWith)
-    case "isEndsWith":
+    case "isEndingWith":
       return call(out, "endsWith", meta.endsWith)
     case "isIncludes":
       return call(out, "includes", meta.includes)
@@ -275,25 +283,14 @@ function opt(ast: SchemaAST.AST): z.ZodTypeAny {
   return inner.optional()
 }
 
-type DecodeLink = {
-  readonly transformation: {
-    readonly decode: {
-      readonly run: (
-        input: Option.Option<unknown>,
-        options: SchemaAST.ParseOptions,
-      ) => Effect.Effect<Option.Option<unknown>, unknown>
-    }
-  }
-}
-
 function extractDefault(ast: SchemaAST.AST): { value: unknown } | undefined {
-  const encoding = (ast as { encoding?: ReadonlyArray<DecodeLink> }).encoding
+  const encoding = ast.encoding
   if (!encoding?.length) return undefined
   // Walk the chain of encoding Links in order; the first Getter that produces
   // a value from Option.none wins.  withDecodingDefault always puts its
   // defaulting Link adjacent to the optional Union.
   for (const link of encoding) {
-    const probe = Effect.runSyncExit(link.transformation.decode.run(Option.none(), {}))
+    const probe = decodeGetter(link.transformation, Option.none())
     if (probe._tag !== "Success") continue
     if (Option.isSome(probe.value)) return { value: probe.value.value }
   }

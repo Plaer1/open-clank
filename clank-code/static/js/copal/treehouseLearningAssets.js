@@ -265,7 +265,12 @@ export function mountLearningAsset({host, assetId, unitId, registry, theme}) {
       if (!alive) return;
       container.replaceChildren();
       const heading = document.createElement('h4'); heading.textContent = config.title; container.append(heading);
-      const note = document.createElement('p'); note.textContent = 'Illustrative offline practice. Your response is submitted separately.'; container.append(note);
+      if (typeof config.instructions === 'string' && config.instructions) {
+        const instructions = document.createElement('p');
+        instructions.textContent = config.instructions;
+        container.append(instructions);
+      }
+      const note = document.createElement('p'); note.textContent = 'Optional practice. Submit your response in the lesson.'; container.append(note);
       const controls = document.createElement('div'); controls.className = 'treehouse-learning-asset-controls'; container.append(controls);
       const inputs = {}; let step = 0; let board = [...START]; const moveListeners = [];
       listeners.push(()=>moveListeners.splice(0).forEach(remove=>remove()));

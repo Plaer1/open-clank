@@ -38,7 +38,7 @@ def environment_path(name: str, app: Path = APP_ROOT) -> Path:
 
 
 def load_source_environment(app: Path = APP_ROOT) -> None:
-    if getattr(sys, "frozen", False) or os.environ.get("OPEN_CLANK_TESTING") == "1":
+    if getattr(sys, "frozen", False):
         return
     root = profile_root(app)
     env_file = root / ".env"
@@ -50,8 +50,6 @@ def load_source_environment(app: Path = APP_ROOT) -> None:
     # location when the selected dotenv predates the source layout change.
     inherited = set(os.environ)
     load_dotenv(env_file, encoding="utf-8-sig", override=False)
-    if "OPEN_CLANK_TESTING" not in inherited:
-        os.environ.pop("OPEN_CLANK_TESTING", None)
     if root == app:
         return
     path_settings = {

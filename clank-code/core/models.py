@@ -108,7 +108,8 @@ class Session:
     def _history(self, messages: List[ChatMessage]):
         self.history = messages
 
-    def add_message(self, message: ChatMessage, *, origin_admission=None, connector_guard=None, channel_guard=None, tui_guard=None):
+    def add_message(self, message: ChatMessage, *, origin_admission=None, connector_guard=None, channel_guard=None,
+                    tui_guard=None, native_reply=None):
         """
         Add a message to this session.
 
@@ -120,7 +121,7 @@ class Session:
             from src.openclank.chat_source_bridge import HostOriginAdmission
             if type(origin_admission) is not HostOriginAdmission:
                 raise TypeError("trusted host origin admission required")
-        if (channel_guard is not None or tui_guard is not None) and _SESSION_MANAGER_INSTANCE is None:
+        if (channel_guard is not None or tui_guard is not None or native_reply is not None) and _SESSION_MANAGER_INSTANCE is None:
             raise RuntimeError('Channel persistence authority unavailable')
         with self._history_lock:
             if _SESSION_MANAGER_INSTANCE:
@@ -139,6 +140,7 @@ class Session:
                     if connector_guard is not None: kwargs['connector_guard'] = connector_guard
                     if channel_guard is not None: kwargs['channel_guard'] = channel_guard
                     if tui_guard is not None: kwargs['tui_guard'] = tui_guard
+                    if native_reply is not None: kwargs['native_reply'] = native_reply
                     persisted = _SESSION_MANAGER_INSTANCE._persist_message(self.id, message, **kwargs)
                     if not persisted:
                         raise RuntimeError(f"Session {self.id} no longer exists")

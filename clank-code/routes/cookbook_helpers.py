@@ -11,7 +11,7 @@ import shlex
 from pathlib import Path
 
 from fastapi import HTTPException
-from pydantic import BaseModel
+from pydantic import AliasChoices, BaseModel, Field
 
 from routes._validators import validate_remote_host, validate_ssh_port
 from core.platform_compat import _ssh_exec_argv
@@ -1073,7 +1073,7 @@ class ModelDownloadRequest(BaseModel):
     ssh_port: str | None = None    # e.g. "8022" for Termux
     platform: str | None = None    # "linux", "termux", or "windows"
     local_dir: str | None = None   # base dir to download into (a per-model subfolder is created under it); None = default HF cache
-    disable_hf_transfer: bool = False  # skip the Rust hf_transfer downloader — slower but far more reliable on large files (used by retries)
+    conservative_download: bool = Field(default=False, validation_alias=AliasChoices("conservative_download", "disable_hf_transfer"))
 
 
 class ServeRequest(BaseModel):
@@ -1102,8 +1102,8 @@ def _parse_serve_phase(snapshot: str, task_type: str = "serve") -> dict:
 
     load_matches = re.findall(r'Loading safetensors.*?(\d+)%', flat)
     # Prefer "Downloading (incomplete total...)" (real aggregate bytes) over
-    # "Fetching N files" (whole-file count, lags with hf_transfer's chunked pulls).
-    downloading_matches = re.findall(r'Downloading.*?(\d+)%', flat)
+    # "Fetching N files" (whole-file count, counts completed files).
+    downloading_matches = re.findall(r'(?:Reconstructing|Downloading(?! bytes)).*?(\d+)%', flat)
     fetching_matches = re.findall(r'Fetching.*?(\d+)%', flat)
     dl_matches = downloading_matches if downloading_matches else fetching_matches
     # Match "Avg generation throughput: X tokens/s, Running: N reqs" (with line-wrap tolerance)
@@ -1304,8 +1304,8 @@ def _diagnose_serve_output(text: str) -> dict | None:
         ),
         (
             r"Either a revision or a version must be specified|transformers\.integrations\.hub_kernels|kernels/layer",
-            "vLLM/Transformers kernel package mismatch.",
-            [{"label": "update vLLM, Transformers, and kernels on this server", "op": "dependency", "package": "vllm transformers kernels"}],
+            "Transformers/kernels package mismatch.",
+            [{"label": "rerun the selected serving backend's recipe in Cookbook Dependencies on this server", "op": "manual"}],
         ),
         (
             r"Address already in use|bind.*address.*in use",
@@ -1338,7 +1338,7 @@ def _diagnose_serve_output(text: str) -> dict | None:
             r"Please ensure sgl_kernel is properly installed",
             "SGLang native kernel/runtime is missing or mismatched on this server.",
             [
-                {"label": "repair sglang-kernel in this Python environment", "op": "dependency", "package": "sglang-kernel"},
+                {"label": "repair sglang-kernel using the installed SGLang version's requirement", "op": "manual"},
                 {"label": "install OS packages: libnuma-dev python3.12-dev build-essential", "op": "manual"},
                 {"label": "if libnvrtc is still missing, install the matching CUDA/NVRTC runtime on this host", "op": "manual"},
             ],

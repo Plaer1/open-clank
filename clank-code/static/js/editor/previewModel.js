@@ -403,3 +403,21 @@ export function fastfileDetails(result, ref, revision, generation) {
     `Compressed source SHA-256: ${result.contentSHA256}`,
     'Candidates are not verified assets. No match does not prove absence; payload integrity was not checked.', ...rows].join('\n');
 }
+
+export function normalizeRecordingCoverage(value, jobID) {
+  if (!value || value.version !== 1 || !/^[a-f0-9]{32}$/.test(jobID || '') || value.jobID !== jobID || value.inputEvents !== 'unavailable') return null;
+  const {video,audio}=value;
+  const count=n=>Number.isSafeInteger(n) && n >= 0;
+  const size=video?.outputPixels;
+  if (video?.state !== 'observed' || video.upstreamLoss !== 'unknown' || !count(video.encodedBuffers) ||
+      !count(video.missingTimestampBuffers) || video.missingTimestampBuffers > video.encodedBuffers ||
+      !(size === null || Array.isArray(size) && size.length === 2 && size.every(n=>count(n) && n > 0))) return null;
+  if (!['observed','not_selected','unavailable'].includes(audio?.state) || audio.physicalSync !== 'unknown' || !Array.isArray(audio.tracks) ||
+      audio.tracks.length > 2 || (audio.state === 'observed') !== Boolean(audio.tracks.length) ||
+      audio.tracks.some(track=>!['microphone','system_output'].includes(track?.kind) || !count(track.submittedFrames)) ||
+      new Set(audio.tracks.map(track=>track.kind)).size !== audio.tracks.length) return null;
+  return {
+    video:{size:size && [...size],encodedBuffers:video.encodedBuffers,missingTimestampBuffers:video.missingTimestampBuffers},
+    audio:{state:audio.state,tracks:audio.tracks.map(({kind,submittedFrames})=>({kind,submittedFrames}))},
+  };
+}

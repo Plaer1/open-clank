@@ -1,4 +1,6 @@
-# Choose a practical route
+# Game project options
+
+Choose the project that fits what you want to make. The first two routes build a game you can run. The third adds an item and recipe to an existing game.
 
 - [Godot](#treehouse-unit=games%3Agodot%3Aproject-and-scenes): build a small drawn game, then return to movement, events and playtesting.
 - [Rust/Bevy](#treehouse-unit=games%3Arust-games%3Apinned-project): start with one window, then components, collision and a local executable.

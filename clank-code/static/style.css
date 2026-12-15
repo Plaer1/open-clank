@@ -18,7 +18,8 @@
 :root {
   /* Edge hardness 50 preserves every existing finite corner radius. */
   --theme-radius-scale: 1;
-  /* Core palette */
+  /* Core palette, accent, syntax and advanced tokens of the default theme. */
+  /* themes:root-tokens */
   --bg: #191A1E;
   --fg: #FFF4D6;
   --panel: #25272C;
@@ -31,42 +32,20 @@
   --accent-selection: #F6BE48;
   --accent-disabled: #C4A46A;
   --accent-error: #FF776E;
-  --font-family: 'Liga Comic Mono', 'Fira Code', monospace;
-  /* Were `var(--green)` / `var(--warn)` — self-referential, so they
-     resolved to invalid and every site fell back to its own literal
-     (or, for sites with no fallback, painted as transparent/inherit).
-     Anchor them to real hex so the token layer actually works. */
-  --green: #A8DE53;
-  --warn: #F6BE48;
-
-  /* Syntax highlighting */
-  --hl-bg: #101114;
-  --hl-fg: #FFF4D6;
-  --hl-keyword: #ED6AB0;
-  --hl-string: #F6BE48;
-  --hl-comment: #AEB5BD;
-  --hl-function: #62C7E8;
-  --hl-number: #FF776E;
-  --hl-builtin: #A8DE53;
-  --hl-variable: #FFF4D6;
-  --hl-params: #8AB7FF;
-
-  /* Semantic colors */
-  --color-error: #FF776E;
-  --color-error-light: #FFA099;
-  --color-success: #8DD85D;
-  --color-warning: #F6BE48;
-  --color-danger: #FF776E;
-  --color-recording: #ff3b30;
-  --color-recording-hover: #d63031;
-  --color-muted: #C1C5CB;
-  --color-muted-alt: #959BA4;
   --color-accent: #F6BE48;
-  --color-agent-active: #8DD85D;
-  --color-blind-orange: #ff9800;
-  --color-save-green: var(--color-success);
-  --color-link-hover: #62C7E8;
-  --color-subheader: #C1C5CB;
+  --color-error: #FF776E;
+  --color-danger: #FF776E;
+  --color-success: #8DD85D;
+  --hl-bg: #101013;
+  --hl-fg: #FFF4D6;
+  --hl-keyword: #f075c5;
+  --hl-string: #eac886;
+  --hl-comment: #e6b120;
+  --hl-function: #79b3ec;
+  --hl-number: #e29c78;
+  --hl-builtin: #70dbdb;
+  --hl-variable: #f1f7de;
+  --hl-params: #fdeab4;
   --user-bubble-bg: #30333A;
   --ai-bubble-bg: #25272C;
   --bubble-border: #555A62;
@@ -81,6 +60,29 @@
   --code-bg: #101114;
   --code-fg: #FFF4D6;
   --toggle-active: #A8DE53;
+  --font-family: 'Comic Clank', sans-serif;
+  /* /themes:root-tokens */
+  --font-mono: 'Comic Clank Mono', 'Fira Code', ui-monospace, monospace;
+  --mono: var(--font-mono);
+  /* Were `var(--green)` / `var(--warn)` — self-referential, so they
+     resolved to invalid and every site fell back to its own literal
+     (or, for sites with no fallback, painted as transparent/inherit).
+     Anchor them to real hex so the token layer actually works. */
+  --green: #A8DE53;
+  --warn: #F6BE48;
+
+  /* Semantic colors */
+  --color-error-light: #FFA099;
+  --color-warning: #F6BE48;
+  --color-recording: #ff3b30;
+  --color-recording-hover: #d63031;
+  --color-muted: #C1C5CB;
+  --color-muted-alt: #959BA4;
+  --color-agent-active: #8DD85D;
+  --color-blind-orange: #ff9800;
+  --color-save-green: var(--color-success);
+  --color-link-hover: #62C7E8;
+  --color-subheader: #C1C5CB;
   --select-bg: var(--bg);
   --select-fg: var(--fg);
   --select-option-bg: color-mix(in srgb, var(--panel) 74%, var(--bg));
@@ -125,7 +127,7 @@ body {
      below so left + right docks can coexist without skewing the whole body. */
   transition: padding-left 160ms cubic-bezier(0.22, 0.61, 0.36, 1),
               padding-right 160ms cubic-bezier(0.22, 0.61, 0.36, 1);
-  font-family: var(--font-family, 'Fira Code', monospace);
+  font-family: var(--font-family, sans-serif);
   display: flex;
   height: 100%;
   height: 100dvh; /* dynamic viewport height — adapts when mobile keyboard opens */
@@ -137,14 +139,12 @@ body {
 @font-face { font-family: 'Fira Code'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/FiraCode-Regular.woff2') format('woff2'); }
 @font-face { font-family: 'Fira Code'; font-weight: 600; font-style: normal; font-display: swap; src: url('/static/fonts/FiraCode-SemiBold.woff2') format('woff2'); }
 
-/* Clanker typography is bundled so the themes never depend on host fonts. */
-@font-face { font-family: 'Liga Comic Mono'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/LigaComicMono-Regular.woff2') format('woff2'); }
-
 /* Self-hosted OpenDyslexic — dyslexia-friendly accessibility font option (SIL OFL 1.1) */
 @font-face { font-family: 'OpenDyslexic'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/OpenDyslexic-Regular.woff2') format('woff2'); }
 @font-face { font-family: 'OpenDyslexic'; font-weight: 700; font-style: normal; font-display: swap; src: url('/static/fonts/OpenDyslexic-Bold.woff2') format('woff2'); }
 
 /* Code block baseline */
+pre, code, kbd, samp, .hljs { font-family: var(--font-mono); }
 pre, code, .hljs {
   font-size: 0.95em;
   line-height: 1.5;
@@ -2274,7 +2274,7 @@ body.bg-pattern-clanker-emoji-rain {
       max-height: 60px;
       overflow: hidden;
     }
-    #welcome-screen > *, #welcome-screen::after { flex-shrink: 0; }
+    #welcome-screen > * { flex-shrink: 0; }
     #welcome-screen .welcome-tip {
       flex: none;
       overflow-wrap: anywhere;
@@ -2386,7 +2386,7 @@ body.bg-pattern-clanker-emoji-rain {
     }
     /* Lift the composer gradually as its own pane gains vertical space. */
     .chat-container .chat-input-bar {
-      margin-bottom: clamp(10px, calc((var(--composer-pane-height, 100dvh) - 580px) * .5), calc(var(--composer-pane-height, 100dvh) * .32));
+      margin-bottom: clamp(8px, calc((var(--composer-pane-height, 100dvh) - 1440px) * .2), 128px);
       transition: max-width 0.3s ease;
     }
     .chat-container.welcome-active .chat-input-bar {
@@ -2418,13 +2418,13 @@ body.bg-pattern-clanker-emoji-rain {
       }
       .chat-container.welcome-active:has(.input-icon-btn.expanded) #welcome-screen,
       .chat-container.welcome-active:has(.send-btn.newchat-expanded) #welcome-screen,
-      .chat-container.welcome-active:has(#model-picker-wrap:not(.picker-auto-hidden) .model-picker-menu:not(.hidden)) #welcome-screen {
+      .chat-container.welcome-active:has(#model-picker-wrap .model-picker-menu:not(.hidden)) #welcome-screen {
         opacity: 0.45;
         transform: scale(0.94);
       }
       .chat-container.welcome-active:has(.input-icon-btn.expanded) #welcome-screen .welcome-tip,
       .chat-container.welcome-active:has(.send-btn.newchat-expanded) #welcome-screen .welcome-tip,
-      .chat-container.welcome-active:has(#model-picker-wrap:not(.picker-auto-hidden) .model-picker-menu:not(.hidden)) #welcome-screen .welcome-tip {
+      .chat-container.welcome-active:has(#model-picker-wrap .model-picker-menu:not(.hidden)) #welcome-screen .welcome-tip {
         opacity: 0.14;
       }
       .chat-container.welcome-active textarea#message {
@@ -2689,7 +2689,7 @@ body.bg-pattern-clanker-emoji-rain {
       position: relative;
       line-height: 1.4;
       font-size: 0.95em;
-      font-family: 'Fira Code', 'Courier New', monospace;
+      font-family: var(--font-mono);
       min-height: 38px;
       max-width: 100%;
       margin: 8px 0;
@@ -2792,26 +2792,26 @@ body.bg-pattern-clanker-emoji-rain {
 	    .plan-mode-status-toggle:hover {
 	      background: color-mix(in srgb, var(--accent, var(--red)) 30%, transparent);
 	    }
-	    .chat-input-top > .model-picker-wrap {
-	      position: absolute;
-	      top: 0;
-	      right: 0;
-	      z-index: 250;
-      transform-origin: top right;
-	      transition: opacity 0.22s ease, transform 0.22s ease;
-	      will-change: opacity, transform;
-	    }
-	    body.plan-mode-active .chat-input-top > .model-picker-wrap {
-	      opacity: 0;
-	      pointer-events: none;
-	      transform: translateY(-4px) scale(0.96);
-	    }
-    .chat-input-top > .model-picker-wrap.model-picker-autohide,
-    .chat-input-top > .model-picker-wrap.picker-auto-hidden {
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(-4px) scale(0.96);
+    #model-picker-effort { font-size: .95em; white-space: nowrap; }
+    #model-picker-effort::before { content: ' · '; }
+    .mp-effort { border-block-end: 1px solid var(--border); padding: 4px; }
+    .mp-effort button, .mp-effort label {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      color: var(--fg);
+      background: transparent;
+      font: inherit;
+      border: 0;
+      cursor: pointer;
     }
+    .mp-effort button:disabled { cursor: default; }
+    #chat-thinking-value { margin-inline-start: auto; }
+    #chat-thinking-toggle[aria-expanded="true"] > :last-child { transform: rotate(90deg); }
+    #chat-thinking-choices { padding: 0; margin: 0; border: 0; }
+    .mp-effort label:hover { background: var(--sidebar-bg, var(--panel)); }
     .ghost-text-overlay {
       position: absolute;
       top: 0;
@@ -2869,6 +2869,7 @@ body.bg-pattern-clanker-emoji-rain {
     }
     .composer-height-handle:is(:hover,:focus-visible)::after { background: var(--accent); }
     #chat-container .chat-input-bar textarea#message {
+      field-sizing: content;
       min-height: max(24px,var(--composer-height-floor,0px));
       max-height: var(--composer-height-limit,48dvh);
       transition: none;
@@ -2887,7 +2888,18 @@ body.bg-pattern-clanker-emoji-rain {
        including split panes. */
     .chat-input-bar { container-type: inline-size; container-name: chatbar; }
     @container chatbar (max-width: 260px) {
-      #model-picker-wrap { display: none !important; }
+      #model-picker-btn #model-picker-label { max-width: 5ch; }
+      #model-picker-wrap { position: static; }
+      #model-picker-menu {
+        inset-inline: 0;
+        bottom: calc(100% + 4px);
+        min-width: 0;
+        max-width: none;
+        max-height: 50dvh;
+        overflow: auto;
+      }
+      .chat-input-bottom { flex-wrap: wrap; }
+      .chat-input-right { margin-inline-start: auto; }
     }
     .chat-input-left {
       display: flex;
@@ -3177,6 +3189,20 @@ body.bg-pattern-clanker-emoji-rain {
     }
     #overflow-doc-btn.has-docs.active {
       background: color-mix(in srgb, var(--accent, var(--red)) 12%, transparent);
+    }
+    #chat-stop-work[hidden],
+    #chat-stop-work[data-main-active="true"]:has(+ .send-btn[data-mode="streaming"]:not([data-phase="queue"])) {
+      display: none;
+    }
+    #chat-stop-work {
+      color: var(--fg);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      min-width: 32px;
+      min-height: 32px;
+      opacity: 1;
+      justify-content: center;
+      align-items: center;
     }
     .send-btn {
       /* Prefer the theme accent (--red). A stored custom `--send-btn-bg`
@@ -4350,6 +4376,13 @@ body.bg-pattern-clanker-emoji-rain {
       display: inline-flex; align-items: center; justify-content: center;
     }
     .footer-copy-btn:hover { color:var(--accent); }
+    .user-message-copy { min-width: 24px; min-height: 24px; }
+    @media (hover: hover) and (pointer: fine) {
+      .msg-user:not(:hover):not(:focus-within) .user-message-copy { opacity: 0; pointer-events: none; }
+    }
+    @media (hover: none), (pointer: coarse) {
+      .user-message-copy { min-width: 36px; min-height: 36px; }
+    }
     .footer-open-imps-btn {
       gap: 4px;
       font-size: 11px;
@@ -4823,7 +4856,7 @@ body.bg-pattern-clanker-emoji-rain {
     }
     .code-runner-pre {
       margin:0; padding:0;
-      font-family:'Fira Code', 'Courier New', monospace;
+      font-family: var(--font-mono);
       font-size:0.9em; line-height:1.5;
       white-space:pre-wrap; word-break:break-word;
       color:var(--fg);
@@ -6594,7 +6627,7 @@ body.bg-pattern-clanker-emoji-rain {
       border-radius: calc(4px * var(--theme-radius-scale, 1));
       background: var(--bg);
       color: var(--fg);
-      font-family: 'Fira Code', monospace;
+      font-family: inherit;
       font-size: 10.2px; /* 15% smaller than 12px */
       cursor: pointer;
       transition: all 0.2s ease;
@@ -7335,7 +7368,7 @@ pre { background: var(--code-bg, var(--hl-bg, #282c34)) !important; }
       outline: none;
       color: var(--fg);
       font-size: 16px;
-      font-family: 'Fira Code', monospace;
+      font-family: inherit;
       padding: 14px 16px;
       box-sizing: border-box;
     }
@@ -7989,8 +8022,7 @@ pre { background: var(--code-bg, var(--hl-bg, #282c34)) !important; }
     .cmp-prov-select {
       flex: 0 0 auto; width: 120px; font-size: 0.8em;
     }
-    /* Eval-prompts picker — only shown during compare; absolute top-right
-       inside .chat-input-top, matching .model-picker-wrap's slot. */
+    /* Compare keeps its evaluation prompts beside the draft. */
     .chat-input-top > .cmp-eval-wrap {
       position: absolute;
       top: -2px; right: 0;
@@ -8693,7 +8725,15 @@ pre { background: var(--code-bg, var(--hl-bg, #282c34)) !important; }
     }
 
     /* ── Print / PDF Export ── */
+    .chat-print-transcript { display: none; }
     @media print {
+      html, body { height: auto !important; overflow: visible !important; }
+      body:has(> .chat-print-transcript) { display: block !important; position: static !important; }
+      body:has(> .chat-print-transcript) > :not(.chat-print-transcript) { display: none !important; }
+      .chat-print-transcript { display: block; width: 100%; }
+      .chat-print-transcript .msg { display: block; max-width: none; content-visibility: visible; }
+      .chat-print-transcript pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+      .chat-print-transcript .thinking-content { display: block; max-height: none; overflow: visible; }
       body { background: #fff !important; color: #000 !important; }
       #sidebar, .sidebar, #icon-rail, .hamburger-btn, #sidebar-backdrop, .chat-input-bar, .input-bar-wrapper,
       #welcome-screen, .chat-top-bar, .chat-meta-overlay, .msg-footer,
@@ -9301,7 +9341,7 @@ button.hamburger {
   max-height: 120px;
   resize: none;
   font-size: 13px !important;
-  overflow-y: auto !important;
+  overflow-y: auto;
   line-height: 1.4 !important;
   font-family: inherit !important;
 }
@@ -12076,7 +12116,7 @@ textarea.memory-add-input {
   cursor: pointer;
   border: 1px solid transparent;
   line-height: 16px;
-  font-family: 'Fira Code', monospace;
+  font-family: inherit;
   transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease, filter 0.12s ease;
   user-select: none;
 }
@@ -12534,7 +12574,7 @@ textarea.memory-add-input {
 }
 
 @media (max-width: 768px) {
-  .memory-category-filters:has(.memory-cat-chip),
+  .memory-category-filters:has(.memory-cat-chip) {
     flex-wrap: nowrap !important;
     overflow-x: auto;
     overflow-y: hidden;
@@ -12542,10 +12582,10 @@ textarea.memory-add-input {
     scrollbar-width: none;
     touch-action: pan-x;
   }
-  .memory-category-filters:has(.memory-cat-chip)::-webkit-scrollbar,
+  .memory-category-filters:has(.memory-cat-chip)::-webkit-scrollbar {
     display: none;
   }
-  .memory-category-filters:has(.memory-cat-chip) .memory-cat-chip,
+  .memory-category-filters:has(.memory-cat-chip) .memory-cat-chip {
     flex: 0 0 auto;
   }
 }
@@ -14418,10 +14458,19 @@ mark.doc-find-mark.current {
   color: var(--fg);
   opacity: 0.25;
 }
-/* Show real text when selecting so copy/paste is visible */
-.doc-editor-textarea::selection {
-  color: var(--fg);
-  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+/* CodeMirror paints its own translucent accent behind syntax-colored text. */
+@media (forced-colors: none) {
+  ::selection {
+    background-color: color-mix(in srgb, var(--accent) 40%, var(--fg));
+    color: var(--bg);
+  }
+  @supports (color: contrast-color(red)) {
+    ::selection {
+      background-color: var(--accent);
+      color: contrast-color(var(--accent));
+    }
+  }
+  .cm-editor ::selection { color: inherit; }
 }
 
 /* ---- Selection indicator badge ---- */
@@ -14804,7 +14853,7 @@ mark.doc-find-mark.current {
   background: var(--bg);
   border-radius: calc(4px * var(--theme-radius-scale, 1));
   padding: 6px 8px;
-  font-family: var(--code-font, monospace);
+  font-family: var(--code-font, var(--font-mono));
   font-size: 11px;
   margin-bottom: 8px;
   max-height: 100px;
@@ -14893,7 +14942,7 @@ mark.doc-find-mark.current {
   z-index: 5;
   overflow-y: auto;
   padding: 8px 12px;
-  font-family: 'Fira Code', monospace;
+  font-family: var(--font-mono);
   font-size: 0.85rem;
   line-height: 1.5;
   opacity: 0;
@@ -15383,7 +15432,7 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
   padding: 6px 12px 8px;
   max-height: 200px;
   overflow: auto;
-  font-family: 'Fira Code', 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: 0.85em;
   line-height: 1.5;
   position: relative;
@@ -17238,28 +17287,30 @@ body.chat-workspace-hidden .chat-workspace-restore {
   z-index: 11001;
 }
 
-#welcome-screen .welcome-sub,
-#welcome-screen .welcome-tip,
-body.theme-clanker-dark #welcome-screen .welcome-sub,
-body.theme-clanker-light #welcome-screen .welcome-sub,
-body.theme-clanker-dark #welcome-screen .welcome-tip,
-body.theme-clanker-light #welcome-screen .welcome-tip {
+#welcome-screen {
+  box-sizing: border-box;
+  max-width: min(32rem, calc(100% - 16px));
+  padding: clamp(12px, 2.5vmin, 22px) clamp(14px, 4vmin, 32px);
+  isolation: isolate;
+}
+.welcome-outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  z-index: -1;
+  pointer-events: none;
+  fill: color-mix(in srgb, var(--panel, var(--bg)) 82%, transparent);
+  stroke: color-mix(in srgb, var(--fg) 55%, var(--panel, var(--bg)));
+  stroke-width: 1.5px;
+}
+.welcome-stripe-tail { display: none; }
+#welcome-screen :is(.welcome-sub, .welcome-tip) {
   color: var(--fg);
   opacity: 1;
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
-  border-radius: calc(12px * var(--theme-radius-scale, 1));
-  padding: 6px 10px;
-  box-shadow: 0 4px 16px color-mix(in srgb, #000 22%, transparent);
 }
-/* Re-sampling the animated background behind two nearly opaque labels on
-   every frame is expensive for software compositors. Glass remains opt-in. */
-body.theme-frosted #welcome-screen :is(.welcome-sub, .welcome-tip) {
-  backdrop-filter: blur(8px);
-}
-#welcome-screen .welcome-tip,
-body.theme-clanker-dark #welcome-screen .welcome-tip,
-body.theme-clanker-light #welcome-screen .welcome-tip { margin-top: 12px; }
+#welcome-screen .welcome-tip { margin-top: 12px; }
 #incognito-btn {
   background: color-mix(in srgb, var(--bg) 94%, transparent);
   box-shadow: 0 3px 12px color-mix(in srgb, #000 18%, transparent);
@@ -17970,7 +18021,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   display: none;
   position: relative;
   padding: 8px 12px;
-  font-family: 'Berkeley Mono', 'SF Mono', 'Fira Code', monospace;
+  font-family: var(--font-mono);
   font-size: 9.5px;
   line-height: 1.5;
   color: var(--code-fg, var(--hl-fg, var(--fg)));
@@ -18039,7 +18090,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
      modal font, which is the app font (Fira Code) on mobile and Inter on
      desktop (.modal-content's Inter rule is inside @media min-width:769px).
      Mirror that here so all three footers match in both contexts. */
-  font-family: var(--font-family, 'Fira Code', monospace);
+  font-family: var(--font-family, sans-serif);
   transition: border-color 0.15s, color 0.15s;
 }
 @media (min-width: 769px) {
@@ -18794,7 +18845,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
 .skills-audit-summary { font-size: 11px; opacity: 0.7; margin-bottom: 4px; }
 .skills-audit-log {
   max-height: 22vh; overflow-y: auto;
-  font-family: ui-monospace, 'SF Mono', 'Fira Code', monospace;
+  font-family: var(--font-mono);
   font-size: 10.5px; line-height: 1.5; opacity: 0.8;
 }
 /* ── Skill test monitor + AI eval verdict ── */
@@ -18804,7 +18855,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   min-height: 120px;
   max-height: 48vh;
   overflow-y: auto;
-  font-family: ui-monospace, 'SF Mono', 'Fira Code', monospace;
+  font-family: var(--font-mono);
   font-size: 9.5px;
   line-height: 1.45;
   padding: 8px 10px;
@@ -18872,7 +18923,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   width: 100%;
   box-sizing: border-box;
   resize: none;
-  font-family: ui-monospace, 'SF Mono', 'Fira Code', monospace;
+  font-family: var(--font-mono);
   font-size: 11.5px;
   line-height: 1.5;
   padding: 8px;
@@ -19551,7 +19602,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   background: color-mix(in srgb, var(--fg) 4%, transparent);
   border: 1px solid var(--border);
   border-radius: calc(6px * var(--theme-radius-scale, 1));
-  font-family: 'Fira Code', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   white-space: pre-wrap;
   word-break: break-all;
@@ -19629,7 +19680,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   background: color-mix(in srgb, var(--fg) 4%, transparent);
   border: 1px solid var(--border);
   border-radius: calc(6px * var(--theme-radius-scale, 1));
-  font-family: 'Fira Code', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   white-space: pre-wrap;
   word-break: break-all;
@@ -23785,7 +23836,10 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
 .settings-appearance-panel:not(.hidden) {
   display: flex;
 }
-.settings-theme-card { order: 0 !important; }
+/* The panel is a column of cards; none may shrink below its content, or a
+   long theme editor (the Starfield settings) would paint over the cards after it. */
+.settings-appearance-panel > * { flex-shrink: 0; }
+.settings-theme-card { order: 0 !important; flex: none; min-width: 0; }
 /* S31: the theme editor has one live DOM owner.  theme.js reparents the
    existing editor into this Settings card so old launchers can navigate here
    without creating a second copy of its controls. */
@@ -27765,7 +27819,7 @@ details.hwfit-serve-advanced > .hwfit-serve-checks:last-of-type {
 .ge-dep-notice-text { flex: 1 1 auto; line-height: 1.4; }
 .ge-dep-notice-text strong { display: block; margin-bottom: 2px; }
 .ge-dep-notice-text code {
-  font-family: 'Fira Code', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   padding: 1px 4px;
   border-radius: calc(3px * var(--theme-radius-scale, 1));
@@ -31486,10 +31540,11 @@ button .spinner-whirlpool {
 
 /* Prefer local/system emoji fonts; avoid remote font providers. */
 .doc-editor-textarea, .doc-editor-highlight, #doc-editor-code,
-.doc-md-preview, .doc-csv-preview {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', monospace;
+.doc-csv-preview {
+  font-family: var(--font-mono);
   font-variant-emoji: text;
 }
+.doc-md-preview { font-family: var(--font-family, sans-serif); }
 /* Preview panes claim the editor's space so the action footer stays pinned
    at the bottom of the pane even when the rendered content is short
    (shorter table, single-paragraph markdown, etc). */
@@ -33128,10 +33183,9 @@ body.doc-find-active mark.doc-find-mark.current {
 .code-tree-more { width:calc(100% - 14px); margin:3px 0 3px 14px; border:0; border-radius:calc(4px * var(--theme-radius-scale, 1)); padding:5px 7px; background:transparent; color:inherit; cursor:pointer; text-align:left; font:inherit; font-size:10px; opacity:.6; }
 .code-tree-more:hover, .code-tree-more:focus-visible { background:color-mix(in srgb, var(--fg) 8%, transparent); opacity:1; outline:0; }
 
-/* Unified Files navigator. It uses the shared Open Clank in-app window and
+/* Unified Files navigator. It uses the shared Editor workspace and
    theme variables. Host/provider content thumbnails may fill the preview
    surface; all navigation and type glyphs remain Open Clank's own. */
-.files-window .copal-view { display:flex; overflow:hidden; padding:0; }
 .files-shell { flex:1; min-width:0; min-height:0; display:grid; grid-template-columns:var(--files-sidebar-width, 220px) 6px minmax(0, 1fr); grid-template-rows:minmax(0, 1fr); background:var(--bg); color:var(--fg); }
 .files-sidebar { min-width:0; min-height:0; overflow:auto; overscroll-behavior:contain; border-right:1px solid var(--border); background:color-mix(in srgb, var(--panel) 82%, var(--bg)); scrollbar-gutter:stable; }
 .files-sidebar-section { min-width:0; padding:8px 6px 4px; }
@@ -33199,7 +33253,7 @@ body.doc-find-active mark.doc-find-mark.current {
 .files-preview-time { min-width:75px; opacity:.62; font-size:10px; font-variant-numeric:tabular-nums; }
 .files-preview-meta { width:100%; margin:0 0 6px; color:color-mix(in srgb, var(--fg) 60%, transparent); font-size:10px; }
 .files-preview-media-meta { margin:0; text-align:center; }
-.files-preview-text { width:100%; max-height:240px; overflow:auto; margin:0; white-space:pre-wrap; font:12px/1.5 var(--font-family, ui-monospace, monospace); }
+.files-preview-text { width:100%; max-height:240px; overflow:auto; margin:0; white-space:pre-wrap; font:12px/1.5 var(--font-mono); }
 .files-preview-loading, .files-preview-error { padding:12px; font-size:11px; }
 .files-preview-error { color:var(--accent-error, #ef7d8b); }
 .code-editor-save-error { display:flex; align-items:center; gap:8px; padding:6px 10px; border-bottom:1px solid color-mix(in srgb, var(--accent-error, #ef7d8b) 40%, var(--border)); background:color-mix(in srgb, var(--accent-error, #ef7d8b) 9%, transparent); color:var(--accent-error, #ef7d8b); font-size:11px; }
@@ -33323,12 +33377,21 @@ body.doc-find-active mark.doc-find-mark.current {
 .code-editor-tab-path { max-width:45vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; opacity:.42; font-size:10px; }
 .code-editor-language { margin-left:auto; opacity:.5; font-size:10px; white-space:nowrap; }
 .code-editor-save { margin-left:auto; padding:4px 8px; }
-.code-editor-textarea { flex:1; width:100%; min-height:0; resize:none; border:0; outline:0; padding:18px 22px 40px; background:var(--code-bg, #101114); color:var(--code-fg, var(--fg)); caret-color:var(--brand-color, var(--red)); font:13px/1.6 var(--font-family, ui-monospace, SFMono-Regular, Menlo, monospace); tab-size:2; white-space:pre; overflow:auto; }
+.code-editor-textarea { flex:1; width:100%; min-height:0; resize:none; border:0; outline:0; padding:18px 22px 40px; background:var(--code-bg, #101114); color:var(--code-fg, var(--fg)); caret-color:var(--brand-color, var(--red)); font:13px/1.6 var(--font-mono); tab-size:2; white-space:pre; overflow:auto; }
 .code-editor-codemirror { flex:1; min-width:0; min-height:0; overflow:hidden; background:var(--code-bg, #101114); color:var(--code-fg, var(--fg)); }
 .code-editor-codemirror .cm-editor { height:100%; background:transparent; color:var(--code-fg, var(--fg)); }
-.code-editor-codemirror .cm-scroller { font:13px/1.6 var(--font-family, ui-monospace, SFMono-Regular, Menlo, monospace); }
+.code-editor-codemirror .cm-scroller { font:13px/1.6 var(--font-mono); }
 .code-editor-codemirror .cm-content { padding:18px 22px 40px; }
 .code-editor-loading { display:grid; place-items:center; height:100%; min-height:120px; opacity:.58; font-size:12px; }
+.copal-text-start {
+  box-sizing:border-box; inline-size:min(100%, 34rem); margin:auto;
+  padding:clamp(12px, 4%, 28px); min-inline-size:0; max-block-size:100%; overflow:auto;
+}
+.copal-text-start h2 { margin:0 0 12px; font-size:1.25rem; }
+.copal-text-start h3 { margin:20px 0 6px; font-size:.95rem; }
+.copal-text-start-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.copal-text-start-recent { display:grid; gap:2px; }
+.copal-text-start-recent .copal-doc-row { text-align:start; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .code-editor-empty { margin:auto; max-width:380px; padding:28px; text-align:center; opacity:.7; }
 .code-editor-empty-mark { color:var(--brand-color, var(--red)); font-size:42px; margin-bottom:10px; }
 .code-editor-empty h2 { margin:0 0 8px; font-size:18px; }
@@ -40229,7 +40292,7 @@ body.theme-frosted .modal {
 .slash-ac-row:hover { background-color: color-mix(in srgb, var(--accent, var(--red)) 10%, transparent); }
 .slash-ac-row-sel  { background-color: color-mix(in srgb, var(--accent, var(--red)) 14%, transparent); }
 .slash-ac-token {
-  font-family: 'Fira Code', ui-monospace, monospace;
+  font-family: var(--font-mono);
   color: var(--accent, var(--red));
   font-weight: 600;
   flex-shrink: 0;
@@ -40244,7 +40307,7 @@ body.theme-frosted .modal {
 }
 .slash-ac-usage {
   color: var(--fg-muted, #888);
-  font-family: 'Fira Code', ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   opacity: 0.55;
   flex-shrink: 0;
@@ -40255,7 +40318,7 @@ body.theme-frosted .modal {
   font-style: italic;
 }
 .slash-ac-empty code {
-  font-family: 'Fira Code', ui-monospace, monospace;
+  font-family: var(--font-mono);
   color: var(--accent, var(--red));
 }
 
@@ -40850,7 +40913,7 @@ body.theme-frosted .modal {
   border: 1px solid var(--border);
   border-radius: calc(6px * var(--theme-radius-scale, 1));
   padding: 12px;
-  font-family: Consolas, 'Fira Code', Monaco, 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   height: 280px;
   max-height: 280px;
@@ -40929,6 +40992,12 @@ button.copal-sidebar-link { width: 100%; height: auto; text-align: left; font: i
   color: var(--fg); border: 1px solid var(--border); border-radius: 5px; font-size: .8em;
 }
 .chat-buddy-system strong { color: var(--accent); }
+.chat-buddy-system blockquote {
+  flex: 0 0 100%;
+  min-width: 0;
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
 .msg .buddy-handbook-link {
   padding: 0; border: 0; background: transparent; color: var(--hl-function); font: inherit;
   cursor: pointer; text-decoration: underline; text-underline-offset: .18em;
@@ -40973,7 +41042,7 @@ button.copal-sidebar-link { width: 100%; height: auto; text-align: left; font: i
 .copal-editor-wrap { display: flex; flex-direction: column; min-height: calc(100vh - 96px); }
 .copal-editor-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 7px 9px; border-bottom: 1px solid var(--border); }
 .copal-editor-name { flex: 1; font-size: 12px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.copal-editor { flex: 1; width: 100%; min-height: 360px; resize: none; border: 0; outline: 0; background: var(--bg); color: var(--fg); padding: 14px; font: 12px/1.65 var(--font-family, ui-monospace, monospace); tab-size: 2; }
+.copal-editor { flex: 1; width: 100%; min-height: 360px; resize: none; border: 0; outline: 0; background: var(--bg); color: var(--fg); padding: 14px; font: 12px/1.65 var(--font-mono); tab-size: 2; }
 .copal-inspector-section { padding: 9px; border-bottom: 1px solid var(--border); font-size: 10px; }
 .copal-inspector-section h3 { margin: 0 0 7px; font-size: 10px; color: var(--accent, var(--red)); }
 .copal-chip { display: inline-flex; align-items: center; gap: 4px; margin: 2px; padding: 2px 6px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--fg); font: inherit; font-size: 9px; cursor: pointer; }
@@ -41639,7 +41708,7 @@ button.copal-sidebar-link { width: 100%; height: auto; text-align: left; font: i
 .copal-notes-window .copal-workspace-title small { display: inline; margin-left: 7px; }
 .copal-notes-window .copal-window-actions { flex: 0 0 auto; justify-content: flex-end; }
 .copal-notes-window .copal-view { position: relative; }
-.copal-notes-workspace { position: relative; isolation: isolate; display: flex; grid-template-columns: none; height: 100%; min-width: 0; min-height: 0; overflow: hidden; --copal-left-width: 224px; --copal-right-width: 280px; }
+.copal-notes-workspace { position: relative; isolation: isolate; display: flex; grid-template-columns: none; height: 100%; min-width: 0; min-height: 0; overflow: hidden; --copal-left-width: 224px; --copal-right-width: 280px; --copal-header-row-height: 32px; }
 .copal-notes-ribbon { position: relative; z-index: 8; flex: 0 0 40px; width: 40px; grid-column: auto; padding: 7px 4px; }
 .copal-notes-explorer { position: relative; z-index: 7; flex: 0 0 var(--copal-pane-width, var(--copal-left-width)); width: var(--copal-pane-width, var(--copal-left-width)); min-width: 0; grid-column: auto; overflow: visible; display: flex; }
 .copal-notes-sidebar { position: relative; z-index: 7; flex: 0 0 var(--copal-pane-width, var(--copal-right-width)); width: var(--copal-pane-width, var(--copal-right-width)); min-width: 0; grid-column: auto; overflow: visible; display: flex; }
@@ -41648,7 +41717,7 @@ button.copal-sidebar-link { width: 100%; height: auto; text-align: left; font: i
 .copal-sidebar-resize.right { left: -4px; }
 .copal-sidebar-resize::after { content: ''; position: absolute; inset-block: 0; left: 3px; width: 1px; background: transparent; }
 .copal-sidebar-resize:hover::after, .copal-sidebar-resize:focus-visible::after { background: var(--accent, var(--red)); }
-.copal-shell-side-header { flex: 0 0 36px; min-width: 0; display: flex; align-items: center; gap: 5px; padding: 3px 5px; border-bottom: 1px solid var(--border); }
+.copal-shell-side-header { flex: 0 0 var(--copal-header-row-height); min-height: var(--copal-header-row-height); min-width: 0; display: flex; align-items: center; gap: 5px; padding: 3px 5px; border-bottom: 1px solid var(--border); }
 /* The left header carries both the Files label and folder controls. Let its
    label take remaining space so controls never reduce it to a zero-width box. */
 .copal-shell-side-header.left strong { flex: 1 1 42px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -41727,8 +41796,11 @@ button.copal-sidebar-link { width: 100%; height: auto; text-align: left; font: i
 .copal-note-group { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
 .copal-note-group + .copal-note-group { border-left: 1px solid var(--border); }
 .copal-note-group-body { flex: 1; min-width: 0; min-height: 0; display: flex; overflow: hidden; }
-.copal-note-tabs { flex: 0 0 34px; min-width: 0; min-height: 34px; display: flex; align-items: stretch; overflow: visible; }
+.copal-note-tabs { flex: 0 0 var(--copal-header-row-height); min-width: 0; min-height: var(--copal-header-row-height); display: flex; align-items: stretch; overflow: visible; }
 .copal-note-tab-scroll { flex: 1 1 auto; min-width: 0; display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.copal-note-tab-empty { flex: 1 0 18px; }
+.copal-editor-files-tab-panel { flex: 1; min-width: 0; min-height: 0; display: flex; overflow: hidden; }
+.copal-editor-files-tab-panel > .files-shell { flex: 1; min-width: 0; min-height: 0; }
 .copal-note-tab { flex-basis: 170px; }
 .copal-note-tab-label { flex: 1; }
 .copal-tab-group-controls { flex: 0 0 auto; margin-left: 0; display: flex; align-items: center; border-left: 1px solid var(--border); background: var(--panel); }
@@ -41883,7 +41955,7 @@ button.copal-sidebar-link { width: 100%; height: auto; text-align: left; font: i
   .copal-notes-window .copal-workspace-title small { display: none; }
   .copal-notes-explorer { position: absolute; inset: 0 auto 0 0; z-index: 21; display: flex; width: min(86vw, var(--copal-pane-width, var(--copal-left-width))); max-width: min(86vw, var(--copal-pane-width, var(--copal-left-width))); box-shadow: 12px 0 28px rgba(0,0,0,.42); }
   .copal-notes-explorer .copal-sidebar-resize { display: none; }
-  .copal-note-tabs { flex-basis: 44px; min-height: 44px; }
+  .copal-notes-workspace { --copal-header-row-height: 44px; }
   .copal-note-tab, .copal-note-tab button, .copal-tab-group-controls .copal-btn, .copal-shell-toggle { min-height: 44px; }
   .copal-shell-toggle { min-width: 52px; }
   .copal-note-editing-surface.side-by-side { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(220px, 1fr)); }
@@ -41911,29 +41983,10 @@ body.theme-clanker-light {
   font-family: var(--font-family);
 }
 
+/* Accent and status tokens of Clanker Dark are the :root defaults; theme.js
+   writes a changed palette onto the root element. */
 body.theme-clanker-dark {
   color-scheme: dark;
-  --red: #F6BE48;
-  --accent: #F6BE48;
-  --accent-primary: #F6BE48;
-  --accent-hover: #C4922A;
-  --accent-focus: #FFD97A;
-  --accent-selection: #F6BE48;
-  --accent-disabled: #C4A46A;
-  --accent-error: #FF776E;
-  --green: #A8DE53;
-  --warn: #F6BE48;
-  --color-error: #FF776E;
-  --color-error-light: #FFA099;
-  --color-success: #8DD85D;
-  --color-warning: #F6BE48;
-  --color-danger: #FF776E;
-  --color-muted: #C1C5CB;
-  --color-muted-alt: #959BA4;
-  --color-accent: #F6BE48;
-  --color-agent-active: #8DD85D;
-  --color-link-hover: #62C7E8;
-  --accent-warm: #F6BE48;
   --clanker-outline: #0E0F12;
   --clanker-raised: #34373E;
   --clanker-cobalt: #397FD9;
@@ -41945,38 +41998,46 @@ body.theme-clanker-dark {
   --clanker-lilac: #B7A7E8;
 }
 
+/* Clanker Light is paper and ink. Anything that is read (interactive text,
+   status text, focus edges) uses an ink with at least 4.5:1 on every paper
+   tone; the six brand hues below stay exact and appear only as fills,
+   markers and icons with an ink edge. theme.js mirrors an accent or status
+   value onto body only when it differs from the preset, so these defaults
+   hold for the preset and a changed value still wins. */
 body.theme-clanker-light {
   color-scheme: light;
-  --red: #F4B827;
-  --accent: #F4B827;
-  --accent-primary: #F4B827;
-  --accent-hover: #C4922A;
-  --accent-focus: #FFD97A;
-  --accent-selection: #F4B827;
-  --accent-disabled: #C4A46A;
-  --accent-error: #FF776E;
-  --green: #4F9F38;
-  --warn: #D88B05;
-  --color-error: #C73D46;
-  --color-error-light: #EC635C;
-  --color-success: #4F9F38;
-  --color-warning: #D88B05;
-  --color-danger: #C73D46;
-  --color-muted: #60717E;
-  --color-muted-alt: #758793;
-  --color-accent: #F4B827;
-  --color-agent-active: #4F9F38;
-  --color-link-hover: #0E3B7A;
-  --accent-warm: #F2B51D;
+  --clanker-accent-ink: #0E3B7A;
+  --red: var(--clanker-accent-ink);
+  --accent: var(--clanker-accent-ink);
+  --accent-primary: var(--clanker-accent-ink);
+  --accent-hover: var(--fg);
+  --accent-focus: var(--clanker-cobalt);
+  --accent-selection: var(--clanker-gold);
+  --accent-disabled: var(--color-muted);
+  --accent-error: var(--clanker-error-ink);
+  --green: #2E7031;
+  --warn: #8A5A00;
+  --color-error: var(--clanker-error-ink);
+  --color-error-light: var(--clanker-error-ink);
+  --color-success: var(--green);
+  --color-warning: var(--warn);
+  --color-danger: var(--clanker-error-ink);
+  --color-muted: #53626E;
+  --color-muted-alt: #586874;
+  --color-accent: var(--clanker-accent-ink);
+  --color-agent-active: var(--green);
+  --color-link-hover: var(--clanker-accent-ink);
+  --accent-warm: var(--clanker-accent-ink);
+  --clanker-error-ink: #B02A37;
   --clanker-outline: #20262D;
   --clanker-raised: #DCEAF0;
   --clanker-cobalt: #2469D8;
-  --clanker-sky: #55BDEA;
-  --clanker-lime: #83C83E;
-  --clanker-gold: #F4B827;
-  --clanker-coral: #EC635C;
-  --clanker-pink: #D94B9C;
-  --clanker-lilac: #9C8CCB;
+  --clanker-sky: #62C7E8;
+  --clanker-lime: #A8DE53;
+  --clanker-gold: #F6BE48;
+  --clanker-coral: #FF776E;
+  --clanker-pink: #ED6AB0;
+  --clanker-lilac: #B7A7E8;
 }
 
 body.theme-clanker-dark .sidebar {
@@ -41984,12 +42045,6 @@ body.theme-clanker-dark .sidebar {
   background-image: linear-gradient(180deg, color-mix(in srgb, var(--clanker-raised) 48%, transparent), transparent 112px);
   border-right: 2px solid var(--clanker-outline);
   box-shadow: inset -1px 0 color-mix(in srgb, var(--clanker-sky) 34%, transparent), 4px 0 0 color-mix(in srgb, var(--clanker-outline) 72%, transparent);
-}
-
-body.theme-clanker-light .sidebar {
-  background-color: var(--sidebar-bg, #FFF9E7);
-  background-image: linear-gradient(90deg, color-mix(in srgb, #FFF9E7 13%, transparent), transparent 34%);
-  background-size: auto;
 }
 
 body.theme-clanker-dark .sidebar-header {
@@ -42068,12 +42123,6 @@ body.theme-clanker-dark .theme-swatch {
   box-shadow: inset 0 1px color-mix(in srgb, #FFF7DD 16%, transparent), 0 2px 0 var(--clanker-outline);
 }
 
-body.theme-clanker-light .sidebar-header {
-  background-image: linear-gradient(180deg, #3379DE, #1953AD);
-  background-size: auto;
-  box-shadow: inset 0 -1px color-mix(in srgb, #1E67D6 30%, transparent) !important;
-}
-
 body.theme-clanker-dark .theme-swatch.active,
 body.theme-clanker-light .theme-swatch.active {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 65%, transparent), 0 5px 16px color-mix(in srgb, var(--red) 22%, transparent);
@@ -42110,11 +42159,6 @@ body.theme-clanker-dark .sidebar {
   background-image: linear-gradient(90deg, color-mix(in srgb, var(--clanker-lilac) 7%, transparent), transparent 42%);
 }
 
-body.theme-clanker-light .sidebar {
-  background-color: var(--sidebar-bg, #F4B827);
-  background-image: linear-gradient(180deg, color-mix(in srgb, #FFF9E7 18%, transparent), transparent 32%);
-}
-
 body.theme-clanker-dark .sidebar.right-side,
 body.theme-clanker-light .sidebar.right-side {
   border-right: 0;
@@ -42122,11 +42166,11 @@ body.theme-clanker-light .sidebar.right-side {
   box-shadow: inset 1px 0 color-mix(in srgb, var(--clanker-sky) 28%, transparent), -4px 0 0 var(--clanker-low-edge);
 }
 
+body.theme-clanker-dark .sidebar-header { background-image: linear-gradient(180deg, #397FD9, #2059AF) !important; }
 body.theme-clanker-dark .sidebar-header,
 body.theme-clanker-light .sidebar-header {
   min-height: 48px;
   padding-top: 12px;
-  background-image: linear-gradient(180deg, #397FD9, #2059AF) !important;
   border-bottom: 4px solid var(--clanker-gold) !important;
   box-shadow: inset 0 1px var(--clanker-top-highlight), 0 3px 0 var(--clanker-outline) !important;
 }
@@ -42134,7 +42178,7 @@ body.theme-clanker-light .sidebar-header {
 body.theme-clanker-dark .sidebar-brand-title,
 body.theme-clanker-light .sidebar-brand-title {
   color: var(--clanker-gold);
-  background: linear-gradient(90deg, var(--clanker-gold) 0 25%, var(--clanker-coral) 25% 50%, var(--clanker-pink) 50% 75%, var(--clanker-lilac) 75%);
+  background: linear-gradient(90deg, var(--clanker-sky) 0 10%, var(--clanker-gold) 10% 29%, var(--clanker-lime) 29% 47%, var(--clanker-coral) 47% 66%, var(--clanker-pink) 66% 83%, var(--clanker-lilac) 83%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -42190,10 +42234,8 @@ html[dir="rtl"] :is(.modal-content,.chat-container) :is(pre,code,kbd,input[type=
 html[dir="rtl"] :is(button, a) > svg:is([data-icon="back"], [data-icon="forward"]),
 html[dir="rtl"] .theme-adv-toggle:not(.open) .theme-adv-arrow,
 html[dir="rtl"] .section.collapsed .section-collapse-chevron { scale: -1 1; }
-html[dir="rtl"] .chat-input-top > .model-picker-wrap,
 html[dir="rtl"] .chat-input-top > .plan-mode-status,
 html[dir="rtl"] .model-picker-menu { right: auto; left: 0; }
-html[dir="rtl"] .chat-input-top > .model-picker-wrap { transform-origin: top left; }
 html[dir="rtl"] .model-picker-menu { transform-origin: bottom left; }
 html[dir="rtl"] :is(.sidebar .list-item,.model-picker-menu button,.overflow-menu-item) { text-align: start; }
 
@@ -42371,10 +42413,6 @@ body.theme-clanker-dark #rail-chats,
 body.theme-clanker-light #rail-chats { color: var(--clanker-sky, var(--clanker-gold)); }
 body.theme-clanker-dark #rail-buddy,
 body.theme-clanker-light #rail-buddy { color: var(--clanker-pink); }
-body.theme-clanker-dark #rail-email,
-body.theme-clanker-light #rail-email { color: var(--clanker-lime); }
-body.theme-clanker-dark #email-section,
-body.theme-clanker-light #email-section { --clanker-zone: var(--clanker-lime); }
 body.theme-clanker-dark #rail-copal-launchers .icon-rail-btn,
 body.theme-clanker-light #rail-copal-launchers .icon-rail-btn { color: var(--clanker-lilac, var(--clanker-gold)); }
 body.theme-clanker-dark :is(#rail-calendar, #rail-compare, #rail-cookbook, #rail-research, #rail-archive, #rail-memory, #rail-tasks, #rail-usage, #rail-theme),
@@ -42388,6 +42426,40 @@ body.theme-clanker-light .icon-rail-btn.active-section {
   background: var(--clanker-raised);
   border-color: var(--clanker-outline);
   box-shadow: inset 0 1px var(--clanker-top-highlight), 0 2px 0 var(--clanker-outline);
+}
+
+/* Saturated fills follow the launcher family. A common ink edge keeps small
+   glyphs legible on the light navigation surface. */
+body.theme-clanker-light :is(.sidebar-inner, .sidebar-user-bar, .icon-rail-btn) {
+  --oc-icon-outline: var(--clanker-outline);
+  --oc-icon-detail: var(--clanker-outline);
+}
+
+body.theme-clanker-light .sidebar :is(.section-header-btn, .section-collapse-chevron) {
+  color: var(--fg);
+  opacity: 1;
+}
+
+body.theme-clanker-light #sessions-section :is(.session-icon, .folder-toggle, .folder-drag-handle) {
+  color: var(--clanker-sky);
+  opacity: 1;
+}
+body.theme-clanker-light #sessions-section .session-fav { color: var(--clanker-gold); }
+
+body.theme-clanker-light #email-compose-btn,
+body.theme-clanker-light .sidebar .user-bar-btn,
+body.theme-clanker-light #copal-section .copal-launcher-icon svg,
+body.theme-clanker-light #tools-section > .list-item > svg,
+body.theme-clanker-light .icon-rail-btn {
+  opacity: 1;
+}
+
+/* The Cookbook slot carries its own inline opacity before SVG hydration. */
+body.theme-clanker-light #rail-cookbook svg { opacity: 1 !important; }
+
+body.theme-clanker-light #buddy-launcher[aria-pressed="false"] .section-icon,
+body.theme-clanker-light #rail-buddy[aria-pressed="false"] svg {
+  color: var(--clanker-pink);
 }
 
 body.theme-clanker-dark .chat-top-bar,
@@ -42426,9 +42498,9 @@ body:is(.theme-clanker-dark, .theme-clanker-light) #welcome-screen .welcome-name
   box-shadow: 0 2px 0 var(--clanker-outline);
 }
 
-body.theme-clanker-dark #welcome-screen::after,
-body.theme-clanker-light #welcome-screen::after {
-  content: '';
+body.theme-clanker-dark #welcome-screen .welcome-stripe-tail,
+body.theme-clanker-light #welcome-screen .welcome-stripe-tail {
+  display: block;
   width: 116px;
   height: 5px;
   margin-top: 18px;
@@ -42449,18 +42521,26 @@ body.theme-clanker-light #welcome-screen .welcome-name {
   letter-spacing: 0;
 }
 
+body.theme-clanker-light #welcome-screen .welcome-name {
+  -webkit-text-stroke: .85px var(--clanker-outline);
+}
+body.theme-clanker-light #welcome-screen .welcome-boat:not(.oc-mark) {
+  color: var(--clanker-sky);
+  filter: drop-shadow(0 1px 0 var(--clanker-outline)) drop-shadow(0 -0.6px 0 var(--clanker-outline));
+}
 body:is(.theme-clanker-dark, .theme-clanker-light) #welcome-screen .welcome-name-initial {
   background: none;
 }
 
 body.theme-clanker-dark #welcome-screen .welcome-sub,
-body.theme-clanker-light #welcome-screen .welcome-sub { opacity: .78; }
+body.theme-clanker-light #welcome-screen .welcome-sub { opacity: 1; }
 body.theme-clanker-dark #welcome-screen .welcome-tip,
-body.theme-clanker-light #welcome-screen .welcome-tip { opacity: .46; }
+body.theme-clanker-light #welcome-screen .welcome-tip { opacity: .9; }
 
 /* A short chat tile can share its title row with Nobody mode so the
    composer still has room to grow without covering the welcome controls. */
 #chat-container[data-compact-welcome] #welcome-screen {
+  padding: 5px 10px;
   display: grid;
   grid-template-columns: auto auto;
   align-items: center;
@@ -42474,7 +42554,7 @@ body.theme-clanker-light #welcome-screen .welcome-tip { opacity: .46; }
   margin: 0;
 }
 #chat-container[data-compact-welcome] #welcome-screen .welcome-name::before,
-#chat-container[data-compact-welcome] #welcome-screen::after { display: none; }
+#chat-container[data-compact-welcome] #welcome-screen .welcome-stripe-tail { display: none; }
 #chat-container[data-compact-welcome] #incognito-btn {
   grid-area: 1 / 2;
   margin: 0 !important;
@@ -42514,6 +42594,35 @@ body.theme-clanker-light .chat-input-bar::before {
 body.theme-clanker-dark .model-picker-btn,
 body.theme-clanker-light .model-picker-btn {
   color: var(--clanker-gold);
+}
+
+/* On the cream composer, reserve bright gold for filled controls. */
+body.theme-clanker-light .chat-input-bar {
+  --composer-muted-ink: var(--color-muted);
+}
+
+body.theme-clanker-light .chat-input-bar textarea#message::placeholder {
+  color: var(--composer-muted-ink);
+  opacity: 1;
+}
+
+body.theme-clanker-light .chat-input-bar .model-picker-btn,
+body.theme-clanker-light .chat-mode-picker-btn[data-mode="plan"] {
+  color: var(--clanker-accent-ink);
+}
+
+body.theme-clanker-light .model-picker-btn > svg,
+body.theme-clanker-light .chat-mode-picker-btn,
+body.theme-clanker-light .chat-input-bar .input-icon-btn:not(.mode-disabled, :disabled) {
+  opacity: 1;
+}
+
+body.theme-clanker-light .composer-height-handle::after {
+  background: var(--composer-muted-ink);
+}
+
+body.theme-clanker-light .composer-height-handle:is(:hover, :focus-visible)::after {
+  background: var(--fg);
 }
 
 body.theme-clanker-dark .send-btn,
@@ -42627,6 +42736,7 @@ body.bg-pattern-clanker-routefield,
 body.bg-pattern-clanker-kene-weave,
 body.bg-pattern-clanker-signal-weave,
 body.bg-pattern-clanker-lcars,
+body.bg-pattern-clanker-starfield,
 body.bg-pattern-clanker-gem-drift,
 body.bg-pattern-clanker-emoji-drift,
 body.bg-pattern-clanker-matrix-rain,
@@ -42644,14 +42754,6 @@ body.bg-pattern-embers {
   animation: none;
 }
 
-body.bg-pattern-clanker-emoji-drift {
-  background-color: #282828;
-}
-
-body.theme-clanker-light.bg-pattern-clanker-emoji-drift {
-  background-color: #dedede;
-}
-
 /* T16: the material pass keeps its intentional multi-color band art, but the
    exposed effect color and size controls must still do something. The detail
    textures mix in --bg-effect-color and the grid layers scale with
@@ -42659,11 +42761,11 @@ body.theme-clanker-light.bg-pattern-clanker-emoji-drift {
 body.bg-pattern-clanker-lcars.bg-mode-lcars-status-sweep {
   animation: none;
   background-image:
-    linear-gradient(90deg, transparent 0 34%, color-mix(in srgb, var(--clanker-sky, #62C7E8) calc(28% * var(--bg-effect-intensity, 1)), transparent) 39%, color-mix(in srgb, var(--clanker-gold, #F4B827) calc(30% * var(--bg-effect-intensity, 1)), transparent) 46%, color-mix(in srgb, var(--clanker-coral, #EC635C) calc(25% * var(--bg-effect-intensity, 1)), transparent) 53%, color-mix(in srgb, var(--clanker-pink, #D94B9C) calc(22% * var(--bg-effect-intensity, 1)), transparent) 58%, transparent 64%),
-    radial-gradient(circle at 13% 24%, color-mix(in srgb, var(--bg-effect-color, var(--clanker-coral, #EC635C)) calc(48% * var(--bg-effect-intensity, 1)), transparent) 0 2px, transparent 2.5px),
-    radial-gradient(circle at 82% 72%, color-mix(in srgb, var(--bg-effect-color, var(--clanker-sky, #55BDEA)) calc(42% * var(--bg-effect-intensity, 1)), transparent) 0 2px, transparent 2.5px),
-    linear-gradient(142deg, transparent 0 43%, color-mix(in srgb, var(--bg-effect-color, var(--clanker-lilac, #9C8CCB)) calc(22% * var(--bg-effect-intensity, 1)), transparent) 43.2% 43.6%, transparent 43.8% 100%),
-    linear-gradient(326deg, transparent 0 65%, color-mix(in srgb, var(--bg-effect-color, var(--clanker-lime, #83C83E)) calc(18% * var(--bg-effect-intensity, 1)), transparent) 65.2% 65.6%, transparent 65.8% 100%),
+    linear-gradient(90deg, transparent 0 34%, color-mix(in srgb, var(--clanker-sky, #62C7E8) calc(28% * var(--bg-effect-intensity, 1)), transparent) 39%, color-mix(in srgb, var(--clanker-gold, #F6BE48) calc(30% * var(--bg-effect-intensity, 1)), transparent) 46%, color-mix(in srgb, var(--clanker-coral, #FF776E) calc(25% * var(--bg-effect-intensity, 1)), transparent) 53%, color-mix(in srgb, var(--clanker-pink, #ED6AB0) calc(22% * var(--bg-effect-intensity, 1)), transparent) 58%, transparent 64%),
+    radial-gradient(circle at 13% 24%, color-mix(in srgb, var(--bg-effect-color, var(--clanker-coral, #FF776E)) calc(48% * var(--bg-effect-intensity, 1)), transparent) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 82% 72%, color-mix(in srgb, var(--bg-effect-color, var(--clanker-sky, #62C7E8)) calc(42% * var(--bg-effect-intensity, 1)), transparent) 0 2px, transparent 2.5px),
+    linear-gradient(142deg, transparent 0 43%, color-mix(in srgb, var(--bg-effect-color, var(--clanker-lilac, #B7A7E8)) calc(22% * var(--bg-effect-intensity, 1)), transparent) 43.2% 43.6%, transparent 43.8% 100%),
+    linear-gradient(326deg, transparent 0 65%, color-mix(in srgb, var(--bg-effect-color, var(--clanker-lime, #A8DE53)) calc(18% * var(--bg-effect-intensity, 1)), transparent) 65.2% 65.6%, transparent 65.8% 100%),
     radial-gradient(circle, color-mix(in srgb, var(--bg-effect-color, #1E67D6) calc(16% * var(--bg-effect-intensity, 1)), transparent) 1.5px, transparent 2px),
     linear-gradient(color-mix(in srgb, var(--bg-effect-color, #1E67D6) calc(5% * var(--bg-effect-intensity, 1)), transparent) 1px, transparent 1px),
     linear-gradient(90deg, color-mix(in srgb, var(--bg-effect-color, #1E67D6) calc(5% * var(--bg-effect-intensity, 1)), transparent) 1px, transparent 1px);
@@ -42777,21 +42879,35 @@ body.theme-clanker-light .sidebar {
 }
 
 body.theme-clanker-light .sidebar {
-  background-color: var(--clanker-gold) !important;
+  box-shadow: none;
+}
+body.theme-clanker-light #sidebar-new-chat-btn .grow {
+  color: inherit;
 }
 
-body.theme-clanker-dark .sidebar-header,
-body.theme-clanker-light .sidebar-header {
+body.theme-clanker-dark .sidebar-header {
   background: linear-gradient(180deg, var(--clanker-cobalt), color-mix(in srgb, var(--clanker-cobalt) 72%, #07111D)) !important;
   border-bottom: 4px solid var(--clanker-gold) !important;
   box-shadow: inset 0 1px var(--clanker-bevel), 0 3px 0 var(--clanker-outline) !important;
 }
 
+body.theme-clanker-light .sidebar-header {
+  background: var(--panel) !important;
+  border-bottom: 4px solid var(--clanker-gold) !important;
+  box-shadow: none !important;
+}
+body.theme-clanker-light .sidebar-brand-title {
+  -webkit-text-stroke: .45px var(--clanker-outline);
+}
 body.theme-clanker-dark .icon-rail,
 body.theme-clanker-light .icon-rail {
   background: var(--clanker-surface) !important;
   border-color: var(--clanker-outline);
   box-shadow: inset -1px 0 color-mix(in srgb, var(--clanker-rail) 30%, transparent);
+}
+
+body.theme-clanker-light .icon-rail {
+  background: var(--sidebar-bg) !important;
 }
 
 body.theme-clanker-dark .chat-top-bar,
@@ -42830,6 +42946,10 @@ body.theme-clanker-light :is(.modal-header, .notes-pane-header, .copal-workspace
   box-shadow: inset 0 1px var(--clanker-bevel);
 }
 
+body.theme-clanker-light .modal-header h4 {
+  color: var(--clanker-ink);
+}
+
 body.theme-clanker-dark :is(.modal-header, .notes-pane-header, .copal-workspace-header)::after,
 body.theme-clanker-light :is(.modal-header, .notes-pane-header, .copal-workspace-header)::after {
   content: '';
@@ -42849,38 +42969,11 @@ body.theme-clanker-light :is(.modal-body, .notes-pane-body, .copal-workspace, .r
 }
 
 
-  background: var(--clanker-surface) !important;
-  background-image: none !important;
-  border: 2px solid var(--clanker-outline);
-  border-top: 4px solid var(--clanker-rail);
-  border-radius: calc(10px * var(--theme-radius-scale, 1)) calc(2px * var(--theme-radius-scale, 1)) calc(10px * var(--theme-radius-scale, 1)) calc(2px * var(--theme-radius-scale, 1));
-  box-shadow: inset 0 1px var(--clanker-bevel), 0 3px 0 var(--clanker-outline);
-}
-
-body.theme-clanker-dark :is(.admin-card:nth-of-type(3n+2), .doclib-card:nth-child(3n+2), .task-card:nth-child(3n+2)),
-body.theme-clanker-light :is(.admin-card:nth-of-type(3n+2), .doclib-card:nth-child(3n+2), .task-card:nth-child(3n+2)) {
-  border-top-color: var(--clanker-gold);
-}
-
 body.theme-clanker-dark :is(.admin-card:nth-of-type(3n), .doclib-card:nth-child(3n), .task-card:nth-child(3n)),
 body.theme-clanker-light :is(.admin-card:nth-of-type(3n), .doclib-card:nth-child(3n), .task-card:nth-child(3n)) {
   border-top-color: var(--clanker-pink);
 }
 
-
-  background: var(--clanker-well);
-  border: 2px solid var(--clanker-outline);
-  border-radius: calc(10px * var(--theme-radius-scale, 1)) calc(2px * var(--theme-radius-scale, 1)) calc(10px * var(--theme-radius-scale, 1)) calc(2px * var(--theme-radius-scale, 1));
-  box-shadow: inset 0 1px color-mix(in srgb, #FFF 10%, transparent);
-}
-
-body.theme-clanker-dark :is(.admin-tab, .cookbook-tab, .memory-tab, .tasks-tab, .doc-tab),
-body.theme-clanker-light :is(.admin-tab, .cookbook-tab, .memory-tab, .tasks-tab, .doc-tab) {
-  border: 1px solid transparent;
-  border-radius: calc(5px * var(--theme-radius-scale, 1)) calc(2px * var(--theme-radius-scale, 1)) calc(5px * var(--theme-radius-scale, 1)) calc(2px * var(--theme-radius-scale, 1));
-  background: transparent;
-  color: var(--clanker-soft-ink);
-}
 
 body.theme-clanker-dark :is(.admin-tab.active, .cookbook-tab.active.active, .memory-tab.active, .tasks-tab.active, .doc-tab.active),
 body.theme-clanker-light :is(.admin-tab.active, .cookbook-tab.active.active, .memory-tab.active, .tasks-tab.active, .doc-tab.active) {
@@ -44283,7 +44376,10 @@ body.theme-clanker-light [data-provider-section="added-models"] > .provider-cont
 
 /* Keep the single theme editor embedded in Settings at every viewport.  This
    late rule wins over the legacy bottom-sheet selector for #theme-popup. */
+/* The embedded editor grows in document flow as advanced controls open.
+   The surrounding settings panel owns scrolling. */
 .settings-theme-surface-content#theme-popup {
+  display: block;
   position: static !important;
   inset: auto !important;
   width: 100% !important;
@@ -44783,3 +44879,622 @@ body.theme-clanker-light [data-provider-section="added-models"] > .provider-cont
 .skill-marketplace p:empty { display:none; }
 .skill-marketplace details { margin-block:.4rem; }
 .skill-marketplace pre, .skill-marketplace ul { margin:.5rem 0; max-height:12rem; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+
+/* Orb chrome shared by the document, Files, Wiki, Graph and image panes. */
+.copal-notes-window {
+  --orb-accent: var(--accent, var(--red));
+  --orb-rail: color-mix(in srgb, var(--panel) 86%, var(--bg));
+  --orb-toolbar: color-mix(in srgb, var(--panel) 64%, var(--bg));
+  --orb-divider: color-mix(in srgb, var(--border) 75%, var(--fg) 12%);
+  --orb-muted: color-mix(in srgb, var(--fg) 73%, var(--bg));
+  --orb-selection: color-mix(in srgb, var(--orb-accent) 13%, var(--orb-toolbar));
+}
+.copal-notes-window .copal-workspace-header {
+  gap: 6px;
+  padding-inline: 10px;
+  border-block-end-color: var(--orb-divider);
+}
+.copal-notes-window .copal-workspace-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--fg);
+}
+.copal-notes-window .copal-workspace-title small,
+.copal-notes-window .copal-workspace-status:not(.error) { color: var(--orb-muted); opacity: 1; }
+.copal-notes-window .copal-workspace-status { max-width: min(24%, 220px); }
+.copal-notes-window :is(.copal-window-actions, .copal-note-header-actions, .workbench-menubar) { gap: 4px; }
+.copal-notes-window .copal-editor-activity-rail {
+  flex-basis: 44px;
+  width: 44px;
+  overflow: auto;
+  scrollbar-width: thin;
+  border-inline-end-color: var(--orb-divider);
+  background: var(--orb-rail);
+}
+.copal-notes-window .copal-editor-activity-rail button {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: calc(5px * var(--theme-radius-scale, 1));
+  color: var(--orb-muted);
+}
+.copal-notes-window .copal-editor-activity-rail button[aria-current="page"] {
+  background: var(--orb-selection);
+  color: var(--fg);
+}
+.copal-notes-window .copal-editor-activity-rail button[aria-current="page"]::before {
+  content: '';
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-start: 0;
+  border-inline-start: 2px solid var(--orb-accent);
+}
+.copal-notes-window :is(.copal-shell-side-header, .copal-note-tabs, .copal-note-view-header, .copal-note-status, .workbench-menubar, .copal-graph-toolbar) {
+  background: var(--orb-toolbar);
+  border-color: var(--orb-divider);
+}
+.copal-notes-window .copal-shell-side-header strong { font-size: 11px; font-weight: 650; }
+.copal-notes-window :is(.copal-leaf-menu, .copal-file-menu, .copal-editor-file-menu) > summary { opacity: 1; }
+.copal-notes-window :is(.copal-leaf-menu, .copal-file-menu, .copal-editor-file-menu) > summary::before { content: none; }
+.copal-notes-window :is(.copal-resource-row, .files-tree-row, .code-tree-row) { border-radius: calc(4px * var(--theme-radius-scale, 1)); }
+.copal-notes-window :is(.copal-resource-row, .files-tree-row, .code-tree-row):hover,
+.copal-notes-window .files-tree-item[aria-current="page"] > .files-tree-row { background: var(--orb-selection); }
+.copal-notes-window .copal-note-group:not(.active-group) .copal-note-tab.active { border-top-color: var(--orb-divider); }
+.copal-notes-window .copal-note-group.active-group .copal-note-tab.active {
+  border-top-color: var(--orb-accent);
+  background: var(--orb-selection);
+}
+.copal-notes-window .copal-note-group.active-group .copal-note-tab.active .copal-note-tab-label { font-weight: 650; }
+.copal-notes-window .copal-note-breadcrumb { color: var(--orb-muted); }
+.copal-notes-window .copal-notes-workspace .copal-note-status { color: var(--orb-muted); opacity: 1; }
+.copal-notes-window :is(.copal-btn, .copal-window-nav, .copal-shell-toggle, .workbench-menubar button, .copal-note-tab button, .copal-editor-activity-rail button, .copal-leaf-menu summary):focus-visible {
+  outline: 2px solid var(--orb-accent);
+  outline-offset: -2px;
+}
+@media (max-width: 760px) {
+  .copal-notes-window .copal-workspace-header { gap: 4px; padding-inline: 6px; }
+  .copal-notes-window .copal-workspace-status { order: 0; width: auto; max-width: 22%; }
+  .copal-notes-window .copal-editor-activity-rail { flex-basis: 42px; width: 42px; padding-inline: 3px; }
+  .copal-notes-window .copal-note-view-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto;
+    align-content: start;
+    padding-inline: 6px;
+  }
+  .copal-notes-window .copal-note-view-header .copal-note-header-actions { grid-column: 1 / -1; }
+  .copal-notes-window .copal-note-status { gap: 3px 8px; }
+}
+@media (max-width: 600px) {
+  .copal-notes-window .copal-editor-document-actions .copal-btn > span { display: inline; }
+}
+
+/* Keep the ordinary welcome content live while Nobody mode is showing. */
+#welcome-screen:not(:has(#incognito-btn.active)) .nobody-welcome,
+#welcome-screen:has(#incognito-btn.active) :is(.welcome-name, .welcome-sub, .welcome-tip):not(.nobody-welcome) {
+  display: none;
+}
+
+.oc-frame-rate {
+  position: fixed;
+  inset-block-end: max(.5rem, env(safe-area-inset-bottom));
+  inset-inline-end: .5rem;
+  z-index: 99999;
+  pointer-events: none;
+  user-select: none;
+  padding: .15rem .45rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--fg);
+  font: 12px/1.5 var(--font-mono);
+}
+
+/* Settings on light surfaces use ink for labels and keep gold for accents. */
+body.theme-clanker-light #settings-modal .admin-card {
+  border: 1px solid color-mix(in srgb, var(--fg) 32%, var(--panel));
+  border-radius: calc(6px * var(--theme-radius-scale, 1));
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--fg) 12%, transparent);
+}
+
+body.theme-clanker-light #settings-modal .settings-nav-item {
+  color: var(--fg);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+body.theme-clanker-light #settings-modal .settings-nav-item.active {
+  background: color-mix(in srgb, var(--clanker-sky) 33%, var(--panel));
+  border-color: color-mix(in srgb, var(--fg) 45%, var(--panel));
+  box-shadow: none;
+}
+
+body.theme-clanker-light #settings-modal :is(.shortcut-category, .shortcut-icon, .settings-sidebar-label) {
+  opacity: 1;
+  color: var(--clanker-soft-ink);
+}
+
+body.theme-clanker-light #settings-modal .shortcut-key kbd {
+  color: var(--fg);
+  background: var(--panel);
+  border-color: color-mix(in srgb, var(--fg) 44%, var(--panel));
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--fg) 28%, var(--panel));
+}
+
+/* Empty-state instructions stay readable on the light paper surface. */
+body.theme-clanker-light :is(.memory-empty, .email-loading) {
+  color: var(--fg);
+  opacity: 1;
+  --accent: var(--color-link-hover);
+}
+
+body.theme-clanker-light :is(.compare-mode-tab, .compare-blind-toggle, .compare-save-toggle, .compare-dice-toggle, .compare-parallel-toggle, .compare-reset-toggle):not(:disabled) {
+  color: var(--fg);
+  opacity: 1;
+}
+
+body.theme-clanker-light :is(.compare-mode-tab, .compare-blind-toggle, .compare-save-toggle, .compare-dice-toggle, .compare-parallel-toggle).active {
+  background: var(--clanker-raised);
+  color: var(--color-link-hover);
+  border-color: currentColor;
+}
+
+body.theme-clanker-light :is(.copal-workspace-title, .th-brand strong) {
+  color: var(--fg);
+}
+
+body.theme-clanker-light .copal-workspace-title small {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+body.theme-clanker-light :is(.copal-btn.primary, .usage-nav-tab[aria-current="page"], .usage-segments button[aria-pressed="true"]) {
+  color: var(--color-link-hover);
+}
+
+/* Light Orb: cool navigation beside a warm document surface. Interactive ink
+   stays readable on paper, including picker dialogs mounted outside the Orb. */
+body.theme-clanker-light :is(.copal-notes-window, .copal-resource-picker, [data-ge-id="ge-canvas-size-overlay"]) {
+  --orb-accent: var(--color-link-hover);
+  --orb-rail: var(--sidebar-bg);
+  --orb-toolbar: color-mix(in srgb, var(--orb-rail) 55%, white);
+  --orb-divider: color-mix(in srgb, var(--fg) 29%, var(--orb-rail));
+  --orb-muted: color-mix(in srgb, var(--fg) 78%, var(--orb-rail));
+  --orb-selection: var(--clanker-raised);
+  --orb-paper: #fffdf7;
+}
+body.theme-clanker-light :is(.copal-notes-workspace, .copal-resource-picker, [data-ge-id="ge-canvas-size-overlay"]) {
+  --accent: var(--orb-accent);
+  --accent-primary: var(--orb-accent);
+  --color-accent: var(--orb-accent);
+  --red: var(--orb-accent);
+  --brand-color: var(--orb-accent);
+  scrollbar-color: var(--orb-divider) transparent;
+}
+body.theme-clanker-light .copal-notes-window :is(.copal-notes-explorer, .copal-notes-sidebar),
+body.theme-clanker-light .copal-resource-picker .files-sidebar {
+  background: var(--orb-toolbar);
+  border-color: var(--orb-divider);
+}
+body.theme-clanker-light .copal-notes-window :is(.copal-note-group-body, .copal-note-editing-surface,
+    .copal-note-reading, .copal-note-live-preview, .files-shell, .copal-notes-empty-workspace,
+    .copal-graph, .document-graph-table, .code-map-viewport) {
+  background-color: var(--orb-paper);
+}
+body.theme-clanker-light .copal-notes-window :is(.copal-file-kind, .copal-note-tab-close:not(:disabled),
+    .copal-note-tab-pin, .files-sort-header-button:not(:disabled)) {
+  color: var(--orb-muted);
+  opacity: 1;
+}
+body.theme-clanker-light .copal-notes-window :is(.copal-note-reading, .copal-note-live-preview) a {
+  color: var(--orb-accent);
+  text-decoration: underline;
+  text-underline-offset: .14em;
+}
+body.theme-clanker-light .copal-notes-window .ge-canvas-area {
+  background-color: var(--orb-rail);
+}
+
+/* Embedded editors and file tools share the same field, control and focus colors. */
+body.theme-clanker-light .copal-notes-window .copal-notes-workspace,
+body.theme-clanker-light .copal-resource-picker .files-shell {
+  --bg: var(--orb-paper);
+  --panel: var(--orb-toolbar);
+  --input-bg: var(--orb-paper);
+  --border: var(--orb-divider);
+  --input-border: var(--orb-divider);
+  --accent-focus: var(--orb-accent);
+}
+body.theme-clanker-light .copal-notes-window :is(.code-map-viewport, .copal-editor-graph) {
+  --panel: var(--orb-paper);
+  --border: var(--color-muted);
+  --accent-focus: var(--clanker-cobalt);
+}
+body.theme-clanker-light .copal-notes-window :is(.copal-editor-activity-rail button[aria-current="page"],
+    .copal-file-entry.active, .files-entry.selected, .files-column-entry.selected, .ge-tool-btn.active) {
+  background: var(--orb-selection);
+  color: var(--orb-accent);
+}
+body.theme-clanker-light .copal-notes-window .ge-tool-btn.active::before { background: none; }
+body.theme-clanker-light .copal-notes-window :is(.copal-file-entry.active, .copal-note-tab.active) .copal-file-kind {
+  color: var(--orb-accent);
+}
+body.theme-clanker-light .copal-notes-window :is(.files-entry, .files-tree-row, .ge-tool-btn,
+    .copal-file-row, .copal-folder-row, .copal-graph-ctrl):focus-visible {
+  outline: 2px solid var(--orb-accent);
+  outline-offset: -2px;
+}
+
+/* ── Clanker Light quality pass ─────────────────────────────────────────
+   Paper, ink and the six exact brand hues. Rules below are light-only and
+   read tokens; Clanker Dark is not selected by any of them. */
+
+/* Prose on paper is ink. Syntax tokens are reused by transcript markup
+   (headings, bold, links), so on paper they resolve to ink; inside a code
+   well they resolve to the exact brand hues on the dark well. */
+body.theme-clanker-light {
+  --hl-fg: var(--fg);
+  --hl-keyword: var(--fg);
+  --hl-string: var(--fg);
+  --hl-builtin: var(--fg);
+  --hl-variable: var(--fg);
+  --hl-number: var(--fg);
+  --hl-params: var(--fg);
+  --hl-function: var(--clanker-accent-ink);
+  --hl-comment: var(--color-muted);
+}
+body.theme-clanker-light :is(pre:not(.agent-thread-cmd), .code-editor-main) {
+  --hl-fg: var(--code-fg);
+  --hl-keyword: var(--clanker-pink);
+  --hl-string: var(--clanker-gold);
+  --hl-function: var(--clanker-sky);
+  --hl-number: var(--clanker-coral);
+  --hl-builtin: var(--clanker-lime);
+  --hl-variable: var(--clanker-lilac);
+  --hl-params: var(--code-fg);
+  --hl-comment: color-mix(in srgb, var(--code-fg) 70%, var(--code-bg));
+  color: var(--code-fg);
+}
+body.theme-clanker-light :is(.agent-tool-output, .mimo-plan-dock) pre { color: var(--code-fg); }
+body.theme-clanker-light pre :is(.hljs-operator, .hljs-punctuation) { opacity: 1; }
+body.theme-clanker-light pre.agent-thread-cmd { color: var(--fg); }
+
+/* Diffs sit in the same well: lime and coral washes, cream text. */
+body.theme-clanker-light .diff-pre .diff-add { color: var(--code-fg); background: color-mix(in srgb, var(--clanker-lime) 26%, transparent); }
+body.theme-clanker-light .diff-pre .diff-del { color: var(--code-fg); background: color-mix(in srgb, var(--clanker-coral) 30%, transparent); }
+body.theme-clanker-light .diff-pre .diff-hunk { color: var(--clanker-sky); opacity: 1; }
+body.theme-clanker-light .diff-pre :is(.diff-meta, .diff-ctx) { color: var(--hl-comment); opacity: 1; }
+body.theme-clanker-light .agent-tool-diff .diff-summary-stats .diff-stat-del { color: var(--color-error); }
+
+/* Headings keep a level colour as a highlighter stroke in the exact hue. */
+body.theme-clanker-light .msg :is(h1, h2, h3, h4, h5, h6) {
+  width: fit-content;
+  max-width: 100%;
+  color: var(--fg);
+  background: linear-gradient(transparent 58%, var(--clanker-heading-hue, var(--clanker-gold)) 58% 94%, transparent 94%);
+}
+body.theme-clanker-light .msg h1 { --clanker-heading-hue: var(--clanker-pink); }
+body.theme-clanker-light .msg h2 { --clanker-heading-hue: var(--clanker-sky); }
+body.theme-clanker-light .msg h3 { --clanker-heading-hue: var(--clanker-gold); }
+body.theme-clanker-light .msg h4 { --clanker-heading-hue: var(--clanker-lime); }
+body.theme-clanker-light .msg h5 { --clanker-heading-hue: var(--clanker-lilac); }
+body.theme-clanker-light .msg h6 { --clanker-heading-hue: var(--clanker-coral); }
+body.theme-clanker-light .msg code:not(pre code) {
+  color: var(--fg);
+  background: var(--clanker-well);
+  border: 1px solid color-mix(in srgb, var(--clanker-outline) 38%, transparent);
+}
+body.theme-clanker-light .msg a { text-decoration: underline; text-underline-offset: .14em; }
+
+/* Model names are ink; the per-model hue stays on the dot, with an ink ring. */
+body.theme-clanker-light .msg .role { color: var(--fg) !important; }
+body.theme-clanker-light .msg .role::before { box-shadow: 0 0 0 1px var(--clanker-outline); }
+
+/* Secondary text is a muted ink, not a faded one. */
+body.theme-clanker-light :is(input, textarea)::placeholder { color: var(--color-muted); opacity: 1; }
+
+/* Sidebar: New Chat keeps a white plus on cobalt; Manual and Help get the
+   same lime body and ink edge as their neighbours. */
+body.theme-clanker-light #sidebar-new-chat-btn { --oc-icon-outline: currentColor; }
+body.theme-clanker-light #tool-instruction-manual-btn > svg path {
+  stroke: var(--clanker-outline);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+body.theme-clanker-light #tool-help-btn > svg circle { fill: var(--clanker-zone, var(--clanker-lime)); stroke: var(--clanker-outline); }
+body.theme-clanker-light #tool-help-btn > svg path { stroke: var(--clanker-outline); }
+
+/* Dark wells (code, tool output, the log console) carry status and syntax in
+   the exact brand hues on ink; cream text. */
+body.theme-clanker-light :is(pre:not(.agent-thread-cmd), .code-editor-main, #log-console-container) {
+  --red: var(--clanker-sky);
+  --accent: var(--clanker-sky);
+  --accent-primary: var(--clanker-sky);
+  --color-accent: var(--clanker-sky);
+  --color-error: var(--clanker-coral);
+  --color-danger: var(--clanker-coral);
+  --color-warning: var(--clanker-gold);
+  --warn: var(--clanker-gold);
+  --color-success: var(--clanker-lime);
+  --green: var(--clanker-lime);
+  --color-muted: color-mix(in srgb, var(--code-fg) 70%, var(--code-bg));
+}
+body.theme-clanker-light #log-console-container { background: var(--code-bg); color: var(--code-fg); }
+
+/* Faded secondary text. Where a rule fades a label with opacity, Clanker
+   Light shows it at full strength in the muted ink. */
+body.theme-clanker-light :is(.theme-fd-label, .files-sidebar-heading, .files-sort-indicator, .cal-empty-msg,
+    .compare-section-label, .research-setting-label, .source-domain, .thinking-header span,
+    .agent-thread-status, .agent-thread-chevron, .usage-empty, .usage-data-details,
+    .copal-day-row span, .memory-tab:not(.active), .role-timestamp, .msg-action-btn,
+    #cookbook-hf-latest-arrow, #tasks-clock, #memory-count-h2, #research-stats, #skills-count,
+    #tasks-tab-count, #tasks-completed-tab-count, #memory-provider-status, #settings-account-role) {
+  opacity: 1;
+  color: var(--color-muted);
+}
+body.theme-clanker-light :is(.memory-tab, .tasks-tab, .admin-tab, .cookbook-tab, .doc-tab).active :is(span, small) {
+  color: inherit;
+  opacity: 1;
+}
+body.theme-clanker-light :is(#settings-opacity-wrap svg, .color-reset-btn) { opacity: 1; }
+/* Authored hints faded with an inline "opacity:0.x" (no space; a script-set
+   state fade serialises with a space and is left alone). */
+body.theme-clanker-light [style*="opacity:0."]:not(svg, img, canvas, [style*="pointer-events"]) { opacity: 1 !important; }
+:where(body.theme-clanker-light [style*="opacity:0."]:not(svg, img, canvas, [style*="pointer-events"])) { color: var(--color-muted); }
+body.theme-clanker-light .admin-danger-card :is(h2, .admin-toggle-label) { color: var(--color-danger); }
+
+/* generated by .clanker/artifacts/ui-overhaul/clanker-light/tools/faded-ink-selectors.py: 160 selectors */
+:where(body.theme-clanker-light) .modal-minimize-btn,
+:where(body.theme-clanker-light) .modal-maximize-btn,
+:where(body.theme-clanker-light) .models-category-header,
+:where(body.theme-clanker-light) .models-endpoint-label,
+:where(body.theme-clanker-light) .session-folder-header,
+:where(body.theme-clanker-light) .chat-meta,
+:where(body.theme-clanker-light) #welcome-screen .welcome-sub,
+:where(body.theme-clanker-light) .msg-user .role,
+:where(body.theme-clanker-light) .rag-similarity,
+:where(body.theme-clanker-light) .rag-snippet,
+:where(body.theme-clanker-light) .rag-file-delete,
+:where(body.theme-clanker-light) .rag-file-size,
+:where(body.theme-clanker-light) .rag-upload-zone,
+:where(body.theme-clanker-light) .msg .timestamp,
+:where(body.theme-clanker-light) .code-lang,
+:where(body.theme-clanker-light) .ghost-text-overlay .ghost-suggestion,
+:where(body.theme-clanker-light) .chat-input-bar textarea#message::placeholder,
+:where(body.theme-clanker-light) .chat-mode-picker-menu [role="option"] span,
+:where(body.theme-clanker-light) .mode-toggle-btn,
+:where(body.theme-clanker-light) .mode-toggle-btn:not(.active):hover,
+:where(body.theme-clanker-light) .chat-meta-count,
+:where(body.theme-clanker-light) .session-cost-display,
+:where(body.theme-clanker-light) .chat-context-pill,
+:where(body.theme-clanker-light) .model-picker-btn,
+:where(body.theme-clanker-light) .model-picker-menu input[type="text"]::placeholder,
+:where(body.theme-clanker-light) .model-picker-refresh-btn,
+:where(body.theme-clanker-light) .model-picker-list .model-picker-loading-row,
+:where(body.theme-clanker-light) .model-picker-list .mp-model-option-field,
+:where(body.theme-clanker-light) .model-picker-list .model-switch-empty,
+:where(body.theme-clanker-light) .model-picker-list .mp-fav-dot,
+:where(body.theme-clanker-light) .rounds-exhausted .rounds-exhausted-label,
+:where(body.theme-clanker-light) .small-note,
+:where(body.theme-clanker-light) .model-search-input::placeholder,
+:where(body.theme-clanker-light) .close-btn,
+:where(body.theme-clanker-light) .modal-close,
+:where(body.theme-clanker-light) .minimize-btn,
+:where(body.theme-clanker-light) .toolbar-hint,
+:where(body.theme-clanker-light) .vis-icon,
+:where(body.theme-clanker-light) .vis-hint,
+:where(body.theme-clanker-light) .search-popup input#search-input::placeholder,
+:where(body.theme-clanker-light) .search-result-time,
+:where(body.theme-clanker-light) .search-empty,
+:where(body.theme-clanker-light) .msg del,
+:where(body.theme-clanker-light) .memory-desc,
+:where(body.theme-clanker-light) .memory-add-input::placeholder,
+:where(body.theme-clanker-light) .memory-toolbar-btn,
+:where(body.theme-clanker-light) .memory-toolbar-toggle,
+:where(body.theme-clanker-light) .admin-toggle-state,
+:where(body.theme-clanker-light) .memory-bulk-check-all,
+:where(body.theme-clanker-light) #memory-selected-count,
+:where(body.theme-clanker-light) .memory-cat-chip,
+:where(body.theme-clanker-light) .memory-cat-badge,
+:where(body.theme-clanker-light) .memory-signal-reference,
+:where(body.theme-clanker-light) .memory-signal-score,
+:where(body.theme-clanker-light) .memory-item-source,
+:where(body.theme-clanker-light) .memory-item-time,
+:where(body.theme-clanker-light) .memory-item-uses,
+:where(body.theme-clanker-light) .memory-empty,
+:where(body.theme-clanker-light) .doc-split-btn .doc-split-main,
+:where(body.theme-clanker-light) .doc-split-btn .doc-split-caret,
+:where(body.theme-clanker-light) .admin-toggle-sub,
+:where(body.theme-clanker-light) .permission-workspace-count,
+:where(body.theme-clanker-light) .model-share-folder-count,
+:where(body.theme-clanker-light) .mimo-provider-option-hint,
+:where(body.theme-clanker-light) .admin-switch-inline,
+:where(body.theme-clanker-light) .admin-ep-detail,
+:where(body.theme-clanker-light) .admin-empty,
+:where(body.theme-clanker-light) .admin-rag-upload-zone p,
+:where(body.theme-clanker-light) .admin-rag-section-label,
+:where(body.theme-clanker-light) .admin-rag-item-meta,
+:where(body.theme-clanker-light) .admin-rag-status,
+:where(body.theme-clanker-light) .doclib-card-ver-muted,
+:where(body.theme-clanker-light) .skill-stats,
+:where(body.theme-clanker-light) .skill-rich-ph,
+:where(body.theme-clanker-light) .doclib-empty,
+:where(body.theme-clanker-light) .lib-loading-row,
+:where(body.theme-clanker-light) .doclib-bulk-check-all,
+:where(body.theme-clanker-light) #doclib-selected-count,
+:where(body.theme-clanker-light) .scoreboard-table th,
+:where(body.theme-clanker-light) .search-result-url,
+:where(body.theme-clanker-light) .cookbook-card-desc,
+:where(body.theme-clanker-light) .cookbook-field-label,
+:where(body.theme-clanker-light) .cookbook-clear-btn,
+:where(body.theme-clanker-light) .cookbook-stop-all-btn,
+:where(body.theme-clanker-light) .cookbook-dep-section-note,
+:where(body.theme-clanker-light) .cookbook-dep-subgroup-title em,
+:where(body.theme-clanker-light) .cookbook-dep-target,
+:where(body.theme-clanker-light) .cookbook-dep-cat,
+:where(body.theme-clanker-light) .cookbook-dep-na,
+:where(body.theme-clanker-light) .cookbook-checkbox-label,
+:where(body.theme-clanker-light) .cookbook-gpu-label,
+:where(body.theme-clanker-light) .cookbook-gpu-btn,
+:where(body.theme-clanker-light) .cookbook-remove-instance-btn,
+:where(body.theme-clanker-light) .cookbook-saved-card .cookbook-card-desc,
+:where(body.theme-clanker-light) .cookbook-delete-preset-btn,
+:where(body.theme-clanker-light) .hwfit-fit-dot,
+:where(body.theme-clanker-light) .hwfit-help-chip,
+:where(body.theme-clanker-light) .settings-nav-item,
+:where(body.theme-clanker-light) .shortcut-unset,
+:where(body.theme-clanker-light) .task-log-repeat,
+:where(body.theme-clanker-light) .task-log-open-chat,
+:where(body.theme-clanker-light) .task-log-open-report,
+:where(body.theme-clanker-light) .task-log-copy,
+:where(body.theme-clanker-light) .task-log-clear-cache,
+:where(body.theme-clanker-light) .task-log-run-again,
+:where(body.theme-clanker-light) input.settings-select::placeholder,
+:where(body.theme-clanker-light) .settings-fallback-remove,
+:where(body.theme-clanker-light) .settings-fallback-add,
+:where(body.theme-clanker-light) .email-reader-load-error-msg,
+:where(body.theme-clanker-light) .email-draft-btn,
+:where(body.theme-clanker-light) .email-discard-btn,
+:where(body.theme-clanker-light) #doc-email-more-btn,
+:where(body.theme-clanker-light) .email-odysseus-attach-search-wrap,
+:where(body.theme-clanker-light) .email-odysseus-attach-search::placeholder,
+:where(body.theme-clanker-light) .email-ai-reply-btn,
+:where(body.theme-clanker-light) .email-settings-header-back,
+:where(body.theme-clanker-light) .email-settings-loading,
+:where(body.theme-clanker-light) .email-settings-error,
+:where(body.theme-clanker-light) .email-settings-section-desc,
+:where(body.theme-clanker-light) .email-settings-enabled-state,
+:where(body.theme-clanker-light) .email-settings-grid span,
+:where(body.theme-clanker-light) .email-settings-field > span,
+:where(body.theme-clanker-light) .email-settings-status,
+:where(body.theme-clanker-light) .email-style-settings-status,
+:where(body.theme-clanker-light) .files-preview-meta,
+:where(body.theme-clanker-light) .notes-new-btn,
+:where(body.theme-clanker-light) .notes-quick-input::placeholder,
+:where(body.theme-clanker-light) .notes-quick-type-pill,
+:where(body.theme-clanker-light) .notes-quick-type-pill:not(.active):hover,
+:where(body.theme-clanker-light) .note-form-type-pill,
+:where(body.theme-clanker-light) .note-form-type-pill:not(.active):hover,
+:where(body.theme-clanker-light) .notes-label-chip,
+:where(body.theme-clanker-light) .note-due-inline,
+:where(body.theme-clanker-light) .note-form-draw-be-btn,
+:where(body.theme-clanker-light) .cal-title-hint,
+:where(body.theme-clanker-light) .date-section-header,
+:where(body.theme-clanker-light) #session-list .date-section-header.collapsed,
+:where(body.theme-clanker-light) .cal-wk-rail-cell,
+:where(body.theme-clanker-light) .cal-wk-col.cal-wk-sun .cal-wk-dn,
+:where(body.theme-clanker-light) .cal-wk-col.cal-wk-sun .cal-wk-dt,
+:where(body.theme-clanker-light) .research-settings-toggle,
+:where(body.theme-clanker-light) .research-section-clear,
+:where(body.theme-clanker-light) .adm-copilot-code-label,
+:where(body.theme-clanker-light) .adm-copilot-hint,
+:where(body.theme-clanker-light) #buddy-launcher[aria-pressed="false"] .section-icon,
+:where(body.theme-clanker-light) #rail-buddy[aria-pressed="false"] svg,
+:where(body.theme-clanker-light) .openclank-help-context dt,
+:where(body.theme-clanker-light) .copal-note-breadcrumb,
+:where(body.theme-clanker-light) .copal-codemirror-host .cm-md-frontmatter-title,
+:where(body.theme-clanker-light) .provider-control-add-kind,
+:where(body.theme-clanker-light) .provider-control-route-hint,
+:where(body.theme-clanker-light) .provider-control-credential-icon,
+:where(body.theme-clanker-light) .provider-control-method-choice,
+:where(body.theme-clanker-light) .provider-control-picker-current-hint,
+:where(body.theme-clanker-light) .provider-control-picker-option-hint,
+:where(body.theme-clanker-light) .provider-control-picker-empty,
+:where(body.theme-clanker-light) .provider-control-url,
+:where(body.theme-clanker-light) .provider-control-model-toolbar,
+:where(body.theme-clanker-light) .provider-control-model-tools button,
+:where(body.theme-clanker-light) [data-provider-section="added-models"] > .provider-control-advanced > summary {
+  color: var(--color-muted);
+}
+
+/* Inline faded-ink and inline danger colours authored in markup and templates. */
+body.theme-clanker-light :is([style*=";color:color-mix(in srgb, var(--fg)"], [style^="color:color-mix(in srgb, var(--fg)"],
+    [style*=";color:color-mix(in srgb,var(--fg)"], [style^="color:color-mix(in srgb,var(--fg)"],
+    [style*="; color: color-mix(in srgb, var(--fg)"], [style^="color: color-mix(in srgb, var(--fg)"]) {
+  color: var(--color-muted) !important;
+}
+body.theme-clanker-light [style*="color:#e55"] { color: var(--color-danger) !important; }
+/* Sheets that load after this one (Usage) and selected menu rows. */
+body.theme-clanker-light .usage-sessions { --usage-muted: var(--color-muted); }
+body.theme-clanker-light .usage-session-options > summary { color: var(--fg); }
+body.theme-clanker-light .logging-status { color: var(--color-muted); }
+body.theme-clanker-light :is(.chat-mode-picker-menu, .model-picker-menu, .overflow-menu) :is(.selected, [aria-selected="true"], [aria-checked="true"]) span {
+  color: var(--fg);
+}
+body.theme-clanker-light #cookbook-hf-latest-arrow { opacity: 1 !important; }
+body.theme-clanker-light .cal-empty-state > svg { opacity: .6 !important; }
+
+/* Sidebar states. Selected: a paper chip with an ink edge and the group hue
+   marker. Hover: a wash of the group hue. Keyboard focus: a cobalt ring.
+   Dragged: lifted on a hard ink shadow. */
+body.theme-clanker-light .sidebar .list-item:is(.active, .active-session) {
+  background: var(--panel);
+  box-shadow: inset 4px 0 var(--clanker-zone, var(--clanker-sky)), inset 0 0 0 1.5px var(--clanker-outline);
+}
+body.theme-clanker-light :is(.sidebar .list-item, .section-header-flex, .icon-rail-btn, .hamburger-btn, .sidebar .user-bar-btn):focus-visible {
+  outline: 2px solid var(--clanker-cobalt);
+  outline-offset: -2px;
+}
+body.theme-clanker-light .sidebar .list-item:focus-visible { box-shadow: none; }
+body.theme-clanker-light :is(.list-item, .models-row, .session-folder).dragging {
+  border-color: var(--clanker-outline);
+  box-shadow: 0 3px 0 var(--clanker-outline), 0 10px 22px color-mix(in srgb, var(--clanker-outline) 22%, transparent);
+}
+
+/* Windows and cards lift on the same hard ink return as bubbles and the composer. */
+body.theme-clanker-light :is(.modal-content, .notes-pane, .copal-workspace) {
+  box-shadow: 0 4px 0 var(--clanker-outline), 0 16px 34px color-mix(in srgb, var(--clanker-outline) 16%, transparent);
+}
+
+/* Sliders are a track and a thumb, not a text field. */
+body.theme-clanker-light input[type="range"] {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  accent-color: var(--clanker-cobalt);
+}
+body.theme-clanker-light input[type="range"]::-webkit-slider-runnable-track { background: var(--clanker-outline); }
+body.theme-clanker-light input[type="range"]::-moz-range-track { background: var(--clanker-outline); }
+body.theme-clanker-light input[type="range"]::-webkit-slider-thumb {
+  background: var(--clanker-gold);
+  border: 2px solid var(--clanker-outline);
+  box-sizing: border-box;
+}
+body.theme-clanker-light input[type="range"]::-moz-range-thumb {
+  background: var(--clanker-gold);
+  border: 2px solid var(--clanker-outline);
+  box-sizing: border-box;
+}
+body.theme-clanker-light input[type="range"]:focus-visible { outline: 2px solid var(--clanker-cobalt); outline-offset: 2px; }
+/* Clanker Dark keeps each slider's own track (it reads on the dark panel). */
+body.theme-clanker-dark input[type="range"] {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body.theme-clanker-dark input[type="range"]::-webkit-slider-thumb {
+  background: var(--clanker-gold);
+  border: 2px solid var(--clanker-outline);
+  box-sizing: border-box;
+}
+body.theme-clanker-dark input[type="range"]::-moz-range-thumb {
+  background: var(--clanker-gold);
+  border: 2px solid var(--clanker-outline);
+  box-sizing: border-box;
+}
+body.theme-clanker-dark input[type="range"]:focus-visible { outline: 2px solid var(--clanker-sky); outline-offset: 2px; }
+body.theme-clanker-light :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--clanker-cobalt); }
+body.theme-clanker-light ::selection { background: var(--clanker-gold); color: var(--clanker-outline); }
+
+/* Orb: every view sits on the same warm paper, including an empty or loading one. */
+body.theme-clanker-light .copal-notes-window .copal-view { background-color: var(--orb-paper); }
+
+/* Raw colours in shared rules, resolved to tokens on paper. */
+body.theme-clanker-light .msg a { border-bottom-color: transparent; }
+body.theme-clanker-light :is(.diff-add, .diff-del) { color: var(--fg); }
+body.theme-clanker-light .diff-add { background: color-mix(in srgb, var(--clanker-lime) 45%, transparent); }
+body.theme-clanker-light .diff-del { background: color-mix(in srgb, var(--clanker-coral) 35%, transparent); }
+body.theme-clanker-light :is(.compare-blind-toggle, .compare-parallel-toggle) { border-color: var(--clanker-outline); background: transparent; }
+body.theme-clanker-light :is(.task-workload-source, .task-workload-row) { border-color: var(--border); }

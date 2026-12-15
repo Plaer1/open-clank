@@ -224,6 +224,78 @@
       "motif": "<path class=\"oc-icon-body\" d=\"m2.5 10 8-7a2 2 0 0 1 3 0l8 7-2 2v8.5H14V14h-4v6.5H4.5V12Z\" fill=\"var(--oc-icon-body,currentColor)\"/><path class=\"oc-icon-highlight\" d=\"m6 9 6-5\" fill=\"none\"/><path class=\"oc-icon-detail\" d=\"M16 16v2\" fill=\"none\"/>",
       "shape": 0,
       "notches": 3
+    },
+    {
+      "key": "k5ad7ca5eaa34",
+      "motif": "<path class=\"oc-icon-ink\" d=\"M3 9h18l-2-5H5z M5 10v10h14V10 M9 20v-6h6v6\" fill=\"none\"/>",
+      "shape": 1,
+      "notches": 4
+    },
+    {
+      "key": "ke8fa3481398b",
+      "motif": "<path class=\"oc-icon-ink\" d=\"M7 8h10q3 0 4 5l1 5q0 3-3 1l-3-3H8l-3 3q-3 2-3-1l1-5q1-5 4-5z M6 11v4m-2-2h4 M16 12h1m1 2h1\" fill=\"none\"/>",
+      "shape": 2,
+      "notches": 5
+    },
+    {
+      "key": "k35c17955614a",
+      "motif": "<path class=\"oc-icon-ink\" d=\"m12 2 9 5v10l-9 5-9-5V7z M8 12l3 3 5-6\" fill=\"none\"/>",
+      "shape": 0,
+      "notches": 6
+    },
+    {
+      "key": "k5f5db3121414",
+      "motif": "<path class=\"oc-icon-ink\" d=\"M12 3v16m-7 1h14 M4 7h16 M5 7l-3 7h6z M19 7l-3 7h6z\" fill=\"none\"/>",
+      "shape": 1,
+      "notches": 7
+    },
+    {
+      "key": "k8fb0226eb9b7",
+      "motif": "<path class=\"oc-icon-ink\" d=\"M4 4h16v16H4z M7 11v3m3-7v10m3-7v4m3-6v7\" fill=\"none\"/>",
+      "shape": 2,
+      "notches": 8
+    },
+    {
+      "key": "kf05f40a25d64",
+      "motif": "<path class=\"oc-icon-ink\" d=\"M4 16l7-10 8 11z M4 14a2 2 0 1 0 0 4a2 2 0 1 0 0-4 M11 4a2 2 0 1 0 0 4a2 2 0 1 0 0-4 M19 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4\" fill=\"none\"/>",
+      "shape": 0,
+      "notches": 3
+    },
+    {
+      "key": "k874223c460a5",
+      "motif": "<path class=\"oc-icon-ink\" d=\"M4 4h14v16H4z M7 7h7m-7 4h4 M13 15l2 2 6-6\" fill=\"none\"/>",
+      "shape": 1,
+      "notches": 4
+    },
+    {
+      "key": "k63885fe84fa9",
+      "motif": "<path class=\"oc-icon-ink\" d=\"M3 5h7l2 2 2-2h7v13h-7l-2 2-2-2H3z M12 7v13 M6 10h3m6 0h3\" fill=\"none\"/>",
+      "shape": 2,
+      "notches": 5
+    },
+    {
+      "key": "kd5b8a876d1ea",
+      "motif": "<path class=\"oc-icon-ink\" d=\"M3 16l9 5 9-5 M3 12l9 5 9-5 M3 8l9-5 9 5-9 5z\" fill=\"none\"/>",
+      "shape": 0,
+      "notches": 6
+    },
+    {
+      "key": "k5e05e060a632",
+      "motif": "<path class=\"oc-icon-ink\" d=\"M3 6h18v15H3z M3 10h18 M7 3v6m10-6v6 M7 15l3 3 6-6\" fill=\"none\"/>",
+      "shape": 1,
+      "notches": 7
+    },
+    {
+      "key": "k81872cae1d51",
+      "motif": "<path class=\"oc-icon-ink\" d=\"M2 4h16v10H8l-4 4v-4H2z M12 17h6l3 3v-3h1V9 M6 8h8m-8 3h5\" fill=\"none\"/>",
+      "shape": 2,
+      "notches": 8
+    },
+    {
+      "key": "k72fd463b97dd",
+      "motif": "<path class=\"oc-icon-ink\" d=\"M2 8l10-5 10 5-10 5z M6 11v6q6 5 12 0v-6 M21 9v8\" fill=\"none\"/>",
+      "shape": 0,
+      "notches": 3
     }
   ]
 }

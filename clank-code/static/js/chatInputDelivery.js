@@ -91,6 +91,11 @@ export function saveReceipt(storage, value) {
     deliveryState: String(value.deliveryState || ''),
     createdAt: Number.isSafeInteger(value.createdAt) ? value.createdAt : Date.now(),
     updatedAt: Date.now(),
+    ...(['host','native-steer'].includes(value.transport) ? {transport:value.transport} : {}),
+    ...(typeof value.rootOperationID === 'string' && value.rootOperationID ? {rootOperationID:value.rootOperationID} : {}),
+    ...(value.retryable === true ? {retryable:true} : {}),
+    ...(typeof value.routeId === 'string' ? {routeId:value.routeId} : {}),
+    ...(typeof value.workspaceId === 'string' ? {workspaceId:value.workspaceId} : {}),
     ...(cleanQueueDisposition(value.queueDisposition) ? { queueDisposition: cleanQueueDisposition(value.queueDisposition) } : {}),
     ...(typeof value.handoffID === 'string' && value.handoffID ? { handoffID: value.handoffID } : {}),
     ...(typeof value.deliveryReason === 'string' && value.deliveryReason ? { deliveryReason: value.deliveryReason.slice(0, 240) } : {}),
@@ -106,7 +111,9 @@ export function saveReceipt(storage, value) {
     ...(Number.isSafeInteger(value.expectedMapRevision) && Number.isSafeInteger(value.expectedExecutionRevision) ? { expectedMapRevision: value.expectedMapRevision, expectedExecutionRevision: value.expectedExecutionRevision } : {}),
     ...(value.turnPolicy && validTurnPolicy(value.turnPolicy) ? { turnPolicy: structuredClone(value.turnPolicy) } : {}),
   }
-  storage.setItem(receiptStorageKey(safe.owner, safe.chatID, safe.requestID), JSON.stringify(safe))
+  // This cache permits same-ID retry when acknowledgement was lost. Storage
+  // quota must never prevent submission or hide the server's receipt.
+  try { storage.setItem(receiptStorageKey(safe.owner, safe.chatID, safe.requestID), JSON.stringify(safe)) } catch {}
   return safe
 }
 

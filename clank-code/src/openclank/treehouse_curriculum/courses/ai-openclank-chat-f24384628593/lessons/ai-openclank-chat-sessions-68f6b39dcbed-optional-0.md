@@ -1,3 +1,5 @@
+Decide whether you want to inspect a past answer, generate another answer or continue in a separate conversation. The following examples trace what each action does.
+
 - Ordinary chat toolbar Edit, Regenerate and Fork affect different histories. Inspecting a transcript is not a model call; resubmitting or regenerating starts new inference.
 
 **Four-turn transcript in session C4:**

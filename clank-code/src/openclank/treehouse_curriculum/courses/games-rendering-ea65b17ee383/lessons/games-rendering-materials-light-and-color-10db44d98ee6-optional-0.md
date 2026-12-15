@@ -1,1 +1,1 @@
-The silhouette points to geometry, shine to material/lighting, and roughness is treated as numerical data with the correct import interpretation.
+Inspect the mesh for the square silhouette. Inspect roughness, lighting, and other material settings for excess shine. A normal map can suggest small bumps within the outline. Read roughness as numerical data, since a conversion intended for display colors would change its values.

@@ -2,11 +2,31 @@
 from __future__ import annotations
 
 import os
+import logging
 import asyncio
 from collections.abc import Mapping
 
 from src.openclank.files_host_provider import _origin, _path
 from src.openclank.workflow_file_replace import agent_replace_once, agent_replace_status
+
+
+def _workflow_agent_roots(context, workspace, chat, repository):
+    """Use the same effective Files scope as ordinary agent work in this workspace."""
+    from src.openclank.filesystem_registry import FilesystemRootRegistry
+    from src.tool_security import owner_is_admin_or_single_user
+
+    registry = FilesystemRootRegistry(repository=repository)
+    owner = context.owner_username
+    visibility = None if owner_is_admin_or_single_user(owner) else registry.visibility_for_subject(owner)
+    scope = registry.agent_scope(owner, workspace, app_visibility=visibility, workspace_id=context.workspace_id,
+                                 chat_id=chat)
+    if scope.get("generation") != context.policy_generation:
+        raise ValueError("workflow Agent root unavailable")
+    records = scope.get("full_agent_roots") or {item["id"]: item for item in registry.list(owner)}
+    return [records[key] for key in scope["approved_root_ids"] if key in records
+            and {"read", "write"} <= set(scope["root_capabilities"].get(key, []))
+            and records[key]["kind"] == "recursive_directory" and records[key].get("enabled")
+            and records[key].get("availability") == "available"]
 
 
 async def authorize_workflow_agent_root(provider, context, *, path, current, workspace_root, chat_id):
@@ -19,45 +39,53 @@ async def authorize_workflow_agent_root(provider, context, *, path, current, wor
         raise ValueError('workflow Agent root unavailable')
     store=provider.operation_store
     if store is None or store.generation()!=context.policy_generation: raise ValueError('workflow Agent root unavailable')
-    locations=[item for item in store.list_locations() if item.kind=='directory' and item.enabled and
-        item.availability=='available' and os.path.normpath(str(item.canonical_path))==path and 'read' in set(item.capabilities)]
-    if len(locations)!=1: raise ValueError('workflow Agent root unavailable')
-    location=locations[0];probe=None;selector=None
+    probe=None
     try:
-        # Agent root IDs are binding identities, not Files location IDs.
-        # Select the actual current AgentScope root linked to this location.
-        from src.openclank.files_service_client import AgentFilesClient, owner_is_admin_or_single_user
-        selector=AgentFilesClient(context.owner_username,workspace_root,workspace_id=context.workspace_id,chat_id=chat_id)
-        registry=selector._registry()
-        visibility=None if owner_is_admin_or_single_user(context.owner_username) else registry.visibility_for_subject(context.owner_username)
-        scope=registry.agent_scope(context.owner_username,workspace_root,app_visibility=visibility,workspace_id=context.workspace_id,
-            chat_id=chat_id,registered_only=True)
-        roots=[item for item in registry.list(context.owner_username) if item.get('id') in set(scope.get('approved_root_ids') or []) and
-            item.get('location_id')==location.id and item.get('canonical_path')==path and item.get('enabled') and item.get('availability')=='available']
-        if len(roots)!=1 or scope.get('generation')!=context.policy_generation:
+        roots = [item for item in _workflow_agent_roots(context, workspace_root, chat_id, store)
+                 if item['canonical_path'] == path]
+        if len(roots) != 1:
             raise ValueError('workflow Agent root unavailable')
         root_id=str(roots[0]['id'])
         probe=RootedAgentFilesClient(context.owner_username,workspace_root,workspace_id=context.workspace_id,chat_id=chat_id,
             history_root_id=root_id,history_root_path=path)
         scope=probe.app_scope
         if (root_id not in set(scope.get('visible_root_ids') or []) or
-                'read' not in set((scope.get('root_capabilities') or {}).get(root_id) or [])):
-            raise ValueError('workflow Agent root unavailable')
+                not {'read', 'write'} <= set((scope.get('root_capabilities') or {}).get(root_id) or [])):
+            raise ValueError('workflow Files read/write grant changed')
         env=probe.history_binding_environment()
         if (env.get('OPEN_CLANK_FILES_LANE')!='agent' or env.get('OPENCLANK_HISTORY_ACCOUNT_ID')!=context.owner_subject_id or
                 env.get('OPENCLANK_HISTORY_ACTOR_ID')!='agent:'+context.owner_username or
                 not env.get('OPENCLANK_HISTORY_WORKSPACE_ID') or not env.get('OPENCLANK_HISTORY_SOCKET')):
-            raise ValueError('workflow Agent root unavailable')
-        observed=await provider.stat(context,origin_id=_origin(path))
-        if (observed.origin_id!=_origin(path) or observed.kind not in {'folder','provider_root'} or
+            raise ValueError('workflow History principal unavailable')
+        observed=await provider.stat(context,origin_id=_origin(workspace_root))
+        if (observed.origin_id!=_origin(workspace_root) or observed.kind not in {'folder','provider_root'} or
                 'children' not in observed.capabilities or store.generation()!=context.policy_generation or await current() is not True):
-            raise ValueError('workflow Agent root unavailable')
-        return {'root_id':root_id,'root':path,'location_revision':location.revision,'generation':context.policy_generation,
+            raise ValueError('workflow folder no longer visible')
+        return {'root_id':root_id,'root':path,'generation':context.policy_generation,
             'history_actor':env['OPENCLANK_HISTORY_ACTOR_ID'],'history_workspace':env['OPENCLANK_HISTORY_WORKSPACE_ID'],
             'history_socket':env['OPENCLANK_HISTORY_SOCKET']}
     finally:
         if probe is not None: probe.close()
-        if selector is not None: selector.close()
+
+
+async def select_workflow_history_root(provider, context, *, repository, workspace, chat, current):
+    """Select the unique deepest qualified History owner for this Workspace."""
+    roots = []
+    for location in _workflow_agent_roots(context, workspace, chat, repository):
+        path = location["canonical_path"]
+        try:
+            if os.path.commonpath((path, os.path.realpath(workspace))) != path:
+                continue
+            roots.append(await authorize_workflow_agent_root(
+                provider, context, path=path, current=current, workspace_root=workspace, chat_id=chat,
+            ))
+        except (OSError, RuntimeError, ValueError) as error:
+            logging.getLogger(__name__).warning('Plan Files root rejected (%s)', str(error) if type(error) is ValueError else getattr(error, 'code', type(error).__name__))
+            continue
+    roots.sort(key=lambda root: len(root["root"]), reverse=True)
+    if not roots or (len(roots) > 1 and len(roots[0]["root"]) == len(roots[1]["root"])):
+        raise ValueError("Workspace needs an unambiguous Files and History root")
+    return roots[0]
 
 
 async def lookup_workflow_history_identity(provider, context, *, root_origin_id, root_revision, path, history_supervisor, current, workspace_root, chat_id):
@@ -345,3 +373,43 @@ async def workflow_status(facade, context, *, resource_ref: str, resource_id: st
     if not callable(client_factory) or not await qualified(): return {'state':'unavailable'}
     return await agent_replace_status(client_factory=client_factory, repository=provider.operation_store, account=context.owner_subject_id,
         workspace=context.workspace_id, key=key, path=_path(ref.origin_id), current=qualified)
+
+
+async def ensure_workflow_parent(facade, context, *, workspace_root, relative, chat_id,
+                                 history_root_id, history_root_path, current):
+    """Prepare only canonical bound directories using the scoped Agent Files service."""
+    from pathlib import Path
+    from src.openclank.workflow_agent_client import RootedAgentFilesClient
+
+    provider = facade._providers["host"]
+    path = Path(workspace_root)
+    client = None
+    try:
+        for part in Path(relative).parent.parts:
+            path = path / part
+            target = str(path)
+            if os.path.realpath(target) != target or not await current():
+                return False
+            try:
+                entry = await provider.stat(context, origin_id=_origin(target))
+            except Exception:
+                if client is None:
+                    client = RootedAgentFilesClient(context.owner_username, workspace_root,
+                        workspace_id=context.workspace_id, chat_id=chat_id,
+                        history_root_id=history_root_id, history_root_path=history_root_path)
+                if not await current():
+                    return False
+                try:
+                    await client.request("mkdir", target, {})
+                except Exception:
+                    # A concurrent creator or lost response can still leave the intended directory.
+                    pass
+                entry = await provider.stat(context, origin_id=_origin(target))
+            if entry.origin_id != _origin(target) or entry.kind not in {"folder", "provider_root"}:
+                return False
+        return await current()
+    except Exception:
+        return False
+    finally:
+        if client is not None:
+            client.close()

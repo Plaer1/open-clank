@@ -836,8 +836,8 @@ export async function renderMermaid(container) {
   if (!target.querySelector(selector)) return;
   try {
     if (!window.mermaid) {
-      const {loadClassicScript} = await import('./loadClassicScript.js');
-      await loadClassicScript('/static/lib/mermaid.min.js?v=20260815mermaid1');
+      const { default: mermaid } = await import('/static/lib/document-bundles/diagrams.js');
+      window.mermaid = mermaid;
     }
     initMermaid();
     const nodes = target.querySelectorAll(selector);

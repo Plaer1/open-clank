@@ -1,6 +1,6 @@
 import { NATIVE_SURFACE_ACTIONS } from './nativeSurfaceCatalog.js';
 // Shared discovery and resolution. No I/O or native template execution here.
-const modes = { chat: 'Read-only answers and safe context', plan: 'Investigate and propose a plan', agent: 'Use the enabled agent tools' };
+const modes = { chat: 'Read-only answers and safe context', plan: 'Plan with the agent using read-only tools. Use /agent to leave planning.', agent: 'Use the enabled agent tools' };
 const slash = value => '/' + String(value || '').replace(/^\//, '');
 const key = value => String(value || '').toLowerCase();
 

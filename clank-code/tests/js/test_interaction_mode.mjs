@@ -12,7 +12,8 @@ function fakeDom() {
   const makeNode = () => {
     const listeners = new Map();
     return {
-      hidden: false,
+      hidden: false, style: {cssText:''},
+      getBoundingClientRect: () => ({left:0,top:200,bottom:220,width:150,height:80}),
       dataset: {},
       classList: makeClassList(),
       attributes: {},
@@ -31,7 +32,7 @@ function fakeDom() {
   const label = makeNode();
   const menu = makeNode();
   const root = makeNode();
-  const options = ['chat', 'plan', 'agent'].map((mode) => {
+  const options = ['chat', 'agent'].map((mode) => {
     const option = makeNode();
     option.dataset.interactionMode = mode;
     option.parentNode = menu;
@@ -40,6 +41,9 @@ function fakeDom() {
   menu.querySelectorAll = () => options;
   root.contains = (target) => [root, button, menu, ...options].includes(target);
   const documentRef = {
+    body: {appendChild(node) {node.parentNode = this;}},
+    defaultView: {innerWidth:800,innerHeight:600,getComputedStyle:()=>({}),addEventListener(){},removeEventListener(){}},
+    querySelectorAll: () => [],
     activeElement: null,
     getElementById(id) {
       return {
@@ -61,17 +65,18 @@ test('interaction picker exposes one public mode and keyboard/click selection', 
   const selected = [];
   const control = initInteractionModeControl({
     documentRef: dom.documentRef,
-    getMode: () => 'agent',
+    getMode: () => 'plan',
     setMode: (mode) => selected.push(mode),
   });
 
   assert.equal(dom.label.textContent, 'Agent');
   assert.equal(dom.button.dataset.mode, 'agent');
+  assert.equal(dom.options[1].getAttribute('aria-selected'), 'true');
   dom.button.click();
   assert.equal(dom.menu.hidden, false);
-  dom.menu.listeners.get('click')({ target: dom.options[1] });
-  assert.deepEqual(selected, ['plan']);
-  assert.equal(dom.label.textContent, 'Plan');
+  dom.menu.listeners.get('click')({ target: dom.options[0] });
+  assert.deepEqual(selected, ['chat']);
+  assert.equal(dom.label.textContent, 'Chat');
   assert.equal(dom.menu.hidden, true);
 
   control.destroy();

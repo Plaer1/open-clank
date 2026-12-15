@@ -1,4 +1,5 @@
 import { clampFloatingWindow, windowViewportBounds, observeWindowWorkspace } from './windowResize.js';
+import { frameTask } from './frameTask.js';
 
 // Right-edge snap docking for draggable modals.
 //
@@ -1086,16 +1087,12 @@ export function makeEdgeDockController(modal, side = 'right', dockClass) {
 
   new MutationObserver(_positionEdgeDockResizeHandles).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(_positionEdgeDockResizeHandles).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
-  let raf = 0;
-  const schedulePosition = () => {
-    if (raf) return;
-    raf = requestAnimationFrame(() => {
-      raf = 0;
-      _positionEdgeDockResizeHandles();
-    });
-  };
+  // One pass per frame on the frame clock for added windows and for resize
+  // events, and none while the tab is hidden.
+  const positionTask = frameTask(_positionEdgeDockResizeHandles);
+  const schedulePosition = () => positionTask.request();
   new MutationObserver(schedulePosition).observe(document.body, { childList: true });
-  window.addEventListener('resize', _positionEdgeDockResizeHandles);
+  window.addEventListener('resize', schedulePosition);
   window.addEventListener('odysseus:modal-opened', _positionEdgeDockResizeHandles);
   _positionEdgeDockResizeHandles();
 })();

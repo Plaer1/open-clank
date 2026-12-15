@@ -1,1 +1,1 @@
-The answer treats appearance, collision and cost as separate representations with measurable checks.
+Walk through the doorway with the collision shape visible to check what blocks the player. Inspect the statue itself for visible gaps or wrong scale. Then measure draw time or memory on the target device to see whether the detail is affordable.

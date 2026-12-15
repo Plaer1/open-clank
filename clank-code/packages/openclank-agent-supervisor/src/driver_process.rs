@@ -7,9 +7,18 @@
 //! separate host-authorized step. Turn execution remains fail-closed until a
 //! later driver implementation reports real capabilities.
 
-use crate::driver_control::{DriverControlError, DriverControlProcess};
-use crate::driver_wire::{DriverCommand, DriverEnvelope, DriverResponse};
-use serde_json::{json, Value};
+#[cfg(unix)]
+use crate::driver_control::DriverControlProcess;
+#[cfg(all(windows, feature = "tonic-transport"))]
+use crate::driver_control::WindowsControlProcess;
+use crate::driver_control::{DriverControlError, DriverTurnControls};
+#[cfg(any(unix, all(windows, feature = "tonic-transport")))]
+use crate::driver_wire::DriverEnvelope;
+use crate::driver_wire::{DriverCommand, DriverResponse};
+#[cfg(any(unix, all(windows, feature = "tonic-transport")))]
+use serde_json::json;
+use serde_json::Value;
+#[cfg(any(unix, all(windows, feature = "tonic-transport"), test))]
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
@@ -36,7 +45,7 @@ pub enum DriverProcessError {
     Closed,
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, all(windows, feature = "tonic-transport")))]
 pub struct DirectDriverProcess {
     transport: DriverTransport,
     identity: DriverIdentity,
@@ -46,34 +55,87 @@ pub struct DirectDriverProcess {
     closed: bool,
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, all(windows, feature = "tonic-transport")))]
 enum DriverTransport {
+    #[cfg(unix)]
     Control(DriverControlProcess),
+    #[cfg(unix)]
     Pty(crate::process::PtyControlProcess),
+    #[cfg(windows)]
+    Windows(WindowsControlProcess),
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, all(windows, feature = "tonic-transport")))]
 impl DriverTransport {
     fn exchange(
         &mut self,
         envelope: &DriverEnvelope,
     ) -> Result<DriverResponse, DriverControlError> {
         match self {
+            #[cfg(windows)]
+            Self::Windows(process) => {
+                crate::driver_control::exchange_unary(&mut process.control, envelope)
+            }
+            #[cfg(unix)]
             Self::Control(process) => process.exchange(envelope),
+            #[cfg(unix)]
+            #[cfg(unix)]
             Self::Pty(process) => process.exchange(envelope),
         }
     }
 
     fn pid(&self) -> u32 {
         match self {
+            #[cfg(windows)]
+            Self::Windows(process) => process.child.id(),
+            #[cfg(unix)]
             Self::Control(process) => process.pid(),
+            #[cfg(unix)]
+            #[cfg(unix)]
             Self::Pty(process) => process.pid(),
+        }
+    }
+
+    fn exchange_stream(
+        &mut self,
+        envelope: &DriverEnvelope,
+        controls: &DriverTurnControls,
+        cancel_id: String,
+        emit: &mut dyn FnMut(DriverResponse) -> bool,
+    ) -> Result<DriverResponse, DriverControlError> {
+        let control = match self {
+            #[cfg(windows)]
+            Self::Windows(process) => &mut process.control,
+            #[cfg(unix)]
+            Self::Control(process) => process.control(),
+            #[cfg(unix)]
+            #[cfg(unix)]
+            Self::Pty(process) => process.control(),
+        };
+        #[cfg(unix)]
+        return crate::driver_control::exchange_stream(
+            control, envelope, controls, cancel_id, emit,
+        );
+        #[cfg(windows)]
+        {
+            let timeout = control.read_timeout()?;
+            control.set_read_timeout(None)?;
+            let result = crate::driver_control::exchange_stream(
+                control, envelope, controls, cancel_id, emit,
+            );
+            control.set_read_timeout(timeout)?;
+            result
         }
     }
 
     fn start_token(&self) -> Result<String, DriverControlError> {
         match self {
+            #[cfg(windows)]
+            Self::Windows(process) => crate::process::process_start_token(process.child.id())
+                .map_err(|error| DriverControlError::Spawn(error.to_string())),
+            #[cfg(unix)]
             Self::Control(process) => process.start_token(),
+            #[cfg(unix)]
             Self::Pty(process) => crate::process::process_start_token(process.pid())
                 .map_err(|error| DriverControlError::Spawn(error.to_string())),
         }
@@ -81,7 +143,11 @@ impl DriverTransport {
 
     fn kill_group(&mut self) -> Result<(), DriverControlError> {
         match self {
+            #[cfg(windows)]
+            Self::Windows(process) => process.kill_group().map_err(Into::into),
+            #[cfg(unix)]
             Self::Control(process) => process.kill_group(),
+            #[cfg(unix)]
             Self::Pty(process) => process
                 .kill_group()
                 .map_err(|error| DriverControlError::Spawn(error.to_string())),
@@ -90,7 +156,11 @@ impl DriverTransport {
 
     fn wait(&mut self) -> Result<(), DriverControlError> {
         match self {
+            #[cfg(windows)]
+            Self::Windows(process) => process.wait().map_err(Into::into),
+            #[cfg(unix)]
             Self::Control(process) => process.wait().map(|_| ()),
+            #[cfg(unix)]
             Self::Pty(process) => process
                 .wait()
                 .map(|_| ())
@@ -99,7 +169,7 @@ impl DriverTransport {
     }
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, all(windows, feature = "tonic-transport")))]
 impl DirectDriverProcess {
     /// Spawn the retained engine's `openclank-driver` command and complete its
     /// identity-bound hello before returning. `binding_sha256` is a launch
@@ -112,6 +182,24 @@ impl DirectDriverProcess {
         schema_sha256: impl Into<String>,
         binding_sha256: impl Into<String>,
     ) -> Result<Self, DriverProcessError> {
+        Self::spawn_with_hello_timeout(
+            spec,
+            allowed_environment,
+            identity,
+            schema_sha256,
+            binding_sha256,
+            None,
+        )
+    }
+
+    pub(crate) fn spawn_with_hello_timeout(
+        spec: &crate::process::SpawnSpec,
+        allowed_environment: &[&str],
+        identity: DriverIdentity,
+        schema_sha256: impl Into<String>,
+        binding_sha256: impl Into<String>,
+        timeout: Option<std::time::Duration>,
+    ) -> Result<Self, DriverProcessError> {
         let schema_sha256 = schema_sha256.into();
         let binding_sha256 = binding_sha256.into();
         if !is_lower_hex(&schema_sha256, 64) || !is_lower_hex(&binding_sha256, 64) {
@@ -119,18 +207,23 @@ impl DirectDriverProcess {
                 "driver schema/binding identity is malformed".to_owned(),
             ));
         }
-        Self::admit(
-            DriverTransport::Control(DriverControlProcess::spawn(spec, allowed_environment)?),
-            identity,
-            schema_sha256,
-            binding_sha256,
-        )
+        #[cfg(unix)]
+        let transport =
+            DriverTransport::Control(DriverControlProcess::spawn(spec, allowed_environment)?);
+        #[cfg(windows)]
+        let transport = DriverTransport::Windows(WindowsControlProcess::spawn(
+            spec,
+            allowed_environment,
+            &binding_sha256,
+        )?);
+        Self::admit(transport, identity, schema_sha256, binding_sha256, timeout)
     }
 
     /// Spawn the same direct driver with stdio attached to a PTY while the
     /// structured protocol remains on its private fd 3. This is the runtime
     /// transport used by the future terminal actor; it shares the exact hello
     /// and activation admission with the control-only path.
+    #[cfg(unix)]
     pub fn spawn_pty(
         spec: &crate::process::SpawnSpec,
         allowed_environment: &[&str],
@@ -148,6 +241,7 @@ impl DirectDriverProcess {
             identity,
             schema_sha256.into(),
             binding_sha256.into(),
+            None,
         )
     }
 
@@ -156,6 +250,7 @@ impl DirectDriverProcess {
         identity: DriverIdentity,
         schema_sha256: String,
         binding_sha256: String,
+        timeout: Option<std::time::Duration>,
     ) -> Result<Self, DriverProcessError> {
         if !is_lower_hex(&schema_sha256, 64) || !is_lower_hex(&binding_sha256, 64) {
             return Err(DriverProcessError::Handshake(
@@ -170,6 +265,32 @@ impl DirectDriverProcess {
             next_request_id: 0,
             closed: false,
         };
+        #[cfg(unix)]
+        if let (Some(timeout), DriverTransport::Control(control)) =
+            (timeout, &mut process.transport)
+        {
+            control
+                .control()
+                .set_read_timeout(Some(timeout))
+                .map_err(DriverControlError::Io)?;
+            control
+                .control()
+                .set_write_timeout(Some(timeout))
+                .map_err(DriverControlError::Io)?;
+        }
+        #[cfg(windows)]
+        {
+            let DriverTransport::Windows(control) = &mut process.transport;
+            let timeout = timeout.unwrap_or(std::time::Duration::from_secs(10));
+            control
+                .control
+                .set_read_timeout(Some(timeout))
+                .map_err(DriverControlError::Io)?;
+            control
+                .control
+                .set_write_timeout(Some(timeout))
+                .map_err(DriverControlError::Io)?;
+        }
         let response = process.request_internal(
             DriverCommand::Hello,
             json!({
@@ -178,6 +299,7 @@ impl DirectDriverProcess {
                 "schema_sha256": process.schema_sha256.clone(),
                 "binding": process.binding_sha256.clone(),
             }),
+            None,
             None,
             None,
             None,
@@ -192,7 +314,26 @@ impl DirectDriverProcess {
             let _ = process.kill_group();
             return Err(DriverProcessError::Handshake(detail));
         }
+        #[cfg(unix)]
+        if let (Some(_), DriverTransport::Control(control)) = (timeout, &mut process.transport) {
+            control
+                .control()
+                .set_read_timeout(None)
+                .map_err(DriverControlError::Io)?;
+            control
+                .control()
+                .set_write_timeout(None)
+                .map_err(DriverControlError::Io)?;
+        }
         Ok(process)
+    }
+
+    #[cfg(all(feature = "tonic-transport", unix))]
+    pub(crate) fn is_warm_driver_running(&mut self) -> bool {
+        match &mut self.transport {
+            DriverTransport::Control(process) => process.is_running(),
+            DriverTransport::Pty(_) => false,
+        }
     }
 
     /// Deliver the host-created callback binding after the Python callback
@@ -222,6 +363,7 @@ impl DirectDriverProcess {
             turn_id,
             deadline_unix_ms,
             idempotency_key,
+            None,
         )
     }
 
@@ -247,6 +389,38 @@ impl DirectDriverProcess {
             turn_id,
             deadline_unix_ms,
             idempotency_key,
+            None,
+        )
+    }
+
+    /// Send a turn while forwarding ordered nonterminal updates to its owner.
+    pub fn request_for_session_stream(
+        &mut self,
+        session_id: impl Into<String>,
+        command: DriverCommand,
+        mut payload: Value,
+        run_id: Option<String>,
+        turn_id: Option<String>,
+        deadline_unix_ms: Option<u64>,
+        idempotency_key: Option<String>,
+        controls: &DriverTurnControls,
+        mut emit: impl FnMut(DriverResponse) -> bool,
+    ) -> Result<DriverResponse, DriverProcessError> {
+        if command == DriverCommand::SubmitTurn {
+            let payload = payload.as_object_mut().ok_or(DriverControlError::Wire(
+                crate::driver_wire::DriverWireError::Field("payload"),
+            ))?;
+            payload.insert("stream_turn".into(), Value::Bool(true));
+        }
+        self.request_internal(
+            command,
+            payload,
+            Some(session_id.into()),
+            run_id,
+            turn_id,
+            deadline_unix_ms,
+            idempotency_key,
+            Some((controls, &mut emit)),
         )
     }
 
@@ -259,6 +433,7 @@ impl DirectDriverProcess {
         turn_id: Option<String>,
         deadline_unix_ms: Option<u64>,
         idempotency_key: Option<String>,
+        stream: Option<(&DriverTurnControls, &mut dyn FnMut(DriverResponse) -> bool)>,
     ) -> Result<DriverResponse, DriverProcessError> {
         if self.closed {
             return Err(DriverProcessError::Closed);
@@ -278,7 +453,20 @@ impl DirectDriverProcess {
             deadline_unix_ms,
             idempotency_key,
         };
-        self.transport.exchange(&envelope).map_err(Into::into)
+        let Some((controls, emit)) = stream else {
+            return self.transport.exchange(&envelope).map_err(Into::into);
+        };
+        let cancel_id = self.request_id();
+        let response = self
+            .transport
+            .exchange_stream(&envelope, controls, cancel_id, emit);
+        if response.is_err() {
+            // Never admit another request on a stream with unread turn frames.
+            self.closed = true;
+            let _ = self.transport.kill_group();
+            let _ = self.transport.wait();
+        }
+        response.map_err(Into::into)
     }
 
     fn request_id(&mut self) -> String {
@@ -302,6 +490,15 @@ impl DirectDriverProcess {
         self.transport.kill_group().map_err(Into::into)
     }
 
+    pub(crate) fn terminate_and_reap(&mut self) -> Result<(), DriverProcessError> {
+        if !self.closed {
+            self.transport.kill_group()?;
+            self.transport.wait()?;
+            self.closed = true;
+        }
+        Ok(())
+    }
+
     pub fn shutdown(&mut self) -> Result<(), DriverProcessError> {
         if self.closed {
             return Ok(());
@@ -309,6 +506,7 @@ impl DirectDriverProcess {
         let response = self.request_internal(
             DriverCommand::Shutdown,
             json!({}),
+            None,
             None,
             None,
             None,
@@ -334,7 +532,7 @@ impl DirectDriverProcess {
     }
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, all(windows, feature = "tonic-transport")))]
 impl Drop for DirectDriverProcess {
     fn drop(&mut self) {
         if !self.closed {
@@ -345,10 +543,10 @@ impl Drop for DirectDriverProcess {
     }
 }
 
-#[cfg(not(unix))]
-pub struct DirectDriverProcess;
+#[cfg(not(any(unix, all(windows, feature = "tonic-transport"))))]
+pub enum DirectDriverProcess {}
 
-#[cfg(not(unix))]
+#[cfg(not(any(unix, all(windows, feature = "tonic-transport"))))]
 impl DirectDriverProcess {
     pub fn spawn(
         _spec: &crate::process::SpawnSpec,
@@ -357,12 +555,53 @@ impl DirectDriverProcess {
         _schema_sha256: impl Into<String>,
         _binding_sha256: impl Into<String>,
     ) -> Result<Self, DriverProcessError> {
-        Err(DriverProcessError::Handshake(
-            "direct driver process is not admitted on this platform".to_owned(),
-        ))
+        Err(DriverControlError::UnsupportedPlatform.into())
+    }
+
+    // The transport-neutral actor still manages leases and session state.
+    // Without an inherited control transport no driver can enter the actor.
+    pub fn activate(&mut self, _payload: Value) -> Result<DriverResponse, DriverProcessError> {
+        match *self {}
+    }
+
+    pub fn request_for_session(
+        &mut self,
+        _session_id: impl Into<String>,
+        _command: DriverCommand,
+        _payload: Value,
+        _run_id: Option<String>,
+        _turn_id: Option<String>,
+        _deadline_unix_ms: Option<u64>,
+        _idempotency_key: Option<String>,
+    ) -> Result<DriverResponse, DriverProcessError> {
+        match *self {}
+    }
+
+    pub fn request_for_session_stream(
+        &mut self,
+        _session_id: impl Into<String>,
+        _command: DriverCommand,
+        _payload: Value,
+        _run_id: Option<String>,
+        _turn_id: Option<String>,
+        _deadline_unix_ms: Option<u64>,
+        _idempotency_key: Option<String>,
+        _controls: &DriverTurnControls,
+        _emit: impl FnMut(DriverResponse) -> bool,
+    ) -> Result<DriverResponse, DriverProcessError> {
+        match *self {}
+    }
+
+    pub(crate) fn terminate_and_reap(&mut self) -> Result<(), DriverProcessError> {
+        match *self {}
+    }
+
+    pub fn shutdown(&mut self) -> Result<(), DriverProcessError> {
+        match *self {}
     }
 }
 
+#[cfg(any(unix, all(windows, feature = "tonic-transport")))]
 fn is_lower_hex(value: &str, length: usize) -> bool {
     value.len() == length
         && value
@@ -370,6 +609,7 @@ fn is_lower_hex(value: &str, length: usize) -> bool {
             .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
 }
 
+#[cfg(any(unix, all(windows, feature = "tonic-transport"), test))]
 fn request_id_for(runtime_epoch: &str, sequence: u64) -> String {
     let mut digest = Sha256::new();
     digest.update(runtime_epoch.as_bytes());
@@ -402,6 +642,25 @@ mod tests {
         assert_eq!(first.len(), 32);
         assert!(first.bytes().all(|byte| byte.is_ascii_hexdigit()));
         assert_ne!(first, second);
+    }
+
+    #[cfg(not(any(unix, all(windows, feature = "tonic-transport"))))]
+    #[test]
+    fn direct_driver_spawn_requires_the_inherited_control_transport() {
+        let spec = crate::process::SpawnSpec {
+            program: "unused".into(),
+            args: Vec::new(),
+            cwd: std::env::temp_dir(),
+            environment: Default::default(),
+        };
+        let result =
+            DirectDriverProcess::spawn(&spec, &[], identity(), "c".repeat(64), "d".repeat(64));
+        assert!(matches!(
+            result,
+            Err(DriverProcessError::Control(
+                DriverControlError::UnsupportedPlatform
+            ))
+        ));
     }
 
     #[cfg(unix)]

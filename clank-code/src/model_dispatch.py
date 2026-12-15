@@ -11,12 +11,22 @@ from typing import Any, AsyncGenerator, Iterable, Optional
 
 from fastapi import HTTPException
 
+from src.openclank.acp_client import RPCError, TransportError
+from src.openclank.chat_routing import ChatRouteUnavailable
 from src.endpoint_resolver import (
     ResolvedModelTarget,
     resolve_model_target,
 )
 from src.openclank.agent_supervisor import (
     AgentSupervisorAdmissionError as SupervisorAdmissionError,
+)
+from src.openclank.foreground_admission import (
+    _issue_native_foreground_proof,
+    assert_foreground_account,
+    foreground_account_context,
+    native_managed_chat_tools,
+    native_plain_chat,
+    native_workspace_read,
 )
 
 logger = logging.getLogger(__name__)
@@ -77,9 +87,10 @@ class AgentSessionLease:
             logger.debug("Open Clank agent ephemeral session cleanup %s: %s", self.session_id, exc)
 
 
-def _typed_error_sse(exc: Exception) -> tuple[str, str]:
+def agent_error_payload(exc: Exception) -> dict[str, Any]:
+    """Only intentional, public diagnostics may cross the runtime boundary."""
     if hasattr(exc, "as_dict"):
-        payload = exc.as_dict()
+        payload = dict(exc.as_dict())
         status = int(payload.pop("status", getattr(exc, "status", 503)))
     elif isinstance(exc, HTTPException):
         payload = {
@@ -89,6 +100,37 @@ def _typed_error_sse(exc: Exception) -> tuple[str, str]:
             "retryable": exc.status_code >= 500,
         }
         status = exc.status_code
+    elif isinstance(exc, ChatRouteUnavailable):
+        status = 409
+        payload = {"code": "CHAT_ROUTE_UNAVAILABLE", "error": str(exc), "phase": "routing", "retryable": False}
+    elif isinstance(exc, (TransportError, ConnectionError, TimeoutError)):
+        timed_out = isinstance(exc, TimeoutError)
+        status = 504 if timed_out else 503
+        payload = {
+            "code": "AGENT_CONNECTION_TIMEOUT" if timed_out else "AGENT_CONNECTION_LOST",
+            "error": ("The agent runtime timed out." if timed_out else "The connection to the agent runtime closed.")
+                     + " The turn's outcome could not be confirmed.",
+            "phase": "transport", "retryable": False,
+        }
+    elif isinstance(exc, RPCError):
+        status = 502
+        messages = {
+            -32601: "The agent runtime does not support the requested operation.",
+            -32602: "The agent runtime rejected the request parameters.",
+            -32603: "The agent runtime reported an internal error.",
+        }
+        payload = {
+            "code": "AGENT_RPC_ERROR", "error": messages.get(exc.code, "The agent runtime rejected the request."),
+            "details": {"rpc_code": exc.code}, "phase": "runtime", "retryable": False,
+        }
+        if exc.code == -32603:
+            public_causes = {
+                "Prompt ended before an assistant result": ("AGENT_RESULT_MISSING", "The agent ended the turn before producing a reply."),
+                "managed turn has no admitted actor execution identity": ("AGENT_ACTOR_UNAVAILABLE", "The runtime could not attach the agent to this conversation."),
+            }
+            cause = public_causes.get(str(exc))
+            if cause:
+                payload["code"], payload["error"] = cause
     else:
         payload = {
             "code": "AGENT_INTERNAL_ERROR",
@@ -97,8 +139,15 @@ def _typed_error_sse(exc: Exception) -> tuple[str, str]:
             "retryable": True,
         }
         status = 500
+    if isinstance(exc, (RPCError, TransportError, ConnectionError, TimeoutError)) and getattr(exc, "phase", None) == "resume":
+        payload["phase"] = "resume"
+        payload["error"] = "Could not reopen this conversation. " + payload["error"].removesuffix(" The turn's outcome could not be confirmed.")
+    return {**payload, "status": status}
+
+
+def _typed_error_sse(exc: Exception) -> tuple[str, str]:
     return (
-        f"event: error\ndata: {json.dumps({**payload, 'status': status})}\n\n",
+        f"event: error\ndata: {json.dumps(agent_error_payload(exc))}\n\n",
         "data: [DONE]\n\n",
     )
 
@@ -368,8 +417,13 @@ async def run_agent(request: AgentRunRequest) -> AsyncGenerator[str, None]:
     """The only strict tool-bearing application door."""
     incognito = bool((request.turn_envelope or {}).get("incognito"))
     pool = request.supervisor or _agent_supervisor
+    guarded_lane = getattr(_agent_supervisor, "guarded_native_foreground", None)
+    guarded_native = bool(
+        guarded_lane is not None and pool is guarded_lane.native
+        and getattr(pool, "_guarded_foreground", None) is guarded_lane
+    )
     if (getattr(_agent_supervisor, '_s05_foreground_runtime', None) is not None
-        and pool is not _agent_supervisor):
+        and pool is not _agent_supervisor and not guarded_native):
         exc = SupervisorAdmissionError("OCCUPANCY_UNAVAILABLE", "Foreground occupancy is unavailable", phase="admission", retryable=True)
         for event in _typed_error_sse(exc):
             yield event
@@ -422,6 +476,45 @@ async def run_agent(request: AgentRunRequest) -> AsyncGenerator[str, None]:
     direct_bridge = None
     issued = False
     try:
+        from src.openclank.native_chat_memory import native_recall_chat
+        native_runtime = getattr(pool, "backend_name", None) == "rust"
+        envelope = dict(request.turn_envelope or {})
+        envelope.pop("_native_foreground_proof", None)
+        if native_runtime and (
+            foreground_runtime is not None or request.direct_account_only
+            or (guarded_native and (envelope.get("native_manual_question")
+                or envelope.get("native_files_read")))
+            or request.provider_policy_intent is not None or request.provider_policy_selection is not None
+            or request.execution_proof_callback is not None
+            or not (
+                native_plain_chat(
+                    envelope, model_supports_tools=target.capabilities.get("tools"),
+                    allow_manual_question=getattr(pool, "_allow_manual_question", False),
+                    allow_shared=getattr(pool, "_managed_provider", False), guarded=guarded_native,
+                    legacy_foreground=getattr(pool, "_legacy_foreground", False) is True,
+                )
+                or (getattr(pool, "_managed_provider", False)
+                    and native_recall_chat(envelope, model_supports_tools=target.capabilities.get("tools"), allow_shared=guarded_native))
+                or (getattr(pool, "_managed_provider", False)
+                    and target.capabilities.get("tools") is True
+                    and (native_managed_chat_tools(envelope)
+                         or (guarded_native and native_managed_chat_tools(envelope, guarded_recall=True))))
+                or (
+                    target.capabilities.get("tools") is not False
+                    and getattr(pool, "_allow_workspace_files_read", False)
+                    and native_workspace_read(envelope)
+                )
+            )
+        ):
+            raise SupervisorAdmissionError(
+                "NATIVE_CAPABILITY_UNAVAILABLE", "Native runtime cannot admit this authority",
+                phase="admission", retryable=False,
+            )
+        if native_runtime:
+            envelope["_native_foreground_proof"] = await _issue_native_foreground_proof(
+                owner=request.owner, chat_id=request.session_id, envelope=envelope,
+                context=request.foreground_account_context,
+            )
         selection = getattr(request, 'provider_policy_selection', None)
         intent = getattr(request, 'provider_policy_intent', None)
         if intent is not None:
@@ -450,14 +543,10 @@ async def run_agent(request: AgentRunRequest) -> AsyncGenerator[str, None]:
             from src.openclank.memory_job_admission import ForegroundRuntime
             if (foreground_runtime is not None and type(foreground_runtime) is not ForegroundRuntime) or not request.owner:
                 raise SupervisorAdmissionError("OCCUPANCY_UNAVAILABLE", "Foreground occupancy is unavailable", phase="admission", retryable=True)
-            context = request.foreground_account_context
-            if type(context) is not tuple or len(context) != 4:
-                raise SupervisorAdmissionError("OCCUPANCY_UNAVAILABLE", "Foreground account admission unavailable", phase="admission", retryable=True)
-            account, auth, barrier, admission = context
-            if (not account or auth.account_id(request.owner) != account
-                    or auth.username_for_account_id(account) != request.owner
-                    or not await barrier.is_live(request.owner, admission)):
-                raise SupervisorAdmissionError("OCCUPANCY_UNAVAILABLE", "Foreground account admission unavailable", phase="admission", retryable=True)
+            account, auth, barrier, admission = foreground_account_context(
+                request.owner, request.foreground_account_context,
+            )
+            await assert_foreground_account(request.owner, account, auth, barrier, admission)
             direct_admission = await barrier.acquire(request.owner)
         if incognito:
             admit = getattr(pool, "admit_private_agent", None)
@@ -468,9 +557,7 @@ async def run_agent(request: AgentRunRequest) -> AsyncGenerator[str, None]:
             worker_lease = await pool.admit_agent(request.owner, provider_id, model_id)
         worker = worker_lease.worker
         if foreground_runtime is not None or getattr(request,'direct_account_only',False) is True:
-            if (auth.account_id(request.owner) != account or auth.username_for_account_id(account) != request.owner
-                    or not await barrier.is_live(request.owner, direct_admission)):
-                raise SupervisorAdmissionError("OCCUPANCY_UNAVAILABLE", "Foreground account admission changed", phase="admission", retryable=True)
+            await assert_foreground_account(request.owner, account, auth, barrier, direct_admission, changed=True)
             from src.memory_scope import memory_owner
             if foreground_runtime is not None:
                 foreground_handle = foreground_runtime.enter(owner=memory_owner(request.owner), account_id=account, connection_id=provider_id)
@@ -491,29 +578,36 @@ async def run_agent(request: AgentRunRequest) -> AsyncGenerator[str, None]:
         )
         is_shared = bool((request.turn_envelope or {}).get("provider_grant_id"))
         yield f'data: {json.dumps({"type": "projection", "data": {"generation": worker_lease.generation, "fingerprint": worker_lease.fingerprint[:12], "projection_pending": worker_lease.projection_pending, **({"shared": True} if is_shared else {})}})}\n\n'
-        envelope = dict(request.turn_envelope or {})
         envelope["lane"] = "agent"
         if target.capabilities.get("tools") is False:
             envelope["allowed_tools"] = []
-        from src.openclank.acp_supervisor_adapter import AcpRuntimeLease
-        if type(worker_lease) is AcpRuntimeLease:
-            private_agent_lease = worker_lease._private_agent_lease()
-            if private_agent_lease is None:
-                raise SupervisorAdmissionError('SUPERVISOR_UNAVAILABLE','Original Agent admission unavailable',phase='admission',retryable=True)
-        else:
-            private_agent_lease = worker_lease
+        private_agent_lease = worker_lease
+        if not native_runtime:
+            from src.openclank.acp_supervisor_adapter import AcpRuntimeLease
+
+            if type(worker_lease) is AcpRuntimeLease:
+                private_agent_lease = worker_lease._private_agent_lease()
+                if private_agent_lease is None:
+                    raise SupervisorAdmissionError('SUPERVISOR_UNAVAILABLE','Original Agent admission unavailable',phase='admission',retryable=True)
         issued = True
-        async for chunk in worker.bridge.run_turn(
-            request.session_id,
-            request.messages,
-            model=runtime_model,
-            cwd=request.cwd,
-            owner=request.owner,
-            turn_envelope=envelope,
-            _gcf_lease=private_agent_lease,
-            **({"_direct_attachment": direct_attachment} if direct_attachment is not None else {}),
-            **({"execution_proof_callback": request.execution_proof_callback} if request.execution_proof_callback is not None else {}),
-        ):
+        if native_runtime:
+            stream = worker.run_turn(
+                request.session_id, request.messages, model=runtime_model,
+                cwd=request.cwd, owner=request.owner, turn_envelope=envelope,
+            )
+        else:
+            stream = worker.bridge.run_turn(
+                request.session_id,
+                request.messages,
+                model=runtime_model,
+                cwd=request.cwd,
+                owner=request.owner,
+                turn_envelope=envelope,
+                _gcf_lease=private_agent_lease,
+                **({"_direct_attachment": direct_attachment} if direct_attachment is not None else {}),
+                **({"execution_proof_callback": request.execution_proof_callback} if request.execution_proof_callback is not None else {}),
+            )
+        async for chunk in stream:
             if chunk.lstrip().startswith("event: error"):
                 saw_terminal_error = True
             if chunk.strip() == "data: [DONE]":

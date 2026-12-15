@@ -1,3 +1,3 @@
-Do not choose a static geometry format for an untested rig transfer.
+For a character, try moving a joint after import. Can you still make the edit the next person needs?
 
-A vendor feature list is a hypothesis about your pipeline until your asset survives it.
+A feature on the exporter’s list is worth testing with the program that will read the file.

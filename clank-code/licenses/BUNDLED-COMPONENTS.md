@@ -1,17 +1,19 @@
 # Included component and asset provenance
 
-Reviewed October 4, 2026. [Acknowledgments](../ACKNOWLEDGMENTS.md) is the reader entry point. This record maps included paths, pins and notices; dependency manifests are not a claim every listed package ships. Component licenses apply to their own material. Root AGPL terms do not replace them. No reference payload is a runtime or build authority.
-
-## Integrated source roots
-
-| Root | Source and acquisition | Included scope / modifications | Retained notice |
-| --- | --- | --- | --- |
-| Odysseus | [odysseus-dev/odysseus](https://github.com/odysseus-dev/odysseus), incorporated base `d96c7af3df769508de01900b2264520b649caa4c` per canonical upstream-sync receipt | Inherited Python/web workspace across app.py, src/, routes/, services/, static/; Open Clank branding, native/editor/agent integrations and later changes. Pin is an incorporated base, not a claim of full later upstream parity. | AGPLv3 root [LICENSE](../../LICENSE); original source notices preserved. No separate author name invented. |
-| MiMo Code / opencode | [XiaomiMiMo/mimo-code](https://github.com/XiaomiMiMo/mimo-code); declared upstream `c9c91d7b6fff20164629475218fa0a58e16d14b8`, import `f53c8a3e86f258164ff47eae00a03559a38895cf`, per [vendor manifest](../packages/mimo-code/openclank-vendor.json) | packages/mimo-code/, including packages/opencode/; managed engine, credentials/provider/IPC/history adaptations. The manifest pin is recorded provenance, not a claim every current modified byte equals upstream. | [MiMo/opencode MIT](../packages/mimo-code/LICENSE): Xiaomi Corporation / MiMo Code 2026 and opencode 2025; [historical opencode notice](opencode-MIT-LICENSE.txt). |
-| Copal | Local integrated package; package version 0.2.0. No verified public upstream/author or separate package-root license in the inspected source/ledger. | packages/Copal/, src/openclank/copal_*.py, routes/copal_*.py, static/js/copal*; Editor/Wiki/database/native-shell integration. First-party root terms apply where appropriate; no inferred third-party Copal license is assigned. | Existing per-file/dependency notices preserved. Unknown public origin/package-license disposition is explicit. |
-| Lore | [EpicGames/lore](https://github.com/EpicGames/lore/tree/317f48b918f0b4d43de104d99e80ac4a57b697df), `317f48b918f0b4d43de104d99e80ac4a57b697df`, v0.14.0 (workspace 0.13.1-nightly) | packages/openclank-history/vendor/lore/ storage dependency closure; Open Clank history service wrapper and explicit durability/compaction repairs. This is not the complete Lore desktop product. | [Epic Games Inc.2026 MIT](../packages/openclank-history/vendor/lore/LICENSE); nested [glob-match MIT](../packages/openclank-history/vendor/lore/vendor/glob-match/LICENSE), [quinn-proto MIT](../packages/openclank-history/vendor/lore/vendor/quinn-proto/LICENSE-MIT)/[Apache](../packages/openclank-history/vendor/lore/vendor/quinn-proto/LICENSE-APACHE), [rpmalloc](../packages/openclank-history/vendor/lore/lore-base/native/thirdparty/rpmalloc/LICENSE). |
+Updated December 3, 2026. [Acknowledgments](../ACKNOWLEDGMENTS.md) is the reader entry point. This record maps included paths, pins and notices. Component licenses apply to their own material. The [reference credits](REFERENCE-CREDITS.md) cover design studies and evaluations.
 
 ## Adapted code and design studies
+
+| Component | Verified use | Notice |
+| --- | --- | --- |
+| AWS Libcrypto and its Rust bindings | The History service uses AWS-LC through jsonwebtoken. The Cargo lock records both bindings and the native library. | [Redistributed notices](AWS-LC-NOTICES.txt) |
+| gcf-go | Tests under `packages/mimo-code/packages/cli/native/gcf/tests/` adapt grammar fixtures from gcf-go v1.7.1, commit `7932542c36819f8dfd6e7eab33be093c08f46de5`. The finite-table decoder and fixtures also follow SPEC 7.4.7–8 in [v1.8.0](https://github.com/blackwell-systems/gcf-go/tree/60359da93a77656bb146b8824724725b7c571777), covering constant columns and keyed value groups. Open Clank implements the codec in Rust. The separate gcf-proxy and Codex plugin were studied. | [Dayna Blackwell, MIT](../packages/mimo-code/packages/cli/native/gcf/NOTICE) |
+| JetBrains Mono | MiMo’s console mail templates include the Regular and Medium font files. The Regular file also occurs in the AgentsView website tree. | [JetBrains Mono Project Authors, OFL](JetBrainsMono-OFL.txt) |
+| Material Icon Theme | The MiMo UI source tree’s `packages/ui/src/assets/icons/file-types/` includes SVGs shared with ZCode. Representative `abc.svg`, `angular.svg` and `adobe-illustrator.svg` match Material Icon Theme upstream. | [Material Extensions, MIT](Material-Icon-Theme-MIT-LICENSE.txt) |
+| OpenIntelligentUI | `static/js/copal/treehouseLearningAssets.js` adapts the authoring workflow from `8391a94c1c3939c679e40ddd7bfc08a9ef690e70` and carries the full notice. The trial SVG template was removed during review. | [Atai Barkai, MIT](OpenIntelligentUI-MIT-LICENSE.txt) |
+| shadcn/ui | Copal redistributes common components, including `packages/Copal/src/hooks/use-mobile.ts` and `packages/Copal/src/components/ui/label.tsx`. The same templates also occur in Logseq, mem0 and Zep examples. | [shadcn, MIT](shadcn-ui-MIT-LICENSE.txt) |
+| Superpowers | MiMo’s Compose debugging skill includes a byte-identical `condition-based-waiting-example.ts` from upstream `2ce8aa15d05bd57213e6f746f953aafb7ded7a8b`. The active CLI and parallel opencode source contain copies. | [Jesse Vincent, MIT](Superpowers-MIT-LICENSE.txt) |
+| TOON 4.4 | The bounded encoder and decoder in `packages/mimo-code/packages/cli/src/util/toon-subset.ts` implement a subset of the specification. The conformance work used the spec and reference implementation at `d09c3d33e37389345a74bd96981eb96dd9be6c5e` and `e247c423e0a38bca3477b17fecdf6ef4feeb5584` respectively. Their MIT texts are byte-identical. | [Johann Schopplich, MIT](TOON-MIT-LICENSE.txt) |
 
 llmfit (Alex Jones, MIT): services/hwfit/, Cookbook routes/UI and scripts/odysseus-cookbook; [notice](llmfit-MIT-LICENSE.txt), [source](https://github.com/AlexsJones/llmfit). Tongyi DeepResearch (Alibaba-NLP/Tongyi Lab, Apache-2.0): research/search pipeline adaptations under services/research/, services/search/ and src/research_handler.py; [notice](DeepResearch-Apache-2.0.txt), [source](https://github.com/Alibaba-NLP/DeepResearch). These historical adaptation records do not establish a single exact acquisition pin for all current files.
 
@@ -24,37 +26,6 @@ Logging design studies: [llm_intercept](https://github.com/mlech26l/llm_intercep
 ### PLwC Personal
 
 Mirco Hoedt’s PLwC Personal 1.0.0 was a design reference for Memery. The reference checkout stays outside the application and installer. The current PLwC-owned material carries the PolyForm Internal Use License 1.0.0, with additional permissions for personal use and redistribution of complete, unmodified official releases. Earlier Apache-2.0 material has its own terms. [Inspected source](https://github.com/mhoedt-ai/PLwC-Personal/tree/c8f21edfdfeda9b9dba71733a6ca066c8f95f531) · [Upstream licensing and permissions](https://github.com/mhoedt-ai/PLwC-Personal/blob/c8f21edfdfeda9b9dba71733a6ca066c8f95f531/LICENSING.md)
-
-## Google artwork and catalogue
-
-[Local bundle manifest](../static/vendor/google-emoji/bundle-manifest.json): Noto source `e20cbc2bbec1926686be9f9bee7d1d2cfa1fea0e`; Xavier Salazar Kitchen catalogue source `062ffca53643d36946336cdc2c7655e2576f0a42`. Local `static/vendor/google-emoji/emoji-assets.pack` and associated index serve acquired artwork, with no runtime CDN fallback. 146,983 of 147,000 Kitchen combinations are available; 17 recorded upstream 404 exceptions mean `complete:false`. Google source acquisition records 4,038, resolvable runtime identities 1,924, and sampler 1,916 are different counts.
-
-Google [Noto Emoji SVG artwork](https://github.com/googlefonts/noto-emoji/tree/e20cbc2bbec1926686be9f9bee7d1d2cfa1fea0e/svg) is Apache-2.0: [retained SVG license](../static/vendor/google-emoji/noto-svg/SVG-LICENSE). [Separate font OFL notice](../static/vendor/google-emoji/noto-svg/FONT-OFL-LICENSE) is retained from the source family; it does not relicense the SVGs or imply a Noto font is loaded. Google Emoji Kitchen artwork and [Xavier Salazar combination catalogue](https://github.com/xsalazar/emoji-kitchen/tree/062ffca53643d36946336cdc2c7655e2576f0a42) keep the accepted attribution. No MIT, Apache, or CC BY redistribution label is invented for the Google Kitchen mashups. The catalogue code license is distinct from the artwork.
-
-## Editor, spelling and icons
-
-[CodeMirror/Lezer notices](CODEMIRROR-LICENSES.md) enumerate selected source imports, installed closure versions and full copyright/license texts. [Frontend/icon notices](FRONTEND-LICENSES.md) retain Shiki/RegExp-engine dependency texts and Lucide ISC/Feather MIT notices. Spell worker: nspell 2.1.5 plus dictionary-en 4.0.0 en_US/SCOWL 2020.12.07; [complete compound notices](../static/js/copal/SPELLING-LICENSES.md) include Kevin Atkinson, Ispell/Geoff Kuenning, Princeton WordNet, UKACD/J Ross Beresford, VarCon/Benjamin Titze and public-domain sources. Do not flatten the dictionary to MIT. Original shared Open Clank SVGs are identified by static/js/uiIcons.js; separate Copal React sources import lucide-react 0.525.0. No Lucide inclusion is inferred in CodeMirror.
-
-## Other frontend bundles and runtime loads
-
-| Actual artifact / runtime load | Version authority / purpose | Component license and source |
-| --- | --- | --- |
-| static/js/vendor/pretext-matrix.js | `@chenglou/pretext` 1.0.0, local browser bundle for Matrix Rain glyph preparation | MIT and upstream third-party notices. [Full notices](../static/js/vendor/pretext-LICENSE.txt) · [Build provenance](../static/js/vendor/pretext-PROVENANCE.md) |
-| static/lib/shiki.bundle.js | Shiki 3.23.0 selected 39-grammar build; installed build inputs/receipt; custom Open Clank CSS theme, JavaScript regex engine | MIT Shiki; separate Microsoft vscode-textmate and regex dependency notices in [frontend texts](FRONTEND-LICENSES.md). Individual grammar provenance beyond supplied package notices is not fully reconstructed. [Shiki](https://github.com/shikijs/shiki) |
-| static/lib/mermaid.min.js |11.16.1 bundle version and build receipt; local, not CDN | MIT Mermaid with retained nested bundle notices (including DOMPurify, D3 and KaTeX); [texts](FRONTEND-LICENSES.md), [upstream](https://github.com/mermaid-js/mermaid) |
-| static/lib/xlsx.full.min.js | Embedded SheetJS version 0.20.3; spreadsheet read/write | Apache-2.0 SheetJS; retained SheetJS header; [source](https://github.com/SheetJS/sheetjs). Exact original acquisition URL/companion notices not reconstructed; [upstream notice](FRONTEND-LICENSES.md) retained. |
-| static/lib/docx.umd.min.js | DOCX generation; exact top-level version not established from bundle | MIT; [source](https://github.com/dolanmiu/docx). Preserve embedded third-party notices; complete exact build closure unresolved; [upstream notice](FRONTEND-LICENSES.md) retained. |
-| static/lib/mammoth.browser.min.js | DOCX-to-HTML; exact top-level version not established | BSD-2-Clause; [source](https://github.com/mwilliamson/mammoth.js); exact acquisition/closure unresolved; [upstream notice](FRONTEND-LICENSES.md) retained. |
-| static/lib/html2pdf.bundle.min.js | HTML/PDF export, includes jsPDF/html2canvas; exact html2pdf version not established | MIT components; [html2pdf](https://github.com/eKoopmans/html2pdf.js), [jsPDF](https://github.com/parallax/jsPDF), [html2canvas](https://github.com/niklasvh/html2canvas). Bundle refers to absent html2pdf.bundle.min.js.LICENSE.txt; exact companion/closure remains unresolved, not falsely marked complete; [upstream notice snapshots](FRONTEND-LICENSES.md) are retained separately. |
-| static/lib/qrcode.min.js | QR setup; no embedded exact version | MIT node-qrcode; [source](https://github.com/soldair/node-qrcode); original exact build notice/closure unresolved; [upstream notice](FRONTEND-LICENSES.md) retained. |
-| KaTeX CDN tags in static/index.html |0.16.22; math | MIT [KaTeX](https://github.com/KaTeX/KaTeX) |
-| Pyodide lazy CDN in static/js/codeRunner.js |0.27.5; Python in browser, optional invoked runtime | MPL-2.0 [Pyodide](https://github.com/pyodide/pyodide), with its separately licensed Python/packages |
-
-There is no current static/lib/highlight.min.js; historical highlight.js credit is not evidence of current shipment. PDFObject 2.1.1 (MIT, https://github.com/pipwerks/PDFObject) is a retained historical credit; no current runtime load was established in this review. Fonts and exact unresolved variant chains are in [font notices](FONT-NOTICES.md).
-
-## Services and installation dependencies
-
-Current Compose files pull SearXNG `2026.5.31-7159b8aed` and binwiederhier/ntfy (unversioned image). Their upstream AGPL-3.0 / Apache-2.0-or-GPL-2.0 licenses belong to those services. Chroma is no longer in current Compose or requirements; its older Apache-2.0 credit is historical/compatibility, not a required current memory service. Current requirements and Cargo/Bun lockfiles select installed libraries; their own distributions carry full notices. Optional faster-whisper, ddgs, PyMuPDF and markitdown remain feature-dependent; PyMuPDF has its own AGPL/commercial terms. Open Clank root is already AGPL, so the old MIT-core/feature-only copyleft explanation is withdrawn.
 
 ## Asset fingerprints
 
@@ -72,6 +43,7 @@ SHA256 values identify the inspected bytes, not a new license grant or a rebuild
 | static/fonts/ComicClank-Regular.woff2 | `1abdf18c0e312917c1619b3583ff31636cedce7a70add58058522fa0a0e006c6` |
 | static/fonts/ComicClank-SemiBold.woff2 | `3095699c1cc068da11df87fe7b5634760faf9b101fce903d45dc7dc70b11c724` |
 | static/fonts/ComicClank-SemiBoldItalic.woff2 | `9e45882d25494c47b10e7ddedf7cfcba26c65e1142042535de7f2b0f4ade167f` |
+| static/fonts/ComicClankMono-Bold-Wordmark.woff2 | `0a2ee83a6b916659f052b598e4dbc6646c0fc6ff5519c2d6769bf608b0d9ab2e` |
 | static/fonts/ComicClankMono-Bold.woff2 | `73a4863ef41c912c18f6f29d1e9b027c45125333de8c202555d6dcd6e08ef487` |
 | static/fonts/ComicClankMono-BoldItalic.woff2 | `8539f1ac97c83d720343e5aa210e3ed0384acd802ce0ce41d3f7ea0282b3d063` |
 | static/fonts/ComicClankMono-Italic.woff2 | `c9422d541c2800e0f5959c54075ae8e74e03cb8b123c52317c0ec1fd0612b369` |
@@ -82,8 +54,8 @@ SHA256 values identify the inspected bytes, not a new license grant or a rebuild
 | static/fonts/ComicClankMono-Regular.woff2 | `8477c7565cd3f7e749a35e1614666751120b8c9ed6f4067a5da512f110a34231` |
 | static/fonts/ComicClankMono-SemiBold.woff2 | `4b83d255a6bf8457eae0063b23f91ca95bdb7546594a4f353cf9fc167969a030` |
 | static/fonts/ComicClankMono-SemiBoldItalic.woff2 | `be634cded5ef9f84e167d5da68a982e7915ac5a3e770e73d1ce036aa85daa28b` |
-| static/fonts/ComicClankMono-Bold-Wordmark.woff2 | `0a2ee83a6b916659f052b598e4dbc6646c0fc6ff5519c2d6769bf608b0d9ab2e` |
 | static/fonts/ComicNeue-Regular.woff2 | `dc603c8b97ea803cc1377f15a8cd952ca2fb7408e322b8025099ad1cbf6eaf4f` |
+| static/fonts/custom/GohuFont.ttf | `db1c6de2a3c60e441948f10a5078b11952531850e7cb205b9be6037963ab660a` |
 | static/fonts/FiraCode-Light.woff2 | `e3aa3db06cfb19dfc0b0f1f38355add3e8d1ef45d3af39ce95d9ca7d96114e6c` |
 | static/fonts/FiraCode-Regular.woff2 | `a6ce59520b90e15d7062ffef214f94c8add5a4085c0bbb1683602ef227a4d1fe` |
 | static/fonts/FiraCode-SemiBold.woff2 | `d16779aa6dfc7c4effe686ece5bdf4b1356a7352167e37fa256f596a9d428f11` |
@@ -91,18 +63,74 @@ SHA256 values identify the inspected bytes, not a new license grant or a rebuild
 | static/fonts/Inter-Medium.woff2 | `7e80d9f65861ee6836a0081d4e75d88fb8789e5651d05edbc49640442a9610ee` |
 | static/fonts/Inter-Regular.woff2 | `338239f6b590b8ced3bf857654d32da3fd3663294cd3003651ed57aa3abd7aa1` |
 | static/fonts/Inter-SemiBold.woff2 | `5013f48d77ab627b1db7c2415914284ef09abc3f60a8e0d0d8f3cd1bfebefb5e` |
-| static/fonts/LigaComicMono-Regular.woff2 | `c6bd8a66f2da82fc8b066514cad298029265fbc28ffa88c9f5b9efb5a8ceb561` |
-| static/fonts/OpenDyslexic-Bold.woff2 | `dd9fa9c7991113b0dddefe9506a30ad26b48e302b7a8fb91719a4726e8fde85b` |
-| static/fonts/OpenDyslexic-Regular.woff2 | `f007004af3cda5d8076e57c943f8cc8d00a0da25988b1ae1048683d60e7cac1a` |
-| static/fonts/custom/GohuFont.ttf | `db1c6de2a3c60e441948f10a5078b11952531850e7cb205b9be6037963ab660a` |
-| static/lib/docx.umd.min.js | `02d568d203c0180af37609bcf5ff6c0919d220f933a88ca896eba0556a08faad` |
-| static/lib/html2pdf.bundle.min.js | `9edbed630ebd644bc5189b99e8138893041c89a3118a672047fa2b625a12e48c` |
-| static/lib/mammoth.browser.min.js | `deb07bf230d1cb3e190bc5adc6743f35c6531b6571d1e5469b24f452a7f0f4ab` |
-| static/lib/mermaid.min.js | `18327bef70d96fb505fe7287d9f6a7362ebf07ff6576ddfaffb1a06f3e1a2954` |
-| static/lib/qrcode.min.js | `0935de514006b84fe54404b4a98fb3b5cc45478d9efa64d75e19719025663c19` |
-| static/lib/shiki.bundle.js | `8d585f7b6e6a7f318281a33df0a64e21578f8c483654cff1a2f4d9e5432fedfc` |
+| static/fonts/OpenDyslexic-Bold.woff2 | `b534a0b84ef3cca941ebdb506ce3f4e0010aa4ef881271bac8b6959dbf694fbf` |
+| static/fonts/OpenDyslexic-Regular.woff2 | `0441bc21071e42db57c217f93fbc48d3b55a2987c02814c94dc93621c42e8695` |
+| static/lib/document-bundles/word.js | `6ab1d33f88d5cdc7f44e0b889e98932f81794440e2ee65b308bb846843cedb14` |
+| static/lib/document-bundles/pdf.js | `d3f3a46e714caa477fad55fe3b5dad8d50320fe9ae9430425735227e42817699` |
+| static/lib/document-bundles/diagrams.js | `e518d2510639ab86acc16e9a50f62540e43ca56f806351184e1dc7a18544dca8` |
+| static/lib/mammoth.browser.min.js | `92914a3708cfdf1e62cb553d1856a7fedab21da83d8ee82845de2f897b368cab` |
+| static/lib/qrcode.min.js | `8f6c4052d756bbc5307497b60ed8125a5da142302b50beaad7773ae9e68eea0b` |
+| static/lib/shiki.bundle.js | `4c7d41990e5343c29041e28d2599b1a4ee55da9d8c54a765b02e5479487ea6ba` |
 | static/lib/xlsx.full.min.js | `cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41` |
+
+## Editor, spelling and icons
+
+[CodeMirror/Lezer notices](CODEMIRROR-LICENSES.md) enumerate selected source imports, installed closure versions and full copyright/license texts. [Frontend/icon notices](FRONTEND-LICENSES.md) retain Shiki/RegExp-engine dependency texts and Lucide ISC/Feather MIT notices. Spell worker: nspell 2.1.5 plus dictionary-en 4.0.0 en_US/SCOWL 2020.12.07; [complete compound notices](../static/js/copal/SPELLING-LICENSES.md) include Kevin Atkinson, Ispell/Geoff Kuenning, Princeton WordNet, UKACD/J Ross Beresford, VarCon/Benjamin Titze and public-domain sources. Do not flatten the dictionary to MIT. Original shared Open Clank SVGs are identified by static/js/uiIcons.js; separate Copal React sources import lucide-react 1.83.0. No Lucide inclusion is inferred in CodeMirror.
+
+The repository's GitHub social card uses the [Open Clank Beta 3 PNG](../docs/assets/github-social-preview.png), rendered from the [editable SVG](../docs/assets/github-social-preview.svg).
+
+## Google artwork and catalogue
+
+[Local bundle manifest](../static/vendor/google-emoji/bundle-manifest.json) pins the Notomoji Kitchen Lean inputs and runtime pack. The local pack contains 146,983 Google Kitchen combinations, 17 restorations for missing upstream pairs, and 1,218 new SVG family combinations. Regular Noto emoji retain 1,924 resolvable identities and a 1,916-entry sampler. Packaged images are served from disk.
+
+The [Noto Kitchen Emojis notice](GOOGLE-EMOJI-NOTICE.md) credits Google’s Noto and Emoji Kitchen artwork, Twemoji’s contribution to the new families, and Xavier Salazar’s combination catalogue. Noto SVG artwork carries [Apache-2.0](../static/vendor/google-emoji/noto-svg/SVG-LICENSE). The [Noto font OFL notice](../static/vendor/google-emoji/noto-svg/FONT-OFL-LICENSE) covers the separate font family. Kitchen sticker redistribution terms remain unverified.
+
+## Integrated source roots
+
+| Root | Source and acquisition | Included scope / modifications | Retained notice |
+| --- | --- | --- | --- |
+| Copal | Local integrated package; package version 0.2.0. No verified public upstream/author or separate package-root license in the inspected source/ledger. | packages/Copal/, src/openclank/copal_*.py, routes/copal_*.py, static/js/copal*; Editor/Wiki/database/native-shell integration. First-party root terms apply where appropriate; no inferred third-party Copal license is assigned. | Existing per-file/dependency notices preserved. Unknown public origin/package-license disposition is explicit. |
+| Lore | [EpicGames/lore](https://github.com/EpicGames/lore/tree/317f48b918f0b4d43de104d99e80ac4a57b697df), `317f48b918f0b4d43de104d99e80ac4a57b697df`, v0.14.0 (workspace 0.13.1-nightly) | packages/openclank-history/vendor/lore/ storage dependency closure; Open Clank history service wrapper and explicit durability/compaction repairs. This is not the complete Lore desktop product. | [Epic Games Inc.2026 MIT](../packages/openclank-history/vendor/lore/LICENSE); nested [glob-match MIT](../packages/openclank-history/vendor/lore/vendor/glob-match/LICENSE), [quinn-proto MIT](../packages/openclank-history/vendor/lore/vendor/quinn-proto/LICENSE-MIT)/[Apache](../packages/openclank-history/vendor/lore/vendor/quinn-proto/LICENSE-APACHE), [rpmalloc](../packages/openclank-history/vendor/lore/lore-base/native/thirdparty/rpmalloc/LICENSE). |
+| MiMo Code / opencode | [XiaomiMiMo/mimo-code](https://github.com/XiaomiMiMo/mimo-code), incorporated base [`f8b87f631277fc99f956740f7c83122132f87d3e`](https://github.com/XiaomiMiMo/mimo-code/commit/f8b87f631277fc99f956740f7c83122132f87d3e), original Open Clank import `f53c8a3e86f258164ff47eae00a03559a38895cf`. Selectively backported session-ID conflict handling (`832941ef`) and overflow recovery (`a2ad358a`). See the [vendor manifest](../packages/mimo-code/openclank-vendor.json). | Open Clank carries `packages/mimo-code/`, including `packages/opencode/`, with local adaptations for the managed engine, credentials, providers, IPC and History. | [MiMo/opencode MIT](../packages/mimo-code/LICENSE), Xiaomi Corporation / MiMo Code 2026 and opencode 2025. See the [historical opencode notice](opencode-MIT-LICENSE.txt). |
+| Odysseus | [odysseus-dev/odysseus](https://github.com/odysseus-dev/odysseus), incorporated base `d96c7af3df769508de01900b2264520b649caa4c` per canonical upstream-sync receipt. Selective backports cover preset restore (`6e47bfd2`), document selection (`4bd1660d`), speech (`46d902fe`), mail parsing and prefetch (`052bd417`, `682662d3`, `96aca520`), calendar recurrence (`0096533c`) and chat printing (`1e34f938`). | Inherited Python/web workspace across app.py, src/, routes/, services/, static/; Open Clank branding, native/editor/agent integrations and later changes. Pin is an incorporated base, not a claim of full later upstream parity. | AGPLv3 root [LICENSE](../../LICENSE); original source notices preserved. No separate author name invented. |
 
 ## Open provenance items
 
-Copal public origin/separate package license; Liga exact combined-font acquisition/modification/license chain; file named GohuFont.ttf actual origin/license; exact older DOCX/PDF/QR/Mammoth acquisition and nested build notices; per-grammar Shiki source closure. These are candid source limitations, not claims of permission and not feature-removal instructions. Existing notices and assets are preserved.
+Copal public origin/separate package license; file named GohuFont.ttf actual origin/license; per-grammar Shiki source closure. These are candid source limitations, not claims of permission and not feature-removal instructions. Existing notices and assets are preserved.
+
+## Other frontend bundles and runtime loads
+
+[Build source and locked npm versions](../scripts/browser-bundles/) · [Current browser dependency notices](BROWSER-BUNDLE-NOTICES.txt).
+
+| Actual artifact / runtime load | Version authority / purpose | Component license and source |
+| --- | --- | --- |
+| KaTeX CDN tags in static/index.html |0.19.1; math | MIT [KaTeX](https://github.com/KaTeX/KaTeX) |
+| Pyodide lazy CDN in static/js/codeRunner.js |314.0.8; Python in browser, optional invoked runtime | MPL-2.0 [Pyodide](https://github.com/pyodide/pyodide), with its separately licensed Python/packages |
+| static/js/vendor/d3-force.js | D3 Force 3.0.1 and pinned dispatch, quadtree and timer 3.0.2 dependencies used by graph layout | [ISC notices](../static/js/vendor/d3-force-LICENSE.txt) · [Build provenance](../static/js/vendor/d3-force-PROVENANCE.md) |
+| static/js/vendor/pretext-matrix.js | `@chenglou/pretext` 1.0.0, local browser bundle for Matrix Rain glyph preparation | MIT and upstream third-party notices. [Full notices](../static/js/vendor/pretext-LICENSE.txt) · [Build provenance](../static/js/vendor/pretext-PROVENANCE.md) |
+| static/lib/document-bundles/word.js | DOCX 9.16.2, bundled from published ESM | MIT. Includes the upstream embedded fflate 0.8.3 and Nano ID 6.0.2 per the [DOCX release lock](https://github.com/dolanmiu/docx/blob/8fed97ef529a6e467fc23cf07d41c07f15823df7/package-lock.json). |
+| static/lib/document-bundles/pdf.js | html2pdf.js 0.14.0 source, jsPDF 4.2.1 and html2canvas | MIT. Shares the DOMPurify 3.5.0 chunk with Mermaid. |
+| static/lib/mammoth.browser.min.js | Mammoth 1.13.0, upstream browser build | BSD-2-Clause. [Project](https://github.com/mwilliamson/mammoth.js). |
+| static/lib/document-bundles/diagrams.js | Mermaid 12.4.1 core ESM, lazy diagram modules | MIT. The [generated notices](BROWSER-BUNDLE-NOTICES.txt) include Mermaid’s retained third-party notices for its chart rendering code. |
+| static/lib/qrcode.min.js | node-qrcode 1.5.4, browser entry | MIT. [Project](https://github.com/soldair/node-qrcode). |
+| static/lib/shiki.bundle.js | Shiki 4.6.0, 39 selected grammars, JavaScript RegExp engine and Open Clank theme | MIT. [Build entry](../scripts/browser-bundles/shiki-entry.mjs). |
+| static/lib/xlsx.full.min.js | SheetJS CE 0.20.3, spreadsheet input and export | Apache-2.0. [Upstream standalone releases](https://docs.sheetjs.com/docs/getting-started/installation/standalone/). |
+
+The [browser build recipe](../scripts/browser-bundles/build.mjs) produces the three document entry points, their hashed local chunks and the [browser bundle notices](BROWSER-BUNDLE-NOTICES.txt) from the frozen lock.
+
+There is no current static/lib/highlight.min.js; historical highlight.js credit is not evidence of current shipment. PDFObject 2.1.1 (MIT, https://github.com/pipwerks/PDFObject) is a retained historical credit; no current runtime load was established in this review. Fonts and exact unresolved variant chains are in [font notices](FONT-NOTICES.md).
+
+## Native dependency notices
+
+| Crate | Locked version | Included use | Upstream license choices |
+| --- | --- | --- | --- |
+| [BLAKE3](https://github.com/BLAKE3-team/BLAKE3) | 1.8.9 | Hashing in History, Memery and Copal | CC0-1.0, Apache-2.0, or Apache-2.0 with LLVM exception |
+| [pin-project-lite](https://github.com/taiki-e/pin-project-lite) | 0.2.19 | Pin projection used by native asynchronous dependencies | Apache-2.0 or MIT |
+| [rustls](https://github.com/rustls/rustls) | 0.23.47 | TLS in the History and Servo shell dependency graphs | Apache-2.0, ISC or MIT |
+| [sha2](https://github.com/RustCrypto/hashes) | 0.11.3 | SHA-2 hashing in Capture, Memery, Files, desktop admission, the agent supervisor and History | MIT or Apache-2.0 |
+
+The [native license texts](RUST-RUNTIME-NOTICES.txt) come from these four versioned crates. Each component’s Cargo lock records its selected dependency versions.
+
+## Services and installation dependencies
+
+The legacy deployment files reference SearXNG `2026.5.31-7159b8aed` (AGPL-3.0) and binwiederhier/ntfy (Apache-2.0 or GPL-2.0, unversioned image). Those licenses apply to the respective services. Chroma (Apache-2.0) is credited for its use in earlier releases. Current requirements and Cargo/Bun lockfiles select installed libraries; their own distributions carry full notices. Optional faster-whisper, ddgs, PyMuPDF and markitdown remain feature-dependent; PyMuPDF has its own AGPL/commercial terms. Open Clank root is already AGPL, so the old MIT-core/feature-only copyleft explanation is withdrawn.

@@ -49,13 +49,22 @@ def _bridge(tmp_path, adapter):
 
 
 @pytest.fixture(autouse=True)
-def _durable_projection(monkeypatch, request, tmp_path):
-    """Give every callback test real SQLite and durable map authority."""
-    from src.openclank import transcript_projection
+def _durable_projection(monkeypatch, tmp_path):
+    """Give each callback test isolated SQLite and a known archive owner."""
+    from src.openclank import conversation_archive, transcript_projection
 
     engine = create_engine(f"sqlite:///{tmp_path / 'canonical.db'}")
     database.Base.metadata.create_all(engine)
     monkeypatch.setattr(transcript_projection, "SessionLocal", sessionmaker(bind=engine))
+    monkeypatch.setenv("OPENCLANK_CONVERSATION_ARCHIVE_DB", str(tmp_path / "archive.db"))
+    monkeypatch.setattr(conversation_archive, "_ARCHIVE", None)
+    monkeypatch.setattr(conversation_archive, "_OWNER_RESOLVER", None)
+    conversation_archive.configure_conversation_archive_owner_resolver(
+        lambda owner: "account-alice" if owner == "alice" else None,
+        lambda account: "alice" if account == "account-alice" else None,
+    )
+    yield
+    engine.dispose()
 
 
 def _seed_bound_chat(

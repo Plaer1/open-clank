@@ -1,6 +1,8 @@
-# Carry an editable icon into a game
+# Importing an editable icon into a game
 
 Optional practice.
+
+An SVG describes shapes you can still move individually. Exporting makes a grid of colored pixels for the game. A transparent pixel lets the background show through. An off-center mark lets you spot a flipped icon.
 
 - Save this original editable source as marker.svg:
 
@@ -11,13 +13,13 @@ Optional practice.
 </svg>
 ```
 
-- Candidate route: Inkscape 1.4.2 → PNG → Godot 4.7.2. Record actual versions. Open the SVG; export the page at32×32 with transparent background. Equivalent CLI:
+- Use Inkscape 1.4.2 to export a PNG for Godot 4.7.2. Record the versions you actually use. Open the SVG and export its page at 32×32 pixels with a transparent background. You can also use the command below.
 
 ```sh
 inkscape marker.svg --export-area-page --export-type=png --export-filename=marker.png --export-width=32 --export-height=32
 ```
 
-- Confirm RGBA dimensions and corner(0,0) alpha0. Copy to art/marker.png in the Godot project. Add Sprite2D, set Texture to that PNG, position(320,180); use lossless import. Change SVG yellow to cyan, export/reimport; lower-left dark mark must stay lower-left. Keep the editable SVG separately.
-- This source-inspected route has no author export/import receipt. Reading the input is a conceptual preview.
+- Check that the resulting image is 32×32 with an alpha channel and that the corner pixel (0,0) is fully transparent (alpha 0). Copy it to art/marker.png in your Godot project. Add a Sprite2D, set Texture to that file, set its position to (320,180), and use lossless import. In the SVG change yellow to cyan, then export and import again. Check that the dark mark stays at the lower left. Keep the editable SVG.
+- The instructions were checked against the source. For this practical exercise, record what you see when you export and import the icon yourself.
 
-**Self-check:** Perform the source edit/export/import. Supply versions, actual32×32/alpha result and visible orientation evidence; explain why changing artwork need not change collection rules.
+**Self-check:** Edit the original icon, export it, and bring it into Godot. Report the program versions, the exported size and transparency you observed, and how you checked the icon’s orientation. Why can the artwork change while collection still follows the same rule?

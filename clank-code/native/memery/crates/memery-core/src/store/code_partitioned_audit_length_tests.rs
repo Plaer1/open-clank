@@ -142,6 +142,7 @@ impl Fixture {
             records: 0,
             resolution_rows: 0,
             disk_limit: MAX_DISK,
+            read_progress: None,
             audit_memo: None,
         }
     }

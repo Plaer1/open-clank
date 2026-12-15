@@ -206,7 +206,7 @@
   function ensureEngine() {
     if (!loading) {
       loading = import('./loadClassicScript.js')
-        .then(({loadClassicScript}) => loadClassicScript('/static/lib/shiki.bundle.js?v=20260815shiki1'))
+        .then(({loadClassicScript}) => loadClassicScript('/static/lib/shiki.bundle.js?v=4.6.0'))
         .then(() => window.__odysseusShiki.ready)
         .then(highlighter => {
           engine = highlighter;

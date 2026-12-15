@@ -2142,13 +2142,8 @@ async def action_check_email_urgency(owner: str, **kwargs) -> Tuple[str, bool]:
                             )
                             body_snippet = ""
                             try:
-                                if msg.is_multipart():
-                                    for part in msg.walk():
-                                        if part.get_content_type() == "text/plain":
-                                            body_snippet = part.get_payload(decode=True).decode("utf-8", errors="ignore")[:1600]
-                                            break
-                                else:
-                                    body_snippet = (msg.get_payload(decode=True) or b"").decode("utf-8", errors="ignore")[:1600]
+                                from src.email_mime import extract_text
+                                body_snippet = extract_text(msg)[:1600]
                             except Exception:
                                 body_snippet = ""
                             results[-1].update({
@@ -2856,31 +2851,7 @@ async def action_cookbook_serve(
     return f"Launched {repo_id} (session {sid})", True
 
 
-class ThemeEmojiRetryPaused(TaskDeferred):
-    """Source requested a delay outside the supported automatic horizon."""
-    pause = True
-
-
-async def action_theme_emoji_refresh(owner: str, *, theme_emoji_run=None, **kwargs) -> Tuple[str, bool]:
-    """Only the scheduler's fenced adapter may perform this local obligation."""
-    if theme_emoji_run is None:
-        raise TaskNoop("Theme artwork acquisition is unavailable")
-    import httpx
-    from src.openclank.theme_emoji_discovery import SourceHTTPError
-    try:
-        return await theme_emoji_run(owner)
-    except SourceHTTPError as exc:
-        if exc.status in (429, 502, 503, 504):
-            if exc.retry_after is None:
-                raise ThemeEmojiRetryPaused('Emoji source retry delay exceeds the automatic horizon')
-            raise TaskDeferred('Emoji source asked to retry later', exc.retry_after)
-        raise
-    except httpx.HTTPError as exc:
-        raise TaskDeferred('Emoji source temporarily unavailable', 1200) from exc
-
-
 BUILTIN_ACTIONS = {
-    "theme_emoji_refresh": action_theme_emoji_refresh,
     "tidy_sessions": action_tidy_sessions,
     "consolidate_memory": action_consolidate_memory,
     "tidy_research": action_tidy_research,

@@ -1,6 +1,7 @@
 import { noteSameRequestSDK, noteSameRequestModel } from './same-request-route'
 import { notePinnedResponsesSDK, notePinnedResponsesModel, notePinnedChatSDK, notePinnedChatModel, notePinnedCompatibleChatSDK, notePinnedCompatibleChatModel } from "./malformed-origin"
 import { notePinnedAnthropicSDK, notePinnedAnthropicModel } from "./anthropic-origin"
+import { ANTHROPIC_WORKSPACE_HEADER, anthropicApiWorkspace } from "./anthropic-workspace"
 import anthropicPackage from "@ai-sdk/anthropic/package.json"
 import openaiPackage from "@ai-sdk/openai/package.json"
 import compatiblePackage from "@ai-sdk/openai-compatible/package.json"
@@ -18,10 +19,15 @@ import { Plugin } from "../plugin"
 import { NamedError } from "@mimo-ai/shared/util/error"
 import {
   type EmbeddingModelV3,
+  type EmbeddingModelV4,
   type ImageModelV3,
+  type ImageModelV4,
   type LanguageModelV3,
+  type LanguageModelV4,
   type SpeechModelV3,
+  type SpeechModelV4,
   type TranscriptionModelV3,
+  type TranscriptionModelV4,
 } from "@ai-sdk/provider"
 import * as ModelsDev from "./models"
 import { declaredWindowFields } from "../config/model-window-declarations"
@@ -47,6 +53,7 @@ import { closeSync, readSync } from "node:fs"
 import * as ProviderTransform from "./transform"
 import { ModelID, ProviderID } from "./schema"
 import { AccountSelection } from "./account-selection"
+import { nativeIngressForScope } from "./native-driver-ingress"
 import { ManagedProvider } from "@/acp/managed-provider"
 import { scopeBinding } from "@/provider/logging-transport"
 import { captureFetch, observeCodexInnerSend } from "./logging-transport"
@@ -335,11 +342,11 @@ export function wrapRequestTimeout(
 }
 
 type BundledSDK = {
-  languageModel(modelId: string): LanguageModelV3
-  embeddingModel?(modelId: string): EmbeddingModelV3
-  imageModel?(modelId: string): ImageModelV3
-  speechModel?(modelId: string): SpeechModelV3
-  transcriptionModel?(modelId: string): TranscriptionModelV3
+  languageModel(modelId: string): LanguageModelV3 | LanguageModelV4
+  embeddingModel?(modelId: string): EmbeddingModelV3 | EmbeddingModelV4
+  imageModel?(modelId: string): ImageModelV3 | ImageModelV4
+  speechModel?(modelId: string): SpeechModelV3 | SpeechModelV4
+  transcriptionModel?(modelId: string): TranscriptionModelV3 | TranscriptionModelV4
 }
 
 const MANAGED_ADAPTER_FAMILIES: Record<string, readonly string[]> = {
@@ -1051,6 +1058,13 @@ export function applyManagedAdapterOptions(
     options["fetch"] = createManagedKimiCodeFetch(metadata, credential, globalThis.fetch, refresher)
   }
   if (metadata.adapterID === "anthropic-messages") {
+    const workspace = anthropicApiWorkspace(metadata, credential, options["baseURL"])
+    if (workspace) {
+      for (const name of Object.keys(options.headers)) {
+        if (name.toLowerCase() === ANTHROPIC_WORKSPACE_HEADER) delete options.headers[name]
+      }
+      options.headers[ANTHROPIC_WORKSPACE_HEADER] = workspace
+    }
     if (metadata.billingLane === "custom") {
       delete options.headers["anthropic-beta"]
     } else {
@@ -1136,7 +1150,8 @@ export function applyManagedAdapterOptions(
     if (credential?.type !== "oauth") throw new Error("Managed ChatGPT subscription requires an OAuth credential")
     assertManagedBaseURL(options, CODEX_API_BASE, "ChatGPT")
     options["apiKey"] = credential.access
-    options["fetch"] = createManagedCodexFetch(credential, globalThis.fetch, managedOauthRefresher(metadata, scope))
+    const refresh = credential.refresh ? managedOauthRefresher(metadata, scope) : undefined
+    options["fetch"] = createManagedCodexFetch(credential, globalThis.fetch, refresh)
     options["headerTimeout"] ??= DEFAULT_OPENAI_HEADER_TIMEOUT
   }
   if (metadata.adapterID === "copilot-chat") {
@@ -1170,10 +1185,10 @@ export function applyManagedAdapterOptions(
 }
 
 export function selectManagedLanguageModel(
-  sdk: BundledSDK & { chat?: (modelID: string) => LanguageModelV3; responses?: (modelID: string) => LanguageModelV3 },
+  sdk: BundledSDK & { chat?: (modelID: string) => LanguageModelV3 | LanguageModelV4; responses?: (modelID: string) => LanguageModelV3 | LanguageModelV4 },
   metadata: Pick<ManagedAdapterMetadata, "adapterID" | "apiProtocol">,
   modelID: string,
-): LanguageModelV3 {
+): LanguageModelV3 | LanguageModelV4 {
   if (metadata.adapterID === "opencode-native") {
     if (metadata.apiProtocol === "openai-responses") {
       if (!sdk.responses) throw new Error("Managed OpenCode model requires the Responses API")
@@ -1198,8 +1213,8 @@ export function selectManagedLanguageModel(
   if (metadata.adapterID === "copilot-chat") {
     if (useLanguageModel(sdk)) return sdk.languageModel(modelID)
     const copilot = sdk as typeof sdk & {
-      chat(modelID: string): LanguageModelV3
-      responses(modelID: string): LanguageModelV3
+      chat(modelID: string): LanguageModelV3 | LanguageModelV4
+      responses(modelID: string): LanguageModelV3 | LanguageModelV4
     }
     return shouldUseCopilotResponsesApi(modelID) ? copilot.responses(modelID) : copilot.chat(modelID)
   }
@@ -2112,12 +2127,12 @@ export interface Interface {
   readonly list: () => Effect.Effect<Record<ProviderID, Info>>
   readonly getProvider: (providerID: ProviderID) => Effect.Effect<Info>
   readonly getModel: (providerID: ProviderID, modelID: ModelID) => Effect.Effect<Model>
-  readonly getLanguage: (model: Model, account?: AccountSelection.Scope, requestContext?: ManagedRequestContext) => Effect.Effect<LanguageModelV3>
-  readonly getSearchLanguage?: (model: Model, account: AccountSelection.Scope, count: number, answer?: boolean) => Effect.Effect<LanguageModelV3>
-  readonly getEmbedding: (model: Model, account?: AccountSelection.Scope) => Effect.Effect<EmbeddingModelV3>
-  readonly getImage: (model: Model, account?: AccountSelection.Scope) => Effect.Effect<ImageModelV3>
-  readonly getSpeech: (model: Model, account?: AccountSelection.Scope) => Effect.Effect<SpeechModelV3>
-  readonly getTranscription: (model: Model, account?: AccountSelection.Scope) => Effect.Effect<TranscriptionModelV3>
+  readonly getLanguage: (model: Model, account?: AccountSelection.Scope, requestContext?: ManagedRequestContext) => Effect.Effect<LanguageModelV3 | LanguageModelV4>
+  readonly getSearchLanguage?: (model: Model, account: AccountSelection.Scope, count: number, answer?: boolean) => Effect.Effect<LanguageModelV3 | LanguageModelV4>
+  readonly getEmbedding: (model: Model, account?: AccountSelection.Scope) => Effect.Effect<EmbeddingModelV3 | EmbeddingModelV4>
+  readonly getImage: (model: Model, account?: AccountSelection.Scope) => Effect.Effect<ImageModelV3 | ImageModelV4>
+  readonly getSpeech: (model: Model, account?: AccountSelection.Scope) => Effect.Effect<SpeechModelV3 | SpeechModelV4>
+  readonly getTranscription: (model: Model, account?: AccountSelection.Scope) => Effect.Effect<TranscriptionModelV3 | TranscriptionModelV4>
   readonly closest: (
     providerID: ProviderID,
     query: string[],
@@ -2131,7 +2146,7 @@ export interface Interface {
 }
 
 interface State {
-  models: Map<string, LanguageModelV3>
+  models: Map<string, LanguageModelV3 | LanguageModelV4>
   providers: Record<ProviderID, Info>
   sdk: Map<string, BundledSDK>
   modelLoaders: Record<string, CustomModelLoader>
@@ -2328,7 +2343,7 @@ const layer: Layer.Layer<
         const database = mapValues(modelsDev, fromModelsDevProvider)
 
         const providers: Record<ProviderID, Info> = {} as Record<ProviderID, Info>
-        const languages = new Map<string, LanguageModelV3>()
+        const languages = new Map<string, LanguageModelV3 | LanguageModelV4>()
         const modelLoaders: {
           [providerID: string]: CustomModelLoader
         } = {}
@@ -2743,7 +2758,11 @@ const layer: Layer.Layer<
         using _ = log.time("getSDK", {
           providerID: model.providerID,
         })
-        const provider = s.providers[model.providerID]
+        const native = nativeIngressForScope(account)
+        if (native && (!managedProviderMode || native.model !== model)) {
+          throw new Error("Native provider SDK lacks the exact managed projection")
+        }
+        const provider = native?.provider ?? s.providers[model.providerID]
         if (!provider) throw new Error("Provider route is unavailable")
         const metadata = managedProviderMode ? managedAdapterMetadata(provider, model) : undefined
         let options = { ...provider.options }
@@ -2823,12 +2842,15 @@ const layer: Layer.Layer<
             ...model.headers,
           }
         if (metadata) options = applyManagedAdapterOptions(metadata, account?.credential, options, account, operation, baseURLChoice.catalogFallback, requestContext)
+      if (native && metadata?.familyID === "anthropic" && metadata.billingLane === "subscription" && account?.credential?.type === "oauth") {
+        options["apiKey"] = account.credential.access
+      }
 
         const key = sdkCacheKey(model, options, account)
         const existing = managedProviderMode ? undefined : s.sdk.get(key)
         if (existing) return existing
 
-        const customFetch = options["fetch"]
+        const customFetch = native?.fetch ?? options["fetch"]
         // This binds the app-captured default function, not an attestation of pristine runtime intrinsics.
         const appDefaultFetch = globalThis.fetch
         const configuredHeaders = options["headers"]
@@ -2920,7 +2942,10 @@ const layer: Layer.Layer<
                   if (sameRequestDefault) noteSameRequestSDK(loaded as object, endpoint.toString(), appDefaultFetch) }
             } catch { /* Unclassified routes cannot authorize context delivery. */ }
           }
-          if (managedProviderMode && customFetch === undefined && model.api.npm === "@ai-sdk/anthropic" && anthropicPackage.version === "3.0.82"
+        const pinnedAnthropic = native?.beginFallbackProbe
+          ? anthropicPackage.version === "4.0.111"
+          : customFetch === undefined && anthropicPackage.version === "3.0.82"
+        if (managedProviderMode && pinnedAnthropic && model.api.npm === "@ai-sdk/anthropic"
               && metadata?.adapterID === "anthropic-messages" && metadata.familyID === "anthropic" && metadata.billingLane === "metered_api")
             notePinnedAnthropicSDK(loaded as object)
           if (!managedProviderMode) s.sdk.set(key, loaded)
@@ -2994,7 +3019,7 @@ const layer: Layer.Layer<
       if (!managedProviderMode && s.models.has(key)) return s.models.get(key)!
 
       return yield* Effect.promise(async () => {
-        const provider = s.providers[model.providerID]
+        const provider = nativeIngressForScope(account)?.provider ?? s.providers[model.providerID]
         const sdk = await resolveSDK(model, s, envs, account, undefined, requestContext)
 
         try {

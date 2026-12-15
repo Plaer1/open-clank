@@ -1,5 +1,7 @@
 # Trace an admitted tool script
 
+A tool script can ask for only the tools made available to it on that route. Follow the supplied trace one call at a time and record which calls were admitted, what they returned and where execution stopped.
+
 - Native script execution depends on the route's toolset, enablement and filtered allowlist. It is not a universal Run Script button or unrestricted Node environment.
 - Read the declared tool schema and call budget. A script cannot gain an excluded capability by naming it.
 

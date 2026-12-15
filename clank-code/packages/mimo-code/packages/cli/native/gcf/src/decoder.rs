@@ -1,5 +1,6 @@
 //! Bounded reader for this crate's canonical generic-v3 encoder output.
 use crate::{codec, parser::{self, Value, MAX_BYTES}};
+#[path="table_v36.rs"] mod table_v36;
 use std::collections::HashSet;
 const MAX_VALUES:usize=16_384;
 const MAX_DEPTH:usize=32;
@@ -55,6 +56,10 @@ pub(crate) fn unquoted_bracket(s:&str)->Option<usize>{let mut quoted=false;let m
 /// Decode only canonical bytes actually emitted by the current generic-v3 encoder.
 pub fn decode(input:&[u8])->Result<Vec<u8>,DecodeError>{
  if input.len()>MAX_BYTES{return Err(DecodeError::TooLarge)}let text=std::str::from_utf8(input).map_err(|_|DecodeError::Invalid)?;
+ if !text.ends_with('\n') { return Err(DecodeError::Invalid); }
+ let expanded=if text.contains("]{") { table_v36::expand(text)? } else { None };
+ let input=expanded.as_ref().map_or(input, |v| v.as_bytes());
+ let text=expanded.as_deref().unwrap_or(text);
  let rest=text.strip_prefix("GCF profile=generic\n").ok_or(DecodeError::Invalid)?;if !rest.is_empty()&&!rest.ends_with('\n'){return Err(DecodeError::Invalid)}
  let lines=if rest.is_empty(){Vec::new()}else{rest[..rest.len()-1].split('\n').collect()};let mut r=Reader{lines,at:0,values:0,bytes:0};
  let v=if let Some(first)=r.lines.first().copied(){if let Some(s)=first.strip_prefix('='){r.at=1;r.scalar(s,1)?}else if let Some(h)=first.strip_prefix("## ["){r.at=1;r.array(&format!("[{}",h),0,true)?}else{r.object(0)?}}else{r.object(0)?};

@@ -1,6 +1,6 @@
 # Writing the Instruction Manual
 
-Use **`-quiet, but with all required info`**. Start with what the reader wants to do. Name the control they can find, the prerequisite that matters, and what they should see after the action. Explain a recovery step or irreversible consequence where the reader makes that decision. Link to the page that owns a longer procedure.
+Use **`-quiet, but with all required info`** for the manual and administrator guides. Start with what the reader wants to do. Name the control they can find, the prerequisite that matters, and what they should see after the action. Explain a recovery step or irreversible consequence where the reader makes that decision. Link to the page that owns a longer procedure.
 
 Lead with the result a reader can get specifically in Open Clank. Skip generic editor lessons and catalogues of buttons. Name an unfamiliar surface in context on first use, for example **Editor’s file sidebar (Explorer)**. Put each illustration beside the task it teaches. Home is the elevator pitch for Open Clank as a whole. Open with what a person and their Clanker can do together. State the product’s capabilities directly. Put worked examples on the feature pages. Keep Home’s third footer link pointed at Manual Index. Group every guide there by reader task.
 

@@ -124,7 +124,7 @@ def _process_text_file(path: str) -> str:
         return result
 
 
-def _process_pdf(path: str, owner: str | None = None) -> str:
+def _process_pdf(path: str, owner: str | None = None, *, image_ocr: bool = True, inline_limit: int | None = 15000) -> str:
     """Process PDF file with text extraction (pypdf). Uses VL model for image-heavy pages."""
     try:
         from pypdf import PdfReader
@@ -136,6 +136,8 @@ def _process_pdf(path: str, owner: str | None = None) -> str:
             if page_text:
                 pdf_text += f"\n\n[Page {page_num + 1} text]:\n{page_text}"
 
+            if not image_ocr:
+                continue
             # For pages with images but little text, try VL model
             try:
                 images = list(page.images)
@@ -161,8 +163,8 @@ def _process_pdf(path: str, owner: str | None = None) -> str:
                         continue
 
         if pdf_text:
-            if len(pdf_text) > 15000:
-                pdf_text = pdf_text[:15000] + "\n[PDF content truncated]"
+            if inline_limit is not None and len(pdf_text) > inline_limit:
+                pdf_text = pdf_text[:inline_limit] + "\n[PDF content truncated]"
             return f"\n\n[PDF content]:{pdf_text}"
         else:
             return "\n\n[PDF processed but no readable content found]"
@@ -220,6 +222,8 @@ def _process_office_document(
     session_id: str | None = None,
     auto_opened_docs: list[Dict[str, Any]] | None = None,
     owner: str | None = None,
+    *,
+    full_text: bool = False,
 ) -> str:
     """Extract an Office/EPUB document to Markdown via the optional markitdown dep.
 
@@ -241,7 +245,7 @@ def _process_office_document(
     markdown = convert_to_markdown(path)
     if markdown and markdown.strip():
         title = os.path.splitext(os.path.basename(path))[0]
-        body, marker = _truncate_inline(markdown)
+        body, marker = (markdown, "") if full_text else _truncate_inline(markdown)
 
         # Persist the full extracted text as a Document. The agent's existing
         # manage_documents tool can then read past the inline cap with offset.
@@ -424,6 +428,7 @@ def build_user_content(
     owner: str | None = None,
     resolved_uploads: dict[str, Dict[str, Any]] | None = None,
     structured_resources: bool = False,
+    native_document_mode: str | None = None,
     extract_attachments: bool = True,
     route_has_vision: bool = True,
     media_receipts: dict | None = None,
@@ -549,6 +554,28 @@ def build_user_content(
                     content.insert(0, {"type": "text", "text": "[Audio attached but could not be processed]"})
 
         elif upload_handler.is_document_file(display_name, mime):
+            if native_document_mode and not upload_info.get('_generated_summary_state'):
+                from src.markitdown_runtime import is_markitdown_format
+                extracted = None
+                if is_markitdown_format(path):
+                    extracted = _process_office_document(path, display_name, session_id=session_id,
+                        auto_opened_docs=auto_opened_docs, owner=owner, full_text=True)
+                elif mime == "application/pdf" and native_document_mode == "text":
+                    extracted = _process_pdf(path, owner=owner, image_ocr=False, inline_limit=None)
+                elif not mime.startswith("text/") and mime != "application/pdf":
+                    # Recognized code/structured-text uploads may have application/*
+                    # MIME types. Deliver the complete original UTF-8 when available.
+                    try:
+                        with open(path, encoding="utf-8") as attachment:
+                            extracted = attachment.read()
+                    except UnicodeDecodeError:
+                        pass
+                if extracted is not None:
+                    content.append({"type": "resource", "resource": {
+                        "uri": "attachment://" + urllib.parse.quote(f"{fid}/{os.path.basename(display_name)}"),
+                        "mimeType": "text/plain", "text": extracted,
+                    }})
+                    continue
             if not extract_attachments:
                 extracted_text = f"\n\n[Attachment retained as an original resource: {display_name}]"
             elif mime == "application/pdf":

@@ -26,9 +26,11 @@ export function renderTreeHouseAchievementGallery(root,context) {
     ui.achievementFilter ||= 'all'; ui.achievementSearch ||= '';
     const state = {detail:ui.achievementDetail || null};
     const feedback = h('p',{class:'th-gallery-feedback',role:'status'});
-    const galleryHead = h('header',{class:'th-gallery-head'},h('div',{},h('span',{class:'th-eyebrow',text:'YOUR OPEN CLANK COLLECTION'}),h('h1',{text:'A house full of achievements'}),h('p',{text:'Small discoveries. Real accomplishments. A collection that grows with you.'})),h('div',{class:'th-collection-count'},h('strong',{text:presentation.counter || '0/34'}),h('span',{text:'earned'})));
+    const normalTotal = presentation.normalTotal ?? entries.filter(entry => entry.rarity !== 'ultra').length;
+    const normalEarned = presentation.normalEarned ?? entries.filter(entry => entry.earned && entry.rarity !== 'ultra').length;
+    const galleryHead = h('header',{class:'th-gallery-head'},h('div',{},h('span',{class:'th-eyebrow',text:'YOUR OPEN CLANK COLLECTION'}),h('h1',{text:'A house full of achievements'}),h('p',{text:'Small discoveries. Real accomplishments. A collection that grows with you.'})),h('div',{class:'th-collection-count'},h('strong',{text:presentation.counter || `${normalEarned}/${normalTotal}`}),h('span',{text:'earned'})));
     const content = h('div',{class:'th-gallery-content'});
-    const collectionMeter = h('div',{class:'th-collection-meter',role:'progressbar','aria-label':'Visible achievement collection','aria-valuemin':'0','aria-valuemax':String(presentation.normalTotal || 34),'aria-valuenow':String(presentation.normalEarned || 0)},h('span',{style:`width:${Math.max(0,Math.min(100,(Number(presentation.normalEarned) || 0)/(Number(presentation.normalTotal) || 34)*100))}%`}));
+    const collectionMeter = h('div',{class:'th-collection-meter',role:'progressbar','aria-label':'Visible achievement collection','aria-valuemin':'0','aria-valuemax':String(normalTotal),'aria-valuenow':String(normalEarned)},h('span',{style:`width:${Math.max(0,Math.min(100,normalEarned/Math.max(1,normalTotal)*100))}%`}));
     const customization = h('details',{class:'th-art-customization'},h('summary',{text:'Customize your collection artwork'}));
     const customizeActions = h('div',{class:'th-gallery-actions'});
     const download = h('a',{class:'copal-btn',text:'Download mascot kit',href:'/static/icons/treehouse-achievements/mascot-kit.zip',download:''});

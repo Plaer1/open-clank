@@ -1,3 +1,3 @@
-Ask whether the goal, route or immediate movement is wrong.
+Check the chosen goal, the planned route, and the next movement separately.
 
-If every failure is called bad AI, record which subsystem's output first becomes unsuitable.
+Find the first point where the guard's decision stops making sense for what is on screen.

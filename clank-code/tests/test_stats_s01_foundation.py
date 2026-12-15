@@ -260,6 +260,23 @@ def test_projection_known_root_supersedes_operations_and_attempts():
     assert [event.replay_key for event in projection.events] == ["root"]
 
 
+def test_mirrored_and_unmirrored_usage_with_reused_ids_across_instances():
+    now = datetime.utcnow()
+    def event(key, scope, instance, tokens):
+        return StatsEvent(owner="alice", event_kind="response", source="test", terminal=True,
+            ingested_at=now, event_time=now, input_tokens=tokens, sequence=1,
+            observation_kind="final_snapshot", replay_key=key, root_operation_id="root",
+            operation_id="op", observation_scope=scope, attempt_id=key if scope == "attempt" else None,
+            attempt_coverage="covered" if scope == "operation" else "unavailable",
+            event_metadata={"instance_id": instance, "covers_attempts": scope == "operation"})
+
+    mirrored = event("mirror", "operation", "one", 12)
+    original = event("original", "attempt", "one", 12)
+    standalone = event("standalone", "attempt", "two", 7)
+    result = project_admitted_events([mirrored, original, standalone])
+    assert {e.replay_key: e.input_tokens for e in result.events if e.input_tokens is not None} == {"mirror": 12, "standalone": 7}
+
+
 def test_projection_uses_current_snapshot_for_coverage_authority():
     now = datetime.utcnow()
     def event(key, sequence, coverage):

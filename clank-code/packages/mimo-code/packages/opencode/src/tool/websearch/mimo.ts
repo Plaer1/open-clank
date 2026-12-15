@@ -1,5 +1,5 @@
 import { Duration, Effect, Schema, Stream } from "effect"
-import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/unstable/http"
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 
 const DEFAULT_BASE_URL = "https://api.xiaomimimo.com/v1"
 

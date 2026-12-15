@@ -146,22 +146,14 @@ def test_absolute_cap_rejects_even_when_sliding_window_looks_valid(tmp_path):
     assert refresh_cookie is False
 
 
-def test_legacy_session_without_stamps_slides(tmp_path):
-    mgr, auth_mod = _make_manager(tmp_path)
+def test_legacy_session_without_creation_stamp_is_revoked(tmp_path):
+    mgr, _auth_mod = _make_manager(tmp_path)
     token = mgr.create_session("alice", "pw")
-    session = mgr._sessions[token]
+    mgr._sessions[token] = {"username": "alice", "expiry": mgr._sessions[token]["expiry"]}
 
-    # Sessions persisted before sliding expiration carry only username+expiry.
-    legacy_created = session["expiry"] - auth_mod.TOKEN_TTL
-    del session["created"]
-    del session["touched"]
-    del session["remember"]
-
-    valid, _refresh = mgr.validate_session(token)
-
-    assert valid is True
-    assert session["created"] == legacy_created
-    assert session["expiry"] <= legacy_created + auth_mod.SESSION_ABSOLUTE_TTL
+    # A future rolling expiry cannot prove the session's absolute lifetime.
+    assert mgr.validate_session(token) == (False, False)
+    assert token not in mgr._sessions
 
 
 def test_renewal_is_clamped_at_absolute_cap(tmp_path):

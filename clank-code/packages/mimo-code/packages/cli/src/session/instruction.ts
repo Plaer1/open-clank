@@ -1,7 +1,7 @@
 import os from "os"
 import path from "path"
 import { Effect, Layer, Context } from "effect"
-import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/unstable/http"
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http"
 import { Config } from "@/config"
 import { InstanceState } from "@/effect"
 import { Flag } from "@/flag/flag"
@@ -9,6 +9,7 @@ import { AppFileSystem } from "@mimo-ai/shared/filesystem"
 import { withTransientReadRetry } from "@/util/effect-http-client"
 import { Global } from "../global"
 import { Log } from "../util"
+import { mediaToolKind } from "../tool/media-kind"
 import type { MessageV2 } from "./message-v2"
 import type { MessageID } from "./schema"
 import { digest, type InstructionSource } from "./prefix-provenance"
@@ -41,7 +42,7 @@ function extract(messages: MessageV2.WithParts[]) {
   const paths = new Set<string>()
   for (const msg of messages) {
     for (const part of msg.parts) {
-      if (part.type === "tool" && part.tool === "read" && part.state.status === "completed") {
+      if (part.type === "tool" && (part.tool === "read" || mediaToolKind(part.tool)) && part.state.status === "completed") {
         if (part.state.time.compacted) continue
         const loaded = part.state.metadata?.loaded
         if (!loaded || !Array.isArray(loaded)) continue

@@ -1,1 +1,1 @@
-x=3; the response distinguishes waiting/holding from guessing beyond the available sample.
+At 125 ms the position is x=3. You can wait for a newer snapshot or hold the last position, at the cost of delay or a brief pause. Guessing ahead can keep motion smooth but can overshoot if the player turns.

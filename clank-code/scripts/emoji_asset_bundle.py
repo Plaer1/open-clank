@@ -44,13 +44,10 @@ def _report_failure(stage: str, error: BaseException, completed_parts: int = 0) 
 
 def runtime_asset_paths(
     *, app_root: Path | None = None, data_dir: Path | None = None,
-    frozen: bool | None = None,
+    frozen: bool | None = None, for_install: bool = False,
 ) -> tuple[Path, Path]:
-    """Resolve the install destination and immutable bundled pin.
-
-    Source setup stays inside its writable checkout. Frozen executables keep
-    the large install-time payload in normal application data, outside their
-    checksummed bundle. No runtime download or caller-supplied manifest is used.
+    """Read bundled artwork when present. Explicit offline assembly in a frozen
+    installation writes to the profile. Both use the bundled manifest.
     """
     is_frozen = bool(getattr(sys, "frozen", False)) if frozen is None else frozen
     if app_root is None:
@@ -60,14 +57,15 @@ def runtime_asset_paths(
         else:
             app_root = ROOT
     assets = Path(app_root).expanduser().absolute() / "static/vendor/google-emoji"
-    if is_frozen:
+    bundled = assets / "emoji-assets.pack"
+    if is_frozen and (for_install or not bundled.is_file()):
         if data_dir is None:
             from src.runtime_paths import get_default_data_dir
             data_dir = Path(os.environ.get("OPEN_CLANK_DATA_DIR")
                             or get_default_data_dir())
         pack = Path(data_dir).expanduser().absolute() / "assets/google-emoji/emoji-assets.pack"
     else:
-        pack = assets / "emoji-assets.pack"
+        pack = bundled
     return pack, assets / "bundle-manifest.json"
 
 
@@ -87,7 +85,7 @@ def expected_manifest(path: Path) -> dict:
             or len(str(data.get("pack_sha256", ""))) != 64
             or not data.get("runtime_available")
             or data.get("runtime_schema") != SCHEMA_VERSION
-            or data.get("kitchen_format") not in MIME
+            or data.get("kitchen_format") not in {*MIME, "mixed"}
             or not isinstance(data.get("runtime_identity_sha256"), str)
             or len(data["runtime_identity_sha256"]) != 64):
         raise BundleError("invalid pinned artwork manifest")
@@ -119,6 +117,7 @@ def verify(pack: Path, expected: dict) -> None:
             google_ids = {identity for identity in identities if identity.startswith("g:")}
             identity_digest = hashlib.sha256(("\n".join(identities) + "\n").encode("utf-8")).hexdigest()
             if (metadata.get("runtime_available") != "true"
+                    or int(metadata["expected_kitchen_count"]) != expected["expected_kitchen"]
                     or len(google_ids) != expected["google_resolvable"]
                     or len(kitchen_ids) != expected["available_kitchen"]
                     or len(catalogs["google"]) != expected["google_sampler"]
@@ -132,11 +131,15 @@ def verify(pack: Path, expected: dict) -> None:
                 raise BundleError("artwork catalog or exception-count mismatch")
             if db.execute("SELECT count(*) FROM blobs WHERE id NOT IN (SELECT blob_id FROM runtime_assets)").fetchone()[0]:
                 raise BundleError("artwork contains unreferenced runtime blobs")
-            if db.execute("SELECT count(*) FROM runtime_assets r JOIN blobs b ON b.id=r.blob_id WHERE (substr(r.identity,1,2)='g:' AND b.format!='svg') OR (substr(r.identity,1,2)='k:' AND b.format!=?)", (expected["kitchen_format"],)).fetchone()[0]:
+            kitchen_formats = {"svg", "webp"} if expected["kitchen_format"] == "mixed" else {expected["kitchen_format"]}
+            actual_formats = set(db.execute(
+                "SELECT DISTINCT substr(r.identity,1,2), b.format FROM runtime_assets r JOIN blobs b ON b.id=r.blob_id"
+            ))
+            if actual_formats != {("g:", "svg")} | {("k:", fmt) for fmt in kitchen_formats}:
                 raise BundleError("artwork runtime image format differs")
             stage = "blob-verification"
             limit = expected.get("optimization", {}).get("profile", {}).get("max_dimension")
-            if expected["kitchen_format"] == "webp" and (type(limit) is not int or not 0 < limit <= 256):
+            if "webp" in kitchen_formats and (type(limit) is not int or not 0 < limit <= 256):
                 raise BundleError("artwork raster dimension pin is missing or invalid")
             for row in db.execute("SELECT sha256,format,codec,decoded_bytes,data,width,height FROM blobs"):
                 decoded_blob(row, max_dimension=limit)
@@ -239,12 +242,14 @@ def assemble(parts_root: Path, destination: Path, expected: dict) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("verify", "split", "assemble"))
-    default_pack, default_manifest = runtime_asset_paths()
-    parser.add_argument("--pack", type=Path, default=default_pack)
-    parser.add_argument("--manifest", type=Path, default=default_manifest)
+    parser.add_argument("--pack", type=Path)
+    parser.add_argument("--manifest", type=Path)
     parser.add_argument("--parts", type=Path, help="local part output/input directory")
     parser.add_argument("--part-bytes", type=int, default=MAX_PART_BYTES)
     args = parser.parse_args()
+    default_pack, default_manifest = runtime_asset_paths(for_install=args.command == "assemble")
+    args.pack = args.pack or default_pack
+    args.manifest = args.manifest or default_manifest
     try:
         expected = expected_manifest(args.manifest)
         if args.command == "verify":

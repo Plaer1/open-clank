@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs'
 
 const slice = (file, name) => {
   const src = readFileSync(new URL(`../../static/js/${file}`, import.meta.url), 'utf8')
-  let start = src.indexOf(`export function ${name}(`)
-  if (start < 0) start = src.indexOf(`export async function ${name}(`)
+  const candidates = ['export function', 'export async function', 'function', 'async function']
+  const start = candidates.map(prefix => src.indexOf(`
+${prefix} ${name}(`) + 1).find(index => index > 0) ?? -1
   assert.ok(start >= 0, name)
   const end = src.indexOf('\n}\n', start)
   return src.slice(start, end + 2).replace(/^export /, '')
@@ -40,7 +41,16 @@ class El {
   set textContent(x) { this._t = String(x); this.children = [] }
   get textContent() { return this._t + this.children.map(c => c.textContent).join('') }
   appendChild(c) { c.parent = this; this.children.push(c); return c }
-  append(...c) { c.forEach(x => this.appendChild(x)) }
+  append(...c) {
+    c.forEach(child => {
+      if (typeof child === 'string') {
+        const text = new El('#text')
+        text.textContent = child
+        child = text
+      }
+      this.appendChild(child)
+    })
+  }
   get isConnected() { return !!this.parent && this.parent.children.includes(this) }
   setAttribute(k, x) { this.attrs[k] = x }
   addEventListener(e, f) { this.L[e] = f }
@@ -53,10 +63,10 @@ class El {
 }
 let focused = null
 const chat = new El('div')
-const doc = { getElementById: () => chat, createElement: t => new El(t) }
+const doc = { getElementById: () => chat, createElement: t => new El(t), dispatchEvent() {} }
 const render = new Function('document', 'exactOperationDetails', 'hasAdditionalOperationDetails', 'verifiedOperationExplanation', 'window', 'console', 'FormData',
   `${helperSrc}; ${cardSrc}; return renderPermissionCard`)(doc,
-  d => (d && typeof d.filepath === 'string' ? [d.filepath] : []), () => false, async () => null, {}, console, class { append() {} })
+  (d, format) => (d && typeof d.filepath === 'string' ? [format('File target', d.filepath)] : []), () => false, async () => null, {}, console, class { append() {} })
 const buttons = c => c.all(e => e.tag === 'button')
 
 const card = render({ request_id: 'r1', permission_type: T, detail: { summary: text256, args: {} } }, 's1')
@@ -77,6 +87,15 @@ assert.ok(none.textContent.includes('Details unavailable'))
 const other = render({ request_id: 'r4', permission_type: 'edit', detail: { filepath: '/a/b' } }, 's1')
 assert.deepEqual(buttons(other).map(b => b.textContent.replace(/Until.*|Shared.*|all .*/, '')), ['Allow once', 'Allow in this chat', 'Allow in this workspace', 'Always allow', 'Reject'])
 assert.ok(other.textContent.includes('Agent requests permission: edit'))
+assert.ok(!other.textContent.includes('Effect details unavailable'))
+
+const skill = { request_id: 'native_perm_skill', permission_type: 'skill', once_or_reject: true,
+  remember_skill: 'compose.verify', approval_account: 'alice', detail: { tool: 'skill', patterns: ['compose.verify'] } }
+const persistent = render(skill, 's1')
+assert.deepEqual(buttons(persistent).map(b => b.textContent),
+  ['Allow once', 'Allow alwaysalice · skill · compose.verify', 'Reject'])
+assert.deepEqual(buttons(render(skill, 's1', { onceOrReject: true })).map(b => b.textContent), ['Allow once', 'Reject'])
+
 
 // settings rule
 // control, capture and accessibility are independent: nothing disables the control toggle
@@ -86,17 +105,17 @@ assert.equal(desktopControlDisabled(true), false)
 assert.equal(controlView({ permission_type: 'lifetools_abc_inspect_desktop', detail: { summary: 'Read the open window of Demo' } }).title, 'Read an application window')
 
 // Stop button: bounded watch that survives the human's reading time
-const stopSrc = ['controlStopVisible', 'watchControlStop', 'checkControlStopOnLoad'].map(n => slice('chatRenderer.js', n)).join('\n')
+const stopSrc = ['controlStopVisible', 'controlStopChat', 'controlStopStatus', 'watchControlStop', 'checkControlStopOnLoad'].map(n => slice('chatRenderer.js', n)).join('\n')
 let tick = null
 let stopChat = new El('div')
 let calls = []
 let statusBody = { session_active: false, accessibility_active: false, busy: false }
-const stopFetch = async (url, init) => { calls.push([url, init?.method || 'GET']); return url.endsWith('/status') ? { ok: true, json: async () => statusBody } : { ok: true } }
+const stopFetch = async (url, init) => { calls.push([url, init?.method || 'GET']); return url.includes('/status?') ? { ok: true, json: async () => statusBody } : { ok: true, json: async () => ({ taken_over: true, takeoverScope: 'host' }) } }
 const settle = () => new Promise(r => setTimeout(r, 5))
 const makeStop = () => {
   stopChat = new El('div'); tick = null; calls = []
   return new Function('document', 'window', 'setInterval', 'clearInterval', `let controlStopCard = null, controlStopTimer = null, controlStopQuiet = 0, controlStopLimit = 3; ${stopSrc}; return { controlStopVisible, watchControlStop, checkControlStopOnLoad }`)(
-    { getElementById: () => stopChat, createElement: t => new El(t) }, {}, f => { tick = f; return 1 }, () => { tick = null })
+    { getElementById: () => stopChat, createElement: t => new El(t) }, { sessionModule: { getCurrentSessionId: () => 's1' } }, f => { tick = f; return 1 }, () => { tick = null })
 }
 let api = makeStop()
 assert.equal(api.controlStopVisible(null), false)
@@ -115,13 +134,12 @@ assert.notEqual(tick, null, 'still waiting for the helper to become active')
 assert.equal(buttons(stopChat).length, 0)
 statusBody = { session_active: true }
 await tick(); await settle()
-assert.deepEqual(buttons(stopChat).map(b => b.textContent), ['Stop control'])
-assert.ok(stopChat.textContent.includes('Global takeover key unavailable'))
-assert.ok(stopChat.textContent.includes('Cursor overlay status unavailable'))
-statusBody = { session_active: true, takeover_shortcut: '<Ctrl+Escape>', cursor_overlay_at_begin: true }
+assert.deepEqual(buttons(stopChat).map(b => b.textContent), ['Stop desktop control on this host'])
+assert.ok(stopChat.textContent.includes('Stop ends desktop control on this host.'))
+statusBody = { session_active: true, activity: [{ takeoverShortcut: '<Ctrl+Escape>', cursorOverlayAtBegin: true }] }
 await tick(); await settle()
-assert.ok(stopChat.textContent.includes('Takeover key: <Ctrl+Escape>'))
-assert.ok(stopChat.textContent.includes('available at session start'))
+assert.ok(stopChat.textContent.includes('Takeover key <Ctrl+Escape>'))
+assert.ok(stopChat.textContent.includes('available at start'))
 assert.equal(stopChat.all(e => e.tag === 'img').length, 0)
 // Stop clicked: POST, button gone, then polling ends after the quiet window
 statusBody = { session_active: false }
@@ -134,7 +152,7 @@ assert.equal(tick, null, 'polling ends once the session has been inactive for th
 // page load with an active session shows the button; with nothing running nothing starts
 api = makeStop(); statusBody = { session_active: true }
 await api.checkControlStopOnLoad(stopFetch); await settle()
-assert.deepEqual(buttons(stopChat).map(b => b.textContent), ['Stop control'])
+assert.deepEqual(buttons(stopChat).map(b => b.textContent), ['Stop desktop control on this host'])
 api = makeStop(); statusBody = { session_active: false }
 await api.checkControlStopOnLoad(stopFetch); await settle()
 assert.equal(tick, null); assert.equal(buttons(stopChat).length, 0)

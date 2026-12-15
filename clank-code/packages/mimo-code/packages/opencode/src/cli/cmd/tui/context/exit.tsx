@@ -37,6 +37,7 @@ export const { use: useExit, provider: ExitProvider } = createSimpleContext({
           // Reset window title before destroying renderer
           renderer.setTerminalTitle("")
           renderer.destroy()
+          await renderer.closed
           // SGR reset + show cursor + OSC 110/111/112 reset terminal fg/bg/cursor color.
           // Without the OSC resets, whatever fg/bg the active mimocode theme pushed
           // via OSC 10/11/12 would persist in the terminal session, leaving the

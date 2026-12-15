@@ -44,9 +44,6 @@ if os.name == "nt":
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 from src.source_layout import load_source_environment
-from src.openclank.instance_mode import testing_server
-
-_TESTING_SERVER = testing_server()
 load_source_environment()
 
 # Resolve the host-owned worker before consumers bind their process configuration.
@@ -67,6 +64,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.gzip import GZipMiddleware
+from starlette.requests import HTTPConnection
 
 # Core imports
 from core.constants import (
@@ -105,6 +103,7 @@ from src.openclank.account_request_barrier import (
     AccountRequestBarrier,
     AccountRequestFenced,
 )
+from src.openclank.cloudflare_access import CloudflareAccess, CloudflareAccessMiddleware
 from starlette.responses import RedirectResponse
 
 # ========= LOGGING =========
@@ -150,6 +149,7 @@ app = FastAPI(
     description="Comprehensive AI chat with memory, research, and multi-modal capabilities",
     version="1.0.0",
 )
+_CLOUDFLARE_ACCESS = CloudflareAccess.from_environment()
 
 # ========= CORS =========
 CORS_ALLOW_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
@@ -324,7 +324,7 @@ _account_request_barrier = AccountRequestBarrier(_owner_request_fenced,
     absolute_fence=auth_manager.is_account_lifecycle_fenced)
 app.state.account_request_barrier = _account_request_barrier
 from src import agent_runs as _account_agent_runs
-_account_agent_runs.configure_request_barrier(_account_request_barrier)
+_account_agent_runs.configure_request_barrier(_account_request_barrier, workspace_plan_state=app.state)
 app.state.drain_account_owner_requests = _account_request_barrier.drain
 
 
@@ -389,8 +389,49 @@ from src.openclank.retired_provider_routes import RetiredProviderRouteMiddleware
 
 app.add_middleware(RetiredProviderRouteMiddleware)
 
+if _CLOUDFLARE_ACCESS is not None:
+    def _is_private_access_request(scope):
+        if scope["type"] != "http":
+            return False
+        connection = HTTPConnection(scope)
+        if not _is_trusted_loopback(connection):
+            return False
+        path = get_application_route_path(scope)
+        method = scope["method"]
+        headers = connection.headers
+        if method == "GET" and path == DESKTOP_SHELL_READY_PATH:
+            # The shell verifies the listener's proof for its loopback challenge.
+            binding = _DESKTOP_SHELL_BINDING
+            return bool(
+                binding and scope["scheme"] == "http"
+                and headers.get("host") == binding.expected_host_header
+                and binding.challenge_is_valid(headers.get(DESKTOP_SHELL_CHALLENGE_HEADER, ""))
+            )
+        if method == "POST" and path in {
+            "/api/internal/memery/tool", "/api/internal/browser-control/tool", "/api/internal/copal/tool",
+        }:
+            # These handlers verify their own derived broker credentials.
+            header = "X-Open-Clank-Copal-Token" if path == "/api/internal/copal/tool" else INTERNAL_TOOL_HEADER
+            return bool(headers.get(header))
+        token = headers.get(INTERNAL_TOOL_HEADER, "")
+        return bool(path.startswith("/api/") and token and secrets.compare_digest(
+            token.encode(), INTERNAL_TOOL_TOKEN.encode(),
+        ))
+
+    app.add_middleware(CloudflareAccessMiddleware, access=_CLOUDFLARE_ACCESS, private_request=_is_private_access_request)
+
 # ========= STATIC FILES =========
 os.makedirs(STATIC_DIR, exist_ok=True)
+
+# Older handbook notes and direct links can still use these duplicate media URLs.
+_LEGACY_DOCS_MEDIA = {
+    "docs/media/emoji-pool-default/emoji-pool-default-master.jpg": "docs/media/appearance/appearance-master.jpg",
+    "docs/media/emoji-pool-default/preview.webp": "docs/media/appearance/preview.webp",
+    "docs/media/research-sources/chat-workspaces-master.png": "docs/media/chat-workspaces/chat-workspaces-master.png",
+    "docs/media/search-media/research-sources-master.png": "docs/media/research-sources/research-sources-master.png",
+    "docs/media/setup-first-run/setup-first-run-master.jpg": "docs/media/accounts-models/accounts-models-master.jpg",
+    "docs/media/setup-first-run/preview.webp": "docs/media/accounts-models/preview.webp",
+}
 
 
 class _RevalidatingStatic(StaticFiles):
@@ -403,6 +444,7 @@ class _RevalidatingStatic(StaticFiles):
     return a cheap 304 (ETag/Last-Modified are preserved)."""
 
     async def get_response(self, path, scope):
+        path = _LEGACY_DOCS_MEDIA.get(path.replace(os.sep, "/"), path)
         resp = await super().get_response(path, scope)
         if path.endswith((".js", ".css", ".html")):
             resp.headers["Cache-Control"] = "no-cache"
@@ -1871,10 +1913,8 @@ app.state.maintenance_source_callback = _maintenance_source_callback
 
 async def _s07_context_delivery_callback(bridge, identity, evidence, proof):
     """Record first acknowledged context delivery using host-held evidence only."""
-    from src.memory_provider import FoundObservation
-    from src.memery_provider import _HostObservationProjection, _HostContextAdmittedObservation
     from src.memery_external_sources import CurrentHostUserSource, SourceRef
-    from src.openclank.memory_context_admission import S07ContextEvidence, found_features_for
+    from src.openclank.memory_context_admission import S07ContextEvidence, publish_s07_context
     from src.openclank.memory_job_admission import TargetAuthority, _conn
     from src.openclank.chat_source_bridge import canonical_source_provider
     from src.openclank.conversation_archive import get_conversation_archive
@@ -1934,37 +1974,10 @@ async def _s07_context_delivery_callback(bridge, identity, evidence, proof):
                 mark('revalidate')
                 if not await provider._s07_revalidate_candidates(owner=evidence.target.memory_owner,workspace_id=evidence.target.memory_workspace,
                         invocation=evidence.invocation,selected=evidence.selected,deadline=deadline): return False
-                # One send/no-send answer for the whole attempt, made before the first found write. The delivery task is created once per attestation and re-awaited on retry (acp_bridge), so no write of this evidence is rebuilt with a different answer.
-                send_features=False
-                if evidence.features:
-                    from routes.prefs_routes import PREFERENCE_LOCK, _load_for_user
-                    def shadow_pref():
-                        try:
-                            with PREFERENCE_LOCK: return _load_for_user(owner).get('memory_shadow_ranking_enabled') is True
-                        except Exception: return False
-                    send_features=(await asyncio.to_thread(shadow_pref)
-                        and await provider._host_negotiate_found_features(owner=evidence.target.memory_owner,workspace_id=evidence.target.memory_workspace))
-                for cid,ref in evidence.selected:
-                    mark('found_check')
-                    if not await current(guard): return False
-                    mark('append_found')
-                    result=await provider._host_append_found(FoundObservation(evidence.target.memory_owner,evidence.target.memory_workspace,source,evidence.invocation,ref,
-                        features=found_features_for(send_features,evidence.features,cid)))
-                    mark('origin_lookup')
-                    cursor='o:'; matches=[]
-                    while cursor is not None:
-                        rows, following=await asyncio.to_thread(provider._host_source_refs,account_id=source.account_id,chat_id=source.chat_id,
-                            message_id=source.message_id,target_authority=authority,after_job_id=cursor,limit=128)
-                        matches.extend(row for row in rows if type(row) is _HostObservationProjection and row.source==source)
-                        if len(matches)>1 or (following is not None and (not following.startswith('o:') or following<=cursor)): return False
-                        cursor=following
-                    mark('admitted_check')
-                    if len(matches)!=1 or not await current(guard): return False
-                    mark('append_admitted')
-                    await provider._host_append_context_admitted(_HostContextAdmittedObservation(matches[0],result['event_id'],
-                        proof['contextPartID'],proof['attestationID'],proof['textSHA256'],proof['dispatchID'],proof['bodySHA256']))
-                mark('final_check')
-                accepted = await current(guard)
+                accepted = await publish_s07_context(
+                    provider=provider, authority=authority, evidence=evidence, receipt=proof,
+                    current=lambda: current(guard), mark=mark,
+                )
                 if accepted: outcome[0] = 'accepted'
                 return accepted
     except asyncio.CancelledError:
@@ -3680,6 +3693,8 @@ app.include_router(setup_imps_routes())
 from src.task_scheduler import TaskScheduler
 task_scheduler = TaskScheduler(session_manager, auth_manager=auth_manager)
 app.state.task_scheduler = task_scheduler
+app.state.native_cron_app = app
+task_scheduler.native_cron_app = app
 from src.event_bus import set_task_scheduler
 set_task_scheduler(task_scheduler)
 from routes.task_routes import setup_task_routes
@@ -4094,7 +4109,14 @@ async def serve_backgrounds(request: Request):
 
 @app.get("/login")
 async def serve_login(request: Request):
-    return serve_html_with_nonce(request, abs_join(BASE_DIR, "static/login.html"))
+    from html import escape
+    from routes.prefs_routes import public_login_theme
+
+    projection = await asyncio.to_thread(public_login_theme, getattr(request.app.state, "auth_manager", None))
+    response = serve_html_with_nonce(request, abs_join(BASE_DIR, "static/login.html"),
+                                    substitutions={"{{LOGIN_THEME}}": escape(json.dumps(projection), quote=True)})
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 @app.get("/api/version")
 async def get_version(request: Request):
@@ -4118,16 +4140,15 @@ async def get_version(request: Request):
         },
     }
 
-from src.openclank.testing_presence import testing_instance_running
+from src.openclank.companion_presence import companion_banner
 
 
 @app.get("/api/health")
 async def health_check() -> dict[str, str | bool]:
     result = {"status": "healthy", "timestamp": datetime.now(timezone.utc).isoformat()}
-    if _TESTING_SERVER:
-        result["mode"] = "testing"
-    else:
-        result["testing_instance_running"] = testing_instance_running()
+    banner = companion_banner()
+    if banner is not None:
+        result["companion_banner"] = banner
     return result
 
 
@@ -4147,7 +4168,11 @@ async def desktop_shell_readiness_check(request: Request) -> JSONResponse:
 
     from src.readiness import check_readiness
 
-    result = check_readiness(supervisor=getattr(app.state, "mimo_supervisor", None))
+    result = check_readiness(
+        supervisor=getattr(app.state, "mimo_supervisor", None),
+        native_foreground_error=getattr(app.state, "native_foreground_startup_error", None),
+        native_foreground_process=getattr(app.state, "native_foreground_process", None),
+    )
     ready = bool(result.get("ready"))
     return JSONResponse(
         status_code=200 if ready else 503,
@@ -4195,7 +4220,11 @@ async def readiness_check() -> JSONResponse:
     subsystem is whole, so an orchestrator can gate traffic on real readiness.
     """
     from src.readiness import check_readiness
-    result = check_readiness(supervisor=getattr(app.state, "mimo_supervisor", None))
+    result = check_readiness(
+        supervisor=getattr(app.state, "mimo_supervisor", None),
+        native_foreground_error=getattr(app.state, "native_foreground_startup_error", None),
+        native_foreground_process=getattr(app.state, "native_foreground_process", None),
+    )
     return JSONResponse(status_code=200 if result.get("ready") else 503, content=result)
 
 @app.get("/api/runtime")
@@ -4224,6 +4253,10 @@ async def runtime_info() -> Dict[str, object]:
 async def _lifespan(app):
     """Modern lifespan context manager replacing deprecated @app.on_event."""
     from src.openclank.server_manager import acquire_server_lifetime_guard, acquire_database_lifetime_guard
+    from src.openclank.agent_supervisor_factory import selected_agent_supervisor_backend
+
+    agent_backend = selected_agent_supervisor_backend()
+    native_agent = agent_backend == "rust"
     requested = os.environ.get('OPENCLANK_S05_SINGLE_HOST', '')
     if requested not in ('', '0', '1'):
         raise RuntimeError('invalid S05 single-host configuration')
@@ -4231,16 +4264,22 @@ async def _lifespan(app):
     if guarded and requested == '0':
         raise RuntimeError('guarded memory profile requires single-host qualification')
     exclusive = guarded or requested == '1'
-    if exclusive:
+    if exclusive or native_agent:
         args = sys.argv[1:]
         if ('--reload' in args or any(arg.startswith('--reload=') for arg in args)
-            or any(arg == '--workers' or arg.startswith('--workers=') for arg in args)
-            or os.environ.get('WEB_CONCURRENCY', '1') != '1'):
+                or any(arg == '--workers' or arg.startswith('--workers=') for arg in args)
+                or os.environ.get('WEB_CONCURRENCY', '1') != '1'):
+            if native_agent:
+                raise RuntimeError(
+                    'Native agent opt-in requires one non-reloading process. Start without '
+                    '--reload/--workers and with WEB_CONCURRENCY unset or 1.'
+                )
             raise RuntimeError(
-                'S05 single-host profile requires one non-reloading process: the guarded memory store '
-                '(or an explicit OPENCLANK_S05_SINGLE_HOST=1) admits only one writer. Start without '
-                '--reload/--workers and with WEB_CONCURRENCY unset or 1.')
-    guard = acquire_server_lifetime_guard(DATA_DIR, exclusive=exclusive)
+                'S05 single-host profile requires one non-reloading process: guarded memory store '
+                '(or explicit OPENCLANK_S05_SINGLE_HOST=1) admits only one writer. Start without '
+                '--reload/--workers and with WEB_CONCURRENCY unset or 1.'
+            )
+    guard = acquire_server_lifetime_guard(DATA_DIR, exclusive=exclusive or native_agent)
     app.state.s05_profile = None
     database_guard = None
     started = False
@@ -4254,14 +4293,31 @@ async def _lifespan(app):
         if path and Path(path).resolve(strict=False).parent.is_dir():
             database_guard = acquire_database_lifetime_guard(path, exclusive=exclusive)
         if exclusive:
-            from src.openclank.memory_job_admission import create_single_host_profile
+            from src.openclank.memory_job_admission import create_single_host_profile, inspect_single_host_startup
             if not path or database_guard is None:
                 raise RuntimeError('S05 single-host profile requires an existing local memory store')
+            if native_agent:
+                import sqlite3
+                try:
+                    blockers = inspect_single_host_startup(guard, profile_provider, database_guard)
+                except (OSError, ValueError, sqlite3.Error) as exc:
+                    raise RuntimeError('Native S05 startup cannot verify the guarded occupancy store') from exc
+                if blockers:
+                    raise RuntimeError('Native S05 startup has unresolved occupancy: ' + ', '.join(blockers))
+            from src.openclank.native_turn_state import inspect_native_startup_receipts
+            receipts = inspect_native_startup_receipts()
+            if not receipts.allows_startup:
+                prefix = 'Native S05' if native_agent else 'S05'
+                raise RuntimeError(f'{prefix} startup has malformed native turn receipts')
+            # Unresolved submitted receipts stay on the chat and do not invent a
+            # completion. Qualification runs foreground-only when they remain.
+            if native_agent:
+                raise RuntimeError('Native S05 startup lacks sealed foreground and guarded source coverage')
             app.state.s05_profile = create_single_host_profile(guard, profile_provider, database_guard)
             app.state.s05_profile.assert_current()
             from src.openclank.conversation_archive import configure_conversation_archive_origin_profile
             archive_profile_bound = configure_conversation_archive_origin_profile(app.state.s05_profile)
-        await _startup_event()
+        await _startup_event(agent_backend=agent_backend)
         started = True
         from src.openclank.memory_policy import _install_runtime_capability_reader, _remove_runtime_capability_reader
         _policy_capability_token = None
@@ -4309,8 +4365,26 @@ async def _lifespan(app):
 app.router.lifespan_context = _lifespan
 
 
-async def _startup_event():
+async def _startup_event(*, agent_backend: str | None = None):
+    from src.openclank.agent_supervisor_factory import selected_agent_supervisor_backend
+    from src.openclank.native_agent_startup import native_foreground_supported
+
+    agent_backend = selected_agent_supervisor_backend(agent_backend)
+    agent_drive = os.environ.get("OPEN_CLANK_AGENT_DRIVE") or "acp"
+    # Guarded hosts retain their existing source lifecycle. Regular eligible
+    # foreground turns use a separate, owner-bound managed native driver.
+    native_foreground_requested = agent_backend == "acp" and agent_drive == "acp" and native_foreground_supported()
+    guarded_native_requested = (native_foreground_requested and canonical_memory_provider is not None
+                                and getattr(app.state, "s05_profile", None) is not None)
+    legacy_native_requested = (native_foreground_requested and canonical_memory_provider is None
+                               and getattr(app.state, "s05_profile", None) is None)
+    if agent_backend == "rust":
+        if agent_drive != "acp":
+            raise RuntimeError("Native agent opt-in requires the managed agent drive to be enabled")
+        if canonical_memory_provider is not None or getattr(app.state, "s05_profile", None) is not None:
+            raise RuntimeError("Native agent opt-in does not support guarded source authority")
     global upload_cleanup_task
+    _account_agent_runs.set_accepting_runs(True)
     logger.info("Application starting up...")
     # The managed provider engine is a hard installation boundary.  A source
     # setup must build it before launch; packages and containers ship the exact
@@ -4330,11 +4404,11 @@ async def _startup_event():
             expected_version=APP_VERSION,
             **_engine_expectations,
             run_smoke=True,
-            acp_smoke=True,
+            acp_smoke=agent_backend == "acp" and not (guarded_native_requested or legacy_native_requested),
         ).require()
     except Exception as exc:
         app.state.engine_verification = None
-        if str(os.environ.get("OPENCLANK_RECOVERY_MODE") or "").lower() not in {
+        if agent_backend == "rust" or str(os.environ.get("OPENCLANK_RECOVERY_MODE") or "").lower() not in {
             "1", "true", "yes", "on"
         }:
             raise RuntimeError(f"Open Clank managed engine preflight failed: {exc}") from exc
@@ -4381,8 +4455,7 @@ async def _startup_event():
     # job (#!bg) finishes — re-invokes the turn with the job output.
     try:
         from src.bg_monitor import start_bg_monitor
-        if not _TESTING_SERVER:
-            _startup_tasks.append(start_bg_monitor())
+        _startup_tasks.append(start_bg_monitor())
     except Exception as _e:
         logger.warning("Failed to start background-job monitor: %s", _e)
     # MCP servers can be slow or blocked by local tooling. Connect them after
@@ -4400,8 +4473,7 @@ async def _startup_event():
         except BaseException as e:
             logger.warning(f"MCP startup failed (non-critical): {type(e).__name__}: {e}")
 
-    if not _TESTING_SERVER:
-        _startup_tasks.append(asyncio.create_task(_startup_mcp_connections()))
+    _startup_tasks.append(asyncio.create_task(_startup_mcp_connections()))
 
     # Startup warmups are opt-in. They make later requests a little warmer, but
     # they also compete with the first seconds of real UI use on slow or busy
@@ -4521,11 +4593,10 @@ async def _startup_event():
             "In-process task scheduler disabled (OPEN_CLANK_INPROCESS_TASKS=0); "
             "drive task firing externally (e.g. cron)."
         )
-    if not _TESTING_SERVER:
-        try:
-            await app.state.channel_runner.reload()
-        except Exception as _channel_exc:
-            logger.warning("Chat channels did not start: %s", type(_channel_exc).__name__)
+    try:
+        await app.state.channel_runner.reload()
+    except Exception as _channel_exc:
+        logger.warning("Chat channels did not start: %s", type(_channel_exc).__name__)
 
 
     # Nightly skill audit — at ~02:00 local, test + judge a batch of the
@@ -4559,8 +4630,7 @@ async def _startup_event():
             except Exception as e:
                 logger.warning(f"Nightly skill audit failed: {e}")
 
-    if not _TESTING_SERVER:
-        _startup_tasks.append(asyncio.create_task(_skill_audit_nightly_loop()))
+    _startup_tasks.append(asyncio.create_task(_skill_audit_nightly_loop()))
 
     # Cookbook serve lifecycle — kills scheduler-launched serves whose
     # window-end has passed. Paired with the cookbook_serve builtin
@@ -4569,8 +4639,7 @@ async def _startup_event():
     # cookbook_serve entry in BUILTIN_ACTIONS + src/cookbook_serve_lifecycle.py
     # removes the feature.
     from src.cookbook_serve_lifecycle import cookbook_serve_lifecycle_loop
-    if not _TESTING_SERVER:
-        _startup_tasks.append(asyncio.create_task(cookbook_serve_lifecycle_loop()))
+    _startup_tasks.append(asyncio.create_task(cookbook_serve_lifecycle_loop()))
 
     # ── One installation history writer ──
     # The app supervisor mints one immutable credential per authenticated
@@ -4886,11 +4955,24 @@ async def _startup_event():
         logger.warning("Open Clank history writer unavailable: no service executable was found")
 
     # ── Open Clank managed-engine supervisor ──
-    _agent_drive = (
-        os.environ.get("OPEN_CLANK_AGENT_DRIVE")
-        or "acp"
-    )
-    if _agent_drive == "acp":
+    if agent_backend == "rust":
+        from src.model_dispatch import set_agent_supervisor
+        from src.openclank.native_agent_startup import start_native_agent_process
+
+        native = await start_native_agent_process(
+            data_dir=Path(DATA_DIR), engine=app.state.engine_verification.binary,
+            owner_identity=auth_manager.native_browser_owner,
+            provider_store=app.state.provider_store,
+        )
+        app.state.native_agent_process = native
+        app.state.agent_supervisor = native.supervisor
+        app.state.mimo_supervisor = native.supervisor
+        set_agent_supervisor(native.supervisor)
+        logger.info(
+            "Open Clank native agent supervisor started (%s)",
+            native.supervisor.readiness().get("build_id"),
+        )
+    elif agent_drive == "acp":
         async def _startup_mimo():
             try:
                 import sys as _sys
@@ -4952,6 +5034,7 @@ async def _startup_event():
                 app.state.model_artifacts = _model_artifacts
                 app.state.local_executor_broker = _local_executor_broker
                 _sup = build_agent_supervisor(
+                    backend=agent_backend,
                     memory_provider=memory_provider,
                     canonical_source_provider=canonical_memory_provider,
                     safe_dirs=_safe_dirs,
@@ -4959,6 +5042,7 @@ async def _startup_event():
                     host_provider_owner=_host_provider_owner,
                     local_executor_broker=_local_executor_broker,
                 )
+                qualification_error = None
                 if getattr(app.state, 's05_profile', None) is not None:
                     if getattr(_sup, 'backend_name', None) != 'acp':
                         raise RuntimeError('S05 single-host profile requires the ACP supervisor')
@@ -4967,15 +5051,19 @@ async def _startup_event():
                     from src.openclank.memory_job_admission import qualify_single_host
                     set_agent_supervisor(_sup)
                     try:
-                        qualify_single_host(app.state.s05_profile, _sup)
-                    except Exception:
+                        runtime = qualify_single_host(app.state.s05_profile, _sup, allow_fresh_browser=guarded_native_requested)
+                        if runtime.foreground_only:
+                            logger.warning("Earlier foreground work remains unresolved. Fresh browser chat is available. Quiet work stays disabled.")
+                    except Exception as exc:
+                        qualification_error = {
+                            "unresolved native turn receipts prevent qualification": "An earlier native chat has no confirmed terminal receipt.",
+                            "unresolved occupancy prevents qualification": "A previous foreground operation has not settled.",
+                            "host memory store changed": "The active Memery store changed during startup.",
+                        }.get(str(exc), "Foreground recovery could not verify the active store.")
                         if _sup._s05_foreground_runtime is None:
                             set_agent_supervisor(None)
-                            logger.warning('S05 qualification unavailable; ordinary foreground remains available')
-                        else:
-                            logger.warning('S05 qualification outcome uncertain; foreground fence retained')
-                if not _TESTING_SERVER:
-                    _reap_orphaned_mimo_workers()
+                        logger.exception("Foreground startup qualification failed")
+                _reap_orphaned_mimo_workers()
                 await _sup.start()
                 app.state.agent_supervisor = _sup
                 app.state.mimo_supervisor = _sup
@@ -4999,6 +5087,30 @@ async def _startup_event():
                         task_scheduler.request_completed_turn_wake()
                     except Exception:
                         logger.warning('Completed-turn registry unavailable')
+                app.state.native_foreground_startup_error = None
+                if guarded_native_requested and (qualification_error or getattr(_sup, "_s05_foreground_runtime", None) is None):
+                    app.state.native_foreground_startup_error = qualification_error or "Foreground occupancy is unavailable."
+                    logger.error("%s", app.state.native_foreground_startup_error)
+                elif guarded_native_requested:
+                    from src.openclank.foreground_admission import GuardedNativeForeground
+                    from src.openclank.native_agent_startup import start_native_agent_process
+
+                    native = None
+                    try:
+                        native = await start_native_agent_process(
+                            data_dir=Path(DATA_DIR), engine=app.state.engine_verification.binary,
+                            owner_identity=auth_manager.native_browser_owner, managed_foreground=True,
+                            provider_store=app.state.provider_store,
+                        )
+                        lane = GuardedNativeForeground(app.state, native.supervisor, s06_ready=_s06_admitted_ready)
+                        _sup.guarded_native_foreground = lane
+                        native.supervisor._guarded_foreground = lane
+                        app.state.native_guarded_agent_process = native
+                    except Exception:
+                        if native is not None:
+                            await native.stop()
+                        app.state.native_foreground_startup_error = "The native chat driver failed to start."
+                        logger.exception("Guarded native chat startup failed")
                 logger.info("Open Clank agent supervisor started")
             except Exception as e:
                 logger.error("Open Clank managed engine failed to start: %s", e, exc_info=True)
@@ -5010,6 +5122,19 @@ async def _startup_event():
                 }:
                     raise
         await _startup_mimo()
+        if legacy_native_requested:
+            from src.openclank.native_agent_startup import start_native_agent_process
+
+            try:
+                app.state.native_foreground_process = await start_native_agent_process(
+                    data_dir=Path(DATA_DIR), engine=app.state.engine_verification.binary,
+                    owner_identity=auth_manager.native_browser_owner, managed_foreground=True, legacy_foreground=True,
+                    provider_store=app.state.provider_store,
+                )
+                app.state.native_foreground_startup_error = None
+            except Exception:
+                app.state.native_foreground_startup_error = "The native Chat driver failed to start."
+                logger.exception("Native Chat startup failed")
 
     logger.info("Application startup complete")
 
@@ -5167,6 +5292,7 @@ def _reap_orphaned_mimo_workers() -> None:
 
 
 async def _shutdown_event():
+    _account_agent_runs.set_accepting_runs(False)
     shutdown_started = time.monotonic()
     logger.info("Application shutting down...")
     try:
@@ -5180,11 +5306,25 @@ async def _shutdown_event():
             await bridge.stop()
 
     async def _stop_mimo():
+        native = getattr(app.state, "native_agent_process", None)
+        foreground = (getattr(app.state, "native_guarded_agent_process", None)
+                      or getattr(app.state, "native_foreground_process", None))
         supervisor = getattr(app.state, "mimo_supervisor", None)
         try:
-            if supervisor:
-                await supervisor.stop()
+            try:
+                if foreground:
+                    await foreground.stop()
+            finally:
+                if native:
+                    await native.stop()
+                elif supervisor:
+                    await supervisor.stop()
         finally:
+            app.state.native_guarded_agent_process = None
+            app.state.native_foreground_process = None
+            app.state.native_agent_process = None
+            app.state.agent_supervisor = None
+            app.state.mimo_supervisor = None
             from src.model_dispatch import set_agent_supervisor
             set_agent_supervisor(None)
 

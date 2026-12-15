@@ -1739,7 +1739,7 @@ def test_copal_sidebar_has_all_native_submenus_in_stable_order():
             if container == "copal-submenu":
                 assert tag == "a"
                 assert attrs["href"] == {"notes": "/editor", "wiki": "/wiki",
-                                         "files": "/files", "timeline": "/timeline",
+                                         "files": "/editor?open=files", "timeline": "/timeline",
                                          "todo": "/todo"}[key]
 
 
@@ -1763,18 +1763,17 @@ def test_code_editor_launcher_lives_in_copal_submenu_only():
     assert "display:none" in rail_notes.replace(" ", "")
 
 
-def test_files_launcher_lives_in_copal_submenu_and_uses_shared_open_clank_window():
+def test_files_launcher_lives_in_copal_submenu_and_opens_an_editor_tab():
     html = (ROOT / "static/index.html").read_text()
     source = (ROOT / "static/js/files.js").read_text()
     app = (ROOT / "static/app.js").read_text()
-    submenu_start = html.index('<div id="copal-submenu"')
-    submenu_end = html.index('</div>', submenu_start)
     launcher = next(item for item in _anchors(html) if item["attrs"].get("id") == "tool-files-btn")
-    assert launcher["attrs"].get("href") == "/files"
+    assert launcher["attrs"].get("href") == "/editor?open=files"
     assert "".join(launcher["text"]).strip() == "Files"
     assert any(attrs.get("id") == "copal-submenu" for _, attrs in launcher["ancestors"])
-    assert "createOpenClankWindow" in source
-    assert "id: 'files-window'" in source
+    assert "createOpenClankWindow" not in source
+    assert "openFilesTab(options)" in source
+    assert "dataset.filesEmbedded" in source
     assert "/api/odysseus-files/navigation-roots" in source
     assert "listDirectory" in source
     assert "startBrowserDownload" in source

@@ -49,7 +49,7 @@ def admit(args):
     run = fetch(f'{api}/actions/runs/{args.run_id}')
     if (run['status'], run['conclusion'], run['head_sha'], run['path'], run['event']) != (
             'completed', 'success', args.source,
-            '.github/workflows/beta-release-build.yml', 'workflow_dispatch') or run['head_branch'] not in ('main', 'v1.0.3-beta.2'):
+            '.github/workflows/beta-release-build.yml', 'workflow_dispatch') or run['head_branch'] not in ('main', 'v1.0.3-beta.4'):
         raise RuntimeError('Require successful exact-source Windows build run')
     if run['repository']['full_name'] != repo or run['head_repository']['full_name'] != repo:
         raise RuntimeError('Foreign run repository refused')
@@ -78,7 +78,9 @@ def admit(args):
             path = PurePosixPath(info.filename)
             if path.is_absolute() or '..' in path.parts or '\\' in info.filename or ':' in info.filename or stat.S_ISLNK(info.external_attr >> 16):
                 raise RuntimeError('Unsafe artifact archive member')
-        installers = [n for n in names if re.fullmatch(r'installers/Open-Clank-[A-Za-z0-9._-]+-' + re.escape(args.target) + r'-Setup.exe', n)]
+        current_setup = f'installers/Open-Clank-Beta-4-{args.target}-no-emoji-Setup.exe'
+        installers = [n for n in names if n == current_setup or
+                      re.fullmatch(r'installers/Open-Clank-[A-Za-z0-9._-]+-' + re.escape(args.target) + r'-Setup.exe', n)]
         if len(installers) != 1:
             raise RuntimeError('Require one exact target installer')
         installer = installers[0]
@@ -107,6 +109,8 @@ def admit(args):
     record = json.loads(qualified.read_text())
     if record['target'] != args.target or record['qualification'] != 'packaged-startup-auth-files-editor-passed':
         raise RuntimeError('Require actual portable qualification')
+    if installer == current_setup and record.get('payload_checksums_sha256') != prov['payload_checksums_sha256']:
+        raise RuntimeError('Portable qualification payload checksum mismatch')
     record = json.loads((args.output / installed).read_text())
     if record['target'] != args.target or record['qualification'] != 'per-user-installer-start-stop-auth-files-editor-uninstall-passed':
         raise RuntimeError('Require actual installed qualification')

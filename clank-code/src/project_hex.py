@@ -865,41 +865,74 @@ def validate_project_file_candidates(
             minimal_shell_env,
         )
 
-        with tempfile.TemporaryFile(mode="w+b") as input_file:
-            input_file.write(json.dumps(spec, sort_keys=True).encode("utf-8"))
-            input_file.flush()
-            input_file.seek(0)
+        if sys.platform == "darwin":
+            from src.openclank.hex_darwin import read_index, worker_argv
+            from src.openclank.hex_git_index import git_index_projection
+
             try:
-                argv, _ = contained_parser_argv(
-                    [
-                        str(interpreter),
-                        "-c",
-                        "import runpy,sys;sys.path.insert(0," + repr(str(repository))
-                        + ");runpy.run_path(" + repr(str(worker)) + ",run_name='__main__')",
-                    ],
-                    input_descriptor=input_file.fileno(),
-                    runtime_roots=(
-                        *(str(path) for path in runtime_roots),
-                        str(shadow),
-                        str(trusted),
-                        str(root),
-                        str(repository),
-                    ),
+                index_state, index_paths, verify_index = git_index_projection(root, read_index)
+                spec.update(git_index_state=index_state, git_index_paths=list(index_paths))
+                temporary_path = shadow.parent
+                originals = temporary_path / "originals"
+                originals.mkdir()
+                for relative in changes["modified"] + changes["deleted"]:
+                    original = root / relative
+                    if original.is_file():
+                        if not original.resolve(strict=True).is_relative_to(root):
+                            raise HexResolutionError("policy source escapes project")
+                        destination = originals / relative
+                        destination.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(original, destination)
+                spec["source_root"] = str(originals)
+                spec_file = temporary_path / "input.json"
+                spec_file.write_text(json.dumps(spec, sort_keys=True), encoding="utf-8")
+                git_dir = root / ".git" if stage != "check" and (root / ".git").is_dir() else None
+                argv = worker_argv(temporary_path, spec_file, originals, git_dir=git_dir)
+                completed = subprocess.run(
+                    argv, cwd=shadow, env={"PATH": "/usr/bin:/bin", "HOME": str(shadow),
+                                          "LANG": "en_US.UTF-8"},
+                    stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    text=True, timeout=30, check=False,
                 )
-            except ShellContainmentError as exc:
-                raise HexResolutionError("policy parser containment is unavailable") from exc
-            completed = subprocess.run(
-                argv,
-                cwd=str(shadow),
-                env=minimal_shell_env(cwd=str(shadow)),
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                timeout=30,
-                check=False,
-                pass_fds=(input_file.fileno(),),
-            )
+                verify_index()
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                raise HexResolutionError(f"macOS policy validation failed: {exc}") from exc
+        else:
+            with tempfile.TemporaryFile(mode="w+b") as input_file:
+                input_file.write(json.dumps(spec, sort_keys=True).encode("utf-8"))
+                input_file.flush()
+                input_file.seek(0)
+                try:
+                    argv, _ = contained_parser_argv(
+                        [
+                            str(interpreter),
+                            "-c",
+                            "import runpy,sys;sys.path.insert(0," + repr(str(repository))
+                            + ");runpy.run_path(" + repr(str(worker)) + ",run_name='__main__')",
+                        ],
+                        input_descriptor=input_file.fileno(),
+                        runtime_roots=(
+                            *(str(path) for path in runtime_roots),
+                            str(shadow),
+                            str(trusted),
+                            str(root),
+                            str(repository),
+                        ),
+                    )
+                except ShellContainmentError as exc:
+                    raise HexResolutionError("policy parser containment is unavailable") from exc
+                completed = subprocess.run(
+                    argv,
+                    cwd=str(shadow),
+                    env=minimal_shell_env(cwd=str(shadow)),
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    timeout=30,
+                    check=False,
+                    pass_fds=(input_file.fileno(),),
+                )
         if completed.returncode != 0:
             detail = (completed.stdout or completed.stderr or "policy worker failed")[:4096]
             raise HexResolutionError(f"contained project policy validation failed: {detail}")

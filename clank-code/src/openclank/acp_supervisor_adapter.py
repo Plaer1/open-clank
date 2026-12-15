@@ -511,6 +511,13 @@ class AcpSupervisorAdapter:
             _chat_guard=_chat_guard,
         )
 
+    def inspect_session_state(self, session_id: str, *, owner: str) -> dict:
+        worker = self._pool.worker_for_owner(owner)
+        bridge = worker.bridge if worker is not None and worker.is_alive() else None
+        if bridge is None or session_id not in bridge.mapped_sessions(owner=owner):
+            return {}
+        return bridge.negotiated_state(session_id)
+
     def mapped_sessions(self, owner: str | None = None) -> dict[str, str]:
         return self._pool.mapped_sessions(owner=owner)
 

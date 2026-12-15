@@ -1,0 +1,59 @@
+{
+  "id": "batch-179",
+  "group": "docs",
+  "surface": "docs",
+  "entry_count": 4,
+  "character_count": 315,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "orb.split.menu",
+      "source": "Split view and tab group actions",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5459"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "surface.journal.loading",
+      "source": "Loading Journal pages…",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5137"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "surface.journal.unavailable",
+      "source": "Journal pages are unavailable.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesFeature.js:5138"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "surface.media.loading",
+      "source": "Loading recording…",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/copal/notesMedia.js:57"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

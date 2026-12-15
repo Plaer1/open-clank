@@ -22,7 +22,7 @@ _COPAL_RESERVED_OWNER_PREFIXES = ("user:", "deleted:")
 
 
 def allowed_model_ids(request, owner, *, provider_store=None):
-    """Resolve the model policy. An unconfigured account can use its own routes."""
+    """Resolve the model policy. Inherited access includes owned routes and explicit grants."""
     auth = getattr(getattr(getattr(request, "app", None), "state", None), "auth_manager", None)
     if not owner or not callable(getattr(auth, "get_privileges", None)):
         return None
@@ -33,9 +33,17 @@ def allowed_model_ids(request, owner, *, provider_store=None):
         inherits = getattr(auth, "inherits_model_access", None)
         if not callable(inherits) or not inherits(owner):
             return frozenset()
-        from src.openclank.provider_store import ProviderStore
+        from src.openclank.provider_store import ProviderStore, ProviderNotFound, ShareDenied
         store = provider_store or ProviderStore()
-        return frozenset(route.id for route in store.list_model_routes(owner=owner) if route.enabled)
+        route_ids = {route.id for route in store.list_model_routes(owner=owner) if route.enabled}
+        for grant in store.list_share_grants(recipient=owner):
+            try:
+                scope = store.resolve_share_scope(recipient=owner, grant_id=grant.id)
+            except (ProviderNotFound, ShareDenied):
+                continue
+            if scope.account_ids:
+                route_ids.update(scope.model_route_ids)
+        return frozenset(route_ids)
     allowed = frozenset(privileges.get("allowed_models") or ())
     return allowed if allowed or privileges.get("allowed_models_restricted") else None
 

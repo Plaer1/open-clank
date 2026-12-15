@@ -26,7 +26,9 @@ async def test_catalog_cas_is_owner_scoped_and_preserves_preferences(tmp_path, m
     body = {"expectedAccountId": "account-a", "expectedRevision": 0, "catalog": catalog}
     saved = await put(request("alice"), body)
     assert saved["revision"] == 1 and saved["descriptors"]["one"]["revision"] == 1
-    assert (await get(request("bob"))) == empty_catalog("account-b")
+    bob = await get(request("bob"))
+    assert bob["accountId"] == "account-b" and bob["configuredIds"] == ["default-journal"]
+    assert set(bob["descriptors"]) == {"default-journal"} and bob["defaultId"] == "default-journal"
     with pytest.raises(HTTPException) as stale:
         await put(request("alice"), body)
     assert stale.value.status_code == 409
@@ -100,3 +102,38 @@ async def test_binder_resolution_rechecks_selected_identity_across_catalog_chang
     assert changed.value.status_code == 409
     with pytest.raises(HTTPException) as owner: await race(lambda: account.update(id="account-b"))
     assert owner.value.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_journal_folders_persist_in_scoped_binder_without_documents(tmp_path, monkeypatch):
+    import asyncio
+    from routes import files_facade_routes as files, prefs_routes as prefs
+
+    monkeypatch.setattr(prefs, "PREFS_FILE", str(tmp_path / "prefs.json"))
+    manager = SimpleNamespace(users={"alice": {}}, account_id=lambda _: "account-a")
+    request = SimpleNamespace(state=SimpleNamespace(authenticated=True, current_user="alice", api_token=False),
+                              app=SimpleNamespace(state=SimpleNamespace(auth_manager=manager, copal_bridge=object(), treehouse_repository=object())))
+    monkeypatch.setattr(files, "files_principal", lambda *args, **kwargs: ("account-a", "alice", False))
+    class Facade:
+        def __init__(self, *args, **kwargs): pass
+        async def resolve_binder_folder(self, context, *, source):
+            await asyncio.sleep(0)
+            return {"ref": "sealed"}
+    monkeypatch.setattr(files, "FilesFacade", Facade)
+    def route():
+        router = files.setup_files_facade_routes(policy_repository=SimpleNamespace(generation=lambda: 1), filesystem_registry=object(), session_factory=lambda: None)
+        return next(item.endpoint for item in router.routes if item.path == "/api/files-v1/binders/folders")
+    action = route()
+    descriptor = prefs.load_binder_catalog("alice", "account-a")["descriptors"]["default-journal"]
+    def body(operation, path, **options):
+        return files.JournalFoldersRequest(operation=operation, path=path, descriptor=descriptor, expected_account_id=options.get("account", "account-a"))
+    await asyncio.gather(action(body("add", ["A", "B"]), request), action(body("add", ["C"]), request))
+    assert (await route()(body("list", []), request))["paths"] == ["A", "A/B", "C"]
+    for invalid, status in [(body("add", [".."]), 422), (body("remove", ["A"]), 409), (body("list", [], account="other"), 409)]:
+        with pytest.raises(HTTPException) as error:
+            await action(invalid, request)
+        assert error.value.status_code == status
+    await action(body("remove", ["A", "B"]), request)
+    assert (await action(body("remove", ["A"]), request))["paths"] == ["C"]
+    prefs._save_for_user("alice", {"journal_folders": {}})
+    assert (await route()(body("list", []), request))["paths"] == ["C"]

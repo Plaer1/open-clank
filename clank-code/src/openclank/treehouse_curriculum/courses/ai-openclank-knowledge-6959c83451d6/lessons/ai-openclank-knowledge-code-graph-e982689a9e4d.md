@@ -1,6 +1,6 @@
 # Check the index revision
 
-- A code graph is an index of source evidence. Compare its revision with the current file before using an edge as a current fact.
+A code graph summarizes relationships found when source files were indexed. If a file changed afterward, open the current file and compare revisions before reporting that one function still calls another.
 
 ## Code Graph: find the source behind a relationship
 

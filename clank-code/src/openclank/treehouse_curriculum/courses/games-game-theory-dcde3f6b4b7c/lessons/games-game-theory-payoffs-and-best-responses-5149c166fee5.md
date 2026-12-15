@@ -1,14 +1,16 @@
-# Read a payoff table
+# Reading a payoff table
 
-- Game design asks what experience rules produce. Game theory studies choices whose consequences depend on others' choices.
-- Payoffs represent preferences in this model, not an objective measure of fun. Each pair below is (row player, column player).
+Choose a row for the first player's move and a column for the second player's move. Where they meet, the first number belongs to the row player and the second to the column player. Start with the upper-right cell and name who earns 5.
+
+Game theory describes decisions where one player's result depends on another's choice. The numbers below describe what each player prefers in this example.
 
 | | Cooperate | Defect |
 |---|---|---|
 | Cooperate | 3,3 | 0,5 |
 | Defect | 5,0 | 1,1 |
 
-- Fix the other player's choice before comparing your options. A best response is best against that choice; a strictly dominant strategy is better against every opposing choice.
-- A Nash equilibrium allows no profitable unilateral deviation. It need not maximize the total payoff.
+Hold the other player's move fixed and compare your own scores. Your highest-scoring choice against that move is a best response. A choice that earns more than every alternative for every opposing move is strictly dominant.
 
-**Self-check:** Mark both players' best responses and the equilibrium. Compare its payoff sum with mutual cooperation.
+Now find a cell where neither player can improve their own score by switching alone. That pair of choices is a Nash equilibrium. Add the two scores to see how the pair did together.
+
+**Self-check:** For each choice the other player might make, mark which move earns you the most. Do this for both players. Find the equilibrium and compare the two players' combined score there with their combined score if both cooperate.

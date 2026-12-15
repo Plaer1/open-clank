@@ -2347,13 +2347,13 @@ def _bound_shell_model_idle(job_id: str, row: dict) -> bool:
     return True
 
 
-def assert_media_foreground_startup_clear() -> None:
-    """Cold qualification never guesses an unresolved prior model job idle."""
+def assert_media_foreground_startup_clear(*, allow_retired_shells: bool = False) -> bool:
+    """Return False for retired legacy shell history; unresolved live work still blocks."""
     with _store_lock():
         try:
             if _STORE.is_symlink():raise JobStoreError('job authority cannot be a symlink')
             with _STORE.open('rb') as stream: raw=stream.read(16*1024*1024+1)
-        except FileNotFoundError:return
+        except FileNotFoundError:return True
         except OSError as exc:raise JobStoreError('media inventory unavailable') from exc
     if len(raw)>16*1024*1024:raise JobStoreError('media inventory exceeds bounds')
     def unique(items):
@@ -2365,9 +2365,24 @@ def assert_media_foreground_startup_clear() -> None:
     try:jobs=json.loads(raw,object_pairs_hook=unique)
     except (ValueError,UnicodeError) as exc:raise JobStoreError('media inventory unavailable') from exc
     if type(jobs) is not dict or len(jobs)>10000:raise JobStoreError('media inventory exceeds bounds')
+    verified = True
     for job_id,row in jobs.items():
         if type(row) is not dict:raise JobStoreError('unknown media inventory')
-        if _is_shell(row):raise JobStoreError('unverified legacy shell model work')
+        if _is_shell(row):
+            # Legacy rows have no semantic model receipt. Closed follow-up claims can
+            # coexist with a new browser turn but cannot certify globally idle work.
+            if (not allow_retired_shells or row.get("id") != job_id
+                    or row.get("kind") != "shell" or not isinstance(row.get("owner"), str)
+                    or not row["owner"] or row.get("status") not in _TERMINAL_STATUSES
+                    or type(row.get("exit_code")) is not int
+                    or type(row.get("ended_at")) not in (int, float)
+                    or row.get("followed_up") is not True
+                    or row.get("followup_state") not in ("completed", "failed")
+                    or row.get("followup_claim") is not None
+                    or row.get("followup_claimed_at") is not None):
+                raise JobStoreError("unverified legacy shell model work")
+            verified = False
+            continue
         if _is_bound_shell(row):
             if not _bound_shell_model_idle(job_id,row):raise JobStoreError('unresolved shell model work')
             continue
@@ -2378,6 +2393,7 @@ def assert_media_foreground_startup_clear() -> None:
         if kind != 'model':raise JobStoreError('unknown media adapter')
         if row.get('status')=='prepared' and row.get('claim') is None and row.get('submission_token') is None:continue
         if not media_model_lifecycle_safe(row):raise JobStoreError('unresolved media model work')
+    return verified
 
 
 def _media_text(value: Any, field: str, limit: int = 256) -> str:

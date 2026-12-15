@@ -6,7 +6,7 @@ import { Provider } from "@/provider"
 import { ProviderID } from "@/provider/schema"
 import { mapValues } from "remeda"
 import { Effect, Layer, Schema } from "effect"
-import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiError, HttpApiGroup, OpenApi } from "effect/unstable/httpapi"
+import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiError, HttpApiGroup, OpenApi } from "effect/http-api"
 
 const root = "/provider"
 
@@ -36,6 +36,7 @@ export const ProviderApi = HttpApi.make("provider")
           params: { providerID: ProviderID },
           payload: ProviderAuth.AuthorizeInput,
           success: ProviderAuth.Authorization,
+          error: HttpApiError.BadRequest,
         }).annotateMerge(
           OpenApi.annotations({
             identifier: "provider.oauth.authorize",
@@ -47,6 +48,7 @@ export const ProviderApi = HttpApi.make("provider")
           params: { providerID: ProviderID },
           payload: ProviderAuth.CallbackInput,
           success: Schema.Boolean,
+          error: HttpApiError.BadRequest,
         }).annotateMerge(
           OpenApi.annotations({
             identifier: "provider.oauth.callback",

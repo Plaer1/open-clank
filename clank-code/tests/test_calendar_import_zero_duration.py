@@ -168,3 +168,30 @@ def test_reimport_repairs_legacy_zero_duration_row():
     ))
     assert res2["repaired"] == 0
     assert res2["skipped"] == 1
+
+def test_imported_local_recurrence_preserves_weekday_and_exclusions_across_dst():
+    from icalendar import Calendar
+    from src.calendar_time import imported_exdates
+
+    payload = (
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:night\r\n"
+        "DTSTART;TZID=America/Los_Angeles:20261019T210000\r\n"
+        "DTEND;TZID=America/Los_Angeles:20261019T220000\r\n"
+        "RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20261110T050000Z\r\n"
+        "EXDATE;TZID=America/Los_Angeles:20261102T210000\r\n"
+        "END:VEVENT\r\nEND:VCALENDAR\r\n"
+    ).encode()
+    endpoints = _endpoints()
+    result = asyncio.run(endpoints["import"](_request(), file=_FakeUpload(payload), calendar_name="DST import"))
+    assert result["imported"] == 1
+    with _TS() as db:
+        event = db.query(CalendarEvent).filter_by(calendar_id=result["calendar_id"]).one()
+        uid = event.uid
+        wire = Calendar.from_ical(cr._export_calendar("DST import", [event])).walk("VEVENT")[0]
+    listing = asyncio.run(endpoints["list"](_request(), start="2026-10-01", end="2026-12-01"))
+    occurrences = [e for e in listing["events"] if e["series_uid"] == uid]
+    assert [row["uid"] for row in occurrences] == [
+        f"{uid}::2026-10-20T04:00", f"{uid}::2026-10-27T04:00", f"{uid}::2026-11-10T05:00"
+    ]
+    assert wire["dtstart"].params["TZID"] == "America/Los_Angeles"
+    assert imported_exdates(wire) == ["2026-11-03T05:00"]

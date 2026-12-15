@@ -4,15 +4,19 @@ import { EffectBridge } from "@/effect"
 import { Flag } from "@/flag/flag"
 import type { InstanceContext } from "@/project/instance"
 import { SessionID, MessageID } from "@/session/schema"
-import { Effect, Layer, Context } from "effect"
+import { Deferred, Effect, Layer, Context } from "effect"
 import z from "zod"
 import { Config } from "../config"
 import { MCP } from "../mcp"
 import { Skill } from "../skill"
 import { RecoverableError } from "@/tool/recoverable"
+import { ManagedProvider } from "@/acp/managed-provider"
+import { Log } from "../util"
 import PROMPT_INITIALIZE from "./template/initialize.txt"
 import PROMPT_LOOPS from "./template/loops.txt"
 import PROMPT_REVIEW from "./template/review.txt"
+
+const log = Log.create({ service: "command" })
 
 export const Event = {
   Executed: BusEvent.define(
@@ -102,7 +106,6 @@ export const layer = Layer.effect(
 
     const init = Effect.fn("Command.state")(function* (ctx: InstanceContext) {
       const cfg = yield* config.get()
-      const bridge = yield* EffectBridge.make()
       const commands: Record<string, Info> = {}
 
       commands[Default.INIT] = {
@@ -204,6 +207,12 @@ export const layer = Layer.effect(
         }
       }
 
+      return commands
+    })
+
+    const collectMcp = Effect.fn("Command.collectMcp")(function* () {
+      const bridge = yield* EffectBridge.make()
+      const commands: Record<string, Info> = {}
       for (const [name, prompt] of Object.entries(yield* mcp.prompts())) {
         commands[name] = {
           name,
@@ -233,6 +242,28 @@ export const layer = Layer.effect(
         }
       }
 
+      return commands
+    })
+
+    const state = yield* InstanceState.make(() => Effect.gen(function* () {
+      const ready = yield* Deferred.make<void>()
+      const commands: Record<string, Info> = {}
+      yield* collectMcp().pipe(
+        Effect.map((prompts) => Object.assign(commands, prompts)),
+        Effect.catchCause((cause) => Effect.sync(() => log.warn("failed to collect MCP prompt commands", { cause }))),
+        Effect.ensuring(Deferred.succeed(ready, undefined)),
+        Effect.forkScoped,
+      )
+      return { commands, ready }
+    }))
+
+    const current = Effect.fn("Command.current")(function* () {
+      const commands = yield* init(yield* InstanceState.context)
+      // Managed MCP is scoped to the current host admission. Standalone
+      // completion can list local commands while MCP starts in the background.
+      const pending = ManagedProvider.enabled() ? undefined : yield* InstanceState.get(state)
+      Object.assign(commands, pending ? pending.commands : yield* collectMcp())
+      yield* skill.reload()
       // Host slash entries use the same trust filter as the skill tool's
       // user-explicit mode. Skill.all is NOT a trust filter — disabled,
       // untrusted, revoked, and staged skills must never become commands.
@@ -250,27 +281,23 @@ export const layer = Layer.effect(
         }
       }
 
-      return {
-        commands,
-      }
+      return { commands, pending }
     })
 
     const get = Effect.fn("Command.get")(function* (name: string) {
-      const context = yield* InstanceState.context
-      const s = yield* init(context)
-      if ((name === Default.DREAM || name === Default.DISTILL) && s.commands[name]?.bundled)
+      const { commands, pending } = yield* current()
+      const found = commands[name]
+      if ((name === Default.DREAM || name === Default.DISTILL) && found?.bundled)
         return yield* Effect.die(new RecoverableError(name === Default.DREAM
           ? "Memory consolidation requires the admitted Host maintenance adapter"
           : "Distillation requires the admitted Host teacher adapter"))
-      if (s.commands[name]?.source !== "skill") return s.commands[name]
-      // Revalidate explicit skill trust at execution, even if discovery was stale.
-      yield* skill.reload()
-      return (yield* init(context)).commands[name]
+      if (found || !pending) return found
+      yield* Deferred.await(pending.ready)
+      return pending.commands[name]
     })
 
     const list = Effect.fn("Command.list")(function* () {
-      const s = yield* init(yield* InstanceState.context)
-      return Object.values(s.commands)
+      return Object.values((yield* current()).commands)
     })
 
     return Service.of({ get, list })

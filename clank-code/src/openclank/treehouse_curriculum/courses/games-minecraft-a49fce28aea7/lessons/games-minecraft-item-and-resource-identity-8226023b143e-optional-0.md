@@ -1,1 +1,1 @@
-Actual evidence identifies the item, shows correct name/appearance and explains the missing-model error caused by the changed reference.
+Record the item name and appearance you saw. A misspelled resource reference can leave the item registered but point the renderer to a missing model. Check the displayed result after restoring the exact path.

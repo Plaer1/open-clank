@@ -1,1 +1,1 @@
-The report includes observed speed behavior and explains why the early return prevents movement after an incomplete reset.
+Compare travel times on the same path. If restart moves the player back but leaves won set to true, an early return can skip movement on the next update. After a win, restart and press an arrow key to check that the player can move again.

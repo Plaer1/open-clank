@@ -1,3 +1,3 @@
-Only exhausting the whole relevant component without a goal supports unreachable under these rules.
+What still remains unchecked if you stop after visiting only two boards?
 
-If the bound is reached, report incomplete search rather than impossible.
+Conclude that no route exists only after you have checked every board reachable under these rules.

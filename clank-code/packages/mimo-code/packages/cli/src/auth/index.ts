@@ -110,6 +110,10 @@ export function readStoreV2(input: unknown): Store | undefined {
   return Option.isSome(decoded) ? decoded.value : undefined
 }
 
+function jsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
 export function normalizeConnectionID(value: string): string {
   return value.replace(/\/+$/, "")
 }
@@ -127,19 +131,19 @@ export function selectCompatibilityAccount(pool: Pool | undefined): Account | un
     .sort((left, right) => left.order - right.order || left.id.localeCompare(right.id))[0]
 }
 
-export class AuthError extends Schema.TaggedErrorClass<AuthError>()("AuthError", {
+export class AuthError extends Schema.TaggedError<AuthError>()("AuthError", {
   message: Schema.String,
-  cause: Schema.optional(Schema.Defect),
+  cause: Schema.optional(Schema.Defect()),
 }) {}
 
-export class RevisionConflict extends Schema.TaggedErrorClass<RevisionConflict>()("AuthRevisionConflict", {
+export class RevisionConflict extends Schema.TaggedError<RevisionConflict>()("AuthRevisionConflict", {
   connectionID: Schema.String,
   accountID: Schema.optional(Schema.String),
   expectedRevision: Schema.Number,
   actualRevision: Schema.Number,
 }) {}
 
-export class AccountNotFound extends Schema.TaggedErrorClass<AccountNotFound>()("AuthAccountNotFound", {
+export class AccountNotFound extends Schema.TaggedError<AccountNotFound>()("AuthAccountNotFound", {
   connectionID: Schema.String,
   accountID: Schema.String,
 }) {}
@@ -227,6 +231,36 @@ export const layer = Layer.effect(
     const writeLock = Semaphore.makeUnsafe(1)
     const managed = process.env.OPEN_CLANK_MANAGED === "1"
 
+    // The typed API keeps a string-only view. Carry raw metadata alongside
+    // each decoded credential so updating another account preserves it.
+    const rawMetadata = new WeakMap<Api, Record<string, unknown>>()
+    function decodeStandaloneStore(value: unknown): Store | undefined {
+      if (!jsonObject(value) || !jsonObject(value.pools)) return
+      const pools = Object.entries(value.pools)
+      const extras: { poolID: string; accountID: string; metadata: Record<string, unknown> }[] = []
+      const normalized = Object.fromEntries(pools.map(([poolID, pool]) => {
+        if (!jsonObject(pool) || !jsonObject(pool.accounts)) return [poolID, pool]
+        const accounts = Object.fromEntries(Object.entries(pool.accounts).map(([accountID, account]) => {
+          if (!jsonObject(account) || !jsonObject(account.credential)) return [accountID, account]
+          const credential = account.credential
+          if (credential.type !== "api" || !jsonObject(credential.metadata)) return [accountID, account]
+          const metadata = Object.entries(credential.metadata)
+          const strings = metadata.filter(([, field]) => typeof field === "string")
+          if (strings.length === metadata.length) return [accountID, account]
+          extras.push({ poolID, accountID, metadata: credential.metadata })
+          return [accountID, { ...account, credential: { ...credential, metadata: Object.fromEntries(strings) } }]
+        }))
+        return [poolID, { ...pool, accounts }]
+      }))
+      const store = readStoreV2({ ...value, pools: normalized })
+      if (!store) return
+      for (const { poolID, accountID, metadata } of extras) {
+        const credential = store.pools[poolID]?.accounts[accountID]?.credential
+        if (credential?.type === "api") rawMetadata.set(credential, metadata)
+      }
+      return store
+    }
+
     const snapshot = Effect.fn("Auth.snapshot")(function* () {
       // The managed host is the only provider credential authority. Never read
       // auth.json or a credential-bearing environment blob in this mode.
@@ -243,7 +277,7 @@ export const layer = Layer.effect(
         raw = yield* fsys.readJson(file).pipe(Effect.orElseSucceed(() => ({})))
       }
 
-      const current = readStoreV2(raw)
+      const current = readStoreV2(raw) ?? decodeStandaloneStore(raw)
       if (current) return current
       if (typeof raw === "object" && raw !== null && !Array.isArray(raw) && ("version" in raw || "pools" in raw)) {
         return yield* new AuthError({ message: "Invalid versioned provider auth store" })
@@ -255,7 +289,15 @@ export const layer = Layer.effect(
     const persist = (store: Store) =>
       managed
         ? Effect.fail(new AuthError({ message: "Managed provider credentials must be mutated through Open Clank" }))
-        : fsys.writeJson(file, store, 0o600).pipe(Effect.mapError(fail("Failed to write auth data")))
+        : fsys.writeJson(
+            file,
+            JSON.parse(JSON.stringify(store, function (key, value) {
+              if (key !== "credential") return value
+              const metadata = rawMetadata.get(this[key])
+              return metadata ? { ...value, metadata } : value
+            })),
+            0o600,
+          ).pipe(Effect.mapError(fail("Failed to write auth data")))
 
     const mutate = <A, E>(fn: (store: Store) => Effect.Effect<readonly [A, Store], E>) =>
       writeLock.withPermits(1)(

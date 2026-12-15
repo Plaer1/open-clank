@@ -76,8 +76,9 @@ class Builder:
         self.root = args.work_root.resolve()
         self.target = args.target
         self.machine = 0xaa64 if args.target == 'windows-arm64' else 0x8664
-        if os.name != 'nt' or sys.version_info[:2] != (3, 13):
-            raise RuntimeError('Native Windows CPython3.13 required')
+        version = (3, 13) if args.target == 'windows-arm64' else (3, 14)
+        if os.name != 'nt' or sys.version_info[:2] != version:
+            raise RuntimeError(f'Native Windows CPython {version[0]}.{version[1]} required')
         pe_bytes(Path(sys.executable).read_bytes(), self.machine)
         expected = 'arm64' if self.machine == 0xaa64 else 'x64'
         if os.environ.get('VSCMD_ARG_TGT_ARCH', '').lower() != expected:
@@ -303,7 +304,7 @@ class Builder:
         self.wheel_check(wheel, item['name'], item['version'])
         self.run([self.python, '-I', '-m', 'pip', 'install', '--no-index', '--no-deps', wheel], package + '-builder-import-install')
         probes = {
-            'grpcio': 'import grpc; assert grpc.__version__=="1.83.0"; c=grpc.insecure_channel("127.0.0.1:1"); c.close()',
+            'grpcio': f'import grpc; assert grpc.__version__=={item["version"]!r}; c=grpc.insecure_channel("127.0.0.1:1"); c.close()',
             'cryptography': 'from cryptography.fernet import Fernet; f=Fernet(Fernet.generate_key()); assert f.decrypt(f.encrypt(b"fixture"))==b"fixture"',
             'psycopg2-binary': 'import psycopg2; from psycopg2.extensions import libpq_version,parse_dsn; assert libpq_version()==180006; assert parse_dsn("sslmode=require")["sslmode"]=="require"',
             'py-rust-stemmers': 'from py_rust_stemmers import SnowballStemmer; s=SnowballStemmer("english"); words=["running","jumps","easily"]; expected=["run","jump","easili"]; assert s.stem_word("running")=="run"; assert s.stem_words(words)==expected; assert s.stem_words_parallel(words)==expected',
@@ -318,7 +319,7 @@ class Builder:
             name = 'full-native-resolution-' + str(number)
             code = self.run([sys.executable, '-I', '-m', 'pip', 'download', '--only-binary=:all:', '--no-cache-dir',
                              '--find-links', self.wheels, '--dest', self.wheels, '-r', ROOT / 'requirements.txt',
-                             'pyinstaller==6.16.0'], name, allow_failure=True)
+                             'pyinstaller==6.22.3'], name, allow_failure=True)
             if code == 0:
                 break
             evidence = (self.logs / (name + '.txt')).read_text(encoding='utf-8', errors='strict')
@@ -339,7 +340,7 @@ class Builder:
                     if name.lower().endswith(('.pyd', '.dll')):
                         pe_bytes(archive.read(name), self.machine)
         self.run([sys.executable, '-I', '-m', 'pip', 'install', '--no-index', '--only-binary=:all:',
-                  '--find-links', self.wheels, '-r', ROOT / 'requirements.txt', 'pyinstaller==6.16.0'], 'full-offline-install')
+                  '--find-links', self.wheels, '-r', ROOT / 'requirements.txt', 'pyinstaller==6.22.3'], 'full-offline-install')
         self.run([sys.executable, '-I', '-m', 'pip', 'check'], 'full-pip-check')
         self.run([sys.executable, '-I', '-c', 'import grpc,psycopg2,cryptography,mcp,fastapi,sqlalchemy,PIL,winrt,py_rust_stemmers,fastembed; print("full native imports passed")'], 'full-native-imports')
         self.run([sys.executable, '-I', '-m', 'pip', 'freeze', '--all'], 'full-native-freeze')

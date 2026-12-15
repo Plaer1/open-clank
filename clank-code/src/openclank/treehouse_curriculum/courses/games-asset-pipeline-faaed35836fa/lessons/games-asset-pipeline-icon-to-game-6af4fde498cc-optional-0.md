@@ -1,1 +1,1 @@
-Actual edited SVG, PNG dimensions/transparent corner and correctly oriented Godot display are evidenced. Color changes; lower-left mark remains. Existing collision remains unchanged. Unavailable or failed tools stay pending.
+Check the PNG dimensions and transparent corner. In Godot the edited color should appear and the dark mark should stay at the lower left. The collection rule reads game state independently of the icon's color. Include what you actually observed. A failed or unavailable export stays pending.

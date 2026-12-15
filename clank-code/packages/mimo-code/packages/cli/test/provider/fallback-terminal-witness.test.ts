@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { createAnthropic } from "@ai-sdk/anthropic"
 import { streamText, wrapLanguageModel } from "ai"
-import { observeAnthropicFailure, withAnthropicFailureProbe, observeAnthropicDoStream, closeAnthropicProbe, issueAnthropicCallback, type AnthropicFailureProbe, type FetchFunction } from "../../src/provider/fallback-terminal-witness"
+import { observeAnthropicFailure, withAnthropicFailureProbe, observeAnthropicDoStream, closeAnthropicProbe, issueAnthropicCallback, ownAnthropicFailureProbe, type AnthropicFailureProbe, type FetchFunction } from "../../src/provider/fallback-terminal-witness"
 import { notePinnedAnthropicSDK, notePinnedAnthropicModel } from "../../src/provider/anthropic-origin"
 
 test("unregistered transport probe remains preliminary and bounded", async () => {
@@ -13,7 +13,7 @@ test("unregistered transport probe remains preliminary and bounded", async () =>
     return r
   }
   const wrapped = Object.assign((...args: Parameters<typeof fetch>) => observeAnthropicFailure(fake, ...args), { preconnect: fetch.preconnect })
-  const sdk = createAnthropic({ apiKey: "fixture", fetch: wrapped })
+  const sdk = createAnthropic({ apiKey: "fixture", baseURL: "https://api.anthropic.com/v1", fetch: wrapped })
   const probe: AnthropicFailureProbe = { sends: 0, state: "pending" }
   const result = withAnthropicFailureProbe(probe, () => streamText({ model: sdk("fixture"), prompt: "fixture", maxRetries: 0, onError: () => {} }))
   await withAnthropicFailureProbe(probe, async () => { for await (const _ of result.fullStream) {} })
@@ -39,7 +39,7 @@ test("unregistered transport probe remains preliminary and bounded", async () =>
   let adapterError: unknown
   const language = sdk("fixture")
   notePinnedAnthropicSDK(sdk); notePinnedAnthropicModel(sdk, language)
-  const model = wrapLanguageModel({ model: language, middleware: [{ specificationVersion: "v3", async wrapStream({ doStream }) {
+  const model = wrapLanguageModel({ model: language, middleware: [{ specificationVersion: "v4", async wrapStream({ doStream }) {
     return observeAnthropicDoStream(language, doStream)
   } }] })
   const stream = withAnthropicFailureProbe(joined, () => streamText({ model, prompt: "fixture", maxRetries: 0, onError: () => {} }))
@@ -77,4 +77,22 @@ test("unregistered transport probe remains preliminary and bounded", async () =>
   const aborted = new AbortController(); aborted.abort()
   await withAnthropicFailureProbe(abortProbe, () => wrapped(new Request("https://api.anthropic.com/v1/messages", { method: "POST", signal: aborted.signal })))
   expect(abortProbe.state).toBe("unavailable")
+})
+
+test("a native failure observation is exact, current and one-use", () => {
+  const error = new Error("terminal")
+  let live = true
+  const record = () => {
+    const attempt = ownAnthropicFailureProbe(() => live)
+    attempt.probe.state = "observed"
+    attempt.probe.localOutcome = { error }
+    return attempt
+  }
+  const accepted = record()
+  expect(accepted.take()?.error).toBe(error)
+  expect(accepted.take()).toBeUndefined()
+  expect(accepted.current()).toBe(false)
+  const stale = record()
+  live = false
+  expect(stale.take()).toBeUndefined()
 })

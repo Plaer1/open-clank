@@ -1,0 +1,135 @@
+{
+  "id": "batch-186",
+  "group": "settings",
+  "surface": "settings",
+  "entry_count": 10,
+  "character_count": 1076,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "workflow.desktop.permissions",
+      "source": "Desktop permissions",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:482"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.manage.screen.capture.and.assistant.access.to.the.desktop",
+      "source": "Manage screen capture and assistant access to the desktop",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:482"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "research.antigravity.setup",
+      "source": "Antigravity searches the web for this account and sends the sources to your chat. On the Linux host, open the Open Clank installation folder and run this command with its Python. Replace USERNAME with your Open Clank username.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:2193"
+      ],
+      "context": "",
+      "complexity": "prose"
+    },
+    {
+      "key": "research.search.progress",
+      "source": "Searching web for: {0}",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_unlink",
+      "source": "Unlink Google account",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3429"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_linked",
+      "source": "Google account linked.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3437"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_link_failed",
+      "source": "Google account could not be linked.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3437"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_update_failed",
+      "source": "Google sign-in update failed",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3452"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_unlinked",
+      "source": "Google account unlinked.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js:3457"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.provider_failed",
+      "source": "Provider import failed (HTTP {0}).",
+      "placeholders": [
+        "0"
+      ],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/settings.js"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { createOpenClankWindow } from './copal/windows.js';
 import { createHistoryChangeSets } from './historyChangeSets.js';
+import { loadedTurnChanges } from './chatChangeStats.js';
 import { folderChangeLabel, validFolderChanges } from './historyFolderModel.js';
 
 const PAGE_LIMIT = 50;
@@ -1562,7 +1563,45 @@ export function capturedTurnButton(locator) {
         open.addEventListener('click',event=>{event.stopPropagation();if(!current())return;if(!view)view=new ResourceHistoryView();if(view.open({resourceId:resource,name:'Recorded action',isContextCurrent:current,exactOnly:true},open))view.openCapturedAction(value,{locator:action.locator});});details.append(open);
       }
       if(current()){button.replaceWith(details);details.open=true;}
-    } catch {if(current()){button.textContent='Recorded changes unavailable';button.disabled=false;}}
+    } catch {
+      if (!current()) return;
+      const rows = loadedTurnChanges(locator);
+      if (!rows.length) { button.textContent='Recorded changes unavailable'; button.disabled=false; return; }
+      // Saved native turns can outlive their worker. Link each retained receipt
+      // separately and recheck its current Human Files grant before naming it.
+      const list = element('details', {open: true}, element('summary', {text:'Recorded changes (partial coverage)'}));
+      try {
+        for (let offset = 0; offset < rows.length; offset += 20) {
+          const batch = rows.slice(offset, offset + 20);
+          const response = await fetch('/api/history/captured-change-metadata', {
+            method:'POST', credentials:'same-origin', cache:'no-store', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({version:1,locators:batch.map(([, change]) => change.key)}),
+          });
+          if (!response.ok || !current()) throw Error();
+          const result = await response.json();
+          if (result.version !== 1 || result.items?.length !== batch.length || !current()) throw Error();
+          batch.forEach(([node, change], i) => {
+            const item = result.items[i];
+            if (item?.state !== 'available') {
+              list.append(element('p',{text:'Recorded action unavailable.'})); return;
+            }
+            const open = element('button',{type:'button',class:'copal-btn',text:item.current_name || 'Open recorded action'});
+            if (item.current_name) open.dataset.userContent = '';
+            open.addEventListener('click', event => {
+              event.stopPropagation();
+              if (!current() || !node.isConnected) return;
+              node.classList.add('open');
+              if (change.inline?.isConnected) { change.inline.open=true; change.inline.scrollIntoView({block:'center'}); }
+              else change.captured?.click();
+            });
+            list.append(open);
+          });
+        }
+        if (current()) button.replaceWith(list);
+      } catch {
+        if (current()) { button.textContent='Recorded changes unavailable'; button.disabled=false; }
+      }
+    }
   });return box;
 }
 

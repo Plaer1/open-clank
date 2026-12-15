@@ -51,6 +51,7 @@ export const GRAPH_SETTING_GROUPS={
     fileNodeShape:choice('File node shape','circle',['circle','square','ring']),
     nodeGlow:flag('Selected node glow',false),nodeShimmer:flag('Animated node emphasis',true)
   },
+  storage:{journalDiskCache:flag('Cache verified links on disk',true)},
   refresh:{autoRefresh:flag('Automatic source verification',true),verifySeconds:number('External-change verification (seconds)',60,15,600,5),debounceMs:number('Save/change debounce (ms)',1000,250,10000,250),cooldownSeconds:number('Verification cooldown (seconds)',15,5,300,5)},
   activity:{activity:flag('Successful source-open cues',false),agentActivity:flag('Observed agent-read cues (next turn)',false),activityTrail:flag('Followed worker trail',false),activityMs:number('Activity cue lifetime (ms)',800,200,2500,100),activityCount:number('Retained active cues',20,1,100)},
 };
@@ -72,11 +73,12 @@ export function normalizeGraphSettings(input={}) {
 export function resolveGraphSettings(input={},mode='map'){const s=normalizeGraphSettings(input);return {...GRAPH_DEFAULTS,...s.common,...(s.modes[mode]||{})};}
 const FAMILY_FIELDS = {
   memery: ['documentItems','documentEdges','documentConnections','documentZoomMin','documentZoomMax'],
-  documents: ['documentItems','documentEdges','documentConnections','documentZoomMin','documentZoomMax'],
+  journal: ['documentItems','documentEdges','documentConnections','documentZoomMin','documentZoomMax','journalDiskCache'],
+  wiki: ['documentItems','documentEdges','documentConnections','documentZoomMin','documentZoomMax','journalDiskCache'],
   structure: ['structureItems','structureDepth','documentZoomMin','documentZoomMax'],
   galaxy: ['galaxyItems','galaxyEdges','documentConnections','documentZoomMin','documentZoomMax'],
 };
-const FAMILY_LABELS = {code:'Code', documents:'Journal & Wiki', structure:'Structure', galaxy:'Galaxy',memery:'Memery'};
+const FAMILY_LABELS = {code:'Code', journal:'Journal', wiki:'Wiki', structure:'Structure', galaxy:'Galaxy',memery:'Memery'};
 const NOTE_FIELDS = new Set(Object.values(FAMILY_FIELDS).flat());
 const NETWORK_FIELDS = new Set(['grouping','groupDepth','clusterSpacing','linkDistance','linkStrength','containmentStrength','repulsion','gravity','damping','collisionPadding','iterations']);
 function normalizedPhysicsSets(input) {
@@ -97,7 +99,7 @@ const LARGE_PROJECT_DETAIL = Object.freeze({
 const SECTION_LABELS = {
   camera:'Zoom', capacity:'Display capacity', retention:'Map cache', exploration:'Paging & expansion', evidence:'Search & evidence',
   layout:'Nodes & layout', labels:'Labels & relationships',
-  motion:'Motion & camera', rendering:'Rendering', refresh:'Index refresh', activity:'Activity cues',
+  motion:'Motion & camera', rendering:'Rendering', refresh:'Index refresh', activity:'Activity cues', storage:'Disk cache',
 };
 
 export function mountGraphSettings(root, {read, write, mode='map', family='code', isCurrent=()=>true, onChange=()=>{}}) {
@@ -215,7 +217,7 @@ export function mountGraphSettings(root, {read, write, mode='map', family='code'
     }
     input.addEventListener('change',()=>{
       const value = field.values ? input.value : input.checked;
-      save(target=>{target[key]=value;});
+      save((target, stored)=>{(key === 'journalDiskCache' ? stored.common : target)[key]=value;});
     },{signal});
     row.classList.add('graph-setting-choice');
     row.append(label,input);
@@ -264,7 +266,7 @@ export function mountGraphSettings(root, {read, write, mode='map', family='code'
     const {signal} = painted;
     const opened = new Set([...controls.querySelectorAll('details[open]')].map(section=>section.dataset.group));
     const firstPaint = !controls.childElementCount;
-    const initialOpen = ['code','documents','galaxy','structure','memery'].includes(family) ? [] : ['camera','capacity'];
+    const initialOpen = ['code','journal','wiki','galaxy','structure','memery'].includes(family) ? [] : ['camera','capacity'];
     controls.replaceChildren();
     const values = resolve();
     if (family==='code') refreshBudget(values);
@@ -281,6 +283,9 @@ export function mountGraphSettings(root, {read, write, mode='map', family='code'
       section.dataset.group = group;
       section.open = firstPaint ? initialOpen.includes(group) : opened.has(group);
       section.append(element('summary', SECTION_LABELS[group]));
+      if (group === 'storage') {
+        section.append(element('p', 'Keep compressed Journal and Wiki link results in the workspace’s .clanker/graphs/ folder. Source changes invalidate saved results.'));
+      }
       if(family==='code'&&group==='capacity'){
         const preset=button('Use large project detail',()=>{
           if(save(target=>Object.assign(target,LARGE_PROJECT_DETAIL))){
@@ -297,11 +302,13 @@ export function mountGraphSettings(root, {read, write, mode='map', family='code'
         section.append(row);
       }
       section.append(button('Reset ' + SECTION_LABELS[group].toLowerCase(), ()=>{
-        if (save(target=>{for (const [key] of fields) delete target[key];})) paint();
+        if (save((target, stored)=>{
+          for (const [key] of fields) delete (key === 'journalDiskCache' ? stored.common : target)[key];
+        })) paint();
       },signal));
       controls.append(section);
     }
-    if(['code','documents','galaxy','structure','memery'].includes(family)&&scope.value!=='map'){
+    if(['code','journal','wiki','galaxy','structure','memery'].includes(family)&&scope.value!=='map'){
       const presets=mountPhysicsSets(signal);
       presets.open=opened.has(presets.dataset.group);
       controls.append(presets);
@@ -311,7 +318,7 @@ export function mountGraphSettings(root, {read, write, mode='map', family='code'
     if (isCurrent()) window.settingsModule?.open?.('system');
   }, aborter.signal);
   scope.addEventListener('change', paint, {signal:aborter.signal});
-  if (['code','documents','galaxy','structure','memery'].includes(family)) header.append(scopeLabel);
+  if (['code','journal','wiki','galaxy','structure','memery'].includes(family)) header.append(scopeLabel);
   panel.append(header,controls,...(family==='code' ? [budget,indexSettings] : []),status);
   root.replaceChildren(panel);
   paint();

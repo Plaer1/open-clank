@@ -10,12 +10,20 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const themeSource = readFileSync(join(ROOT, 'static/js/theme.js'), 'utf8');
+// Background renderers live in graphics/backgrounds/<id>.js since the UI
+// overhaul; the source-structure assertions read theme.js and those modules.
+const BACKGROUND_DIR = join(ROOT, 'static/js/graphics/backgrounds');
+const backgroundSource = name => readFileSync(join(BACKGROUND_DIR, name), 'utf8');
+const themeSource = [
+  readFileSync(join(ROOT, 'static/js/theme.js'), 'utf8'),
+  readFileSync(join(ROOT, 'static/js/graphics/background-canvas.js'), 'utf8'),
+  ...readdirSync(BACKGROUND_DIR).filter(name => name.endsWith('.js')).sort().map(backgroundSource),
+].join('\n');
 const htmlSource = readFileSync(join(ROOT, 'static/index.html'), 'utf8');
 
 // theme.js expects browser-ish globals at import time; stub the minimum.
@@ -92,10 +100,7 @@ test('LCARS: composition is elbows/bars/tiles — no concentric rings or centers
 test('LCARS: reduced motion is composed static art, not an empty canvas', () => {
   // The draw path pins renderTime to 0 under reduced motion and still paints
   // the full composition (rails, bars, tiles, resting scans).
-  const lcars = themeSource.slice(
-    themeSource.indexOf('function _initClankerLcars'),
-    themeSource.indexOf('function _clankerNoise'),
-  );
+  const lcars = backgroundSource('clanker-lcars.js');
   assert.match(lcars, /const renderTime = reduced \? 0 : time/);
   // Pulses are time-locked; tiles breathe only when motion is allowed.
   assert.match(lcars, /reduced \? 1 : 1 \+ Math\.sin/);
@@ -105,10 +110,7 @@ test('LCARS: reduced motion is composed static art, not an empty canvas', () => 
 });
 
 test('LCARS: size/intensity/color controls are read live from the theme config', () => {
-  const lcars = themeSource.slice(
-    themeSource.indexOf('function _initClankerLcars'),
-    themeSource.indexOf('function _clankerNoise'),
-  );
+  const lcars = backgroundSource('clanker-lcars.js');
   // Geometry scales with size; alpha scales with intensity; hues come from
   // the palette (effect color + gold/lilac slots).
   assert.match(lcars, /size\b/);
@@ -120,10 +122,7 @@ test('LCARS: size/intensity/color controls are read live from the theme config',
 // ── B. Signal Routes — persistent beads, no teleports ───────────────────────
 
 test('Signal Routes: bead movement is distance-integrated, not modulo-wrapped', () => {
-  const routes = themeSource.slice(
-    themeSource.indexOf('function _initClankerRoutefield'),
-    themeSource.indexOf('const SNAKE_FADE_OUT_MS'),
-  );
+  const routes = backgroundSource('clanker-routefield.js');
   // The old `% 1` progress wrap is gone from the bead path.
   assert.doesNotMatch(routes, /const progress = \(renderTime \/ \(\d+/);
   assert.doesNotMatch(routes, /\+ route\.phase\) % 1/);
@@ -138,10 +137,7 @@ test('Signal Routes: bead movement is distance-integrated, not modulo-wrapped', 
 });
 
 test('Signal Routes: pool is capped, branches are cooled down, no snake bodies', () => {
-  const routes = themeSource.slice(
-    themeSource.indexOf('function _initClankerRoutefield'),
-    themeSource.indexOf('const SNAKE_FADE_OUT_MS'),
-  );
+  const routes = backgroundSource('clanker-routefield.js');
   assert.match(routes, /const MAX_ROUTE_BEADS = 48/);
   assert.match(routes, /scene\.beads\.length > policy\.MAX_ROUTE_BEADS/);
   assert.match(routes, /BRANCH_COOLDOWN_MS/);

@@ -219,7 +219,8 @@ pub(crate) mod tests {
     pub(crate) const OWNER:&str="alice";
 
     pub(crate) fn db()->Connection {
-        let c=Connection::open_in_memory().unwrap();
+        let mut c=Connection::open_in_memory().unwrap();
+        crate::sqlite_budget::prepare(&mut c).unwrap();
         for sql in [include_str!("../store/current-schema.sql"),include_str!("../store/schema-v17-additions.sql"),include_str!("../store/schema-v17-authority.sql"),include_str!("../store/schema-v17-s05-additions.sql")] {c.execute_batch(sql).unwrap();}
         c.execute_batch("CREATE INDEX s08_job_evidence ON fm_v2_evidence(owner_id,json_extract(locator_json,'$.job_id'),evidence_id) WHERE locator_type='s08_admitted_source' AND json_valid(locator_json);
             CREATE INDEX s08_source_evidence ON fm_v2_evidence(owner_id,source_id,evidence_id) WHERE locator_type='s08_admitted_source';

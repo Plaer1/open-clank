@@ -72,6 +72,10 @@ def install_request_auth(app, *, auth_manager, session_factory, api_token_model,
     def _is_auth_exempt(path: str, method: str = "GET") -> bool:
         if path == _BROWSER_CONTROL_BROKER_PATH:
             return str(method or "").upper() == "POST"
+        if path in {"/api/auth/google/start", "/api/auth/google/finish"}:
+            return method == "POST"
+        if path == "/api/auth/google/callback":
+            return method == "GET"
         # Boot/login UI reads these settings before it has a session. Writes
         # are owner-scoped and must pass normal authentication plus the account
         # lifecycle admission barrier.
@@ -80,6 +84,10 @@ def install_request_auth(app, *, auth_manager, session_factory, api_token_model,
         if path in AUTH_EXEMPT_EXACT:
             return True
         if str(method).upper() in {"GET", "HEAD"} and "\\" not in path and not any(part in {".", ".."} for part in path.split("/")):
+            # The login renderer uses only the installed artwork pack. Never
+            # exempt new operations that may be added under the same prefix.
+            if _re.fullmatch(r"/api/theme-emoji/(?:google/(?:catalog|g:[0-9a-f_-]+)|kitchen/(?:catalog|k:[0-9a-z_-]+))", path):
+                return True
             if path == "/static/sw.js":
                 return True
             if _re.fullmatch(r"/static/manifest(?:\.[A-Za-z0-9_-]+)?\.json", path):

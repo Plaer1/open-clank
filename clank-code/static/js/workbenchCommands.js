@@ -4,6 +4,7 @@ import * as Modals from './modalManager.js';
 import { applyEdgeDock, clearRightDock } from './modalSnap.js';
 import { isAppletMaximized, toggleAppletMaximize } from './tileManager.js';
 import { IS_MAC } from './platform.js';
+import { activeEditorFilesPane, visibleAppletRegion } from './editor/filesPaneContext.js';
 import {
   captureContextCommandTarget, capturedEditingCommands,
   executeCapturedContextCommand, isCapturedContextCurrent, restoreCapturedContext, editingShortcutHints,
@@ -37,7 +38,7 @@ function findSurface(target) {
 }
 
 function visible(node) {
-  return !!node?.isConnected && !node.closest('.hidden,[hidden],.modal-minimized') && node.getClientRects().length > 0;
+  return visibleAppletRegion(node);
 }
 
 export function workbenchSurfaceHost(target) { return findSurface(target)?.host || null; }
@@ -48,22 +49,31 @@ export function captureWorkbenchTarget(target = document.activeElement, remember
   // Never fall back to another visible/focused applet.
   if (host) {
     if (!visible(host)) throw new Error('The original applet window is unavailable.');
-    if (!source.isConnected || !host.contains(source)) source = host;
-  } else if (!source.isConnected) {
+    if (!visible(source) || !host.contains(source)) source = host;
+  } else if (!visible(source)) {
     source = visible(rememberedOwner) ? rememberedOwner : document.body;
   }
-  const surface = findSurface(source);
   const modal = source.closest('.modal');
+  const filesPane = activeEditorFilesPane(source.closest('.copal-notes-window'), source);
+  let surface = findSurface(source);
+  if (filesPane) {
+    const filesSurface = findSurface(filesPane);
+    if (filesSurface?.provider.kind !== 'files') throw new Error('The Files command surface is unavailable.');
+    if (surface?.provider !== filesSurface.provider) {
+      source = filesPane;
+      surface = filesSurface;
+    }
+  }
   let surfaceTarget = null;
   if (surface) surfaceTarget = surface.provider.capture();
   // A surface can identify its captured active editor when the opener is a
   // header/toolbar button. It must stay inside that exact registered owner.
   const textField = source.matches('input,textarea,[contenteditable="true"]') && !source.closest('.cm-editor');
   const editingSource = textField ? source : surface?.provider.editingTarget?.(surfaceTarget);
-  if (editingSource && (!(editingSource instanceof Element) || surface && !surface.host.contains(editingSource))) throw new Error('The captured text editor is unavailable.');
+  if (editingSource && (!(editingSource instanceof Element) || !textField && surface && !surface.host.contains(editingSource))) throw new Error('The captured text editor is unavailable.');
   const editing = captureContextCommandTarget(editingSource || source);
   if (surfaceTarget && typeof surfaceTarget === 'object') Object.freeze(surfaceTarget);
-  const surfaceKind = kind || surface?.provider.kind || (modal?.classList.contains('files-window') ? 'files' : modal?.classList.contains('copal-notes-window') ? 'editor' : 'app');
+  const surfaceKind = filesPane ? 'files' : kind || surface?.provider.kind || (modal?.classList.contains('files-window') ? 'files' : modal?.classList.contains('copal-notes-window') ? 'editor' : 'app');
   return Object.freeze({ source, owner:host || surface?.host || modal, modal, surface:surface && Object.freeze(surface), surfaceTarget, editing, kind:surfaceKind });
 }
 

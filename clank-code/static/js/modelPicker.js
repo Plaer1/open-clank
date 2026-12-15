@@ -2,7 +2,7 @@ import { uiIcon } from './uiIcons.js';
 // Model Picker — chatbox model selector dropdown
 // Extracted from sessions.js
 
-import { providerLogo } from './providers.js';
+import { modelDisplayName, providerLogo } from './providers.js';
 import uiModule from './ui.js';
 import settingsModule from './settings.js';
 import { sortModelObjects } from './modelSort.js';
@@ -180,12 +180,21 @@ let _defaultChatPickInFlight = false;
 let _defaultChatRefreshQueued = false;
 let _defaultPendingSeq = 0;
 
-function _modelExists(modelId, url, endpointId = '') {
-  if (!modelId || !window.modelsModule || !window.modelsModule.getCachedItems) return false;
-  const items = window.modelsModule.getCachedItems() || [];
-  // An empty cache cannot establish availability; retain the original choice.
-  if (!items.length) return false;
-  return catalogHasModelChoice(items, modelId, endpointId, url);
+export function selectedCatalogEntry(modelId, url, endpointId) {
+  const items = window.modelsModule?.getCachedItems?.() || [];
+  if (!catalogHasModelChoice(items, modelId, endpointId, url)) return null;
+  let selected = null;
+  for (const item of items) {
+    if (!catalogHasModelChoice([item], modelId, endpointId, url)) continue;
+    const entry = catalogEntries(item).find(entry => entry.mid === modelId);
+    // An automatic endpoint may match several authorized routes. Keep its
+    // display name, but never attach one route's options to another.
+    if (selected && selected.optionRouteId !== entry.optionRouteId) {
+      return { ...selected, optionRouteId: null };
+    }
+    selected = entry;
+  }
+  return selected;
 }
 
 async function _ensureDefaultPendingChat(force = false) {
@@ -273,6 +282,9 @@ function _initModelPickerDropdown() {
 
   function _close() {
     if (menu.classList.contains('hidden')) return;
+    document.getElementById('chat-thinking-toggle')?.setAttribute('aria-expanded', 'false');
+    const effortChoices = document.getElementById('chat-thinking-choices');
+    if (effortChoices) effortChoices.hidden = true;
     // Restore scroll button
     const _scrollBtn = document.getElementById('scroll-bottom-btn');
     if (_scrollBtn) _scrollBtn.style.display = '';
@@ -354,7 +366,7 @@ function _initModelPickerDropdown() {
         result.push({
           key: choiceKey,
           mid,
-          display: (entry.displayName || mid).split('/').pop(),
+          display: modelDisplayName(mid, entry.displayName),
           baseModelId: entry.baseModelId || null,
           preset: entry.preset || null,
           variant: entry.variant || null,
@@ -473,6 +485,7 @@ function _initModelPickerDropdown() {
     return _PROVIDER_NAMES[slug] || slug.charAt(0).toUpperCase() + slug.slice(1).replace(/-/g, ' ');
   }
   function _providerGroupKey(m) {
+    if (m.family) return `~endpoint:${_groupLabel(m)}`;
     if (m && m.category && m.category !== 'local' && m.epName) {
       return `~endpoint:${m.epName}`;
     }
@@ -594,7 +607,7 @@ function _initModelPickerDropdown() {
         row.style.opacity = '0.45';
         row.title = `Local server appears offline: ${m.staleReason}. Click to try anyway, or relaunch in Cookbook.`;
       }
-      const _mlogo = providerLogo(m.mid);
+      const _mlogo = providerLogo(m.mid, m.providerFamilyId);
       if (_mlogo) {
         const logoSpan = document.createElement('span');
         logoSpan.className = 'provider-logo';
@@ -880,8 +893,17 @@ function _initModelPickerDropdown() {
         header.className = 'mp-provider-header';
         header.innerHTML =
           uiIcon('chevron-down', 10, { className: `mp-provider-chevron${isCollapsed ? ' collapsed' : ''}` })
-          + `<span class="mp-provider-name">${_providerGroupName(provider)}</span>`
-          + `<span class="mp-provider-count">${models.length}</span>`;
+          + `<span class="mp-provider-name"></span><span class="mp-provider-count">${models.length}</span>`;
+        const name = header.querySelector('.mp-provider-name');
+        name.textContent = _providerGroupName(provider);
+        const logo = providerLogo(models[0].mid, models[0].providerFamilyId);
+        if (logo) {
+          const icon = document.createElement('span');
+          icon.className = 'provider-logo';
+          icon.setAttribute('aria-hidden', 'true');
+          icon.innerHTML = logo;
+          header.insertBefore(icon, name);
+        }
         header.addEventListener('click', (e) => {
           e.stopPropagation();
           if (_collapsedProviders.has(provider)) {
@@ -1037,7 +1059,7 @@ async function _pick(m) {
       if (idx >= 0) {
         const match = {
           mid: entries[idx].mid,
-          display: (entries[idx].displayName || entries[idx].mid).split('/').pop(),
+          display: modelDisplayName(entries[idx].mid, entries[idx].displayName),
           url: item.url || detail.url || '',
           endpointId: item.endpoint_id || detail.endpointId || '',
           epName: item.shared
@@ -1141,7 +1163,8 @@ export function updateModelPicker() {
   if (!label) return;
   // Hide model picker when group chat is active
   const wrap = document.getElementById('model-picker-wrap');
-  if (window.groupModule && window.groupModule.isActive()) {
+  const group = !!window.groupModule?.isActive();
+  if (group) {
     if (wrap) { wrap.style.display = 'none'; }
     return;
   }
@@ -1155,18 +1178,11 @@ export function updateModelPicker() {
   const sessions = _deps.getSessions();
   const _pendingChat = _deps.getPendingChat();
   const s = sessions.find(x => x.id === currentSessionId);
-  let modelId = null;
-  if (s && s.model) {
-    modelId = s.model;
-    if (!_modelExists(modelId, s.endpoint_url || '', s.endpoint_id || '')) {
-      modelId = null;
-    }
-  } else if (_pendingChat && _pendingChat.modelId) {
-    modelId = _pendingChat.modelId;
-    if (!_modelExists(modelId, _pendingChat.url || '', _pendingChat.endpointId || '')) {
-      modelId = null;
-    }
-  }
+  const selection = s?.model
+    ? selectedCatalogEntry(s.model, s.endpoint_url, s.endpoint_id)
+    : selectedCatalogEntry(_pendingChat?.modelId, _pendingChat?.url, _pendingChat?.endpointId);
+  if (!currentSessionId) document.dispatchEvent(new Event('openclank:draft-model-updated'));
+  const modelId = selection?.mid;
   // Deliberately do not turn the first account-scoped favorite into a default.
   // Favorites are picker organization, not an authoritative route for a new
   // server session. With no session model or pending pick, keep the explicit
@@ -1182,24 +1198,17 @@ export function updateModelPicker() {
     _ensureDefaultPendingChat();
   }
 
-  // Effort-tier variant ids (provider/model/tier) must not degenerate to the
-  // bare tier name — "low ⌄" told the user nothing. Same display rule as the
-  // picker rows: "model (tier)".
-  const _TIER_NAMES = new Set(['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'standard', 'lite']);
-  let displayName = 'Select model';
-  if (modelId) {
-    const parts = modelId.split('/');
-    displayName = parts.length >= 3 && _TIER_NAMES.has(parts[parts.length - 1])
-      ? `${parts[parts.length - 2]} (${parts[parts.length - 1]})`
-      : parts[parts.length - 1];
-  }
+  const displayName = selection ? modelDisplayName(modelId, selection.displayName) : 'Select model';
   // The header indicator clips long names with ellipsis; show the full model
   // identifier on hover (#1982). No tooltip on the "Select model" placeholder.
   label.toggleAttribute('data-i18n-skip', Boolean(modelId));
   label.title = modelId || '';
-  const logo = modelId ? providerLogo(modelId) : null;
+  const logo = modelId ? providerLogo(modelId, selection.providerFamilyId) : null;
   if (logo) {
-    label.innerHTML = '<span class="model-picker-logo">' + logo + '</span> ' + displayName;
+    const icon = document.createElement('span');
+    icon.className = 'model-picker-logo';
+    icon.innerHTML = logo;
+    label.replaceChildren(icon, document.createTextNode(' ' + displayName));
   } else {
     label.textContent = displayName;
   }

@@ -1,3 +1,4 @@
+import type { JSX } from "solid-js"
 import { useDialog } from "@tui/ui/dialog"
 import { DialogSelect } from "@tui/ui/dialog-select"
 import { useRoute } from "@tui/context/route"
@@ -160,7 +161,7 @@ export function DialogSessionList() {
           workspaceStatus = project.workspace.status(x.workspaceID) || "error"
         }
 
-        let footer = ""
+        let footer: JSX.Element = ""
         if (Flag.OPENCLANK_EXPERIMENTAL_WORKSPACES) {
           if (x.workspaceID) {
             let desc = "unknown"

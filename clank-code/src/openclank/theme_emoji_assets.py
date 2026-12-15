@@ -9,15 +9,13 @@ from functools import lru_cache
 from contextlib import contextmanager
 from pathlib import Path
 from scripts.emoji_asset_bundle import BundleError, expected_manifest, runtime_asset_paths, file_digest
-from scripts.emoji_runtime_schema import assert_schema, decoded_blob, read_metadata
+from scripts.emoji_runtime_schema import IDENTITY, assert_schema, decoded_blob, read_metadata
 
 _PACK, _MANIFEST = runtime_asset_paths()
-_ID = re.compile(r"^[gk]:[0-9a-f]+(?:-[0-9a-f]+)*(?:_[0-9a-f]+(?:-[0-9a-f]+)*)?$")
 
 
 def artwork_install_hint() -> str:
-    command = "openclank assets assemble" if getattr(sys, "frozen", False) else "python3 scripts/emoji_asset_bundle.py assemble"
-    return f"Install the matching offline release parts with {command} --parts <directory>."
+    return "Install the offline artwork pack for this version of Open Clank."
 
 
 _verification_lock = threading.Lock()
@@ -84,20 +82,15 @@ def _catalogs_for_identity(identity: tuple[int, ...]) -> dict:
     if not row or metadata.get("runtime_available") != "true":
         raise RuntimeError("Packaged emoji artwork is incomplete")
     catalogs = json.loads(row)
-    if (not catalogs.get("google") or not exceptions or len(catalogs.get("kitchen", [])) != runtime_count
-            or runtime_count + len(json.loads(exceptions)) != 147000):
+    expected_count = int(metadata["expected_kitchen_count"])
+    if (not catalogs.get("google") or exceptions is None or len(catalogs.get("kitchen", [])) != runtime_count
+            or runtime_count + len(json.loads(exceptions)) != expected_count):
         raise RuntimeError("Packaged emoji catalogue integrity failure")
     return catalogs
 
 
 def get_emoji_catalogs() -> dict:
     return _catalogs_for_identity(_verified_identity())
-
-
-def packaged_artwork_ready() -> bool:
-    """Check the existing verified immutable catalogue without serializing it."""
-    catalogs = get_emoji_catalogs()
-    return bool(catalogs.get('google')) and bool(catalogs.get('kitchen'))
 
 
 @lru_cache(maxsize=1)
@@ -116,14 +109,15 @@ def get_google_catalog() -> dict:
         complete = metadata.get("bundle_complete") == "true"
         exceptions = json.loads(metadata["upstream_exceptions"])
     return {"entries": catalogs["google"], "local": True, "complete": complete,
-            "availableKitchen": len(catalogs["kitchen"]), "expectedKitchen": 147000,
+            "packRevision": metadata.get("pack_revision"),
+            "availableKitchen": len(catalogs["kitchen"]), "expectedKitchen": int(metadata["expected_kitchen_count"]),
             "unavailableKitchen": len(exceptions)}
 
 
 def get_packaged_asset(asset_id: str, kind: str) -> tuple[bytes, str, str]:
-    if not _ID.fullmatch(asset_id) or not asset_id.startswith("k:" if kind == "kitchen" else "g:"):
+    if not IDENTITY.fullmatch(asset_id) or not asset_id.startswith("k:" if kind == "kitchen" else "g:"):
         raise KeyError(asset_id)
-    if any(0x1F3FB <= int(part, 16) <= 0x1F3FF for part in re.split(r"[-_:]", asset_id)[1:]):
+    if {"1f3fb", "1f3fc", "1f3fd", "1f3fe", "1f3ff"}.intersection(re.split(r"[-_:]", asset_id)[1:]):
         raise KeyError(asset_id)
     get_emoji_catalogs()
     with _connect() as db:

@@ -27,7 +27,7 @@ import { Skill } from "../skill"
 import { Effect, Context, Layer } from "effect"
 import { InstanceState } from "@/effect"
 import * as Option from "effect/Option"
-import * as OtelTracer from "@effect/opentelemetry/Tracer"
+import * as OtelTracer from "@effect/opentelemetry/OtelTracer"
 
 // Only the original built-in owner may mark its actual post-configuration object.
 const bundledChatPrompts = new WeakMap<object, {prompt:string; mode:string; native:boolean | undefined}>()

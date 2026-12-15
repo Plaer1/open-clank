@@ -14,10 +14,57 @@
     "runtime_generation": {"type": "integer", "minimum": 0},
     "run_id": {"type": "string", "maxLength": 128},
     "turn_id": {"type": "string", "maxLength": 128},
-    "command": {"enum": ["hello", "activate", "open_session", "restore_session", "submit_turn", "cancel_turn", "set_model", "set_mode", "set_config", "resolve_permission", "resolve_question", "provider_control", "close", "shutdown"]},
+    "command": {"enum": ["hello", "activate", "open_session", "restore_session", "read_session_messages", "read_tool_roster", "submit_turn", "cancel_turn", "set_model", "set_mode", "set_config", "resolve_permission", "resolve_question", "resolve_file_read", "provider_control", "close", "shutdown"]},
     "payload": {"type": "object", "maxProperties": 128},
     "deadline_unix_ms": {"type": "integer", "minimum": 0},
     "idempotency_key": {"type": "string", "pattern": "^[0-9a-f]{32}$"}
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {"properties": {"command": {"const": "read_tool_roster"}}},
+      "then": {"properties": {"payload": {
+        "required": ["workspace_directory", "model", "policy"],
+        "properties": {
+          "workspace_directory": {"type": "string", "minLength": 1, "maxLength": 4096},
+          "engine_session_id": {"type": "string", "pattern": "^ses_[A-Za-z0-9_-]{1,124}$"},
+          "model": {"type": "string", "minLength": 3, "maxLength": 256},
+          "policy": {"type": "object", "maxProperties": 256, "additionalProperties": {"type": "boolean"}}
+        },
+        "additionalProperties": false
+      }}}
+    },
+    {"if":{"properties":{"command":{"const":"resolve_permission"}}},"then":{"required":["run_id","turn_id"],"properties":{"payload":{"required":["permission_id","receipt_id","allow"],"properties":{"permission_id":{"type":"string","pattern":"^per_[A-Za-z0-9_-]{1,124}$"},"receipt_id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"allow":{"type":"boolean"}},"additionalProperties":false}}}},
+    {
+      "if": {"properties": {"command": {"const": "resolve_file_read"}}},
+      "then": {
+        "required": ["run_id", "turn_id"],
+        "properties": {"payload": {
+          "required": ["file_request_id", "text"],
+          "properties": {
+            "file_request_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+            "text": {"type": ["string", "null"], "maxLength": 16384},
+            "truncated": {"type": "boolean"},
+            "error": {"const": "unavailable"}
+          },
+          "oneOf": [
+            {"properties": {"text": {"type": "string"}}, "required": ["truncated"], "not": {"required": ["error"]}},
+            {"properties": {"text": {"type": "null"}}, "required": ["error"], "not": {"required": ["truncated"]}}
+          ],
+          "additionalProperties": false
+        }}
+      }
+    },
+    {
+      "if": {"properties": {"command": {"const": "read_session_messages"}}},
+      "then": {"properties": {"payload": {
+        "required": ["limit"],
+        "properties": {
+          "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+          "before": {"type": "string", "pattern": "^msg_[A-Za-z0-9_-]{1,124}$"}
+        },
+        "additionalProperties": false
+      }}}
+    }
+  ]
 }

@@ -1189,8 +1189,8 @@ export class Agent implements ACPAgent {
     }
 
     const authMethod: AuthMethod = {
-      description: "Run `opencode auth login` in the terminal",
-      name: "Login with opencode",
+      description: "Run `openclank-engine auth login` in the terminal",
+      name: "Login with Open Clank Engine",
       id: "opencode-login",
     }
 
@@ -1198,9 +1198,9 @@ export class Agent implements ACPAgent {
     if (params.clientCapabilities?._meta?.["terminal-auth"] === true) {
       authMethod._meta = {
         "terminal-auth": {
-          command: "opencode",
+          command: "openclank-engine",
           args: ["auth", "login"],
-          label: "OpenCode Login",
+          label: "Open Clank Engine Login",
         },
       }
     }
@@ -1225,7 +1225,7 @@ export class Agent implements ACPAgent {
       },
       authMethods: managed ? [] : [authMethod],
       agentInfo: {
-        name: managed ? "Open Clank Engine" : "OpenCode",
+        name: "Open Clank Engine",
         version: InstallationVersion,
       },
       ...(managed ? { _meta: { ...OpenClankManagedProtocol.initializeMetaFor(Flag.OPEN_CLANK_PRIVATE_RUNTIME), ...(this.toolTiming ? { openclankToolTiming: { version:1, algorithm:"ed25519", publicKey:this.toolTiming.publicKey, clockID:this.toolTiming.clockID } } : {}) } } : {}),
@@ -2557,6 +2557,9 @@ function toToolKind(toolName: string): ToolKind {
       return "search"
 
     case "read":
+    case "read_image":
+    case "read_audio":
+    case "read_video":
       return "read"
 
     default:
@@ -2584,6 +2587,9 @@ function toLocations(toolName: string, input: Record<string, any>): { path: stri
   const tool = toolName.toLocaleLowerCase()
   switch (tool) {
     case "read":
+    case "read_image":
+    case "read_audio":
+    case "read_video":
     case "write":
     case "edit":
     case "multiedit":

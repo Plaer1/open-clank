@@ -57,6 +57,62 @@ def _project_job(job):
     return result
 
 
+# All transports use the same job owners and dispatch rechecks.
+MEDIA_AGENT_FACTORIES = (
+    "media", "material", "sprite", "trellis", "hunyuan", "meshy_rig", "voidless",
+    "blender", "tripo", "fal", "fal_mesh",
+)
+
+
+def media_agent_dependencies(state):
+    return {name: getattr(state, name + "_agent_service_factory", None) for name in MEDIA_AGENT_FACTORIES}
+
+
+def create_agent_media_service(*, state, workspace_id, current, session_current):
+    factories = media_agent_dependencies(state)
+    provider_store = getattr(state, "provider_store", None)
+    if not callable(factories["media"]) or provider_store is None:
+        raise ValueError("media authority unavailable")
+
+    def service(name, **options):
+        factory = factories[name]
+        if not callable(factory):
+            return None
+
+        async def before_dispatch():
+            still_authorized = (getattr(state, name + "_agent_service_factory", None) is factory
+                                and getattr(state, "provider_store", None) is provider_store
+                                and await current())
+            if name != "media" and not still_authorized:
+                raise ValueError("media authority changed")
+            return still_authorized
+
+        return factory(workspace=workspace_id, session_current=session_current,
+                       before_dispatch=before_dispatch, **options)
+
+    derivatives = {name + "_service": service(name) for name in factories if name not in {"media", "blender"}}
+    blender = {}
+    if callable(factories["blender"]):
+        blender.update({operation: service("blender", operation=operation) for operation in ("image.render", "material.bake")})
+        blender.update({"image.render:" + variant: service("blender", operation="image.render", variant=variant)
+                        for variant in ("four_heading", "rig_clip")})
+    return AgentMediaService(media_service=service("media"), provider_store=provider_store, current=current,
+                             blender_services=blender, **derivatives)
+
+
+async def run_agent_media_action(service, args, authority, *, on_reserved):
+    action = args["action"]
+    if action == "profiles":
+        return await service.profiles(authority=authority, operation=args.get("operation"))
+    if action == "inspect":
+        return {"inspection": await service.inspect(authority=authority,
+            **{key: args[key] for key in ("operation", "inputs", "parameters")})}
+    if action == "submit":
+        return await service.submit(authority=authority, on_reserved=on_reserved,
+            **{key: args[key] for key in ("operation", "profile_id", "inputs", "parameters", "destination")})
+    return await service.action(authority=authority, job_id=args["job_id"], action=action)
+
+
 class AgentMediaService:
     def __init__(self, *, media_service, provider_store, current, tripo_service=None, fal_service=None, fal_mesh_service=None, material_service=None, blender_services=None, sprite_service=None, trellis_service=None, hunyuan_service=None, meshy_rig_service=None, voidless_service=None):
         if not callable(current): raise ValueError('media authority unavailable')

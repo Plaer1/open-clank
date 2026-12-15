@@ -47,6 +47,19 @@ def fixture(tmp_path, monkeypatch):
     return TestClient(app), app.state.copal_bridge
 
 
+def test_journal_and_wiki_facet_sources(fixture):
+    client, _ = fixture
+    generations = []
+    for source, expected in [("journal", "top"), ("wiki", "other")]:
+        response = client.get("/api/copal/graph/facets", params={"source": source, "category": "tags"})
+        response.raise_for_status()
+        result = response.json()
+        assert result["totalDocuments"] == 1
+        assert [item["value"] for item in result["facets"]["tags"]["values"]] == [expected]
+        generations.append(result["generation"])
+    assert len(set(generations)) == 2
+
+
 def test_typed_scalar_identity_counts_and_legacy_response(fixture):
     client, bridge = fixture
     body = client.get("/api/copal/graph/facets", params={"facet_version": 2}).json()

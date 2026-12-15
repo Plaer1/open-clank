@@ -14,9 +14,10 @@ import sys
 import time
 import urllib.request
 
-TOOL_VERSION = '7.1.0'
-TOOL_SHA256 = '0362a383ed217d4c4239b5933866dd96d3eb2102737da92f80f6057a4b40df2f'
-TOOL_URL = 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_0/innosetup-7.1.0-x64.exe'
+TOOL_VERSION = '7.1.1'
+TOOL_SHA256 = '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0'
+TOOL_FILENAME = f'innosetup-{TOOL_VERSION}-x64.exe'
+TOOL_URL = f'https://github.com/jrsoftware/issrc/releases/download/is-{TOOL_VERSION.replace(".", "_")}/{TOOL_FILENAME}'
 SOURCE = Path(__file__).with_name('windows-installer.iss')
 
 
@@ -62,7 +63,7 @@ def install_compiler(tools):
     if os.name != 'nt' or tools.exists():
         raise RuntimeError('Compiler installation requires Windows and a fresh task directory')
     tools.mkdir(parents=True)
-    vendor = tools / 'innosetup-7.1.0-x64.exe'
+    vendor = tools / TOOL_FILENAME
     with urllib.request.urlopen(TOOL_URL, timeout=120) as response, vendor.open('xb') as stream:
         while data := response.read(1024 * 1024):
             stream.write(data)
@@ -84,7 +85,7 @@ def install_compiler(tools):
     return compiler
 
 
-def build(bundle, target, output, tools, qualification):
+def build(bundle, target, output, tools, qualification, emoji_pack=None):
     if os.name != 'nt':
         raise RuntimeError('Installer compilation requires actual Windows')
     if tools.exists() or output.exists():
@@ -94,18 +95,31 @@ def build(bundle, target, output, tools, qualification):
     receipt = json.loads(qualification.read_text())
     if payload['target'] != target or receipt.get('target') != target or receipt.get('qualification') != 'packaged-startup-auth-files-editor-passed':
         raise RuntimeError('Native portable qualification is required before installer compilation')
+    payload_checksums = bundle / 'SHA256SUMS'
+    payload_checksums_sha256 = digest(payload_checksums)
+    if receipt.get('payload_checksums_sha256') != payload_checksums_sha256:
+        raise RuntimeError('Portable qualification receipt does not match this payload')
     for path in bundle.rglob('*'):
         if path.is_symlink() or path.name == 'emoji-assets.pack' or path.name.startswith('emoji-assets.pack.part-'):
             raise RuntimeError('Installer refuses symlinks or bundled external artwork')
     run_payload_verifier([str(bundle / 'openclank.exe'), 'engine', 'verify', '--json'],
                          os.devnull, stdout=subprocess.DEVNULL)
+    edition = 'with-emoji' if emoji_pack else 'no-emoji'
+    defines = ['/DEdition=' + edition]
+    if emoji_pack:
+        manifest = json.loads((bundle / '_internal/static/vendor/google-emoji/bundle-manifest.json').read_text())
+        if emoji_pack.stat().st_size != manifest['pack_bytes'] or digest(emoji_pack) != manifest['pack_sha256']:
+            raise RuntimeError('The supplied emoji pack differs from the runtime manifest')
+        defines.append('/DEmojiPack=' + str(emoji_pack.resolve()))
     output.mkdir(parents=True)
     compiler = install_compiler(tools)
     credits = tools / "credits"
     subprocess.run([sys.executable, str(SOURCE.with_name("installer_notices.py")), "--windows", str(bundle), str(credits)], check=True)
     subprocess.run([str(compiler), '--no-signing', '--no-ide-signtools', '/DTarget=' + target,
-                    '/DSetupCredits=' + str(credits), '/DBundleRoot=' + str(bundle), '/DAppVersion=1.0.3', '/DOutputRoot=' + str(output), str(SOURCE)], check=True, timeout=1800)
-    installer = output / f'Open-Clank-1.0.3-{target}-Setup.exe'
+                    '/DSetupCredits=' + str(credits), '/DBundleRoot=' + str(bundle), '/DAppVersion=' + payload['version'], *defines, '/DOutputRoot=' + str(output), str(SOURCE)], check=True, timeout=1800)
+    if digest(payload_checksums) != payload_checksums_sha256:
+        raise RuntimeError('Portable payload checksum manifest changed during compilation')
+    installer = output / f'Open-Clank-Beta-4-{target}-{edition}-Setup.exe'
     if not installer.is_file() or installer.stat().st_size >= 2 * 1024**3:
         raise RuntimeError('Installer is missing or exceeds the release asset limit; preserve outputs')
     checksum = digest(installer)
@@ -114,8 +128,8 @@ def build(bundle, target, output, tools, qualification):
             'installer_bootstrap_architecture': 'x64', 'payload_architecture': target.removeprefix('windows-'),
             'payload_bytes': payload_bytes,
             'compiler_version': TOOL_VERSION, 'compiler_sha256': TOOL_SHA256, 'compiler_source': TOOL_URL,
-            'installer_source_sha256': digest(SOURCE), 'payload_checksums_sha256': digest(bundle / 'SHA256SUMS'),
-            'portable_qualification_sha256': digest(qualification), 'external_artwork_embedded': False}
+            'installer_source_sha256': digest(SOURCE), 'payload_checksums_sha256': payload_checksums_sha256,
+            'portable_qualification_sha256': digest(qualification), 'external_artwork_embedded': bool(emoji_pack), 'edition': edition}
     installer.with_suffix('.provenance.json').write_text(json.dumps(safe, indent=2) + '\n', encoding='utf-8')
 
 
@@ -126,8 +140,9 @@ def main():
     parser.add_argument('--output-root', type=Path, required=True)
     parser.add_argument('--tool-root', type=Path, required=True)
     parser.add_argument('--qualification-receipt', type=Path, required=True)
+    parser.add_argument('--emoji-pack', type=Path, help='Include the complete offline artwork verified by the packaged manifest')
     args = parser.parse_args()
-    build(args.bundle.resolve(), args.target, args.output_root.resolve(), args.tool_root.resolve(), args.qualification_receipt.resolve())
+    build(args.bundle.resolve(), args.target, args.output_root.resolve(), args.tool_root.resolve(), args.qualification_receipt.resolve(), args.emoji_pack)
     print('installer-compiled-from-qualified-native-payload')
 
 

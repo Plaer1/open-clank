@@ -5,7 +5,7 @@
  * git commit in the same step). This gate restores a predictable admission
  * order:
  *
- * - read/grep/glob may run concurrently with each other
+ * - read and media reads, grep and glob may run concurrently with each other
  * - every other ordinary tool is barrier-class, including edit/write
  *
  * Each assistant step owns a gate; other agents and sessions never share it.
@@ -15,6 +15,7 @@
 import { Cause, Effect, Exit } from "effect"
 import { Flag } from "@/flag/flag"
 import { ToolResultError } from "./result-error"
+import { MEDIA_TOOL_IDS } from "./media-kind"
 
 export const FAIL_CASCADE_MESSAGE = "Tool call cancelled because an earlier tool call in this response failed."
 
@@ -27,7 +28,7 @@ export class FailCascadeError extends ToolResultError {
   }
 }
 
-export const PARALLEL_READONLY_TOOLS: ReadonlySet<string> = new Set(["read", "grep", "glob"])
+export const PARALLEL_READONLY_TOOLS: ReadonlySet<string> = new Set(["read", ...Object.values(MEDIA_TOOL_IDS), "grep", "glob"])
 
 export type GateRequest = {
   readonly id: string

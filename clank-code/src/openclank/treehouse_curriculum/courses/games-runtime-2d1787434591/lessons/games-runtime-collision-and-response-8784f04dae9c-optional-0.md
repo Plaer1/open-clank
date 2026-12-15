@@ -1,1 +1,1 @@
-Distances 4 and 5 collide, 6 does not; the collectible disappears once, while the wall prevents or corrects penetration.
+At distances 4 and 5 the shapes touch or overlap. At 6 they are separate. A pickup can disappear after a single collection. A wall can stop or correct the movement that would take the player through it.

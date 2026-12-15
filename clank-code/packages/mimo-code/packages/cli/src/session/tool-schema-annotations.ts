@@ -38,7 +38,7 @@ export function projectSchemaAnnotations(input:unknown):unknown | undefined {
 }
 
 /** Resolve optional view at the actual SDK boundary; guarded execute closures survive fallback. */
-export async function selectAnnotationView<T extends {inputSchema:unknown;description?:string}>(
+export async function selectAnnotationView<T extends {inputSchema:unknown;description?:unknown}>(
   selected:{tools:Record<string,T>;activeTools:string[]},
   profile:{names:string[];canonicalTools:Record<string,T>;projectedSchemas:Record<string,unknown>;current:()=>Promise<boolean>;reanchor:()=>void},
 ):Promise<{tools:Record<string,T>;activeTools:string[];reanchored:boolean}> {

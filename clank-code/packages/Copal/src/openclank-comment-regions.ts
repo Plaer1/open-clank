@@ -64,7 +64,9 @@ function mappedRegion(state:EditorState, source:string, region:DocumentationRegi
 
 function commentRegion(state:EditorState, source:string, from:number, to:number, form:SourceCommentForm, languageId:string):SourceCommentRegion {
   const contentRanges:Array<{from:number;to:number}> = [];
-  const contentFrom=from+form.open.length,contentTo=form.close?to-form.close.length:to;
+  const close = form.close && to - from >= form.open.length + form.close.length &&
+    source.endsWith(form.close, to) ? form.close : undefined;
+  const contentFrom=from+form.open.length,contentTo=close?to-close.length:to;
   let cursor=contentFrom;
   while (cursor<=contentTo) {
     const newline=source.indexOf('\n',cursor);
@@ -76,7 +78,7 @@ function commentRegion(state:EditorState, source:string, from:number, to:number,
       const indentation=/^[ \t]*/.exec(source.slice(start,end))![0];start+=indentation.length;
       if (form.open.startsWith('/*') && source[start]==='*' && (start+1>=end || /[ \t]/.test(source[start+1]))) {start++;if(source[start]===' ')start++;}
     }
-    if (form.close&&end===contentTo&&source[end-1]===' ') end--;
+    if (close&&end===contentTo&&source[end-1]===' ') end--;
     contentRanges.push({from:Math.min(start,end),to:end});
     if (newline<0||newline>=contentTo)break;
     cursor=newline+1;
@@ -84,8 +86,13 @@ function commentRegion(state:EditorState, source:string, from:number, to:number,
   const lineStart=source.lastIndexOf('\n',from-1)+1;
   const nextBreak=source.indexOf('\n',to);
   const language=sourceLanguageMetadata(languageId).displayName;
-  return mappedRegion(state,source,{from,to,contentFrom,contentTo,contentRanges,language,
-    delimiterKind:form.close?'block':'line',open:form.open,close:form.close,kind:'comment',lineStart,lineEnd:nextBreak<0?source.length:nextBreak},form,languageId);
+  const region = mappedRegion(state,source,{from,to,contentFrom,contentTo,contentRanges,language,
+    delimiterKind:form.close?'block':'line',open:form.open,close,kind:'comment',lineStart,lineEnd:nextBreak<0?source.length:nextBreak},form,languageId);
+  if (form.close && !close) {
+    region.editable = false;
+    region.error = 'Close this comment in the source before editing its rendered body.';
+  }
+  return region;
 }
 
 function pythonRegion(state:EditorState, source:string, expression:SyntaxNode):SourceCommentRegion | null {
@@ -135,8 +142,6 @@ export function sourceCommentRegions(state:EditorState, language:string, windows
     let to=span.to;
     if(form?.close) {
       while(!source.slice(span.from,to).endsWith(form.close)&&index+1<ordered.length&&/^\s*$/.test(source.slice(to,ordered[index+1].from)))to=ordered[++index].to;
-      // An incomplete parse or unclosed comment must keep source visible.
-      if(!source.slice(span.from,to).endsWith(form.close))continue;
     }
     // A parser-backed comment can reveal a missing form (e.g. an alternative
     // upstream delimiter). Render it honestly; never guess an editable wrapper.

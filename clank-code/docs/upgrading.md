@@ -18,11 +18,11 @@ provider table, auth document, native store or browser preference.
    current hosted source uses only Files at `COPAL_LOOSE_ROOT` or
    `DATA_DIR/copal-vaults`. Back up an independent loose-root override separately,
    along with the actual Redb database/assets of any retained older installation. Resolve all
-   overrides and Compose mounts. Do not assume `data/` is complete or change
+   overrides and mounted directories. Do not assume `data/` is complete or change
    vault paths merely to match a source default.
 3. Stop the actual deployment's writers before conversion/restore. CLI-managed
    service: `openclank server stop`; foreground launcher/bootstrap: Ctrl+C in its
-   terminal; Compose: `docker compose stop`. Account for independent workers
+   terminal. Account for independent workers
    sharing those stores. A flag asserting the app is stopped does not stop it.
 4. Preserve exact recoverable copies and verify them. Keep the matching
    encryption keys and independent roots together in the recovery inventory.
@@ -76,6 +76,48 @@ Current bootstrap validates the installation's SQLite `app.db` under the
 resolved data root. Core code still parses other `DATABASE_URL` values, but that
 is not permission to deploy an external SQL database through the validated
 startup path. Inventory any such historical stores before migrating.
+
+## Browser send receipts
+
+A current fresh install includes browser send receipts. When an existing installation reports that this table is missing, stop its writers and run the matching release’s command from the application directory. Supply the actual SQLite database and a new private backup filename.
+
+```sh
+python scripts/prepare_browser_turn_receipts.py /path/to/app.db /path/to/app-before-browser-receipts.db
+```
+
+The command locks out concurrent writes, captures and checks the backup, and adds the receipt table. Then restart Open Clank. Earlier browser sends retain their existing transcript markers.
+
+## Queued chat messages
+
+Fresh SQLite profiles include the server queue. To add it to an older installation, stop its writers and take a settled, verified copy of its database. From the matching release's application directory, run:
+
+```sh
+python scripts/prepare_browser_followups.py /private/backup/app-before-queue.db /private/backup/app-with-queue.db
+```
+
+The command creates a separate private database and checks its integrity and foreign keys. Install the prepared copy with the original owner and permissions while the server is stopped. Keep the previous database and its SQLite companions together for rollback. Start with no companions from the previous database at the new database path.
+
+## Chat homework
+
+Fresh SQLite profiles include homework storage. If Homework reports that storage needs preparation, stop all writers and keep a verified, settled SQLite backup of the active `app.db`. A settled backup contains all committed changes in the database file itself. Run the matching source revision’s preparation command from `clank-code/` with that backup and a new output filename.
+
+```sh
+python scripts/prepare_workflow_homework.py /private/backup/app-before-homework.db /private/backup/app-with-homework.db
+```
+
+The command adds the chat-owned questions table to the output copy and checks database integrity and foreign keys. With writers still stopped, preserve the prior database and any SQLite companions together for rollback. Install the verified copy at the same active database path with the deployment’s existing owner and access mode. The prepared database must open without WAL, SHM or journal files from the prior database. Restart and verify that a question and its answer survive reopening the chat’s Homework section.
+
+## Calendar time zones
+
+Fresh databases include `calendar_events.tzid`. For an existing SQLite database missing this column, stop Open Clank and take a settled backup. From `clank-code/`, copy the backup to a new private file and run the migration there.
+
+```sh
+(umask 077 && set -C && cat /private/backup/app.db > /private/backup/app-calendar.db)
+sqlite3 -bail /private/backup/app-calendar.db < scripts/prepare_calendar_timezone.sql
+sqlite3 /private/backup/app-calendar.db 'PRAGMA integrity_check; PRAGMA foreign_key_check;'
+```
+
+Proceed after the copy and migration succeed and the checks print only `ok`. Install the prepared file with the original owner and permissions while the server is stopped. Keep the previous database and its SQLite companions together for rollback. Existing events keep their recorded times. CalDAV sync and new calendar imports record the source time zone when supplied.
 
 ## TreeHouse catalogue and old defaults
 
@@ -165,11 +207,9 @@ python3 scripts/retire_treehouse_defaults.py restore --db /actual/treehouse.sqli
 
 ## Deployment-specific boundaries and rollback
 
-Source dependency refresh and a Compose rebuild may update code, but neither
-moves or migrates existing stores. Keep intended volumes/overrides when
-recreating containers. `update_windows.bat` is Docker-only: it pulls with
-`--ff-only`, rebuilds/restarts Compose and prunes dangling images. It is not a
-native Windows upgrader.
+For a Minimal installation, export the stopped box’s profile and keep its matching release tarball before upgrading. [Minimal setup and recovery](minimal.md).
+
+Updating the application leaves existing stores in place. Preserve the data directory and follow the migration instructions for the installed revision.
 
 If checks fail, stop new writers and inspect the conversion receipt/recovery
 archive. Restore the coherent set of stores and matching keys with the prior

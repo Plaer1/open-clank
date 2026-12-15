@@ -378,6 +378,28 @@ test("managed ChatGPT refreshes once on 401 and replays with the durable credent
   expect(seen).toEqual(["Bearer old-access", "Bearer new-access"])
 })
 
+test("an access-only Codex login sends its bearer without renewing it on 401", async () => {
+  const originalFetch = globalThis.fetch
+  let requests = 0
+  try {
+    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      requests++
+      expect(new Headers(init?.headers).get("authorization")).toBe("Bearer leased-access")
+      return new Response("expired", { status: 401 })
+    }) as typeof fetch
+    const options = Provider.applyManagedAdapterOptions(
+      metadata("openai", "openai-responses", "subscription"),
+      oauth({ refresh: "" }),
+      {},
+    )
+    const response = await options.fetch("https://api.openai.com/v1/responses", { method: "POST" })
+    expect(response.status).toBe(401)
+    expect(requests).toBe(1)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
 test("managed xAI proactively refreshes an expiring credential once", async () => {
   const seen: string[] = []
   let refreshes = 0
@@ -569,6 +591,18 @@ test("Anthropic API-key transport remains outside the subscription request profi
   )
   expect(options.fetch).toBeUndefined()
   expect(options.apiKey).toBe("api-key-normal")
+  expect(options.headers["anthropic-workspace-id"]).toBeUndefined()
+
+  const credential = { type: "api" as const, key: "fixture-key", metadata: { anthropic_workspace_id: "wrkspc_fixture" } }
+  const route = metadata("anthropic", "anthropic-messages", "metered_api")
+  const scoped = Provider.applyManagedAdapterOptions(route, credential, {
+    baseURL: "https://api.anthropic.com/v1",
+    headers: { "Anthropic-Workspace-Id": "wrkspc_untrusted" },
+  })
+  expect(new Headers(scoped.headers).get("anthropic-workspace-id")).toBe("wrkspc_fixture")
+  expect(scoped.fetch).toBeUndefined()
+  const gateway = Provider.applyManagedAdapterOptions(route, credential, { baseURL: "https://example.test/v1" })
+  expect(gateway.headers["anthropic-workspace-id"]).toBeUndefined()
 })
 
 test("Claude managed transport reaches the real Anthropic SDK boundary for text, image, and tools", async () => {

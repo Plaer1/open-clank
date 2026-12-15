@@ -582,7 +582,8 @@ class SessionManager:
             session._history = session.history
             session.message_count = len(session.history)
 
-    def _persist_message(self, session_id: str, message: ChatMessage, *, origin_admission=None, connector_guard=None, channel_guard=None, tui_guard=None):
+    def _persist_message(self, session_id: str, message: ChatMessage, *, origin_admission=None,
+                         connector_guard=None, channel_guard=None, tui_guard=None, native_reply=None):
         """Persist a single message to the database."""
         db = SessionLocal()
         try:
@@ -596,6 +597,13 @@ class SessionManager:
                 if type(guard) is not expected or db.bind.dialect.name != 'sqlite':
                     raise ValueError('Turn transaction unavailable')
                 db.connection().exec_driver_sql('BEGIN IMMEDIATE')
+            if native_reply is not None:
+                from src.openclank.native_browser_recovery import NativeBrowserReply
+                if (type(native_reply) is not NativeBrowserReply or message.role != "assistant"
+                        or any(guard is not None for guard in (connector_guard, tui_guard, channel_guard))
+                        or db.bind.dialect.name != "sqlite"):
+                    raise ValueError("Native browser reply transaction is unavailable")
+                db.connection().exec_driver_sql("BEGIN IMMEDIATE")
             db_session = db.query(DbSession).filter(DbSession.id == session_id).first()
             if connector_guard is not None or tui_guard is not None:
                 guard.prepare(db, db_session, message)
@@ -693,6 +701,8 @@ class SessionManager:
 
             if connector_guard is not None or tui_guard is not None: guard.before_commit()
             if channel_guard is not None: channel_guard.assert_current()
+            if native_reply is not None:
+                native_reply.settle(db, db_session, msg_id)
             db.commit()
 
             # Store DB ID on the in-memory message for edit/delete by ID
@@ -1599,6 +1609,12 @@ class SessionManager:
                     cached.workspace_id = value
                     return True
                 return False
+            if row.workspace_id != value:
+                # A return to the same Workspace must not restore its old selected Browser tab.
+                from sqlalchemy import func
+                row.mimo_state = func.json_set(
+                    func.coalesce(DbSession.mimo_state, "{}"), "$.browser_workspace_epoch", uuid.uuid4().hex,
+                )
             row.workspace_id = value
             row.updated_at = utcnow_naive()
             db.commit()

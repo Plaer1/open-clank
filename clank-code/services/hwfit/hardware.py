@@ -736,10 +736,10 @@ def _hardware_visibility_warning(result):
         return {
             "code": "container_no_gpu_visible",
             "severity": "warning",
-            "title": "No GPU visible inside Docker",
+            "title": "No GPU visible inside the container",
             "message": (
-                "Cookbook is scanning hardware from inside the Odysseus container. "
-                "If your host has a GPU, Docker may not be exposing it to the container, "
+                "Cookbook can only see devices available to Open Clank. "
+                "If your host has a GPU, the container may lack access to it, "
                 "so model recommendations may be CPU-only or too conservative."
             ),
             "actions": [

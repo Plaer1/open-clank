@@ -277,7 +277,7 @@ pub fn extract_file(lang: Lang, source: &str) -> Result<FileExtraction, String> 
     let mut cursor = QueryCursor::new();
     let mut matches = cursor.matches(&query, tree.root_node(), source.as_bytes());
     while let Some(m) = matches.next() {
-        for cap in m.captures {
+        for cap in m.captures() {
             let name = &query.capture_names()[cap.index as usize];
             let text = cap
                 .node
@@ -313,7 +313,7 @@ pub(crate) fn stream_compatibility_references(lang:Lang,source:&str,mut accept:i
     let query=Query::new(&lang.grammar(),lang.query_source()).map_err(|e|format!("query compile failed: {e}"))?;
     for (wanted,kind) in [("import",CompatibilityReference::Import),("call",CompatibilityReference::Call)]{
         let mut cursor=QueryCursor::new();let mut matches=cursor.matches(&query,tree.root_node(),source.as_bytes());let mut previous=None;
-        while let Some(m)=matches.next(){for cap in m.captures{
+        while let Some(m)=matches.next(){for cap in m.captures(){
             if query.capture_names()[cap.index as usize]!=wanted{continue;}
             let text=cap.node.utf8_text(source.as_bytes()).unwrap_or_default().trim();
             if text.is_empty()||previous==Some(text){continue;}accept(kind,text)?;previous=Some(text);

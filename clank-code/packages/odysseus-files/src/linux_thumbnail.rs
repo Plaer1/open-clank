@@ -84,7 +84,7 @@ fn decode(bytes: &[u8], width: u32, height: u32, expected: Option<(&str, &fs::Me
     if reader.info().width == 0 || reader.info().height == 0 || reader.info().width > 3072 || reader.info().height > 3072 {
         return Err(Error::OutputTooLarge);
     }
-    let mut pixels = vec![0; reader.output_buffer_size()];
+    let mut pixels = vec![0; reader.output_buffer_size().ok_or(Error::OutputTooLarge)?];
     let frame = reader.next_frame(&mut pixels).map_err(|_| Error::EncodeFailed)?;
     reader.finish().map_err(|_| Error::EncodeFailed)?;
     if let Some((uri, metadata)) = expected {

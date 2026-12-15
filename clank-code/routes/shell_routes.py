@@ -204,10 +204,10 @@ def _package_installed_from_probe(name: str, probe: dict) -> bool:
             (dists.get("transformers") or modules.get("transformers", {}).get("real_module"))
             and (dists.get("torch") or modules.get("torch", {}).get("real_module"))
         )
-    if name == "hf_transfer":
+    if name == "hf_xet":
         return bool(
-            dists.get("hf-transfer")
-            or modules.get("hf_transfer", {}).get("real_module")
+            dists.get("hf-xet")
+            or modules.get("hf_xet", {}).get("real_module")
         )
     return bool(dists.get(name) or modules.get(name, {}).get("real_module"))
 
@@ -399,7 +399,7 @@ dist_names={{
     'diffusers':['diffusers','torch'],
     'krea_diffusers':['diffusers','torch'],
     'sam_mask':['transformers','torch'],
-    'hf_transfer':['hf-transfer','hf_transfer'],
+    'hf_xet':['hf-xet','hf_xet'],
 }}
 bin_names={{
     'vllm':['vllm'],
@@ -1197,7 +1197,7 @@ def setup_shell_routes() -> APIRouter:
         """Check which optional packages are installed.
 
         Local-target packages are checked in-process. Remote-target packages
-        (vllm, sglang, llama_cpp, diffusers, hf_transfer) are checked on the SELECTED
+        (vllm, sglang, llama_cpp, diffusers, hf_xet) are checked on the SELECTED
         server over SSH, inside its venv — otherwise installing on a remote box
         never reflected because the check only ever looked at the local host.
         """
@@ -1268,8 +1268,8 @@ def setup_shell_routes() -> APIRouter:
             # meaningful product-level dependencies on their own.
             # ── LLM ── installs on GPU servers for model serving/downloading
             {
-                "name": "hf_transfer",
-                "pip": "hf_transfer",
+                "name": "hf_xet",
+                "pip": "hf-xet",
                 "desc": "Fast model downloads from HuggingFace",
                 "category": "Tools",
                 "target": "remote",
@@ -1776,7 +1776,7 @@ def setup_shell_routes() -> APIRouter:
         # Validate against known packages to prevent arbitrary pip install
         known = {
             "rembg[gpu]",
-            "hf_transfer",
+            "hf-xet",
             "llama-cpp-python[server]",
             "sglang[all]",
             "diffusers",

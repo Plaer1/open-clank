@@ -3200,6 +3200,10 @@ class SkillsManager:
         *,
         revision: int,
         content_hash: str,
+        current=None,
+        prepare=None,
+        metadata_authority=None,
+        prepare_only=False,
     ) -> Optional[Dict]:
         """Record only an exact revision that is still actively published."""
         return self._record_event(
@@ -3209,6 +3213,10 @@ class SkillsManager:
             exact_revision=revision,
             exact_content_hash=content_hash,
             require_published=True,
+            current=current,
+            prepare=prepare,
+            metadata_authority=metadata_authority,
+            prepare_only=prepare_only,
         )
 
     def record_retrieval(
@@ -3257,6 +3265,10 @@ class SkillsManager:
         exact_revision: Optional[int] = None,
         exact_content_hash: Optional[str] = None,
         require_published: bool = False,
+        current=None,
+        prepare=None,
+        metadata_authority=None,
+        prepare_only=False,
         **metadata,
     ) -> Optional[Dict]:
         found = self._find_skill(skill_id, owner)
@@ -3274,7 +3286,7 @@ class SkillsManager:
             state = load_state(path)
             pointer = state.get("published")
             if isinstance(pointer, dict):
-                active, _ = self._active_skill(path, sk, state)
+                active, _ = self._active_skill(path, sk, state, metadata_authority=metadata_authority)
                 if active is None:
                     return None
                 active_revision = active.revision
@@ -3318,6 +3330,11 @@ class SkillsManager:
                     revision,
                 )
                 return None
+            prepared = prepare(path, active, pointer) if prepare and isinstance(pointer, dict) else None
+            if (prepare and prepared is None) or (current is not None and not current()):
+                return None
+            if prepare_only:
+                return {"prepared": prepared} if prepare is not None else None
             row = {
                 "event": event,
                 "owner": owner or "",
@@ -3339,6 +3356,7 @@ class SkillsManager:
                 "owner": owner or "",
                 "revision": revision,
                 "content_hash": active_hash,
+                **({"prepared": prepared} if prepare else {}),
             }
 
     # ----------------------------------------------------------------------
@@ -3365,7 +3383,7 @@ class SkillsManager:
         return None
 
     def read_published_skill_md(
-        self, name: str, owner: Optional[str] = None
+        self, name: str, owner: Optional[str] = None, *, metadata_authority=None
     ) -> Optional[str]:
         found = self._find_skill(name, owner)
         if not found:
@@ -3376,12 +3394,12 @@ class SkillsManager:
             if not self._matches_locked_head(current, head, name, owner):
                 return None
             assert current is not None
-            active, pointer = self._active_skill(path, current)
+            active, pointer = self._active_skill(path, current, metadata_authority=metadata_authority)
             if active is None or not isinstance(pointer, dict):
                 return None
             return read_bundle_file(path, pointer, "SKILL.md")
 
-    def load_published(self, owner: Optional[str] = None) -> List[Dict]:
+    def load_published(self, owner: Optional[str] = None, *, metadata_authority=None) -> List[Dict]:
         """Return the immutable revisions selected by each published pointer."""
         out: List[Dict] = []
         metadata = {row.get("skill_id"): row for row in self.load(owner=owner)}
@@ -3397,7 +3415,7 @@ class SkillsManager:
                     continue
                 assert current is not None
                 state = load_state(path)
-                active, pointer = self._active_skill(path, current, state)
+                active, pointer = self._active_skill(path, current, state, metadata_authority=metadata_authority)
                 if active is None:
                     continue
                 row = active.to_dict()

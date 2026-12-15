@@ -1,6 +1,8 @@
 // static/js/tts-ai.js
 // AI Text-to-Speech Module — supports server TTS and browser Web Speech API
 
+import { extractThinkingBlocks, hasUnclosedThinkTag } from './markdown.js';
+
 class AITTSManager {
     constructor() {
         this.currentAudio = null;
@@ -71,8 +73,7 @@ class AITTSManager {
     }
 
     extractPlainText(content) {
-        // Strip <think>/<thinking> blocks (model reasoning)
-        let cleaned = content.replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '');
+        const cleaned = extractThinkingBlocks(content).content;
 
         // Create a temporary div to parse HTML/markdown
         const temp = document.createElement('div');
@@ -363,7 +364,7 @@ class AITTSManager {
     }
 
     _processStreamingSentences(accumulatedText) {
-        if (!this._streamActive) return;
+        if (!this._streamActive || hasUnclosedThinkTag(accumulatedText)) return;
 
         var text = accumulatedText
             .replace(/```[\s\S]*?```/g, '')

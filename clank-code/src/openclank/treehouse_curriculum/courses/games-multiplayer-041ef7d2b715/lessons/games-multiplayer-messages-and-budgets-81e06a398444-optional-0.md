@@ -1,1 +1,1 @@
-The payload is 2,000 bytes/second; each message class has an explicit reliability/order/duplicate policy.
+20 updates × 100 bytes gives 2,000 bytes per second before overhead. A new position can replace an old one. Chat may need ordered delivery. A purchase needs a way to count it once even if a message is repeated. State the delivery, ordering, and duplicate rules for your design.

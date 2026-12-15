@@ -1,5 +1,7 @@
 # Restore the intended scope
 
+Suppose yesterday’s file contains a paragraph you need, but today’s draft has new work. Identify both versions first. Preserve the current draft, then recover the missing text from the intended revision.
+
 - Identify the resource and captured revision before recovery. Preserve unsaved current work before replacing it.
 - A recovery mechanism can restore only the data within its captured scope.
 

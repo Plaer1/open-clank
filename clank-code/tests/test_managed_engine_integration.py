@@ -94,7 +94,10 @@ class _Supervisor:
 
 def _request(supervisor: _Supervisor, owner: str = "alice") -> Request:
     app = SimpleNamespace(
-        state=SimpleNamespace(mimo_supervisor=supervisor),
+        state=SimpleNamespace(
+            mimo_supervisor=supervisor,
+            auth_manager=SimpleNamespace(users={name: {} for name in supervisor.workers}),
+        ),
     )
     request = Request(
         {
@@ -110,6 +113,7 @@ def _request(supervisor: _Supervisor, owner: str = "alice") -> Request:
         }
     )
     request.state.current_user = owner
+    request.state.authenticated = True
     request.state.api_token = False
     return request
 

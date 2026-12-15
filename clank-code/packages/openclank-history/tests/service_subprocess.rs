@@ -68,7 +68,7 @@ fn control_as(action_id: &str, actor_id: &str, account_id: &str, token: &str) ->
 fn sha256_fingerprint(content: &[u8]) -> String {
     let mut digest = Sha256::new();
     digest.update(content);
-    format!("sha256:{:x}:{}", digest.finalize(), content.len())
+    format!("sha256:{}:{}", hex::encode(digest.finalize()), content.len())
 }
 
 async fn read_version_chunked(

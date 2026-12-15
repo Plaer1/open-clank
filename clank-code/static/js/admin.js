@@ -58,7 +58,8 @@ async function loadUsers() {
           <div style="width:28px;height:28px;border-radius:50%;background:color-mix(in srgb, var(--accent) 20%, var(--panel));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;color:var(--accent);">${esc(initial)}</div>
           <div>
             <span class="admin-user-name">${esc(u.username)}</span>
-            ${u.is_admin ? '<span class="admin-badge" style="margin-left:6px;">ADMIN</span>' : '<span style="font-size:10px;opacity:0.4;display:block;">Click to manage privileges</span>'}
+            ${u.is_owner ? '<span class="admin-badge" style="margin-inline-start:6px;" data-i18n-key="ui.owner">Owner</span>' : ''}
+            ${u.is_admin ? '<span class="admin-badge" style="margin-inline-start:6px;" data-i18n-key="ui.admin">Admin</span>' : '<span style="font-size:10px;opacity:0.4;display:block;">Click to manage privileges</span>'}
           </div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
@@ -1532,7 +1533,7 @@ function initBackup() {
       } catch (e) {
         throw new Error('Invalid backup file: ' + e.message);
       }
-      const res = await checkedFetch('/api/import', {
+      const res = await window.fetch('/api/import', {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
@@ -1544,7 +1545,7 @@ function initBackup() {
       if (res.ok && result.ok) {
         msg.textContent = result.message || 'Import successful.'; msg.className = 'admin-success';
       } else {
-        msg.textContent = result.message || result.detail || 'Import failed'; msg.className = 'admin-error';
+        msg.textContent = result.detail?.message || result.detail || result.message || 'Import failed'; msg.className = 'admin-error';
       }
     } catch (e) { msg.textContent = 'Import failed: ' + e.message; msg.className = 'admin-error'; }
     btn.disabled = false; btn.textContent = 'Import Data';

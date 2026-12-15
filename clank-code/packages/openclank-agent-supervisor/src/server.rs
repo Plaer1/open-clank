@@ -1,10 +1,11 @@
-use crate::runtime_actor::{OwnerRuntime, OwnerRuntimeActor, OwnerRuntimeHandle};
+use crate::driver_wire::DriverResponse;
+use crate::runtime_actor::{ActorError, OwnerRuntime, OwnerRuntimeActor, OwnerRuntimeHandle};
 use crate::{build_id, schema_sha256, Readiness, PROTOCOL_MAJOR};
 use base64::Engine;
 use protocol::{
     agent_supervisor_server::AgentSupervisor, AckSemanticRequest, AckSemanticResponse,
     ActivateDriverCallbackRequest, ActivateDriverCallbackResponse, Capability, HealthRequest,
-    CloseSessionRequest, CloseSessionResponse, HealthResponse, NegotiateRequest, NegotiateResponse,
+    CloseSessionRequest, CloseSessionResponse, HealthResponse, InteractionMode, NegotiateRequest, NegotiateResponse,
     OpenOwnerRuntimeRequest,
     OpenOwnerRuntimeResponse, OpenSessionRequest, OpenSessionResponse, OwnerRef, ProtocolVersion,
     RequestMeta, RuntimeBinding, SemanticEvent as WireSemanticEvent, SemanticStreamItem,
@@ -12,18 +13,38 @@ use protocol::{
 };
 use serde_json::json;
 use sha2::{Digest, Sha256};
+
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    atomic::{AtomicBool, AtomicU64, Ordering},
+    Arc, Mutex,
+};
 use tonic::metadata::MetadataValue;
 use tonic::{Request, Response, Status};
 
 use crate::protocol;
+use crate::driver_wire::valid_message_id;
 use crate::semantic::{SemanticEpoch, SemanticEvent, SemanticJournal};
+
+fn driver_mode(mode: i32) -> Option<&'static str> {
+    match InteractionMode::try_from(mode).ok()? {
+        InteractionMode::Chat => Some("chat"),
+        InteractionMode::Plan => Some("plan"),
+        InteractionMode::Agent => Some("agent"),
+        InteractionMode::Unspecified => None,
+    }
+}
+
+#[cfg(unix)]
+#[path = "warm_slot.rs"]
+mod warm_slot;
 
 struct RuntimeEntry {
     _actor: OwnerRuntimeActor,
+    retiring: bool,
     handle: OwnerRuntimeHandle,
     binding: RuntimeBinding,
     driver_pid: u64,
@@ -49,6 +70,9 @@ pub struct HealthOnlyService {
     runtimes: Arc<Mutex<BTreeMap<String, RuntimeEntry>>>,
     sessions: Arc<Mutex<BTreeMap<String, SessionEntry>>>,
     driver_launch: Option<Arc<DriverLaunchSpec>>,
+    native_profile_root: Option<Arc<PathBuf>>,
+    #[cfg(unix)]
+    warm_slot: Option<warm_slot::WarmSlot>,
 }
 
 impl Default for HealthOnlyService {
@@ -57,6 +81,9 @@ impl Default for HealthOnlyService {
             runtimes: Arc::new(Mutex::new(BTreeMap::new())),
             sessions: Arc::new(Mutex::new(BTreeMap::new())),
             driver_launch: None,
+            native_profile_root: None,
+            #[cfg(unix)]
+            warm_slot: None,
         }
     }
 }
@@ -71,7 +98,614 @@ impl HealthOnlyService {
             runtimes: Arc::new(Mutex::new(BTreeMap::new())),
             sessions: Arc::new(Mutex::new(BTreeMap::new())),
             driver_launch: Some(Arc::new(spec)),
+            native_profile_root: None,
+            #[cfg(unix)]
+            warm_slot: None,
         }
+    }
+
+    pub fn with_native_profile(mut self, root: PathBuf) -> Self {
+        self.native_profile_root = Some(Arc::new(root));
+        self
+    }
+
+}
+
+#[cfg(unix)]
+fn native_driver_environment(
+    root: &Path,
+    owner: &OwnerRef,
+    create_profile: bool,
+) -> std::io::Result<BTreeMap<String, String>> {
+    use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+
+    let private_directory = |path: &Path| -> std::io::Result<()> {
+        let metadata = path.symlink_metadata()?;
+        if !metadata.is_dir()
+            || metadata.uid() != nix::unistd::Uid::current().as_raw()
+            || metadata.mode() & 0o777 != 0o700
+        {
+            return Err(std::io::ErrorKind::PermissionDenied.into());
+        }
+        Ok(())
+    };
+    if !root.is_absolute() || root.canonicalize()? != root {
+        return Err(std::io::ErrorKind::InvalidInput.into());
+    }
+    private_directory(root)?;
+    let profile = root.join(hex_bytes(&Sha256::digest(owner.subject_id.as_bytes())));
+    if create_profile {
+        match std::fs::DirBuilder::new().mode(0o700).create(&profile) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(error) => return Err(error),
+        }
+    }
+    match private_directory(&profile) {
+        Ok(()) => {}
+        Err(error) if !create_profile && error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+    let home = profile.to_str().ok_or(std::io::ErrorKind::InvalidInput)?;
+    let mut environment = BTreeMap::from([
+        ("OPENCLANK_NATIVE_DRIVER".into(), "1".into()),
+        ("OPENCLANK_HOME".into(), home.into()),
+    ]);
+    if std::env::var_os("OPEN_CLANK_AGENT_NATIVE_MANAGED").as_deref() == Some("1".as_ref()) {
+        environment.insert("OPEN_CLANK_AGENT_NATIVE_MANAGED".into(), "1".into());
+        environment.insert("OPEN_CLANK_MANAGED".into(), "1".into());
+    }
+    Ok(environment)
+}
+
+impl HealthOnlyService {
+    #[cfg(windows)]
+    fn launch_windows_driver(
+        &self,
+        spec: &DriverLaunchSpec,
+        owner: &OwnerRef,
+        binding: &RuntimeBinding,
+    ) -> Result<crate::driver_process::DirectDriverProcess, crate::driver_process::DriverProcessError> {
+        use crate::driver_control::DriverControlError;
+        use crate::driver_process::{DirectDriverProcess, DriverIdentity};
+        use crate::process::SpawnSpec;
+        use crate::windows_child_pipe::random_binding;
+        use crate::windows_host_pipe::protect_profile_directory;
+
+        let root = self.native_profile_root.as_deref().ok_or_else(|| {
+            DriverControlError::Spawn("Windows native process requires a private profile".into())
+        })?;
+        std::fs::create_dir_all(root).map_err(DriverControlError::Io)?;
+        protect_profile_directory(root).map_err(DriverControlError::Io)?;
+        let owner_key = hex::encode(Sha256::digest(owner.subject_id.as_bytes()));
+        let profile = root.join(owner_key);
+        match std::fs::create_dir(&profile) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(error) => return Err(DriverControlError::Io(error).into()),
+        }
+        protect_profile_directory(&profile).map_err(DriverControlError::Io)?;
+        let home = profile.to_str().ok_or_else(|| {
+            DriverControlError::Spawn("Windows native profile path is not Unicode".into())
+        })?;
+        let environment = BTreeMap::from([
+            ("OPENCLANK_NATIVE_DRIVER".into(), "1".into()),
+            ("OPENCLANK_HOME".into(), home.into()),
+        ]);
+        std::thread::scope(|scope| scope.spawn(|| {
+            DirectDriverProcess::spawn(
+                &SpawnSpec {
+                    program: spec.program.clone(), args: spec.args.clone(),
+                    cwd: spec.cwd.clone(), environment,
+                },
+                &["OPENCLANK_NATIVE_DRIVER", "OPENCLANK_HOME"],
+                DriverIdentity {
+                    owner_subject_id: owner.subject_id.clone(),
+                    session_id: "owner-runtime".into(),
+                    runtime_id: binding.runtime_id.clone(),
+                    runtime_epoch: hex_bytes(&binding.epoch),
+                    runtime_generation: binding.generation,
+                },
+                schema_sha256(),
+                random_binding().map_err(DriverControlError::Io)?,
+            )
+        }).join()).map_err(|_| DriverControlError::Spawn("Windows driver launch thread failed".into()))?
+    }
+
+    fn current_session_handle(
+        &self,
+        owner: &OwnerRef,
+        session: &SessionBinding,
+    ) -> Option<OwnerRuntimeHandle> {
+        let runtime = session.runtime.as_ref()?;
+        if !owner_binding_matches(runtime.owner.as_ref(), owner) {
+            return None;
+        }
+        let key = format!("{}\u{1f}{}", runtime.runtime_id, session.session_id);
+        let bound = self.sessions.lock().ok()?.get(&key)
+            .is_some_and(|entry| entry.binding == *session);
+        if !bound {
+            return None;
+        }
+        self.runtimes.lock().ok()?.values()
+            .find(|entry| entry.binding == *runtime)
+            .map(|entry| entry.handle.clone())
+    }
+
+    fn authorize_turn_control(
+        &self,
+        request: Option<&RequestMeta>,
+        turn: Option<&protocol::TurnBinding>,
+    ) -> Result<(String, OwnerRuntimeHandle), SupervisorError> {
+        let (owner, request_id) = request_meta(request)?;
+        let stale = || safe_error(&request_id, "stale_turn", "turn is not current", "authority", false);
+        let turn = turn.ok_or_else(&stale)?;
+        let session = turn.session.as_ref().ok_or_else(&stale)?;
+        if turn.run_id.is_empty() || turn.run_id.len() > 128
+            || turn.turn_id.is_empty() || turn.turn_id.len() > 128
+        {
+            return Err(stale());
+        }
+        let handle = self.current_session_handle(owner, session).ok_or_else(&stale)?;
+        Ok((request_id, handle))
+    }
+
+    pub(crate) async fn read_tool_roster(
+        &self,
+        request: Request<protocol::ReadToolRosterRequest>,
+    ) -> Result<Response<protocol::ReadToolRosterResponse>, Status> {
+        let request = request.into_inner();
+        let response = async {
+            let (owner, request_id) = request_meta(request.meta.as_ref())?;
+            let unavailable = || safe_error(
+                &request_id, "tool_roster_unavailable", "tool roster is unavailable", "authority", true,
+            );
+            let binding = request.runtime.as_ref().ok_or_else(&unavailable)?;
+            let runtime_handle = || {
+                if !owner_binding_matches(binding.owner.as_ref(), owner) {
+                    return None;
+                }
+                self.runtimes.lock().ok()?.values()
+                    .find(|entry| entry.binding == *binding)
+                    .map(|entry| entry.handle.clone())
+            };
+            let handle = runtime_handle().ok_or_else(&unavailable)?;
+            if !std::path::Path::new(&request.workspace_directory).is_absolute()
+                || request.workspace_directory.len() > 4096 || request.workspace_directory.contains('\0')
+                || request.model.len() > 256 || request.model.split_once('/').is_none_or(|(provider, model)|
+                    provider.is_empty() || model.is_empty() || request.model.chars().any(char::is_control))
+                || request.policy_json.len() > 24 * 1024
+            {
+                return Err(unavailable());
+            }
+            let policy: BTreeMap<String, bool> = serde_json::from_slice(&request.policy_json).map_err(|_| unavailable())?;
+            if policy.len() > 256 || policy.keys().any(|name| !roster_name(name)) {
+                return Err(unavailable());
+            }
+            let mode = if request.mode == InteractionMode::Unspecified as i32 {
+                "chat"
+            } else {
+                driver_mode(request.mode).ok_or_else(&unavailable)?
+            };
+            let mut payload = json!({
+                "workspace_directory": request.workspace_directory, "model": request.model,
+                "policy": policy, "mode": mode,
+            });
+            if !request.engine_session_id.is_empty() {
+                if !request.engine_session_id.strip_prefix("ses_").is_some_and(|id|
+                    id.len() == 26 && id.bytes().all(|byte| byte.is_ascii_alphanumeric()))
+                {
+                    return Err(unavailable());
+                }
+                payload["engine_session_id"] = json!(request.engine_session_id);
+            }
+            let response = tokio::task::spawn_blocking(move || handle.read_tool_roster(payload))
+                .await.map_err(|_| unavailable())?.map_err(|_| safe_error(
+                    &request_id, "tool_roster_transport_unavailable",
+                    "tool roster transport is unavailable", "driver", true,
+                ))?;
+            if runtime_handle().is_none() {
+                return Err(unavailable());
+            }
+            if !response.ok {
+                let code = match response.error.as_ref().map(|error| error.code.as_str()) {
+                    Some("session_invalid") => "tool_roster_session_invalid",
+                    Some("driver_operation_failed") => "tool_roster_driver_failed",
+                    Some("tool_roster_unavailable") => "tool_roster_unavailable",
+                    _ => "tool_roster_driver_rejected",
+                };
+                return Err(safe_error(&request_id, code,
+                    "engine declined tool roster inspection", "driver", false));
+            }
+            project_tool_roster(response).ok_or_else(|| safe_error(
+                &request_id, "tool_roster_invalid", "engine returned an invalid tool roster", "driver", false,
+            ))
+        }.await;
+        Ok(Response::new(response.unwrap_or_else(|error| protocol::ReadToolRosterResponse {
+            error: Some(error), ..Default::default()
+        })))
+    }
+
+    pub(crate) async fn actor_input(
+        &self, request: Request<protocol::ActorInputRequest>,
+    ) -> Result<Response<protocol::ActorInputResponse>, Status> {
+        use protocol::actor_input_request::Action;
+        let request = request.into_inner();
+        let response = async {
+            let (owner, id) = request_meta(request.meta.as_ref())?;
+            let stale = || safe_error(&id, "stale_session", "Session is no longer current", "authority", false);
+            let invalid = || safe_error(&id, "actor_input_invalid", "Invalid actor input request", "session", false);
+            let session = request.session.as_ref().ok_or_else(stale)?;
+            let handle = self.current_session_handle(owner, session).ok_or_else(stale)?;
+            let action = match Action::try_from(request.action) {
+                Ok(Action::ListQuestions) => "list_questions",
+                Ok(Action::ListReceipts) => "list_receipts",
+                Ok(Action::Admit) => "admit",
+                Ok(Action::Cancel) => "cancel",
+                Ok(Action::Resume) => "resume",
+                Ok(Action::CancelExecution) => "cancel_execution",
+                Ok(Action::ListWorkers) => "list_workers",
+                Ok(Action::InspectWorker) => "inspect_worker",
+                Ok(Action::SteerWorker) => "steer_worker",
+                Ok(Action::CompactContext) => "compact_context",
+                _ => return Err(invalid()),
+            };
+            if request.actor_id.is_empty() || request.actor_id.len() > 200 || request.arguments_json.len() > 65536 {
+                return Err(invalid());
+            }
+            let args: serde_json::Map<String, serde_json::Value> =
+                serde_json::from_slice(&request.arguments_json).map_err(|_| invalid())?;
+            let payload = json!({"action": action, "actorID": request.actor_id, "arguments": args, "binding": {
+                "mapRevision": request.map_revision, "mappingRevision": request.mapping_revision,
+                "workspaceRevision": request.workspace_revision }});
+            let sid = session.session_id.clone();
+            let unavailable = || safe_error(&id, "actor_input_unavailable", "Actor input is unavailable", "session", true);
+            let reply = tokio::task::spawn_blocking(move || handle.actor_input(sid, payload))
+                .await.map_err(|_| unavailable())?.map_err(|_| unavailable())?;
+            if self.current_session_handle(owner, session).is_none() { return Err(stale()); }
+            if !reply.ok { return Err(safe_error(&id, "actor_input_conflict", "Actor input or its binding changed", "session", false)); }
+            let result = reply.payload.as_ref().and_then(|v| v.get("result")).ok_or_else(unavailable)?;
+            let data = serde_json::to_vec(result).map_err(|_| unavailable())?;
+            if data.len() > 196608 { return Err(unavailable()); }
+            Ok(protocol::ActorInputResponse { result_json: data, error: None })
+        }.await;
+        Ok(Response::new(response.unwrap_or_else(|error| protocol::ActorInputResponse {
+            error: Some(error), ..Default::default()
+        })))
+    }
+
+    pub(crate) async fn read_session_messages(
+        &self,
+        request: Request<protocol::ReadSessionMessagesRequest>,
+    ) -> Result<Response<protocol::ReadSessionMessagesResponse>, Status> {
+        let request = request.into_inner();
+        let response = async {
+            let (owner, request_id) = request_meta(request.meta.as_ref())?;
+            let stale = || safe_error(
+                &request_id, "stale_session", "session is not current", "authority", false,
+            );
+            let session = request.session.as_ref().ok_or_else(&stale)?;
+            let handle = self.current_session_handle(owner, session).ok_or_else(&stale)?;
+            if !(1..=50).contains(&request.limit)
+                || (!request.before.is_empty() && !valid_message_id(&request.before))
+            {
+                return Err(safe_error(
+                    request_id, "message_page_invalid", "message page input is invalid", "session", false,
+                ));
+            }
+            let mut payload = json!({"limit": request.limit});
+            if !request.before.is_empty() {
+                payload["before"] = json!(request.before);
+            }
+            let session_id = session.session_id.clone();
+            let unavailable = || safe_error(
+                &request_id, "message_page_unavailable", "session messages are unavailable", "session", true,
+            );
+            let response = tokio::task::spawn_blocking(move || handle.read_session_messages(session_id, payload))
+                .await.map_err(|_| unavailable())?.map_err(|_| unavailable())?;
+            if self.current_session_handle(owner, session).is_none() {
+                return Err(stale());
+            }
+            if response.error.as_ref().is_some_and(|error| error.code == "message_cursor_invalid") {
+                return Err(safe_error(
+                    request_id, "message_cursor_invalid", "message cursor is unavailable for this session", "session", false,
+                ));
+            }
+            project_message_page(response, request.limit as usize).ok_or_else(unavailable)
+        }.await;
+        Ok(Response::new(response.unwrap_or_else(|error| protocol::ReadSessionMessagesResponse {
+            error: Some(error),
+            ..Default::default()
+        })))
+    }
+
+    pub(crate) async fn cancel_turn(
+        &self,
+        request: Request<protocol::CancelTurnRequest>,
+    ) -> Result<Response<protocol::TurnControlResponse>, Status> {
+        let request = request.into_inner();
+        let result = match self.authorize_turn_control(request.meta.as_ref(), request.turn.as_ref()) {
+            Ok((request_id, handle)) => {
+                let turn = request.turn.expect("authorized turn");
+                let session = turn.session.expect("authorized session");
+                tokio::task::spawn_blocking(move || {
+                    handle.turn_controls.cancel(&session.session_id, &turn.run_id, &turn.turn_id)
+                        .map_err(|_| safe_error(request_id, "cancel_unavailable", "active turn could not be cancelled", "turn", false))
+                }).await.map_err(|_| Status::internal("cancel task unavailable"))?
+            }
+            Err(error) => Err(error),
+        };
+        Ok(Response::new(turn_control_response(result)))
+    }
+
+    pub(crate) async fn retire_owner_runtime(
+        &self,
+        request: Request<protocol::RetireOwnerRuntimeRequest>,
+    ) -> Result<Response<protocol::TurnControlResponse>, Status> {
+        let request = request.into_inner();
+        let (owner, request_id) = match request_meta(request.meta.as_ref()) {
+            Ok(bound) => bound,
+            Err(error) => return Ok(Response::new(turn_control_response(Err(error)))),
+        };
+        let stale = || {
+            safe_error(
+                &request_id,
+                "stale_generation",
+                "owner runtime binding is not current",
+                "authority",
+                false,
+            )
+        };
+        let Some(runtime) = request
+            .runtime
+            .filter(|runtime| owner_binding_matches(runtime.owner.as_ref(), owner))
+        else {
+            return Ok(Response::new(turn_control_response(Err(stale()))));
+        };
+        let (key, handle) = {
+            let mut runtimes = self
+                .runtimes
+                .lock()
+                .map_err(|_| Status::internal("runtime registry unavailable"))?;
+            let Some((key, entry)) = runtimes
+                .iter_mut()
+                .find(|(_, entry)| entry.binding == runtime)
+            else {
+                return Ok(Response::new(turn_control_response(Err(stale()))));
+            };
+            entry.retiring = true;
+            (key.clone(), entry.handle.clone())
+        };
+
+        let runtimes = self.runtimes.clone();
+        let sessions = self.sessions.clone();
+        let task_request_id = request_id.clone();
+        let retire = tokio::task::spawn_blocking(move || {
+            handle.retire().map_err(|_| {
+                safe_error(
+                    &task_request_id,
+                    "runtime_retirement_uncertain",
+                    "owner runtime retirement could not be confirmed",
+                    "runtime_actor",
+                    false,
+                )
+            })?;
+            let mut runtimes = runtimes.lock().map_err(|_| {
+                safe_error(
+                    &task_request_id,
+                    "runtime_registry_unavailable",
+                    "runtime registry unavailable",
+                    "runtime_actor",
+                    false,
+                )
+            })?;
+            let mut sessions = sessions.lock().map_err(|_| {
+                safe_error(
+                    &task_request_id,
+                    "session_registry_unavailable",
+                    "session registry unavailable",
+                    "runtime_actor",
+                    false,
+                )
+            })?;
+            if runtimes
+                .get(&key)
+                .is_some_and(|entry| entry.binding == runtime)
+            {
+                sessions.retain(|_, entry| entry.binding.runtime.as_ref() != Some(&runtime));
+                runtimes.remove(&key);
+            }
+            Ok(())
+        });
+        let result = match tokio::time::timeout(std::time::Duration::from_secs(8), retire).await {
+            Ok(Ok(result)) => result,
+            _ => Err(safe_error(
+                &request_id,
+                "runtime_retirement_uncertain",
+                "owner runtime retirement could not be confirmed",
+                "runtime_actor",
+                false,
+            )),
+        };
+        Ok(Response::new(turn_control_response(result)))
+    }
+
+    pub(crate) async fn resolve_native_file_read(
+        &self,
+        request: Request<protocol::ResolveNativeFileReadRequest>,
+    ) -> Result<Response<protocol::TurnControlResponse>, Status> {
+        let request = request.into_inner();
+        let result = match self.authorize_turn_control(request.meta.as_ref(), request.turn.as_ref()) {
+            Ok((request_id, handle)) => {
+                let turn = request.turn.expect("authorized turn");
+                let session = turn.session.expect("authorized session");
+                if request.file_request_id.len() != 32
+                    || !request.file_request_id.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+                    || request.text.as_ref().is_some_and(|text| text.len() > 16 * 1024 || text.contains('\0'))
+                    || (request.text.is_none() && request.truncated)
+                {
+                    return Ok(Response::new(turn_control_response(Err(safe_error(
+                        request_id, "file_reply_invalid", "file response is malformed", "turn", false,
+                    )))));
+                }
+                tokio::task::spawn_blocking(move || {
+                    handle.turn_controls.resolve_file_read(
+                        &session.session_id, &turn.run_id, &turn.turn_id, &request.file_request_id,
+                        request.text, request.truncated,
+                    ).map_err(|_| safe_error(request_id, "file_request_stale",
+                        "file request is no longer pending for the turn", "turn", false))
+                }).await.map_err(|_| Status::internal("file reply task unavailable"))?
+            }
+            Err(error) => Err(error),
+        };
+        Ok(Response::new(turn_control_response(result)))
+    }
+
+    pub(crate) async fn resolve_native_permission(
+        &self,
+        request: Request<protocol::ResolveNativePermissionRequest>,
+    ) -> Result<Response<protocol::TurnControlResponse>, Status> {
+        let request = request.into_inner();
+        let result = match self.authorize_turn_control(request.meta.as_ref(), request.turn.as_ref()) {
+            Ok((request_id, handle)) => {
+                let turn = request.turn.expect("authorized turn");
+                let session = turn.session.expect("authorized session");
+                if !crate::driver_wire::valid_permission_id(&request.permission_id)
+                    || request.receipt_id.len() != 32 || !request.receipt_id.bytes().all(|byte|
+                        byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+                {
+                    return Ok(Response::new(turn_control_response(Err(safe_error(
+                        request_id, "permission_reply_invalid", "permission response is malformed", "turn", false,
+                    )))));
+                }
+                tokio::task::spawn_blocking(move || {
+                    handle.turn_controls.resolve_permission(
+                        &session.session_id, &turn.run_id, &turn.turn_id, &request.permission_id,
+                        &request.receipt_id, request.allow,
+                    ).map_err(|_| safe_error(
+                        request_id, "permission_request_stale", "permission is no longer pending for the turn", "turn", false,
+                    ))
+                }).await.map_err(|_| Status::internal("permission reply task unavailable"))?
+            }
+            Err(error) => Err(error),
+        };
+        Ok(Response::new(turn_control_response(result)))
+    }
+
+    pub(crate) async fn resolve_native_question(
+        &self,
+        request: Request<protocol::ResolveNativeQuestionRequest>,
+    ) -> Result<Response<protocol::TurnControlResponse>, Status> {
+        let request = request.into_inner();
+        let result = match self.authorize_turn_control(request.meta.as_ref(), request.turn.as_ref()) {
+            Ok((request_id, handle)) => {
+                let turn = request.turn.expect("authorized turn");
+                let session = turn.session.expect("authorized session");
+                if request.question_id.is_empty() || request.question_id.len() > 128
+                    || (request.rejected && !request.answers.is_empty())
+                    || (!request.rejected && (request.answers.is_empty() || request.answers.len() > 16))
+                    || request.answers.iter().any(|answer| answer.values.is_empty() || answer.values.len() > 16
+                        || answer.values.iter().any(|value| value.is_empty() || value.len() > 8192))
+                {
+                    return Ok(Response::new(turn_control_response(Err(safe_error(
+                        request_id, "question_invalid_answer", "question answers are malformed", "turn", false,
+                    )))));
+                }
+                let answers = (!request.rejected).then(|| request.answers.into_iter().map(|answer| answer.values).collect());
+                tokio::task::spawn_blocking(move || {
+                    handle.turn_controls.resolve_question(&session.session_id, &turn.run_id, &turn.turn_id,
+                        &request.question_id, answers).map_err(|error| {
+                        if matches!(error, crate::driver_control::DriverControlError::QuestionRejected) {
+                            safe_error(request_id, "question_invalid_answer", "driver rejected the question answers", "turn", false)
+                        } else {
+                            safe_error(request_id, "question_stale", "question is no longer pending for the turn", "turn", false)
+                        }
+                    })
+                }).await.map_err(|_| Status::internal("question task unavailable"))?
+            }
+            Err(error) => Err(error),
+        };
+        Ok(Response::new(turn_control_response(result)))
+    }
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DriverMessagePage {
+    messages: Vec<DriverTextMessage>,
+    next_cursor: Option<String>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DriverTextMessage {
+    id: String,
+    role: DriverMessageRole,
+    text: Vec<String>,
+    created_unix_ms: u64,
+    truncated: bool,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum DriverMessageRole {
+    User,
+    Assistant,
+}
+
+fn project_message_page(
+    response: crate::driver_wire::DriverResponse,
+    limit: usize,
+) -> Option<protocol::ReadSessionMessagesResponse> {
+    use protocol::session_text_message::Role;
+
+    if !response.ok || response.event.as_deref() != Some("accepted") {
+        return None;
+    }
+    let payload = response.payload?;
+    if serde_json::to_vec(&payload).ok()?.len() > 128 * 1024 {
+        return None;
+    }
+    let page: DriverMessagePage = serde_json::from_value(payload).ok()?;
+    if page.messages.len() > limit
+        || page.next_cursor.as_ref().is_some_and(|cursor| {
+            page.messages.first().is_none_or(|oldest| oldest.id != *cursor)
+        })
+    {
+        return None;
+    }
+    let mut seen = BTreeSet::new();
+    let mut messages = Vec::with_capacity(page.messages.len());
+    for message in page.messages {
+        if !valid_message_id(&message.id)
+            || !seen.insert(message.id.clone())
+            || serde_json::to_vec(&message.text).ok()?.len() > 2050
+        {
+            return None;
+        }
+        let role = match message.role {
+            DriverMessageRole::User => Role::User,
+            DriverMessageRole::Assistant => Role::Assistant,
+        };
+        messages.push(protocol::SessionTextMessage {
+            id: message.id,
+            role: role as i32,
+            text: message.text,
+            created_unix_ms: message.created_unix_ms,
+            truncated: message.truncated,
+        });
+    }
+    Some(protocol::ReadSessionMessagesResponse {
+        messages,
+        next_cursor: page.next_cursor.unwrap_or_default(),
+        error: None,
+    })
+}
+
+fn turn_control_response(result: Result<(), SupervisorError>) -> protocol::TurnControlResponse {
+    protocol::TurnControlResponse {
+        accepted: result.is_ok(),
+        error: result.err(),
     }
 }
 
@@ -174,6 +808,48 @@ fn request_meta(meta: Option<&RequestMeta>) -> Result<(&OwnerRef, String), Super
     Ok((owner, request_id))
 }
 
+fn roster_name(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 128
+        && name.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"._:*-".contains(&byte))
+}
+
+fn project_tool_roster(response: DriverResponse) -> Option<protocol::ReadToolRosterResponse> {
+    if !response.ok || response.event.as_deref() != Some("tool_roster") {
+        return None;
+    }
+    let payload = response.payload?;
+    if payload.as_object()?.len() != 2 {
+        return None;
+    }
+    let revision = payload["registry_revision"].as_str()?;
+    if revision.len() != 64 || !revision.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+        return None;
+    }
+    let rows = payload["tools"].as_array()?;
+    if rows.len() > 256 {
+        return None;
+    }
+    let mut names = std::collections::BTreeSet::new();
+    let mut tools = Vec::with_capacity(rows.len());
+    for row in rows {
+        if row.as_object()?.len() != 4 {
+            return None;
+        }
+        let (name, canonical_name, action) = (
+            row["name"].as_str()?, row["canonical_name"].as_str()?, row["action"].as_str()?,
+        );
+        if !roster_name(name) || !roster_name(canonical_name) || !names.insert(name)
+            || !matches!(action, "allow" | "ask" | "deny") {
+            return None;
+        }
+        tools.push(protocol::ToolRosterEntry {
+            name: name.into(), canonical_name: canonical_name.into(), action: action.into(),
+            native_authority: row["native_authority"].as_bool()?,
+        });
+    }
+    Some(protocol::ReadToolRosterResponse { registry_revision: revision.into(), tools, error: None })
+}
+
 fn owner_binding_matches(bound: Option<&OwnerRef>, requested: &OwnerRef) -> bool {
     bound.map(|value| {
         value.subject_id == requested.subject_id
@@ -247,14 +923,26 @@ fn runtime_key(owner: &OwnerRef, adapter_id: &str, generation: u64, fingerprint:
     )
 }
 
+fn fresh_epoch() -> [u8; 16] {
+    static SEQUENCE: AtomicU64 = AtomicU64::new(0);
+    let mut digest = Sha256::new();
+    digest.update(std::process::id().to_be_bytes());
+    digest.update(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default().as_nanos().to_be_bytes());
+    digest.update(SEQUENCE.fetch_add(1, Ordering::Relaxed).to_be_bytes());
+    digest.finalize()[..16].try_into().expect("epoch is 16 bytes")
+}
+
 fn runtime_binding(
     owner: &OwnerRef,
     adapter_id: &str,
     generation: u64,
     fingerprint: &[u8],
     key: &str,
+    instance_epoch: &[u8; 16],
 ) -> RuntimeBinding {
     let mut digest = Sha256::new();
+    digest.update(instance_epoch);
     digest.update(key.as_bytes());
     let digest = digest.finalize();
     RuntimeBinding {
@@ -264,6 +952,39 @@ fn runtime_binding(
         generation,
         fingerprint: fingerprint.to_vec(),
         adapter_id: adapter_id.to_owned(),
+    }
+}
+
+fn session_driver_error(
+    result: Result<crate::driver_wire::DriverResponse, ActorError>,
+    request_id: &str,
+) -> Option<SupervisorError> {
+    match result {
+        Ok(response) if response.ok => None,
+        Err(ActorError::DriverNotAttached) => None,
+        Ok(response) => Some(match response.error {
+            Some(error) => safe_error(
+                request_id,
+                &error.code,
+                &error.safe_message,
+                "driver",
+                error.retryable,
+            ),
+            None => safe_error(
+                request_id,
+                "driver_protocol_error",
+                "driver session rejected",
+                "driver",
+                false,
+            ),
+        }),
+        Err(_) => Some(safe_error(
+            request_id,
+            "driver_unavailable",
+            "driver session unavailable",
+            "driver",
+            true,
+        )),
     }
 }
 
@@ -376,6 +1097,258 @@ fn driver_events(
         .collect()
 }
 
+#[derive(Clone)]
+struct TurnPublisher {
+    sessions: Arc<Mutex<BTreeMap<String, SessionEntry>>>,
+    session: SessionBinding,
+    session_key: String,
+    run_id: String,
+    turn_id: String,
+    request_id: String,
+    sender: tokio::sync::mpsc::Sender<Result<TurnStreamItem, Status>>,
+    error_sent: Arc<AtomicBool>,
+}
+
+impl TurnPublisher {
+    fn permission(&self, response: DriverResponse) -> bool {
+        let Some(payload) = response.payload else { return false; };
+        let string = |name| payload[name].as_str().unwrap_or_default().to_owned();
+        let patterns = payload["patterns"].as_array().into_iter().flatten()
+            .filter_map(|value| value.as_str().map(str::to_owned)).collect();
+        self.sender.blocking_send(Ok(TurnStreamItem {
+            item: Some(protocol::turn_stream_item::Item::PermissionRequest(protocol::NativePermissionRequest {
+                permission_id: string("permission_id"), tool_call_id: string("tool_call_id"),
+                tool_name: string("tool_name"), assistant_message_id: string("assistant_message_id"),
+                receipt_id: string("receipt_id"), arguments_sha256: string("arguments_sha256"),
+                permission: string("permission"), patterns,
+            })),
+        })).is_ok()
+    }
+
+    fn file_read(&self, response: DriverResponse) -> bool {
+        let Some(payload) = response.payload else { return false; };
+        let Some(file_request_id) = payload["file_request_id"].as_str() else { return false; };
+        let Some(relative_path) = payload["relative_path"].as_str() else { return false; };
+        self.sender.blocking_send(Ok(TurnStreamItem {
+            item: Some(protocol::turn_stream_item::Item::FileReadRequest(protocol::FileReadRequest {
+                file_request_id: file_request_id.to_owned(),
+                relative_path: relative_path.to_owned(),
+            })),
+        })).is_ok()
+    }
+
+    fn publish(&self, payload: &serde_json::Value) -> bool {
+        self.publish_payload(Some(payload)).is_some()
+    }
+
+    fn publish_payload(&self, payload: Option<&serde_json::Value>) -> Option<()> {
+        let result = self.append(payload);
+        match result {
+            Ok(events) => {
+                for event in events {
+                    // Replay remains available when the subscriber disconnects.
+                    let _ = self.sender.blocking_send(Ok(TurnStreamItem {
+                        item: Some(protocol::turn_stream_item::Item::Event(wire_event(event))),
+                    }));
+                }
+                Some(())
+            }
+            Err(message) => {
+                self.error("driver_protocol_error", message, "driver", false);
+                None
+            }
+        }
+    }
+
+    fn append(
+        &self,
+        payload: Option<&serde_json::Value>,
+    ) -> Result<Vec<SemanticEvent>, &'static str> {
+        let mut sessions = self
+            .sessions
+            .lock()
+            .map_err(|_| "session registry unavailable")?;
+        let entry = sessions
+            .get_mut(&self.session_key)
+            .filter(|entry| entry.binding == self.session)
+            .ok_or("turn session is not current")?;
+        let owner = self
+            .session
+            .runtime
+            .as_ref()
+            .and_then(|runtime| runtime.owner.as_ref())
+            .ok_or("session owner is missing")?;
+        let events = driver_events(
+            payload,
+            owner,
+            &self.session,
+            &hex_bytes(&entry.semantic_epoch),
+            &self.run_id,
+            &self.turn_id,
+        )?;
+        let single = events.len() == 1;
+        let persist = |journal: &mut SemanticJournal| {
+            events
+                .into_iter()
+                .map(|event| {
+                    journal
+                        .append(event)
+                        .map_err(|_| "driver semantic event exceeded the bounded journal")
+                })
+                .collect::<Result<Vec<_>, _>>()
+        };
+        if single {
+            return persist(&mut entry.journal);
+        }
+        let mut journal = entry.journal.clone();
+        let stored = persist(&mut journal)?;
+        entry.journal = journal;
+        Ok(stored)
+    }
+
+    fn error(&self, code: &str, message: &str, phase: &str, retryable: bool) {
+        if self.error_sent.swap(true, Ordering::Relaxed) {
+            return;
+        }
+        let _ = self.sender.blocking_send(Ok(TurnStreamItem {
+            item: Some(protocol::turn_stream_item::Item::Error(safe_error(
+                &self.request_id,
+                code,
+                message,
+                phase,
+                retryable,
+            ))),
+        }));
+    }
+}
+
+fn relay_driver_event(
+    response: DriverResponse,
+    offsets: &mut BTreeMap<String, usize>,
+) -> Result<serde_json::Value, &'static str> {
+    let payload = response
+        .payload
+        .as_ref()
+        .ok_or("driver stream payload is missing")?;
+    let event = match response.event.as_deref().unwrap_or_default() {
+        "turn_delta" => {
+            let part = payload
+                .get("part_id")
+                .and_then(serde_json::Value::as_str)
+                .filter(|part| !part.is_empty() && part.len() <= 128)
+                .ok_or("driver delta part is invalid")?;
+            let text = payload
+                .get("text")
+                .and_then(serde_json::Value::as_str)
+                .ok_or("driver delta text is invalid")?;
+            let kind = payload
+                .get("kind")
+                .and_then(serde_json::Value::as_str)
+                .filter(|kind| matches!(*kind, "text" | "reasoning"))
+                .ok_or("driver delta kind is invalid")?;
+            if offsets.len() >= 2048 && !offsets.contains_key(part) {
+                return Err("driver delta part limit exceeded");
+            }
+            let offset = offsets.entry(part.to_owned()).or_default();
+            let event = json!({
+                "op": "text_append", "entity_kind": kind, "entity_id": part,
+                "payload": {"text": text}, "append_offset_utf8_bytes": *offset,
+            });
+            *offset = offset.saturating_add(text.len());
+            event
+        }
+        "question_request" => {
+            let question_id = payload.get("question_id").and_then(serde_json::Value::as_str)
+                .filter(|id| !id.is_empty() && id.len() <= 128)
+                .ok_or("driver question identity is invalid")?;
+            let questions = payload.get("questions").and_then(serde_json::Value::as_array)
+                .filter(|questions| !questions.is_empty() && questions.len() <= 16)
+                .ok_or("driver question prompts are invalid")?;
+            let mut card = json!({"question_id": question_id, "questions": questions});
+            for key in ["tool_call_id", "receipt_id", "arguments_sha256"] {
+                if let Some(value) = payload.get(key) {
+                    card[key] = value.clone();
+                }
+            }
+            json!({
+                "op": "interaction_upsert", "entity_kind": "question", "entity_id": question_id,
+                "payload": card,
+            })
+        }
+        "turn_completed" | "turn_cancelled" | "turn_failed" => {
+            let (op, details) = match response.event.as_deref().unwrap_or_default() {
+                "turn_completed" => {
+                    let mut details = serde_json::Map::new();
+                    if let Some(usage) = payload.get("usage").and_then(serde_json::Value::as_object) {
+                        let mut counts = serde_json::Map::new();
+                        for key in ["total", "input", "output", "reasoning"] {
+                            if let Some(value) = usage.get(key).and_then(serde_json::Value::as_u64) {
+                                counts.insert(key.into(), json!(value));
+                            }
+                        }
+                        if let Some(cache) = usage.get("cache").and_then(serde_json::Value::as_object) {
+                            for key in ["read", "write"] {
+                                if let Some(value) = cache.get(key).and_then(serde_json::Value::as_u64) {
+                                    counts.insert(format!("cache_{key}"), json!(value));
+                                }
+                            }
+                        }
+                        if !counts.is_empty() {
+                            details.insert("usage".into(), json!(counts));
+                        }
+                    }
+                    if let Some(context) = payload.get("context") {
+                        if let (Some(hard), Some(threshold), Some(automatic), Some(model)) = (
+                            context["hard"].as_u64(), context["threshold"].as_u64(),
+                            context["automatic"].as_bool(), context["model"].as_str(),
+                        ) {
+                            if hard > 0 && threshold > 0 && threshold <= hard && !model.is_empty() && model.len() <= 256 {
+                                details.insert("context".into(), json!({
+                                    "hard": hard, "threshold": threshold, "automatic": automatic, "model": model,
+                                }));
+                            }
+                        }
+                    }
+                    ("run_completed", json!(details))
+                }
+                "turn_cancelled" => ("run_cancelled", json!({})),
+                _ => (
+                    "error_upsert",
+                    json!({
+                        "code": payload.get("code").and_then(serde_json::Value::as_str).unwrap_or("driver_failed"),
+                        "safe_message": payload.get("safe_message").and_then(serde_json::Value::as_str).unwrap_or("driver turn failed"),
+                        "retryable": false,
+                    }),
+                ),
+            };
+            json!({ "op": op, "entity_kind": "turn", "entity_id": payload["turn_id"], "payload": details })
+        }
+        _ => return Err("driver stream event is unsupported"),
+    };
+    Ok(json!({ "events": [event] }))
+}
+
+fn wire_event(event: SemanticEvent) -> WireSemanticEvent {
+    WireSemanticEvent {
+        owner_subject_id: event.owner_subject_id,
+        session_id: event.session_id,
+        runtime_id: event.runtime_id,
+        runtime_epoch: event.runtime_epoch,
+        runtime_generation: event.runtime_generation,
+        run_id: event.run_id,
+        turn_id: event.turn_id,
+        semantic_epoch: decode_hex(&event.semantic_epoch),
+        seq: event.seq,
+        emitted_unix_ms: event.emitted_unix_ms,
+        op: event.op,
+        entity_kind: event.entity_kind,
+        entity_id: event.entity_id,
+        payload_json: serde_json::to_vec(&event.payload).unwrap_or_default(),
+        payload_sha256: decode_hex(&event.payload_sha256),
+        append_offset_utf8_bytes: event.append_offset_utf8_bytes.unwrap_or(0),
+    }
+}
+
 fn semantic_event_for_grade(event: SemanticEvent, grade: &str) -> Option<SemanticEvent> {
     if grade == "off" {
         return None;
@@ -402,7 +1375,7 @@ fn semantic_event_for_grade(event: SemanticEvent, grade: &str) -> Option<Semanti
     filtered.entity_kind.clear();
     filtered.entity_id.clear();
     filtered.payload = json!({});
-    filtered.payload_sha256 = format!("{:x}", Sha256::digest(b"{}"));
+    filtered.payload_sha256 = hex::encode(Sha256::digest(b"{}"));
     filtered.append_offset_utf8_bytes = None;
     Some(filtered)
 }
@@ -432,7 +1405,11 @@ impl AgentSupervisor for HealthOnlyService {
             Capability {
                 name: "transport".into(),
                 supported: true,
-                detail_code: "unix_uds_peer_uid".into(),
+                detail_code: if cfg!(windows) {
+                    "windows_named_pipe_owner_sid"
+                } else {
+                    "unix_uds_peer_uid"
+                }.into(),
             },
             Capability {
                 name: "protocol".into(),
@@ -474,6 +1451,17 @@ impl AgentSupervisor for HealthOnlyService {
         ];
         if self.driver_launch.is_some() {
             supported.push("driver");
+        }
+        #[cfg(unix)]
+        let mut capabilities = capabilities;
+        #[cfg(unix)]
+        if self.warm_slot.is_some() {
+            supported.push("warm_driver");
+            capabilities.push(Capability {
+                name: "warm_driver".into(),
+                supported: true,
+                detail_code: "hello_only_account_fenced".into(),
+            });
         }
         let error = if protocol.major != 1 || protocol.minor > 0 {
             Some(SupervisorError {
@@ -587,6 +1575,13 @@ impl AgentSupervisor for HealthOnlyService {
             .lock()
             .map_err(|_| Status::internal("runtime registry unavailable"))?;
         if let Some(entry) = runtimes.get(&key) {
+            if entry.retiring {
+                return Ok(Response::new(OpenOwnerRuntimeResponse {
+                    capabilities: runtime_capabilities(),
+                    error: Some(safe_error(request_id, "runtime_retiring", "owner runtime is retiring", "runtime_actor", true)),
+                    ..Default::default()
+                }));
+            }
             return Ok(Response::new(OpenOwnerRuntimeResponse {
                 runtime: Some(entry.binding.clone()),
                 capabilities: if entry.driver_pid == 0 {
@@ -601,6 +1596,19 @@ impl AgentSupervisor for HealthOnlyService {
                 ..Default::default()
             }));
         }
+        if self.native_profile_root.is_some()
+            && runtimes.values().any(|entry| entry.binding.owner.as_ref()
+                .is_some_and(|bound| bound.subject_id == owner.subject_id))
+        {
+            return Ok(Response::new(OpenOwnerRuntimeResponse {
+                capabilities: runtime_capabilities(),
+                error: Some(safe_error(
+                    request_id, "native_runtime_identity_changed",
+                    "an earlier runtime owns this native profile", "authority", false,
+                )),
+                ..Default::default()
+            }));
+        }
         let runtime = OwnerRuntime::new(
             owner.subject_id.clone(),
             request.expected_generation,
@@ -609,45 +1617,57 @@ impl AgentSupervisor for HealthOnlyService {
         let actor = OwnerRuntimeActor::spawn(runtime, 32)
             .map_err(|_| Status::resource_exhausted("owner runtime command queue unavailable"))?;
         let handle = actor.handle();
-        let binding = runtime_binding(
+        #[allow(unused_mut)]
+        let mut binding = runtime_binding(
             owner,
             &request.adapter_id,
             request.expected_generation,
             &request.projection_fingerprint,
             &key,
+            &fresh_epoch(),
         );
         let mut driver_pid = 0_u64;
         let mut driver_start_token = String::new();
         let mut callback_registration_id = String::new();
         if let Some(spec) = self.driver_launch.as_deref() {
-            #[cfg(unix)]
+            #[cfg(any(unix, windows))]
             {
-                let launch = crate::process::SpawnSpec {
-                    program: spec.program.clone(),
-                    args: spec.args.clone(),
-                    cwd: spec.cwd.clone(),
-                    environment: BTreeMap::new(),
-                };
-                let runtime_epoch = hex_bytes(&binding.epoch);
-                let mut binding_digest = Sha256::new();
-                binding_digest.update(binding.runtime_id.as_bytes());
-                binding_digest.update(request_id.as_bytes());
-                let binding_sha256 = hex_bytes(&binding_digest.finalize());
-                let process = match crate::driver_process::DirectDriverProcess::spawn(
-                    &launch,
-                    &[],
-                    crate::driver_process::DriverIdentity {
-                        owner_subject_id: owner.subject_id.clone(),
-                        session_id: "owner-runtime".into(),
-                        runtime_id: binding.runtime_id.clone(),
-                        runtime_epoch,
-                        runtime_generation: binding.generation,
+                #[cfg(unix)]
+                let warm = self.claim_warm_driver(owner, &key);
+                #[cfg(unix)]
+                if let Some(process) = warm.as_ref() {
+                    binding.runtime_id.clone_from(&process.identity().runtime_id);
+                    binding.epoch = hex::decode(&process.identity().runtime_epoch)
+                        .expect("warm driver identity epoch is generated by the host");
+                }
+                #[cfg(unix)]
+                let environment = match self.native_profile_root.as_deref() {
+                    Some(root) => match native_driver_environment(root, owner, true) {
+                        Ok(environment) => environment,
+                        Err(_) => {
+                            return Ok(Response::new(OpenOwnerRuntimeResponse {
+                                capabilities: runtime_capabilities(),
+                                error: Some(safe_error(
+                                    request_id, "native_profile_unavailable",
+                                    "native driver profile is unavailable", "authority", false,
+                                )),
+                                ..Default::default()
+                            }));
+                        }
                     },
-                    schema_sha256(),
-                    binding_sha256,
-                ) {
+                    None => BTreeMap::new(),
+                };
+                #[cfg(unix)]
+                let launched = warm.map_or_else(
+                    || warm_slot::start_driver(spec, environment, &binding, owner, &request_id, None),
+                    Ok,
+                );
+                #[cfg(windows)]
+                let launched = self.launch_windows_driver(spec, owner, &binding);
+                let process = match launched {
                     Ok(process) => process,
-                    Err(_) => {
+                    Err(error) => {
+                        eprintln!("Open Clank direct driver admission failed: {error}");
                         return Ok(Response::new(OpenOwnerRuntimeResponse {
                             capabilities: runtime_capabilities(),
                             error: Some(safe_error(
@@ -696,7 +1716,7 @@ impl AgentSupervisor for HealthOnlyService {
                     }));
                 }
             }
-            #[cfg(not(unix))]
+            #[cfg(not(any(unix, windows)))]
             {
                 return Ok(Response::new(OpenOwnerRuntimeResponse {
                     capabilities: runtime_capabilities(),
@@ -715,6 +1735,7 @@ impl AgentSupervisor for HealthOnlyService {
             key,
             RuntimeEntry {
                 _actor: actor,
+                retiring: false,
                 handle,
                 binding: binding.clone(),
                 driver_pid,
@@ -821,6 +1842,67 @@ impl AgentSupervisor for HealthOnlyService {
                 }));
             }
         }
+        let driver_config: serde_json::Value = if request.config_json.is_empty() {
+            json!({})
+        } else {
+            match serde_json::from_slice::<serde_json::Value>(&request.config_json) {
+                Ok(config) if config.is_object() => config,
+                _ => {
+                    return Ok(Response::new(OpenSessionResponse {
+                        error: Some(safe_error(
+                            request_id,
+                            "malformed_request",
+                            "session configuration must be a JSON object",
+                            "protocol",
+                            false,
+                        )),
+                        ..Default::default()
+                    }));
+                }
+            }
+        };
+        let mut driver_payload = if driver_config.get("workspace_directory").is_some() {
+            json!({})
+        } else {
+            json!({
+                "workspace_id": request.workspace_id,
+                "snapshot_sha256": hex_bytes(&Sha256::digest(&request.snapshot_json)),
+                "snapshot_bytes": request.snapshot_json.len(),
+                "transcript_revision": request.transcript_revision,
+                "config_sha256": hex_bytes(&Sha256::digest(&request.config_json)),
+                "config_bytes": request.config_json.len(),
+            })
+        };
+        // Forward only declared focus and engine session identity. Canonical
+        // snapshot contents stay on the host.
+        for (key, limit) in [("workspace_directory", 4096), ("engine_session_id", 128)] {
+            if let Some(value) = driver_config.get(key) {
+                if !value.as_str().is_some_and(|text| {
+                    !text.is_empty()
+                        && text.len() <= limit
+                        && !text.contains('\0')
+                        && (key != "workspace_directory" || Path::new(text).is_absolute())
+                }) {
+                    return Ok(Response::new(OpenSessionResponse {
+                        error: Some(safe_error(
+                            request_id,
+                            "malformed_request",
+                            "session configuration has invalid focus or engine identity",
+                            "protocol",
+                            false,
+                        )),
+                        ..Default::default()
+                    }));
+                }
+                driver_payload[key] = value.clone();
+            }
+        }
+        let restore = !request.snapshot_json.is_empty()
+            || request.transcript_revision > 0
+            || driver_config
+                .get("restore")
+                .and_then(serde_json::Value::as_bool)
+                == Some(true);
         let snapshot_payload = if request.snapshot_json.is_empty() {
             None
         } else {
@@ -842,118 +1924,55 @@ impl AgentSupervisor for HealthOnlyService {
             };
             Some(payload)
         };
-        let runtimes = self
-            .runtimes
-            .lock()
-            .map_err(|_| Status::internal("runtime registry unavailable"))?;
-        let Some(runtime_entry) = runtimes
-            .values()
-            .find(|entry| entry.binding.runtime_id == runtime.runtime_id)
-        else {
-            return Ok(Response::new(OpenSessionResponse {
-                error: Some(safe_error(
-                    request_id,
-                    "stale_generation",
-                    "runtime binding is not current",
-                    "runtime_actor",
-                    false,
-                )),
-                ..Default::default()
-            }));
-        };
-        if runtime_entry.binding != *runtime {
-            return Ok(Response::new(OpenSessionResponse {
-                error: Some(safe_error(
-                    request_id,
-                    "stale_generation",
-                    "runtime binding is not current",
-                    "runtime_actor",
-                    false,
-                )),
-                ..Default::default()
-            }));
-        }
-        let runtime_handle = runtime_entry.handle.clone();
-        drop(runtimes);
-
-        let session_key = format!("{}\u{1f}{}", runtime.runtime_id, request.session_id);
-        let mut sessions = self
-            .sessions
-            .lock()
-            .map_err(|_| Status::internal("session registry unavailable"))?;
-        if let Some(entry) = sessions.get(&session_key) {
-            if entry.binding.workspace_id != request.workspace_id {
+        let runtime_handle = {
+            let runtimes = self
+                .runtimes
+                .lock()
+                .map_err(|_| Status::internal("runtime registry unavailable"))?;
+            let Some(runtime_entry) = runtimes
+                .values()
+                .find(|entry| entry.binding.runtime_id == runtime.runtime_id)
+            else {
                 return Ok(Response::new(OpenSessionResponse {
                     error: Some(safe_error(
                         request_id,
-                        "stale_session",
-                        "session workspace binding is not current",
+                        "stale_generation",
+                        "runtime binding is not current",
+                        "runtime_actor",
+                        false,
+                    )),
+                    ..Default::default()
+                }));
+            };
+            if runtime_entry.binding != *runtime {
+                return Ok(Response::new(OpenSessionResponse {
+                    error: Some(safe_error(
+                        request_id,
+                        "stale_generation",
+                        "runtime binding is not current",
                         "runtime_actor",
                         false,
                     )),
                     ..Default::default()
                 }));
             }
-            let existing_binding = entry.binding.clone();
-            let existing_epoch = entry.semantic_epoch.clone();
-            let existing_head = entry
-                .journal
-                .tail_seq()
-                .saturating_sub(entry.journal.retained_events().saturating_sub(1) as u64);
-            let existing_tail = entry.journal.tail_seq();
-            drop(sessions);
-            let restore = !request.snapshot_json.is_empty()
-                || request.transcript_revision > 0
-                || !request.config_json.is_empty();
-            let driver_result = if restore {
-                runtime_handle.restore_session(
-                    existing_binding.session_id.clone(),
-                    json!({
-                        "workspace_id": existing_binding.workspace_id,
-                        "snapshot_sha256": hex_bytes(&Sha256::digest(&request.snapshot_json)),
-                        "snapshot_bytes": request.snapshot_json.len(),
-                        "transcript_revision": request.transcript_revision,
-                        "config_sha256": hex_bytes(&Sha256::digest(&request.config_json)),
-                        "config_bytes": request.config_json.len(),
-                    }),
-                )
-            } else {
-                runtime_handle.open_session(
-                    existing_binding.session_id.clone(),
-                    json!({
-                        "workspace_id": existing_binding.workspace_id,
-                        "snapshot_sha256": hex_bytes(&Sha256::digest(&request.snapshot_json)),
-                        "snapshot_bytes": request.snapshot_json.len(),
-                        "transcript_revision": request.transcript_revision,
-                        "config_sha256": hex_bytes(&Sha256::digest(&request.config_json)),
-                        "config_bytes": request.config_json.len(),
-                    }),
-                )
-            };
-            if let Err(error) = driver_result {
-                if !matches!(error, crate::runtime_actor::ActorError::DriverNotAttached) {
-                    return Ok(Response::new(OpenSessionResponse {
-                        error: Some(safe_error(
-                            request_id,
-                            "driver_unavailable",
-                            "driver session could not be reopened",
-                            "driver",
-                            true,
-                        )),
-                        ..Default::default()
-                    }));
-                }
-            }
-            return Ok(Response::new(OpenSessionResponse {
-                session: Some(existing_binding),
-                semantic_epoch: existing_epoch,
-                retained_head: existing_head,
-                retained_tail: existing_tail,
-                terminals: Vec::new(),
-                ..Default::default()
-            }));
+            runtime_entry.handle.clone()
+        };
+        let session_key = format!("{}\u{1f}{}", runtime.runtime_id, request.session_id);
+        let workspace_conflict = |entry: &SessionEntry| entry.binding.workspace_id != request.workspace_id;
+        let mismatch = || OpenSessionResponse {
+            error: Some(safe_error(
+                &request_id, "stale_session", "session workspace binding is not current", "runtime_actor", false,
+            )),
+            ..Default::default()
+        };
+        if self.sessions.lock().map_err(|_| Status::internal("session registry unavailable"))?
+            .get(&session_key).is_some_and(workspace_conflict)
+        {
+            return Ok(Response::new(mismatch()));
         }
         let mut epoch_digest = Sha256::new();
+        epoch_digest.update(fresh_epoch());
         epoch_digest.update(runtime.runtime_id.as_bytes());
         epoch_digest.update(request.session_id.as_bytes());
         epoch_digest.update(request.transcript_revision.to_be_bytes());
@@ -987,69 +2006,35 @@ impl AgentSupervisor for HealthOnlyService {
                 append_offset_utf8_bytes: None,
             });
         }
-        let retained_tail = journal.tail_seq();
-        let retained_head = if journal.retained_events() == 0 {
-            0
-        } else {
-            retained_tail.saturating_sub(journal.retained_events() as u64 - 1)
-        };
-        let restore = !request.snapshot_json.is_empty()
-            || request.transcript_revision > 0
-            || !request.config_json.is_empty();
-        let driver_result = if restore {
-            runtime_handle.restore_session(
-                binding.session_id.clone(),
-                json!({
-                    "workspace_id": binding.workspace_id,
-                    "snapshot_sha256": hex_bytes(&Sha256::digest(&request.snapshot_json)),
-                    "snapshot_bytes": request.snapshot_json.len(),
-                    "transcript_revision": request.transcript_revision,
-                    "config_sha256": hex_bytes(&Sha256::digest(&request.config_json)),
-                    "config_bytes": request.config_json.len(),
-                }),
-            )
-        } else {
-            runtime_handle.open_session(
-                binding.session_id.clone(),
-                json!({
-                "workspace_id": binding.workspace_id,
-                // The driver receives only bounded restore metadata here.  A
-                // later host callback will stream canonical snapshot content;
-                // copying up to the 1 MiB RPC snapshot into a 256 KiB driver
-                // envelope would be both lossy and an avoidable memory spike.
-                "snapshot_sha256": hex_bytes(&Sha256::digest(&request.snapshot_json)),
-                "snapshot_bytes": request.snapshot_json.len(),
-                "transcript_revision": request.transcript_revision,
-                "config_sha256": hex_bytes(&Sha256::digest(&request.config_json)),
-                "config_bytes": request.config_json.len(),
-                }),
-            )
-        };
-        if let Err(error) = driver_result {
-            if !matches!(error, crate::runtime_actor::ActorError::DriverNotAttached) {
-                return Ok(Response::new(OpenSessionResponse {
-                    error: Some(safe_error(
-                        request_id,
-                        "driver_unavailable",
-                        "driver session could not be opened",
-                        "driver",
-                        true,
-                    )),
-                    ..Default::default()
-                }));
+        let driver_session_id = binding.session_id.clone();
+        let result = tokio::task::spawn_blocking(move || {
+            if restore {
+                runtime_handle.restore_session(driver_session_id, driver_payload)
+            } else {
+                runtime_handle.open_session(driver_session_id, driver_payload)
             }
+        }).await.map_err(|_| Status::internal("session opening task unavailable"))?;
+        if let Some(error) = session_driver_error(result, &request_id) {
+            return Ok(Response::new(OpenSessionResponse {
+                error: Some(error),
+                ..Default::default()
+            }));
         }
-        sessions.insert(
-            session_key,
-            SessionEntry {
-                binding: binding.clone(),
-                semantic_epoch: epoch.clone(),
-                journal,
-            },
-        );
-        Ok(Response::new(OpenSessionResponse {
-            session: Some(binding),
+
+        let mut sessions = self.sessions.lock().map_err(|_| Status::internal("session registry unavailable"))?;
+        let entry = sessions.entry(session_key).or_insert(SessionEntry {
+            binding: binding.clone(),
+            journal,
             semantic_epoch: epoch,
+        });
+        if entry.binding.workspace_id != binding.workspace_id {
+            return Ok(Response::new(mismatch()));
+        }
+        let retained_tail = entry.journal.tail_seq();
+        let retained_head = retained_tail.saturating_sub(entry.journal.retained_events().saturating_sub(1) as u64);
+        Ok(Response::new(OpenSessionResponse {
+            session: Some(entry.binding.clone()),
+            semantic_epoch: entry.semantic_epoch.clone(),
             retained_head,
             retained_tail,
             terminals: Vec::<TerminalDescriptor>::new(),
@@ -1628,12 +2613,7 @@ impl AgentSupervisor for HealthOnlyService {
                 },
             )]))));
         }
-        if !matches!(
-            protocol::InteractionMode::try_from(request.mode),
-            Ok(protocol::InteractionMode::Chat)
-                | Ok(protocol::InteractionMode::Plan)
-                | Ok(protocol::InteractionMode::Agent)
-        ) {
+        let Some(mode) = driver_mode(request.mode) else {
             let error = safe_error(
                 request_id,
                 "malformed_request",
@@ -1646,7 +2626,7 @@ impl AgentSupervisor for HealthOnlyService {
                     item: Some(protocol::turn_stream_item::Item::Error(error)),
                 },
             )]))));
-        }
+        };
         if request.prompt_json.len() > 1024 * 1024 || request.driver_config_json.len() > 1024 * 1024
         {
             let error = safe_error(
@@ -1695,7 +2675,7 @@ impl AgentSupervisor for HealthOnlyService {
                 },
             )]))));
         }
-        let payload = if request.prompt_json.is_empty() {
+        let mut payload = if request.prompt_json.is_empty() {
             serde_json::json!({})
         } else {
             match serde_json::from_slice::<serde_json::Value>(&request.prompt_json) {
@@ -1716,6 +2696,19 @@ impl AgentSupervisor for HealthOnlyService {
                 }
             }
         };
+        if payload.get("mode").is_some_and(|value| value.as_str() != Some(mode)) {
+            let error = safe_error(
+                request_id,
+                "malformed_request",
+                "turn prompt interaction mode does not match its binding",
+                "turn",
+                false,
+            );
+            return Ok(Response::new(Box::pin(tokio_stream::iter(vec![Ok(TurnStreamItem {
+                item: Some(protocol::turn_stream_item::Item::Error(error)),
+            })]))));
+        }
+        payload["mode"] = json!(mode);
         let session_key = format!("{}\u{1f}{}", runtime.runtime_id, session.session_id);
         let sessions = self
             .sessions
@@ -1754,7 +2747,7 @@ impl AgentSupervisor for HealthOnlyService {
             .runtimes
             .lock()
             .map_err(|_| Status::internal("runtime registry unavailable"))?;
-        let Some(entry) = runtimes.values().find(|entry| entry.binding == *runtime) else {
+        let Some(entry) = runtimes.values().find(|entry| entry.binding == *runtime && !entry.retiring) else {
             let error = safe_error(
                 request_id,
                 "stale_generation",
@@ -1770,163 +2763,109 @@ impl AgentSupervisor for HealthOnlyService {
         };
         let handle = entry.handle.clone();
         drop(runtimes);
-        let items = match handle.submit_turn(
-            session.session_id.clone(),
-            payload,
-            turn.run_id.clone(),
-            turn.turn_id.clone(),
-        ) {
-            Ok(response) if response.ok => {
-                let session_key = format!("{}\u{1f}{}", runtime.runtime_id, session.session_id);
-                let mut sessions = self
-                    .sessions
-                    .lock()
-                    .map_err(|_| Status::internal("session registry unavailable"))?;
-                let Some(entry) = sessions.get_mut(&session_key) else {
-                    let error = safe_error(
-                        request_id,
-                        "stale_session",
-                        "turn session is not current",
-                        "turn",
-                        false,
-                    );
-                    return Ok(Response::new(Box::pin(tokio_stream::iter(vec![Ok(
-                        TurnStreamItem {
-                            item: Some(protocol::turn_stream_item::Item::Error(error)),
-                        },
-                    )]))));
-                };
-                if entry.binding != *session {
-                    let error = safe_error(
-                        request_id,
-                        "stale_session",
-                        "turn session binding is not current",
-                        "turn",
-                        false,
-                    );
-                    return Ok(Response::new(Box::pin(tokio_stream::iter(vec![Ok(
-                        TurnStreamItem {
-                            item: Some(protocol::turn_stream_item::Item::Error(error)),
-                        },
-                    )]))));
-                }
-                let semantic_epoch = hex_bytes(&entry.semantic_epoch);
-                let events = match driver_events(
-                    response.payload.as_ref(),
-                    owner,
-                    session,
-                    &semantic_epoch,
-                    &turn.run_id,
-                    &turn.turn_id,
-                ) {
-                    Ok(events) => events,
-                    Err(message) => {
-                        let error = safe_error(
-                            request_id,
-                            "driver_protocol_error",
-                            message,
-                            "driver",
-                            false,
-                        );
-                        return Ok(Response::new(Box::pin(tokio_stream::iter(vec![Ok(
-                            TurnStreamItem {
-                                item: Some(protocol::turn_stream_item::Item::Error(error)),
-                            },
-                        )]))));
-                    }
-                };
-                let mut stored = Vec::with_capacity(events.len());
-                for event in events {
-                    match entry.journal.append(event) {
-                        Ok(event) => stored.push(event),
-                        Err(_) => {
-                            let error = safe_error(
-                                request_id,
-                                "driver_protocol_error",
-                                "driver semantic event exceeded the bounded journal",
-                                "driver",
-                                false,
-                            );
-                            return Ok(Response::new(Box::pin(tokio_stream::iter(vec![Ok(
-                                TurnStreamItem {
-                                    item: Some(protocol::turn_stream_item::Item::Error(error)),
-                                },
-                            )]))));
+        let (sender, receiver) = tokio::sync::mpsc::channel(32);
+        let publisher = TurnPublisher {
+            sessions: self.sessions.clone(),
+            session: session.clone(),
+            session_key,
+            run_id: turn.run_id.clone(),
+            turn_id: turn.turn_id.clone(),
+            request_id,
+            sender,
+            error_sent: Arc::new(AtomicBool::new(false)),
+        };
+        tokio::task::spawn_blocking(move || {
+            let mut offsets = BTreeMap::new();
+            let events = publisher.clone();
+            let result = handle.submit_turn(
+                publisher.session.session_id.clone(),
+                payload,
+                publisher.run_id.clone(),
+                publisher.turn_id.clone(),
+                Box::new(
+                    move |response| {
+                        if response.event.as_deref() == Some("file_read_request") {
+                            return events.file_read(response);
+                        }
+                        if response.event.as_deref() == Some("permission_request") {
+                            return events.permission(response);
+                        }
+                        match relay_driver_event(response, &mut offsets) {
+                        Ok(payload) => events.publish(&payload),
+                        Err(message) => {
+                            events.error("driver_protocol_error", message, "driver", false);
+                            false
+                        }
+                        }
+                    },
+                ),
+            );
+            match result {
+                Ok(response) if response.ok => {
+                    match response.event.as_deref().unwrap_or_default() {
+                        "turn_completed" | "turn_cancelled" | "turn_failed" => {
+                            match relay_driver_event(response, &mut BTreeMap::new()) {
+                                Ok(payload) => {
+                                    publisher.publish(&payload);
+                                }
+                                Err(message) => publisher.error(
+                                    "driver_protocol_error",
+                                    message,
+                                    "driver",
+                                    false,
+                                ),
+                            }
+                        }
+                        _ => {
+                            publisher.publish_payload(response.payload.as_ref());
                         }
                     }
                 }
-                stored
-                    .into_iter()
-                    .map(|event| {
-                        Ok(TurnStreamItem {
-                            item: Some(protocol::turn_stream_item::Item::Event(
-                                WireSemanticEvent {
-                                    owner_subject_id: event.owner_subject_id,
-                                    session_id: event.session_id,
-                                    runtime_id: event.runtime_id,
-                                    runtime_epoch: event.runtime_epoch,
-                                    runtime_generation: event.runtime_generation,
-                                    run_id: event.run_id,
-                                    turn_id: event.turn_id,
-                                    semantic_epoch: decode_hex(&event.semantic_epoch),
-                                    seq: event.seq,
-                                    emitted_unix_ms: event.emitted_unix_ms,
-                                    op: event.op,
-                                    entity_kind: event.entity_kind,
-                                    entity_id: event.entity_id,
-                                    payload_json: serde_json::to_vec(&event.payload)
-                                        .unwrap_or_default(),
-                                    payload_sha256: decode_hex(&event.payload_sha256),
-                                    append_offset_utf8_bytes: event
-                                        .append_offset_utf8_bytes
-                                        .unwrap_or(0),
-                                },
-                            )),
-                        })
-                    })
-                    .collect::<Vec<_>>()
-            }
-            Ok(response) => {
-                let driver_error = response.error;
-                vec![Ok(TurnStreamItem {
-                    item: Some(protocol::turn_stream_item::Item::Error(safe_error(
-                        request_id,
-                        driver_error
-                            .as_ref()
-                            .map(|error| error.code.as_str())
-                            .unwrap_or("driver_protocol_error"),
-                        driver_error
-                            .as_ref()
-                            .map(|error| error.safe_message.as_str())
-                            .unwrap_or("driver rejected the turn"),
+                Ok(response) => match response.error {
+                    Some(error) => {
+                        publisher.error(&error.code, &error.safe_message, "driver", error.retryable)
+                    }
+                    None => publisher.error(
+                        "driver_protocol_error",
+                        "driver rejected the turn",
                         "driver",
-                        driver_error
-                            .as_ref()
-                            .map(|error| error.retryable)
-                            .unwrap_or(false),
-                    ))),
-                })]
-            }
-            Err(crate::runtime_actor::ActorError::DriverNotAttached) => vec![Ok(TurnStreamItem {
-                item: Some(protocol::turn_stream_item::Item::Error(safe_error(
-                    request_id,
+                        false,
+                    ),
+                },
+                Err(ActorError::DriverNotAttached) => publisher.error(
                     "not_ready",
                     "driver process is not attached",
                     "driver",
                     true,
-                ))),
-            })],
-            Err(_) => vec![Ok(TurnStreamItem {
-                item: Some(protocol::turn_stream_item::Item::Error(safe_error(
-                    request_id,
-                    "unavailable",
-                    "driver turn is unavailable",
+                ),
+                Err(ActorError::TurnAlreadyAdmitted) => publisher.error(
+                    "turn_already_admitted",
+                    "turn already admitted; attach to semantic replay",
+                    "admission",
+                    false,
+                ),
+                Err(
+                    ActorError::QueueFull
+                    | ActorError::TurnCapacity
+                    | ActorError::Retired
+                    | ActorError::Draining,
+                ) => publisher.error(
+                    "turn_admission_unavailable",
+                    "runtime cannot admit the turn",
+                    "admission",
+                    false,
+                ),
+                Err(_) => publisher.error(
+                    "turn_outcome_unknown",
+                    "driver turn outcome could not be confirmed",
                     "driver",
-                    true,
-                ))),
-            })],
-        };
-        Ok(Response::new(Box::pin(tokio_stream::iter(items))))
+                    false,
+                ),
+            }
+        });
+        Ok(Response::new(Box::pin(
+            tokio_stream::wrappers::ReceiverStream::new(receiver),
+        )))
     }
 
     async fn activate_driver_callback(
@@ -2075,7 +3014,7 @@ impl AgentSupervisor for HealthOnlyService {
             "callback_binding_sha256": hex_bytes(&request.callback_binding_sha256),
         });
         match handle.activate_driver(payload) {
-            Ok(response) => {
+            Ok(response) if response.ok => {
                 let mut capabilities = attached_runtime_capabilities();
                 capabilities.extend(driver_capabilities(response.payload.as_ref()));
                 Ok(Response::new(ActivateDriverCallbackResponse {
@@ -2089,6 +3028,26 @@ impl AgentSupervisor for HealthOnlyService {
                     ..Default::default()
                 }))
             }
+            Ok(response) => Ok(Response::new(ActivateDriverCallbackResponse {
+                capabilities: attached_runtime_capabilities(),
+                error: Some(match response.error {
+                    Some(error) => safe_error(
+                        request_id,
+                        &error.code,
+                        &error.safe_message,
+                        "driver",
+                        error.retryable,
+                    ),
+                    None => safe_error(
+                        request_id,
+                        "driver_protocol_error",
+                        "driver activation rejected",
+                        "driver",
+                        false,
+                    ),
+                }),
+                ..Default::default()
+            })),
             Err(crate::runtime_actor::ActorError::DriverNotAttached) => {
                 Ok(Response::new(ActivateDriverCallbackResponse {
                     capabilities: runtime_capabilities(),
@@ -2184,7 +3143,7 @@ pub async fn serve_unix_with_service(
     Ok(())
 }
 
-async fn shutdown_signal() {
+pub(crate) async fn shutdown_signal() {
     #[cfg(unix)]
     {
         let mut terminate =
@@ -2386,6 +3345,32 @@ mod tests {
             auth_replacement.runtime.expect("binding").runtime_id,
             first_binding.runtime_id
         );
+    }
+
+    #[tokio::test]
+    async fn owner_retirement_is_scope_bound_and_reopen_has_fresh_epoch() {
+        let service = HealthOnlyService::default();
+        let open = OpenOwnerRuntimeRequest {
+            meta: Some(meta("subject-a", "open")),
+            adapter_id: "mimo".into(),
+            projection_fingerprint: vec![7; 32],
+            expected_generation: 4,
+        };
+        let binding = service.open_owner_runtime(Request::new(open.clone())).await.unwrap().into_inner().runtime.unwrap();
+        let deny = service.retire_owner_runtime(Request::new(protocol::RetireOwnerRuntimeRequest {
+            meta: Some(meta("foreign", "foreign-retire")),
+            runtime: Some(binding.clone()),
+        })).await.unwrap().into_inner();
+        assert!(!deny.accepted);
+        assert_eq!(deny.error.unwrap().code, "stale_generation");
+        let retired = service.retire_owner_runtime(Request::new(protocol::RetireOwnerRuntimeRequest {
+            meta: Some(meta("subject-a", "retire")),
+            runtime: Some(binding.clone()),
+        })).await.unwrap().into_inner();
+        assert!(retired.accepted);
+        let reopened = service.open_owner_runtime(Request::new(open)).await.unwrap().into_inner().runtime.unwrap();
+        assert_ne!(binding.epoch, reopened.epoch);
+        assert_ne!(binding.runtime_id, reopened.runtime_id);
     }
 
     #[tokio::test]
@@ -2718,7 +3703,29 @@ mod tests {
             protocol::turn_stream_item::Item::Error(error) => {
                 assert_eq!(error.code, "malformed_request")
             }
-            protocol::turn_stream_item::Item::Event(_) => panic!("invalid mode reached driver"),
+            _ => panic!("invalid mode reached driver"),
+        }
+        let mut mode_mismatch = service
+            .run_turn(Request::new(TurnRequest {
+                meta: Some(meta("subject-turn", "request-mode-mismatch")),
+                turn: Some(protocol::TurnBinding {
+                    session: Some(session.clone()),
+                    run_id: "run-mode-mismatch".into(),
+                    turn_id: "turn-mode-mismatch".into(),
+                }),
+                mode: InteractionMode::Plan as i32,
+                prompt_json: br#"{"mode":"agent"}"#.to_vec(),
+                ..Default::default()
+            }))
+            .await
+            .expect("rpc")
+            .into_inner();
+        match mode_mismatch.next().await.expect("mode mismatch result").expect("item").item.expect("oneof") {
+            protocol::turn_stream_item::Item::Error(error) => {
+                assert_eq!(error.code, "malformed_request");
+                assert_eq!(error.safe_message, "turn prompt interaction mode does not match its binding");
+            }
+            _ => panic!("mode mismatch reached driver"),
         }
         let mut invalid_digest = service
             .run_turn(Request::new(TurnRequest {
@@ -2749,7 +3756,7 @@ mod tests {
             protocol::turn_stream_item::Item::Error(error) => {
                 assert_eq!(error.code, "malformed_request")
             }
-            protocol::turn_stream_item::Item::Event(_) => panic!("invalid digest reached driver"),
+            _ => panic!("invalid digest reached driver"),
         }
         let mut stream = service
             .run_turn(Request::new(TurnRequest {
@@ -2774,8 +3781,32 @@ mod tests {
         let item = stream.next().await.expect("turn result").expect("item");
         match item.item.expect("oneof") {
             protocol::turn_stream_item::Item::Error(error) => assert_eq!(error.code, "not_ready"),
-            protocol::turn_stream_item::Item::Event(_) => panic!("unexpected semantic event"),
+            _ => panic!("unexpected semantic event"),
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn native_profiles_are_private_and_bound_to_immutable_owner() {
+        use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+
+        let temp = tempfile::tempdir().expect("temp");
+        let root = temp.path().canonicalize().expect("canonical temp").join("native");
+        std::fs::DirBuilder::new().mode(0o700).create(&root).expect("root");
+        let mut owner = OwnerRef {
+            subject_id: "account-a".into(),
+            username: "alice".into(),
+            auth_generation: 1,
+        };
+        let first = native_driver_environment(&root, &owner, true).expect("first profile");
+        owner.username = "renamed".into();
+        assert_eq!(first, native_driver_environment(&root, &owner, true).expect("renamed profile"));
+        owner.subject_id = "account-b".into();
+        let second = native_driver_environment(&root, &owner, true).expect("second profile");
+        assert_ne!(first["OPENCLANK_HOME"], second["OPENCLANK_HOME"]);
+        assert_eq!(first["OPENCLANK_NATIVE_DRIVER"], "1");
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o755)).expect("permissions");
+        assert!(native_driver_environment(&root, &owner, true).is_err());
     }
 
     #[cfg(unix)]
@@ -2814,6 +3845,17 @@ while True:
         send({'schema_version': 1, 'request_id': request['request_id'], 'ok': True, 'event': 'accepted', 'payload': {'session_open': True}})
     elif command == 'restore_session':
         send({'schema_version': 1, 'request_id': request['request_id'], 'ok': True, 'event': 'accepted', 'payload': {'session_restored': True}})
+    elif command == 'read_session_messages':
+        assert request['session_id'] == 'session-driver'
+        assert request['payload'] == {'limit': 1}
+        send({'schema_version': 1, 'request_id': request['request_id'], 'ok': True, 'event': 'accepted', 'payload': {'messages': [{'id': 'msg_fixture', 'role': 'assistant', 'text': ['fixture text'], 'created_unix_ms': 10, 'truncated': False}], 'next_cursor': 'msg_fixture'}})
+    elif command == 'submit_turn' and request['payload'].get('stream'):
+        envelope = {'schema_version': 1, 'request_id': request['request_id'], 'ok': True}
+        identity = {key: request[key] for key in ('session_id', 'run_id', 'turn_id')}
+        send({**envelope, 'event': 'accepted', 'payload': {'stream': True}})
+        for sequence, text in enumerate(('α', 'B'), 1):
+            send({**envelope, 'event': 'turn_delta', 'payload': {**identity, 'sequence': sequence, 'part_id': 'part', 'kind': 'text', 'text': text}})
+        send({**envelope, 'event': 'turn_completed', 'payload': {**identity, 'sequence': 3}})
     elif command == 'submit_turn':
         send({'schema_version': 1, 'request_id': request['request_id'], 'ok': True, 'event': 'accepted', 'payload': {'events': [{'op': 'message_upsert', 'entity_kind': 'message', 'entity_id': request['turn_id'], 'payload': {'text': 'fixture event'}}]}})
     elif command == 'shutdown':
@@ -2880,6 +3922,35 @@ while True:
             .capabilities
             .iter()
             .any(|capability| capability.name == "semantic_transcript" && !capability.supported));
+        let page = service
+            .read_session_messages(Request::new(protocol::ReadSessionMessagesRequest {
+                meta: Some(meta("subject-driver", "request-page")),
+                session: Some(session.clone()),
+                limit: 1,
+                before: String::new(),
+            }))
+            .await
+            .expect("rpc")
+            .into_inner();
+        assert!(page.error.is_none());
+        assert_eq!(page.next_cursor, "msg_fixture");
+        assert_eq!(page.messages[0].text, ["fixture text"]);
+        assert_eq!(
+            page.messages[0].role,
+            protocol::session_text_message::Role::Assistant as i32
+        );
+        let foreign = service
+            .read_session_messages(Request::new(protocol::ReadSessionMessagesRequest {
+                meta: Some(meta("other-owner", "request-foreign-page")),
+                session: Some(session.clone()),
+                limit: 1,
+                before: String::new(),
+            }))
+            .await
+            .expect("rpc")
+            .into_inner();
+        assert_eq!(foreign.error.expect("cross-owner rejection").code, "stale_session");
+        assert!(foreign.messages.is_empty());
         let reopened = service
             .open_session(Request::new(OpenSessionRequest {
                 meta: Some(meta("subject-driver", "request-session-reopen")),
@@ -2912,23 +3983,24 @@ while True:
             .expect("rpc")
             .into_inner();
         assert!(restored.error.is_none());
+        let mut request = TurnRequest {
+            meta: Some(meta("subject-driver", "request-turn")),
+            turn: Some(protocol::TurnBinding {
+                session: Some(session),
+                run_id: "run-driver".into(),
+                turn_id: "turn-driver".into(),
+            }),
+            mode: 3,
+            prompt_json: br#"{"prompt":"hello"}"#.to_vec(),
+            prompt_sha256: Sha256::digest(br#"{"prompt":"hello"}"#).to_vec(),
+            transcript_sha256: Vec::new(),
+            transcript_revision: 0,
+            plan_sha256: Vec::new(),
+            plan_revision: 0,
+            driver_config_json: Vec::new(),
+        };
         let mut turn = service
-            .run_turn(Request::new(TurnRequest {
-                meta: Some(meta("subject-driver", "request-turn")),
-                turn: Some(protocol::TurnBinding {
-                    session: Some(session),
-                    run_id: "run-driver".into(),
-                    turn_id: "turn-driver".into(),
-                }),
-                mode: 3,
-                prompt_json: br#"{"prompt":"hello"}"#.to_vec(),
-                prompt_sha256: Sha256::digest(br#"{"prompt":"hello"}"#).to_vec(),
-                transcript_sha256: Vec::new(),
-                transcript_revision: 0,
-                plan_sha256: Vec::new(),
-                plan_revision: 0,
-                driver_config_json: Vec::new(),
-            }))
+            .run_turn(Request::new(request.clone()))
             .await
             .expect("rpc")
             .into_inner();
@@ -2940,6 +4012,95 @@ while True:
                 assert_eq!(event.seq, 1);
             }
             protocol::turn_stream_item::Item::Error(error) => panic!("unexpected error: {error:?}"),
+            _ => panic!("unexpected callback"),
         }
+        let mut duplicate = service
+            .run_turn(Request::new(request.clone()))
+            .await
+            .expect("duplicate response")
+            .into_inner();
+        let item = duplicate
+            .next()
+            .await
+            .expect("duplicate item")
+            .expect("item");
+        assert!(matches!(
+            item.item.expect("duplicate oneof"),
+            protocol::turn_stream_item::Item::Error(error) if error.code == "turn_already_admitted" && !error.retryable
+        ));
+        assert!(duplicate.next().await.is_none());
+
+        let binding = request.turn.as_mut().expect("turn binding");
+        binding.turn_id = "turn-stream".into();
+        request.prompt_json = br#"{"stream":true}"#.to_vec();
+        request.prompt_sha256 = Sha256::digest(&request.prompt_json).to_vec();
+        let stable_session = binding.session.clone();
+        let mut stream = service
+            .run_turn(Request::new(request))
+            .await
+            .expect("stream response")
+            .into_inner();
+        let first = stream
+            .next()
+            .await
+            .expect("first delta")
+            .expect("stream item");
+        assert!(matches!(first.item,
+            Some(protocol::turn_stream_item::Item::Event(event))
+            if event.op == "text_append" && event.seq == 2));
+        drop(stream);
+
+        let foreign_cancel = service
+            .cancel_turn(Request::new(protocol::CancelTurnRequest {
+                meta: Some(meta("foreign-subject", "foreign-cancel")),
+                turn: Some(protocol::TurnBinding {
+                    session: stable_session.clone(),
+                    run_id: "run-driver".into(),
+                    turn_id: "turn-stream".into(),
+                }),
+            }))
+            .await
+            .expect("cancel response")
+            .into_inner();
+        assert!(!foreign_cancel.accepted);
+        assert_eq!(foreign_cancel.error.expect("cancel failure").code, "stale_turn");
+
+        let mut replayed = false;
+        for _ in 0..50 {
+            let replay = service
+                .attach_semantic(Request::new(protocol::AttachSemanticRequest {
+                    meta: Some(meta("subject-driver", "request-replay")),
+                    session: stable_session.clone(),
+                    semantic_epoch: restored.semantic_epoch.clone(),
+                    since_seq: 2,
+                    grade: "delta".into(),
+                }))
+                .await
+                .expect("replay response")
+                .into_inner();
+            let items = replay.collect::<Vec<_>>().await;
+            if items.len() == 2 {
+                let operations = items
+                    .into_iter()
+                    .map(|item| match item.expect("replay item").item {
+                        Some(protocol::semantic_stream_item::Item::Event(event)) => {
+                            (event.op, event.seq, event.append_offset_utf8_bytes)
+                        }
+                        _ => panic!("unexpected replay error"),
+                    })
+                    .collect::<Vec<_>>();
+                assert_eq!(
+                    operations,
+                    vec![("text_append".into(), 3, 2), ("run_completed".into(), 4, 0)]
+                );
+                replayed = true;
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        assert!(
+            replayed,
+            "disconnected stream did not retain its terminal result"
+        );
     }
 }

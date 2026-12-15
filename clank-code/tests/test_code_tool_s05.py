@@ -213,9 +213,10 @@ def test_actual_registry_lifetools_schema_and_plan_mode_are_read_only(broker):
     assert "search_code" in known_tool_names() and "search_code" in PLAN_MODE_READONLY_TOOLS
     assert "search_code" not in plan_mode_disabled_tools()
     advertised = [tool for tool in lifetools_server._build_tool_list() if tool.name == "search_code"]
-    assert len(advertised) == 1 and advertised[0].inputSchema == schemas[0]["parameters"]
+    assert len(advertised) == 1 and advertised[0].input_schema == schemas[0]["parameters"]
     assert not {"owner", "root", "workspace_id", "action"} & schemas[0]["parameters"]["properties"].keys()
-    assert "pipeline" not in schemas[0]["parameters"]["properties"]["operation"]["enum"]
+    from src.openclank.code_query import OPERATIONS
+    assert set(schemas[0]["parameters"]["properties"]["operation"]["enum"]) == OPERATIONS | {"library_api"}
     assert function_call_to_tool_block("search_code", '{"operation":"catalog"}').tool_type == "search_code"
 
 

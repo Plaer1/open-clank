@@ -1,6 +1,7 @@
 # Keep reusable material stable
 
-- Where the provider uses prefix matching, stable shared material early in a request can preserve more reuse; variable material early can break that prefix.
+Imagine sending ten questions about the same handbook. If the provider reuses identical text at the start of a request, putting the handbook first leaves a shared beginning across the ten questions. Moving a different date to the first line changes that beginning.
+
 - Tool definitions, settings and rendered instructions can affect eligibility. Reusing a session does not guarantee a hit.
 - Do not move instructions across authority roles just to optimize caching.
 

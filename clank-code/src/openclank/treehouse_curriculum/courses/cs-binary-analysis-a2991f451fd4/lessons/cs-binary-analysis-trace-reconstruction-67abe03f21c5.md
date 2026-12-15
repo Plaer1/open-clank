@@ -1,5 +1,7 @@
 # Challenge a reconstructed expression
 
+A trace records selected events from one run. Suppose an input of 4 produces 8. Both doubling and adding 4 fit that observation. A second observation, such as 5 producing 10, can distinguish these proposals.
+
 - Supplied hand-authored excerpt, not a recorded disassembler run. SP+12 contains input x, a 32-bit integer in0…100.
 - Instruction meanings below are givens; this is not a complete function/prologue.
 

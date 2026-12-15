@@ -70,13 +70,15 @@ async def dispatch(bridge, request, digest):
     if (not auth or not barrier or not repository or not callable(factory) or not history or not worker or not session
             or not holder or process is None or type(generation) is not int or not owner_admission
             or execution.get('ownerAdmissionBarrier') is not barrier or execution.get('ownerAdmissionAccount') != account
-            or not isinstance(workspace,str) or not isinstance(workspace_id,str) or not workspace_id
+            or not isinstance(workspace,str) or not isinstance(workspace_id,str)
             or session.owner != owner or getattr(session,'incognito',False) or getattr(session,'archived',False)
             or binding.get('owner') != owner or chat != entry.get('stableChatID') or workspace_id != entry.get('authorityWorkspaceID')):
         return refused
+    # Personal receipts are qualified by the chat. Files grants still receive the actual empty workspace ID.
+    receipt_scope = workspace_id or 'personal:' + chat
     files_binding = resolve_owned_workspace(repository,workspace_id=workspace_id,owner_username=owner,auth_manager=auth,
-                                             purpose='agent_workspace',observation_only=True)
-    if files_binding.path != workspace: return refused
+                                             purpose='agent_workspace',observation_only=True) if workspace_id else None
+    if files_binding and files_binding.path != workspace: return refused
     files_generation = repository.generation(); policy_context = ProviderContext(account,owner,files_generation,False,workspace_id)
     facade = factory(SimpleNamespace(app=SimpleNamespace(state=state)),policy_context); provider = facade._providers.get('host')
     if provider is None: return refused
@@ -115,7 +117,7 @@ async def dispatch(bridge, request, digest):
                             and worker._bridge is bridge and worker._proc is process and worker.is_alive() and worker.installed_generation==generation
                             and bridge._managed_provider_generation==holder and getattr(getattr(worker,'_managed_callbacks',None),'holder_id',None)==holder
                             and repository.generation()==files_generation and manager.get_session(chat) is session and session.owner==owner
-                            and getattr(session,'workspace_id',None)==workspace_id and not getattr(session,'incognito',False)
+                            and (getattr(session,'workspace_id',None) or '')==workspace_id and not getattr(session,'incognito',False)
                             and not getattr(session,'archived',False) and bridge._turns.get(root_session) is root_state
                             and root_state.root_operation_id==identity['rootOperationID'] and not getattr(root_state,'provider_root_closing',False)
                             and (not is_public_blocked_tool(canonical) or bool(auth.is_admin(owner)) or is_scoped_file_tool_allowed(canonical,owner)))
@@ -125,7 +127,7 @@ async def dispatch(bridge, request, digest):
                     try:
                         if not current_sync() or not await barrier.is_live(owner,owner_admission): return False
                         if await bridge._handle_session_binding_read({'sessionID':root_session}) != original_binding_value: return False
-                        if resolve_owned_workspace(repository,workspace_id=workspace_id,owner_username=owner,auth_manager=auth,
+                        if workspace_id and resolve_owned_workspace(repository,workspace_id=workspace_id,owner_username=owner,auth_manager=auth,
                                 purpose='agent_workspace',observation_only=True) != files_binding: return False
                         response = await worker.session_background_start_source_request(chat,root_session,workspace,source,owner=owner,_mode='file-mutation')
                         return response.status_code==200 and response.json()=={'state':'current','argsSHA256':digest} and current_sync()
@@ -144,23 +146,23 @@ async def dispatch(bridge, request, digest):
                             'execution_revision':identity['executionRevision'],'inner_turn_id':identity['innerTurnID'],
                             'tool_call_id':request['toolCallID'],'assistant_message_id':request['messageID']}
                         if observed['kind'] == 'create':
-                            recovery,native_binding,receipt = managed_create_binding(account=account,workspace=workspace_id,session=chat,
+                            recovery,native_binding,receipt = managed_create_binding(account=account,workspace=receipt_scope,session=chat,
                                 origin=origin,invocation_digest=digest,path=observed['path'],parent_revision=observed['parent_revision'],content=observed['content'])
                             operation,request_digest = recovery['operation_id'],recovery['request_digest']
                         else:
                             recovery = None
-                            operation,request_digest,native_binding,receipt = original_binding(account=account,workspace=workspace_id,
+                            operation,request_digest,native_binding,receipt = original_binding(account=account,workspace=receipt_scope,
                                 origin=origin,invocation_digest=digest,path=observed['path'],expected=observed['expected'],content=observed['content'])
                         client = OrdinaryWriterClient(owner,workspace,workspace_id=workspace_id,chat_id=chat,
                             history_root_id=observed['root']['root_id'],history_root_path=observed['root']['root'],account_id=account,
                             origin=origin,canonical_tool=canonical,operation_id=operation,native_digest=native_binding['request_digest'],
                             invocation_digest=digest,target=observed['path'],current_sync=current_sync)
                         if recovery is not None:
-                            owned = await prepare_managed_create(client=client,repository=repository,account=account,workspace=workspace_id,
+                            owned = await prepare_managed_create(client=client,repository=repository,account=account,workspace=receipt_scope,
                                 session=chat,generation=files_generation,path=observed['path'],content=observed['content'],current=current,
                                 recovery=recovery,binding=native_binding,receipt=receipt)
                         else:
-                            owned = await prepare(client=client,repository=repository,account=account,workspace=workspace_id,
+                            owned = await prepare(client=client,repository=repository,account=account,workspace=receipt_scope,
                                 generation=files_generation,path=observed['path'],content=observed['content'],current=current,
                                 operation=operation,request_digest=request_digest,binding=native_binding,receipt=receipt)
                         if owned is None: return unknown

@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_bundled_theme_fonts_are_woff2():
-    for name in ("LigaComicMono-Regular.woff2", "ComicClankMono-Bold-Wordmark.woff2"):
+    for name in ("ComicClank-Regular.woff2", "ComicClankMono-Regular.woff2", "ComicClankMono-Bold-Wordmark.woff2"):
         with (ROOT / "static/fonts" / name).open("rb") as font:
             assert font.read(4) == b"wOF2"
 

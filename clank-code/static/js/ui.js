@@ -1,3 +1,4 @@
+import { copyOrSelectText } from './clipboard-text.js';
 import { uiIcon, setUiIconText, mountUiIcons } from './uiIcons.js';
 // static/js/ui.js
 
@@ -10,6 +11,11 @@ import * as Modals from './modalManager.js';
 import spinnerModule from './spinner.js';
 import { registerMenuDismiss, dismissTopMenu, dismissOrRemove } from './escMenuStack.js';
 import { nextToolWindowZ, topToolWindowZ } from './toolWindowZOrder.js';
+import { styledConfirm, styledPrompt, configureDialogs } from './dialogPrimitives.js';
+import { frameTask } from './frameTask.js';
+import { FEEL, smoothing } from './interactionFeel.js';
+import { MAX_FRAME_STEP_MS } from './graphics/scene-owner.js';
+import { filesPaneForTarget, foregroundToolWindow } from './editor/filesPaneContext.js';
 
 let toastEl = null;
 let autoScrollEnabled = true;
@@ -20,7 +26,6 @@ let _lastPointerClientX = null;
 let _lastPointerClientY = null;
 
 // Smooth scroll state
-let _scrollRafId = null;
 let _scrollBox = null;
 
 function _isTextEditingTarget(target) {
@@ -223,20 +228,9 @@ if (typeof document !== 'undefined') _initHoverCardSpaceToggle();
  * Copy text to clipboard
  */
 export async function copyToClipboard(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    showToast('Copied');
-  }
-  catch {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0';
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    document.body.removeChild(ta);
-    showToast('Copied');
-  }
+  const copied = await copyOrSelectText(text);
+  if (copied) showToast('Copied');
+  return copied;
 }
 
 // Wire swipe-to-dismiss on the shared toast element. Runs once, the first
@@ -288,7 +282,7 @@ function _wireToastSwipe(el) {
         el.classList.add('exiting');
         el.style.transform = '';
         el.style.opacity = '';
-      }, 180);
+      }, FEEL.toastFlingMs);
     } else {
       // Snap back to rest.
       el.style.transform = '';
@@ -299,30 +293,34 @@ function _wireToastSwipe(el) {
   el.addEventListener('touchcancel', endSwipe);
 }
 
-/**
- * Show success toast message
- */
-export function showToast(msg, durationOrOpts) {
+function _hideToast() {
+  clearTimeout(toastEl._hideTimer);
+  // `exiting` makes the CSS rule slide the toast off to the LEFT instead of
+  // back to the right (where it came from).
+  toastEl.classList.add('exiting');
+  toastEl.classList.remove('show');
+  // An action toast sets pointer-events to 'auto' for its button; reset it so
+  // a toast that slid away cannot intercept clicks near the top-right.
+  toastEl.style.pointerEvents = '';
+}
+
+// The one toast. `kind` is 'status' (showToast) or 'error' (showError); the
+// two differ in colour, default duration, how the action button looks and how
+// urgently a screen reader announces them.
+function _showToastOfKind(kind, msg, { duration, action, onAction, actionHint, actionIcon, leadingIcon } = {}) {
   if (!toastEl) {
     toastEl = document.getElementById('toast');
   }
+  const isError = kind === 'error';
   _wireToastSwipe(toastEl);
+  // The previous toast's spinner stops with the toast it belonged to.
+  toastEl._spinner?.destroy();
+  toastEl._spinner = null;
   toastEl.textContent = '';
-  toastEl.classList.remove('error');
+  toastEl.classList.toggle('error', isError);
+  toastEl.setAttribute('role', isError ? 'alert' : 'status');
+  toastEl.setAttribute('aria-live', isError ? 'assertive' : 'polite');
 
-  let duration = 1200, actionLabel = null, onAction = null, actionHint = null, actionIcon = null, leadingIcon = null;
-  if (typeof durationOrOpts === 'object' && durationOrOpts) {
-    duration = durationOrOpts.duration || 5000;
-    actionLabel = durationOrOpts.action;
-    onAction = durationOrOpts.onAction;
-    actionHint = durationOrOpts.actionHint || null;
-    actionIcon = durationOrOpts.actionIcon || null;
-    leadingIcon = durationOrOpts.leadingIcon || null;
-  } else if (typeof durationOrOpts === 'number') {
-    duration = durationOrOpts;
-  }
-
-  const textSpan = document.createElement('span');
   if (leadingIcon === 'check') {
     const icon = document.createElement('span');
     icon.className = 'toast-checkmark';
@@ -330,44 +328,56 @@ export function showToast(msg, durationOrOpts) {
     toastEl.appendChild(icon);
   } else if (leadingIcon === 'spinner') {
     const wp = spinnerModule.createWhirlpool(14);
+    toastEl._spinner = wp;
     const icon = wp.element;
     icon.classList.add('toast-whirlpool');
     icon.style.cssText = 'width:14px;height:14px;margin:0 8px 0 0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;';
     toastEl.appendChild(icon);
   }
+  const textSpan = document.createElement('span');
   textSpan.textContent = msg;
   toastEl.appendChild(textSpan);
 
-  if (actionLabel && onAction) {
-    // Wrap the action in a small column so we can stack a Ctrl-Z-style hint
-    // directly under the button.
-    const stack = document.createElement('span');
-    stack.style.cssText = 'display:inline-flex;flex-direction:column;align-items:center;gap:1px;margin-left:10px;line-height:1;';
-
+  if (action && typeof onAction === 'function') {
     const btn = document.createElement('button');
+    btn.type = 'button';
     if (actionIcon) {
       btn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px;">${actionIcon}<span></span></span>`;
-      btn.querySelector('span span').textContent = actionLabel;
+      btn.querySelector('span span').textContent = action;
     } else {
-      btn.textContent = actionLabel;
+      btn.textContent = action;
     }
-    btn.style.cssText = 'padding:2px 10px;border:1px solid var(--fg);border-radius:4px;background:none;color:var(--fg);cursor:pointer;font-size:12px;pointer-events:auto;display:inline-flex;align-items:center;';
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       e.preventDefault();
       toastEl.classList.remove('show');
-      onAction();
+      if (!isError) { onAction(); return; }
+      // An error toast is finished once its recovery action is chosen; a
+      // failing action reports itself.
+      clearTimeout(toastEl._hideTimer);
+      toastEl.style.pointerEvents = '';
+      Promise.resolve(onAction()).catch((error) => showError(error?.message || 'Recovery action failed'));
     });
-    stack.appendChild(btn);
-
-    if (actionHint && window.innerWidth > 768) {
-      const hint = document.createElement('span');
-      hint.textContent = actionHint;
-      hint.style.cssText = 'font-size:9px;opacity:0.55;letter-spacing:0.4px;text-transform:uppercase;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin-top:1px;pointer-events:none;';
-      stack.appendChild(hint);
+    if (isError) {
+      btn.className = 'toast-error-action';
+      btn.setAttribute('aria-label', actionHint || action);
+      btn.style.cssText = 'padding:2px 10px;margin-left:10px;border:1px solid currentColor;border-radius:4px;background:none;color:inherit;cursor:pointer;font-size:12px;pointer-events:auto;';
+      toastEl.appendChild(btn);
+    } else {
+      // Wrap the action in a small column so we can stack a Ctrl-Z-style hint
+      // directly under the button.
+      const stack = document.createElement('span');
+      stack.style.cssText = 'display:inline-flex;flex-direction:column;align-items:center;gap:1px;margin-left:10px;line-height:1;';
+      btn.style.cssText = 'padding:2px 10px;border:1px solid var(--fg);border-radius:4px;background:none;color:var(--fg);cursor:pointer;font-size:12px;pointer-events:auto;display:inline-flex;align-items:center;';
+      stack.appendChild(btn);
+      if (actionHint && window.innerWidth > 768) {
+        const hint = document.createElement('span');
+        hint.textContent = actionHint;
+        hint.style.cssText = 'font-size:9px;opacity:0.55;letter-spacing:0.4px;text-transform:uppercase;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin-top:1px;pointer-events:none;';
+        stack.appendChild(hint);
+      }
+      toastEl.appendChild(stack);
     }
-
-    toastEl.appendChild(stack);
     toastEl.style.pointerEvents = 'auto';
   } else {
     toastEl.style.pointerEvents = '';
@@ -383,10 +393,7 @@ export function showToast(msg, durationOrOpts) {
   closeBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     e.preventDefault();
-    clearTimeout(toastEl._hideTimer);
-    toastEl.classList.add('exiting');
-    toastEl.classList.remove('show');
-    toastEl.style.pointerEvents = '';
+    _hideToast();
   });
   toastEl.appendChild(closeBtn);
 
@@ -397,91 +404,39 @@ export function showToast(msg, durationOrOpts) {
   toastEl.classList.remove('exiting');
   toastEl.classList.add('show');
   clearTimeout(toastEl._hideTimer);
-  toastEl._hideTimer = setTimeout(() => {
-    // Add `exiting` so the CSS rule slides it off to the LEFT instead of
-    // back to the right (where it came from). We piggyback on the same
-    // .toast base; .exiting overrides the resting transform.
-    toastEl.classList.add('exiting');
-    toastEl.classList.remove('show');
-    // Reset pointer-events so an action-toast (which sets it to 'auto'
-    // for its clickable button) doesn't leave the toast intercepting
-    // clicks after it's slid away. Was previously only cleared on the
-    // NEXT plain toast, so a lingering action-toast could appear to
-    // "lock" interaction near the top-right.
-    toastEl.style.pointerEvents = '';
-  }, duration);
+  toastEl._hideTimer = setTimeout(_hideToast, duration);
 }
 
 /**
- * Show error toast message
+ * Show success toast message. The second argument is a duration in
+ * milliseconds (default 1200) or options
+ * { duration = 5000, action, onAction, actionHint, actionIcon, leadingIcon }.
+ */
+export function showToast(msg, durationOrOpts) {
+  const options = typeof durationOrOpts === 'object' && durationOrOpts ? durationOrOpts : {};
+  const duration = options === durationOrOpts ? options.duration || 5000
+    : typeof durationOrOpts === 'number' ? durationOrOpts : 1200;
+  _showToastOfKind('status', msg, { ...options, duration });
+}
+
+/**
+ * Show error toast message. Options: { duration = 6000, action, onAction, actionHint }.
  */
 export function showError(msg, options = {}) {
-  if (!toastEl) {
-    toastEl = document.getElementById('toast');
-  }
-  _wireToastSwipe(toastEl);
-  toastEl.textContent = '';
-  toastEl.classList.add('error');
-  toastEl.style.left = '';
-  toastEl.style.transform = '';
-  toastEl.classList.remove('exiting');
-  toastEl.classList.add('show');
-  clearTimeout(toastEl._hideTimer);
-
-  const textSpan = document.createElement('span');
-  textSpan.textContent = msg;
-  toastEl.appendChild(textSpan);
-
-  if (options.action && typeof options.onAction === 'function') {
-    const action = document.createElement('button');
-    action.type = 'button';
-    action.className = 'toast-error-action';
-    action.textContent = options.action;
-    action.setAttribute('aria-label', options.actionHint || options.action);
-    action.style.cssText = 'padding:2px 10px;margin-left:10px;border:1px solid currentColor;border-radius:4px;background:none;color:inherit;cursor:pointer;font-size:12px;pointer-events:auto;';
-    action.addEventListener('click', (event) => {
-      event.stopPropagation();
-      event.preventDefault();
-      clearTimeout(toastEl._hideTimer);
-      toastEl.classList.remove('show');
-      Promise.resolve(options.onAction()).catch((error) => {
-        showError(error?.message || 'Recovery action failed');
-      });
-    });
-    toastEl.appendChild(action);
-    toastEl.style.pointerEvents = 'auto';
-  } else {
-    toastEl.style.pointerEvents = '';
-  }
-
-  const closeBtn = document.createElement('button');
-  closeBtn.type = 'button';
-  closeBtn.className = 'toast-close-btn';
-  closeBtn.setAttribute('aria-label', 'Dismiss');
-  closeBtn.title = 'Dismiss';
-  closeBtn.innerHTML = uiIcon('close', 14);
-  closeBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    e.preventDefault();
-    clearTimeout(toastEl._hideTimer);
-    toastEl.classList.add('exiting');
-    toastEl.classList.remove('show');
-    toastEl.style.pointerEvents = '';
+  _showToastOfKind('error', msg, {
+    duration: Number(options.duration) > 0 ? Number(options.duration) : 6000,
+    action: options.action, onAction: options.onAction, actionHint: options.actionHint,
   });
-  toastEl.appendChild(closeBtn);
-
-  toastEl._hideTimer = setTimeout(() => {
-    toastEl.classList.add('exiting');
-    toastEl.classList.remove('show');
-    toastEl.style.pointerEvents = '';
-  }, Number(options.duration) > 0 ? Number(options.duration) : 6000);
 }
 
 /**
- * Smooth-scroll chat history to bottom using rAF lerp.
+ * Smooth-scroll chat history to bottom: a lerp on the frame clock whose pace
+ * is a time constant, so it is the same at any refresh rate.
  * Throttled during streaming so it doesn't fight user scrolling.
  */
 let _scrollThrottleTimer = null;
+let _scrollLastStep = 0;
+const _scrollTask = typeof document !== 'undefined' ? frameTask(_smoothScrollStep) : null;
 export function scrollHistory() {
   if (!autoScrollEnabled) return;
   if (!_scrollBox) {
@@ -490,37 +445,33 @@ export function scrollHistory() {
   // Throttle: only start a new scroll animation every 500ms
   if (_scrollThrottleTimer) return;
   _scrollThrottleTimer = setTimeout(() => { _scrollThrottleTimer = null; }, 500);
-  if (!_scrollRafId) {
-    _scrollRafId = requestAnimationFrame(_smoothScrollStep);
+  if (!_scrollTask.pending) {
+    _scrollLastStep = 0;
+    _scrollTask.request();
   }
 }
 
-function _smoothScrollStep() {
+function _smoothScrollStep(time) {
   const box = _scrollBox;
-  if (!box || !autoScrollEnabled) {
-    _scrollRafId = null;
-    return;
-  }
+  if (!box || !autoScrollEnabled) return;
   const target = box.scrollHeight - box.clientHeight;
   const current = box.scrollTop;
   const diff = target - current;
 
   // If user scrolled up significantly, don't force them down
-  if (diff > 300) {
-    _scrollRafId = null;
-    return;
-  }
+  if (diff > 300) return;
 
   if (diff <= 1) {
     box.scrollTop = target;
-    _scrollRafId = null;
     return;
   }
 
-  // Lerp: gentle catch-up
-  const factor = window.innerWidth <= 768 ? 0.4 : 0.2;
-  box.scrollTop = current + diff * factor;
-  _scrollRafId = requestAnimationFrame(_smoothScrollStep);
+  // Lerp: gentle catch-up. The first step counts as one 60 Hz frame.
+  const delta = _scrollLastStep ? Math.min(MAX_FRAME_STEP_MS, Math.max(0, time - _scrollLastStep)) : 1000 / 60;
+  _scrollLastStep = time;
+  const tau = window.innerWidth <= 768 ? FEEL.scrollFollowTouchTau : FEEL.scrollFollowTau;
+  box.scrollTop = current + diff * smoothing(delta, tau);
+  _scrollTask.request();
 }
 
 /**
@@ -554,39 +505,15 @@ export function getAutoScroll() {
  * Auto-resize textarea based on content
  */
 export function autoResize(textarea) {
+  if (!textarea) return;
   const style = getComputedStyle(textarea);
-  const lineHeight = parseFloat(style.lineHeight) || 20;
-  const isMobile = window.innerWidth <= 768;
-  const maxHeight = isMobile ? 150 : lineHeight * 8;
-
-  // Use a hidden clone to measure without disrupting the real textarea
-  let clone = textarea._resizeClone;
-  if (!clone) {
-    clone = textarea.cloneNode(false);
-    clone.removeAttribute('id');
-    clone.removeAttribute('name');
-    clone.removeAttribute('autofocus');
-    clone.removeAttribute('required');
-    clone.tabIndex = -1;
-    clone.setAttribute('aria-hidden','true');
-    clone.style.cssText = 'min-height:0;max-height:none;min-width:0;resize:none;';
-    clone.style.position = 'absolute';
-    clone.style.visibility = 'hidden';
-    clone.style.height = '0';
-    clone.style.transition = 'none';
-    clone.style.overflow = 'hidden';
-    clone.style.pointerEvents = 'none';
-    clone.style.zIndex = '-1';
-    textarea.parentNode.appendChild(clone);
-    textarea._resizeClone = clone;
-  }
-  for (const property of ['font','lineHeight','letterSpacing','padding','border','boxSizing','whiteSpace','overflowWrap','wordBreak']) clone.style[property] = style[property];
-  clone.style.width = textarea.offsetWidth + 'px';
-  clone.value = textarea.value;
-  clone.style.height = '0';
-  const newHeight = Math.min(Math.max(clone.scrollHeight, lineHeight), maxHeight);
-  textarea.style.height = newHeight + 'px';
-  textarea.style.overflow = clone.scrollHeight > textarea.clientHeight ? 'auto' : 'hidden';
+  if (style.fieldSizing === 'content' || !textarea.clientWidth) return;
+  const scrollTop = textarea.scrollTop;
+  const border = style.boxSizing === 'border-box'
+    ? parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth) : 0;
+  textarea.style.height = '0px';
+  textarea.style.height = Math.ceil(textarea.scrollHeight + border) + 'px';
+  textarea.scrollTop = scrollTop;
 }
 
 /**
@@ -611,206 +538,11 @@ export function el(id) {
   return document.getElementById(id);
 }
 
-/**
- * Styled confirm dialog — replaces native browser confirm().
- * Returns a Promise<boolean|'alternate'>. Existing two-button callers only
- * receive true/false; callers that pass alternateText can detect the third
- * action via the string 'alternate'.
- */
-export function styledConfirm(message, { confirmText = 'Confirm', cancelText = 'Cancel', alternateText = '', title = 'Confirm', danger = false } = {}) {
-  return new Promise(resolve => {
-    // Reuse or create the modal
-    let overlay = document.getElementById('styled-confirm-overlay');
-    if (!overlay) {
-      overlay = document.createElement('div');
-      overlay.id = 'styled-confirm-overlay';
-      overlay.className = 'modal';
-      overlay.innerHTML =
-        '<div class="modal-content styled-confirm-box" role="dialog" aria-modal="true" aria-labelledby="styled-confirm-title" aria-describedby="styled-confirm-msg">' +
-          '<div class="modal-header"><h4 id="styled-confirm-title">Confirm</h4></div>' +
-          '<div class="modal-body"><p id="styled-confirm-msg"></p></div>' +
-          '<div class="modal-footer">' +
-            '<button id="styled-confirm-cancel"></button>' +
-            '<button id="styled-confirm-alt" style="display:none;"></button>' +
-            '<button id="styled-confirm-ok"></button>' +
-          '</div>' +
-        '</div>';
-      document.body.appendChild(overlay);
-    }
-
-    const msgEl = document.getElementById('styled-confirm-msg');
-    const titleEl = document.getElementById('styled-confirm-title');
-    const okBtn = document.getElementById('styled-confirm-ok');
-    const cancelBtn = document.getElementById('styled-confirm-cancel');
-    let altBtn = document.getElementById('styled-confirm-alt');
-    if (!altBtn) {
-      altBtn = document.createElement('button');
-      altBtn.id = 'styled-confirm-alt';
-      okBtn.parentNode.insertBefore(altBtn, okBtn);
-    }
-
-    if (titleEl) titleEl.textContent = title || 'Confirm';
-    msgEl.textContent = message;
-    setUiIconText(okBtn, 'check', confirmText);
-    setUiIconText(cancelBtn, 'close', cancelText);
-    altBtn.textContent = alternateText || '';
-    okBtn.className = danger ? 'confirm-btn confirm-btn-danger' : 'confirm-btn confirm-btn-primary';
-    cancelBtn.className = 'confirm-btn confirm-btn-secondary';
-    altBtn.className = 'confirm-btn confirm-btn-secondary';
-    altBtn.style.display = alternateText ? '' : 'none';
-
-    // Remember what had focus so we can restore it when the dialog closes.
-    const _prevFocus = document.activeElement;
-    overlay.classList.remove('hidden');
-    overlay.style.display = '';
-
-    function cleanup(result) {
-      overlay.classList.add('hidden');
-      overlay.style.display = 'none';
-      okBtn.removeEventListener('click', onOk);
-      cancelBtn.removeEventListener('click', onCancel);
-      altBtn.removeEventListener('click', onAlt);
-      overlay.removeEventListener('click', onBackdrop);
-      document.removeEventListener('keydown', onKey);
-      try { _prevFocus && _prevFocus.focus && _prevFocus.focus(); } catch {}
-      resolve(result);
-    }
-    function onOk() { cleanup(true); }
-    function onAlt() { cleanup('alternate'); }
-    function onCancel() { cleanup(false); }
-    function onBackdrop(e) { if (e.target === overlay) cleanup(false); }
-    function onKey(e) {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        const f = alternateText ? [cancelBtn, altBtn, okBtn] : [cancelBtn, okBtn];
-        const i = f.indexOf(document.activeElement);
-        const dir = e.key === 'ArrowRight' ? 1 : -1;
-        f[(i + dir + f.length) % f.length].focus();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-        cleanup(false);
-      } else if (e.key === 'Tab') {
-        // Trap focus inside the dialog so Tab can't wander to the page behind.
-        e.preventDefault();
-        const f = alternateText ? [cancelBtn, altBtn, okBtn] : [cancelBtn, okBtn];
-        const i = f.indexOf(document.activeElement);
-        const n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i >= f.length - 1 ? 0 : i + 1);
-        f[n].focus();
-      }
-    }
-
-    okBtn.addEventListener('click', onOk);
-    altBtn.addEventListener('click', onAlt);
-    cancelBtn.addEventListener('click', onCancel);
-    overlay.addEventListener('click', onBackdrop);
-    document.addEventListener('keydown', onKey);
-    okBtn.focus();
-  });
-}
-
-/**
- * Styled text-input prompt — drop-in replacement for window.prompt().
- * Resolves to the trimmed string the user typed, or null on Cancel / Escape / backdrop.
- */
-export function styledPrompt(message, {
-  title = 'Name',
-  defaultValue = '',
-  placeholder = '',
-  confirmText = 'Save',
-  cancelText = 'Cancel',
-  maxLength = 80,
-} = {}) {
-  return new Promise(resolve => {
-    let overlay = document.getElementById('styled-prompt-overlay');
-    if (!overlay) {
-      overlay = document.createElement('div');
-      overlay.id = 'styled-prompt-overlay';
-      overlay.className = 'modal';
-      overlay.innerHTML =
-        '<div class="modal-content styled-confirm-box styled-prompt-box" role="dialog" aria-modal="true" aria-labelledby="styled-prompt-title" aria-describedby="styled-prompt-msg">' +
-          '<div class="modal-header"><h4 id="styled-prompt-title"></h4></div>' +
-          '<div class="modal-body">' +
-            '<p id="styled-prompt-msg"></p>' +
-            '<input type="text" id="styled-prompt-input" class="styled-prompt-input" />' +
-          '</div>' +
-          '<div class="modal-footer">' +
-            '<button id="styled-prompt-cancel" class="confirm-btn confirm-btn-secondary"></button>' +
-            '<button id="styled-prompt-ok" class="confirm-btn confirm-btn-primary"></button>' +
-          '</div>' +
-        '</div>';
-      document.body.appendChild(overlay);
-    }
-
-    const titleEl = document.getElementById('styled-prompt-title');
-    const msgEl = document.getElementById('styled-prompt-msg');
-    const input = document.getElementById('styled-prompt-input');
-    const okBtn = document.getElementById('styled-prompt-ok');
-    const cancelBtn = document.getElementById('styled-prompt-cancel');
-
-    titleEl.textContent = title;
-    msgEl.textContent = message || '';
-    msgEl.style.display = message ? '' : 'none';
-    input.value = defaultValue || '';
-    input.placeholder = placeholder || '';
-    input.maxLength = maxLength;
-    setUiIconText(okBtn, 'check', confirmText);
-    setUiIconText(cancelBtn, 'close', cancelText);
-
-    // Remember what had focus so we can restore it when the dialog closes.
-    const _prevFocus = document.activeElement;
-    overlay.classList.remove('hidden');
-    overlay.style.display = '';
-
-    function cleanup(result) {
-      overlay.classList.add('hidden');
-      overlay.style.display = 'none';
-      okBtn.removeEventListener('click', onOk);
-      cancelBtn.removeEventListener('click', onCancel);
-      overlay.removeEventListener('click', onBackdrop);
-      document.removeEventListener('keydown', onKey);
-      input.removeEventListener('keydown', onInputKey);
-      try { _prevFocus && _prevFocus.focus && _prevFocus.focus(); } catch {}
-      resolve(result);
-    }
-    function onOk() { cleanup((input.value || '').trim()); }
-    function onCancel() { cleanup(null); }
-    function onBackdrop(e) { if (e.target === overlay) cleanup(null); }
-    function onKey(e) {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-        cleanup(null);
-      } else if (e.key === 'Tab') {
-        // Trap focus inside the dialog (input → Cancel → OK → input …).
-        e.preventDefault();
-        const f = [input, cancelBtn, okBtn];
-        const i = f.indexOf(document.activeElement);
-        const n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i >= f.length - 1 ? 0 : i + 1);
-        f[n].focus();
-      }
-    }
-    function onInputKey(e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        onOk();
-      }
-    }
-
-    okBtn.addEventListener('click', onOk);
-    cancelBtn.addEventListener('click', onCancel);
-    overlay.addEventListener('click', onBackdrop);
-    document.addEventListener('keydown', onKey);
-    input.addEventListener('keydown', onInputKey);
-
-    requestAnimationFrame(() => {
-      input.focus();
-      input.select();
-    });
-  });
-}
+// The themed confirm and prompt dialogs live in dialogPrimitives.js (one
+// implementation; focus trap, focus return and Escape order are there). The
+// shell adds its icons to the dialog buttons.
+configureDialogs({ labelButton: setUiIconText });
+export { styledConfirm, styledPrompt };
 
 // Lookup table for esc(); hoisted out of the replace callback so it is
 // allocated once rather than per matched character.
@@ -820,7 +552,7 @@ const _ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '
  * Canonical implementation — other modules should use uiModule.esc() instead of local copies.
  */
 export function esc(s) {
-  return (s || '').replace(/[&<>"']/g, (m) => _ESC_MAP[m]);
+  return String(s || '').replace(/[&<>"']/g, (m) => _ESC_MAP[m]);
 }
 
 // ── Mobile: suppress synthetic click/mousedown on backdrop ──
@@ -835,7 +567,7 @@ if (typeof window !== 'undefined' && 'ontouchstart' in window) {
   }, { passive: true });
   document.addEventListener('touchend', () => {
     // Clear after a short delay — synthetic click fires ~300ms after touchend
-    setTimeout(() => { _touchInsideModal = false; }, 400);
+    setTimeout(() => { _touchInsideModal = false; }, FEEL.touchBackdropGraceMs);
   }, { passive: true });
 }
 
@@ -1144,9 +876,9 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && 'ontouch
       }, duration + 10);
     } else {
       // Snap back with spring-like easing
-      el.style.transition = 'transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.05)';
+      el.style.transition = `transform ${FEEL.sheetSnapBackMs}ms cubic-bezier(0.2, 0.9, 0.3, 1.05)`;
       el.style.transform = '';
-      setTimeout(() => { el.style.transition = ''; el.style.animation = ''; }, 260);
+      setTimeout(() => { el.style.transition = ''; el.style.animation = ''; }, FEEL.sheetSnapBackMs + 10);
     }
   }, { passive: true });
 }
@@ -1271,12 +1003,22 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && !window.
       floor: _zCounter,
     });
     _zCounter = Math.max(_zCounter, z);
-    if (z !== cur) m.style.setProperty('z-index', String(z), 'important');
+    if (z !== cur) {
+      _ownZWrites.add(m);
+      m.style.setProperty('z-index', String(z), 'important');
+    }
   };
+  // The style record caused by a promotion is not a reason to promote again.
+  // Without this, two windows shown in one task raise each other without end
+  // and the page stops responding.
+  const _ownZWrites = new WeakSet();
   new MutationObserver((muts) => {
     for (const m of muts) {
       if (m.type === 'childList') m.addedNodes.forEach(n => n.nodeType === 1 && _promote(n));
-      else if (m.type === 'attributes' && m.target?.classList?.contains('modal')) _promote(m.target);
+      else if (m.type === 'attributes' && m.target?.classList?.contains('modal')) {
+        if (m.attributeName === 'style' && _ownZWrites.delete(m.target)) continue;
+        _promote(m.target);
+      }
     }
   }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
   document.querySelectorAll('.modal').forEach(_promote);
@@ -1293,12 +1035,6 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && !window.
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
 
-    // Files owns Escape while its in-window preview is open. Let the preview
-    // handler consume the key instead of collapsing the entire Open Clank
-    // window through the global modal arbiter.
-    if (e.target?.closest?.('.files-window')
-        && document.querySelector('.files-window [data-files-preview]:not([hidden])')) return;
-
     // An open modal <dialog> owns Escape outright. The platform already
     // closes exactly the topmost dialog of a stack via its cancel behavior,
     // so silence every competing document-level handler (this one included)
@@ -1307,6 +1043,13 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && !window.
       e.stopImmediatePropagation();
       return;
     }
+
+    // A preview belongs to one Files pane. Escape in its sibling or another
+    // tool must still reach that surface's own close handling.
+    const filesPane = filesPaneForTarget(e.target);
+    const foreground = filesPane && foregroundToolWindow();
+    if (filesPane?.querySelector('[data-files-preview]:not([hidden])')
+        && (!foreground || foreground.contains(filesPane))) return;
 
     // A mounted Copal sheet owns Escape for its grid selection/edit/menu
     // lifecycle.  The pointer-aware window fallback below would otherwise

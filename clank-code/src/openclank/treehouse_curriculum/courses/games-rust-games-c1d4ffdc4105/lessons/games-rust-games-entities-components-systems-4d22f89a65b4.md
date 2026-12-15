@@ -1,4 +1,6 @@
-# A component selects the work
+# Using components and systems in Bevy
+
+In Bevy an entity identifies one thing in the game. Components attach facts such as position to it. A system is a function that works on selected facts. A resource holds a shared value such as the current round's score.
 
 - `Player` marks one entity. Its `Transform` is per-entity state. `Round` is shared round state, stored as a resource. A system declares what data it reads or mutates.
 - Add this original complete example to `src/main.rs`. Arrow keys move; touching the small square wins; R resets. Score is reported in the terminal.
@@ -60,4 +62,4 @@ fn play(
 
 - The 20-unit overlap threshold is the sum of half-widths: 12+8. This sample implements axis-aligned overlap itself; it does not claim a physics engine.
 
-**Self-check:** Run it and identify the component, resource and system responsible for one win. Submit source and observed terminal output.
+**Self-check:** Run the game and win a round. Identify a component, a shared resource, and the system involved in that win. Include your source and the output you actually saw in the terminal.

@@ -74,6 +74,32 @@ class GrantStore:
         return match_operation_approval(owner=owner,permission_type=permission_type,filepath=filepath or '',resource=resource,
             session_id=session_id,workspace_id=workspace_id,workspace_path=workspace,repository=self.repository)
 
+    def installed_skill_approved(self, *, subject_id: str, skill_name: str) -> bool:
+        from src.openclank.operation_approvals import approval_resource_ref
+
+        reference = approval_resource_ref("skill", skill_name, "installed-skill")
+        return any(
+            binding.operation == "skill" and binding.resource_ref == reference
+            and binding.lifetime == "always" and binding.subject_kind == "user"
+            for binding in self.repository.list_bindings(subject_id=subject_id, binding_class="operation")
+        )
+
+    def approve_installed_skill(self, *, subject_id: str, skill_name: str) -> str:
+        from src.openclank.operation_approvals import approval_resource_ref
+
+        resource = "installed-skill"
+        binding = self.repository.create_binding(
+            actor_subject_id=subject_id, subject_id=subject_id, binding_class="operation",
+            capabilities=["execute"], operation="skill",
+            resource_ref=approval_resource_ref("skill", skill_name, resource),
+        )
+        try:
+            self.repository.store_approval_details(binding.id, "skill", skill_name, resource)
+        except Exception:
+            self.repository.revoke_binding(binding.id, actor_subject_id=subject_id)
+            raise
+        return binding.id
+
     def list_records(self, *, owner):
         sid=self._subject(owner)
         if not sid:

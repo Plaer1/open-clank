@@ -149,11 +149,11 @@ export function openAgentRunInspector(options) {
   const base = `/api/orchestration/${encodeURIComponent(scope.chat)}/actors/${encodeURIComponent(ref.nativeId)}/inspection`;
   const query = extra => new URLSearchParams({ map_revision: String(scope.mapRevision), actor_session_id: ref.sessionId,
     execution_revision: String(ref.executionRevision), ...extra });
-  const get = async extra => {
+  const get = options.readWorker || (async extra => {
     const response = await fetcher(`${base}?${query(extra)}`, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
     if (!response.ok) throw Object.assign(new Error('refused'), { reason: await refusalReason(response) });
     return response.json();
-  };
+  });
 
   const panel = node(doc, 'section', null, 'task-workload-detail agent-run-inspector');
   panel.setAttribute('role', 'region'); panel.setAttribute('aria-label', `Worker: ${row.title || ref.nativeId}`);
@@ -170,13 +170,28 @@ export function openAgentRunInspector(options) {
   const more = node(doc, 'div', null, 'ari-more');
   const follow = node(doc, 'div', null, 'ari-follow');
 
-  const close = () => { controller.abort(); panel.remove?.(); onClose?.(); opener?.focus?.(); };
-  const dispose = () => controller.abort();
-  head.append(node(doc, 'h4', row.title || 'Worker'),
-    node(doc, 'small', `Actor ${ref.nativeId} · Session ${ref.sessionId}`), button(doc, 'Close details', close));
-  // Root chat navigation and child worker navigation are separate controls with separate labels.
-  nav.append(node(doc, 'span', 'Root chat', 'ari-label'),
-    button(doc, 'Return to chat', () => { if (live()) onReturnToChat?.(); }, 'ari-root-nav'));
+  const chatView = options.chatView;
+  let timer;
+  const dispose = () => {
+    clearInterval(timer);
+    if (chatView) {
+      chatView.draft = text.value;
+      chatView.scroll = list.scrollTop;
+    }
+    controller.abort();
+  };
+  const close = () => { dispose(); panel.remove?.(); onClose?.(); opener?.focus?.(); };
+  head.append(node(doc, 'h4', row.title || ref.nativeId),
+    node(doc, 'small', `Actor ${ref.nativeId} · Session ${ref.sessionId}`));
+  if (chatView) {
+    nav.append(button(doc, options.backLabel, () => { if (live()) onReturnToChat?.(); }, 'ari-root-nav'));
+    if (options.assignment) head.append(node(doc, 'p', options.assignment));
+    if (options.sliceLabel) head.append(options.sliceLabel);
+  } else {
+    head.append(button(doc, 'Close details', close));
+    nav.append(node(doc, 'span', 'Root chat', 'ari-label'),
+      button(doc, 'Return to chat', () => { if (live()) onReturnToChat?.(); }, 'ari-root-nav'));
+  }
 
   const rel = typeof relations === 'function' ? relations() : relations;
   // Model state: reuse chatRenderer.renderActorAccounting for the accounting line; the UI never picks or offers a model.
@@ -189,6 +204,15 @@ export function openAgentRunInspector(options) {
     : 'Requested and effective models unavailable in this observation.', 'task-workload-coverage'));
 
   function renderTree() {
+    if (chatView) {
+      for (const {row: child} of actorEntries(rel, row).values()) {
+        if (sameRef(parentRef(child), ref) && !sameRef(child.sourceRef,ref))
+          tree.append(button(doc, `Open ${child.title || child.sourceRef.nativeId}`, () => {
+            if (live()) onSelectActor?.({row:child});
+          }, 'ari-child-nav'));
+      }
+      return;
+    }
     tree.replaceChildren(node(doc, 'h5', 'Observed relations'));
     tree.append(node(doc, 'p', 'Partial coverage of loaded root and direct-peer pages.', 'task-workload-coverage'));
     const { edges, unknownCoverage } = observedEdges(rel, ref.nativeId, ref.sessionId, row);
@@ -213,7 +237,8 @@ export function openAgentRunInspector(options) {
 
   // Paged public transcript: bounded text and tool state, with explicit omissions.
   let cursor = null, busy = false, stale = false, loaded = 0;
-  const seen = new Set();
+  const seen = new Map();
+  let canSend = true;
   function renderReceipts(items) {
     receiptsBox.replaceChildren();
     if (items?.length) receiptsBox.append(node(doc, 'h5', 'Input states'));
@@ -240,56 +265,88 @@ export function openAgentRunInspector(options) {
     note.textContent = `${reason} Refresh the Workload to select the current worker; follow-up is disabled.`;
     more.replaceChildren(button(doc, 'Refresh', () => { if (live() || !controller.signal.aborted) onRefresh?.(); }, 'ari-refresh'));
   }
-  async function loadPage() {
-    if (busy || stale) return; busy = true; more.replaceChildren();
+  async function loadPage(latest = false) {
+    if (busy || stale) return;
+    busy = true;
+    if (!latest) more.replaceChildren();
     const first = loaded === 0;
-    note.textContent = first ? 'Loading worker transcript…' : 'Loading older transcript…';
+    if (!latest) note.textContent = first ? 'Loading worker transcript…' : 'Loading older transcript…';
     try {
-      const value = await get(cursor ? { message_cursor: cursor } : {});
+      const value = await get(!latest && cursor ? { message_cursor: cursor } : {});
       if (!live()) return;
       if (value.actorID !== ref.nativeId || value.sessionID !== ref.sessionId || value.executionRevision !== ref.executionRevision) throw Object.assign(new Error('mismatch'), { reason: 'The worker changed since this view was opened.' });
       status.textContent = `Execution status: ${value.status} · revision ${value.executionRevision}` +
         (row.nativeOutcome && value.status === 'idle' ? ` · last outcome: ${typeof row.nativeOutcome === 'string' ? row.nativeOutcome : 'recorded'}` : '');
-      for (const message of value.messages || []) {
-        if (seen.has(message.id)) continue; seen.add(message.id); loaded++;
-        const item = node(doc, 'div', null, 'ari-message');
+      canSend = value.canSend !== false;
+      text.disabled = !canSend;
+      if (!canSend) send.disabled = true;
+      const atEnd = list.scrollHeight - list.clientHeight - list.scrollTop < 6;
+      const priorHeight = list.scrollHeight;
+      const messages = value.messages || [];
+      // A busy actor may outrun one bounded page between polls. Its cursor
+      // then points at the missing interval. Do not join disjoint pages.
+      if (latest && loaded && messages.length && !messages.some(m => seen.has(m.id))) {
+        list.replaceChildren(); seen.clear(); loaded = 0;
+      }
+      const newPage = [];
+      for (const message of messages) {
+        const existing = seen.get(message.id);
+        const item = existing || node(doc, 'div', null, 'ari-message');
+        if (!existing) { seen.set(message.id, item); loaded++; newPage.push(item); }
         const when = Number.isSafeInteger(message.time) ? new Date(message.time).toLocaleString() : 'time unavailable';
-        item.append(node(doc, 'small', `${message.role || 'unknown'} · ${when} · message ${message.messageID || 'unknown'} · part ${message.id}`, 'ari-message-meta'));
+        const meta = chatView ? `${message.role || 'unknown'} · ${when}`
+          : `${message.role || 'unknown'} · ${when} · message ${message.messageID || 'unknown'} · part ${message.id}`;
         const content = message.kind === 'tool' ? `Tool ${message.tool || 'unavailable'} · ${message.state || 'state unavailable'}`
           : message.kind === 'omitted' ? `Content omitted (${message.omission || 'unavailable'})` : (message.text ?? 'Content omitted');
-        item.append(node(doc, 'p', content)); list.append(item);
+        if (!existing || item.lastElementChild?.textContent !== content || item.firstElementChild?.textContent !== meta) {
+          const body = node(doc, 'p', content);
+          if (message.kind !== 'tool' && message.kind !== 'omitted' && typeof message.text === 'string') body.setAttribute('data-user-content', '');
+          item.replaceChildren(node(doc, 'small', meta, 'ari-message-meta'), body);
+        }
       }
+      if (chatView) {
+        if (!latest && !first) {
+          list.prepend(...newPage.reverse());
+          list.scrollTop += list.scrollHeight - priorHeight;
+        } else {
+          list.append(...newPage.reverse());
+          if (first || atEnd) list.scrollTop = first && chatView.scroll != null ? chatView.scroll : list.scrollHeight;
+        }
+      } else list.append(...newPage);
       renderReceipts(value.receipts?.items);
       renderCommunication(value.communication);
-      cursor = value.messageCursor || null;
-      if (cursor) { note.textContent = 'Partial transcript: public text and tool states; private and oversized content omitted.'; more.append(button(doc, 'Older transcript', loadPage, 'ari-older')); }
+      if (!latest || newPage.length === loaded) cursor = value.messageCursor || null;
+      more.replaceChildren();
+      if (cursor) { note.textContent = 'Partial transcript: public text and tool states; private and oversized content omitted.'; more.append(button(doc, 'Older transcript', () => loadPage(), 'ari-older')); }
       else note.textContent = loaded ? 'Start of available transcript (partial: public text and tool states; some content omitted).' : 'Partial transcript · No public text or tool states available.';
-      if (value.status === 'idle') follow.dataset.idle = '1';
+      if (chatView && !canSend) note.append(' · ', node(doc, 'span', 'This execution is read-only.'));
     } catch (error) {
       if (error?.name === 'AbortError' || !live()) return;
       if (error.reason) markStale(error.reason);
-      else { note.textContent = 'Network error. Loaded text is kept.'; more.append(button(doc, 'Retry', loadPage, 'ari-retry')); }
+      else { note.textContent = 'Network error. Loaded text is kept.'; more.replaceChildren(button(doc, 'Retry', () => loadPage(latest), 'ari-retry')); }
     } finally { busy = false; }
   }
 
   // Follow-up retains the inspected chat, map and actor execution through the durable receipt.
   // The Host checks that expectation before admission; a later Native CAS protects the subsequent handoff.
   const text = node(doc, 'textarea'); text.rows = 2; text.setAttribute('aria-label', 'Follow-up for this worker'); text.placeholder = 'Follow-up for this same worker';
+  if (chatView) text.value = chatView.draft || '';
   const result = node(doc, 'p', '', 'task-workload-coverage'); result.setAttribute('role', 'status');
   const send = button(doc, 'Send follow-up', async () => {
     const body = String(text.value || '').trim();
-    if (stale || send.disabled || !body || typeof sendFollowUp !== 'function' || !live()) return;
+    if (stale || !canSend || send.disabled || !body || typeof sendFollowUp !== 'function' || !live()) return;
     send.disabled = true;
     let submitting = false;
     try {
       const check = await get({});
       if (!live()) return;
       if (check.actorID !== ref.nativeId || check.sessionID !== ref.sessionId || check.executionRevision !== ref.executionRevision) throw Object.assign(new Error('mismatch'), { reason: 'The worker changed since this view was opened.' });
+      if (check.canSend === false) { canSend = false; text.disabled = true; result.textContent = 'This execution is read-only.'; return; }
       submitting = true;
       const payload = await sendFollowUp({ actorID: ref.nativeId, actorSessionID: ref.sessionId, text: body, chat: scope.chat, mapRevision: scope.mapRevision, executionRevision: ref.executionRevision });
       if (!live()) return;
-      const state = deliveryStatus(payload);
-      if (state !== 'unknown') text.value = '';
+      const state = options.receiptState ? options.receiptState(payload) : deliveryStatus(payload);
+      if (['queue-delivered','queued','pending-boundary','persisted'].includes(state) && text.value.trim() === body) text.value = '';
       result.textContent = ({
         'queue-delivered': 'Delivery recorded for this worker.',
         queued: 'Input accepted. Delivery confirmation is unavailable.',
@@ -310,7 +367,13 @@ export function openAgentRunInspector(options) {
   follow.append(node(doc, 'h5', 'Follow up'), text, send, result,
     node(doc, 'p', 'Uses the chat’s durable input for this worker and execution.', 'task-workload-coverage'));
 
-  panel.append(head, nav, status, model, tree, note, list, receiptsBox, communicationBox, more, follow);
+  if (chatView) {
+    panel.classList.add('ari-chat');
+    const details = node(doc, 'details');
+    details.append(node(doc, 'summary', 'Worker details'), model, receiptsBox, communicationBox);
+    panel.append(nav, head, status, tree, more, list, note, follow, details);
+    timer = setInterval(() => { if (live() && !doc.hidden) void loadPage(true); }, 2500);
+  } else panel.append(head, nav, status, model, tree, note, list, receiptsBox, communicationBox, more, follow);
   container.append(panel);
   void loadPage();
   return { close, dispose, panel };

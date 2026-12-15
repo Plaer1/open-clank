@@ -1,6 +1,7 @@
 # Retrieve detail when it becomes relevant
 
-- Keep a compact index and retrieve relevant passages on demand. Save source identity and location with the extracted conclusion.
+For a question about a return deadline, use an index to find the returns section of the handbook. Give the model the relevant passage and its location. That leaves space for the question and makes it possible to check the answer later.
+
 - Clearing stale tool output can reduce clutter after useful evidence is preserved. Do not clear the only recoverable copy of a needed result.
 - Context compaction differs from lossless file compression and from model compression such as quantization or distillation.
 

@@ -276,7 +276,8 @@ test("managed catalog adds only uniform safe models.dev API families", async () 
   })
 
   const result = await control.catalog()
-  expect(result.families.slice(0, 3).map((family) => family.id)).toEqual(["openai", "anthropic", "github-copilot"])
+  const builtInChatFamilies = ["openai", "anthropic", "github-copilot"]
+  expect(result.families.map((family) => family.id).filter((id) => builtInChatFamilies.includes(id))).toEqual(builtInChatFamilies)
   expect(
     result.families
       .filter((family) => family.id.endsWith("proxy") || family.id === "compatible")

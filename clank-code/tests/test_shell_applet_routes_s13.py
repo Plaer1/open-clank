@@ -209,13 +209,22 @@ def _node_eval(expr):
 def test_applet_path_is_direct_never_copal():
     assert _node_eval("appletPath('editor')") == "/editor"
     assert _node_eval("appletPath('notes')") == "/editor"
-    assert _node_eval("appletPath('files')") == "/files"
     # Wiki keeps its own applet and address (it shares the Editor's document core, not its window or URL).
     assert _node_eval("appletPath('wiki')") == "/wiki"
     assert _node_eval("appletPath('clankshop')") == "/clankshop"
     assert _node_eval("appletPath('graph', { mode: 'mind' })") == "/graph?mode=mind"
     assert _node_eval("appletPath('treehouse')") == "/treehouse"
     assert _node_eval("appletPath('editor', { doc: 'x1' })") == "/editor?doc=x1"
+
+
+@pytest.mark.skipif(not _HAS_NODE, reason="node binary not on PATH")
+def test_files_addresses_open_an_editor_files_tab():
+    assert _node_eval("appletPath('files')") == "/editor?open=files"
+    for path in ("/files", "/gallery", "/copal/files", "/editor"):
+        search = "?open=files" if path == "/editor" else ""
+        resolved = _node_eval(f"resolveAppletLocation({path!r}, {search!r})")
+        assert resolved["target"] == "files"
+        assert resolved["canonicalPath"] == "/editor?open=files"
 
 
 @pytest.mark.skipif(not _HAS_NODE, reason="node binary not on PATH")
@@ -226,12 +235,6 @@ def test_resolve_accepts_direct_and_legacy_aliases():
         "target": "editor", "view": "notes", "mode": None, "doc": None,
         "panel": None, "openBases": False, "legacy": True, "canonicalPath": "/editor",
     }
-    assert _node_eval(
-        "resolveAppletLocation('/files', '')"
-    )["canonicalPath"] == "/files"
-    gallery = _node_eval("resolveAppletLocation('/gallery', '')")
-    assert gallery["target"] == "files"
-    assert gallery["canonicalPath"] == "/files"
     wiki = _node_eval("resolveAppletLocation('/wiki', '')")
     assert wiki["target"] == "editor"
     assert wiki["view"] == "wiki"
@@ -497,10 +500,8 @@ def test_python_url_emitters_use_canonical_not_copal():
     assert '"/editor?open=bases"' in urls
 
 
-def test_mcp_pin_records_plan_work_7_slice():
-    """Cheap dependency slice of plan work 7: MCP stays under `<2`."""
+def test_native_postgres_dialect_is_required():
     requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
-    assert re.search(r"^mcp<2\s*$", requirements, re.M)
     # PostgreSQL is an advertised DATABASE_URL option. A native setup must
     # install its dialect rather than failing only when create_engine() runs.
     assert re.search(r"^psycopg2-binary\s*$", requirements, re.M)

@@ -362,10 +362,10 @@ def is_scoped_file_tool_allowed(tool_name: Optional[str], owner: Optional[str]) 
     )
 
 
-def owner_is_admin_or_single_user(owner: Optional[str]) -> bool:
-    """Return True only for a named, configured administrator."""
+def _owner_authority(owner: Optional[str]):
+    """Read the current identity snapshot for a named, configured account."""
     if not owner or not str(owner).strip():
-        return False
+        return None
     try:
         from core.auth import is_reserved_username
         from src.constants import AUTH_FILE
@@ -374,12 +374,22 @@ def owner_is_admin_or_single_user(owner: Optional[str]) -> bool:
         username = str(owner).strip().lower()
         auth_path = os.environ.get("OPEN_CLANK_AUTHORITY_AUTH_PATH") or AUTH_FILE
         if is_reserved_username(username) or not os.path.isabs(auth_path):
-            return False
+            return None
         auth = ReadOnlyAuthSnapshot(auth_path)
-        return bool(auth.account_id(username) and auth.is_admin(username))
+        return auth if auth.account_id(username) else None
     except Exception as exc:
         logger.warning("Unable to evaluate owner admin status: %s", exc)
-        return False
+        return None
+
+
+def owner_is_admin_or_single_user(owner: Optional[str]) -> bool:
+    auth = _owner_authority(owner)
+    return bool(auth and auth.is_admin(owner))
+
+
+def owner_regular_agent_enabled(owner: Optional[str]) -> bool:
+    auth = _owner_authority(owner)
+    return bool(auth and auth.regular_agent_enabled(owner))
 
 
 def blocked_tools_for_owner(owner: Optional[str]) -> Set[str]:
@@ -387,6 +397,9 @@ def blocked_tools_for_owner(owner: Optional[str]) -> Set[str]:
     if owner_is_admin_or_single_user(owner):
         return set()
     blocked = set(NON_ADMIN_BLOCKED_TOOLS)
+    if owner_regular_agent_enabled(owner):
+        blocked.discard("bash")
+        blocked.discard("python")
     if non_admin_filesystem_scope_available(owner):
         blocked.difference_update(SCOPED_FILE_TOOLS)
     return blocked
@@ -415,7 +428,7 @@ def brokered_agent_file_tools(owner: Optional[str], active_workspace: Optional[s
             normalized_owner,
             str(active_workspace or "").strip() or None,
             app_visibility=visibility,
-            workspace_id=workspace_id, chat_id=chat_id,
+            workspace_id=workspace_id, chat_id=chat_id, workspace_focus=bool(chat_id),
         )
         root_capabilities = {
             str(root_id): set(map(str, capabilities or ()))

@@ -110,19 +110,19 @@ export function selectCompatibilityAccount(pool: Pool | undefined): Account | un
     .sort((left, right) => left.order - right.order || left.id.localeCompare(right.id))[0]
 }
 
-export class AuthError extends Schema.TaggedErrorClass<AuthError>()("AuthError", {
+export class AuthError extends Schema.TaggedError<AuthError>()("AuthError", {
   message: Schema.String,
-  cause: Schema.optional(Schema.Defect),
+  cause: Schema.optional(Schema.Defect()),
 }) {}
 
-export class RevisionConflict extends Schema.TaggedErrorClass<RevisionConflict>()("AuthRevisionConflict", {
+export class RevisionConflict extends Schema.TaggedError<RevisionConflict>()("AuthRevisionConflict", {
   connectionID: Schema.String,
   accountID: Schema.optional(Schema.String),
   expectedRevision: Schema.Number,
   actualRevision: Schema.Number,
 }) {}
 
-export class AccountNotFound extends Schema.TaggedErrorClass<AccountNotFound>()("AuthAccountNotFound", {
+export class AccountNotFound extends Schema.TaggedError<AccountNotFound>()("AuthAccountNotFound", {
   connectionID: Schema.String,
   accountID: Schema.String,
 }) {}

@@ -1,5 +1,5 @@
 import { NodeFileSystem } from "@effect/platform-node"
-import { FetchHttpClient } from "effect/unstable/http"
+import { FetchHttpClient } from "effect/http"
 import { describe, expect, test } from "bun:test"
 import { afterEach, beforeAll, afterAll } from "bun:test"
 import { Effect, Layer } from "effect"

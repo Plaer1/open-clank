@@ -360,7 +360,8 @@ try {
   fs.writeFileSync(path.join(outputDir, 'japanese-interface.png'), Buffer.from(capture.data, 'base64'));
 
   for (const [requested, expected, endonym] of [
-    ['zh-Hant-TW', 'zh-Hant', '繁體中文'], ['es-MX', 'es-419', 'español latinoamericano'],
+    ['zh-CN', 'zh-Hans', '简体中文'], ['zh-SG', 'zh-Hans', '简体中文'],
+    ['zh-Hant-TW', 'zh-Hant', '繁體中文'], ['zh-HK', 'zh-Hant', '繁體中文'], ['es-MX', 'es-419', 'español latinoamericano'],
     ['ko-KR', 'ko', '한국어'],
   ]) {
     await navigate('__lang=' + requested + '&__fresh=1');
@@ -401,7 +402,7 @@ try {
       sidebarRight: left('#sidebar') > left('#chat-container'),
       settingsRight: left('.settings-sidebar') > left('.settings-panels'),
       composer: getComputedStyle(document.querySelector('#message')).direction,
-      pickerAtLeft: getComputedStyle(document.querySelector('.chat-input-top > .model-picker-wrap')).left === '0px',
+      pickerAtLeft: left('#model-picker-wrap') < left('.chat-input-left'),
       saved: storage.get(storage.KEYS.SIDEBAR_SIDE),
       taskLabel: document.querySelector('#tool-tasks-btn .grow').textContent,
     });

@@ -1,1 +1,1 @@
-The expected payoffs are 0.5 and 0; the response explains why predictable mixing can be exploited.
+Against an opponent who chooses Heads three quarters of the time, always choosing Heads gives (0.75×1)+(0.25×−1)=0.5. Against a fair coin the average is zero. If the opponent learns your predictable pattern, they can choose responses that take advantage of it.

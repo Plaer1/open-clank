@@ -120,7 +120,7 @@ def test_resume_reader_shows_live_tool_activity():
     even though the run is alive server-side and saves on completion."""
     chat = (_REPO / "static" / "js" / "chat.js").read_text(encoding="utf-8")
     resume_at = chat.index("export async function resumeStream")
-    reader = chat[resume_at:resume_at + 9000]
+    reader = chat[resume_at:chat.index("export function checkBackgroundStream", resume_at)]
     assert "resume-tool-feed" in reader
     assert "data-tool-id" in reader and "CSS.escape(json.id)" in reader, (
         "feed rows pair completions by tool-call id, same as live cards"
@@ -132,10 +132,10 @@ def test_resume_reader_claims_session_before_network_await():
     """Concurrent refresh/session hooks must attach at most one SSE reader."""
     chat = (_REPO / "static" / "js" / "chat.js").read_text(encoding="utf-8")
     resume_at = chat.index("export async function resumeStream")
-    reader = chat[resume_at:resume_at + 9000]
+    reader = chat[resume_at:chat.index("export function checkBackgroundStream", resume_at)]
     guard_at = reader.index("if (hasActiveStream(sessionId)) return false;")
     claim_at = reader.index("_resumingStreams.set(sessionId, '');", guard_at)
-    fetch_at = reader.index("await fetch(`${API_BASE}/api/chat/resume/${sessionId}`)", claim_at)
+    fetch_at = reader.index("await fetch(`${API_BASE}/api/chat/resume/${encodeURIComponent(sessionId)}`", claim_at)
     assert guard_at < claim_at < fetch_at, (
         "resumeStream must claim the session synchronously before its first await"
     )
@@ -156,7 +156,7 @@ def test_resume_reader_surfaces_interactive_events_like_live_stream():
     that the foreground reader renders when their SSE events arrive live."""
     chat = (_REPO / "static" / "js" / "chat.js").read_text(encoding="utf-8")
     resume_at = chat.index("export async function resumeStream")
-    reader = chat[resume_at:resume_at + 9000]
+    reader = chat[resume_at:chat.index("export function checkBackgroundStream", resume_at)]
     ask_at = reader.index("json.type === 'ask_user'")
     permission_at = reader.index("json.type === 'permission_request'", ask_at)
     tool_at = reader.index("json.type === 'tool_start'", permission_at)

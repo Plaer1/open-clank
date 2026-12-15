@@ -1,4 +1,5 @@
 // Global topic-web adapter. Account-owned course maps remain on the legacy path.
+import { createDisposer } from './disposer.js';
 const SYSTEM = 'openclank:treehouse-core';
 const mainQuests = value => arr(value).sort((a,b)=>['treehouse:programming','treehouse:games','treehouse:ai','treehouse:openclank'].indexOf(a.id)-['treehouse:programming','treehouse:games','treehouse:ai','treehouse:openclank'].indexOf(b.id));
 const sourceQuery = `source=system&sourceId=${encodeURIComponent(SYSTEM)}`;
@@ -23,7 +24,7 @@ export function topicPracticalAnswer(response, status, confirmed, evidenceText) 
 export function createTreeHouseTopicWeb(getContext) {
   const roots = new Map(), subjects = new Map(), units = new Map(), progress = new Map();
   let retryTarget=null, selected = {rootId:null,courseId:null,unitId:null}, privateMode = false, epoch = 0, navigation = 0, loading = false, error = '', scope = '', revision = '', restored = false;
-  const disposers = [], drafts = new Map(), dismissedPrevious = new Map(), scrolls = new Map();
+  const drafts = new Map(), dismissedPrevious = new Map(), scrolls = new Map();
   let mutationTail=Promise.resolve(), mutationVersion=0;
   const context = () => getContext();
   const availability = () => context().ui.snapshot?.globalAvailability;
@@ -31,7 +32,9 @@ export function createTreeHouseTopicWeb(getContext) {
   const catalogue = () => unavailable()?null:context().ui.snapshot?.globalCatalogue;
   const scopeKey = () => {const {ui} = context();return JSON.stringify([ui.token,ui.snapshot?.accountId,ui.snapshot?.workspace,catalogue()?.sourceId,availability()?.status]);};
   const storageKey = () => `openclank:treehouse-global:${context().ui.snapshot?.accountId || ''}`;
-  const disposeAssets = () => {for (const dispose of disposers.splice(0)) dispose();};
+  // What the shown lesson started (practice mounts, verifier requests, export URLs).
+  let assets = createDisposer();
+  const disposeAssets = () => {assets.dispose(); assets = createDisposer();};
   function sync() {
     const nextScope = scopeKey(), nextRevision = catalogue()?.packageRevision || '';
     if (scope !== nextScope || revision !== nextRevision) {
@@ -282,7 +285,7 @@ export function createTreeHouseTopicWeb(getContext) {
       const link=lessonLink(target);return lessonLinkId(link)?link:null;
     },lessonLinkId);
 
-    for(const assetId of detail.unit.assetIds||[]) {const host=h('section',{class:'th-web-asset','aria-label':'Interactive practice'});lesson.append(host);const origin=capture();void import('./treehouseLearningAssets.js').then(({mountLearningAsset})=>{if(!current(origin)||!host.isConnected)return;const mounted=mountLearningAsset({host,assetId,unitId:detail.unit.id,registry:detail.assetRegistry||[],theme:document.documentElement.dataset.theme});disposers.push(()=>mounted?.destroy?.());}).catch(()=>{if(host.isConnected)host.textContent='Interactive practice is unavailable. The written lesson remains available.';});}
+    for(const assetId of detail.unit.assetIds||[]) {const host=h('section',{class:'th-web-asset','aria-label':'Interactive practice'});lesson.append(host);const origin=capture();void import('./treehouseLearningAssets.js').then(({mountLearningAsset})=>{if(!current(origin)||!host.isConnected)return;const mounted=mountLearningAsset({host,assetId,unitId:detail.unit.id,registry:detail.assetRegistry||[],theme:document.documentElement.dataset.theme});assets.add(()=>mounted?.destroy?.());}).catch(()=>{if(host.isConnected)host.textContent='Interactive practice is unavailable. The written lesson remains available.';});}
     const publicSources=arr(detail.sources).filter(source=>{try {const u=new URL(source.url);return u.protocol==='https:' && !u.username && !u.password;}catch{return false;}});
     if(publicSources.length)lesson.append(h('details',{class:'th-web-disclosure'},h('summary',{text:'Sources'}),...publicSources.map(source=>h('p',{},h('a',{href:source.url,rel:'noopener noreferrer',target:'_blank',text:source.title||'Primary source'}),source.claim||source.supportedClaim? h('span',{text:` · ${source.claim||source.supportedClaim}`}):''))));
     const metadata=arr(subject.units).find(unit=>unit.id===detail.unit.id);
@@ -300,7 +303,7 @@ export function createTreeHouseTopicWeb(getContext) {
     const ids=arr(detail.unit.resourceIds).slice(0,64);
     if(!ids.length)return;
     const disclosure=h('details',{class:'th-web-disclosure th-web-resources'},h('summary',{text:'Optional resources'}),h('p',{text:'These files are supplied practice inputs. Downloads do not execute or complete work; the written lesson remains available.'}));
-    const origin=capture(), lifetime={active:true};disposers.push(()=>{lifetime.active=false;});
+    const origin=capture(), lifetime={active:true};assets.add(()=>{lifetime.active=false;});
     for(const id of ids) {
       const item=arr(detail.resources).find(record=>record.id===id), row=h('section',{'aria-label':'Practice resource'}), status=h('p',{role:'status'});
       let url;
@@ -312,7 +315,7 @@ export function createTreeHouseTopicWeb(getContext) {
       const load=async copy=>{
         if(!current(origin)||!lifetime.active)return;
         status.textContent='Checking resource…';
-        const abort=new AbortController();disposers.push(()=>abort.abort());
+        const abort=assets.abortController();
         try {
           const result=await fetch(url.href,{credentials:'same-origin',redirect:'error',signal:abort.signal});
           if(!result.ok)throw new Error();
@@ -336,7 +339,7 @@ export function createTreeHouseTopicWeb(getContext) {
             const blobUrl=URL.createObjectURL(new Blob([bytes],{type:item.mime}));
             const link=h('a',{href:blobUrl,download:url.pathname.split('/').pop(),text:'Download checked file'});
             // Blob is download-only, never iframe/script/HTML preview.
-            row.append(link);link.click();disposers.push(()=>URL.revokeObjectURL(blobUrl));
+            row.append(link);link.click();assets.add(()=>URL.revokeObjectURL(blobUrl));
             status.textContent='Checked download prepared. Open it only in your chosen local tool.';
           }
         }catch {if(current(origin)&&lifetime.active)status.textContent='Resource unavailable or changed. Use the supplied written input; no work was completed.';}

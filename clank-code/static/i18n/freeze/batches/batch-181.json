@@ -1,0 +1,38 @@
+{
+  "id": "batch-181",
+  "group": "graph",
+  "surface": "graph",
+  "entry_count": 2,
+  "character_count": 185,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "orb.graph.renderer",
+      "source": "Renderer",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "native/graph-interior/src/lib.rs:3",
+        "src/agent_loop.py:5113",
+        "static/app.js:32",
+        "static/index.html:3500"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "surface.graph.passage",
+      "source": "Source passage unavailable. Reopen the page to check its current revision.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/copal/sourceGraphView.js:206"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

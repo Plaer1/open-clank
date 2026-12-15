@@ -1,9 +1,12 @@
+import { registerChatChange } from './chatChangeStats.js';
 import { mediaResultButton, resourceResultButton, createCapturedHtmlPreview, capturedResourceButton } from './chatRenderer.js';
+import { mountChatStopControl, stopChatWork } from './chatStopControl.js';
 import { mountPlanFeedback } from './planFeedback.js';
 import { captureDeliverableAppearance } from './theme.js';
 import { renderSkillUseReceipt, currentSkillSourceButton } from './skillUseReceipt.js';
 import { searchHitButtons } from './toolResultReceipt.js';
 import { capturedChangeButton, capturedTurnButton } from './historyView.js';
+import { compactSessionContext, mainContextReading, renderMainAgentStats } from './chatMainAgentStats.js';
 import { mountChatContextInspector } from "./chatContextInspector.js";
 import { uiIcon } from './uiIcons.js';
 import { restoreValidatedComposerDraft } from './composerDraftRestore.js';
@@ -34,7 +37,8 @@ import searchModule from './search.js';
 import documentModule from './document.js?v=20260722emailfastindex1';
 import * as emailInbox from './emailInbox.js?v=20260722emailfastindex1';
 import codeRunnerModule from './codeRunner.js';
-import slashCommands, { initSlashCommands, isCommand, handleSlashCommand, handleSetupInput, handleSetupWizard, typewriterInto, forkConversation } from './slashCommands.js';
+import { parseCommandInput } from './commandCatalog.js';
+import slashCommands, { initSlashCommands, isCommand, handleSlashCommand, handleSetupInput, handleSetupWizard, forkConversation } from './slashCommands.js';
 import createResearchSynapse from './researchSynapse.js';
 import { createStreamRenderer } from './streamingRenderer.js';
 import { wireArrowUpRecall, getUserMessagesFromChatHistory } from './composerArrowUpRecall.js?v=20260714promptrecall';
@@ -43,10 +47,12 @@ import {
   applyModelRouteEventState,
   inheritModelRouteState,
 } from './chatModelProvenance.js';
-import { createTerminalStreamError, isRecoverableStreamError } from './chatStreamErrors.js';
+import { createTerminalStreamError, isRecoverableStreamError, isTerminalStreamFrame } from './chatStreamErrors.js';
 import { createLiveThinkingThrottle } from './liveThinkingThrottle.js';
 import * as inputDelivery from './chatInputDelivery.js';
-import { restoreReasoningEffortSelection, serializeReasoningEffortSelection } from './modelRequestOptions.js';
+import { hostReceipt, serverFollowups } from './serverFollowups.js';
+import { selectedCatalogEntry } from './modelPicker.js';
+import { reasoningEffortOption, restoreReasoningEffortSelection, serializeReasoningEffortSelection } from './modelRequestOptions.js';
 import {
   claimAssistantContext,
   commitAssistantContext,
@@ -69,6 +75,7 @@ import {
   let _stallWatchdog = null;
   let _stallBannerShown = false;
   const STALL_THRESHOLD_MS = 60000;
+  let _startupRecoveryController = null;
   let _sendInFlight = false;   // covers the window from click → streaming start
   let _displayOverride = null; // Override visible user bubble text (hides injected prompts)
   let _hideUserBubble = false; // Skip user bubble entirely (e.g. continue after stop)
@@ -77,8 +84,7 @@ import {
   let _contextHeaderBound = false;
 
   function _fmtContextNumber(n) {
-    const v = Number(n || 0);
-    return v ? v.toLocaleString() : '?';
+    return Number.isFinite(n) ? n.toLocaleString(document.documentElement.lang || undefined) : '—';
   }
 
   function _contextColorClass(pct) {
@@ -101,20 +107,20 @@ import {
     const stroke = 1.5;
     const circ = 2 * Math.PI * r;
     const fill = circ * (value / 100);
-    const label = value.toFixed(value >= 10 ? 0 : 1);
+    const label = Number.isFinite(pct) ? (pct / 100).toLocaleString(document.documentElement.lang || undefined,
+      {style:'percent', maximumFractionDigits:1}) : '—';
     const idAttr = labelId ? ` id="${labelId}"` : '';
     return `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
         <circle cx="7" cy="7" r="${r}" fill="none" stroke="var(--border, #333)" stroke-width="${stroke}" opacity="0.3"/>
         <circle cx="7" cy="7" r="${r}" fill="none" stroke="var(--ctx-stroke)" stroke-width="${stroke}"
           stroke-dasharray="${fill} ${circ - fill}" stroke-dashoffset="${circ * 0.25}"
           stroke-linecap="round" transform="rotate(-90 7 7)"/>
-      </svg>${includeLabel ? `<span class="ctx-ring-pct"${idAttr}>${label}%</span>` : ''}`;
+      </svg>${includeLabel ? `<span class="ctx-ring-pct"${idAttr}>${label}</span>` : ''}`;
   }
 
   function _renderContextHeaderRing(pill, pct) {
-    const value = Math.max(0, Math.min(100, Number(pct || 0)));
-    pill.style.setProperty('--ctx-color', _contextRingColor(value));
-    pill.innerHTML = _contextRingMarkup(value, { includeLabel: true, labelId: 'chat-context-pill-label' });
+    pill.style.setProperty('--ctx-color', pct == null ? 'var(--muted)' : _contextRingColor(pct));
+    pill.innerHTML = _contextRingMarkup(pct, { includeLabel: true, labelId: 'chat-context-pill-label' });
   }
 
   function _renderCompactMenuContextIcon(pct) {
@@ -162,44 +168,27 @@ import {
     if (wasOpen) return;
 
     const d = _contextHeaderData;
-    const pct = Number(d.context_percent || 0);
+    if (d.session_id !== _liveSessionModule()?.getCurrentSessionId?.()) return;
+    const {percent:pct} = mainContextReading(d);
     const colorClass = _contextColorClass(pct);
-    const modelShort = String(d.model || 'Unknown').split('/').pop();
     const popup = document.createElement('div');
     popup.className = `chat-context-popup ${colorClass}`.trim();
 
     const title = document.createElement('div');
     title.className = 'chat-context-popup-title';
-    title.textContent = 'Chat Context · whole-history estimate';
-    popup.appendChild(title);
-
-    const bar = document.createElement('div');
-    bar.className = 'chat-context-popup-bar';
-    const fill = document.createElement('div');
-    fill.className = 'chat-context-popup-fill';
-    fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
-    bar.appendChild(fill);
-    popup.appendChild(bar);
-
-    const rows = [
-      ['Whole projection (estimated)', `${_fmtContextNumber(d.used_tokens)} / ${_fmtContextNumber(d.context_length)}`],
-      ['Last request (reported)', d.last_request ? `${_fmtContextNumber(d.last_request.tokens)} tokens · SDK · ${d.last_request.as_of}` : 'Unavailable'],
-      ['Unsent tail', 'Unavailable'],
-      ['Usage', `${pct}%`],
-      ['Window model', modelShort],
-      ['Messages', `${Number(d.messages || 0).toLocaleString()}`],
-    ];
-    rows.forEach(([label, value]) => {
-      const row = document.createElement('div');
-      row.className = 'chat-context-popup-row';
-      const a = document.createElement('span');
-      a.textContent = label;
-      const b = document.createElement('span');
-      b.textContent = value;
-      row.appendChild(a);
-      row.appendChild(b);
-      popup.appendChild(row);
-    });
+    title.textContent = 'Main agent';
+    const stats = document.createElement('div');
+    renderMainAgentStats(stats, d);
+    popup.append(title, stats);
+    if (d.last_request) {
+      const reported = document.createElement('div');
+      reported.className = 'chat-context-popup-row';
+      const label = document.createElement('span'), value = document.createElement('bdi');
+      label.textContent = 'Last request (reported)';
+      value.textContent = _fmtContextNumber(d.last_request.tokens) + ' · SDK · ' + d.last_request.as_of;
+      reported.append(label, value);
+      popup.append(reported);
+    }
 
     _contextInspector = mountChatContextInspector(popup, () => _liveSessionModule()?.getCurrentSessionId?.() || '');
 
@@ -207,7 +196,8 @@ import {
       const compactBtn = document.createElement('button');
       compactBtn.type = 'button';
       compactBtn.className = 'chat-context-compact-btn';
-      compactBtn.textContent = 'Compact';
+      compactBtn.textContent = 'Compact now';
+      compactBtn.disabled = window.__odysseusChatBusy === true;
       compactBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
         compactBtn.disabled = true;
@@ -274,11 +264,12 @@ import {
     }
     const graphScope=chatCodeBoundaryScope(sid,_inputOwner);
     try {
-      const res = await fetch(`/api/session/${encodeURIComponent(sid)}/compact`, { method: 'POST' });
-      if (!res.ok) throw new Error(await res.text());
-      const receipt=await res.json().catch(()=>null);
+      const {data:receipt, changed} = await compactSessionContext(sid,
+        _contextHeaderData?.session_id === sid ? _contextHeaderData.compactor : null,
+        () => sm.getCurrentSessionId() === sid);
       if (receipt?.ok===true && receipt.source_parts_retained===true) reportCodeContextBoundary(graphScope,receipt.activity_boundary);
-      uiModule.showToast('Context compacted');
+      if (sm.getCurrentSessionId() !== sid) return true;
+      uiModule.showToast(changed ? 'Compaction complete' : 'Context unchanged');
       _closeContextHeaderPopup();
       if (sm && sm.selectSession) await sm.selectSession(sid, { keepSidebar: true, showLoading: false });
       refreshChatContextHeader('compact');
@@ -312,11 +303,13 @@ import {
       if (seq !== _contextHeaderSeq) return;
       const latestSm = _liveSessionModule();
       if (!latestSm.getCurrentSessionId || latestSm.getCurrentSessionId() !== sid) return;
+      if (data.session_id !== sid) return;
       _contextHeaderData = data;
-      const pct = Number(data.context_percent || 0);
+      const {used, hard, percent:pct} = mainContextReading(data);
       _renderContextHeaderRing(pill, pct);
       _renderCompactMenuContextIcon(pct);
-      pill.title = `${_fmtContextNumber(data.used_tokens)} / ${_fmtContextNumber(data.context_length)} tokens · ${String(data.model || '').split('/').pop()}`;
+      pill.title = pct == null ? 'Waiting for context usage'
+        : _fmtContextNumber(used) + ' / ' + _fmtContextNumber(hard) + ' · ' + (data.main_context?.model || data.model || '');
       pill.classList.remove('warn', 'danger');
       const colorClass = _contextColorClass(pct);
       if (colorClass) pill.classList.add(colorClass);
@@ -613,10 +606,9 @@ import {
   const _activeStreams = new Map();     // sessionId -> { abortCtrl, holder, query, startedAt, runId }
   const _resumingStreams = new Map();   // sessionId -> detached run ID while a resumeStream() reader is live
   let _streamSessionId = null; // Session ID for the currently active reader loop
-  let _lastReaderActivity = 0; // Timestamp of last reader.read() success — used to detect frozen streams
-  let _webLockRelease = null;  // Function to release the Web Lock held during streaming
-  let _staleStreamProbeInFlight = false;
-  const STALE_LOCAL_STREAM_MS = 15000;
+  const _staleStreamProbes = new WeakSet();
+  // Allow multiple ten-second Host heartbeats before investigating a quiet reader.
+  const STALE_LOCAL_STREAM_MS = 30000;
 
   const _questionRevisions = new Map();
   let _sessionStateRestoreSeq = 0;
@@ -718,8 +710,59 @@ import {
           });
         }
       }
-      void _restoreOptionalQuestions(sessionId, owner, navToken, seq);
+      if (state?.native_text_v1?.binding) {
+        nativeQueue = true;
+        void _restoreNativeOptionalQuestions(sessionId, owner, navToken, seq);
+      } else {
+        void _restoreOptionalQuestions(sessionId, owner, navToken, seq);
+      }
     } catch (_) {}
+  }
+
+  async function _nativeActorInput(chatID, actor, operation, args) {
+    const response = await fetch(`${API_BASE}/api/session/${encodeURIComponent(chatID)}/actor-input/${encodeURIComponent(actor)}/${operation}`, {
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(args), signal: AbortSignal.timeout(7000),
+    });
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).detail || 'Actor input is unavailable.');
+    return response.json();
+  }
+
+  let nativeQuestionRead = 0;
+  async function _restoreNativeOptionalQuestions(chatID, owner, navToken, seq) {
+    if (!owner || sessionModule.isCurrentSessionIncognito?.()) return;
+    const read = ++nativeQuestionRead;
+    const current = () => read === nativeQuestionRead && _inputOwner === owner &&
+      sessionModule.getCurrentSessionId() === chatID && sessionModule.getSessionNavigationToken() === navToken &&
+      seq === _sessionStateRestoreSeq;
+    const cards = new Map(Array.from(document.querySelectorAll('#chat-history [data-native-optional-state]'))
+      .filter(card => card.dataset.sessionId === chatID).map(card => [card.dataset.questionRef, card]));
+    const saved = inputDelivery.readReceipts(localStorage, owner, chatID);
+    try {
+      let before;
+      do {
+        const page = await _nativeActorInput(chatID, 'main', 'questions', {limit: 20, before});
+        if (!current()) return;
+        for (const row of page.items) {
+          const key = row.state + '/' + page.executionRevision;
+          const previous = cards.get(row.questionRef);
+          cards.delete(row.questionRef);
+          if (previous?.isConnected && previous.dataset.nativeOptionalState === key) continue;
+          const receipt = saved.find(item => item.actorID === row.actorID && item.actorSessionID === row.sessionID &&
+            item.questionRefs?.includes(row.questionRef));
+          const card = chatRenderer.renderAskUserCard({request_id: row.questionRef, session_id: chatID,
+            native_request_id: row.requestID, actor_id: row.actorID, actor_session_id: row.sessionID,
+            origin_turn_id: row.originTurnID, question_revision: row.questionRevision,
+            question_ref: row.questionRef, blocking: false, questions: row.questions, answer_state: row.state,
+            saved_answer: receipt?.questionAnswers?.find(answer => answer.requestID === row.requestID &&
+              answer.questionRevision === row.questionRevision),
+            native_execution_revision: page.executionRevision}, {scroll:false, focus:false});
+          if (card) card.dataset.nativeOptionalState = key;
+        }
+        before = page.nextCursor;
+      } while (before);
+      for (const card of cards.values()) card.remove();
+    } catch (error) { console.warn('Could not restore native questions:', error); }
   }
 
   async function _restoreOptionalQuestions(chatID, owner, navToken, restoreSeq) {
@@ -807,6 +850,7 @@ import {
 
   /** Check if an SSE reader is still actively connected for a session. */
   function hasActiveStream(sessionId) {
+    if (!sessionId) return false;
     return _activeStreams.has(sessionId) || _streamSessionId === sessionId || _backgroundStreams.has(sessionId) ||
            _resumingStreams.has(sessionId);
   }
@@ -832,11 +876,13 @@ import {
     const runId = (active && active.runId) || (background && background.runId) ||
       _resumingStreams.get(sessionId) || '';
     const headers = runId ? { 'X-Agent-Run-ID': runId } : undefined;
-    fetch(`/api/chat/stop/${encodeURIComponent(sessionId)}`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers,
-    }).catch(() => {});
+    const scope = captureContinuityScope();
+    stopChatWork(API_BASE,sessionId,headers).catch(error => {
+      const selected = captureContinuityScope();
+      if (selected.account === scope.account && selected.authEpoch === scope.authEpoch && selected.chat === sessionId) {
+        uiModule.showError(error.message || 'Stop could not be confirmed.');
+      }
+    });
   }
 
   let _suggestionController = null;
@@ -890,14 +936,6 @@ import {
     _setForegroundChatBusy(!!active || !!_sendInFlight);
     if (active || _sendInFlight) _cancelSuggestion(); else void _suggestWhenIdle();
     return active;
-  }
-
-  function _touchStreamActivity(sessionId) {
-    const now = Date.now();
-    _lastReaderActivity = now;
-    const active = sessionId ? _activeStreams.get(sessionId) : null;
-    if (active) active.lastActivity = now;
-    return now;
   }
 
   // Sources box builder and toggleSources are now in chatRenderer.js
@@ -955,13 +993,16 @@ import {
         if (previousOwner && previousOwner !== bootOwner) inputDelivery.clearOwnerReceipts(localStorage, previousOwner);
       }
     }
+    mountChatStopControl(document.getElementById('chat-stop-work'), {
+      base: () => API_BASE, capture:_durableInputScope, current:_durableInputScopeCurrent, showError:uiModule.showError,
+    });
     _wireInputQueuePreference();
     _wireThinkingSelector();
     uiModule.el('message')?.addEventListener('input', _cancelSuggestion);
     initSlashCommands({ apiBase, isStreaming: () => !!_getForegroundStreamState(),
       captureRecoveryTurnPolicy: (sid) => {
         if (!sid || sid !== sessionModule.getCurrentSessionId()) throw new Error('Chat changed');
-        const mode = String(Storage.loadToggleState?.()?.chat_mode || 'agent');
+        const mode = window.__odysseusGetChatMode?.(sid) || 'agent';
         if (!['agent', 'chat', 'plan'].includes(mode)) throw new Error('This recovery mode is unavailable.');
         return _captureTurnPolicy();
       },
@@ -990,6 +1031,14 @@ import {
       const selected = sessionModule.getCurrentSessionId();
       if (selected) void _loadInputReceipts(selected);
     };
+    const reconcileQueue = () => {
+      const scope = _durableInputScope();
+      if (scope && !document.hidden) void _loadInputReceipts(scope.chat);
+    };
+    window.addEventListener('online', reconcileQueue);
+    window.addEventListener('pageshow', reconcileQueue);
+    document.addEventListener('visibilitychange', reconcileQueue);
+    reconcileQueue();
     window.addEventListener('workspace-change', reloadComposerQueue);
     uiModule.el('incognito-toggle')?.addEventListener('change', reloadComposerQueue);
     // Initialize email inbox
@@ -1055,7 +1104,7 @@ import {
       setTimeout(() => {
         if (submitBtn.dataset.mode !== 'streaming') return;
         const msgInput = uiModule.el('message');
-        const hasQueuedText = !!(msgInput && msgInput.value && msgInput.value.trim());
+        const hasQueuedText = !!msgInput?.value.trim() || !!fileHandlerModule.getPendingCount?.();
         submitBtn.innerHTML = hasQueuedText && icons ? icons.send : _stopSvg;
         submitBtn.dataset.phase = hasQueuedText ? 'queue' : 'processing';
         submitBtn.title = hasQueuedText ? 'Send follow-up (Ctrl+Enter to queue)' : 'Stop generation';
@@ -1097,6 +1146,7 @@ import {
   const API_KEY_RE = /^(sk-[a-zA-Z0-9_\-]{20,}|gsk_[a-zA-Z0-9]{20,}|AIza[a-zA-Z0-9_\-]{30,}|xai-[a-zA-Z0-9]{20,})$/;
   let _inputQueueEnabled = false;
   let _inputOwner = String(document.body?.dataset?.accountId || globalThis.currentAccountId || '');
+  let _thinkingDraft = null;
   let _thinkingOptionModel = null;
   let _thinkingSelection = null;
   let _thinkingLoadEpoch = 0;
@@ -1106,6 +1156,7 @@ import {
   let _thinkingSaveError = null;
   let _authContextSeen = false;
   let _thinkingSavePromise = Promise.resolve();
+  let _thinkingLoadPromise = Promise.resolve();
 
   function _extractPlanText(text) {
     const raw = String(text || '').trim();
@@ -1151,9 +1202,16 @@ import {
 	        const payload = await response.json().catch(() => ({}));
 	        if (!response.ok || !payload.plan_state) throw new Error(payload.detail || 'Plan approval was rejected');
 	        _setStoredPlan(payload.plan_state, sid);
-	        if (window.__odysseusSetPlanMode) window.__odysseusSetPlanMode(false);
+	        if (sessionModule.getCurrentSessionId() !== sid) return;
 	        if (window.__odysseusSetChatMode) window.__odysseusSetChatMode('agent');
-	        _setComposerAndSend('Execute the approved plan.');
+	        const composer = uiModule.el('message');
+        if (!composer || composer.value.trim() || fileHandlerModule.getPendingCount?.()) {
+          uiModule.showToast('Plan approved. Send your draft when ready.', 2400);
+          return;
+        }
+        composer.value = 'Execute the approved plan.';
+        composer.dispatchEvent(new Event('input', { bubbles: true }));
+        if (!queueStreamingComposerRequest({forceAfterTurn:true})) uiModule.el('chat-form')?.requestSubmit();
 	      } catch (error) {
 	        uiModule.showError(error?.message || 'Plan approval failed; the plan was not executed.');
 	      } finally {
@@ -1227,21 +1285,54 @@ import {
     });
   }
 
+  function thinkingLevelLabel(value) {
+    if (value === 'xhigh') return 'Extra high';
+    return value.charAt(0).toUpperCase() + value.slice(1);
+  }
+
+  function _showThinkingLevel(value, available = true) {
+    const label = thinkingLevelLabel(value);
+    const summary = document.getElementById('model-picker-effort');
+    summary.textContent = available ? label : '';
+    summary.hidden = !available;
+    document.getElementById('chat-thinking-value').textContent = label;
+  }
+
   function _wireThinkingSelector() {
-    const host = document.querySelector('.chat-input-left');
-    if (!host || document.getElementById('chat-thinking-select')) return;
-    const label = document.createElement('label');
-    label.className = 'chat-thinking-control';
-    label.hidden = true;
-    label.htmlFor = 'chat-thinking-select';
-    label.append(document.createTextNode('Thinking '));
-    const select = document.createElement('select');
-    select.id = 'chat-thinking-select';
-    select.setAttribute('aria-label', 'Thinking effort');
-    label.appendChild(select);
-    host.appendChild(label);
-    select.addEventListener('change', async () => {
-      if (!_thinkingOptionModel) return;
+    const toggle = document.getElementById('chat-thinking-toggle');
+    const choices = document.getElementById('chat-thinking-choices');
+    if (!toggle || !choices || toggle.dataset.bound) return;
+    toggle.dataset.bound = 'true';
+    toggle.addEventListener('click', () => {
+      choices.hidden = !choices.hidden;
+      toggle.setAttribute('aria-expanded', String(!choices.hidden));
+      if (!choices.hidden) choices.querySelector('input:checked')?.focus();
+    });
+    choices.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      choices.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.focus();
+    });
+    document.addEventListener('openclank:draft-model-updated', () => { void _loadThinkingSelection(null); });
+    document.addEventListener('odysseus:model-picked', () => {
+      const id = sessionModule.getCurrentSessionId();
+      if (id) {
+        _thinkingScopeKey = '';
+        void _loadThinkingSelection(id);
+      }
+    });
+    choices.addEventListener('change', async event => {
+      const input = event.target.closest('input[type="radio"]');
+      if (!_thinkingOptionModel || !input || choices.disabled) return;
+      _showThinkingLevel(input.value);
+      if (!sessionModule.getCurrentSessionId()) {
+        if (_thinkingDraft && _thinkingDraft === sessionModule.getPendingChat()) {
+          _thinkingSelection = serializeReasoningEffortSelection(_thinkingOptionModel, input.value);
+        }
+        return;
+      }
       const prior = _thinkingSelection;
       const scope = {
         owner: _inputOwner,
@@ -1257,7 +1348,7 @@ import {
         && scope.privateMode === !!uiModule.el('incognito-toggle')?.checked
         && scope.epoch === _thinkingLoadEpoch
         && scope.routeID === _thinkingOptionModel?.optionRouteId;
-      select.disabled = true;
+      choices.disabled = true;
       _thinkingSaveError = null;
       _thinkingSavePromise = (async () => {
        let timeoutId;
@@ -1269,7 +1360,7 @@ import {
         }, 15000);
        });
        try {
-        const selection = serializeReasoningEffortSelection(_thinkingOptionModel, select.value);
+        const selection = serializeReasoningEffortSelection(_thinkingOptionModel, input.value);
         const response = await Promise.race([fetch(`${API_BASE}/api/session/${encodeURIComponent(scope.chatID)}/model-options`, {
           method: 'PATCH', credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ selection }), signal: controller.signal,
@@ -1281,12 +1372,14 @@ import {
         if (stillCurrent()) {
           _thinkingSaveError = error;
           _thinkingSelection = prior;
-          select.value = prior?.options?.reasoning_effort || 'inherit';
+          const previous = restoreReasoningEffortSelection(_thinkingOptionModel, prior).value;
+          for (const radio of choices.elements) radio.checked = radio.value === previous;
+          _showThinkingLevel(previous);
           uiModule.showError(error?.message || 'Thinking preference could not be saved.');
         }
        } finally {
         clearTimeout(timeoutId);
-        if (stillCurrent()) select.disabled = false;
+        if (stillCurrent()) choices.disabled = false;
        }
       })();
       await _thinkingSavePromise;
@@ -1294,10 +1387,17 @@ import {
     uiModule.el('incognito-toggle')?.addEventListener('change', () => { void _loadThinkingSelection(sessionModule.getCurrentSessionId()); });
   }
 
-  async function _loadThinkingSelection(chatID) {
+  function _loadThinkingSelection(chatID, firstTurnSelection = null) {
+    _thinkingLoadPromise = _readThinkingSelection(chatID, firstTurnSelection);
+    return _thinkingLoadPromise;
+  }
+
+  async function _readThinkingSelection(chatID, firstTurnSelection) {
     const privateMode = !!uiModule.el('incognito-toggle')?.checked;
     const scopeKey = `${_inputOwner}\u0000${chatID || ''}\u0000${privateMode}`;
-    if (scopeKey !== _thinkingScopeKey) {
+    const draft = (!chatID && sessionModule.getPendingChat()) || null;
+    if (scopeKey !== _thinkingScopeKey || _thinkingDraft !== draft) {
+      _thinkingDraft = draft;
       _thinkingScopeKey = scopeKey;
       ++_thinkingLoadEpoch;
       ++_thinkingSaveSeq;
@@ -1309,26 +1409,44 @@ import {
     const epoch = _thinkingLoadEpoch;
     const fetchSeq = ++_thinkingFetchSeq;
     const saveSeqAtStart = _thinkingSaveSeq;
-    const label = document.querySelector('.chat-thinking-control');
-    if (!label || !chatID || privateMode !== !!sessionModule.isCurrentSessionIncognito?.()) {
-      if (label) label.hidden = true;
-      return;
-    }
-    label.hidden = true;
-    const currentSelect = label.querySelector('select');
-    if (currentSelect) currentSelect.disabled = false;
+    const toggle = document.getElementById('chat-thinking-toggle');
+    const choices = document.getElementById('chat-thinking-choices');
+    if (!toggle || !choices) return;
+    const effort = toggle.closest('.mp-effort');
+    if (effort) effort.hidden = false;
+    const unavailable = (text, reason = text) => {
+      choices.replaceChildren();
+      choices.hidden = true;
+      toggle.title = reason;
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.disabled = true;
+      _showThinkingLevel(text, false);
+    };
     try {
-      const response = await fetch(`${API_BASE}/api/session/${encodeURIComponent(chatID)}/model-options`, { credentials: 'same-origin' });
-      if (!response.ok) return;
-      const payload = await response.json();
+      let payload;
+      if (!chatID) {
+        const entry = draft && selectedCatalogEntry(draft.modelId, draft.url, draft.endpointId);
+        payload = { route_id: entry?.optionRouteId, catalog_revision: entry?.catalogRevision,
+          descriptors: entry?.capabilities?.request_options, selection: _thinkingSelection };
+      } else {
+        if (privateMode !== !!sessionModule.isCurrentSessionIncognito?.()) {
+          unavailable('Unavailable');
+          return;
+        }
+        unavailable('Loading…');
+        const response = await fetch(`${API_BASE}/api/session/${encodeURIComponent(chatID)}/model-options`, {
+          credentials: 'same-origin', signal: AbortSignal.timeout(15000),
+        });
+        if (!response.ok) throw new Error(`Model options request failed (${response.status})`);
+        payload = await response.json();
+      }
       if (fetchSeq !== _thinkingFetchSeq || epoch !== _thinkingLoadEpoch
           || saveSeqAtStart !== _thinkingSaveSeq
           || _inputOwner !== scopeKey.split('\u0000')[0]
-          || sessionModule.getCurrentSessionId() !== chatID
+          || (sessionModule.getCurrentSessionId() || null) !== (chatID || null)
           || privateMode !== !!uiModule.el('incognito-toggle')?.checked
-          || privateMode !== !!sessionModule.isCurrentSessionIncognito?.()) return;
+          || (chatID && privateMode !== !!sessionModule.isCurrentSessionIncognito?.())) return;
       const descriptors = Array.isArray(payload.descriptors) ? payload.descriptors : [];
-      if (!descriptors.length) return;
       if (_thinkingOptionModel && (_thinkingOptionModel.optionRouteId !== payload.route_id || _thinkingOptionModel.catalogRevision !== payload.catalog_revision)) {
         ++_thinkingLoadEpoch;
         ++_thinkingSaveSeq;
@@ -1341,26 +1459,66 @@ import {
         catalogRevision: payload.catalog_revision,
         capabilities: { request_options: descriptors },
       };
-      _thinkingSelection = privateMode ? _thinkingSelection : (payload.selection || null);
-      const select = label.querySelector('select');
-      const descriptor = descriptors.find(item => item.id === 'reasoning_effort');
-      if (!select || !descriptor) return;
-      select.replaceChildren(new Option('Default', 'inherit'));
-      for (const effort of descriptor.values || []) select.appendChild(new Option(effort, effort));
-      const restored = restoreReasoningEffortSelection(_thinkingOptionModel, _thinkingSelection);
-      if (restored.status === 'stale') {
+      const descriptor = reasoningEffortOption(_thinkingOptionModel);
+      if (!descriptor) {
         _thinkingSelection = null;
-        uiModule.showToast?.('Thinking options changed. Choose an effort again.');
+        _thinkingOptionModel = null;
+        if (effort) effort.hidden = true;
+        if (!chatID && !draft?.modelId) unavailable('Choose model');
+        else unavailable('Unavailable', 'This model has no adjustable thinking level.');
+        return;
       }
-      select.value = restored.value || 'inherit';
-      label.hidden = false;
+      const saved = firstTurnSelection || (privateMode ? _thinkingSelection : payload.selection) || null;
+      const { value } = restoreReasoningEffortSelection(_thinkingOptionModel, saved);
+      _thinkingSelection = serializeReasoningEffortSelection(_thinkingOptionModel, value);
+      choices.replaceChildren(...descriptor.values.map(effort => {
+        const label = document.createElement('label');
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'chat-thinking-effort';
+        radio.value = effort;
+        radio.checked = effort === value;
+        label.append(radio, thinkingLevelLabel(effort));
+        return label;
+      }));
+      choices.disabled = false;
+      toggle.title = 'Reasoning effort';
+      toggle.disabled = false;
+      _showThinkingLevel(value);
     } catch (error) {
-      // Hide the control when the host cannot authorize this route.
+      if (fetchSeq !== _thinkingFetchSeq || epoch !== _thinkingLoadEpoch) return;
+      _thinkingOptionModel = null;
+      _thinkingSelection = null;
+      unavailable('Unavailable', 'Could not load thinking levels for this model.');
       console.warn('Could not load Thinking options:', error);
     }
   }
 
   let _inputReceiptRead = 0;
+  let queuePoll, nativeQueue, refreshQueuedHistory = false, watchSteers = false;
+  const watchedFollowups = new Set();
+  const submittingDrafts = new Map();
+  let unconfirmedDraft;
+
+  function _confirmComposerQueue(receipt, scope) {
+    const draft = unconfirmedDraft;
+    if (!draft || draft.receipt.requestID !== receipt.requestID || !_durableInputScopeCurrent(scope)) return;
+    unconfirmedDraft = null;
+    const input = uiModule.el('message');
+    if (input && draft.version === _composerDraftVersion && String(input.value || '').trim() === receipt.text) {
+      input.value = '';
+      input.style.height = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+
+  function _scheduleQueueRead(scope) {
+    clearTimeout(queuePoll);
+    if (document.hidden || !_durableInputScopeCurrent(scope)) return;
+    queuePoll = setTimeout(() => {
+      if (!document.hidden && _durableInputScopeCurrent(scope)) void _loadInputReceipts(scope.chat,false,watchSteers);
+    }, 2200);
+  }
 
   function _durableInputScope() {
     const scope = captureContinuityScope();
@@ -1402,6 +1560,12 @@ import {
 
   function _resetComposerQueue() {
     _inputReceiptRead += 1;
+    clearTimeout(queuePoll);
+    watchedFollowups.clear();
+    watchSteers = false;
+    unconfirmedDraft = null;
+    nativeQueue = undefined;
+    refreshQueuedHistory = false;
     document.getElementById('chat-composer-queue')?.remove();
     document.querySelectorAll('#chat-history .chat-input-receipt').forEach(card => card.remove());
   }
@@ -1415,13 +1579,19 @@ import {
   function _renderInputReceipt(receipt) {
     const scope = _durableInputScope();
     if (!scope || receipt.owner !== scope.account || receipt.chatID !== scope.chat) return;
+    const hosted = receipt.transport === 'host';
+    const accepted = hosted && receipt.deliveryState.startsWith('host-');
+    const previousCard = document.getElementById('chat-input-receipt-' + encodeURIComponent(receipt.requestID));
+    const viewKey = JSON.stringify([receipt.state,receipt.deliveryState,receipt.deliveryReason,receipt.retryable,receipt.transport]);
+    if (previousCard?.dataset.queueView === viewKey) return;
     const card = chatRenderer.renderInputReceipt(receipt, {
-      onRetry: (item) => _submitDurableInput(item),
-      onSendNow: (item) => _submitDurableInput({ ...item, mode: 'steer', handoffID: inputDelivery.createRequestID() }),
-      onCancel: (item) => _cancelDurableInput(item),
+      onRetry: (!accepted || receipt.retryable) && !(receipt.transport === 'native-steer' && !receipt.rootOperationID) ? (item) => _submitDurableInput(item) : null,
+      onSendNow: !receipt.transport ? (item) => _submitDurableInput({ ...item, mode: 'steer', handoffID: inputDelivery.createRequestID() }) : null,
+      onCancel: (!hosted || receipt.state === 'queued') ? (item) => _cancelDurableInput(item) : null,
     });
     if (!card || (receipt.actorID && receipt.actorID !== 'main')) return;
-    const pending = receipt.state !== 'cancelled'
+    card.dataset.queueView = viewKey;
+    const pending = !['cancelled','completed'].includes(receipt.state) && !(hosted && receipt.state === 'failed' && !receipt.retryable)
       && !['cancelled', 'queue-delivered'].includes(receipt.deliveryState);
     let panel = document.getElementById('chat-composer-queue');
     if (pending) panel ||= _createComposerQueue();
@@ -1432,16 +1602,59 @@ import {
     _updateComposerQueue(panel);
   }
 
-  async function _loadInputReceipts(chatID, report = false) {
+  async function _loadInputReceipts(chatID, report = false, readSteers = true) {
     const scope = _durableInputScope();
     if (!scope || chatID !== scope.chat) return;
     const owner = scope.account;
     const read = ++_inputReceiptRead;
     const current = () => read === _inputReceiptRead && _durableInputScopeCurrent(scope);
+    let unresolved = false;
     try {
       const local = inputDelivery.readReceipts(localStorage, owner, chatID);
+      unresolved = local.some(item => item.transport === 'host' && item.deliveryState === 'unknown');
       if (!report) local.filter(item => !item.questionAnswers?.length)
         .sort((a, b) => a.createdAt - b.createdAt).forEach(_renderInputReceipt);
+      const host = await serverFollowups(API_BASE, chatID);
+      if (!current()) return;
+      nativeQueue = !!host;
+      if (host) {
+        const previous = new Map(local.map(item => [item.requestID, item]));
+        let running;
+        // The Host always includes its entire pending backlog. A receipt
+        // can age out of the terminal page while this tab is suspended.
+        for (const id of watchedFollowups) {
+          if (!host.receipts.some(row => row.requestID === id)) {
+            watchedFollowups.delete(id);
+            refreshQueuedHistory = true;
+          }
+        }
+        for (const row of host.receipts.slice().sort((a,b) => a.createdAt - b.createdAt)) {
+          const pending = ['queued','running'].includes(row.state);
+          const prior = previous.get(row.requestID);
+          const wasPending = watchedFollowups.has(row.requestID) || (prior?.transport === 'host' &&
+            ['unknown','host-queued','host-running'].includes(prior.deliveryState));
+          if (pending) watchedFollowups.add(row.requestID);
+          else watchedFollowups.delete(row.requestID);
+          if (wasPending && ['completed','failed'].includes(row.state)) refreshQueuedHistory = true;
+          if (pending || wasPending || row.state === 'failed' || prior) {
+            const item = inputDelivery.saveReceipt(localStorage, hostReceipt(row, prior, scope));
+            _renderInputReceipt(item);
+            _confirmComposerQueue(item, scope);
+          }
+          if (row.state === 'running') running = row.runID;
+        }
+        if (watchedFollowups.size || refreshQueuedHistory) _scheduleQueueRead(scope);
+        if (!hasActiveStream(chatID) && !_sendInFlight) {
+          if (refreshQueuedHistory) {
+            refreshQueuedHistory = false;
+            void sessionModule.selectSession(chatID,{keepSidebar:true,showLoading:false,preserveComposer:true});
+            return;
+          }
+          if (running) void resumeStream(chatID,{expectedRunId:running});
+        }
+        if (readSteers) await _readSteerReceipts(scope,current,previous);
+        return;
+      }
       const overviewResponse = await fetch(`${API_BASE}/api/orchestration/${encodeURIComponent(chatID)}`, { credentials: 'same-origin' });
       if (!overviewResponse.ok) return;
       const overview = await overviewResponse.json();
@@ -1482,8 +1695,33 @@ import {
       [...byID.values()].filter(item => !item.questionAnswers?.length)
         .sort((a, b) => a.createdAt - b.createdAt).forEach(_renderInputReceipt);
     } catch (error) {
+      if (current() && (watchedFollowups.size || watchSteers || refreshQueuedHistory || unresolved)) _scheduleQueueRead(scope);
       if (report && current()) uiModule.showError(error.message || 'Follow-up status is unavailable.');
       console.warn('Could not restore actor input receipts:', error);
+    }
+  }
+
+  async function _readSteerReceipts(scope,current,previous) {
+    let before, pendingSteer = false;
+    do {
+      const page = await _nativeActorInput(scope.chat,'main','receipts',{limit:20,before});
+      if (!current()) return;
+      for (const row of page.items || []) {
+        if (row.mode !== 'steer' || typeof row.text !== 'string' || !row.text) continue;
+        const pending = ['persisted','pending-boundary'].includes(row.state);
+        if (!pending && !previous.has(row.requestID)) continue;
+        const item = inputDelivery.saveReceipt(localStorage,{...previous.get(row.requestID),owner:scope.account,chatID:scope.chat,
+          requestID:row.requestID,text:row.text,uploadIDs:[],mode:'steer',transport:'native-steer',
+          state:row.state,createdAt:row.createdAt,queueDisposition:row.queueDisposition,
+          deliveryState:row.state==='persisted' ? 'persisted' : inputDelivery.deliveryStatus({receipt:row,deliveryState:row.state})});
+        _renderInputReceipt(item);
+        if (pending) pendingSteer = true;
+      }
+      before = page.next;
+    } while (before && current());
+    if (current()) {
+      watchSteers = pendingSteer;
+      if (pendingSteer) _scheduleQueueRead(scope);
     }
   }
 
@@ -1503,32 +1741,81 @@ import {
       state: receipt.state || 'persisted',
       deliveryState: receipt.deliveryState || 'unknown',
     });
+    let attemptedHost = false;
     if (!request.questionAnswers?.length) _renderInputReceipt(request);
-    const overviewResponse = await fetch(`${API_BASE}/api/orchestration/${encodeURIComponent(chatID)}`, { credentials: 'same-origin' });
-    if (!overviewResponse.ok) throw new Error(`Chat mapping read failed (${overviewResponse.status})`);
-    const overview = await overviewResponse.json();
-    const mapRevision = Number(overview.mapRevision);
-    if (!Number.isSafeInteger(mapRevision)) throw new Error('Chat mapping revision is unavailable.');
-    if (!selectedCurrent()) throw unavailable('The selected chat or account changed before admission.');
-    if (request.expectedMapRevision !== undefined && mapRevision !== request.expectedMapRevision) {
-      inputDelivery.saveReceipt(localStorage, { ...request, deliveryState: 'unavailable', deliveryReason: 'The selected chat mapping changed before admission.' });
-      throw unavailable('The selected chat mapping changed before admission.');
-    }
-    const body = {
-      requestID: request.requestID,
-      text: request.text,
-      uploadIDs: request.uploadIDs,
-      attachmentRefs: [],
-      questionRefs: request.questionRefs || [],
-      ...(request.questionAnswers ? { questionAnswers: request.questionAnswers } : {}),
-      ...(request.actorSessionID ? { actorSessionId: request.actorSessionID } : {}),
-      ...(request.expectedExecutionRevision !== undefined ? { expectedExecutionRevision: request.expectedExecutionRevision } : {}),
-      mode: request.mode,
-      ...(request.handoffID ? { handoffID: request.handoffID } : {}),
-      ...(request.modelOptions ? { modelOptions: request.modelOptions } : {}),
-      ...(request.turnPolicy ? { turnPolicy: request.turnPolicy } : {}),
-    };
     try {
+      const plainMain = (!request.actorID || request.actorID === 'main') && !request.questionAnswers?.length && !request.questionRefs?.length;
+      if (plainMain && request.mode === 'after-turn') {
+        const body = {requestID:request.requestID,text:request.text,uploadIDs:request.uploadIDs,turnPolicy:request.turnPolicy,
+          ...(request.modelOptions && {modelOptions:request.modelOptions}),
+          ...(request.routeId !== undefined && {routeId:request.routeId}),
+          ...(request.workspaceId !== undefined && {workspaceId:request.workspaceId})};
+        attemptedHost = true;
+        const result = await serverFollowups(API_BASE,chatID,'POST',request.retryable ? {requestID:request.requestID} : body);
+        if (!selectedCurrent()) return result;
+        if (result) {
+          nativeQueue = true;
+          _inputReceiptRead++;
+          const item = inputDelivery.saveReceipt(localStorage,hostReceipt(result.receipt,request,selectedScope));
+          _renderInputReceipt(item);
+          _confirmComposerQueue(item, selectedScope);
+          if (['queued','running'].includes(item.state)) {
+            watchedFollowups.add(item.requestID);
+            _scheduleQueueRead(selectedScope);
+          } else if (item.state === 'completed' || item.state === 'failed') {
+            refreshQueuedHistory = true;
+            _scheduleQueueRead(selectedScope);
+          }
+          return result;
+        }
+        nativeQueue = false;
+        attemptedHost = false;
+        if (request.transport === 'host') throw unavailable('The original server queue is no longer available.');
+      } else if (plainMain && request.mode === 'steer') {
+        if (nativeQueue === undefined) {
+          const result = await serverFollowups(API_BASE,chatID);
+          if (!selectedCurrent()) throw unavailable('The selected chat changed.');
+          nativeQueue = !!result;
+        }
+        if (nativeQueue || request.transport === 'native-steer') {
+          if (!request.rootOperationID || request.uploadIDs.length) throw unavailable(
+            'Steering needs an active turn and plain text. Use Ctrl+Enter to queue this draft.');
+          const row = await _nativeActorInput(chatID,'main','steer',{requestID:request.requestID,
+            rootOperationID:request.rootOperationID,text:request.text});
+          if (row?.requestID !== request.requestID) throw Error('The server returned an invalid steering receipt.');
+          if (!selectedCurrent()) return {receipt:row};
+          _inputReceiptRead++;
+          _renderInputReceipt(inputDelivery.saveReceipt(localStorage,{...request,transport:'native-steer',state:row.state,
+            deliveryState:inputDelivery.deliveryStatus({receipt:row,deliveryState:row.state})}));
+          watchSteers = true;
+          _scheduleQueueRead(selectedScope);
+          return {receipt:row};
+        }
+      }
+      const overviewResponse = await fetch(`${API_BASE}/api/orchestration/${encodeURIComponent(chatID)}`, { credentials: 'same-origin' });
+      if (!overviewResponse.ok) throw new Error(`Chat mapping read failed (${overviewResponse.status})`);
+      const overview = await overviewResponse.json();
+      const mapRevision = Number(overview.mapRevision);
+      if (!Number.isSafeInteger(mapRevision)) throw new Error('Chat mapping revision is unavailable.');
+      if (!selectedCurrent()) throw unavailable('The selected chat or account changed before admission.');
+      if (request.expectedMapRevision !== undefined && mapRevision !== request.expectedMapRevision) {
+        inputDelivery.saveReceipt(localStorage, { ...request, deliveryState: 'unavailable', deliveryReason: 'The selected chat mapping changed before admission.' });
+        throw unavailable('The selected chat mapping changed before admission.');
+      }
+      const body = {
+        requestID: request.requestID,
+        text: request.text,
+        uploadIDs: request.uploadIDs,
+        attachmentRefs: [],
+        questionRefs: request.questionRefs || [],
+        ...(request.questionAnswers ? { questionAnswers: request.questionAnswers } : {}),
+        ...(request.actorSessionID ? { actorSessionId: request.actorSessionID } : {}),
+        ...(request.expectedExecutionRevision !== undefined ? { expectedExecutionRevision: request.expectedExecutionRevision } : {}),
+        mode: request.mode,
+        ...(request.handoffID ? { handoffID: request.handoffID } : {}),
+        ...(request.modelOptions ? { modelOptions: request.modelOptions } : {}),
+        ...(request.turnPolicy ? { turnPolicy: request.turnPolicy } : {}),
+      };
       const actorID = request.actorID || 'main';
       const response = await fetch(`${API_BASE}/api/orchestration/${encodeURIComponent(chatID)}/actors/${encodeURIComponent(actorID)}/input?map_revision=${mapRevision}`, {
         method: 'POST', credentials: 'same-origin',
@@ -1556,7 +1843,23 @@ import {
     } catch (error) {
       if (!selectedCurrent()) throw error;
       const refused = error?.definiteInputPolicyRefusal === true;
-      const retained = inputDelivery.saveReceipt(localStorage, { ...request, deliveryState: refused ? 'unavailable' : 'unknown', deliveryReason: error?.message || (refused ? 'Follow-up is unavailable' : 'Outcome unknown') });
+      if (!refused && attemptedHost) {
+        const confirmed = inputDelivery.readReceipts(localStorage, owner, chatID).find(item =>
+          item.requestID === request.requestID && item.transport === 'host' && item.deliveryState.startsWith('host-'));
+        // Visibility or reconnect may have reconciled this receipt before
+        // the original submission noticed that its response was lost.
+        if (confirmed) return;
+        _scheduleQueueRead(selectedScope);
+      }
+      const retained = inputDelivery.saveReceipt(localStorage, { ...request,
+        ...(attemptedHost && !refused ? {transport:'host'} : {}),
+        deliveryState: refused ? 'unavailable' : 'unknown',
+        deliveryReason: error?.message || (refused ? 'Follow-up is unavailable' : 'Outcome unknown')
+      });
+      if (unconfirmedDraft?.receipt.requestID === retained.requestID) {
+        if (refused) unconfirmedDraft = null;
+        else unconfirmedDraft.receipt = retained;
+      }
       if (!retained.questionAnswers?.length) _renderInputReceipt(retained);
       throw error;
     }
@@ -1578,8 +1881,7 @@ import {
   }
 
   function _captureTurnPolicy() {
-    const toggles = Storage.loadToggleState ? Storage.loadToggleState() : {};
-    const mode = String(toggles?.chat_mode || 'agent');
+    const mode = window.__odysseusGetChatMode?.() || 'agent';
     return {
       version: 1,
       mode: ['agent', 'chat', 'plan'].includes(mode) ? mode : 'agent',
@@ -1608,6 +1910,19 @@ import {
     }
     const answer = { requestID, questionRevision, disposition,
       ...(disposition === 'answered' ? { answers } : {}) };
+    if (Number.isSafeInteger(question.native_execution_revision)) {
+      const ref = question.question_ref;
+      const stored = inputDelivery.readReceipts(localStorage, owner, chatID)
+        .find(row => row.actorID === actorID && row.actorSessionID === actorSessionID && row.questionRefs?.includes(ref));
+      if (stored && JSON.stringify(stored.questionAnswers) !== JSON.stringify([answer])) throw new Error('An answer is already queued.');
+      const saved = stored || inputDelivery.saveReceipt(localStorage, {owner, chatID, requestID: inputDelivery.createRequestID(),
+        text: '', uploadIDs: [], actorID, actorSessionID, questionRefs: [ref], questionAnswers: [answer],
+        mode: isStreaming && !_inputQueueEnabled ? 'steer' : 'after-turn', state: 'persisted', deliveryState: 'unknown'});
+      const receipt = await _nativeActorInput(chatID, actorID, 'answer', {requestID: saved.requestID,
+        executionRevision: question.native_execution_revision, originTurnID: question.origin_turn_id,
+        questionAnswers: [answer], mode: saved.mode});
+      return {receipt};
+    }
     const ref = `${requestID}@${questionRevision}`;
     const turnPolicy = _captureTurnPolicy();
     const prior = inputDelivery.readReceipts(localStorage, owner, chatID)
@@ -1636,6 +1951,21 @@ import {
     if (!scope || receipt.owner !== scope.account || receipt.chatID !== scope.chat) return;
     const chatID = scope.chat;
     _inputReceiptRead += 1;
+    if (receipt.transport === 'host') {
+      const result = await serverFollowups(API_BASE,chatID,'DELETE',receipt.requestID);
+      if (!_durableInputScopeCurrent(scope)) return;
+      if (!result) throw Error('The original server queue is unavailable.');
+      _renderInputReceipt(inputDelivery.saveReceipt(localStorage,hostReceipt(result.receipt,receipt,scope)));
+      _scheduleQueueRead(scope);
+      return;
+    }
+    if (receipt.transport === 'native-steer') {
+      const result = await _nativeActorInput(chatID,'main','cancel',{requestID:receipt.requestID});
+      if (!_durableInputScopeCurrent(scope)) return;
+      if (!result.cancelled) throw Error('This input could not be cancelled.');
+      _renderInputReceipt(inputDelivery.saveReceipt(localStorage,{...receipt,state:'cancelled',deliveryState:'cancelled'}));
+      return;
+    }
     const overviewResponse = await fetch(`${API_BASE}/api/orchestration/${encodeURIComponent(chatID)}`, { credentials: 'same-origin' });
     if (!overviewResponse.ok) throw new Error('Could not verify this chat mapping for cancellation.');
     const overview = await overviewResponse.json();
@@ -1676,11 +2006,18 @@ import {
     const draftVersion = _composerDraftVersion;
     const thinkingEpoch = _thinkingLoadEpoch;
     const turnPolicy = _captureTurnPolicy();
+    const routeId = sessionModule.getCurrentRoute()?.model_route_id || '';
+    const workspaceId = sessionModule.getSessions().find(row => row.id === chatID)?.workspace_id || '';
+    const rootOperationID = _activeStreams.get(chatID)?.runId || _resumingStreams.get(chatID) || '';
+    const draftKey = JSON.stringify([owner,chatID,draftVersion,text,pendingFiles.map(f=>[f.name,f.size,f.lastModified])]);
+    if (submittingDrafts.has(draftKey)) return true;
+    submittingDrafts.set(draftKey, scope);
     let uploadIDs = [];
     let receiptSaved = false;
     try {
       // A Thinking change is persisted asynchronously. Freeze the draft scope
       // first, then wait for that exact save before freezing its option value.
+      await _thinkingLoadPromise;
       await _thinkingSavePromise;
       if (_thinkingSaveError) throw _thinkingSaveError;
       if (!_durableInputScopeCurrent(scope)
@@ -1695,19 +2032,18 @@ import {
         uiModule.showError('Attachment upload did not finish. Your draft and files are still available to retry.');
         return true;
       }
-      const receipt = inputDelivery.saveReceipt(localStorage, {
-        owner, chatID, requestID, text, uploadIDs, mode, turnPolicy,
+      const previous = unconfirmedDraft;
+      const retry = !pendingCount && previous?.version === draftVersion && previous.receipt.owner === owner &&
+        previous.receipt.chatID === chatID && previous.receipt.mode === mode && previous.receipt.text === text;
+      const receipt = retry ? previous.receipt : inputDelivery.saveReceipt(localStorage, {
+        owner, chatID, requestID, text, uploadIDs, mode, turnPolicy, routeId, workspaceId, rootOperationID,
         ...(modelOptions ? { modelOptions } : {}),
         state: 'persisted', deliveryState: 'unknown',
       });
       receiptSaved = true;
+      unconfirmedDraft = {version:draftVersion,receipt};
       await _submitDurableInput(receipt);
-      if (input && _durableInputScopeCurrent(scope)
-          && _composerDraftVersion === draftVersion && String(input.value || '').trim() === text) {
-        input.value = '';
-        input.style.height = '';
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-      }
+      _confirmComposerQueue(receipt, scope);
       return true;
     } catch (error) {
       if (!_durableInputScopeCurrent(scope)) return true;
@@ -1715,24 +2051,50 @@ import {
         ? `Follow-up saved for retry: ${error?.message || error}`
         : `Message was not submitted: ${error?.message || error}`);
       return true;
-    }
+    } finally { submittingDrafts.delete(draftKey); }
   }
 
   export function queueStreamingComposerRequest({forceAfterTurn = false} = {}) {
-    if (!isStreaming) return false;
+    const selectedChat = sessionModule.getCurrentSessionId();
+    const active = isStreaming || (selectedChat && hasActiveStream(selectedChat));
+    const submitting = [...submittingDrafts.values()].some(_durableInputScopeCurrent);
+    if (!active && !watchedFollowups.size && !submitting && !unconfirmedDraft) return false;
     const queuedInput = uiModule.el('message');
     const queuedText = (queuedInput && queuedInput.value || '').trim();
     if (!queuedText && !(fileHandlerModule.getPendingCount && fileHandlerModule.getPendingCount())) return false;
-    void _submitStreamingReceipt(forceAfterTurn || _inputQueueEnabled ? 'after-turn' : 'steer');
+    if (nativeQueue === true && !_activeStreams.get(selectedChat)?.runId && !_resumingStreams.get(selectedChat)) {
+      forceAfterTurn = true;
+    }
+    // A mode command applies to the next turn. Steering the current run
+    // would retain its existing permissions, including its tool access.
+    const command = parseCommandInput(queuedText);
+    if (command && ['plan', 'chat', 'agent'].includes(command.name)) {
+      if (typeof window.__odysseusSetChatMode !== 'function') {
+        uiModule.showError('Interaction mode control is unavailable.');
+        return true;
+      }
+      if (/(^|\s)(?:--help|-h)(?:\s|$)/.test(command.arguments)) {
+        uiModule.showToast('/' + command.name + ' [prompt]', 2000);
+        return true;
+      }
+      window.__odysseusSetChatMode(command.name);
+      queuedInput.value = command.arguments;
+      queuedInput.dispatchEvent(new Event('input', { bubbles: true }));
+      if (!command.arguments.trim() && !fileHandlerModule.getPendingCount?.()) return true;
+      forceAfterTurn = true;
+    }
+    if (window.__odysseusGetChatMode?.() === 'plan') forceAfterTurn = true;
+    void _submitStreamingReceipt(forceAfterTurn || !active || _inputQueueEnabled ? 'after-turn' : 'steer');
     return true;
   }
 
   /**
    * Handle chat form submission
    */
-  export async function handleChatSubmit(e, replacement = null, uiExplanation = false) {
+export async function handleChatSubmit(e, replacement = null, uiExplanation = false, buddySelection = '') {
     const appearanceOwner = _inputOwner, appearanceAuthEpoch = _codeEvidenceAuthEpoch;
     const appearanceNavigation = sessionModule.getSessionNavigationToken();
+    let chatMode = uiExplanation ? 'chat' : (window.__odysseusGetChatMode?.() || 'agent');
     let deliverableAppearance = null;
     try { deliverableAppearance = captureDeliverableAppearance(); } catch (_) { /* Theme owner not ready. */ }
     const attentionScope = captureContinuityScope(), attentionAuthEpoch = _codeEvidenceAuthEpoch;
@@ -1759,15 +2121,10 @@ import {
       return;
     }
 
-    // If currently streaming, keyboard Enter can queue a non-empty composer.
-    // Clicking the stop icon should still stop normally, even if text exists.
+    // The same form serves keyboard, touch, and click. Only an empty
+    // streaming composer is a Stop request.
+    if (!replacement && !uiExplanation && queueStreamingComposerRequest()) return;
     if (isStreaming) {
-      const queueRequestedAt = Number(window.__odysseusQueueStreamingSubmit || 0);
-      const shouldQueueStreamingSubmit = queueRequestedAt && Date.now() - queueRequestedAt < 1200;
-      window.__odysseusQueueStreamingSubmit = 0;
-      if (shouldQueueStreamingSubmit && queueStreamingComposerRequest()) {
-        return;
-      }
       if (fileHandlerModule.isUploading && fileHandlerModule.isUploading()) {
         fileHandlerModule.cancelUpload && fileHandlerModule.cancelUpload();
       }
@@ -1898,6 +2255,7 @@ import {
     if (replacement) replacement.ownsSend = true;
     const currentThinkingScope = `${_inputOwner}\u0000${sessionModule.getCurrentSessionId() || ''}\u0000${!!uiModule.el('incognito-toggle')?.checked}`;
     if (_thinkingScopeKey !== currentThinkingScope) await _loadThinkingSelection(sessionModule.getCurrentSessionId());
+    else await _thinkingLoadPromise;
     if (replacement && !replacement.current(true)) { replacement.ownsSend=false; _sendInFlight = false; _syncForegroundStreamGlobals(); return; }
     if (_inputOwner !== appearanceOwner || _codeEvidenceAuthEpoch !== appearanceAuthEpoch || sessionModule.getSessionNavigationToken() !== appearanceNavigation) {
       _sendInFlight = false; if (replacement) replacement.ownsSend = false; _syncForegroundStreamGlobals();
@@ -1958,7 +2316,7 @@ import {
         const mode = currentSetupMode;
         slashCommands.clearSetupMode(mode === 'endpoint-provider' || mode === 'endpoint-key-for-provider');
         el('message').value = '';
-        if (window._syncModelPickerAutohide) window._syncModelPickerAutohide();
+        window.syncComposerPlanStatus?.();
         if (uiModule.autoResize) uiModule.autoResize(el('message'));
         if (mode === true || mode === 'endpoint') {
           handleSetupInput(rawMsg);
@@ -1974,7 +2332,9 @@ import {
     }
 
     const el = uiModule.el;
-    const msg = uiExplanation ? 'Buddy help · ' + uiExplanation : (replacement ? replacement.text : el('message').value);
+    const msg = uiExplanation
+      ? 'Buddy help · ' + uiExplanation + (buddySelection ? '\n\n' + buddySelection : '')
+      : (replacement ? replacement.text : el('message').value);
     // Allow empty text when a regen carries over the original message's
     // attachment ids — a photo-only message still has something to send.
     if (!msg.trim() && !_sendCapture.pendingFiles.length && !(replacement ? replacement.attachments.length : (_pendingRegenAttachments && _pendingRegenAttachments.length))) { _releaseSendFlag(); return; }
@@ -1987,7 +2347,7 @@ import {
       if (handled) {
         if (commandInputStillCurrent) {
           el('message').value = '';
-          if (window._syncModelPickerAutohide) window._syncModelPickerAutohide();
+          window.syncComposerPlanStatus?.();
           if (uiModule.autoResize) uiModule.autoResize(el('message'));
         }
         _releaseSendFlag();
@@ -2006,6 +2366,9 @@ import {
     if (!uiExplanation && !isIncognitoForSend && !sessionModule.getCurrentSessionId()) {
       const adoptionNav = sessionModule.getSessionNavigationToken();
       const adopted = await _adoptOpenedSessionBeforeAutoCreate();
+      if (adopted && sessionModule.getCurrentSessionId() && chatMode === 'agent') {
+        chatMode = window.__odysseusGetChatMode?.() || 'agent';
+      }
       if (!adopted && sessionModule.getSessionNavigationToken() !== adoptionNav) {
         uiModule.showToast('Chat changed; the message was not sent.', 2400);
         _releaseSendFlag(); return;
@@ -2079,7 +2442,9 @@ import {
         if (!targetStillCurrent()) { cancelMovedSend(); return; }
         if (dc && dc.endpoint_url && dc.model) {
           _sendPerf.mark('direct_chat_create_begin');
+          const draftMode = window.__odysseusGetChatMode?.();
           sessionModule.createDirectChat(dc.endpoint_url, dc.model, dc.endpoint_id, 'default', { preserveComposer: true });
+          if (draftMode) window.__odysseusSetChatMode?.(draftMode);
           sendNavToken = sessionModule.getSessionNavigationToken();
           _sendPerf.mark('direct_chat_create_done');
           const ok = await sessionModule.materializePendingSession();
@@ -2134,20 +2499,18 @@ import {
       ? { ...attentionScope, chat:streamSessionId } : null;
     _streamSessionId = streamSessionId;
     if (streamSessionId && _thinkingScopeKey !== `${_inputOwner}\u0000${streamSessionId}\u0000${!!uiModule.el('incognito-toggle')?.checked}`) {
-      void _loadThinkingSelection(streamSessionId);
+      void _loadThinkingSelection(streamSessionId, !_sendCapture.chatID ? _turnModelOptionsForSend : null);
     }
     // A first send can materialize a host chat without a native actor map.
     // Load route-scoped preferences from the host Session before building its
     // turn envelope; native orchestration mapping is not part of this lookup.
     const streamQuery = msg;
-    _touchStreamActivity(streamSessionId);
-
-    // Acquire Web Lock to hint browser not to discard this tab while streaming
+    // Each send releases only its own browser lock, including late grants.
+    let releaseWebLock;
     if (navigator.locks) {
-      navigator.locks.request('openclank-stream-' + streamSessionId, { mode: 'exclusive', ifAvailable: true }, lock => {
-        if (!lock) return; // Another stream already holds a lock — fine
-        return new Promise(resolve => { _webLockRelease = resolve; });
-      }).catch(e => console.warn('web lock acquire failed:', e)); // Ignore lock errors — best-effort
+      const untilFinished = new Promise(resolve => { releaseWebLock = resolve; });
+      navigator.locks.request('openclank-stream-' + streamSessionId, { mode: 'exclusive', ifAvailable: true },
+        lock => lock ? untilFinished : undefined).catch(e => console.warn('web lock acquire failed:', e));
     }
 
     // Declare accumulated outside try block so it's accessible in catch
@@ -2161,15 +2524,12 @@ import {
     let spinner = null;
     let dispatchStarted = false;
     let originalRunId = '';
+    let activeReader = null;
+    let replaySettled = null;
+    let clientTurnId = '';
     let timedOut = false;
     let admissionTimeout = null;
     let streamPhase = 'Preparing turn';
-    const reportInterruptedRun = (message, runId = originalRunId) => {
-      const scope = _durableInputScope();
-      if (!targetStillCurrent() || !scope || scope.account !== _sendCapture.owner
-          || _codeEvidenceAuthEpoch !== appearanceAuthEpoch || scope.workspace !== dispatchAttentionScope.workspace) return false;
-      return _showOriginalStreamOutcome(holder, streamSessionId, runId, message);
-    };
     let processingProbeTimer = null;
     let processingProbeAbort = null;
     let _renderStream = () => {};
@@ -2190,24 +2550,83 @@ import {
       sentUserBubble?.remove();
       holder?.remove();
     };
+    const reconcileDispatch = message => {
+      if (!holder?.isConnected || !originalSendSelected()) return false;
+      const scope = _durableInputScope();
+      const canProbe = scope && scope.account === _sendCapture.owner && scope.chat === streamSessionId &&
+        scope.workspace === dispatchAttentionScope.workspace && !isIncognitoForSend;
+      _recoverInterruptedDispatch({
+        message, holder, sessionId:streamSessionId, scope:canProbe ? scope : null, clientTurnId, runId:originalRunId,
+        draft:!replacement && !uiExplanation && !admissionAccepted ? rejectedDraft : null, expected:postConsumeDraft,
+        current:() => holder.isConnected && originalSendSelected() &&
+          Boolean(uiModule.el('incognito-toggle')?.checked) === isIncognitoForSend,
+      });
+      return true;
+    };
     const _isAgent = true;
     let streamingTTS = false;
     let timeoutId = null;
     let responseTimeoutCleared = false;
     let clearResponseTimeout = () => {};
-    let firstTokenWaitTimers = [];
+    let stopWaitCopy = null;
     const clearFirstTokenWaitTimers = () => {
-      firstTokenWaitTimers.forEach(t => { try { clearTimeout(t); } catch (_) {} });
-      firstTokenWaitTimers = [];
+      stopWaitCopy?.();
+      stopWaitCopy = null;
     };
     const scheduleFirstTokenWaitMessages = () => {
       clearFirstTokenWaitTimers();
-      const steps = [[20000, 'Waiting for first output'], [60000, 'Still waiting for first output'], [120000, 'No first output received yet']];
-      firstTokenWaitTimers = steps.map(([ms, text]) => setTimeout(() => {
-        if (!accumulated && spinner && spinner.element && !(abortCtrl && abortCtrl.signal.aborted)) {
-          spinner.updateMessage(text);
-        }
-      }, ms));
+      const indicator = spinner?.element;
+      if (!indicator) return;
+      const waitingSpinner = spinner;
+      const count = 34;
+      let index = Math.floor(Math.random() * count);
+      let lastPhrase;
+      let detailsOpen = false;
+      const showTransfer = open => {
+        detailsOpen = open;
+        waitingSpinner.updateMessage(open ? indicator.title : lastPhrase);
+      };
+      const showDetails = () => showTransfer(true);
+      const hideDetails = () => showTransfer(false);
+      const toggleDetails = event => {
+        if (event.pointerType === 'touch') showTransfer(!detailsOpen);
+      };
+      const showNext = () => {
+        const strings = window.openClankI18n;
+        const key = 'chat.waiting.' + String(index + 1).padStart(2, '0');
+        const phrase = strings?.key(key);
+        const status = strings?.t(streamPhase) || streamPhase;
+        indicator.title = status;
+        indicator.setAttribute('aria-label', status);
+        lastPhrase = phrase && phrase !== key ? phrase : status;
+        waitingSpinner.updateMessage(detailsOpen ? status : lastPhrase);
+        index = (index + 1) % count;
+      };
+      const whitespace = indicator.style.whiteSpace;
+      indicator.style.whiteSpace = 'pre-wrap';
+      indicator.setAttribute('role', 'img');
+      indicator.tabIndex = 0;
+      indicator.addEventListener("mouseenter", showDetails);
+      indicator.addEventListener("mouseleave", hideDetails);
+      indicator.addEventListener("focus", showDetails);
+      indicator.addEventListener("blur", hideDetails);
+      indicator.addEventListener("pointerup", toggleDetails);
+      showNext();
+      const timer = setInterval(showNext, 6000);
+      stopWaitCopy = () => {
+        clearInterval(timer);
+        indicator.removeAttribute('role');
+        indicator.removeAttribute('aria-label');
+        indicator.removeAttribute('title');
+        indicator.removeAttribute('tabindex');
+        indicator.removeEventListener('mouseenter', showDetails);
+        indicator.removeEventListener('mouseleave', hideDetails);
+        indicator.removeEventListener('focus', showDetails);
+        indicator.removeEventListener('blur', hideDetails);
+        indicator.removeEventListener('pointerup', toggleDetails);
+        indicator.style.whiteSpace = whitespace;
+        if (detailsOpen || waitingSpinner.message === lastPhrase) waitingSpinner.updateMessage(streamPhase);
+      };
     };
     const clearProcessingProbe = () => {
       if (processingProbeTimer) {
@@ -2458,7 +2877,11 @@ import {
 
       const fd = new FormData();
       fd.append('message', _finalMsgWithInject);
-      if (uiExplanation) fd.append('buddy_help', uiExplanation);
+      if (uiExplanation) {
+        fd.append('buddy_help', uiExplanation);
+        if (buddySelection) fd.append('buddy_selection', buddySelection);
+        if (window.openClankI18n?.locale) fd.append('buddy_locale', window.openClankI18n.locale);
+      }
       fd.append('session', streamSessionId);
       if (_inputOwner !== appearanceOwner || _codeEvidenceAuthEpoch !== appearanceAuthEpoch) throw new Error('The account changed while preparing the message.');
       if (deliverableAppearance) fd.append('deliverable_appearance', JSON.stringify(deliverableAppearance));
@@ -2501,7 +2924,6 @@ import {
           if (emCtx.account) fd.append('active_email_account', String(emCtx.account));
         }
       } catch (_e) { /* best-effort */ }
-      const chatMode = uiExplanation ? 'chat' : (Storage.loadToggleState?.()?.chat_mode || 'agent');
       const incognitoChk = el('incognito-toggle');
       const isIncognito = !!(incognitoChk && incognitoChk.checked);
       fd.append('mode', chatMode);
@@ -2533,7 +2955,7 @@ import {
           if (typeof flushCopal === 'function') await flushCopal();
           const getCopal = !uiExplanation && window.__odysseusGetActiveCopalContext;
           const copalContext = typeof getCopal === 'function' ? getCopal() : null;
-          if (copalContext && typeof copalContext === 'object') {
+          if (copalContext && (copalContext.view || copalContext.resourceKind || copalContext.resourceId)) {
             // The shared getter also carries account scope for contextual Help.
             // Chat accepts only the four resource identifiers; owner scope is
             // derived from the authenticated session on the server.
@@ -2592,14 +3014,17 @@ import {
 
         // Track holder globally so stop button can access it
         currentHolder = holder;
-        _activeStreams.set(streamSessionId, {
+        activeReader = {
+          owner: _sendCapture.owner,
+          authEpoch: appearanceAuthEpoch,
           abortCtrl,
           holder,
           query: streamQuery,
           startedAt: Date.now(),
           lastActivity: Date.now(),
           runId: '',
-        });
+        };
+        _activeStreams.set(streamSessionId, activeReader);
         _syncForegroundStreamGlobals();
         holder._researchQuery = msg; // Store query for notification text
       
@@ -2689,9 +3114,14 @@ import {
           lessonTitle: helpContext.lessonTitle,
         }));
         _sendPerf.mark('chat_stream_post_begin');
+        _startupRecoveryController?.abort();
+        const dispatchScope = _durableInputScope();
+        if (dispatchScope && dispatchScope.account === _sendCapture.owner && dispatchScope.chat === streamSessionId &&
+            dispatchScope.workspace === dispatchAttentionScope.workspace) clientTurnId = inputDelivery.createRequestID();
         dispatchStarted = true;
         streamPhase = 'Submitting turn to Host';
         spinner?.updateMessage(streamPhase);
+        scheduleFirstTokenWaitMessages();
         admissionTimeout = setTimeout(() => {
           if (!abortCtrl.signal.aborted) {
             abortCtrl._reason = 'admission-timeout';
@@ -2701,7 +3131,7 @@ import {
         res = await fetch(`${API_BASE}/api/chat_stream`, {
           method: 'POST',
           body: fd,
-          headers: { 'X-Tz-Offset': String(_tzOffsetMin), 'X-Tz-Name': _tzName },
+          headers: { 'X-Tz-Offset': String(_tzOffsetMin), 'X-Tz-Name': _tzName, ...(clientTurnId ? {'X-Client-Turn-ID':clientTurnId} : {}) },
           signal: abortCtrl.signal
         });
       } catch (error) {
@@ -2728,10 +3158,12 @@ import {
       const runId = res.headers.get('X-Agent-Run-ID') || '';
       originalRunId = runId;
       if (runId) {
-        const active = _activeStreams.get(streamSessionId);
-        if (active) active.runId = runId;
+        if (activeReader) {
+          activeReader.runId = runId;
+          activeReader.lastActivity = Date.now();
+        }
         const background = _backgroundStreams.get(streamSessionId);
-        if (background) background.runId = runId;
+        if (background?.abortCtrl === abortCtrl) background.runId = runId;
       }
       _sendPerf.mark('chat_stream_headers');
       _sendPerf.report('headers_received');
@@ -2746,7 +3178,8 @@ import {
           : `Open Clank could not complete the send (HTTP ${res.status}).`;
         // Only these admission errors prove the Host rejected the turn
         // before context persistence. A status code alone cannot prove it.
-        const rejectedBeforeSave = !runId && res.status < 500 && ['selection_invalid','agent_disabled'].includes(detail?.code);
+        const rejectedBeforeSave = !runId && (detail?.turn_admission === 'rejected_before_save'
+          || (res.status < 500 && ['selection_invalid','agent_disabled'].includes(detail?.code)));
         if (rejectedBeforeSave) {
           recoverRejectedSend();
           if (originalSendSelected()) {
@@ -2754,8 +3187,8 @@ import {
               ? `${errText} Choose an available connection and model in the picker.` : errText);
           }
         } else if (originalSendSelected()) {
-          const outcome = `${errText} The original turn’s saved outcome is unverified.`;
-          if (!reportInterruptedRun(outcome)) uiModule.showError(outcome);
+          if (holder?.isConnected) _appendStreamNotice(holder.querySelector('.body') || holder, errText);
+          if (!reconcileDispatch('Checking the saved outcome of the original turn.')) uiModule.showError(errText);
         }
         enableResearchBtn();
         return;
@@ -3108,7 +3541,7 @@ import {
       streamReadLoop:
       while (true) {
         const { done, value } = await reader.read();
-        _touchStreamActivity(streamSessionId);
+        if (activeReader) activeReader.lastActivity = Date.now();
         if (done) break;
 
         buffer += decoder.decode(value, { stream: true });
@@ -3150,6 +3583,7 @@ import {
 
             if (data === '[DONE]') {
               _streamSawDone = true;
+              if (!_isBg && streamSessionId === sessionModule.getCurrentSessionId()) void restoreSessionState(streamSessionId);
               // Always update background map if entry exists (even if user switched back)
               var bgDone = _backgroundStreams.get(streamSessionId);
               if (bgDone && !_isBg) {
@@ -3224,21 +3658,30 @@ import {
             }
             try {
               const json = JSON.parse(data);
+              if (originalRunId && json.run_id === originalRunId) {
+                if (json.type === 'replay_gap') {
+                  clearResponseTimeout();
+                  clearProcessingProbe();
+                  if (!_isBg) _showReplayGap(holder, streamSessionId);
+                  continue;
+                }
+                if (json.type === 'replay_settled') {
+                  replaySettled = json;
+                  const background = _backgroundStreams.get(streamSessionId);
+                  if (background?.abortCtrl === abortCtrl) {
+                    background.status = 'completed';
+                    sessionModule.markStreamComplete?.(streamSessionId);
+                  }
+                  try { await reader.cancel(); } catch (_) {}
+                  break streamReadLoop;
+                }
+              }
               // Handle SSE error events (e.g. HTTP 404 from provider)
-              if (_nextIsError || json.status >= 400) {
+              if (isTerminalStreamFrame(json, _nextIsError ? 'error' : '')) {
                 _nextIsError = false;
-                const terminalStreamError = createTerminalStreamError(json);
-                const rawError = terminalStreamError.message;
-                const actionText = {
-                  repair_credentials: 'Repair the endpoint credentials in Settings → Model Management.',
-                };
-                const actions = Array.isArray(json.actions)
-                  ? json.actions.map(action => actionText[action]).filter(Boolean)
-                  : [];
-                const errMsg = [json.text || rawError || `Error ${json.status || 'unknown'}`, ...actions]
-                  .join(' ');
-                _streamTerminalError = createTerminalStreamError(json, errMsg);
-                console.error('Stream error:', errMsg);
+                _streamTerminalError = createTerminalStreamError(json);
+                if (json.message_id && holder) holder.dataset.dbId = String(json.message_id);
+                console.error('Stream error:', _streamTerminalError.message);
                 if (spinner && spinner.element) spinner.destroy();
                 try { await reader.cancel(); } catch (_) {}
                 break streamReadLoop;
@@ -3282,7 +3725,7 @@ import {
 		                accumulated += _delta;
 		                if (!_isBg) currentAccumulated = accumulated; // Foreground stop-state text
 	                // First token arrived — switch stop button from processing to streaming
-	                if (wasEmpty && submitBtn && !_isBg) {
+	                if (wasEmpty && submitBtn && !_isBg && submitBtn.dataset.phase !== 'queue') {
 	                  submitBtn.dataset.phase = 'receiving';
                 }
 
@@ -4080,8 +4523,8 @@ import {
                     // Collapsed summary: filename + +adds (green) / −dels (red).
                     const stat = [
                       d.new_file ? '<span class="diff-stat-new">new</span>' : '',
-                      d.added ? `<span class="diff-stat-add">+${d.added}</span>` : '',
-                      d.removed ? `<span class="diff-stat-del">−${d.removed}</span>` : '',
+                      Number.isSafeInteger(d.added) && d.added > 0 ? `<span class="diff-stat-add">+${d.added}</span>` : '',
+                      Number.isSafeInteger(d.removed) && d.removed > 0 ? `<span class="diff-stat-del">−${d.removed}</span>` : '',
                     ].filter(Boolean).join(' ');
                     const rows = d.text.split('\n').map(line => {
                       let cls = 'diff-ctx', text = line;
@@ -4118,6 +4561,9 @@ import {
                   if(savedFile)outNode.querySelector('.agent-thread-content')?.appendChild(savedFile);
                   const capturedButton=capturedChangeButton(json.data?.rawOutput?.metadata?.history?.managed_action_ref);
                   if(capturedButton)outNode.querySelector('.agent-thread-content')?.appendChild(capturedButton);
+                  registerChatChange(outNode, {ok, diff:json.diff, captured:capturedButton,
+              receipt:json.data?.rawOutput?.metadata?.history?.managed_action_ref,
+              counts:json.data?.rawOutput?.metadata?.history?.line_counts});
                   const turnButton=capturedTurnButton(json.data?.rawOutput?.metadata?.history?.managed_action_ref);
                   if(turnButton)outNode.querySelector('.agent-thread-content')?.appendChild(turnButton);
                   const skillSourceButton=exactToolNode ? currentSkillSourceButton(json,{live:true}) : null;
@@ -4242,6 +4688,12 @@ import {
               } else if (json.type === 'ui_control') {
                 if (_isBg) continue;
                 chatStream.handleUIControl(json.data || {});
+
+              } else if (json.type === 'native_questions_changed') {
+                if (!_isBg && streamSessionId === sessionModule.getCurrentSessionId()) {
+                  void _restoreNativeOptionalQuestions(streamSessionId, _inputOwner,
+                    sessionModule.getSessionNavigationToken(), _sessionStateRestoreSeq);
+                }
 
               } else if (json.type === 'ask_user') {
                 const question = json.data || {};
@@ -4425,7 +4877,9 @@ import {
                 if (spinner && spinner.element) spinner.destroy();
                 const errDiv = document.createElement('div');
                 errDiv.style.cssText = 'color: var(--color-error); font-style: italic; padding: 4px 0;';
-                errDiv.textContent = `[Error: ${json.error}]`;
+                errDiv.className = 'stream-error';
+                if (knownStreamNotices.has(json.error)) renderStreamNotice(errDiv, json.error);
+                else errDiv.textContent = `[Error: ${json.error}]`;
                 roundHolder.querySelector('.body').appendChild(errDiv);
                 uiModule.scrollHistory();
               }
@@ -4436,6 +4890,12 @@ import {
         }
       }
 
+      if (replaySettled) {
+        if (spinner?.element) spinner.destroy();
+        _cancelThinkingTimer();
+        _removeThinkingSpinner();
+        return;
+      }
       if (_streamTerminalError) {
         throw _streamTerminalError;
       }
@@ -4642,8 +5102,7 @@ import {
 	        // streamed text alone is never an approval capability.
 	        if (footerTarget !== holder) footerTarget.dataset.raw = accumulated;
 	        try {
-	          const _endToggles = Storage.loadToggleState();
-          if (!uiExplanation && _endToggles.plan_mode && accumulated && streamSessionId) {
+          if (!uiExplanation && chatMode === 'plan' && accumulated && streamSessionId) {
             // Draft text is persisted for this session, but remains explicitly
             // unapproved until the user completes the revision/digest CAS.
             fetch(`${API_BASE}/api/session/${encodeURIComponent(streamSessionId)}/plan/draft`, {
@@ -4756,7 +5215,8 @@ import {
       if (spinner && spinner.element) spinner.destroy();
       _cancelThinkingTimer();
       _removeThinkingSpinner();
-      document.querySelectorAll('.agent-thread.streaming').forEach(t => t.classList.remove('streaming'));
+      const threadRoot = _getForegroundStreamState() === activeReader && originalSendSelected() ? document.getElementById('chat-history') : holder;
+      threadRoot?.querySelectorAll('.agent-thread.streaming').forEach(t => t.classList.remove('streaming'));
       // Check if this stream was running in background
       const _isBgCatch = (sessionModule.getCurrentSessionId() !== streamSessionId) || _backgroundStreams.has(streamSessionId);
 
@@ -4772,6 +5232,9 @@ import {
           }
         } else if (bgErr) {
           bgErr.status = 'error';
+          bgErr.savedMessageId = holder?.dataset.dbId;
+          bgErr.message = err.terminalStreamError ? err.message : 'The background connection ended before completion.';
+          bgErr.recoveryHint = err.recoveryHint;
           if (sessionModule && sessionModule.clearStreaming) {
             sessionModule.clearStreaming(streamSessionId);
           }
@@ -4786,59 +5249,28 @@ import {
             const message = abortReason === 'admission-timeout'
               ? 'The Host did not acknowledge startup within 60 seconds. Admission is unknown.'
               : `${streamPhase} reached its wait limit. The connection closed.`;
-            if (!reportInterruptedRun(message) && holder) {
+            if (!reconcileDispatch(message) && holder) {
               const note = document.createElement('p');
               note.textContent = message;
-              holder.querySelector('.body')?.append(note);
+              holder.append(note);
             }
             if (currentAbort === abortCtrl) currentAbort = null;
             return;
           }
 
-          if (abortReason === 'offline') {
-            const offlineMsg = 'Endpoint offline — switch model or try again.';
-            if (holder && !accumulated) {
-              holder.querySelector('.body').innerHTML =
-                `<div style="color: var(--color-error); font-style: italic; padding: 4px 0;">[${offlineMsg}]</div>`;
-            } else if (holder && accumulated) {
-              const offlineNote = document.createElement('div');
-              offlineNote.className = 'stopped-indicator';
-              offlineNote.innerHTML =
-                `<span style="color: var(--color-error);">[${offlineMsg}]</span>`;
-              holder.querySelector('.body').appendChild(offlineNote);
-            }
-            if (currentAbort === abortCtrl) currentAbort = null;
-            return;
-          }
-
-          if (abortReason === 'recovery') {
-            const recoveryMsg = 'Streaming was interrupted after the tab went inactive. Partial output was preserved.';
-            if (reportInterruptedRun(recoveryMsg)) return;
-            if (holder && !accumulated) {
-              holder.querySelector('.body').innerHTML =
-                `<div style="color: var(--color-error); font-style: italic; padding: 4px 0;">[${recoveryMsg}]</div>`;
-            } else if (holder && accumulated) {
-              const recoveryNote = document.createElement('div');
-              recoveryNote.className = 'stopped-indicator';
-              recoveryNote.innerHTML =
-                `<span style="color: var(--color-error);">[${recoveryMsg}]</span>`;
-              holder.querySelector('.body').appendChild(recoveryNote);
-            }
-            if (currentAbort === abortCtrl) currentAbort = null;
-            return;
-          }
-
-          if (abortReason === 'stale-local') {
-            const staleMsg = 'The stream connection ended. Original delivery is unverified.';
-            if (reportInterruptedRun(staleMsg)) return;
-            if (holder && !accumulated) {
-              holder.querySelector('.body').innerHTML =
-                `<div style="opacity:0.7;font-style:italic;padding:4px 0;">[${staleMsg}]</div>`;
-            } else if (holder && accumulated) {
-              const staleNote = document.createElement('div');
-              staleNote.className = 'stopped-indicator';
-              staleNote.innerHTML = `<span style="opacity:0.7;">[${staleMsg}]</span>`;
-              holder.querySelector('.body').appendChild(staleNote);
+          if (['offline', 'recovery', 'stale-local'].includes(abortReason)) {
+            const offline = abortReason === 'offline';
+            const message = offline ? 'The connection went offline while receiving this turn.'
+              : abortReason === 'recovery' ? 'The live connection stopped receiving updates. Checking the original turn.'
+              : 'The stream connection ended. Original delivery is unverified.';
+            if ((!offline || dispatchStarted) && reconcileDispatch(message)) return;
+            if (holder) {
+              if (!accumulated) holder.querySelector('.body')?.replaceChildren();
+              const notice = document.createElement('p');
+              notice.className = 'stopped-indicator';
+              notice.setAttribute('role', 'status');
+              notice.textContent = offline ? 'Endpoint offline — switch model or try again.' : message;
+              holder.append(notice);
             }
             if (currentAbort === abortCtrl) currentAbort = null;
             return;
@@ -4901,10 +5333,10 @@ import {
           const note = admissionAccepted
             ? 'Connection lost while receiving this turn.'
             : 'Connection ended before the Host acknowledged startup. Admission is unknown.';
-          if (!reportInterruptedRun(note) && holder) {
+          if (!reconcileDispatch(note) && holder) {
             const status = document.createElement('p');
             status.textContent = note;
-            holder.querySelector('.body')?.append(status);
+            holder.append(status);
           }
         } else if (!admissionAccepted && rejectedDraft) {
           recoverRejectedSend();
@@ -4922,7 +5354,10 @@ import {
             const errorBubble = addMessage('assistant', '', finalMeta?.model || '');
             errorHolder = errorBubble?.querySelector('.body') || null;
           }
-          if (errorHolder) typewriterInto(errorHolder, `Error: ${err?.message || String(err)}`);
+          if (errorHolder) {
+            if (holder) holder.style.display = '';
+            _appendStreamNotice(errorHolder, `Error: ${err?.message || String(err)}`, err?.recoveryHint);
+          }
         }
       }
     } finally {
@@ -4930,17 +5365,21 @@ import {
       clearResponseTimeout();
       clearProcessingProbe();
       clearFirstTokenWaitTimers();
-      _activeStreams.delete(streamSessionId);
-      if (_streamSessionId === streamSessionId) _streamSessionId = null;
+      const currentEntry = _activeStreams.get(streamSessionId);
+      const ownsSession = !currentEntry || currentEntry === activeReader;
+      if (currentEntry && ownsSession) _activeStreams.delete(streamSessionId);
+      if (ownsSession && _streamSessionId === streamSessionId) _streamSessionId = null;
       _syncForegroundStreamGlobals();
       // Streaming done — let screen readers announce the settled response.
       const _chatLogDone = document.getElementById('chat-history');
-      if (_chatLogDone) _chatLogDone.setAttribute('aria-busy', 'false');
+      const ownsVisibleLog = ownsSession && sessionModule.getCurrentSessionId() === streamSessionId && !_getForegroundStreamState();
+      if (ownsVisibleLog && _chatLogDone) _chatLogDone.setAttribute('aria-busy', 'false');
       // Any tool card still "running" at stream end never got its
       // tool_output (abort, error, dropped event). Stop its animation
       // timers — leaked intervals from stacked cards freeze the tab —
       // and label it honestly instead of spinning forever.
-      document.querySelectorAll('.agent-thread-node.running').forEach((n) => {
+      const unfinishedNodes = (ownsVisibleLog ? _chatLogDone : holder)?.querySelectorAll('.agent-thread-node.running');
+      unfinishedNodes?.forEach((n) => {
         if (n._waveInterval) { clearInterval(n._waveInterval); n._waveInterval = null; }
         if (n._elapsedTicker) { clearInterval(n._elapsedTicker); n._elapsedTicker = null; }
         n.classList.remove('running');
@@ -4954,15 +5393,15 @@ import {
           hdr.appendChild(st);
         }
       });
-      // Always clean up research tracking regardless of background state
-      _researchingStreamIds.delete(streamSessionId);
+      // A successor owns its own research indicator.
+      if (ownsSession) _researchingStreamIds.delete(streamSessionId);
       if (_researchingStreamIds.size === 0) {
         var _rToggleCleanup = document.getElementById('research-toggle-btn');
         if (_rToggleCleanup) _rToggleCleanup.classList.remove('research-running');
       }
 
       // Only reset UI state if still on the stream's session and was never backgrounded
-      const _isBgFinally = (sessionModule.getCurrentSessionId() !== streamSessionId) || _backgroundStreams.has(streamSessionId);
+      const _isBgFinally = !ownsSession || (sessionModule.getCurrentSessionId() !== streamSessionId) || _backgroundStreams.has(streamSessionId);
 
       if (!_isBgFinally) {
         // Reset button to idle state
@@ -5034,10 +5473,9 @@ import {
         window._researchTimeoutTimer = _timeoutTimer;
       }
 
-      // Release Web Lock
-      if (_webLockRelease) {
-        _webLockRelease();
-        _webLockRelease = null;
+      releaseWebLock?.();
+      if (replaySettled && ownsSession && originalSendSelected()) {
+        await _restoreSettledReplay(holder, streamSessionId, originalSendSelected, replaySettled, isIncognitoForSend);
       }
 
       // Refresh session list after a delay (picks up auto-generated names)
@@ -5075,6 +5513,194 @@ import {
         }
       } catch (_) {}
     }
+  }
+
+  // A lost response to POST leaves both admission and persistence uncertain.
+  // Recover only the exact original operation using authenticated, read-only
+  // requests. Never send a generation request from this path.
+  function _recoverInterruptedDispatch({message, holder, sessionId, scope, clientTurnId, runId, draft, expected, current}) {
+    _startupRecoveryController?.abort();
+    const controller = new AbortController();
+    _startupRecoveryController = controller;
+    const {signal} = controller;
+    const live = () => !signal.aborted && current() && (!scope || _durableInputScopeCurrent(scope));
+    const panel = document.createElement('div');
+    panel.className = 'stopped-indicator startup-recovery';
+    const status = document.createElement('span');
+    status.setAttribute('role', 'status');
+    const check = document.createElement('button');
+    check.type = 'button';
+    check.textContent = 'Check original turn';
+    const restore = document.createElement('button');
+    restore.type = 'button';
+    restore.textContent = 'Restore original draft';
+    let restoredState = null;
+    const putBack = snapshot => {
+      if (!draft || !current()) return false;
+      if (!restoreComposerDraft(draft, {sid:sessionId, expected:snapshot}).restored) return false;
+      restoredState = captureComposerDraftState();
+      restore.hidden = true;
+      return true;
+    };
+    restore.hidden = !draft || putBack(expected);
+    restore.addEventListener('click', () => {
+      if (!live()) return;
+      const now = captureComposerDraftState();
+      if (now.text || now.attachments?.length || now.pending.length) {
+        status.textContent = 'Keep or move the current draft before restoring the original text and attachments.';
+        return;
+      }
+      if (putBack(now)) status.textContent = 'Original draft restored. Delivery is still unconfirmed.';
+    });
+    const draftNotice = restoredState ? ' The original draft was restored.' : draft ? ' Your current draft was kept.' : '';
+    status.replaceChildren(message, draftNotice);
+    panel.append(status, restore);
+    if (scope && (clientTurnId || runId)) panel.append(check);
+    holder.append(panel);
+    if (!scope || (!clientTurnId && !runId)) return;
+
+    let timer, busy = false, attempt = 0, saved = false, interrupted = false;
+    const delays = [1000, 3000, 7000, 15000, 30000];
+    const stop = () => controller.abort();
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer);
+      check.disabled = true;
+      if (_startupRecoveryController === controller) _startupRecoveryController = null;
+    }, {once:true});
+    document.addEventListener('odysseus:session-selected', stop, {once:true,signal});
+    document.addEventListener('openclank:auth-context-changed', stop, {once:true,signal});
+
+    const confirmed = () => {
+      // Only clear the exact draft this recovery restored, never newer typing.
+      if (restoredState) restoreComposerDraft({available:true,content_kind:'text',raw_content:'',attachment_refs:[]},
+        {sid:sessionId,expected:restoredState});
+      restoredState = null;
+      restore.hidden = true;
+    };
+    async function probe() {
+      if (!live()) { stop(); return; }
+      if (busy || interrupted) return;
+      busy = true;
+      clearTimeout(timer);
+      check.disabled = true;
+      const get = path => fetch(API_BASE + path, {
+        credentials:'same-origin', cache:'no-store',
+        headers:{'X-Client-Turn-ID':clientTurnId}, signal:AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+      });
+      const id = encodeURIComponent(sessionId);
+      try {
+        // A server-issued run ID is already exact. Older servers can resume it
+        // even when a browser marker or the newer status protocol is absent.
+        const response = clientTurnId && !saved ? await get('/api/chat/stream_status/' + id) : null;
+        if (!live()) return;
+        const info = response?.ok ? await response.json() : null;
+        if (!live()) return;
+        const exact = Boolean(clientTurnId && info?.client_turn_id === clientTurnId);
+        if (exact && info.status === 'preparing') {
+          status.textContent = 'The Host is preparing this turn.';
+          return;
+        }
+        if (exact && (info.status === 'native_pending' || info.status === 'native_unknown')) {
+          if (info.status === 'native_pending') status.textContent = 'The original native turn is still awaiting its terminal result.';
+          else status.replaceChildren('The original native turn outcome could not be verified.', draftNotice);
+          return;
+        }
+        if (exact && (info.status === 'interrupted' || info.status === 'failed') && !info.run_id) {
+          interrupted = true;
+          status.replaceChildren('The Host received this send, but no saved message or running turn is available. Review the chat before sending again.', draftNotice);
+          check.hidden = true;
+          attempt = delays.length;
+          return;
+        }
+        if (exact && info.status === 'saved' && typeof info.message_id === 'string' && info.message_id) {
+          confirmed();
+          saved = true;
+          check.textContent = 'Refresh saved chat';
+        }
+        if (saved) {
+          status.textContent = 'Your message was saved to this chat. Loading history…';
+          const loaded = await sessionModule.selectSession(sessionId, {
+            preserveComposer:true, checkStream:false,
+            recovery:{current:live, signal:AbortSignal.any([signal, AbortSignal.timeout(10000)])},
+          });
+          if (loaded) stop();
+          else if (live()) status.textContent = 'Your message was saved to this chat. History could not be loaded.';
+          return;
+        }
+        const boundRun = runId || (exact && typeof info.run_id === 'string' ? info.run_id : '');
+        if (boundRun) {
+          // A matched status is already an admission receipt. The stream may
+          // finish or navigate while the detached reader consumes its buffer.
+          if (exact) confirmed();
+          status.textContent = 'Reconnecting to the original turn…';
+          if (await resumeStream(sessionId, {expectedRunId:boundRun,replaceHolder:holder})) {
+            stop();
+            return;
+          }
+          if (!live()) return;
+        }
+        if (response && !response.ok && response.status !== 404) throw new Error('Original status unavailable');
+        if (live()) status.replaceChildren('The Host has not confirmed this turn.', draftNotice);
+      } catch {
+        if (live()) status.replaceChildren('The Host is unavailable. Checking will resume when the connection returns.', draftNotice);
+      } finally {
+        busy = false;
+        if (live()) {
+          check.disabled = false;
+          if (!saved && attempt < delays.length) timer = setTimeout(probe, delays[attempt++]);
+        }
+      }
+    }
+    window.addEventListener('online', probe, {signal});
+    check.addEventListener('click', probe, {signal});
+    // Release the original reader's send lock in finally before reattaching.
+    timer = setTimeout(probe, 0);
+  }
+
+  // Chat bodies preserve authored text. Only the engine's own fixed notices
+  // opt into language switching here; provider diagnostics stay verbatim.
+  const knownStreamNotices = new Set([
+    'Session too large to compact safely; the original history is retained',
+    'Compaction exceeded the model context limit',
+    'Compaction produced repeated text',
+    'Compaction failed before producing a summary',
+    'Compaction produced no usable summary',
+    'Compaction boundary disappeared',
+    'Connection lost while receiving this turn.',
+    'The background connection ended before completion.',
+    'Part of the live output is unavailable. Waiting for the saved result.',
+    'Incoming user input exceeds the compaction tail budget; the original history is retained',
+  ]);
+  const streamNoticeSources = new WeakMap();
+
+  function renderStreamNotice(node, source, hint) {
+    if (hint && typeof source === 'string' && source.endsWith(' ' + hint)) {
+      streamNoticeSources.set(node, {source, hint});
+      node.textContent = source.slice(0, -hint.length) + (window.openClankI18n?.t(hint) ?? hint);
+      return;
+    }
+    const raw = typeof source === 'string' ? source.replace(/^Error: /, '') : '';
+    if (!knownStreamNotices.has(raw)) {
+      node.textContent = source;
+      return;
+    }
+    streamNoticeSources.set(node, {source: raw});
+    node.textContent = window.openClankI18n?.t(raw) ?? raw;
+  }
+
+  document.addEventListener('openclank:languagechange', () => {
+    for (const node of document.querySelectorAll('.stream-error')) {
+      const entry = streamNoticeSources.get(node);
+      if (entry) renderStreamNotice(node, entry.source, entry.hint);
+    }
+  });
+
+  function _appendStreamNotice(holder, message, hint) {
+    const notice = document.createElement('p');
+    notice.className = 'stream-error';
+    notice.setAttribute('role', 'status');
+    renderStreamNotice(notice, message, hint);
+    holder.append(notice);
   }
 
   function _showOriginalStreamOutcome(holder, sessionId, runId, message) {
@@ -5147,8 +5773,47 @@ import {
       });
       panel.append(check);
     }
-    (holder.querySelector('.body') || holder).append(panel);
+    holder.append(panel);
     return true;
+  }
+
+  function _showReplayGap(holder, sessionId) {
+    _appendStreamNotice(holder.querySelector('.body'), 'Part of the live output is unavailable. Waiting for the saved result.');
+    void restoreSessionState(sessionId);
+  }
+
+  async function _restoreSettledReplay(holder, sessionId, current, receipt, privateChat) {
+    const outcome = receipt.cleanup_unresolved ? 'The run has unfinished cleanup.'
+      : receipt.status === 'error' ? 'The run ended with an error.'
+      : receipt.status === 'stopped' ? 'The run stopped.' : 'The run finished.';
+    const notice = document.createElement('span');
+    notice.setAttribute('role', 'status');
+    holder.append(notice);
+    if (privateChat) {
+      notice.replaceChildren(outcome, ' The missing output was not saved in this private chat.');
+      return;
+    }
+    const refresh = document.createElement('button');
+    refresh.type = 'button';
+    refresh.textContent = 'Load saved chat';
+    holder.append(refresh);
+    const live = () => holder.isConnected && current();
+    const canRefresh = () => live() && !_sendInFlight && !hasActiveStream(sessionId);
+    const load = async () => {
+      if (!live() || refresh.disabled) return;
+      if (!canRefresh()) { notice.replaceChildren(outcome, ' Load saved messages after the current turn.'); return; }
+      refresh.disabled = true;
+      notice.replaceChildren(outcome, ' Loading saved messages…');
+      const loaded = await sessionModule.selectSession(sessionId, {
+        preserveComposer:true, checkStream:false, recovery:{current:canRefresh, signal:AbortSignal.timeout(10000)},
+      });
+      if (!loaded && live()) {
+        notice.replaceChildren(outcome, ' Saved messages could not be loaded.');
+        refresh.disabled = false;
+      }
+    };
+    refresh.addEventListener('click', load);
+    await load();
   }
 
   function _removeStallBanner() {
@@ -5191,47 +5856,34 @@ import {
   }
   async function _probeStaleLocalStream() {
     const active = _getForegroundStreamState();
-    if (!active || _staleStreamProbeInFlight) return;
-    if (Date.now() - (active.lastActivity || _lastReaderActivity) < STALE_LOCAL_STREAM_MS) return;
-    const sid = sessionModule.getCurrentSessionId && sessionModule.getCurrentSessionId();
-    if (!sid) return;
-    if (_backgroundStreams.has(sid) || (sessionModule.getCurrentSessionId && sessionModule.getCurrentSessionId() !== sid)) return;
-    _staleStreamProbeInFlight = true;
+    if (!active?.runId || active.abortCtrl.signal.aborted || _staleStreamProbes.has(active)) return;
+    const lastRead = active.lastActivity;
+    if (Date.now() - lastRead < STALE_LOCAL_STREAM_MS) return;
+    const sid = sessionModule.getCurrentSessionId();
+    if (active.owner !== _inputOwner || active.authEpoch !== _codeEvidenceAuthEpoch || _backgroundStreams.has(sid)) return;
+    const navigation = sessionModule.getSessionNavigationToken();
+    _staleStreamProbes.add(active);
     try {
-      const res = await fetch(`${API_BASE}/api/chat/stream_status/${encodeURIComponent(sid)}`, {
-        credentials: 'same-origin',
-        cache: 'no-store',
+      const response = await fetch(`${API_BASE}/api/chat/stream_status/${encodeURIComponent(sid)}`, {
+        credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(5000),
       });
-      if (!_getForegroundStreamState() || _backgroundStreams.has(sid)) return;
-      if (res.status !== 404) return;
-
-      console.warn('[stream-watchdog] Local stream was stale and server has no active stream. Unlocking composer.');
-      if (active.abortCtrl && !active.abortCtrl.signal.aborted) {
-        active.abortCtrl._reason = 'stale-local';
-        active.abortCtrl.abort();
-      }
-      _activeStreams.delete(sid);
-      _syncForegroundStreamGlobals();
-      _sendInFlight = false;
-      if (_webLockRelease) {
-        _webLockRelease();
-        _webLockRelease = null;
-      }
-      const submitBtn = document.querySelector('.send-btn');
-      if (submitBtn) updateSubmitButton('idle', submitBtn);
-      const messageInput = uiModule.el('message');
-      if (messageInput) messageInput.disabled = false;
-      _refreshComposerQueue();
-    } catch (err) {
-      console.warn('[stream-watchdog] Stream status probe failed:', err);
+      if (!response.ok && response.status !== 404) return;
+      if (active.owner !== _inputOwner || active.authEpoch !== _codeEvidenceAuthEpoch || sessionModule.getSessionNavigationToken() !== navigation
+          || _getForegroundStreamState() !== active || _backgroundStreams.has(sid)
+          || active.lastActivity !== lastRead || active.abortCtrl.signal.aborted) return;
+      // Abort only the captured HTTP reader. Its owner releases its lock and
+      // reconciles the exact admitted turn; this never cancels the Host run.
+      active.abortCtrl._reason = response.status === 404 ? 'stale-local' : 'recovery';
+      active.abortCtrl.abort();
+    } catch {
+      // A failed status probe cannot establish the outcome of a turn.
     } finally {
-      _staleStreamProbeInFlight = false;
+      _staleStreamProbes.delete(active);
     }
   }
 
   function _startStallWatchdog() {
-    // Keep the old noisy stall banner disabled. This watchdog only unlocks
-    // a dead local stream after the backend confirms no active stream exists.
+    // Verify a quiet reader with the Host before reconciling the original turn.
     if (_stallWatchdog) { clearInterval(_stallWatchdog); _stallWatchdog = null; }
     _removeStallBanner();
     _stallWatchdog = setInterval(_probeStaleLocalStream, 5000);
@@ -5363,21 +6015,27 @@ import {
       && sessionModule.getSessionNavigationToken() === navigation && _codeEvidenceAuthEpoch === attentionAuthEpoch
       && (!expectedRunId || _durableInputScopeCurrent(originalScope));
     const reconnectController = new AbortController();
+    const leave = () => reconnectController.abort();
+    document.addEventListener('odysseus:session-selected', leave, {once:true});
+    const release = () => {
+      document.removeEventListener('odysseus:session-selected', leave);
+      _resumingStreams.delete(sessionId);
+    };
     const reconnectTimeout = setTimeout(() => reconnectController.abort(), 10_000);
     let res;
     try {
-      if (!stillSelected()) { _resumingStreams.delete(sessionId); return false; }
+      if (!stillSelected()) { release(); return false; }
       res = await fetch(`${API_BASE}/api/chat/resume/${encodeURIComponent(sessionId)}`, {
         credentials:'same-origin', signal:reconnectController.signal,
         ...(expectedRunId ? {headers:{'X-Agent-Run-ID':expectedRunId}} : {}),
       });
     } catch {
-      _resumingStreams.delete(sessionId);
+      release();
       return false;
     } finally { clearTimeout(reconnectTimeout); }
     const resumedId = res.headers.get('X-Agent-Run-ID') || '';
     if (!res.ok || !res.body || !stillSelected() || (expectedRunId && resumedId !== expectedRunId)) {
-      _resumingStreams.delete(sessionId);
+      release();
       try { await res.body?.cancel(); } catch (_) {}
       return false;
     }
@@ -5385,7 +6043,7 @@ import {
 
     const box = document.getElementById('chat-history');
     if (!box) {
-      _resumingStreams.delete(sessionId);
+      release();
       try { await res.body.cancel(); } catch (_) {}
       return false;
     }
@@ -5418,7 +6076,10 @@ import {
     let roundText = '';
     let docFenceOpened = false;
     let gotDelta = false;
-    let leftSession = false;
+    let sawDone = false;
+    let terminalError = null;
+    let savedMessageId = '';
+    let replayReceipt = null;
     let metricsData = null;
     // "Rich" responses (tool calls, sources, doc streaming, multi-round) need the
     // full canonical render, which is rebuilt from the saved DB record on reload.
@@ -5427,7 +6088,7 @@ import {
 
     const cleanup = () => {
       try { spinner.destroy(); } catch (_) {}
-      _resumingStreams.delete(sessionId);
+      release();
     };
 
     const renderDelta = () => {
@@ -5444,27 +6105,46 @@ import {
       readLoop:
       while (true) {
         // User left this session: stop rendering, the run continues server-side.
-        if (sessionModule.getCurrentSessionId &&
-            sessionModule.getCurrentSessionId() !== sessionId) {
-          leftSession = true;
+        if (!stillSelected()) {
           try { await reader.cancel(); } catch (_) {}
           break;
         }
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done || !stillSelected()) break;
         buffer += decoder.decode(value, { stream: true });
-        const parts = buffer.split('\n\n');
+        const parts = buffer.split(/\r?\n\r?\n/);
         buffer = parts.pop();
         for (const part of parts) {
-          const line = part.split('\n').find(l => l.startsWith('data: '));
+          const lines = part.split(/\r?\n/);
+          const eventType = lines.find(l => l.startsWith('event:'))?.slice(6).trim();
+          const line = lines.find(l => l.startsWith('data: '));
           if (!line) continue;
           const payload = line.slice(6);
           if (payload === '[DONE]') {
+            sawDone = true;
             try { await reader.cancel(); } catch (_) {}
             break readLoop;
           }
           let json;
           try { json = JSON.parse(payload); } catch (_) { continue; }
+          if (resumedId && json.run_id === resumedId) {
+            if (json.type === 'replay_gap') {
+              _showReplayGap(holder, sessionId);
+              continue;
+            }
+            if (json.type === 'replay_settled') {
+              replayReceipt = json;
+              try { await reader.cancel(); } catch (_) {}
+              break readLoop;
+            }
+          }
+          if (isTerminalStreamFrame(json, eventType)) {
+            terminalError = createTerminalStreamError(json);
+            if (json.message_id) savedMessageId = String(json.message_id);
+            try { await reader.cancel(); } catch (_) {}
+            break readLoop;
+          }
+          if (json.type === 'message_saved' && json.id) savedMessageId = String(json.id);
           if (json.type==='compacted' && resumedId) {
             reportCodeContextBoundary(chatCodeBoundaryScope(sessionId,attentionScope.account),{
               operation:'compact',eventID:'auto:'+resumedId,observedAt:json.observed_at,
@@ -5490,6 +6170,11 @@ import {
             metricsData = json.data || metricsData;
           } else if (json.type === 'actor_accounting' || json.type === 'actor_accounting_failure') {
             chatRenderer.renderActorAccounting(holder, json.data || {});
+          } else if (json.type === 'native_questions_changed') {
+            if (sessionId === sessionModule.getCurrentSessionId()) {
+              void _restoreNativeOptionalQuestions(sessionId, _inputOwner,
+                sessionModule.getSessionNavigationToken(), _sessionStateRestoreSeq);
+            }
           } else if (json.type === 'ask_user') {
             const question = json.data || {};
             if (question.request_id && Array.isArray(question.questions)) {
@@ -5547,35 +6232,51 @@ import {
           }
         }
       }
-    } catch (e) {
-      // Network drop or parse failure: fall through to the reload below.
+    } catch {
+      // Only a terminal frame establishes the outcome of the original turn.
     }
 
     cleanup();
     if (docFenceOpened) _finishDocumentWritingStatus(holder, true);
-    if (leftSession) { if (holder.parentNode) holder.remove(); return true; }
+    if (!stillSelected()) { holder.remove(); return true; }
+    if (replayReceipt) {
+      await _restoreSettledReplay(holder, sessionId, stillSelected, replayReceipt, !!uiModule.el('incognito-toggle')?.checked);
+      return true;
+    }
+    if ((sawDone || terminalError) && savedMessageId && box.querySelector(`[data-db-id="${CSS.escape(savedMessageId)}"]`)) {
+      holder.remove();
+      return true;
+    }
 
-    const onThisSession = sessionModule.getCurrentSessionId &&
-                          sessionModule.getCurrentSessionId() === sessionId;
-
+    if (terminalError) {
+      if (savedMessageId) holder.dataset.dbId = savedMessageId;
+      _appendStreamNotice(holder.querySelector('.body'), terminalError.message, terminalError.recoveryHint);
+      return true;
+    }
+    if (!sawDone) {
+      const message = 'Connection lost while receiving this turn.';
+      if (!_showOriginalStreamOutcome(holder, sessionId, resumedId, message)) {
+        _appendStreamNotice(holder.querySelector('.body'), message);
+      }
+      return true;
+    }
     // Plain text reply: finalize in place. Replace the live bubble with a
     // canonical single message (markdown + footer actions + metrics) using the
     // same renderer history does. No history refetch, no end-of-stream flicker.
-    if (onThisSession && !rich && roundText.trim()) {
+    if (!rich && roundText.trim()) {
       if (holder.parentNode) holder.remove();
       const model = meta && meta.model;
       const meta_ = metricsData ? Object.assign({ model }, metricsData) : { model };
+      if (savedMessageId) meta_._db_id = savedMessageId;
       chatRenderer.addMessage('assistant', roundText, model, meta_);
       uiModule.scrollHistory();
       return true;
     }
 
-    // Rich response (tools, sources, docs, multi-round) or user moved on:
-    // reload from the DB for the full canonical render.
+    // Fetch rich saved content once. The completed reader owns this refresh.
     if (holder._docWritingThread && holder._docWritingThread.parentNode) holder._docWritingThread.remove();
     if (holder.parentNode) holder.remove();
-    if (onThisSession) sessionModule.selectSession(sessionId);
-    else sessionModule.loadSessions();
+    await sessionModule.selectSession(sessionId, {preserveComposer:true, checkStream:false});
     return true;
   }
 
@@ -5583,7 +6284,7 @@ import {
    * Check for background streams when switching to a session.
    * Called after history loads on session switch.
    */
-  export function checkBackgroundStream(sessionId) {
+  export function checkBackgroundStream(sessionId, {savedTerminalError = false} = {}) {
     if (!sessionId || !_backgroundStreams.has(sessionId)) return;
     var entry = _backgroundStreams.get(sessionId);
 
@@ -5596,10 +6297,12 @@ import {
     if (entry.status === 'error') {
       _backgroundStreams.delete(sessionId);
       var box = document.getElementById('chat-history');
-      if (box) {
+      const alreadyRendered = entry.savedMessageId
+        ? box?.querySelector(`[data-db-id="${CSS.escape(entry.savedMessageId)}"]`) : savedTerminalError;
+      if (box && !alreadyRendered) {
         var errHolder = document.createElement('div');
         errHolder.className = 'msg msg-ai';
-        errHolder.innerHTML = '<div class="stream-error" role="status"><i style="color: var(--color-error);">[Background stream encountered an error]</i></div>';
+        _appendStreamNotice(errHolder, entry.message || 'The background connection ended before completion.', entry.recoveryHint);
         box.appendChild(errHolder);
       }
       return;
@@ -5707,13 +6410,13 @@ import {
    */
   export function initListeners() {
     // Global event delegation for copy-code buttons
-    document.addEventListener('click', (e) => {
+    document.addEventListener('click', async (e) => {
       const btn = e.target.closest('.copy-code');
       if (!btn) return;
       e.stopPropagation();
       const code = btn.getAttribute('data-code');
       if (code && uiModule) {
-        uiModule.copyToClipboard(code);
+        if (!await uiModule.copyToClipboard(code)) return;
         // Visual feedback: swap the icon to a checkmark (regular size)
         // and add .copied which the CSS uses to flash green + pulse.
         // For slim/.pre-compact buttons the label text comes from a
@@ -5819,52 +6522,9 @@ import {
       pre.dataset.btnPosComputed = '1';
     }, true);
 
-    // Tab suspension recovery: when user tabs back in, check if stream froze
+    // Returning to the tab uses the same identity-checked probe as the watchdog.
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState !== 'visible') return;
-      const active = _getForegroundStreamState();
-      if (!active) return;
-
-      // Stream claims to be running — check if reader is actually alive
-      const staleSince = Date.now() - (active.lastActivity || _lastReaderActivity);
-      if (staleSince < 20000) return; // Active recently, probably fine
-
-      // Reader hasn't produced data in 5+ seconds after tab resume.
-      // Give it a short grace period then recover.
-      console.warn('[tab-recovery] Stream appears frozen (no activity for ' + Math.round(staleSince/1000) + 's). Recovering...');
-
-      setTimeout(() => {
-        // Re-check — maybe the reader woke up during the grace period
-        const stillActive = _getForegroundStreamState();
-        if (!stillActive) return;
-        const stillStale = Date.now() - (stillActive.lastActivity || _lastReaderActivity);
-        if (stillStale < 5000) return; // Came back to life
-
-        console.warn('[tab-recovery] Stream confirmed dead. Aborting and reloading session.');
-
-        // Abort the frozen stream, but preserve the visible bubble.
-        if (stillActive.abortCtrl) {
-          stillActive.abortCtrl._reason = 'recovery';
-          stillActive.abortCtrl.abort();
-        }
-        try {
-          const sid = sessionModule && sessionModule.getCurrentSessionId && sessionModule.getCurrentSessionId();
-          if (sid) _activeStreams.delete(sid);
-        } catch (_) {}
-        _syncForegroundStreamGlobals();
-
-        // Release Web Lock
-        if (_webLockRelease) {
-          _webLockRelease();
-          _webLockRelease = null;
-        }
-
-        // Reset UI state
-        var _submitBtn = document.getElementById('submit');
-        updateSubmitButton('idle', _submitBtn);
-        var _msgInput = document.getElementById('message');
-        if (_msgInput) _msgInput.disabled = false;
-      }, 2000); // 2 second grace period
+      if (document.visibilityState === 'visible') void _probeStaleLocalStream();
     });
 
     // On mobile, fade out welcome text when keyboard opens to prevent overlap
@@ -6038,6 +6698,7 @@ import {
         if (_thinkingScopeKey!==scope || !['selected','default'].includes(restored.status)) {
           uiModule?.showError?.('The original Thinking setting is unavailable for the current model. Choose a compatible route before retrying.'); return;
         }
+        options = serializeReasoningEffortSelection(_thinkingOptionModel, restored.value);
       }
       if (keepCount !== null) {
         let response, receipt;
@@ -7215,7 +7876,7 @@ import {
     addMessage: chatRenderer.addMessage,
     displayMetrics: chatRenderer.displayMetrics,
     handleChatSubmit,
-    sendBuddyExplanation: element => handleChatSubmit({preventDefault(){}},null,element),
+  sendBuddyExplanation: (element,selection) => handleChatSubmit({preventDefault(){}},null,element,selection),
     queueStreamingComposerRequest,
     submitOptionalQuestionAnswer,
     abortCurrentRequest,

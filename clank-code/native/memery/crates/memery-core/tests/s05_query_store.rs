@@ -150,8 +150,14 @@ fn persisted_restart_provenance_and_requested_work_fail_closed() {
     assert_eq!(reopened.code_query(&scope, &binding, &tiny, &AtomicBool::new(false), &SECRET).unwrap_err().code, "budget_exceeded");
     assert_eq!(reopened.code_query(&scope, &binding, &query, &AtomicBool::new(true), &SECRET).unwrap_err().code, "cancelled");
     let conn = Connection::open(&f.database).unwrap();
-    conn.execute("UPDATE code_file_evidence SET source_hash=?1 WHERE owner=?2", params!["0".repeat(64), scope.owner]).unwrap();
-    assert_eq!(reopened.code_query(&scope, &binding, &query, &AtomicBool::new(false), &SECRET).unwrap_err().code, "invalid_evidence");
+    let receipt = before.receipt.as_ref().unwrap();
+    let changed = conn.execute(
+        "UPDATE code_index_runs SET source_snapshot=json_set(source_snapshot,'$.evidence_cache_identity',?1)
+         WHERE owner=?2 AND workspace_id=?3 AND run_id=?4",
+        params!["0".repeat(64), scope.owner, scope.workspace_id, receipt.evidence.head_generation],
+    ).unwrap();
+    assert_eq!(changed, 1, "corrupt exactly the active generation receipt");
+    assert_eq!(reopened.code_query(&scope, &binding, &query, &AtomicBool::new(false), &SECRET).unwrap_err().code, "reindex_required");
 }
 
 #[test]

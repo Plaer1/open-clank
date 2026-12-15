@@ -33,6 +33,7 @@ def test_first_user_on_empty_dir_persists_and_reloads():
     def run(path, fake):
         pw = secrets.token_urlsafe(16)
         mgr = AuthManager(path)
+        assert mgr.login_theme_owner() is None
         assert not os.path.exists(path)
         assert mgr.setup("admin", pw) is True
         assert os.path.exists(path)
@@ -43,6 +44,19 @@ def test_first_user_on_empty_dir_persists_and_reloads():
         # second save reads the now-existing file and still works
         assert mgr.create_user("second", secrets.token_urlsafe(16)) is True
         assert "second" in AuthManager(path).users
+        assert mgr.create_user("later-admin", pw, is_admin=True)
+        assert mgr.rename_user("admin", "owner-renamed", "later-admin")
+        assert mgr.create_user("admin", pw, is_admin=True)
+        again = AuthManager(path)
+        assert again.login_theme_owner() == "owner-renamed"
+        owner_token = again.create_session("owner-renamed", pw)
+        admin_token = again.create_session("admin", pw)
+        assert again.status(owner_token)["is_owner"] is True
+        assert again.status(admin_token)["is_owner"] is False
+        assert "is_owner" not in again.status(None)
+        assert [row["username"] for row in again.list_users() if row["is_owner"]] == ["owner-renamed"]
+        again.configure_account_lifecycle_fence(lambda name: name == "owner-renamed")
+        assert again.login_theme_owner() is None
     _with_coordinator(run)
 
 

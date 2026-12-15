@@ -62,6 +62,8 @@ export type MessageContext = {
   parts: MessagePart[]
 }
 
+export type ScopedHistoryQuery = (operation: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>
+
 export interface Interface {
   readonly get: (input: {
     part_id: string
@@ -79,7 +81,7 @@ export interface Interface {
     time_after?: number
     time_before?: number
     limit?: number
-  }) => Effect.Effect<SearchHit[]>
+  }, query?: ScopedHistoryQuery) => Effect.Effect<SearchHit[]>
 
   readonly around: (input: {
     /** Open Clank: required in managed mode; locally it limits the anchor to this session in the current project. */
@@ -88,7 +90,7 @@ export interface Interface {
     message_id: string
     before?: number
     after?: number
-  }) => Effect.Effect<{ session_id: string; messages: MessageContext[] }>
+  }, query?: ScopedHistoryQuery) => Effect.Effect<{ session_id: string; messages: MessageContext[] }>
 
   /** Open Clank full-part read (our former `get`): canonical body, scoped to the caller's session; the Host answers in managed mode. */
   readonly part: (input: {
@@ -98,7 +100,7 @@ export interface Interface {
     part_id: string
     length?: number
     offset?: number
-  }) => Effect.Effect<FullPart | null>
+  }, query?: ScopedHistoryQuery) => Effect.Effect<FullPart | null>
 
   /** Explicit single-attachment locator metadata (owned assets only). */
   readonly media: (input: {
@@ -107,10 +109,13 @@ export interface Interface {
     message_id: string
     part_id: string
     asset_id?: string
-  }) => Effect.Effect<FullPart["attachments"]>
+  }, query?: ScopedHistoryQuery) => Effect.Effect<FullPart["attachments"]>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@opencode/History") {}
+
+const hostQuery = (native: ScopedHistoryQuery | undefined, sessionID: string, operation: string, args: Record<string, unknown>) =>
+  native ? native(operation, args) : ManagedProvider.historyCall(sessionID, operation, args)
 
 const HARD_CAP = 50
 
@@ -180,13 +185,13 @@ export const defaultLayer: Layer.Layer<Service | WriterService | BackfillService
 export const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
-    const search = Effect.fn("History.search")(function* (input: Parameters<Interface["search"]>[0]) {
-      if (ManagedProvider.enabled()) {
+    const search = Effect.fn("History.search")(function* (input: Parameters<Interface["search"]>[0], native?: ScopedHistoryQuery) {
+      if (native || ManagedProvider.enabled()) {
         if (!input.session_id) throw new Error("managed history search requires bound session")
         if (input.scope === "project") {
           throw new Error("managed history does not support project scope; omit scope for the bound chat or use global")
         }
-        const remote = (yield* Effect.tryPromise(() => ManagedProvider.historyCall(input.session_id!, "search", {
+        const remote = (yield* Effect.tryPromise(() => hostQuery(native, input.session_id!, "search", {
           query: input.query,
           scope: input.scope === "global" ? "global" : "chat",
           ...(input.kind ? { kind: Array.isArray(input.kind) ? input.kind : [input.kind] } : {}),
@@ -327,10 +332,10 @@ export const layer = Layer.effect(
       return hits
     })
 
-    const around = Effect.fn("History.around")(function* (input: Parameters<Interface["around"]>[0]) {
-      if (ManagedProvider.enabled()) {
+    const around = Effect.fn("History.around")(function* (input: Parameters<Interface["around"]>[0], native?: ScopedHistoryQuery) {
+      if (native || ManagedProvider.enabled()) {
         if (!input.session_id) throw new Error("managed history around requires bound session")
-        const remote = (yield* Effect.tryPromise(() => ManagedProvider.historyCall(input.session_id!, "around", { messageID: input.message_id, before: input.before, after: input.after, ...(input.chat_id ? { chatID: input.chat_id } : {}) })).pipe(Effect.orDie)) as { session_id?: string; messages?: MessageContext[] }
+        const remote = (yield* Effect.tryPromise(() => hostQuery(native, input.session_id!, "around", { messageID: input.message_id, before: input.before, after: input.after, ...(input.chat_id ? { chatID: input.chat_id } : {}) })).pipe(Effect.orDie)) as { session_id?: string; messages?: MessageContext[] }
         return { session_id: remote.session_id ?? "", messages: (remote.messages ?? []) as MessageContext[] }
       }
       const before = input.before ?? 5
@@ -457,9 +462,9 @@ export const layer = Layer.effect(
     // returns an FTS preview. Media-safe: attachment bytes are not inlined.
     // Reads are scoped to the caller's authorized chat/session/owner.
     const GET_LENGTH_MAX = 8000
-    const part = Effect.fn("History.part")(function* (input: Parameters<Interface["part"]>[0]) {
-      if (ManagedProvider.enabled()) {
-        const remote = (yield* Effect.tryPromise(() => ManagedProvider.historyCall(input.session_id, "get", { messageID: input.message_id, partID: input.part_id, length: input.length, offset: input.offset, ...(input.chat_id ? { chatID: input.chat_id } : {}) })).pipe(Effect.orDie)) as { ok?: boolean; part?: FullPart }
+    const part = Effect.fn("History.part")(function* (input: Parameters<Interface["part"]>[0], native?: ScopedHistoryQuery) {
+      if (native || ManagedProvider.enabled()) {
+        const remote = (yield* Effect.tryPromise(() => hostQuery(native, input.session_id, "get", { messageID: input.message_id, partID: input.part_id, length: input.length, offset: input.offset, ...(input.chat_id ? { chatID: input.chat_id } : {}) })).pipe(Effect.orDie)) as { ok?: boolean; part?: FullPart }
         return remote.ok ? (remote.part as FullPart) : null
       }
       const row = Database.use((db) =>
@@ -534,17 +539,17 @@ export const layer = Layer.effect(
       }
     })
 
-    const media = Effect.fn("History.media")(function* (input: Parameters<Interface["media"]>[0]) {
-      if (ManagedProvider.enabled()) {
+    const media = Effect.fn("History.media")(function* (input: Parameters<Interface["media"]>[0], native?: ScopedHistoryQuery) {
+      if (native || ManagedProvider.enabled()) {
         const found = yield* part({
           session_id: input.session_id,
           chat_id: input.chat_id,
           message_id: input.message_id,
           part_id: input.part_id,
-        })
+        }, native)
         const assetID = input.asset_id ?? found?.attachments[0]?.asset_id
         if (!assetID) return []
-        const remote = (yield* Effect.tryPromise(() => ManagedProvider.historyCall(input.session_id, "media", {
+        const remote = (yield* Effect.tryPromise(() => hostQuery(native, input.session_id, "media", {
           assetID,
           messageID: input.message_id,
           partID: input.part_id,

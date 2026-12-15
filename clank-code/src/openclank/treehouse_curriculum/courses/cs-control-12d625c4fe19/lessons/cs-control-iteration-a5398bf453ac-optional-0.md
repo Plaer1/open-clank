@@ -1,1 +1,1 @@
-Give each (i,total) state and identify the lost progress step.
+At the loop checks, the pairs (i, total) are (0, 0), (1, 0), (2, 1) and (3, 3). The last check is false, so the total stays 3. Without the increment, i stays 0, the check stays true and the program keeps adding zero.

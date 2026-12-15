@@ -19,12 +19,12 @@ def test_windows_portable_build_has_one_real_public_command_and_verified_engine(
     assert "--console" in script
     assert "openclank_entry.py" in script
     assert "launcher.py" not in script
-    assert "scripts/openclank_engine.py build --json" in script
+    assert "scripts/openclank_engine.py @engineRootArgs build --target $Target --bun $BunExecutable --json" in script
     assert "$publicExe engine verify --json" in script
     assert '((Join-Path $stageRoot "libexec") + ";libexec")' in script
     assert "Copy-Item $sourceArtifact $stageArtifact -Recurse -Force" in script
     assert '"--add-data", ".env.example;.env.example"' not in script
-    assert "pyinstaller==6.16.0" in script
+    assert "pyinstaller==6.22.3" in script
     assert "--contents-directory _internal" in script
     assert "--noupx" in script
     assert "portable-provenance.json" in script
@@ -50,7 +50,8 @@ def test_windows_ci_builds_and_smokes_the_complete_portable_bundle():
 
     assert "windows-portable:" in workflow
     assert "build-windows-portable.ps1 -UseExistingVerifiedEngine" in workflow
-    assert "dist/openclank/openclank.exe" in workflow
+    assert "dist/windows-x64/openclank/openclank.exe" in workflow
+    assert "path: clank-code/dist/windows-x64/openclank" in workflow
     assert "Portable fail-closed startup smoke" in workflow
     assert "openclank-windows-x64-portable" in workflow
 
@@ -95,11 +96,29 @@ def _write_portable_fixture(root: Path) -> tuple[Path, Path]:
         json.dumps({"artifact": "1.0.2/windows-x64/fixture"}), encoding="utf-8"
     )
     executable = root / "openclank.exe"
-    executable.write_bytes(b"public-command")
+    # Minimal DOS + AMD64 PE headers suffice for the package architecture read.
+    pe = b"MZ" + bytes(58) + (64).to_bytes(4, "little") + b"PE\0\0\x64\x86"
+    executable.write_bytes(pe)
+    from scripts.windows_helper_artifacts import helpers_for
+
+    helper_dir = internal / "bin"
+    helper_dir.mkdir()
+    helpers = []
+    for name, (source, _) in helpers_for("windows-x64").items():
+        (helper_dir / name).write_bytes(pe)
+        inputs = [{"path": source, "sha256": "4" * 64}]
+        helpers.append({
+            "name": name, "target": "windows-x64", "size": len(pe),
+            "sha256": hashlib.sha256(pe).hexdigest(), "source_inputs": inputs,
+            "source_sha256": hashlib.sha256(json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+        })
+    inventory = helper_dir / "helper-artifacts.json"
+    inventory.write_text(json.dumps({"schema_version": 1, "target": "windows-x64", "artifacts": helpers}), encoding="utf-8")
     relative_provenance = provenance_path.relative_to(root).as_posix()
     relative_binary = binary.relative_to(root).as_posix()
     manifest = {
-        "schema_version": 1,
+        "schema_version": 2,
+        "helpers": {"inventory_path": inventory.relative_to(root).as_posix(), "inventory_sha256": hashlib.sha256(inventory.read_bytes()).hexdigest()},
         "product": "Open Clank",
         "artifact_kind": "windows-x64-portable",
         "version": "1.0.2",
@@ -131,6 +150,7 @@ def _write_portable_fixture(root: Path) -> tuple[Path, Path]:
 def test_frozen_portable_verifier_binds_every_payload_file(tmp_path, monkeypatch):
     module = _bootstrap_module()
     executable, internal = _write_portable_fixture(tmp_path)
+    monkeypatch.setattr(module.sys, "platform", "win32")
     monkeypatch.setattr(module.sys, "frozen", True, raising=False)
     monkeypatch.setattr(module.sys, "executable", str(executable))
     monkeypatch.setattr(module.sys, "_MEIPASS", str(internal), raising=False)
@@ -146,6 +166,7 @@ def test_frozen_portable_verifier_binds_every_payload_file(tmp_path, monkeypatch
 def test_frozen_portable_verifier_rejects_tampering(tmp_path, monkeypatch):
     module = _bootstrap_module()
     executable, internal = _write_portable_fixture(tmp_path)
+    monkeypatch.setattr(module.sys, "platform", "win32")
     monkeypatch.setattr(module.sys, "frozen", True, raising=False)
     monkeypatch.setattr(module.sys, "executable", str(executable))
     monkeypatch.setattr(module.sys, "_MEIPASS", str(internal), raising=False)

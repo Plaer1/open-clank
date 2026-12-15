@@ -28,7 +28,7 @@ pub fn extract(request: Request) -> Result<ResultValue, ()> {
         !request.source_sha256.bytes().all(|c|c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) { return Err(()); }
     let bytes=request.source_utf8.as_bytes();
     if bytes.is_empty() || bytes.len()>32768 || bytes.contains(&0) ||
-        format!("{:x}",Sha256::digest(bytes)) != request.source_sha256 ||
+        hex::encode(Sha256::digest(bytes)) != request.source_sha256 ||
         request.receipt.evidence.config_fingerprint != crate::code::producer_fingerprint() { return Err(()); }
     let checkout=&request.receipt.evidence.checkout_id;
     if request.file_id != format!("file:{}",crate::code_query::file_id(checkout,&request.rel_path)) { return Err(()); }

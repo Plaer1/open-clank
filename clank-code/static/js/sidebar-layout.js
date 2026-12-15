@@ -2,6 +2,8 @@
 // Sidebar Layout — icon rail, hamburger cycling, mobile backdrop & swipe
 // ============================================
 
+import { frameTask } from './frameTask.js';
+
 let _syncRailSideFn = null;
 
 export const MOBILE_CONTROL_SIDES = Object.freeze(['left', 'right', 'system']);
@@ -374,12 +376,14 @@ export function initSidebarLayout(Storage, opts) {
     }
   }
 
+  // One check per frame on the frame clock, and none while the tab is hidden.
+  const collapseTask = frameTask(checkSidebarAutoCollapse);
   window.addEventListener('resize', () => {
     _userToggledSidebar = false; // allow auto-collapse on actual resize
-    requestAnimationFrame(checkSidebarAutoCollapse);
+    collapseTask.request();
   });
   // Also re-check when doc panel toggles
-  new MutationObserver(() => requestAnimationFrame(checkSidebarAutoCollapse))
+  new MutationObserver(() => collapseTask.request())
     .observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   // Auto-collapse on initial load if window is small

@@ -23,7 +23,7 @@ fn valid_start(r:&Start)->bool {(r.version==6&&r.crop_intent.is_none()&&(r.audio
 fn valid_select(r:&Start,s:&Select)->bool {
  if s.version!=6||s.action!="select"||s.generation!=r.generation||!hex(&s.selection_id,32)||!hex(&s.selection_digest,64)||s.microphone.as_ref().is_some_and(|v|!hex(v,32)||!r.audio_intent.microphone)||s.system_output.as_ref().is_some_and(|v|!hex(v,32)||!r.audio_intent.system_output){return false;}
  let value=serde_json::json!(["openclank.recording.audio-selection.v1",s.generation,s.selection_id,s.microphone,s.system_output]);
- let Ok(bytes)=serde_json::to_vec(&value) else{return false;};format!("{:x}",Sha256::digest(bytes))==s.selection_digest
+ let Ok(bytes)=serde_json::to_vec(&value) else{return false;};hex::encode(Sha256::digest(bytes))==s.selection_digest
 }
 fn send(value:serde_json::Value)->Result<(),()> {let data=serde_json::to_vec(&value).map_err(|_|())?;if data.len()+1>8192{return Err(());}let mut out=io::stdout().lock();out.write_all(&data).and_then(|_|out.write_all(b"\n")).and_then(|_|out.flush()).map_err(|_|())}
 struct Abort(Arc<AtomicBool>);impl Drop for Abort{fn drop(&mut self){self.0.store(true,Ordering::Release);}}
@@ -41,10 +41,10 @@ pub(crate) async fn run(raw_fd:i32, preview_fd:Option<i32>) {
  let session=tokio::select!{biased;_=rx.recv()=>return,_=&mut deadline=>return,r=portal.create_session(Default::default())=>match r{Ok(v)=>v,Err(_)=>return}};
  let setup=async {
   let mut closed=session.receive_closed().await.map_err(|_|())?;
-  let options=SelectSourcesOptions::default().set_cursor_mode(CursorMode::Embedded).set_sources(SourceType::Monitor|SourceType::Window).set_multiple(false).set_persist_mode(PersistMode::DoNot);
+  let options=SelectSourcesOptions::default().set_cursor_mode(CursorMode::EMBEDDED).set_sources(SourceType::MONITOR|SourceType::WINDOW).set_multiple(false).set_persist_mode(PersistMode::DoNot);
   tokio::select!{biased;_=closed.next()=>return Err(()),_=rx.recv()=>return Err(()),_=&mut deadline=>return Err(()),r=portal.select_sources(&session,options)=>{r.map_err(|_|())?.response().map_err(|_|())?;}}
   let response=tokio::select!{biased;_=closed.next()=>return Err(()),_=rx.recv()=>return Err(()),_=&mut deadline=>return Err(()),r=portal.start(&session,None,Default::default())=>r.map_err(|_|())?.response().map_err(|_|())?};
-  if response.streams().len()!=1{return Err(());}let stream=&response.streams()[0];let source_type=match stream.source_type(){Some(SourceType::Monitor)=>"monitor",Some(SourceType::Window)=>"window",_=>"unknown"};
+  if response.streams().len()!=1{return Err(());}let stream=&response.streams()[0];let source_type=match stream.source_type(){Some(SourceType::MONITOR)=>"monitor",Some(SourceType::WINDOW)=>"window",_=>"unknown"};
   let logical=stream.size().filter(|(w,h)|*w>0&&*h>0&&*w<=65536&&*h<=65536);
   let remote=tokio::select!{biased;_=closed.next()=>return Err(()),_=rx.recv()=>return Err(()),_=&mut deadline=>return Err(()),r=portal.open_pipe_wire_remote(&session,Default::default())=>r.map_err(|_|())?};
   let video=record::Start{version:req.version,action:"start".into(),generation:req.generation.clone(),deadline_ms:req.deadline_ms,duration_ms:req.duration_ms,fps:req.fps,max_width:req.max_width,max_height:req.max_height,max_bytes:req.max_bytes};
@@ -57,8 +57,8 @@ pub(crate) async fn run(raw_fd:i32, preview_fd:Option<i32>) {
    let branch=pipeline.crop.as_mut().ok_or(())?;
    // Bounded pull; stdin remains serviced by the original reader thread.
    let item=branch.sample()?.ok_or(())?;
-let digest=format!("{:x}",Sha256::digest(&item.png));
-   let basis=format!("{:x}",Sha256::digest(format!("{}:{}:{}:{}",req.generation,digest,item.source.0,item.source.1).as_bytes()))[..32].to_string();
+let digest=hex::encode(Sha256::digest(&item.png));
+   let basis=hex::encode(Sha256::digest(format!("{}:{}:{}:{}",req.generation,digest,item.source.0,item.source.1).as_bytes()))[..32].to_string();
    let mut preview_file=preview.ok_or(())?;use std::os::fd::AsRawFd;let fd=preview_file.as_raw_fd();let flags=unsafe{libc::fcntl(fd,libc::F_GETFL)};if flags<0||unsafe{libc::fcntl(fd,libc::F_SETFL,flags|libc::O_NONBLOCK)}<0{return Err(());}
    let mut written=0;while written<item.png.len(){if record::now()>=req.deadline_ms||!matches!(rx.try_recv(),Err(mpsc::error::TryRecvError::Empty)){return Err(());}match preview_file.write(&item.png[written..]){Ok(0)=>return Err(()),Ok(n)=>written+=n,Err(e) if e.kind()==io::ErrorKind::WouldBlock=>std::thread::sleep(Duration::from_millis(2)),Err(_)=>return Err(())}}drop(preview_file);
    preview_info=Some(serde_json::json!({"basis_id":basis,"source_width":item.source.0,"source_height":item.source.1,"preview_width":item.pixels.0,"preview_height":item.pixels.1,"bytes":item.png.len(),"sha256":digest,"mime":"image/png"}));

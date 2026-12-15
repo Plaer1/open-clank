@@ -1,1 +1,1 @@
-The answer requires write-to-read ordering/visibility and names concrete CPU/GPU time or memory measurements tied to a target.
+The draw must wait until the position writes finish and become visible to it. On the intended device, you might measure GPU frame time and memory use. CPU time is another useful measure if the processor may be holding up the frame.

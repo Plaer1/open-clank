@@ -122,7 +122,7 @@ function compileProgram(gl, vsSource, fsSource) {
   return program;
 }
 
-function hexToRgb(color, fallback = [1, 1, 1]) {
+export function hexToRgb(color, fallback = [1, 1, 1]) {
   if (typeof color !== 'string') return fallback;
   const value = color.trim();
   if (value.startsWith('#')) {
@@ -266,9 +266,17 @@ export function createWebGL2Backend({ canvas, limits = {}, gl: injectedGl = null
     maxEntries: limits.maxGlyphCacheEntries || 512,
     maxPixels: 1024 * 1024,
   });
+  // Sources too large for an atlas page own a texture each; the count is capped.
   const imageCache = createBoundedCache({
     maxEntries: Math.max(8, Math.min(256, limits.maxTextureSize ? 256 : 64)),
   });
+  // Sources packed into the atlas pages. A slot is never reused, so the pages'
+  // pixel cap is the bound; an entry cap below the number of live sprites would
+  // upload the same sprite into fresh slots again and again.
+  const atlasEntries = new Map();
+  const WHITE = [1, 1, 1];
+  let tintColor = null;
+  let tintRgb = WHITE;
   // Artwork shares atlas pages so painter order stays intact while random
   // sprite identities remain in one GPU submission. Pages have a4M-pixel cap.
   const imagePages = [];
@@ -280,6 +288,7 @@ export function createWebGL2Backend({ canvas, limits = {}, gl: injectedGl = null
       gl.deleteTexture(page.texture);
     }
     imagePages.length = 0;
+    atlasEntries.clear();
   }
 
   function imageAtlasEntry(source) {
@@ -318,21 +327,31 @@ export function createWebGL2Backend({ canvas, limits = {}, gl: injectedGl = null
       (x + sw) / imageAtlasSize, (y + sh) / imageAtlasSize] };
   }
 
+  // A run of sprites usually shares a few tints: parse a color once per change.
+  function tintOf(color) {
+    if (color !== tintColor) { tintColor = color; tintRgb = hexToRgb(color); }
+    return tintRgb;
+  }
+
   function alive() {
     return !disposed && !lost && !!gl;
   }
 
-  function flushColor() {
-    if (!alive() || indexCount === 0) return;
+  function drawColorMesh(vertices, indices, verticesUsed, indicesUsed) {
     gl.useProgram(colorProgram);
     gl.uniform2f(colorUResolution, logicalWidth, logicalHeight);
     gl.bindVertexArray(colorVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertexData.subarray(0, vertexCount * FLOATS_PER_VERTEX));
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices, 0, verticesUsed * FLOATS_PER_VERTEX);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, colorIndexBuffer);
-    gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, indexData.subarray(0, indexCount));
-    gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
+    gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, indices, 0, indicesUsed);
+    gl.drawElements(gl.TRIANGLES, indicesUsed, gl.UNSIGNED_SHORT, 0);
     gl.bindVertexArray(null);
+  }
+
+  function flushColor() {
+    if (!alive() || indexCount === 0) return;
+    drawColorMesh(vertexData.subarray(0, vertexCount * FLOATS_PER_VERTEX), indexData.subarray(0, indexCount), vertexCount, indexCount);
     vertexCount = 0;
     indexCount = 0;
   }
@@ -513,18 +532,14 @@ export function createWebGL2Backend({ canvas, limits = {}, gl: injectedGl = null
       currentImageClip=imageClip;currentImageClipKey=clipKey;
     }
     const start = textureVertexCount;
-    const corners = [
-      [x, y, u0, v0],
-      [x + w, y, u1, v0],
-      [x + w, y + h, u1, v1],
-      [x, y + h, u0, v1],
-    ];
-    for (const [cx, cy, u, v] of corners) {
+    // Corners in order: top left, top right, bottom right, bottom left.
+    for (let corner = 0; corner < 4; corner += 1) {
       const base = textureVertexCount * 8;
-      textureData[base] = cx;
-      textureData[base + 1] = cy;
-      textureData[base + 2] = u;
-      textureData[base + 3] = v;
+      const far = corner === 1 || corner === 2;
+      textureData[base] = far ? x + w : x;
+      textureData[base + 1] = corner > 1 ? y + h : y;
+      textureData[base + 2] = far ? u1 : u0;
+      textureData[base + 3] = corner > 1 ? v1 : v0;
       textureData[base + 4] = rgb[0];
       textureData[base + 5] = rgb[1];
       textureData[base + 6] = rgb[2];
@@ -606,6 +621,16 @@ export function createWebGL2Backend({ canvas, limits = {}, gl: injectedGl = null
       } else {
         gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       }
+    },
+
+    drawIndexedTriangles(vertices, indices, verticesUsed, indicesUsed) {
+      if (!alive() || gl.isContextLost() || verticesUsed <= 0 || verticesUsed > MAX_VERTICES ||
+          indicesUsed <= 0 || indicesUsed > indexData.length) {
+        throw new Error('Indexed graphics batch unavailable');
+      }
+      flushColor();
+      flushTexture();
+      drawColorMesh(vertices, indices, verticesUsed, indicesUsed);
     },
 
     drawRects(rects) {
@@ -777,10 +802,10 @@ export function createWebGL2Backend({ canvas, limits = {}, gl: injectedGl = null
       const requestedAlpha = Number(alpha);
       const opacity = clamp01(Number.isFinite(requestedAlpha) ? requestedAlpha : 1);
       flushColor();
-      let entry = imageCache.get(source);
+      let entry = atlasEntries.get(source) || imageCache.get(source);
       if (!entry || !entry.texture) {
         entry = directImages ? null : imageAtlasEntry(source);
-        if (entry) imageCache.set(source, entry);
+        if (entry) atlasEntries.set(source, entry);
       }
       if (!entry || !entry.texture) {
         const texture = gl.createTexture();
@@ -813,7 +838,7 @@ export function createWebGL2Backend({ canvas, limits = {}, gl: injectedGl = null
         w,
         h,
         ...(mediaShape?.uv || entry.uv || [0, 0, 1, 1]),
-        tint ? hexToRgb(tint.color) : [1, 1, 1],
+        tint ? tintOf(tint.color) : WHITE,
         clamp01(this.__globalAlpha == null ? 1 : this.__globalAlpha) * opacity,
         mediaShape?.clip || null,
       );

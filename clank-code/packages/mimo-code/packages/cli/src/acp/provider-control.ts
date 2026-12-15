@@ -11,6 +11,7 @@ import { ClaudeOAuthError, claudeDiscoveryRequest, refreshClaudeCredential } fro
 import { resolveManagedCapabilities, type CapabilityModel } from "./provider-capabilities"
 import { resolveMimoEndpoint, type MimoBillingLane } from "@/provider/mimo-endpoint-policy"
 import { openCodeProtocol } from "@/provider/opencode-protocol"
+import { ANTHROPIC_WORKSPACE_HEADER, anthropicApiWorkspace } from "@/provider/anthropic-workspace"
 import { InstallationVersion } from "@/installation/version"
 import { PROVIDER_ENDPOINT_POLICIES } from "./generated/openclank-managed-contract"
 
@@ -715,6 +716,11 @@ async function liveModelRoutes(
   const token =
     credentialToken(credential)
   if (token) headers.set("Authorization", `Bearer ${token}`)
+  const workspace = anthropicApiWorkspace(connection, credential, connection.normalizedURL)
+  if (workspace) {
+    headers.set(ANTHROPIC_WORKSPACE_HEADER, workspace)
+    headers.set("anthropic-version", "2023-06-01")
+  }
   for (const url of discoveryURLs(connection)) {
     try {
       const response = await fetcher(url, {
@@ -905,6 +911,11 @@ async function accountDiscovery(
       ? credential.refresh
       : credentialToken(credential)
   if (token) headers.set("Authorization", `Bearer ${token}`)
+  const workspace = anthropicApiWorkspace(connection, credential, connection.normalizedURL)
+  if (workspace) {
+    headers.set(ANTHROPIC_WORKSPACE_HEADER, workspace)
+    headers.set("anthropic-version", "2023-06-01")
+  }
   if (connection.familyID === "grok" && connection.adapterID === "grok-cli-chat") {
     if (credential.type !== "oauth") {
       return discoveryResult(accountID, credentialRevision, "reauth_required", source, now(), [], "fresh", "reauth_required")
@@ -1196,6 +1207,7 @@ function validateAccountWithFamilies(value: unknown, families: ReadonlyMap<strin
         metadata: { ...normalizedCredential.metadata, base_url: endpoint.url },
       }
     }
+    anthropicApiWorkspace(connection, normalizedCredential, connection.normalizedURL)
     return {
       authMethod: "api_key" as const,
       ...(acquisitionMethod === undefined ? {} : { acquisitionMethod: acquisitionMethod as "manual-key" | "browser" | "device" }),
@@ -1239,7 +1251,9 @@ function validateAccountWithFamilies(value: unknown, families: ReadonlyMap<strin
     }
   }
   if (credentialKind !== undefined && credentialKind !== "oauth") throw new ProviderControlError("credential kind does not match the credential")
-  const refresh = text(credential.refresh, "provider OAuth refresh token", 131_072)
+  const accessOnlyCodex = credential.refresh === "" && connection.familyID === "openai" &&
+    connection.adapterID === "openai-responses" && connection.kind === "subscription"
+  const refresh = accessOnlyCodex ? "" : text(credential.refresh, "provider OAuth refresh token", 131_072)
   const access = text(credential.access, "provider OAuth access token", 131_072)
   if (typeof credential.expires !== "number" || !Number.isFinite(credential.expires)) {
     throw new ProviderControlError("provider OAuth expiry is invalid")

@@ -9,9 +9,9 @@
   "advertised": true,
   "english_fallback": false,
   "counts": {
-    "keys": 21496,
-    "translated": 8124,
-    "english_fallback": 13372
+    "keys": 21835,
+    "translated": 8125,
+    "english_fallback": 13710
   },
   "missing_keys": 0,
   "extra_keys": 0,

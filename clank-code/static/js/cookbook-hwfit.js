@@ -1029,7 +1029,7 @@ function _renderHwVisibilityWarning(sys) {
   });
 
   box.querySelector('[data-hw-action="copy"]')?.addEventListener('click', () => {
-    // Keep diagnostics copy/paste friendly for GitHub issues and Docker support.
+    // Keep diagnostics copy/paste friendly for issue reports.
     const text = [
       'Open Clank Cookbook hardware diagnostics',
       `probe_scope=${sys?.probe_scope || ''}`,
@@ -1042,11 +1042,6 @@ function _renderHwVisibilityWarning(sys) {
       `ram=${sys?.available_ram_gb || '?'} / ${sys?.total_ram_gb || '?'} GB`,
       `cpu_cores=${sys?.cpu_cores || ''}`,
       `cpu_name=${sys?.cpu_name || ''}`,
-      '',
-      'Useful checks:',
-      'docker compose exec odysseus nvidia-smi -L',
-      'docker compose exec odysseus cat /proc/meminfo | head',
-      'docker compose exec odysseus python -c "from services.hwfit.hardware import detect_system; import json; print(json.dumps(detect_system(fresh=True), indent=2))"',
     ].join('\n');
 
     _copyText(text);

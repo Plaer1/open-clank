@@ -4,12 +4,14 @@ from __future__ import annotations
 import asyncio
 import re
 import time
-from urllib.parse import quote
 from uuid import uuid4
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request
 
+from src.openclank.session_commands import (
+    SessionAction, SessionCommand, native_session_operation_unavailable, request_session,
+)
 from src.auth_helpers import effective_user
 from src.openclank.chat_routing import ChatRouteUnavailable, resolve_chat_route
 from src.openclank.orchestration_projection import (
@@ -23,7 +25,9 @@ from src.openclank.attachment_inventory import input_receipt_claim_scope
 from src.openclank.user_input_receipts import InputRequestError, handoff_root_operation_id, materialize_upload_content, native_admission, native_handoff, normalize_admission, same_client_receipt, should_resume, unsupported_receipt_policy
 
 
-def effective_receipt_policy_ceiling(request, owner, host_chat_id, value, session_manager, *, theme_status_only=False, requested_tools=None, recall_expected_workspace=None):
+def effective_receipt_policy_ceiling(request, owner, host_chat_id, value, session_manager, *, theme_status_only=False,
+                                     requested_tools=None, recall_expected_workspace=None, standalone_plan_draft=False,
+                                     verified_native_workspace=None):
     """Resolve admission evidence from current host authority plus frozen choices."""
     from src.tool_policy import conservative_legacy_turn_policy, resolve_turn_policy
     from src.settings import get_setting
@@ -58,6 +62,10 @@ def effective_receipt_policy_ceiling(request, owner, host_chat_id, value, sessio
         if get_conversation_archive().chat_erasure_started(owner=owner, chat_id=host_chat_id):
             raise ValueError("recall session authority unavailable")
         workspace_id = row[1] if row[1] is not None else ''
+    elif verified_native_workspace is not None:
+        # The native caller has already checked the durable session row. A
+        # plan transaction must not open another update via get_session().
+        workspace_id = verified_native_workspace
     else:
         get_host_session = getattr(session_manager, "get_session", None)
         session_obj = get_host_session(host_chat_id, allow_pending_history=True) if callable(get_host_session) else None
@@ -78,7 +86,7 @@ def effective_receipt_policy_ceiling(request, owner, host_chat_id, value, sessio
         # recording no available tools in the admission ceiling.
         from src.tool_policy import known_tool_names
         disabled.update(known_tool_names())
-    if not privileges.get("can_use_bash", True):
+    if privileges.get("can_use_bash") is not True:
         disabled.update({"bash", "python"})
     if not privileges.get("can_use_browser", True):
         disabled.update({"builtin_browser", "browser_status", "browser_observe", "browser_control"})
@@ -98,7 +106,9 @@ def effective_receipt_policy_ceiling(request, owner, host_chat_id, value, sessio
         from routes.chat_routes import _agent_memory_read_allowed, _load_prefs_for_user
         prefs = _load_prefs_for_user(owner) or {}
         memory_allowed = _agent_memory_read_allowed(prefs, incognito=choices["incognito"], no_memory=choices["noMemory"])
-        resolved = resolve_turn_policy(choices, disabled_tools=disabled, last_user_message=value.get("text", ""), memory_read_allowed=memory_allowed, theme_status_only=theme_status_only)
+        resolved = resolve_turn_policy(choices, disabled_tools=disabled, last_user_message=value.get("text", ""),
+                                       memory_read_allowed=memory_allowed, theme_status_only=theme_status_only,
+                                       standalone_plan_draft=standalone_plan_draft)
     except Exception as exc:
         raise HTTPException(503, {"code": "POLICY_AUTHORITY_UNAVAILABLE", "message": "Current tool policy could not be resolved"}) from exc
     policy = resolved.policy
@@ -118,6 +128,284 @@ def effective_receipt_policy_ceiling(request, owner, host_chat_id, value, sessio
         "allowedTools": [] if auth is None else (sorted(allowed_result) if allowed_result is not None else None),
         **({"projectionTools": sorted(requested_tools)} if requested_tools is not None else {}),
     }
+
+async def capture_guarded_o08_policy(
+    request, session_manager, *, owner, chat, root, account, workspace_id, value, tool_limit, workspace, model,
+    copal_workspace, model_route=None,
+):
+    """Capture a complete supported tool policy for this exact guarded browser turn."""
+    import copy
+
+    from src.openclank.agent_supervisor import AgentSupervisorAdmissionError
+    from src.openclank.native_o08_turn import (
+        NativeO08Policy, NativeO08Turn, O08_MAX_TOOL_LIMIT, O08_QUALIFIED_TOOLS, o08_tool_policy, qualify_o08_roster,
+    )
+    from src.openclank.native_mcp_tools import owner_mcp_catalog
+    from src.openclank.lifetools_catalog import lifetool_functions, lifetools_server_name
+    from src.openclank.native_chat_tools import (
+        NATIVE_HOST_CHAT_TOOLS, NATIVE_O08_LIFETOOLS, NATIVE_AGENT_LIFETOOLS, NativeBrowserToolAuthority, NativeHostToolBinding,
+        browser_image_route, chat_tool_schemas,
+    )
+    from src.memory_scope import memory_owner
+    from src.tool_security import blocked_tools_for_owner, brokered_agent_file_tools
+
+    state = request.app.state
+    auth = state.auth_manager
+    from src.openclank.foreground_admission import native_foreground_supervisor
+
+    supervisor = native_foreground_supervisor(state)
+    frozen = copy.deepcopy(value)
+    mode = frozen["turnPolicy"]["mode"]
+    if (getattr(supervisor, "backend_name", None) != "rust" or not account
+            or type(tool_limit) is not int or not 0 <= tool_limit <= O08_MAX_TOOL_LIMIT):
+        return None
+
+    def resolve():
+        from core.database import Session as DbSession, SessionLocal
+
+        if (request.app.state is not state or state.auth_manager is not auth
+                or native_foreground_supervisor(state) is not supervisor
+                or auth.account_id(owner) != account or auth.username_for_account_id(account) != owner):
+            raise ValueError("Native O08 owner policy is unavailable")
+        with SessionLocal() as db:
+            row = db.query(DbSession.owner, DbSession.workspace_id, DbSession.archived).filter(DbSession.id == chat).first()
+            if not row or row[0] != owner or (row[1] or "") != workspace_id or row[2]:
+                raise ValueError("Native O08 session policy is unavailable")
+        ceiling = effective_receipt_policy_ceiling(request, owner, chat, frozen, session_manager,
+                                                   standalone_plan_draft=mode == "plan",
+                                                   verified_native_workspace=workspace_id)
+        return {
+            **ceiling,
+            "disabledTools": sorted(set(ceiling["disabledTools"]) | blocked_tools_for_owner(owner)
+                                    | ({"actor", "task", "cron", "plan_exit"}
+                                       if mode == "plan" else set())),
+            "brokeredFileTools": sorted(brokered_agent_file_tools(owner, workspace, workspace_id=workspace_id, chat_id=chat)),
+            "authorityWorkspaceID": workspace_id,
+            "accountShellEnabled": auth.get_privileges(owner).get("can_use_bash") is True,
+        }
+
+    def current_owner():
+        return (request.app.state is state and state.auth_manager is auth
+                and native_foreground_supervisor(state) is supervisor
+                and auth.account_id(owner) == account and auth.username_for_account_id(account) == owner
+                and auth.get_privileges(owner).get("can_use_agent") is True)
+
+    try:
+        initial = await asyncio.to_thread(resolve)
+        runtime = await supervisor.for_owner(owner)
+    except AgentSupervisorAdmissionError as exc:
+        raise HTTPException(exc.status, {"code": exc.code, "message": str(exc), "retryable": exc.retryable}) from exc
+    except (HTTPException, OSError, RuntimeError, ValueError):
+        return None
+    if (not runtime.managed_o08_tools or runtime.identity["subject_id"] != account
+            or initial["blockAllToolCalls"]):
+        return None
+    allowed = initial["allowedTools"]
+    if mode != "chat" and not getattr(runtime, "managed_o08_modes", False):
+        return None
+    mcp, host = {}, {}
+    stamp = None
+    memory_surfaces = {"recall_memory", "manage_memory"}
+    if allowed is None:
+        # Ordinary Chat does not request administrator/custom MCP in the ACP envelope.
+        # Compare the actual first-party schema inventory as well as the local Engine roster.
+        from src.openclank.browser_control_broker import configured_browser_control_descriptor_env
+
+        browser_advertised = bool(configured_browser_control_descriptor_env(
+            owner=memory_owner(owner), host_session_id=chat, authority_workspace_id=workspace_id,
+            binding_revision=0, enabled=True, mutations_enabled=True,
+        ))
+        required = {
+            function["name"] for function in lifetool_functions(
+                browser_enabled=browser_advertised, browser_mutations=browser_advertised,
+            )
+            if NativeO08Turn._permits(initial, function["name"])
+        }
+    else:
+        required = frozenset(allowed) - set(initial["disabledTools"]) - set(initial["hiddenTools"])
+        if required & memory_surfaces:
+            required = (required - memory_surfaces) | {"memory"}
+    if (mode == "agent" and initial.get("accountShellEnabled")
+            and NativeO08Turn._permits(initial, "bash")):
+        required = required | {"bash"}
+    if mode == "agent" and runtime.managed_o08_host_tools and runtime.managed_o08_lifetools_permissions:
+        import sys
+        from src.tool_security import owner_regular_agent_enabled
+
+        if (sys.platform == "linux" and initial.get("accountShellEnabled")
+                and NativeO08Turn._permits(initial, "host_application")
+                and not {"*", "bash"}.intersection(initial["disabledTools"] + initial["hiddenTools"])
+                and owner_regular_agent_enabled(owner)):
+            required = required | {"host_application"}
+    if runtime.managed_o08_host_tools:
+        permission_prefix = (lifetools_server_name(memory_owner(owner), chat, workspace or "", workspace_id, copal_workspace)
+                             if runtime.managed_o08_lifetools_permissions else None)
+        if allowed is None and permission_prefix and NativeO08Turn._permits(initial, "web_search"):
+            required = required | {"web_search"}
+        supported = (NATIVE_AGENT_LIFETOOLS if mode == "agent" else NATIVE_O08_LIFETOOLS) if permission_prefix else NATIVE_HOST_CHAT_TOOLS
+        from src.openclank.native_agent_intercepts import NATIVE_AGENT_FILE_MUTATORS, NATIVE_AGENT_INTERCEPTS, NativeAgentIntercepts
+
+        intercepts = None
+        barrier = getattr(state, "account_request_barrier", None)
+        if mode == "agent" and permission_prefix and barrier and getattr(runtime, "managed_o08_intercepts", False):
+            intercepts = NativeAgentIntercepts(state, auth, barrier, owner, account, chat, workspace or None, workspace_id)
+        if intercepts is None:
+            supported = supported - NATIVE_AGENT_INTERCEPTS
+        if not getattr(runtime, "managed_o08_mutators", False):
+            supported = supported - NATIVE_AGENT_FILE_MUTATORS - {"bash"}
+        browser = None
+        if {"browser_status", "browser_observe", "browser_control"} & required and workspace_id:
+            from routes.browser_control_routes import _assert_binding, resolve_browser_chat_binding
+            from routes.session_routes import _validated_session_workspace
+            from src.openclank.browser_control_service import configured_browser_control_service
+
+            service = configured_browser_control_service()
+            binding = await asyncio.to_thread(resolve_browser_chat_binding, chat, owner=owner, account=account, auth_manager=auth)
+            revision = binding.get("workspaceRevision")
+
+            def browser_current():
+                try:
+                    session = session_manager.get_session(chat)
+                    refreshed = resolve_browser_chat_binding(chat, owner=owner, account=account, auth_manager=auth)
+                    _assert_binding(refreshed, session, owner, chat, workspace_id, revision)
+                    focus = _validated_session_workspace(request, owner, workspace_id)
+                    return (isinstance(revision, int) and revision >= 0 and refreshed == binding and current_owner()
+                            and focus.path == workspace and refreshed.get("physicalCwd") == workspace
+                            and not auth.is_account_lifecycle_fenced(owner)
+                            and auth.get_privileges(owner).get("can_use_browser") is True
+                            and configured_browser_control_service() is service)
+                except (HTTPException, ValueError, RuntimeError, OSError):
+                    return False
+
+            if service is not None and await asyncio.to_thread(browser_current):
+                browser = NativeBrowserToolAuthority(service, dict(owner=owner, host_session_id=chat,
+                    workspace_id=workspace_id, binding_revision=revision), account, browser_current,
+                    mutations=mode == "agent" and "browser_control" in required,
+                    screenshot=bool(model_route and runtime.managed_o08_browser_images and
+                                    browser_image_route(model_route.adapter_id, model_route.capabilities)))
+        for descriptor in chat_tool_schemas(required & supported, canonical=True, mode=mode):
+            name = descriptor["name"]
+            browser_tool = name in {"browser_status", "browser_observe", "browser_control"}
+            if browser_tool and (browser is None or not browser.permits(name)):
+                continue
+            host[name] = NativeHostToolBinding(
+                name, owner, account, chat, root, workspace or None, workspace_id,
+                frozenset(initial["disabledTools"]) | frozenset(initial["hiddenTools"]), current_owner,
+                copal_workspace=copal_workspace,
+                permission_name=f"{permission_prefix}_{name}" if permission_prefix else None,
+                browser=browser if browser_tool else None,
+                desktop_opener=getattr(state, "agent_open_on_host", None) if name == "control_desktop" else None,
+                intercepts=intercepts if name in NATIVE_AGENT_INTERCEPTS else None, mode=mode,
+            )
+        workflow_enabled = (workspace_id and workspace and mode in {"agent", "plan"} and permission_prefix
+                            and NativeO08Turn._permits(initial, "workflow_artifact")
+                            and callable(getattr(state, "files_facade_factory", None))
+                            and getattr(state, "history_supervisor", None) is not None)
+        if workflow_enabled:
+            from routes.chat_routes import _agent_memory_read_allowed, _load_prefs_for_user
+            from src.openclank.native_plan_draft import NativeWorkspacePlanWriter
+
+            def current_workflow():
+                return current_owner() and _agent_memory_read_allowed(_load_prefs_for_user(owner) or {})
+
+            host["workflow_artifact"] = NativeHostToolBinding(
+                "workflow_artifact", owner, account, chat, root, workspace, workspace_id,
+                frozenset(initial["disabledTools"]), current_workflow,
+                permission_name=f"{permission_prefix}_workflow_artifact",
+                workflow=NativeWorkspacePlanWriter(state=state, owner=owner, account=account, chat=chat,
+                    workspace=workspace, workspace_id=workspace_id), mode=mode,
+            )
+        if mode == "plan" and permission_prefix and NativeO08Turn._permits(initial, "update_plan"):
+            from src.openclank.native_plan_draft import NativePlanDraft, NativeWorkspacePlanWriter
+            from src.openclank.transcript_projection import get_mimo_state
+
+            previous_plan = (await asyncio.to_thread(get_mimo_state, chat, owner=owner)).get("plan_state") or {}
+            if not workspace_id and (previous_plan.get("artifact_association") or previous_plan.get("artifact_set")):
+                return None
+            if workspace_id and (not workspace or frozen["turnPolicy"]["noMemory"]
+                    or not callable(getattr(state, "files_facade_factory", None))
+                    or getattr(state, "history_supervisor", None) is None):
+                return None
+            writer = NativeWorkspacePlanWriter(state=state, owner=owner, account=account, chat=chat,
+                workspace=workspace, workspace_id=workspace_id) if workspace_id else None
+
+            def current_plan():
+                try:
+                    if not current_owner() or not NativeO08Turn._permits(resolve(), "update_plan"):
+                        return False
+                    if writer is not None:
+                        from routes.chat_routes import _agent_memory_read_allowed, _load_prefs_for_user
+
+                        return _agent_memory_read_allowed(_load_prefs_for_user(owner) or {})
+                    return True
+                except (HTTPException, OSError, RuntimeError, ValueError):
+                    return False
+
+            host["update_plan"] = NativeHostToolBinding(
+                "update_plan", owner, account, chat, root, workspace or None, workspace_id, frozenset(initial["disabledTools"]),
+                current_owner, permission_name=f"{permission_prefix}_update_plan",
+                plan_draft=NativePlanDraft(owner=owner, chat=chat, root=root, current=current_plan,
+                    previous=previous_plan, workspace_writer=writer),
+            )
+    if mode == "plan" and "update_plan" not in host:
+        return None
+    if allowed is not None:
+        catalog = await asyncio.to_thread(owner_mcp_catalog, state, owner=owner, account=account)
+        if not required or not required <= (O08_QUALIFIED_TOOLS | catalog.keys() | host.keys()):
+            return None
+        mcp = {name: catalog[name] for name in required & catalog.keys()}
+    if mode == "agent":
+        uncovered = sorted(required - (O08_QUALIFIED_TOOLS | mcp.keys() | host.keys()))
+        if uncovered:
+            shown = ", ".join(uncovered[:6]) + (f" and {len(uncovered) - 6} more" if len(uncovered) > 6 else "")
+            raise HTTPException(409, {"code": "native_chat_agent_tools_unavailable", "message": (
+                f"The current Agent tool policy includes tools without a native runtime binding: {shown}."
+            )})
+    if allowed is None or any(binding.permission_name for binding in host.values()):
+        from src.openclank.mimo_supervisor import personal_chat_directory
+
+        try:
+            focus = workspace or str(personal_chat_directory(owner))
+            snapshot = await runtime.read_tool_roster(chat, focus, model, o08_tool_policy(initial, mcp, host),
+                                                      **({"mode": mode} if mode != "chat" else {}))
+        except AgentSupervisorAdmissionError as exc:
+            raise HTTPException(exc.status, {"code": exc.code, "message": str(exc), "retryable": exc.retryable}) from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(409, {"code": "native_chat_workspace_unavailable",
+                "message": "The chat folder is no longer available. Select an existing folder and try again."}) from exc
+        except (OSError, RuntimeError, ValueError):
+            return None
+        qualified = qualify_o08_roster(snapshot, required_host_tools=required, mcp_tools=mcp,
+                                       permissions=runtime.managed_o08_permissions, host_tools=host)
+        if qualified is None:
+            return None
+        roster, stamp = qualified
+    else:
+        roster = required
+
+    async def current(_tool):
+        from src.openclank.memory_job_admission import _completed_turn_thread
+
+        try:
+            result, cancelled = await _completed_turn_thread(resolve)
+        except (HTTPException, OSError, RuntimeError, ValueError):
+            return {}
+        if cancelled:
+            raise asyncio.CancelledError
+        return result
+
+    cron = None
+    if "cron" in roster:
+        from src.openclank.native_chat_cron import NativeCronBinding
+        if not model_route or not getattr(state, "native_cron_app", None):
+            return None
+        cron = NativeCronBinding(state=state, owner=owner, account=account, chat=chat, workspace=workspace_id,
+                                 route=model_route.model_route_id, choices=frozen["turnPolicy"], ceiling=initial)
+    return NativeO08Policy(
+        owner, chat, root, initial, current, roster & O08_QUALIFIED_TOOLS, tool_limit,
+        mcp, stamp, host, resolve_now=resolve, cron=cron, mode=mode,
+    )
+
 
 def install_input_policy_resolver(request, bridge, session_manager):
 
@@ -144,7 +432,7 @@ def install_input_policy_resolver(request, bridge, session_manager):
                 or binding.get('authorityWorkspaceID') != workspace_id or binding.get('transition')):
             return None
         generation = repository.generation()
-        brokered = await asyncio.to_thread(brokered_agent_file_tools, owner, cwd, workspace_id=workspace_id, chat_id=chat) if workspace_id else ()
+        brokered = await asyncio.to_thread(brokered_agent_file_tools, owner, cwd, workspace_id=workspace_id, chat_id=chat)
         again = await bridge.resolve_managed_actor_execution(identity['sessionID'], identity['rootOperationID'], identity['actorID'], identity['executionRevision'])
         if (again != current or await bridge._handle_session_binding_read({'sessionID': root}) != binding
                 or auth.account_id(owner) != account or auth.username_for_account_id(account) != owner
@@ -155,15 +443,9 @@ def install_input_policy_resolver(request, bridge, session_manager):
                 or bridge._managed_actor_turns.get(bridge._managed_turn_key(identity)) is not entry or entry.get('state') != 'active'
                 or entry.get('ownerAdmissionStopped') or getattr(bridge, '_ownerAdmissionHolderStopped', False)):
             return None
-        if workspace_id == "":
-            # A personal chat has an account memory scope and no Files authority.
-            # Use the literal native tool name so a LifeTools wildcard cannot join it.
-            allowed = projection["allowedTools"]
-            denied = set(projection["disabledTools"]) | set(projection["hiddenTools"])
-            recall = (not projection["blockAllToolCalls"] and "recall_memory" not in denied
-                      and "memory" not in denied and (allowed is None or "recall_memory" in allowed))
-            return ({"*": False, "memory": recall}, repository, generation)
-        return (_mimo_tool_policy({'allowed_tools': [] if projection['blockAllToolCalls'] else projection['allowedTools'],
+        return (_mimo_tool_policy({'authority_workspace_id': workspace_id,
+            'account_shell_enabled': (auth.get_privileges(owner) or {}).get('can_use_bash') is True,
+            'allowed_tools': [] if projection['blockAllToolCalls'] else projection['allowedTools'],
             'disabled_tools': sorted(set(projection['disabledTools']) | set(projection['hiddenTools'])),
             'brokered_file_tools': sorted(brokered)}), repository, generation)
 
@@ -452,10 +734,6 @@ def install_input_policy_resolver(request, bridge, session_manager):
         inputs = entry.get("policyInputs")
         if not active or not inputs or active["blockAllToolCalls"]:
             return False
-        if current.get("authorityWorkspaceID") == "" and (kind, tool_name) not in {
-            ("tool", "memory"), ("memory_read", "recall_memory"),
-        }:
-            return False
         privacy = entry.get("receiptPrivacy")
         if privacy is not None and (privacy.get("incognito") or privacy.get("noMemory")) and (kind in {"memory_read", "skill_use"} or tool_name in {"workflow_artifact", "memory", "manage_rag"}):
             return False
@@ -542,6 +820,12 @@ def _get_observation_binding(request: Request, host_chat_id: str, map_revision: 
     if not getattr(request.state, "authenticated", False) or not user:
         raise HTTPException(401, "Authentication required")
     supervisor = getattr(request.app.state, "mimo_supervisor", None)
+    if getattr(supervisor, "backend_name", None) == "rust":
+        if owner_verifier is None:
+            from routes.session_routes import _verify_session_owner as owner_verifier
+        owner_verifier(request, host_chat_id, session_manager)
+        exc = native_session_operation_unavailable("actor orchestration")
+        raise HTTPException(exc.status, exc.as_dict())
     runtime_home = getattr(supervisor, "_runtime_home", None)
     if not callable(runtime_home):
         raise HTTPException(503, {"code": "SESSION_MAP_UNAVAILABLE", "message": "Owner session map is unavailable"})
@@ -1039,93 +1323,70 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
                 "message": "The prior Browser turn policy could not be retired before native resume",
             }) from exc
 
-    async def native_request(supervisor, binding, owner, suffix: str, *, method: str = "GET", payload: dict | None = None):
-        request_session = getattr(supervisor, "session_http_request", None)
-        if not callable(request_session):
-            raise HTTPException(503, {"code": "ENGINE_READ_UNAVAILABLE", "message": "Managed engine reads are unavailable"})
-        try:
-            response = await request_session(binding.host_chat_id, method, suffix, owner=owner, payload=payload)
-        except Exception as exc:
-            from src.openclank.agent_supervisor import AgentSupervisorAdmissionError
-            if isinstance(exc, AgentSupervisorAdmissionError):
-                raise HTTPException(exc.status, {"code": getattr(exc, "code", "ENGINE_UNAVAILABLE"), "message": "Managed engine is unavailable"}) from exc
-            if isinstance(exc, (RuntimeError, httpx.HTTPError)):
-                raise HTTPException(503, {"code": "ENGINE_UNAVAILABLE", "message": "Managed engine is unavailable"}) from exc
-            raise
-        try:
-            body = response.json()
-        except ValueError as exc:
-            raise HTTPException(502, {"code": "ENGINE_INVALID_RESPONSE", "message": "Managed engine returned invalid JSON"}) from exc
-        if response.status_code >= 400:
-            raise HTTPException(response.status_code, {"code": "ENGINE_READ_FAILED" if method == "GET" else "ENGINE_INPUT_FAILED", "message": "Managed engine request failed"})
-        return body, response
+    async def native_request(supervisor, binding, owner, command: SessionCommand, *, payload: dict | None = None):
+        return await command_response(supervisor, binding, owner, command, payload=payload)
 
-    async def child_native_request(supervisor, binding, owner, child_session_id: str, suffix: str, *, method: str = "GET", payload: dict | None = None):
-        if method != "GET":
-            mutate_child = getattr(supervisor, "session_child_input_request", None)
-            if not callable(mutate_child):
-                raise HTTPException(503, {"code": "CHILD_INPUT_UNAVAILABLE", "message": "Verified child-session input is unavailable"})
-            try:
-                response = await mutate_child(binding.host_chat_id, child_session_id, method, suffix, payload, owner=owner)
-            except PermissionError as exc:
-                raise HTTPException(404, {"code": "CHILD_SESSION_NOT_MAPPED", "message": "Child session is not a verified child of this chat"}) from exc
-            except ValueError as exc:
-                raise HTTPException(400, {"code": "UNSUPPORTED_CHILD_INPUT", "message": str(exc)}) from exc
-            except Exception as exc:
-                from src.openclank.agent_supervisor import AgentSupervisorAdmissionError
-                if isinstance(exc, AgentSupervisorAdmissionError):
-                    raise HTTPException(exc.status, {"code": getattr(exc, "code", "ENGINE_UNAVAILABLE"), "message": "Managed engine is unavailable"}) from exc
-                if isinstance(exc, (RuntimeError, httpx.HTTPError)):
-                    raise HTTPException(503, {"code": "ENGINE_UNAVAILABLE", "message": "Managed engine is unavailable"}) from exc
-                raise
-            try:
-                body = response.json()
-            except ValueError as exc:
-                raise HTTPException(502, {"code": "ENGINE_INVALID_RESPONSE", "message": "Managed engine returned invalid JSON"}) from exc
-            if response.status_code >= 400:
-                raise HTTPException(response.status_code, {"code": "ENGINE_INPUT_FAILED", "message": "Managed engine input request failed"})
-            return body, response
-        read_child = getattr(supervisor, "session_child_http_request", None)
-        if not callable(read_child):
-            raise HTTPException(503, {"code": "CHILD_SESSION_READ_UNAVAILABLE", "message": "Verified child-session reads are unavailable"})
+    async def child_native_request(supervisor, binding, owner, child_session_id: str, command: SessionCommand, *, payload: dict | None = None):
+        return await command_response(supervisor, binding, owner, command, child_session_id=child_session_id, payload=payload)
+
+    async def command_response(supervisor, binding, owner, command: SessionCommand, *, child_session_id: str | None = None, payload: dict | None = None):
+        from src.openclank.agent_supervisor import AgentSupervisorAdmissionError
+
+        mutation = command.action in {
+            SessionAction.SUBMIT_ACTOR_INPUT, SessionAction.CANCEL_ACTOR_INPUT, SessionAction.RESUME_ACTOR_INPUT,
+        }
         try:
-            response = await read_child(binding.host_chat_id, child_session_id, suffix, owner=owner)
+            response = await request_session(
+                supervisor, binding.host_chat_id, command, owner=owner,
+                child_session_id=child_session_id, payload=payload,
+            )
         except PermissionError as exc:
+            if child_session_id is None:
+                raise
             raise HTTPException(404, {"code": "CHILD_SESSION_NOT_MAPPED", "message": "Child session is not a verified child of this chat"}) from exc
         except ValueError as exc:
-            raise HTTPException(400, {"code": "UNSUPPORTED_CHILD_READ", "message": str(exc)}) from exc
-        except Exception as exc:
-            from src.openclank.agent_supervisor import AgentSupervisorAdmissionError
-            if isinstance(exc, AgentSupervisorAdmissionError):
-                raise HTTPException(exc.status, {"code": getattr(exc, "code", "ENGINE_UNAVAILABLE"), "message": "Managed engine is unavailable"}) from exc
-            if isinstance(exc, (RuntimeError, httpx.HTTPError)):
-                raise HTTPException(503, {"code": "ENGINE_UNAVAILABLE", "message": "Managed engine is unavailable"}) from exc
-            raise
-        try:
-            body = response.json()
-        except ValueError as exc:
-            raise HTTPException(502, {"code": "ENGINE_INVALID_RESPONSE", "message": "Managed engine returned invalid JSON"}) from exc
-        if response.status_code >= 400:
-            raise HTTPException(response.status_code, {"code": "ENGINE_READ_FAILED", "message": "Managed engine child read failed"})
-        return body, response
+            if child_session_id is None:
+                raise
+            code = "UNSUPPORTED_CHILD_INPUT" if mutation else "UNSUPPORTED_CHILD_READ"
+            raise HTTPException(400, {"code": code, "message": str(exc)}) from exc
+        except AgentSupervisorAdmissionError as exc:
+            if exc.code == "NATIVE_SESSION_OPERATION_UNAVAILABLE_V1":
+                detail = exc.as_dict()
+            elif exc.code in {"CHILD_INPUT_UNAVAILABLE", "CHILD_SESSION_READ_UNAVAILABLE", "ENGINE_READ_UNAVAILABLE"}:
+                detail = {"code": exc.code, "message": str(exc)}
+            else:
+                detail = {"code": exc.code, "message": "Managed engine is unavailable"}
+            raise HTTPException(exc.status, detail) from exc
+        except (RuntimeError, httpx.HTTPError) as exc:
+            raise HTTPException(503, {"code": "ENGINE_UNAVAILABLE", "message": "Managed engine is unavailable"}) from exc
+        if not response.valid_json:
+            raise HTTPException(502, {"code": "ENGINE_INVALID_RESPONSE", "message": "Managed engine returned invalid JSON"})
+        if response.status >= 400:
+            code = "ENGINE_INPUT_FAILED" if mutation else "ENGINE_READ_FAILED"
+            message = "Managed engine request failed"
+            if child_session_id is not None:
+                message = "Managed engine input request failed" if mutation else "Managed engine child read failed"
+            raise HTTPException(response.status, {"code": code, "message": message})
+        return response.value, response
 
     async def actor_list(supervisor, binding, owner, session_id):
+        command = SessionCommand(SessionAction.LIST_ACTORS)
         if session_id == binding.engine_session_id:
-            value, _ = await native_request(supervisor, binding, owner, "actors")
+            value, _ = await native_request(supervisor, binding, owner, command)
         else:
-            value, _ = await child_native_request(supervisor, binding, owner, session_id, "actors")
+            value, _ = await child_native_request(supervisor, binding, owner, session_id, command)
         try:
             return validate_actors(value, session_id)
         except ProjectionError as exc:
             raise HTTPException(exc.status, {"code": exc.code, "message": str(exc)}) from exc
 
-    async def actor_input_request(supervisor, binding, owner, session_id, method, suffix, payload=None):
+    async def actor_input_request(supervisor, binding, owner, session_id, command: SessionCommand, payload=None):
         if session_id == binding.engine_session_id:
-            return await native_request(supervisor, binding, owner, suffix, method=method, payload=payload)
-        return await child_native_request(supervisor, binding, owner, session_id, suffix, method=method, payload=payload)
+            return await native_request(supervisor, binding, owner, command, payload=payload)
+        return await child_native_request(supervisor, binding, owner, session_id, command, payload=payload)
 
     async def ensure_direct_child(supervisor, binding, owner, session_id):
-        children, _ = await native_request(supervisor, binding, owner, "children?visible=true")
+        children, _ = await native_request(supervisor, binding, owner, SessionCommand(SessionAction.LIST_VISIBLE_CHILDREN))
         if not isinstance(children, list) or not any(
             isinstance(child, dict) and child.get("id") == session_id
             and child.get("parentID") == binding.engine_session_id for child in children
@@ -1133,8 +1394,8 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
             raise HTTPException(404, {"code": "CHILD_SESSION_NOT_MAPPED", "message": "Child session is not a verified child of this chat"})
 
     async def input_receipts(supervisor, binding, owner, session_id, actor_id):
-        suffix = f"actors/{quote(actor_id, safe='')}/input"
-        value, _ = await actor_input_request(supervisor, binding, owner, session_id, "GET", suffix)
+        command = SessionCommand(SessionAction.LIST_ACTOR_INPUTS, actor_id=actor_id)
+        value, _ = await actor_input_request(supervisor, binding, owner, session_id, command)
         if not isinstance(value, list) or any(not isinstance(item, dict) for item in value):
             raise HTTPException(502, {"code": "ENGINE_INVALID_RESPONSE", "message": "Managed engine returned invalid input receipt data"})
         return value
@@ -1348,12 +1609,10 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
             raise HTTPException(404, {"code": "ACTOR_NOT_FOUND", "message": "Actor is not registered for this chat"})
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
             raise HTTPException(400, {"code": "INVALID_QUESTION_PAGE", "message": "Question page limit must be from 1 to 100"})
-        suffix = f"actors/{quote(actor_id, safe='')}/questions?limit={limit}"
-        if request_id:
-            suffix += f"&requestID={quote(request_id, safe='')}"
-        if before:
-            suffix += f"&before={quote(before, safe='')}"
-        page, _ = await actor_input_request(supervisor, binding, owner, session_id, "GET", suffix)
+        command = SessionCommand(
+            SessionAction.LIST_ACTOR_QUESTIONS, actor_id=actor_id, item_id=request_id, before=before, limit=limit,
+        )
+        page, _ = await actor_input_request(supervisor, binding, owner, session_id, command)
         if (not isinstance(page, dict) or not isinstance(page.get("items"), list)
                 or any(not isinstance(item, dict) or item.get("actorID") != actor_id or item.get("sessionID") != session_id
                        or not isinstance(item.get("questionRef"), str)
@@ -1377,8 +1636,8 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
                         if item.get("requestID") == request_id), None)
         if receipt is None:
             raise HTTPException(404, {"code": "INPUT_RECEIPT_NOT_FOUND", "message": "Input receipt is unavailable"})
-        suffix = f"actors/{quote(actor_id, safe='')}/input/{quote(request_id, safe='')}"
-        result, _ = await actor_input_request(supervisor, binding, owner, session_id, "DELETE", suffix)
+        command = SessionCommand(SessionAction.CANCEL_ACTOR_INPUT, actor_id=actor_id, item_id=request_id)
+        result, _ = await actor_input_request(supervisor, binding, owner, session_id, command)
         cancelled = isinstance(result, dict) and result.get("cancelled") is True
         if cancelled:
             settle_upload_claims(owner, host_chat_id, receipt, committed=False)
@@ -1571,7 +1830,7 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
             raise HTTPException(409, {"code": "ACTOR_NOT_READY", "message": "Actor has not completed initial registration"})
         if connector_identity is not None and actor.get("executionRevision") != getattr(request.state, "connector_execution_revision", None):
             raise HTTPException(409, "Actor execution revision changed")
-        suffix = f"actors/{quote(actor_id, safe='')}/input"
+        input_command = SessionCommand(SessionAction.SUBMIT_ACTOR_INPUT, actor_id=actor_id)
         receipts = await input_receipts(supervisor, binding, owner, session_id, actor_id)
         existing = next((item for item in receipts if item.get("requestID") == value["requestID"]), None)
         if feedback_intent is not None and not feedback_intent['fresh'] and 'turnPolicy' not in feedback_intent:
@@ -1622,7 +1881,7 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
                     "mode": "steer",
                 }
                 connector_current()
-                promoted, _ = await actor_input_request(supervisor, binding, owner, session_id, "POST", suffix, promotion)
+                promoted, _ = await actor_input_request(supervisor, binding, owner, session_id, input_command, promotion)
                 if not isinstance(promoted, dict) or promoted.get("mode") not in {None, "steer"}:
                     raise HTTPException(502, {"code": "ENGINE_INVALID_RESPONSE", "message": "Managed engine did not confirm follow-up promotion"})
                 receipt = {**existing, "mode": "steer", "state": promoted.get("state", existing["state"])}
@@ -1656,11 +1915,11 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
                 attachment_parts = await asyncio.to_thread(
                     materialize_upload_content, value["uploadIDs"], owner=owner, upload_handler=upload_handler,
                 )
-                suffix = f"message?limit=1000&agent_id={quote(actor_id, safe='')}"
+                message_command = SessionCommand(SessionAction.LIST_ACTOR_MESSAGES, actor_id=actor_id, limit=1000)
                 if session_id == binding.engine_session_id:
-                    messages, _ = await native_request(supervisor, binding, owner, suffix)
+                    messages, _ = await native_request(supervisor, binding, owner, message_command)
                 else:
-                    messages, _ = await child_native_request(supervisor, binding, owner, session_id, suffix)
+                    messages, _ = await child_native_request(supervisor, binding, owner, session_id, message_command)
                 if not isinstance(messages, list):
                     raise HTTPException(502, {"code": "ENGINE_INVALID_RESPONSE", "message": "Managed engine returned an invalid origin transcript"})
                 origin_turn_id = next((
@@ -1712,7 +1971,6 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
                 ingress_issued_at = time.monotonic() if ingress_nonce is not None else None
                 if ingress_nonce is not None:
                     payload['firstIngressNonce'] = ingress_nonce
-                suffix = f"actors/{quote(actor_id, safe='')}/input"
                 if feedback_intent is not None:
                     from src.openclank.plan_feedback import claim_delivery, inspect as inspect_feedback
                     snapshot=inspect_feedback(host_chat_id,owner,ingress_account,feedback_id=feedback_id,current_authority=feedback_current)
@@ -1757,7 +2015,7 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
                 if tui_guard is not None and not tui_guard.valid(request):
                     raise HTTPException(403, 'TUI input authority changed')
                 try:
-                    receipt, _ = await actor_input_request(supervisor, binding, owner, session_id, "POST", suffix, payload)
+                    receipt, _ = await actor_input_request(supervisor, binding, owner, session_id, input_command, payload)
                 except HTTPException as exc:
                     if ("expectedExecutionRevision" in value and exc.status_code == 409
                             and isinstance(exc.detail, dict) and exc.detail.get("code") == "ENGINE_INPUT_FAILED"):
@@ -1829,12 +2087,14 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
                 root_operation_id = handoff_root_operation_id(owner, host_chat_id, value["requestID"], value["handoffID"])
                 handoff_value = {**value, "rootOperationID": root_operation_id}
                 handoff = native_handoff(handoff_value, current_actor)
-                handoff_suffix = f"{suffix}/{quote(value['requestID'], safe='')}/resume"
+                handoff_command = SessionCommand(
+                    SessionAction.RESUME_ACTOR_INPUT, actor_id=actor_id, item_id=value["requestID"],
+                )
                 connector_current()
                 retire_browser_policy_before_native_resume(owner, host_chat_id)
                 needs_reconciliation = current_actor.get("lastError") == "Managed execution requires reconciliation"
                 claim = {"kind": "route-required"} if needs_reconciliation else (await actor_input_request(
-                    supervisor, binding, owner, session_id, "POST", handoff_suffix, handoff))[0]
+                    supervisor, binding, owner, session_id, handoff_command, handoff))[0]
                 if isinstance(claim, dict) and claim.get("kind") == "existing-claim":
                     delivery = "acknowledged"
                     ensure_current(mapping, owner, host_chat_id, binding)
@@ -1935,7 +2195,7 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
             connector_current()
             retire_browser_policy_before_native_resume(owner, host_chat_id)
             connector_current()
-            claim, _ = await actor_input_request(supervisor, binding, owner, session_id, "POST", handoff_suffix, handoff)
+            claim, _ = await actor_input_request(supervisor, binding, owner, session_id, handoff_command, handoff)
             if isinstance(claim, dict) and claim.get("kind") == "fresh-claim":
                 delivery = "started"
             elif isinstance(claim, dict) and claim.get("kind") == "existing-claim":
@@ -1986,14 +2246,14 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
     @router.get("/{host_chat_id}")
     async def inspect(request: Request, host_chat_id: str, map_revision: int | None = None):
         owner, supervisor, binding, mapping = get_binding(request, host_chat_id, map_revision)
-        actors_value, _ = await native_request(supervisor, binding, owner, "actors")
-        tasks_value, _ = await native_request(supervisor, binding, owner, "task")
+        actors_value, _ = await native_request(supervisor, binding, owner, SessionCommand(SessionAction.LIST_ACTORS))
+        tasks_value, _ = await native_request(supervisor, binding, owner, SessionCommand(SessionAction.LIST_TASKS))
         try:
             actors = validate_actors(actors_value, binding.engine_session_id)
             tasks = validate_tasks(tasks_value, binding.engine_session_id)
         except ProjectionError as exc:
             raise HTTPException(exc.status, {"code": exc.code, "message": str(exc)}) from exc
-        children_value, _ = await native_request(supervisor, binding, owner, "children?visible=true")
+        children_value, _ = await native_request(supervisor, binding, owner, SessionCommand(SessionAction.LIST_VISIBLE_CHILDREN))
         if not isinstance(children_value, list) or any(
             not isinstance(child, dict) or not isinstance(child.get("id"), str)
             or child.get("parentID") != binding.engine_session_id for child in children_value
@@ -2005,8 +2265,8 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
         for child in children_value:
             child_id = child["id"]
             session_bindings.append({"sessionId": child_id, "parentSessionId": child["parentID"], "kind": "peer_child"})
-            child_actors_value, _ = await child_native_request(supervisor, binding, owner, child_id, "actors")
-            child_tasks_value, _ = await child_native_request(supervisor, binding, owner, child_id, "task")
+            child_actors_value, _ = await child_native_request(supervisor, binding, owner, child_id, SessionCommand(SessionAction.LIST_ACTORS))
+            child_tasks_value, _ = await child_native_request(supervisor, binding, owner, child_id, SessionCommand(SessionAction.LIST_TASKS))
             try:
                 child_actors = validate_actors(child_actors_value, child_id)
                 child_tasks = validate_tasks(child_tasks_value, child_id)
@@ -2439,7 +2699,6 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
         from routes.prefs_routes import _load_for_user, PREFERENCE_LOCK
         from routes.session_routes import _validated_session_workspace, _verify_session_owner
         from src.openclank.companion_projection import project_companion, validate_achievement_ids
-        from urllib.parse import quote
         import time
         from src.auth_helpers import is_internal_tool_identity, require_user
         if (getattr(request.state,'api_token',None) or getattr(request.state,'internal_tool_authenticated',False)
@@ -2486,7 +2745,8 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
                             for actor in projected['sources']['native_actor']['items'][:8]:
                                 ref=actor['sourceRef']; actor_id=ref['nativeId']
                                 if not current():raise ValueError('scope changed')
-                                response=await worker.session_http_request(host_chat_id,'GET',f"actors/{quote(actor_id,safe='')}/questions?limit=8",owner=owner,timeout=5)
+                                command = SessionCommand(SessionAction.LIST_ACTOR_QUESTIONS, actor_id=actor_id, limit=8)
+                                response = await request_session(worker, host_chat_id, command, owner=owner, timeout=5)
                                 if not current() or response.status_code!=200 or len(response.content)>65536:raise ValueError('question page unavailable')
                                 page=response.json()
                                 if type(page) is not dict or type(page.get('items')) is not list or len(page['items'])>8:raise ValueError('question page unavailable')
@@ -2800,7 +3060,11 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
                 if any(v is not None and (not isinstance(v, str) or not v or len(v.encode('utf-8')) > 256)
                        for v in (message_next, receipt_next)):
                     raise HTTPException(502, 'Invalid inspection continuation')
-                response = JSONResponse({'actorID': actor_id, 'sessionID': actor_session_id, 'executionRevision': execution_revision,
+                slice_path = value.get('slicePath')
+                if slice_path is not None and (not isinstance(slice_path, str) or len(slice_path) > 143 or
+                        not re.fullmatch(r'\.clanker/futures/[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9]+(?:-[a-z0-9]+)*\.md', slice_path)):
+                    raise HTTPException(502, 'Invalid worker slice path')
+                response = JSONResponse({'actorID': actor_id, 'sessionID': actor_session_id, 'executionRevision': execution_revision, 'slicePath': slice_path,
                     'status': value.get('status'), 'transcriptVersion': 1, 'messages': messages, 'receipts': {'items': receipts}, 'coverage': 'partial',
                     'communication': communication,
                     'messageCursor': encode_cursor(message_next, binding, actor_id, f'inspect-message:{execution_revision}', actor_session_id),
@@ -2820,15 +3084,15 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
         owner, supervisor, binding, mapping = get_binding(request, host_chat_id, map_revision)
         session_id = actor_session_id or binding.engine_session_id
         if session_id == binding.engine_session_id:
-            actors_value, _ = await native_request(supervisor, binding, owner, "actors")
+            actors_value, _ = await native_request(supervisor, binding, owner, SessionCommand(SessionAction.LIST_ACTORS))
         else:
-            children_value, _ = await native_request(supervisor, binding, owner, "children?visible=true")
+            children_value, _ = await native_request(supervisor, binding, owner, SessionCommand(SessionAction.LIST_VISIBLE_CHILDREN))
             if not isinstance(children_value, list) or not any(
                 isinstance(child, dict) and child.get("id") == session_id
                 and child.get("parentID") == binding.engine_session_id for child in children_value
             ):
                 raise HTTPException(404, {"code": "CHILD_SESSION_NOT_MAPPED", "message": "Child session is not a verified child of this chat"})
-            actors_value, _ = await child_native_request(supervisor, binding, owner, session_id, "actors")
+            actors_value, _ = await child_native_request(supervisor, binding, owner, session_id, SessionCommand(SessionAction.LIST_ACTORS))
         try:
             actors = validate_actors(actors_value, session_id)
         except ProjectionError as exc:
@@ -2840,16 +3104,16 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
             native_before = decode_cursor(before, binding, actor_id, tool_filter, session_id)
         except ProjectionError as exc:
             raise HTTPException(exc.status, {"code": exc.code, "message": str(exc)}) from exc
-        query = f"message?limit={limit}&agent_id={quote(actor_id, safe='')}"
-        if native_before:
-            query += "&before=" + quote(native_before, safe="")
+        command = SessionCommand(
+            SessionAction.LIST_ACTOR_MESSAGES, actor_id=actor_id, limit=limit, before=native_before,
+        )
         if session_id == binding.engine_session_id:
-            messages, response = await native_request(supervisor, binding, owner, query)
+            messages, response = await native_request(supervisor, binding, owner, command)
         else:
-            messages, response = await child_native_request(supervisor, binding, owner, session_id, query)
+            messages, response = await child_native_request(supervisor, binding, owner, session_id, command)
         if not isinstance(messages, list):
             raise HTTPException(502, {"code": "ENGINE_INVALID_RESPONSE", "message": "Managed engine returned an invalid message page"})
-        cursor = response.headers.get("X-Next-Cursor")
+        cursor = response.next_cursor
         if tool_filter == "tools":
             messages = [m for m in messages if isinstance(m, dict) and _has_tool(m)]
         elif tool_filter == "no_tools":

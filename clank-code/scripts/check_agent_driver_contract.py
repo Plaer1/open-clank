@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 import sys
@@ -18,6 +19,32 @@ FIXTURES = ROOT / "contracts/openclank/agent-driver-v1/fixtures"
 RESPONSE_FIXTURES = FIXTURES / "responses"
 TS_PROTOCOL = ROOT / "packages/mimo-code/packages/cli/src/openclank-runtime/protocol.ts"
 RUST_WIRE = ROOT / "packages/openclank-agent-supervisor/src/driver_wire.rs"
+PYTHON_BUS = ROOT / "src/openclank"
+ENGINE_CLI = TS_PROTOCOL.parents[1]
+
+
+def _check_direct_entry_points() -> None:
+    for name in ("rust_supervisor_adapter.py", "rust_supervisor_client.py", "supervisor_host_bus.py"):
+        for node in ast.walk(ast.parse((PYTHON_BUS / name).read_text(), filename=name)):
+            if isinstance(node, ast.ImportFrom):
+                imports = [node.module or "", *(item.name for item in node.names)]
+            elif isinstance(node, ast.Import):
+                imports = [item.name for item in node.names]
+            else:
+                continue
+            if any(re.search(r"(^grpc(?:\.|$)|_pb2_grpc$|(?:^|\.)acp_supervisor_adapter$)", module) for module in imports):
+                raise ValueError(f"legacy transport imported by native Host: {name}")
+    runtime_sources = sorted(TS_PROTOCOL.parent.glob("*.ts"))
+    for path in (ENGINE_CLI / "cli/cmd/openclank-driver.ts", *runtime_sources):
+        if re.search(r"(?:from\s+|import\s*\(\s*)[\"'][^\"']*(?:/acp(?:/|[\"'])|/server(?:/|[\"'])|@grpc/)", path.read_text()):
+            raise ValueError(f"legacy transport imported by native Engine: {path.name}")
+    entry = (ENGINE_CLI / "index.ts").read_text()
+    build = (ENGINE_CLI.parent / "script/build.ts").read_text()
+    native_dispatch = r'args\[0\]\s*===\s*"openclank-driver"[\s\S]*?await\s+runOpenClankDriver\('
+    if not re.search(native_dispatch, entry):
+        raise ValueError("Engine source CLI lost its native driver dispatch")
+    if not re.search(r'entrypoints:\s*\["\./src/index\.ts"', build):
+        raise ValueError("Engine package lost the source CLI entry point")
 
 
 def _load(path: Path) -> dict:
@@ -72,7 +99,8 @@ def main(argv: list[str] | None = None) -> int:
         rust = RUST_WIRE.read_text()
         if "pub const MAX_DRIVER_ENVELOPE_BYTES: usize = 256 * 1024;" not in rust:
             raise ValueError("Rust envelope bound drift")
-    except (OSError, ValueError, json.JSONDecodeError, jsonschema.SchemaError, jsonschema.ValidationError) as exc:
+        _check_direct_entry_points()
+    except (OSError, SyntaxError, ValueError, jsonschema.SchemaError, jsonschema.ValidationError) as exc:
         print(f"agent-driver contract invalid: {exc}", file=sys.stderr)
         return 2
     print(f"agent-driver contract valid: {len(files)} request fixtures, {len(response_files)} response fixtures")

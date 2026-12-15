@@ -2,11 +2,28 @@
 from __future__ import annotations
 
 import json
+from contextlib import closing
 from sqlalchemy import String, Text, JSON, inspect, not_, and_, text
 from core.database import Base, ChatMessage, Memory, Document, Session as DbSession
 from src.openclank.attachment_inventory import resource_references
 from src.openclank.conversation_archive import get_conversation_archive
 from src.openclank.logging_capture_store import CAPTURE
+
+
+def _archive_attachment_references(conn, account_id, session_id, *, selected):
+    predicate = "owner=? AND chat_id=?"
+    if not selected:
+        predicate = f"NOT ({predicate})"
+    for table, columns in (
+        ("conversation_parts", ("content",)),
+        ("conversation_part_assets", ("asset_id", "provenance")),
+        ("conversation_archive_migration_envelopes", ("payload_json",)),
+    ):
+        for row in conn.execute(f"SELECT {', '.join(columns)} FROM {table} WHERE {predicate}", (account_id, session_id)):
+            for value in row:
+                yield from resource_references(value)
+            if table == "conversation_part_assets" and str(row[0] or "").startswith("upload:"):
+                yield "upload", str(row[0]).removeprefix("upload:")
 
 
 def attachment_scope(db, *, owner, session_id, archive, upload_handler=None):
@@ -17,16 +34,20 @@ def attachment_scope(db, *, owner, session_id, archive, upload_handler=None):
     if upload_handler:
         candidates.update(upload_handler.conversation_attachment_intent(owner=owner, session_id=session_id)["candidate_ids"])
     account_id = archive.resolve_owner(owner)
-    with archive._connect() as conn:
-        for table, columns in (("conversation_parts", ("content",)), ("conversation_part_assets", ("asset_id", "provenance")), ("conversation_archive_migration_envelopes", ("payload_json",))):
-            for row in conn.execute(f"SELECT owner, chat_id, {', '.join(columns)} FROM {table}"):
-                target = candidates if row[0] == account_id and row[1] == session_id else shared
-                for value in row[2:]:
-                    target.update(identifier for provider, identifier in resource_references(value) if provider == "upload")
-                    if target is shared:
-                        shared_images.update(identifier for provider, identifier in resource_references(value) if provider == "image")
-                if table == "conversation_part_assets" and str(row[2] or "").startswith("upload:"):
-                    target.add(str(row[2]).removeprefix("upload:"))
+    with closing(archive._connect()) as conn:
+        conn.execute("BEGIN")
+        candidates.update(
+            identifier for provider, identifier in _archive_attachment_references(conn, account_id, session_id, selected=True)
+            if provider == "upload"
+        )
+        if not candidates:
+            # Independent references only constrain deletion of identified upload bytes.
+            return candidates, shared, hashes, set()
+        for provider, identifier in _archive_attachment_references(conn, account_id, session_id, selected=False):
+            if provider == "upload":
+                shared.add(identifier)
+            elif provider == "image":
+                shared_images.add(identifier)
     # Every independently persisted textual reference protects an upload,
     # including retained Documents versions, Memery, Skills and Files.
     installed_tables = set(inspect(db.get_bind()).get_table_names())
@@ -51,8 +72,11 @@ def attachment_scope(db, *, owner, session_id, archive, upload_handler=None):
             query = query.filter(table.c.attempt_detail_id.not_in(selected_details))
         for row in query.yield_per(500):
             for value in row:
-                shared.update(identifier for provider, identifier in resource_references(value) if provider == "upload")
-                shared_images.update(identifier for provider, identifier in resource_references(value) if provider == "image")
+                for provider, identifier in resource_references(value):
+                    if provider == "upload":
+                        shared.add(identifier)
+                    elif provider == "image":
+                        shared_images.add(identifier)
     from core.database import FilesImageResource
     selected_images = set()
     if upload_handler and upload_handler.attachment_inventory_status().get("complete"):

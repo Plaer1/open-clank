@@ -1,4 +1,4 @@
-import { ChildProcess, ChildProcessSpawner } from 'effect/unstable/process'
+import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 import { Effect, Fiber, Stream } from 'effect'
 import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'

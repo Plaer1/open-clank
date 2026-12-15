@@ -2345,6 +2345,38 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Session id already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "const": "SessionIdConflictError"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "sessionID": {
+                          "type": "string",
+                          "pattern": "^ses.*"
+                        }
+                      },
+                      "required": [
+                        "sessionID"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "data"
+                  ]
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -2353,6 +2385,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^ses_[0-9A-Za-z]{26}$"
+                  },
                   "parentID": {
                     "type": "string",
                     "pattern": "^ses.*"
@@ -2366,7 +2402,8 @@
                     "pattern": "^msg.*"
                   },
                   "title": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1
                   },
                   "permission": {
                     "$ref": "#/components/schemas/PermissionRuleset"

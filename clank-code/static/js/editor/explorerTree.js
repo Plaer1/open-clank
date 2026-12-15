@@ -542,8 +542,8 @@ export function createExplorerTree({
       });
     }
     if (onContextMenu) {
-      row.addEventListener('keydown', event => {
-        if (event.defaultPrevented || event.isComposing || event.target !== row
+      item.addEventListener('keydown', event => {
+        if (event.defaultPrevented || event.isComposing || (event.target !== item && event.target !== row)
           || !window.openClankContextMenu?.enabled?.()
           || (event.key !== 'ContextMenu' && !(event.key === 'F10' && event.shiftKey))) return;
         const handled = !row.dispatchEvent(new MouseEvent('contextmenu', { bubbles:true, cancelable:true }));

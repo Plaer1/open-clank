@@ -228,61 +228,6 @@ def prepare_runtime(profile: PrivateHexProfile, sources):
     return profile.root / "runtime" / "venv" / "Scripts" / "python.exe"
 
 
-def _git_index_projection(root: Path):
-    """Snapshot index names, not private Git payloads, for contained checks."""
-    if not any((parent / ".git").exists() or (parent / ".git").is_symlink()
-               for parent in (root, *root.parents)):
-        def verify_non_git():
-            if any((parent / ".git").exists() or (parent / ".git").is_symlink()
-                   for parent in (root, *root.parents)):
-                raise ValueError("Git authority appeared during native policy validation")
-        return "non-git", (), verify_non_git
-    executable = shutil.which("git")
-    if not executable:
-        raise ValueError("native policy Git index authority is unavailable")
-    prefix = [executable, "--no-optional-locks", "-c", "core.fsmonitor=false",
-              "-c", "core.untrackedCache=false"]
-
-    def query(arguments):
-        result = subprocess.run(prefix + arguments, cwd=root, stdin=subprocess.DEVNULL,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                timeout=10, check=False)
-        if result.returncode != 0 or len(result.stdout) > 16 * 1024 ** 2:
-            raise ValueError("native policy Git index query failed or exceeded its bound")
-        return result.stdout
-
-    index = Path(os.fsdecode(query(["rev-parse", "--path-format=absolute", "--git-path", "index"]).rstrip(b"\r\n")))
-    if not index.is_absolute():
-        raise ValueError("native policy Git index locator was not absolute")
-
-    def identity():
-        try:
-            before = index.lstat()
-        except FileNotFoundError:
-            return None
-        payload = pinned_bytes(index)
-        return (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns,
-                before.st_ctime_ns, hashlib.sha256(payload).hexdigest())
-
-    def cached_paths():
-        paths = tuple(sorted({value.decode("utf-8", errors="surrogateescape")
-                              for value in query(["--literal-pathspecs", "ls-files", "--cached", "-z"]).split(b"\0") if value}))
-        if len(paths) > 100000:
-            raise ValueError("native policy Git index exceeds the 100,000-path limit")
-        return paths
-
-    original = identity()
-    paths = cached_paths()
-    if len(paths) > 100000 or identity() != original:
-        raise ValueError("native policy Git index changed while taking its projection")
-
-    def verify():
-        current_index = Path(os.fsdecode(query(["rev-parse", "--path-format=absolute", "--git-path", "index"]).rstrip(b"\r\n")))
-        if current_index != index or identity() != original or cached_paths() != paths or identity() != original:
-            raise ValueError("native policy Git index changed during validation")
-    return "git", paths, verify
-
-
 def validate_windows_candidates(root: Path, *, contract_relative: str, source_files,
                                 candidates, stage: str, verify_authority):
     """Run approved policy over independent candidate bytes in a private Job.
@@ -290,10 +235,11 @@ def validate_windows_candidates(root: Path, *, contract_relative: str, source_fi
     The caller retains activation/trust authority. No source changes are made;
     an unavailable lifetime receipt blocks the result and preserves resources.
     """
+    from src.openclank.hex_git_index import git_index_projection
     from src.openclank.windows_confined_process import launch_confined
     root = Path(root)
     sources = runtime_sources(Path(__file__).resolve().parents[2])
-    git_index_state, git_index_paths, verify_git_index = _git_index_projection(root)
+    git_index_state, git_index_paths, verify_git_index = git_index_projection(root, pinned_bytes)
     estimated = sum(origin.stat().st_size for origin, _ in sources)
     if len(sources) > 5000 or estimated > 128 * 1024 ** 2:
         raise ValueError("selected native policy runtime exceeds the bounded copy budget")

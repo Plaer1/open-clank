@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path: sys.path.insert(0, str(ROOT))
 
 HELPERS = {
+    'openclank-agent-supervisor.exe': ('packages/openclank-agent-supervisor', 'required'),
     'odysseus-files-service.exe': ('packages/odysseus-files', 'required'),
     'odysseus-shell-thumbnail-helper.exe': ('packages/odysseus-files', 'required'),
     'openclank-history-service.exe': ('packages/openclank-history', 'required'),
@@ -46,10 +47,10 @@ def source_inputs(root, relative):
     return sorted(files,key=lambda item:item['path'])
 
 def helpers_for(target):
-    return {name:value for name,value in HELPERS.items() if target == 'windows-x64' or name != 'memery-migrate.exe'}
+    return {name:value for name,value in HELPERS.items() if target == 'windows-x64' or name not in ('memery-migrate.exe', 'openclank-agent-supervisor.exe')}
 
 def rust_names(target):
-    return tuple(name for name, (source, _) in helpers_for(target).items() if source in ('packages/odysseus-files','packages/openclank-history','native/memery'))
+    return tuple(name for name, (source, _) in helpers_for(target).items() if source in ('packages/openclank-agent-supervisor','packages/odysseus-files','packages/openclank-history','native/memery'))
 
 def require_hash(path, expected):
     if not expected or len(expected) != 64 or sha(path) != expected.lower():

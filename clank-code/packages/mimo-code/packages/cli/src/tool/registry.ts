@@ -15,7 +15,9 @@ import { GcfPreviewTool } from "./gcf-preview"
 import { ManageRagTool } from "./manage-rag"
 import { MemoryTool } from "./memory"
 import { WorkflowArtifactTool } from "./workflow-artifact"
-import { ReadTool, describeMedia } from "./read"
+import { ReadTool } from "./read"
+import { ReadAudioTool, ReadImageTool, ReadVideoTool, supportsMedia } from "./read-media"
+import { mediaToolKind, type MediaKind } from "./media-kind"
 import { ViewImageTool } from "./view-image"
 import { ActorTool } from "./actor"
 import { TaskTool } from "./task"
@@ -48,8 +50,8 @@ import * as Truncate from "./truncate"
 import { SessionCwd } from "./session-cwd"
 import { ApplyPatchTool } from "./apply_patch"
 import { Effect, Exit, Layer, Context } from "effect"
-import { FetchHttpClient, HttpClient } from "effect/unstable/http"
-import { ChildProcessSpawner } from "effect/unstable/process/ChildProcessSpawner"
+import { FetchHttpClient, HttpClient } from "effect/http"
+import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner"
 import * as CrossSpawnSpawner from "@/effect/cross-spawn-spawner"
 import { Ripgrep } from "../file/ripgrep"
 import { Format } from "../format"
@@ -110,13 +112,13 @@ const reservedConflictWarned = new Set<string>()
 
 type ActorDef = Tool.InferDef<typeof ActorTool>
 type ReadDef = Tool.InferDef<typeof ReadTool>
+type ReadMediaDef = Tool.InferDef<typeof ReadImageTool>
+type Named = { actor: ActorDef; read: ReadDef; media: Record<MediaKind, ReadMediaDef> }
 
-type State = {
+type State = Named & {
   generation: string
   custom: Tool.Def[]
   builtin: Tool.Def[]
-  actor: ActorDef
-  read: ReadDef
 }
 
 /** Private original-owner witness; not an execution or capture grant. */
@@ -129,6 +131,7 @@ export interface Interface {
   readonly recoveryDirectFile?: (tool: Tool.Def) => boolean
   readonly recoveryEnvironment?: () => Effect.Effect<{formatter:import("../session/recovery-profile").FormatterWitness; lsp:import("../session/recovery-profile").EffectOwnerWitness; bus:import("../session/recovery-profile").EffectOwnerWitness} | undefined>
   readonly provenanceGeneration?: () => Effect.Effect<string>
+  readonly isBuiltinDefinition?: (tool: Tool.Def) => boolean
   readonly ids: () => Effect.Effect<string[]>
   readonly metadata: () => Effect.Effect<Array<{
     id: string
@@ -137,7 +140,7 @@ export interface Interface {
     reason: string
   }>>
   readonly all: () => Effect.Effect<Tool.Def[]>
-  readonly named: () => Effect.Effect<{ actor: ActorDef; read: ReadDef }>
+  readonly named: () => Effect.Effect<Named>
   readonly tools: (model: {
     providerID: ProviderID
     modelID: ModelID
@@ -180,6 +183,9 @@ export const layer = Layer.effect(
     const invalid = yield* InvalidTool
     const actor = yield* ActorTool
     const read = yield* ReadTool
+    const readImage = yield* ReadImageTool
+    const readAudio = yield* ReadAudioTool
+    const readVideo = yield* ReadVideoTool
     const viewimage = yield* ViewImageTool
     const question = yield* QuestionTool
     const lsptool = yield* LspTool
@@ -288,6 +294,9 @@ export const layer = Layer.effect(
           invalid: Tool.init(invalid),
           bash: Tool.init(bash),
           read: Tool.init(read),
+          readImage: Tool.init(readImage),
+          readAudio: Tool.init(readAudio),
+          readVideo: Tool.init(readVideo),
           viewimage: Tool.init(viewimage),
           glob: Tool.init(globtool),
           grep: Tool.init(greptool),
@@ -336,6 +345,9 @@ export const layer = Layer.effect(
             ...(questionEnabled ? [tool.question] : []),
             tool.bash,
             tool.read,
+            tool.readImage,
+            tool.readAudio,
+            tool.readVideo,
             tool.viewimage,
             tool.glob,
             tool.grep,
@@ -368,6 +380,7 @@ export const layer = Layer.effect(
           ],
           actor: tool.actor,
           read: tool.read,
+          media: { image: tool.readImage, audio: tool.readAudio, video: tool.readVideo },
         }
       }),
     )
@@ -437,7 +450,13 @@ export const layer = Layer.effect(
       harness?: HarnessMode
     }) {
       const useGPTTools = usesCodexMode(input.harness)
+      const model = useGPTTools ? undefined : yield* provider
+        .getModel(input.providerID, input.modelID)
+        .pipe(Effect.catchDefect(() => Effect.succeed(undefined)))
+      const builtin = new Set((yield* InstanceState.get(state)).builtin)
       let filtered = (yield* all()).filter((tool) => {
+        const kind = builtin.has(tool) ? mediaToolKind(tool.id) : undefined
+        if (kind) return !useGPTTools && supportsMedia(model, kind)
         if (tool.id === ToolScriptTool.id) return useGPTTools || Flag.OPENCLANK_ENABLE_EXEC_TOOL
         // Upstream: Exa-backed search is opt-in. Open Clank keeps web search for its own providers:
         // OpenCode, and the Xiaomi gateway when that provider is switched on (off by default).
@@ -496,7 +515,7 @@ export const layer = Layer.effect(
         filtered = filtered.filter((tool) => tool.id !== ActorTool.id)
       }
 
-      return { filtered, useGPTTools }
+      return { filtered, useGPTTools, builtin }
     })
 
     // Late-bound ref (see tool-script-ref.ts): exec dispatches through the full
@@ -510,18 +529,8 @@ export const layer = Layer.effect(
     const argumentDefinitionWitnesses = new WeakMap<Tool.Def, ArgumentDefinitionWitness>()
     const recoveryWitnesses = new WeakMap<Tool.Def, ToolWitness>()
     const recoveryDirectFiles = new WeakSet<Tool.Def>()
+    const builtinDefinitions = new WeakSet<Tool.Def>()
     const recoveryWitness = (tool: Tool.Def) => recoveryWitnesses.get(tool)
-    // The read tool's media paragraph depends on the model the turn runs on.
-    const describeReadMedia = Effect.fn("ToolRegistry.describeReadMedia")(function* (input: {
-      providerID: ProviderID
-      modelID: ModelID
-    }) {
-      const model = yield* provider
-        .getModel(input.providerID, input.modelID)
-        .pipe(Effect.catchDefect(() => Effect.succeed(undefined)))
-      return describeMedia(model)
-    })
-
     const definitions = Effect.fn("ToolRegistry.definitions")(function* (
       input: {
         providerID: ProviderID
@@ -558,7 +567,6 @@ export const layer = Layer.effect(
             id: tool.id,
             description: [
               output.description,
-              tool.id === ReadTool.id ? yield* describeReadMedia(input) : undefined,
               tool.id === ActorTool.id ? yield* describeTask(input.agent) : undefined,
               tool.id === WorkflowTool.id ? yield* describeWorkflow() : undefined,
               tool.id === ToolScriptTool.id ? yield* describeToolScript(availableTools.filtered) : undefined,
@@ -568,6 +576,10 @@ export const layer = Layer.effect(
             parameters: output.parameters,
             execute: tool.execute,
             formatValidationError: tool.formatValidationError,
+          }
+          if (availableTools.builtin.has(tool) && output.parameters === tool.parameters && output.description === tool.description &&
+              (resolved.description === tool.description || tool.id === ActorTool.id)) {
+            builtinDefinitions.add(resolved)
           }
           if (argumentOrigin && argumentPre && argumentOrigin.factory.init===argumentInit && resolved.id===argumentOrigin.id &&
               plugin.readEmptyToolDefinition?.(output,tool.id)===true && resolved.parameters===tool.parameters &&
@@ -628,7 +640,7 @@ export const layer = Layer.effect(
 
     const named: Interface["named"] = Effect.fn("ToolRegistry.named")(function* () {
       const s = yield* InstanceState.get(state)
-      return { actor: s.actor, read: s.read }
+      return { actor: s.actor, read: s.read, media: s.media }
     })
 
     const reload: Interface["reload"] = Effect.fn("ToolRegistry.reload")(function* () {
@@ -644,7 +656,7 @@ export const layer = Layer.effect(
       if (!recoveryFormatter.recoveryWitness || !recoveryLsp.recoveryWitness || !recoveryBus.recoveryWitness) return undefined
       return {formatter:yield* recoveryFormatter.recoveryWitness(),lsp:yield* recoveryLsp.recoveryWitness(),bus:yield* recoveryBus.recoveryWitness()}
     })
-    return Service.of({ ids, metadata, all, named, tools, registered, reload, provenanceGeneration, recoveryWitness, argumentDefinitionWitness: (tool) => argumentDefinitionWitnesses.get(tool), memoryDefinitionWitness: (tool) => memoryDefinitionWitnesses.get(tool),
+    return Service.of({ ids, metadata, all, named, tools, registered, reload, provenanceGeneration, isBuiltinDefinition: (tool) => builtinDefinitions.has(tool), recoveryWitness, argumentDefinitionWitness: (tool) => argumentDefinitionWitnesses.get(tool), memoryDefinitionWitness: (tool) => memoryDefinitionWitnesses.get(tool),
       recoveryDirectFile: (tool) => recoveryDirectFiles.has(tool), recoveryEnvironment })
   }),
 ).pipe(Layer.provide(Git.defaultLayer))

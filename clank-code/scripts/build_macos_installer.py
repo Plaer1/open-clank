@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 
-from macos_package import ROOT, digest, verify_bundle
+from macos_package import ROOT, digest, entries, verify_bundle, write_json
 
 THEME = Path("brand/open-clank/installer")
 
@@ -33,21 +33,45 @@ def make_icon(directory, destination):
     run("/usr/bin/iconutil", "-c", "icns", icons, "-o", destination)
 
 
-def build(app, output):
+ARTWORK = Path("Contents/Resources/runtime/_internal/static/vendor/google-emoji")
+
+
+def add_artwork(app, pack, work, receipt):
+    """Seal a full edition without modifying the verified base application."""
+    manifest = json.loads((app / ARTWORK / "bundle-manifest.json").read_text())
+    if pack.stat().st_size != manifest["pack_bytes"] or digest(pack) != manifest["pack_sha256"]:
+        raise ValueError("Emoji pack does not match the application manifest")
+    variant = work / app.name
+    run("/usr/bin/ditto", app, variant)
+    shutil.copyfile(pack, variant / ARTWORK / "emoji-assets.pack")
+    contents = variant / "Contents"
+    write_json(contents / "Resources/package-manifest.json", {**receipt, "files": entries(contents)})
+    run("/usr/bin/codesign", "--force", "--sign", "-", variant)
+    verify_bundle(contents)
+    return variant
+
+
+def build(app, output, emoji_pack=None):
     if sys.platform != "darwin" or platform.machine() != "arm64":
         raise SystemExit("Run on Apple Silicon with the Xcode command line tools installed.")
     if app.name != "OpenClank.app":
         raise ValueError("Expected OpenClank.app")
     receipt = verify_bundle(app / "Contents")
     version = receipt["version"]
-    signature = subprocess.check_output(["/usr/bin/codesign", "-dvvv", app], stderr=subprocess.STDOUT, text=True)
-    cdhash = re.search(r"^CDHash=([0-9a-f]{40})$", signature, re.M)
-    if not cdhash:
-        raise RuntimeError("Missing app code signature hash")
     output.mkdir(parents=True, exist_ok=True)
-    archive = output / f"Open-Clank-{version}-macos-arm64-Setup.zip"
+    if (app / ARTWORK / "emoji-assets.pack").exists():
+        raise ValueError("Expected a pack-free base application")
+    edition = "with-emoji" if emoji_pack else "no-emoji"
+    archive = output / f"Open-Clank-{version}-macos-arm64-{edition}-Setup.zip"
     with tempfile.TemporaryDirectory(prefix=".openclank-setup-", dir=output) as scratch:
         work = Path(scratch)
+        if emoji_pack:
+            app = add_artwork(app, emoji_pack, work, receipt)
+        info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+        signature = subprocess.check_output(["/usr/bin/codesign", "-dvvv", app], stderr=subprocess.STDOUT, text=True)
+        cdhash = re.search(r"^CDHash=([0-9a-f]{40})$", signature, re.M)
+        if not cdhash:
+            raise RuntimeError("Missing app code signature hash")
         setup = work / "Open Clank Setup.app"
         contents = setup / "Contents"
         resources = contents / "Resources"
@@ -82,7 +106,8 @@ def build(app, output):
             plistlib.dump({"CFBundleName": "Open Clank Setup", "CFBundleIdentifier": "org.openclank.setup",
                           "CFBundleDisplayName": "Open Clank Setup", "CFBundlePackageType": "APPL",
                           "CFBundleExecutable": "OpenClankSetup", "CFBundleIconFile": "Setup.icns",
-                          "CFBundleVersion": version, "CFBundleShortVersionString": version,
+                          "OpenClankVersion": version, "CFBundleVersion": info["CFBundleVersion"],
+                          "CFBundleShortVersionString": info["CFBundleShortVersionString"],
                           "LSMinimumSystemVersion": "15.0", "NSHighResolutionCapable": True}, stream)
         run("/usr/bin/codesign", "--force", "--sign", "-", setup)
         run("/usr/bin/codesign", "--verify", "--deep", "--strict", setup)
@@ -96,5 +121,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--app", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--emoji-pack", type=Path, help="Include the artwork matching the bundled manifest")
     args = parser.parse_args()
-    build(args.app.resolve(strict=True), args.output.resolve())
+    build(args.app.resolve(strict=True), args.output.resolve(), args.emoji_pack)

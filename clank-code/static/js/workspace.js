@@ -2,8 +2,7 @@
 //
 // Workspace picker: browse server directories in a draggable modal, choose a
 // folder, and show it as a removable pill in the chat input bar. While set, the
-// chat request sends `workspace` so the agent's file/shell tools are confined
-// to that folder (see routes/chat_routes.py + src/tool_execution.py).
+// chat resolves relative paths from this folder and retains its file grants.
 
 import Storage, { KEYS } from './storage.js';
 import uiModule from './ui.js';
@@ -158,7 +157,7 @@ export function syncWorkspaceIndicator(path) {
   if (pill) {
     pill.style.display = path ? '' : 'none';
     pill.classList.toggle('active', !!path);
-    if (path) pill.title = `Workspace: ${path}\nFile tools are confined here; shell commands start here but are not sandboxed and can reach outside it.\nClick to clear.`;
+    if (path) pill.title = `${path}\n${window.openClankI18n?.t?.("Workspace - click to clear") || "Workspace - click to clear"}`;
   }
   if (name) name.textContent = path ? _basename(path) : '';
   if (overflow) {
@@ -482,7 +481,7 @@ export async function openWorkspaceBrowser(options = {}) {
   if (title) title.textContent = String(options.title || (appFolder ? 'Open Editor folder' : 'Select workspace'));
   if (note) note.textContent = String(options.note || (appFolder
     ? 'Choose any folder visible to this account. This changes the Editor only and does not grant agent file access.'
-    : 'File tools are confined to this folder. The workspace narrows agent activity; it does not expand agent permissions.'));
+    : 'Choose a folder from your account.'));
   if (use) use.textContent = String(options.useLabel || (appFolder ? 'Open folder' : 'Use this folder'));
   const initialPath = appFolder ? String(options.initialPath || '') : getWorkspace();
   const pathInput = modal.querySelector('#workspace-cur-path');

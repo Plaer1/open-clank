@@ -1,41 +1,48 @@
-"""Health-only client for the opt-in Rust supervisor foundation."""
+"""Host client for the private Rust supervisor bus."""
 
 from __future__ import annotations
 
+import json
+
+from contextlib import asynccontextmanager
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 import hashlib
 import uuid
 
-class RustSupervisorClient:
-    """Small private-UDS gRPC client for the opt-in supervisor foundation.
 
-    Runtime opening is intentionally limited to generation-fenced actor
-    admission. Driver activation reports the daemon's typed not-ready result
-    until a real admitted driver is attached; this client never falls back to
-    an unauthenticated process path.
-    """
+@asynccontextmanager
+async def _closing_stream(stream):
+    try:
+        yield stream
+    finally:
+        close = getattr(stream, "aclose", None)
+        if close is not None:
+            await close()
+
+
+class RustSupervisorClient:
+    """Translate host calls into the supervisor's typed bus operations."""
 
     def __init__(self, socket_path: str | Path, session_binding: str) -> None:
         self.socket_path = str(socket_path)
         self.session_binding = session_binding
+        self.expected_windows_pid: int | None = None
         self._channel: Any = None
         self._stub: Any = None
 
     async def connect(self) -> None:
-        import grpc
-        from src.openclank.generated.openclank_agent_supervisor_v1_pb2 import HealthRequest
-        from src.openclank.generated.openclank_agent_supervisor_v1_pb2_grpc import AgentSupervisorStub
+        from .supervisor_host_bus import SupervisorHostBus
 
         if self._channel is not None:
             return
-        self._channel = grpc.aio.insecure_channel(
-            f"unix://{self.socket_path}",
-            options=(("grpc.default_authority", "openclank.local"),),
-        )
-        self._stub = AgentSupervisorStub(self._channel)
+        self._channel = SupervisorHostBus(self.socket_path)
+        self._channel.expected_windows_pid = self.expected_windows_pid
+        self._stub = self._channel
 
     @staticmethod
+    @lru_cache(maxsize=1)
     def _schema_sha256() -> bytes:
         proto = (
             Path(__file__).resolve().parents[2]
@@ -86,7 +93,7 @@ class RustSupervisorClient:
 
         The checked-in proto bytes, rather than a generated Python module
         path, define the schema identity. A server may return a typed error in
-        the response while still completing the authenticated gRPC call; the
+        the response while still completing the authenticated bus call; the
         caller must not treat that as readiness.
         """
         await self.connect()
@@ -141,7 +148,7 @@ class RustSupervisorClient:
             "request_id": error.request_id,
         }
 
-    async def open_owner_runtime(
+    def _open_runtime_request(
         self,
         *,
         subject_id: str,
@@ -151,24 +158,21 @@ class RustSupervisorClient:
         projection_fingerprint: bytes,
         expected_generation: int,
         request_id: str | None = None,
-    ) -> dict[str, Any]:
-        """Open/reuse one exact owner runtime actor through authenticated IPC."""
+    ) -> Any:
         if not subject_id or len(subject_id) > 128:
             raise ValueError("subject_id must be non-empty and bounded")
         if not adapter_id or len(adapter_id) > 128:
             raise ValueError("adapter_id must be non-empty and bounded")
         if len(projection_fingerprint) != 32:
             raise ValueError("projection_fingerprint must be 32 bytes")
-        await self.connect()
         from src.openclank.generated.openclank_agent_supervisor_v1_pb2 import (
             OpenOwnerRuntimeRequest,
             OwnerRef,
             RequestMeta,
         )
 
-        assert self._stub is not None
         request_token = request_id or uuid.uuid4().hex
-        request = OpenOwnerRuntimeRequest(
+        return OpenOwnerRuntimeRequest(
             meta=RequestMeta(
                 protocol=self._protocol_version(("runtime_actor",)),
                 request_id=request_token,
@@ -183,6 +187,51 @@ class RustSupervisorClient:
             projection_fingerprint=projection_fingerprint,
             expected_generation=expected_generation,
         )
+
+    async def prepare_warm_driver(self, **admission: Any) -> bool:
+        from src.openclank.generated.openclank_agent_supervisor_v1_pb2 import PrepareWarmDriverRequest
+
+        await self.connect()
+        assert self._stub is not None
+        response = await self._stub.PrepareWarmDriver(
+            PrepareWarmDriverRequest(admission=self._open_runtime_request(**admission)),
+            metadata=(("x-open-clank-session", self.session_binding),),
+        )
+        return response.accepted and not response.HasField("error")
+
+    async def retire_warm_driver(self, *, subject_id: str, username: str, auth_generation: int) -> bool:
+        from src.openclank.generated.openclank_agent_supervisor_v1_pb2 import OwnerRef, RequestMeta, RetireWarmDriverRequest
+
+        await self.connect()
+        assert self._stub is not None
+        response = await self._stub.RetireWarmDriver(
+            RetireWarmDriverRequest(meta=RequestMeta(
+                protocol=self._protocol_version(()), request_id=uuid.uuid4().hex,
+                owner=OwnerRef(subject_id=subject_id, username=username, auth_generation=auth_generation),
+            )),
+            metadata=(("x-open-clank-session", self.session_binding),),
+        )
+        return response.accepted and not response.HasField("error")
+
+    async def open_owner_runtime(
+        self,
+        *,
+        subject_id: str,
+        username: str,
+        auth_generation: int,
+        adapter_id: str,
+        projection_fingerprint: bytes,
+        expected_generation: int,
+        request_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Open/reuse one exact owner runtime actor through authenticated IPC."""
+        request = self._open_runtime_request(
+            subject_id=subject_id, username=username, auth_generation=auth_generation,
+            adapter_id=adapter_id, projection_fingerprint=projection_fingerprint,
+            expected_generation=expected_generation, request_id=request_id,
+        )
+        await self.connect()
+        assert self._stub is not None
         response = await self._stub.OpenOwnerRuntime(
             request,
             metadata=(("x-open-clank-session", self.session_binding),),
@@ -409,6 +458,106 @@ class RustSupervisorClient:
             "error": self._error_dict(response.error if response.HasField("error") else None),
         }
 
+    async def actor_input(self, *, subject_id, username, auth_generation, session, actor_id, action, arguments, revisions):
+        from .generated.openclank_agent_supervisor_v1_pb2 import ActorInputRequest, OwnerRef, RequestMeta
+
+        await self.connect()
+        request_id = uuid.uuid4().hex
+        request = ActorInputRequest(
+            meta=RequestMeta(
+                protocol=self._protocol_version(("runtime_actor", "session")), request_id=request_id,
+                idempotency_key=request_id, owner=OwnerRef(subject_id=subject_id, username=username,
+                                                          auth_generation=auth_generation)),
+            session=session, actor_id=actor_id, action=ActorInputRequest.Action.Value(action),
+            arguments_json=json.dumps(arguments, ensure_ascii=False, allow_nan=False).encode(),
+            map_revision=revisions["mapRevision"], mapping_revision=revisions["mappingRevision"],
+            workspace_revision=revisions["workspaceRevision"],
+        )
+        response = await self._stub.ActorInput(request, metadata=(("x-open-clank-session", self.session_binding),))
+        if response.HasField("error"):
+            return {"error": self._error_dict(response.error)}
+        return {"result": json.loads(response.result_json)}
+
+    async def read_session_messages(
+        self,
+        *,
+        subject_id: str,
+        username: str,
+        auth_generation: int,
+        session: Any,
+        limit: int = 50,
+        before: str | None = None,
+    ) -> dict[str, Any]:
+        """Read one bounded page of text from the bound native root session."""
+        if type(limit) is not int or not 1 <= limit <= 50:
+            raise ValueError("message page limit must be an integer between 1 and 50")
+        if before is not None and (not isinstance(before, str) or len(before) > 128):
+            raise ValueError("message cursor is malformed")
+        await self.connect()
+        from src.openclank.generated.openclank_agent_supervisor_v1_pb2 import (
+            OwnerRef,
+            ReadSessionMessagesRequest,
+            RequestMeta,
+            SessionTextMessage,
+        )
+
+        assert self._stub is not None
+        request_id = uuid.uuid4().hex
+        response = await self._stub.ReadSessionMessages(
+            ReadSessionMessagesRequest(
+                meta=RequestMeta(
+                    protocol=self._protocol_version(("runtime_actor", "session")),
+                    request_id=request_id,
+                    idempotency_key=request_id,
+                    owner=OwnerRef(
+                        subject_id=subject_id,
+                        username=username,
+                        auth_generation=auth_generation,
+                    ),
+                ),
+                session=session,
+                limit=limit,
+                before=before or "",
+            ),
+            metadata=(("x-open-clank-session", self.session_binding),),
+        )
+        return {
+            "messages": [
+                {
+                    "id": item.id,
+                    "role": SessionTextMessage.Role.Name(item.role).lower(),
+                    "text": list(item.text),
+                    "created_unix_ms": item.created_unix_ms,
+                    "truncated": item.truncated,
+                }
+                for item in response.messages
+            ],
+            "next_cursor": response.next_cursor or None,
+            "error": self._error_dict(response.error if response.HasField("error") else None),
+        }
+
+    @staticmethod
+    def _semantic_event(event) -> dict[str, Any]:
+        return {
+            "type": "event",
+            "owner_subject_id": event.owner_subject_id,
+            "session_id": event.session_id,
+            "runtime_id": event.runtime_id,
+            "runtime_epoch": event.runtime_epoch,
+            "runtime_generation": event.runtime_generation,
+            "run_id": event.run_id,
+            "turn_id": event.turn_id,
+            "semantic_epoch": bytes(event.semantic_epoch),
+            "seq": event.seq,
+            "emitted_unix_ms": event.emitted_unix_ms,
+            "op": event.op,
+            "entity_kind": event.entity_kind,
+            "entity_id": event.entity_id,
+            "payload_json": bytes(event.payload_json),
+            "payload_sha256": bytes(event.payload_sha256),
+            "append_offset_utf8_bytes": event.append_offset_utf8_bytes,
+        }
+
     async def attach_semantic(
         self,
         *,
@@ -454,30 +603,12 @@ class RustSupervisorClient:
             ),
             metadata=(("x-open-clank-session", self.session_binding),),
         )
-        async for item in response_stream:
-            if item.HasField("event"):
-                event = item.event
-                yield {
-                    "type": "event",
-                    "owner_subject_id": event.owner_subject_id,
-                    "session_id": event.session_id,
-                    "runtime_id": event.runtime_id,
-                    "runtime_epoch": event.runtime_epoch,
-                    "runtime_generation": event.runtime_generation,
-                    "run_id": event.run_id,
-                    "turn_id": event.turn_id,
-                    "semantic_epoch": bytes(event.semantic_epoch),
-                    "seq": event.seq,
-                    "emitted_unix_ms": event.emitted_unix_ms,
-                    "op": event.op,
-                    "entity_kind": event.entity_kind,
-                    "entity_id": event.entity_id,
-                    "payload_json": bytes(event.payload_json),
-                    "payload_sha256": bytes(event.payload_sha256),
-                    "append_offset_utf8_bytes": event.append_offset_utf8_bytes,
-                }
-            elif item.HasField("error"):
-                yield {"type": "error", "error": self._error_dict(item.error)}
+        async with _closing_stream(response_stream) as items:
+            async for item in items:
+                if item.HasField("event"):
+                    yield self._semantic_event(item.event)
+                elif item.HasField("error"):
+                    yield {"type": "error", "error": self._error_dict(item.error)}
 
     async def ack_semantic(
         self,
@@ -577,22 +708,162 @@ class RustSupervisorClient:
             ),
             metadata=(("x-open-clank-session", self.session_binding),),
         )
-        async for item in stream:
-            if item.HasField("error"):
-                yield {"type": "error", "error": self._error_dict(item.error)}
-            elif item.HasField("event"):
-                event = item.event
-                yield {
-                    "type": "event",
-                    "session_id": event.session_id,
-                    "runtime_id": event.runtime_id,
-                    "semantic_epoch": bytes(event.semantic_epoch),
-                    "seq": event.seq,
-                    "op": event.op,
-                    "entity_kind": event.entity_kind,
-                    "entity_id": event.entity_id,
-                    "payload_json": bytes(event.payload_json),
-                }
+        async with _closing_stream(stream) as items:
+            async for item in items:
+                if item.HasField("error"):
+                    yield {"type": "error", "error": self._error_dict(item.error)}
+                elif item.HasField("file_read_request"):
+                    yield {
+                        "type": "file_read_request",
+                        "file_request_id": item.file_read_request.file_request_id,
+                        "relative_path": item.file_read_request.relative_path,
+                    }
+                elif item.HasField("permission_request"):
+                    value = item.permission_request
+                    yield {
+                        "type": "permission_request", "permission_id": value.permission_id,
+                        "tool_call_id": value.tool_call_id, "tool_name": value.tool_name,
+                        "assistant_message_id": value.assistant_message_id, "receipt_id": value.receipt_id,
+                        "arguments_sha256": value.arguments_sha256, "permission": value.permission,
+                        "patterns": list(value.patterns),
+                    }
+                elif item.HasField("event"):
+                    yield self._semantic_event(item.event)
+
+    async def retire_owner_runtime(
+        self, *, subject_id: str, username: str, auth_generation: int, runtime: Any,
+    ) -> dict[str, Any]:
+        from src.openclank.generated.openclank_agent_supervisor_v1_pb2 import (
+            OwnerRef, RequestMeta, RetireOwnerRuntimeRequest,
+        )
+
+        await self.connect()
+        assert self._stub is not None
+        response = await self._stub.RetireOwnerRuntime(
+            RetireOwnerRuntimeRequest(
+                meta=RequestMeta(
+                    protocol=self._protocol_version(), request_id=uuid.uuid4().hex,
+                    owner=OwnerRef(subject_id=subject_id, username=username, auth_generation=auth_generation),
+                ),
+                runtime=runtime,
+            ),
+            metadata=(("x-open-clank-session", self.session_binding),),
+        )
+        return {"accepted": response.accepted, "error": self._error_dict(response.error if response.HasField("error") else None)}
+
+    async def read_tool_roster(
+        self, *, subject_id: str, username: str, auth_generation: int, runtime: Any,
+        workspace_directory: str, engine_session_id: str, model: str, policy: dict[str, bool], mode: int = 1,
+    ) -> dict[str, Any]:
+        from src.openclank.generated.openclank_agent_supervisor_v1_pb2 import OwnerRef, ReadToolRosterRequest, RequestMeta
+
+        await self.connect()
+        assert self._stub is not None
+        response = await self._stub.ReadToolRoster(
+            ReadToolRosterRequest(
+                meta=RequestMeta(
+                    protocol=self._protocol_version(), request_id=uuid.uuid4().hex,
+                    owner=OwnerRef(subject_id=subject_id, username=username, auth_generation=auth_generation),
+                ),
+                runtime=runtime, workspace_directory=workspace_directory, engine_session_id=engine_session_id,
+                model=model, policy_json=json.dumps(policy, separators=(",", ":")).encode(),
+                **({"mode": mode} if mode != 1 else {}),
+            ),
+            metadata=(("x-open-clank-session", self.session_binding),),
+        )
+        if response.HasField("error"):
+            return {"error": self._error_dict(response.error)}
+        return {"registry_revision": response.registry_revision, "tools": [
+            {"name": item.name, "canonical_name": item.canonical_name, "action": item.action,
+             "native_authority": item.native_authority} for item in response.tools
+        ]}
+
+    async def resolve_native_permission(
+        self, *, subject_id: str, username: str, auth_generation: int, turn: Any,
+        permission_id: str, receipt_id: str, allow: bool,
+    ) -> bool:
+        from src.openclank.generated.openclank_agent_supervisor_v1_pb2 import (
+            OwnerRef, RequestMeta, ResolveNativePermissionRequest,
+        )
+        await self.connect()
+        assert self._stub is not None
+        response = await self._stub.ResolveNativePermission(
+            ResolveNativePermissionRequest(
+                meta=RequestMeta(
+                    protocol=self._protocol_version(), request_id=uuid.uuid4().hex,
+                    owner=OwnerRef(subject_id=subject_id, username=username, auth_generation=auth_generation),
+                ),
+                turn=turn, permission_id=permission_id, receipt_id=receipt_id, allow=allow,
+            ),
+            metadata=(("x-open-clank-session", self.session_binding),),
+        )
+        return response.accepted
+
+    async def resolve_native_file_read(
+        self, *, subject_id: str, username: str, auth_generation: int, turn: Any,
+        file_request_id: str, text: str | None, truncated: bool = False,
+    ) -> bool:
+        from src.openclank.generated.openclank_agent_supervisor_v1_pb2 import (
+            OwnerRef, RequestMeta, ResolveNativeFileReadRequest,
+        )
+
+        await self.connect()
+        assert self._stub is not None
+        request = ResolveNativeFileReadRequest(
+            meta=RequestMeta(
+                protocol=self._protocol_version(), request_id=uuid.uuid4().hex,
+                owner=OwnerRef(subject_id=subject_id, username=username, auth_generation=auth_generation),
+            ),
+            turn=turn, file_request_id=file_request_id, truncated=truncated,
+        )
+        if text is not None:
+            request.text = text
+        response = await self._stub.ResolveNativeFileRead(
+            request, metadata=(("x-open-clank-session", self.session_binding),),
+        )
+        return response.accepted
+
+    async def cancel_turn(self, *, subject_id: str, username: str, auth_generation: int, turn: Any) -> dict:
+        from src.openclank.generated.openclank_agent_supervisor_v1_pb2 import CancelTurnRequest, OwnerRef, RequestMeta
+
+        await self.connect()
+        assert self._stub is not None
+        response = await self._stub.CancelTurn(
+            CancelTurnRequest(
+                meta=RequestMeta(
+                    protocol=self._protocol_version(), request_id=uuid.uuid4().hex,
+                    owner=OwnerRef(subject_id=subject_id, username=username, auth_generation=auth_generation),
+                ),
+                turn=turn,
+            ),
+            metadata=(("x-open-clank-session", self.session_binding),),
+        )
+        return {"accepted": response.accepted, "error": self._error_dict(response.error if response.HasField("error") else None)}
+
+    async def resolve_native_question(
+        self, *, subject_id: str, username: str, auth_generation: int, turn: Any,
+        question_id: str, answers: list[list[str]] | None,
+    ) -> dict:
+        from src.openclank.generated.openclank_agent_supervisor_v1_pb2 import (
+            OwnerRef, QuestionAnswer, RequestMeta, ResolveNativeQuestionRequest,
+        )
+
+        await self.connect()
+        assert self._stub is not None
+        response = await self._stub.ResolveNativeQuestion(
+            ResolveNativeQuestionRequest(
+                meta=RequestMeta(
+                    protocol=self._protocol_version(), request_id=uuid.uuid4().hex,
+                    owner=OwnerRef(subject_id=subject_id, username=username, auth_generation=auth_generation),
+                ),
+                turn=turn,
+                question_id=question_id,
+                answers=[QuestionAnswer(values=values) for values in answers or ()],
+                rejected=answers is None,
+            ),
+            metadata=(("x-open-clank-session", self.session_binding),),
+        )
+        return {"accepted": response.accepted, "error": self._error_dict(response.error if response.HasField("error") else None)}
 
     async def close(self) -> None:
         if self._channel is not None:

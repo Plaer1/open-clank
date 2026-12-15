@@ -18,7 +18,7 @@ const model = {
       id: 'reasoning_effort',
       type: 'enum',
       label: 'Thinking',
-      values: ['low', 'medium', 'none', '0', 'low', 'inherit'],
+      values: ['low', 'medium', 'none', '0', 'low', 'inherit', 'default', 'Default'],
       default: 'inherit',
       provider_default: 'medium',
       catalog_revision: 12,
@@ -32,7 +32,7 @@ test('Thinking descriptor is route-bound and preserves explicit none and zero', 
     type: 'enum',
     label: 'Thinking',
     values: ['low', 'medium', 'none', '0'],
-    default: 'inherit',
+    default: 'medium',
     providerDefault: 'medium',
     routeId: 'pmro_public_route_key',
     catalogRevision: 12,
@@ -40,7 +40,7 @@ test('Thinking descriptor is route-bound and preserves explicit none and zero', 
   assert.deepEqual(serializeReasoningEffortSelection(model, 'default'), {
     route_id: 'pmro_public_route_key',
     catalog_revision: 12,
-    options: {},
+    options: { reasoning_effort: 'medium' },
   });
   assert.deepEqual(serializeReasoningEffortSelection(model, 'none'), {
     route_id: 'pmro_public_route_key',
@@ -63,18 +63,18 @@ test('restore rejects changed route or capability revision without changing rout
   assert.deepEqual(restoreReasoningEffortSelection({
     ...model,
     optionRouteId: 'pmro_other_public_route_key',
-  }, selected), { status: 'stale', value: 'inherit' });
+  }, selected), { status: 'stale', value: 'medium' });
   assert.deepEqual(restoreReasoningEffortSelection(model, null), {
-    status: 'default', value: 'inherit',
+    status: 'default', value: 'medium',
   });
   assert.deepEqual(restoreReasoningEffortSelection(model, {
     route_id: 'pmro_public_route_key', catalog_revision: 12, options: {},
-  }), { status: 'default', value: 'inherit' });
+  }), { status: 'default', value: 'medium' });
   for (const catalog_revision of [true, 12.5, '12']) {
     assert.deepEqual(restoreReasoningEffortSelection(model, {
       route_id: 'pmro_public_route_key', catalog_revision,
       options: { reasoning_effort: 'low' },
-    }), { status: 'stale', value: 'inherit' });
+    }), { status: 'stale', value: 'medium' });
   }
   assert.equal(reasoningEffortOption({ ...model, catalogRevision: 12.5 }), null);
   assert.deepEqual(restoreReasoningEffortSelection({
@@ -84,7 +84,19 @@ test('restore rejects changed route or capability revision without changing rout
       ...model.capabilities,
       request_options: model.capabilities.request_options.map(item => ({ ...item, catalog_revision: 13 })),
     },
-  }, selected), { status: 'stale', value: 'inherit' });
+  }, selected), { status: 'stale', value: 'medium' });
+});
+
+test('default resolution respects provider choice, medium, route recommendation and advertised order', () => {
+  const descriptor = model.capabilities.request_options[0];
+  const option = (overrides) => reasoningEffortOption({ ...model, capabilities: {
+    request_options: [{ ...descriptor, ...overrides }],
+  } });
+  assert.equal(option({ provider_default: 'low' }).default, 'low');
+  assert.equal(option({ provider_default: 'invalid', default: 'low' }).default, 'medium');
+  assert.equal(option({ values: ['low', 'high'], default: 'high' }).default, 'high');
+  assert.equal(option({ values: ['low', 'high'] }).default, 'low');
+  assert.equal(option({ values: ['Default', 'inherit'] }), null);
 });
 
 test('unsupported models expose no request option descriptor', () => {
@@ -101,7 +113,7 @@ test('model catalog keeps the capability revision and public route key for the p
   }] });
   assert.equal(entry.optionRouteId, 'pmro_public_route_key');
   assert.equal(entry.catalogRevision, 12);
-  assert.deepEqual(entry.capabilities.request_options[0].values, ['low', 'medium', 'none', '0', 'low', 'inherit']);
+  assert.deepEqual(entry.capabilities.request_options[0].values, ['low', 'medium', 'none', '0', 'low', 'inherit', 'default', 'Default']);
 });
 
 test('work-kind control preserves sibling drafts and binds saves to the loaded account', async () => {
@@ -109,7 +121,7 @@ test('work-kind control preserves sibling drafts and binds saves to the loaded a
   const vm = await import('node:vm');
   const source = readFileSync(new URL('../static/js/settings.js', import.meta.url), 'utf8');
   const start = source.indexOf('async function initMemoryWorkKinds() {');
-  const end = source.indexOf('\n/* ── Memory Model ── */', start);
+  const end = source.indexOf('\nasync function initMemoryRatings()', start);
   assert.ok(start >= 0 && end > start);
   class FakeNode {
     constructor(tag = 'div') { this.tag = tag; this.children = []; this.listeners = {}; this.dataset = {}; this.value = ''; this.isConnected = true; this.disabled = false; this.textContent = ''; }

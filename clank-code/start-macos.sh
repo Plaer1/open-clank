@@ -64,23 +64,23 @@ if ! command -v brew >/dev/null 2>&1; then
     exit 1
 fi
 
-# 2. Find a Python 3.11+ to build the environment with.
+# 2. Find a Python 3.11–3.14 to build the environment with.
 #    On Apple Silicon we require an *arm64* interpreter (Homebrew's, under
 #    /opt/homebrew). A universal2 or x86 Python — e.g. the python.org installer
 #    at /usr/local — produces a venv whose compiled extensions get loaded as the
 #    wrong architecture when launched from the .app bundle (Cookbook then dies
 #    with "incompatible architecture"). So on arm64 we only look under
-#    /opt/homebrew and install Homebrew's python@3.11 if it's missing. On Intel
-#    (or non-mac) we just use whatever Python 3.11+ is on PATH.
+#    /opt/homebrew and install Homebrew's python@3.14 if it's missing. On Intel
+#    (or non-mac) we just use whatever Python 3.11–3.14 is on PATH.
 PY=""
 if [ "$(uname -m)" = "arm64" ]; then
-    cands="/opt/homebrew/bin/python3.13 /opt/homebrew/bin/python3.12 /opt/homebrew/bin/python3.11"
+    cands="/opt/homebrew/bin/python3.14 /opt/homebrew/bin/python3.13 /opt/homebrew/bin/python3.12 /opt/homebrew/bin/python3.11"
 else
-    cands="python3 python3.13 python3.12 python3.11"
+    cands="python3.14 python3.13 python3.12 python3.11 python3"
 fi
 for cand in $cands; do
     p="$(command -v "$cand" 2>/dev/null)" || continue
-    if "$p" -c 'import sys; raise SystemExit(0 if sys.version_info[:2] >= (3, 11) else 1)' 2>/dev/null; then
+    if "$p" -c 'import sys; raise SystemExit(0 if (3, 11) <= sys.version_info[:2] < (3, 15) else 1)' 2>/dev/null; then
         PY="$p"; break
     fi
 done
@@ -90,7 +90,7 @@ done
 #    - tmux      : Cookbook runs model downloads/serves in the background
 #    - llama.cpp : a prebuilt, Metal-enabled llama-server so Cookbook can serve
 #                  GGUF models on the GPU with no compile step
-#    - python@3.11 : installed only if no suitable (arm64) Python was found above
+#    - python@3.14 : installed only if no suitable (arm64) Python was found above
 #
 # tmux and llama.cpp are needed only by Cookbook (local model serving), not to
 # boot the core app. So if Homebrew can't install one right now we warn and keep
@@ -115,17 +115,17 @@ echo "▶ Checking dependencies (Homebrew)…"
 if [ -n "$PY" ]; then
     echo "  (using $("$PY" --version 2>&1) at $PY)"
 else
-    echo "  installing python@3.11…"
-    brew install python@3.11 || true
-    PY="$(command -v /opt/homebrew/bin/python3.11 || command -v python3.11 || true)"
+    echo "  installing python@3.14…"
+    brew install python@3.14 || true
+    PY="$(command -v /opt/homebrew/bin/python3.14 || command -v python3.14 || true)"
 fi
 brew_ensure tmux tmux
 brew_ensure llama-server llama.cpp
 brew_ensure apfel apfel
 
 if [ -z "$PY" ] || [ ! -x "$PY" ]; then
-    echo "✗ Couldn't find a Python 3.11+ to build the environment with."
-    echo "  Check: ls /opt/homebrew/bin/python3*  (or install one: brew install python@3.11)"
+    echo "✗ Couldn't find a Python 3.11–3.14 to build the environment with."
+    echo "  Check: ls /opt/homebrew/bin/python3*  (or install one: brew install python@3.14)"
     exit 1
 fi
 

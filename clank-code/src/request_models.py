@@ -139,6 +139,7 @@ class SessionResponse(BaseModel):
     model: str = Field(..., description="Model being used")
     endpoint_url: str = Field(default="", description="Canonical model endpoint URL")
     endpoint_id: Optional[str] = Field(default=None, description="Canonical model endpoint ID")
+    provider_model_route_id: Optional[str] = Field(default=None, description="Selected model route for this chat")
     rag: bool = Field(default=False, description="RAG enabled")
     archived: bool = Field(default=False, description="Whether session is archived")
     response_style: str = Field(default="normal")

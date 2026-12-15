@@ -28,7 +28,7 @@ class OrdinaryWriterClient(RootedAgentFilesClient):
             'target_sha256': hashlib.sha256(target.encode('utf-8', 'strict')).hexdigest(),
             'managed_tool_origin_v1': origin}, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False)
         super().__init__(owner, workspace, workspace_id=workspace_id, chat_id=chat_id,
-            history_root_id=history_root_id, history_root_path=history_root_path)
+            history_root_id=history_root_id, history_root_path=history_root_path, workspace_focus=True)
 
     def _service_environment(self):
         if self._ordinary_current() is not True:

@@ -1135,7 +1135,7 @@ async function _fetchDependencies() {
     const data = await resp.json();
     const pkgs = data.packages || [];
     if (!pkgs.length) { list.innerHTML = '<div class="hwfit-loading">No packages found</div>'; return; }
-    const _winUnsupported = new Set(['hf_transfer', 'vllm', 'rembg', 'gfpgan']);
+    const _winUnsupported = new Set(['vllm', 'rembg', 'gfpgan']);
     const _systemInstallable = new Set(['tmux']);
 
     const _statusTag = (pkg, isLocal, isSystemDep, winBlocked) => {
@@ -1161,7 +1161,7 @@ async function _fetchDependencies() {
     // Per-package inline glyphs — same accent-coloured marks used in the
     // Backend picker on the Run page, so the Dependencies row visually
     // matches the engine you're configuring. Unknown packages get no
-    // icon (the name alone is fine for librosa, hf_transfer, etc.).
+    // icon (the name alone is fine for librosa, hf_xet, etc.).
     const _DEP_GLYPHS = {
       vllm: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4l7 16 7-16"/><path d="M14 4l4 9 3-9"/></svg>',
       sglang: '<span aria-hidden="true" style="display:block;width:13px;height:13px;background:currentColor;-webkit-mask:url(/static/icons/sglang-mark.png) center/contain no-repeat;mask:url(/static/icons/sglang-mark.png) center/contain no-repeat;"></span>',
@@ -1314,7 +1314,7 @@ async function _fetchDependencies() {
       items.length ? _sectionHeader(title, note) + _rowsHtml(items) : '';
     const _pkgOrder = {
       System: ['tmux', 'docker'],
-      Tools: ['hf_transfer'],
+      Tools: ['hf_xet'],
       LLM: ['llama_cpp', 'sglang', 'vllm', 'mlx_lm'],
       Image: ['diffusers', 'krea_diffusers', 'transformers', 'sam_mask', 'mflux', 'boogu_image_mlx', 'mlx_vlm'],
     };

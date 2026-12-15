@@ -379,3 +379,19 @@ def test_expand_rrule_with_utc_until_keeps_all_occurrences():
     )
     assert results[0]["uid"] == "evt-until-utc::2024-01-01T09:00"
     assert results[-1]["uid"] == "evt-until-utc::2024-01-05T09:00"
+
+
+def test_previous_calendar_rows_gain_unknown_zone_without_changing_instants(tmp_path):
+    import sqlite3
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parents[1] / "scripts/prepare_calendar_timezone.sql"
+    with sqlite3.connect(tmp_path / "calendar.db") as db:
+        db.execute("CREATE TABLE calendar_events(dtstart DATETIME, is_utc BOOLEAN)")
+        db.execute("INSERT INTO calendar_events VALUES ('2026-10-20 04:00:00', 1)")
+        db.executescript(script.read_text())
+        assert db.execute("SELECT * FROM calendar_events").fetchone() == ("2026-10-20 04:00:00", 1, None)
+    event = _make_event(tzid=None, is_utc=True, dtstart=datetime(2026, 10, 27, 4),
+                        dtend=datetime(2026, 10, 27, 5), rrule="FREQ=WEEKLY;COUNT=2")
+    occurrences = import_calendar_routes()._expand_rrule(event, datetime(2026, 10, 1), datetime(2026, 12, 1))
+    assert [row["dtstart"] for row in occurrences] == ["2026-10-27T04:00:00Z", "2026-11-03T04:00:00Z"]

@@ -143,13 +143,16 @@ impl FilesTransport for ProductionFilesTransport {
     ) -> Result<Response<Self::ReadStream>, Status> {
         let request = request.into_inner();
         validate_read_request(&request)?;
-        let base_request: ClientRequest = serde_json::from_slice(&request.envelope_json)
+        let mut base_request: ClientRequest = serde_json::from_slice(&request.envelope_json)
             .map_err(|_| Status::invalid_argument("read envelope is invalid"))?;
         if base_request.operation != Operation::ReadRange {
             return Err(Status::invalid_argument(
                 "streaming read requires a read_range envelope",
             ));
         }
+        // Typed ReadRequest fields supply the range. Avoid copying the ignored
+        // unary payload for every page.
+        base_request.payload = Value::Null;
         let permit = self
             .stream_slots
             .clone()
@@ -168,44 +171,39 @@ impl FilesTransport for ProductionFilesTransport {
                 if length == 0 {
                     return;
                 }
-                let mut page_request = base_request.clone();
-                page_request.payload = json!({
-                    "offset": offset,
-                    "length": length,
-                    "include_fingerprint": false,
-                });
+                let Ok(slot) = sender.reserve().await else {
+                    return;
+                };
+                let page_request = base_request.clone();
                 let page_service = Arc::clone(&service);
-                let result =
-                    tokio::task::spawn_blocking(move || read_page(&page_service, page_request))
-                        .await;
+                let result = tokio::task::spawn_blocking(move || {
+                    page_service.read_stream_page(page_request, offset, length)
+                })
+                .await;
                 let page = match result {
                     Ok(Ok(page)) => page,
-                    Ok(Err(status)) => {
-                        let _ = sender.send(Err(status)).await;
+                    Ok(Err(error)) => {
+                        slot.send(Err(protocol_status(error)));
                         return;
                     }
                     Err(_) => {
-                        let _ = sender
-                            .send(Err(Status::unavailable("filesystem read worker stopped")))
-                            .await;
+                        slot.send(Err(Status::unavailable("filesystem read worker stopped")));
                         return;
                     }
                 };
-                let read = page.data.len() as u64;
+                let read = page.bytes.len() as u64;
                 let next_offset = offset.saturating_add(read);
                 let final_chunk = page.eof || next_offset >= end || read == 0;
                 let chunk = ReadChunk {
                     request_id: base_request.request_id.clone(),
                     sequence,
                     offset,
-                    data: page.data,
+                    data: page.bytes,
                     final_chunk,
                     eof: page.eof,
                 };
-                // A dropped grpc.aio call closes the receiver; this await then
-                // releases the stream task and its permit without filling an
-                // unbounded buffer.
-                if sender.send(Ok(chunk)).await.is_err() || final_chunk {
+                slot.send(Ok(chunk));
+                if final_chunk {
                     return;
                 }
                 offset = next_offset;
@@ -383,32 +381,6 @@ impl Drop for CancelOnDrop {
             self.token.cancel();
         }
     }
-}
-
-struct ReadPage {
-    data: Vec<u8>,
-    eof: bool,
-}
-
-fn read_page(service: &FileService, request: ClientRequest) -> Result<ReadPage, Status> {
-    let response = service.dispatch(request).map_err(protocol_status)?;
-    let data = response
-        .pointer("/data/bytes")
-        .and_then(Value::as_array)
-        .ok_or_else(|| Status::internal("filesystem read response has no byte payload"))?;
-    let mut bytes = Vec::with_capacity(data.len());
-    for value in data {
-        let byte = value
-            .as_u64()
-            .and_then(|value| u8::try_from(value).ok())
-            .ok_or_else(|| Status::internal("filesystem read response contains invalid bytes"))?;
-        bytes.push(byte);
-    }
-    let eof = response
-        .pointer("/data/eof")
-        .and_then(Value::as_bool)
-        .ok_or_else(|| Status::internal("filesystem read response has no eof marker"))?;
-    Ok(ReadPage { data: bytes, eof })
 }
 
 fn dispatch_json(service: &FileService, bytes: &[u8]) -> Vec<u8> {
@@ -672,6 +644,7 @@ mod tests {
         assert!(validate_read_request(&request).is_err());
     }
 
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[test]
     fn socket_validation_never_replaces_an_existing_entry() {
         let directory = tempfile::tempdir().unwrap();
@@ -685,6 +658,7 @@ mod tests {
         assert_eq!(fs::read(path).unwrap(), b"keep");
     }
 
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[test]
     fn socket_validation_requires_a_private_parent() {
         let directory = tempfile::tempdir().unwrap();

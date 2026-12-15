@@ -357,7 +357,14 @@ fn append_link_count(links:&mut BTreeMap<(usize,usize,u8,u8),u64>,from:usize,to:
  let key=(from,to,kind,state);if !links.contains_key(&key)&&links.len()>=SUMMARY_RELATIONS{return Err(fail("budget_exceeded"));}
  let value=links.entry(key).or_default();*value=value.checked_add(count).ok_or_else(||fail("budget_exceeded"))?;Ok(())
 }
-fn sql_guard(db:&rusqlite::Connection,work:&Work,cancel:&Arc<AtomicBool>){let cancel=cancel.clone();let count=work.vm.clone();let maximum=work.limit.saturating_mul(32);db.progress_handler(1000,Some(move||cancel.load(Ordering::Relaxed)||count.fetch_add(1000,Ordering::Relaxed).saturating_add(1000)>maximum));}
+fn sql_guard(db:&rusqlite::Connection,work:&Work,cancel:&Arc<AtomicBool>)->Result<crate::sqlite_budget::ProgressScope,QueryError>{
+ let cancel=cancel.clone();
+ let count=work.vm.clone();
+ let maximum=work.limit.saturating_mul(32);
+ crate::sqlite_budget::ProgressScope::start(db,move |steps|
+   cancel.load(Ordering::Relaxed)||count.fetch_add(steps,Ordering::Relaxed).saturating_add(steps)>maximum
+ ).map_err(bad)
+}
 
 // Only existence affects coverage. Keep edges outermost and look up the unique
 // occurrence identity before its typed metadata: a file-only automatic join can
@@ -622,8 +629,8 @@ impl SqliteStore {
   #[cfg(not(unix))]
   let guard:Option<PreviewGuard>=None;
   let build=self.code_visual_cache.reserve(&key)?;
-  let mut summary=if let Some(g)=&generation{sql_guard(&g.db,work,cancel);let result=g.map_summary(&context.coverage,work);g.db.progress_handler(0,None::<fn()->bool>);result?}
-   else{let conn=self.conn.lock().unwrap();sql_guard(&conn,work,cancel);let result=small_summary(&conn,scope,context,work);conn.progress_handler(0,None::<fn()->bool>);result?};
+  let mut summary=if let Some(g)=&generation{let _progress=sql_guard(&g.db,work,cancel)?;g.map_summary(&context.coverage,work)?}
+   else{let conn=self.conn.lock().unwrap();let _progress=sql_guard(&conn,work,cancel)?;small_summary(&conn,scope,context,work)?};
   if summary.charged+key.capacity()+std::mem::size_of::<Entry>()>SUMMARY_ENTRY_BYTES{return Err(fail("budget_exceeded"));}
   check(cancel)?;if let Some(g)=&generation{g.verify_stamp(&source.evidence_cache_identity).map_err(bad)?;}
   self.map_final(scope,binding,context,cancel)?;
@@ -644,10 +651,10 @@ impl SqliteStore {
   if !canonical_resource(resource){return Err(fail("invalid"));}work.charge(summary.nodes.len())?;
   if let Some(i)=summary.nodes.iter().position(|n|n.resource.as_deref()==Some(resource)){return Ok(i);}
   let paths:Vec<Option<String>>=if let Some(g)=generation {
-   sql_guard(&g.db,work,cancel);let rows=(||{let mut stmt=g.db.prepare("SELECT CASE WHEN length(CAST(f.path AS BLOB))<=4096 THEN f.path END FROM nodes n JOIN files f ON f.id=n.file WHERE n.id=?1 LIMIT 2").map_err(bad)?;let rows=stmt.query_map(params![resource],|r|r.get(0)).map_err(bad)?.collect::<Result<Vec<_>,_>>().map_err(bad)?;Ok::<_,QueryError>(rows)})();g.db.progress_handler(0,None::<fn()->bool>);rows?
+   let _progress=sql_guard(&g.db,work,cancel)?;let mut stmt=g.db.prepare("SELECT CASE WHEN length(CAST(f.path AS BLOB))<=4096 THEN f.path END FROM nodes n JOIN files f ON f.id=n.file WHERE n.id=?1 LIMIT 2").map_err(bad)?;let rows=stmt.query_map(params![resource],|r|r.get(0)).map_err(bad)?.collect::<Result<Vec<_>,_>>().map_err(bad);rows?
   }else{
-   let(kind,id)=resource.split_once(':').ok_or_else(||fail("invalid"))?;let field=match kind{"decl"=>"declarations","occ"=>"occurrences",_=>return Err(fail("unavailable"))};let conn=self.conn.lock().unwrap();sql_guard(&conn,work,cancel);
-   let rows=(||{let sql=format!("SELECT CASE WHEN length(CAST(f.rel_path AS BLOB))<=4096 THEN f.rel_path END FROM code_file_evidence f,json_each(f.payload_json,'$.{field}') d WHERE f.owner=?1 AND f.workspace_id=?2 AND f.checkout_id=?3 AND json_extract(d.value,'$.id')=?4 LIMIT 2");let mut stmt=conn.prepare(&sql).map_err(bad)?;let rows=stmt.query_map(params![scope.owner,scope.workspace_id,context.checkout,id],|r|r.get(0)).map_err(bad)?.collect::<Result<Vec<_>,_>>().map_err(bad)?;Ok::<_,QueryError>(rows)})();conn.progress_handler(0,None::<fn()->bool>);rows?
+   let(kind,id)=resource.split_once(':').ok_or_else(||fail("invalid"))?;let field=match kind{"decl"=>"declarations","occ"=>"occurrences",_=>return Err(fail("unavailable"))};let conn=self.conn.lock().unwrap();let _progress=sql_guard(&conn,work,cancel)?;
+   let sql=format!("SELECT CASE WHEN length(CAST(f.rel_path AS BLOB))<=4096 THEN f.rel_path END FROM code_file_evidence f,json_each(f.payload_json,'$.{field}') d WHERE f.owner=?1 AND f.workspace_id=?2 AND f.checkout_id=?3 AND json_extract(d.value,'$.id')=?4 LIMIT 2");let mut stmt=conn.prepare(&sql).map_err(bad)?;let rows=stmt.query_map(params![scope.owner,scope.workspace_id,context.checkout,id],|r|r.get(0)).map_err(bad)?.collect::<Result<Vec<_>,_>>().map_err(bad);rows?
   };
   if paths.len()!=1{return Err(fail("unavailable"));}let path=paths.into_iter().next().flatten().ok_or_else(||fail("invalid_evidence"))?;summary.nodes.iter().position(|n|n.path==path).ok_or_else(||fail("unavailable"))
  }
@@ -731,9 +738,8 @@ impl SqliteStore {
   let root=if semantic_resource.is_some(){0}else{match &request.root{None=>0,Some(MapRoot::Visual{id})=>untoken(id,"vn1",1,&ns,secret)?[0],Some(MapRoot::Resource{resource_id,..})=>self.resource_root(scope,&context,&entry.summary,generation.as_ref(),resource_id,cancel,&mut work)?}};
   let semantic_resource=semantic_resource.or_else(||(request.operation==MapOperation::Children).then(||entry.summary.nodes.get(root).filter(|n|n.kind==NodeKind::File).and_then(|n|n.resource.clone())).flatten());
   let mut result=if let Some(resource)=&semantic_resource {
-   let conn=self.conn.lock().unwrap();let db=generation.as_ref().map(|g|&*g.db).unwrap_or(&conn);sql_guard(db,&work,cancel);
-   let result=semantic::page(db,generation.is_some(),scope,&context,&entry.summary,&authority,request,resource,&ns,secret,&mut work);
-   db.progress_handler(0,None::<fn()->bool>);result?
+   let conn=self.conn.lock().unwrap();let db=generation.as_ref().map(|g|&*g.db).unwrap_or(&conn);let _progress=sql_guard(db,&work,cancel)?;
+   semantic::page(db,generation.is_some(),scope,&context,&entry.summary,&authority,request,resource,&ns,secret,&mut work)?
   }else{rendered_page(&entry.summary,&authority,request,root,&ns,secret,&mut work)?};
   if semantic_resource.is_none()&&request.operation!=MapOperation::Neighbors&&request.cursor.is_none() {
    if let Some(g)=&generation{
@@ -834,7 +840,7 @@ impl SqliteStore {
   if request.selection_id.starts_with("vw2:") {
    if request.cursor.is_some(){return Err(fail("stale_cursor"));}
    let resource=semantic::decode(&request.selection_id,"vw2",&ns,secret)?;
-   let reference={let conn=self.conn.lock().unwrap();let db=generation.as_ref().map(|g|&*g.db).unwrap_or(&conn);sql_guard(db,&work,cancel);let result=semantic::witness(db,generation.is_some(),scope,&context,&resource,&mut work);db.progress_handler(0,None::<fn()->bool>);result?};
+   let reference={let conn=self.conn.lock().unwrap();let db=generation.as_ref().map(|g|&*g.db).unwrap_or(&conn);let _progress=sql_guard(db,&work,cancel)?;semantic::witness(db,generation.is_some(),scope,&context,&resource,&mut work)?};
    self.map_final(scope,binding,&context,cancel)?;if let Some(g)=&generation{g.verify_stamp(&source.evidence_cache_identity).map_err(bad)?;}
    let mut result=MapSelectionResult{schema:SCHEMA.into(),authority,selection_id:request.selection_id.clone(),receipt:receipt.clone(),references:vec![reference],remaining:0,complete:true,next_cursor:None,cost:MapCost{inspected_entries:MAX_WORK-work.remaining,sql_vm_steps:work.vm.load(Ordering::Relaxed),metadata_bytes:context.metadata_bytes.get(),policy_bytes_read:context.policy_bytes.get(),summary_cache_hit:hit,retained_summary_bytes:entry.summary.charged,..Default::default()}};
    for _ in 0..8{let size=serde_json::to_vec(&result).map_err(bad)?.len();if size==result.cost.serialized_bytes{result.validate(request).map_err(result_error)?;return Ok(result);}result.cost.serialized_bytes=size;}return Err(fail("invalid_evidence"));
@@ -845,8 +851,8 @@ impl SqliteStore {
   if total==0{return Err(fail("unavailable"));}
   let selection_ns=format!("{ns}:{}:{}",request.selection_id,request.max_refs);let offset=match &request.cursor{None=>0,Some(c)=>untoken(c,"vsc1",1,&selection_ns,secret)?[0]};if offset as u64>=total{return Err(fail("stale_cursor"));}
   let from=&entry.summary.nodes[a].path;let to=&entry.summary.nodes[b].path;
-  let references=if let Some(g)=&generation {g.verify_stamp(&source.evidence_cache_identity).map_err(bad)?;sql_guard(&g.db,&work,cancel);let result=occurrence_rows(&g.db,true,scope,&context,from,to,k as u8,s as u8,offset,request.max_refs,&mut work);g.db.progress_handler(0,None::<fn()->bool>);result?}
-   else{let conn=self.conn.lock().unwrap();sql_guard(&conn,&work,cancel);let result=occurrence_rows(&conn,false,scope,&context,from,to,k as u8,s as u8,offset,request.max_refs,&mut work);conn.progress_handler(0,None::<fn()->bool>);result?};
+  let references=if let Some(g)=&generation {g.verify_stamp(&source.evidence_cache_identity).map_err(bad)?;let _progress=sql_guard(&g.db,&work,cancel)?;occurrence_rows(&g.db,true,scope,&context,from,to,k as u8,s as u8,offset,request.max_refs,&mut work)?}
+   else{let conn=self.conn.lock().unwrap();let _progress=sql_guard(&conn,&work,cancel)?;occurrence_rows(&conn,false,scope,&context,from,to,k as u8,s as u8,offset,request.max_refs,&mut work)?};
   let next=offset.checked_add(references.len()).ok_or_else(||fail("budget_exceeded"))?;if references.is_empty()||next as u64>total{return Err(fail("invalid_evidence"));}
   let remaining=total-next as u64;let mut result=MapSelectionResult{schema:SCHEMA.into(),authority,selection_id:request.selection_id.clone(),receipt:receipt.clone(),references,remaining,complete:remaining==0,next_cursor:(remaining>0).then(||token("vsc1",&[next],&selection_ns,secret)),cost:MapCost{inspected_entries:MAX_WORK-work.remaining,sql_vm_steps:work.vm.load(Ordering::Relaxed),retained_summary_bytes:entry.summary.charged,summary_cache_hit:hit,..Default::default()}};
   #[cfg(test)] visual_test_pause();

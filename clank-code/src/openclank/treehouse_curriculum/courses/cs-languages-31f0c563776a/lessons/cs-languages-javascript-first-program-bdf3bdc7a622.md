@@ -1,5 +1,7 @@
 # A first browser JavaScript program
 
+An argument is a value you pass to a function. In add(2, 4), a function that returns their sum gives 6 back to its caller. Displaying that value in the console requires an output instruction.
+
 - `return` gives a value to a caller; `console.log` sends a message to the browser console.
 - Save these sibling files to try the program locally. The HTML loads the script; no server or package is needed.
 

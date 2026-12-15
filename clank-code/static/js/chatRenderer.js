@@ -1,3 +1,4 @@
+import { registerChatChange } from './chatChangeStats.js';
 import { capturedResourceButton } from './chatCapturedResource.js';
 import { createCapturedHtmlPreview } from './chatHtmlPreview.js';
 import { renderSkillUseReceipt, currentSkillSourceButton } from './skillUseReceipt.js';
@@ -1423,9 +1424,9 @@ export function buildImageBubble(imageUrl, prompt, model, size, quality, imageId
   copyBtn.type = 'button';
   copyBtn.title = 'Copy prompt';
   copyBtn.innerHTML = COPY_ICON;
-  copyBtn.addEventListener('click', (e) => {
+  copyBtn.addEventListener('click', async (e) => {
     e.stopPropagation();
-    uiModule.copyToClipboard(prompt || '');
+    if (!await uiModule.copyToClipboard(prompt || '')) return;
     copyBtn.innerHTML = CHECK_ICON;
     setTimeout(() => { copyBtn.innerHTML = COPY_ICON; }, 1500);
   });
@@ -1931,10 +1932,10 @@ export function createMsgFooter(msgElement) {
 
   // Define all available actions: { id, icon, title, className, handler }
   const allActions = [
-    { id: 'copy', icon: COPY_ICON, title: 'Copy message', cls: 'footer-copy-btn', html: true, handler(e) {
+    { id: 'copy', icon: COPY_ICON, title: 'Copy message', cls: 'footer-copy-btn', html: true, async handler(e) {
       e.stopPropagation();
       const btn = e.currentTarget;
-      uiModule.copyToClipboard(copyMessageText(msgElement));
+      if (!await uiModule.copyToClipboard(copyMessageText(msgElement))) return;
       btn.innerHTML = CHECK_ICON;
       setTimeout(() => { btn.innerHTML = COPY_ICON; }, 1500);
     }},
@@ -2151,13 +2152,6 @@ export function createUserMsgFooter(msgElement) {
       e.stopPropagation();
       if (window.chatModule?.deleteMessage) window.chatModule.deleteMessage(msgElement);
     }},
-    { id: 'copy', icon: COPY_ICON, title: 'Copy message', cls: 'footer-copy-btn', html: true, handler(e) {
-      e.stopPropagation();
-      const btn = e.currentTarget;
-      uiModule.copyToClipboard(msgElement.querySelector('.body')?.textContent || '');
-      btn.innerHTML = CHECK_ICON;
-      setTimeout(() => { btn.innerHTML = COPY_ICON; }, 1500);
-    }},
     { id: 'resend', icon: '\u21BB', title: 'Resend message', cls: 'msg-action-btn', handler(e) {
       e.stopPropagation();
       if (window.chatModule?.resendUserMessage) window.chatModule.resendUserMessage(msgElement);
@@ -2169,7 +2163,7 @@ export function createUserMsgFooter(msgElement) {
   ];
 
   const recent = _getUserRecentActions();
-  const defaults = ['edit', 'delete', 'copy'];
+  const defaults = ['edit', 'delete', 'resend'];
   const order = recent.length > 0 ? recent : defaults;
   const sorted = [...allActions].sort((a, b) => {
     const ai = order.indexOf(a.id), bi = order.indexOf(b.id);
@@ -2421,65 +2415,8 @@ export function displayMetrics(messageElement, metrics) {
           if (!sid) return;
           popup.remove();
 
-          // Add a spinner bubble at the bottom of chat
-          const chatBox = document.getElementById('chat-history');
-          if (!chatBox) return;
-          const compactMsg = document.createElement('div');
-          compactMsg.className = 'msg msg-ai';
-          const compactRole = document.createElement('div');
-          compactRole.className = 'role';
-          compactRole.textContent = window.__agentName || 'Open Clank';
-          const compactBody = document.createElement('div');
-          compactBody.className = 'body';
-          compactBody.innerHTML = 'Compacting context <span class="compact-wave">▁▂▃▅▂▁</span>';
-          compactMsg.appendChild(compactRole);
-          compactMsg.appendChild(compactBody);
-          chatBox.appendChild(compactMsg);
-          chatBox.scrollTop = chatBox.scrollHeight;
-
-          // Animate the wave
-          const waveFrames = ['▁▂▃▅▂▁', '▂▃▅▃▂▁', '▃▅▃▂▁▂', '▅▃▂▁▂▃', '▃▂▁▂▃▅', '▂▁▂▃▅▃'];
-          let frame = 0;
-          const waveEl = compactBody.querySelector('.compact-wave');
-          const waveInterval = setInterval(() => {
-            frame = (frame + 1) % waveFrames.length;
-            if (waveEl) waveEl.textContent = waveFrames[frame];
-          }, 150);
-
-          try {
-            const res = await fetch(window.location.origin + '/api/session/' + sid + '/compact', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-            });
-            clearInterval(waveInterval);
-            if (res.ok) {
-              const data = await res.json();
-              // Reload session — the compacted history will show
-              if (window.sessionModule) await window.sessionModule.selectSession(sid);
-              // Scroll to the compacted message (first msg with compacted metadata)
-              setTimeout(() => {
-                const msgs = document.querySelectorAll('#chat-history .msg');
-                for (const m of msgs) {
-                  if (m.querySelector('.body')?.textContent.includes('Conversation compacted')) {
-                    m.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    break;
-                  }
-                }
-              }, 200);
-            } else {
-              let detail = 'Compaction failed. Try again later.';
-              try {
-                const err = await res.json();
-                if (err.detail) detail = err.detail;
-              } catch {}
-              compactBody.textContent = detail;
-              compactBody.style.color = 'var(--red)';
-            }
-          } catch (err) {
-            clearInterval(waveInterval);
-            console.warn('compact failed:', err);
-            compactBody.innerHTML = '<span style="color:var(--red);">Compaction failed: ' + err.message + '</span>';
-          }
+          // The status panel, context meter and export menu share the owning compactor.
+          await window.compactCurrentChatContext();
         });
       }
 
@@ -3037,7 +2974,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof w
 
 /**
  * Inline permission prompt (C1). The agent's turn is blocked server-side
- * until one of the three buttons answers the request — there is no timeout.
+ * until the human answers the request or the turn is stopped.
  * Chat/workspace/always choices persist a grant at the selected lifetime;
  * once is consumed only by this request.
  */
@@ -3046,6 +2983,10 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
   // renderOptions.container lets the Clankshop show the same card; onceOrReject limits it to Allow once and Reject.
   const chatBox = renderOptions.container || document.getElementById('chat-history');
   if (!chatBox || !pq.request_id) return null;
+  // Live events and session restore can deliver the same request to this view.
+  const existing = Array.from(chatBox.querySelectorAll('.permission-card[data-request-id]')).find(
+    item => item.dataset.requestId === pq.request_id && item.dataset.sessionId === sessionId);
+  if (existing) return existing;
 
   const card = document.createElement('div');
   card.className = 'ask-user-card permission-card';
@@ -3073,6 +3014,12 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
     line.append(name, ': ', literal);
     return line;
   });
+  if (Array.isArray(d.patterns) && d.patterns.length && d.patterns.every(value => typeof value === 'string')) {
+    const target = document.createElement('bdi');
+    target.dataset.userContent = '';
+    target.textContent = d.patterns.join(', ');
+    exactDetails.push(target);
+  }
   const rawDetails = !control && !exactDetails.length && Object.keys(d).length ? JSON.stringify(d) : '';
   if (control?.summary || exactDetails.length || rawDetails) {
     const detail = document.createElement('div');
@@ -3093,7 +3040,12 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
     card.appendChild(caution);
   }
 
-  if (exactDetails.length && hasAdditionalOperationDetails(d)) {
+  const additionalDetails = { ...d };
+  if (Array.isArray(d.patterns)) {
+    delete additionalDetails.tool;
+    delete additionalDetails.patterns;
+  }
+  if (exactDetails.length && hasAdditionalOperationDetails(additionalDetails)) {
     const extra = document.createElement('details');
     const summary = document.createElement('summary');
     summary.textContent = 'Additional request fields';
@@ -3104,16 +3056,15 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
 
   let answered = false;
   if (!pq.sudo_password && !control) {
-    const effects = document.createElement('details');
-    const summary = document.createElement('summary');
-    summary.textContent = 'Effect details unavailable';
-    const explanation = document.createElement('p');
-    explanation.textContent = 'Effects and recovery coverage are unknown. Approval scope depends on the choice below.';
-    effects.append(summary, explanation); card.appendChild(effects);
     void verifiedOperationExplanation(pq, sessionId).then(value => {
       const getSession = window.sessionModule?.getCurrentSessionId;
-      if (!value || answered || !card.isConnected || typeof getSession !== 'function' || getSession() !== sessionId || card.dataset.requestId !== pq.request_id) return;
-      summary.textContent = value.intent === 'requested_file_edit' ? 'Requested effect: edit the file' : 'Effects not determined';
+      if (value?.intent !== 'requested_file_edit' || answered || !card.isConnected
+          || typeof getSession !== 'function' || getSession() !== sessionId
+          || card.dataset.requestId !== pq.request_id) return;
+      const effect = document.createElement('p');
+      effect.className = 'permission-detail';
+      effect.textContent = 'Requested effect: edit the file';
+      card.insertBefore(effect, list);
     });
   }
 
@@ -3197,9 +3148,13 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
     return card;
   }
 
-  const alwaysDesc = pq.always_pattern && pq.always_pattern !== '*'
-    ? `${pq.always_pattern}/**`
-    : `all “${pq.permission_type || 'unknown'}” requests`;
+  const rememberSkill = !renderOptions.onceOrReject && typeof pq.remember_skill === 'string'
+    && pq.permission_type === 'skill' && typeof pq.approval_account === 'string';
+  const alwaysDesc = rememberSkill
+    ? `${pq.approval_account} · skill · ${pq.remember_skill}`
+    : pq.always_pattern && pq.always_pattern !== '*'
+      ? `${pq.always_pattern}/**`
+      : `all “${pq.permission_type || 'unknown'}” requests`;
   if (control) {
     control.options.forEach((b) => {
       const row = document.createElement('button');
@@ -3224,9 +3179,10 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
     { id: 'once', label: 'Allow once', desc: '' },
     { id: 'chat', label: 'Allow in this chat', desc: 'Until this chat is reset' },
     { id: 'workspace', label: 'Allow in this workspace', desc: 'Shared by chats using this workspace' },
-    { id: 'always', label: 'Always allow', desc: alwaysDesc },
+    { id: 'always', label: rememberSkill ? 'Allow always' : 'Always allow', desc: alwaysDesc },
     { id: 'reject', label: 'Reject', desc: '' },
-  ].filter((b) => !renderOptions.onceOrReject || b.id === 'once' || b.id === 'reject').forEach((b) => {
+  ].filter((b) => !(renderOptions.onceOrReject || pq.once_or_reject === true)
+    || b.id === 'once' || b.id === 'reject' || (rememberSkill && b.id === 'always')).forEach((b) => {
     const row = document.createElement('button');
     row.type = 'button';
     row.className = 'ask-user-option';
@@ -3303,10 +3259,10 @@ export function renderActorAccounting(wrap, accounting) {
 /**
  * Add a message to the chat history.
  */
-export function addMessage(role, content, modelName, metadata) {
+export function addMessage(role, content, modelName, metadata, printContainer = null) {
   try {
-    hideWelcomeScreen();
-    const box = document.getElementById('chat-history');
+    if (!printContainer) hideWelcomeScreen();
+    const box = printContainer || document.getElementById('chat-history');
     if (!box) { console.error('Chat history element not found'); return; }
 
     // Loading a later user message means any earlier ask_user card was
@@ -3321,6 +3277,12 @@ export function addMessage(role, content, modelName, metadata) {
       const action = document.createElement('span');
       action.textContent = 'Explain ' + metadata.buddy_help;
       entry.append(label, action);
+      const selectionPrefix = 'Buddy help · Selected text\n\n';
+      if (metadata.buddy_help === 'Selected text' && typeof content === 'string' && content.startsWith(selectionPrefix)) {
+        const selection = document.createElement('blockquote');
+        selection.textContent = content.slice(selectionPrefix.length);
+        entry.append(selection);
+      }
       box.appendChild(entry);
       return entry;
     }
@@ -3449,8 +3411,8 @@ export function addMessage(role, content, modelName, metadata) {
               const d = ev.diff;
               const stat = [
                 d.new_file ? '<span class="diff-stat-new">new</span>' : '',
-                d.added ? `<span class="diff-stat-add">+${d.added}</span>` : '',
-                d.removed ? `<span class="diff-stat-del">\u2212${d.removed}</span>` : '',
+                Number.isSafeInteger(d.added) && d.added > 0 ? `<span class="diff-stat-add">+${d.added}</span>` : '',
+                Number.isSafeInteger(d.removed) && d.removed > 0 ? `<span class="diff-stat-del">\u2212${d.removed}</span>` : '',
               ].filter(Boolean).join(' ');
               const rows = d.text.split('\n').map(line => {
                 let cls = 'diff-ctx', text = line;
@@ -3477,10 +3439,21 @@ export function addMessage(role, content, modelName, metadata) {
             if(htmlPreview)node.querySelector('.agent-thread-content')?.appendChild(htmlPreview);
             const savedFile=resourceResultButton(ev.resourceResult);
             if(savedFile)node.querySelector('.agent-thread-content')?.appendChild(savedFile);
-            const capturedButton=capturedChangeButton(ev.structured?.rawOutput?.metadata?.history?.managed_action_ref);
-            if(capturedButton)node.querySelector('.agent-thread-content')?.appendChild(capturedButton);
-            const turnButton=capturedTurnButton(ev.structured?.rawOutput?.metadata?.history?.managed_action_ref);
-            if(turnButton)node.querySelector('.agent-thread-content')?.appendChild(turnButton);
+            const editHistory = ev.structured?.rawOutput?.metadata?.history;
+            const editReceipt = editHistory?.managed_action_ref;
+            const resultContent = node.querySelector('.agent-thread-content');
+            const capturedButton = ok && capturedChangeButton(editReceipt);
+            if (capturedButton) resultContent.append(capturedButton);
+            registerChatChange(node, {ok, diff:ev.diff, captured:capturedButton,
+              receipt:editReceipt, counts:editHistory?.line_counts});
+            if (capturedButton) {
+              const turnButton = capturedTurnButton(editReceipt);
+              if (turnButton) resultContent.append(turnButton);
+            } else if (ok && !evDiffHtml && /^(write_file|edit_file)$/i.test(ev.tool)) {
+              const missing = document.createElement('small');
+              missing.textContent = 'No recorded edit is available.';
+              resultContent.append(missing);
+            }
             const skillSourceButton=currentSkillSourceButton(ev);
             if(skillSourceButton)node.querySelector('.agent-thread-content')?.appendChild(skillSourceButton);
             const searchHits = searchHitButtons(ev);
@@ -3504,14 +3477,14 @@ export function addMessage(role, content, modelName, metadata) {
       const firstWrap = lastMsgAi || lastWrap;
       if (firstWrap && firstWrap.classList.contains('msg-ai')) {
         if (metadata?.memories_used?.length) firstWrap._memoriesUsed = metadata.memories_used;
-        firstWrap.appendChild(createMsgFooter(firstWrap));
+        if (!printContainer) firstWrap.appendChild(createMsgFooter(firstWrap));
         if (metadata?.actor_accounting) renderActorAccounting(firstWrap, metadata.actor_accounting);
         if (metadata) displayMetrics(firstWrap, metadata);
       }
 
-      if (window.odysseusHighlight) window.odysseusHighlight.highlightAll(box);
-      if (markdownModule.renderMermaid) markdownModule.renderMermaid(box);
-      if (pendingAskUser) {
+      if (!printContainer && window.odysseusHighlight) window.odysseusHighlight.highlightAll(box);
+      if (!printContainer && markdownModule.renderMermaid) markdownModule.renderMermaid(box);
+      if (!printContainer && pendingAskUser) {
         // Session history is rendered oldest-to-newest.  A later user message
         // removes this card; if there is none, the pending choice survives a
         // refresh.  Avoid stealing focus while the history is loading.
@@ -3586,7 +3559,7 @@ export function addMessage(role, content, modelName, metadata) {
     const b = document.createElement('div');
     b.className = 'body';
 
-    let text = markdownModule.squashOutsideCode(stripToolBlocks(textRaw || ''));
+    let text = role === 'user' ? (textRaw || '') : markdownModule.squashOutsideCode(stripToolBlocks(textRaw || ''));
     if (role === 'assistant') {
       text = resolveDocumentPlaceholderLinks(text, metadata);
     }
@@ -3620,6 +3593,7 @@ export function addMessage(role, content, modelName, metadata) {
 	      wrap.dataset.modelRequestOptions = JSON.stringify(metadata.model_request_options);
 	    }
 	    if (metadata?._db_id) wrap.dataset.dbId = metadata._db_id;
+    if (role === 'user') text = markdownModule.squashOutsideCode(stripToolBlocks(text));
     // Prepend sources box if saved in metadata
     var sourcesPrefix = '';
     var findingsSuffix = '';
@@ -3829,24 +3803,33 @@ export function addMessage(role, content, modelName, metadata) {
       // survives a page refresh (live-stream path sets it via SSE, but
       // history reloads need this assignment).
       if (metadata?.memories_used?.length) wrap._memoriesUsed = metadata.memories_used;
-      wrap.appendChild(createMsgFooter(wrap));
+      if (!printContainer) wrap.appendChild(createMsgFooter(wrap));
       if (metadata?.actor_accounting) renderActorAccounting(wrap, metadata.actor_accounting);
       if (metadata) displayMetrics(wrap, metadata);
     } else {
-      // Add timestamp to user header (like AI messages)
       r.appendChild(roleTimestamp(metadata?.timestamp));
+      if (wrap.dataset.raw) {
+        const copy = _makeActionBtn('footer-copy-btn user-message-copy', 'Copy message', '', async event => {
+          event.stopPropagation();
+          await uiModule.copyToClipboard(wrap.dataset.raw);
+        });
+        copy.setAttribute('aria-label', copy.title);
+        copy.innerHTML = COPY_ICON;
+        r.appendChild(copy);
+      }
 
-      wrap.appendChild(createUserMsgFooter(wrap));
+      if (!printContainer) wrap.appendChild(createUserMsgFooter(wrap));
     }
 
     box.appendChild(wrap);
 
     // TTS is now part of the msg-actions system
-    if (role === 'assistant' && markdownModule.renderMermaid) {
+    if (!printContainer && role === 'assistant' && markdownModule.renderMermaid) {
       markdownModule.renderMermaid(wrap);
     }
     return wrap;
   } catch (error) {
+    if (printContainer) throw error;
     console.error('Error in addMessage:', error);
     if (uiModule) uiModule.showError('Failed to add message: ' + error.message);
   }
@@ -3875,6 +3858,8 @@ export function renderInputReceipt(receipt, actions = {}) {
   status.className = 'chat-input-receipt-status';
   const statusKey = String(receipt.deliveryState || receipt.state || 'unknown');
   status.textContent = ({
+    'host-queued':'Queued on server', 'host-running':'In progress', 'host-completed':'Completed',
+    'host-cancelled':'Cancelled', 'host-failed':'Failed',
     consumed: 'Saved to queue; delivery unverified', queued: 'Saved to queue; delivery unverified',
     'queue-delivered': 'Delivered to the queue (model use unverified)', persisted: 'Saved for a safe boundary',
     'pending-boundary': 'Waiting for a safe boundary', unavailable: 'Delivery needs attention',
@@ -3891,7 +3876,7 @@ export function renderInputReceipt(receipt, actions = {}) {
       : Number(receipt.attachmentCount || 0);
   const detailItems = [];
   if (uploadCount) detailItems.push(`${uploadCount} attachment${uploadCount === 1 ? '' : 's'}`);
-  if (['unavailable', 'unknown'].includes(statusKey) && typeof receipt.deliveryReason === 'string' && receipt.deliveryReason) detailItems.push(receipt.deliveryReason.slice(0, 240));
+  if (['unavailable', 'unknown','host-failed'].includes(statusKey) && typeof receipt.deliveryReason === 'string' && receipt.deliveryReason) detailItems.push(receipt.deliveryReason.slice(0, 240));
   details.textContent = detailItems.join(' · ');
   const controls = document.createElement('div');
   controls.className = 'chat-input-receipt-actions';

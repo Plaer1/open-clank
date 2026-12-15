@@ -2,7 +2,7 @@
 
 Pins: pref parsing fails closed to manual; yolo/auto auto-approve the shell
 and file approval lanes with once semantics (no durable grant, no UI wait);
-auto additionally suppresses both question channels; manual is unchanged.
+interactive clarification is available across modes.
 """
 
 import asyncio
@@ -13,7 +13,6 @@ import routes.prefs_routes as prefs_routes
 from src.permission_mode import (
     auto_approves,
     permission_mode_for_owner,
-    suppresses_questions,
 )
 
 
@@ -41,9 +40,8 @@ def test_mode_roundtrip(prefs_file):
     _set_mode("alice", "yolo")
     assert permission_mode_for_owner("alice") == "yolo"
     assert auto_approves("alice") is True
-    assert suppresses_questions("alice") is False
     _set_mode("alice", "auto")
-    assert suppresses_questions("alice") is True
+    assert auto_approves("alice") is True
     _set_mode("bob", "manual")
     assert auto_approves("bob") is False
     # Modes are per-owner.
@@ -102,7 +100,7 @@ def test_manual_shell_still_requires_interactive(prefs_file, tmp_path):
         )
 
 
-def test_yolo_writes_no_durable_grant(prefs_file, tmp_path):
+def test_yolo_writes_no_durable_grant(prefs_file, tmp_path, monkeypatch):
     from src import shell_policy
 
     workspace = tmp_path / "ws"
@@ -110,21 +108,18 @@ def test_yolo_writes_no_durable_grant(prefs_file, tmp_path):
     _set_mode("alice", "yolo")
     ctx = _shell_ctx("alice", str(workspace))
 
-    binding = asyncio.run(
+    from unittest.mock import Mock
+    from src.openclank import operation_approvals
+
+    record = Mock()
+    monkeypatch.setattr(operation_approvals, "record_operation_approval", record)
+    assert asyncio.run(
         shell_policy.require_shell_approval(
             "rm stale.txt", ctx=ctx, cwd=str(workspace),
             containment="none", network="enabled",
         )
     )
-    store = shell_policy._approval_grant_store()
-    assert not store.match(
-        shell_policy._SHELL_APPROVAL_PERMISSION,
-        owner="alice",
-        session_id="chat-a",
-        workspace=str(workspace),
-        workspace_id="",
-        resource=binding,
-    )
+    record.assert_not_called()
 
 
 # ── file-mutation lane ──
@@ -172,39 +167,33 @@ def test_manual_file_mutation_requires_interactive(prefs_file, tmp_path):
 # ── question channels ──
 
 
-def test_auto_suppresses_native_ask_user(prefs_file):
+@pytest.mark.parametrize("mode", ["manual", "yolo", "auto"])
+def test_interactive_question_channels_deliver_real_answers(prefs_file, mode):
     from src.agent_tools.interaction_tools import AskUserTool
-
-    _set_mode("alice", "auto")
-    content = '{"question": "Which one?", "options": [{"label": "A"}, {"label": "B"}]}'
-
-    _desc, result = asyncio.run(AskUserTool().execute(content, {"owner": "alice"}))
-    assert "ask_user" not in result
-    assert "Auto mode" in result["output"]
-
-    _set_mode("alice", "yolo")  # yolo still allows questions
-    _desc, result = asyncio.run(AskUserTool().execute(content, {"owner": "alice"}))
-    assert "ask_user" in result
-
-
-def test_auto_suppresses_acp_questions(prefs_file):
     from src.openclank.acp_bridge import QuestionHandler
 
-    _set_mode("alice", "auto")
+    _set_mode("alice", mode)
+    context = {"owner": "alice", "odysseus_session_id": "chat-a", "incognito": True}
+    content = '{"question": "Which one?", "options": ["A", "B"]}'
+    _, result = asyncio.run(AskUserTool().execute(content, context))
+    assert result["ask_user"]["question"] == "Which one?"
+
     handler = QuestionHandler()
-    handler.set_context_resolver(
-        lambda _sid: {"owner": "alice", "odysseus_session_id": "chat-a"}
-    )
-    out = asyncio.run(
-        handler.handle(
-            {
-                "sessionId": "mimo_sess_1",
-                "requestId": "req-1",
-                "questions": [{"question": "Which one?"}],
-            }
-        )
-    )
-    assert out == {"rejected": True}
+    handler.set_context_resolver(lambda _: context)
+
+    async def answer(req):
+        assert handler.resolve(req.request_id, owner="alice", session_id="chat-a", answers=[["B"]])
+
+    handler.on_request(answer)
+    params = {"sessionId": "native-a", "requestId": "req-1", "questions": [result["ask_user"]]}
+    assert asyncio.run(handler.handle(params)) == {"answers": [["B"]]}
+    assert not handler.pending_requests
+
+    context["interaction_policy"] = "fail_on_interaction"
+    assert asyncio.run(handler.handle(params)) == {"rejected": True}
+    _, unavailable = asyncio.run(AskUserTool().execute(content, context))
+    assert unavailable["exit_code"] == 1
+    assert "ask_user" not in unavailable
 
 
 def test_manual_acp_permission_still_waits_for_ui(prefs_file):

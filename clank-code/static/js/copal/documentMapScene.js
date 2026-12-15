@@ -3,12 +3,12 @@
 import { mountSourceGraphExport } from './graphExportMenu.js';
 import { mountGraphItemTable } from './graphItemTable.js';
 import { registerAdapter } from '../custom-context-menu.js';
-import { createCodeMapScene } from './codeMapScene.js';
+import { createCodeMapScene, mountGraphRendererControl } from './codeMapScene.js';
 import { codeMapThemePalette } from './codeMapWorkbench.js';
 
 const surfaces=new WeakMap();
 
-export function mountDocumentMap(viewport, {nodes, settings, presentation, select, open, journalName, family='documents', controls, onPresentation, canvasLabel='Journal & Wiki graph', savedCamera, onCamera, viewState}) {
+export function mountDocumentMap(viewport, {nodes, settings, presentation, select, open, journalName, family='journal', controls, onPresentation, canvasLabel='Journal graph', savedCamera, onCamera, viewState}) {
   // Resource keys and folder paths can exceed the physics worker's ID limit.
   const ids = new Map(nodes.map((node,index)=>[node.id,'d'+index]));
   const documents = new Map(nodes.map(node=>[ids.get(node.id),node]));
@@ -22,7 +22,8 @@ export function mountDocumentMap(viewport, {nodes, settings, presentation, selec
   }
   const pins=surface.pins;
   const visiblePins=()=>Array.from(pins,([id,p])=>({...p,id:ids.get(id)})).filter(p=>p.id);
-  let exportsMenu, pinButton;
+let exportsMenu, pinButton, updateRenderer;
+const allowWasm=family==='journal'||family==='wiki';
   const updatePin = () => {if(pinButton){pinButton.disabled=!ids.has(selectedId);pinButton.textContent=pins.has(selectedId)?'Unpin item':'Pin item';}};
   let rows = [], connections = [], selectedId = null, table = null;
   const selectItem = item => {
@@ -33,9 +34,12 @@ export function mountDocumentMap(viewport, {nodes, settings, presentation, selec
     table?.update(rows,connections,selectedId);
   };
   const scene = createCodeMapScene({
-    id:scope, mount:viewport, canvasLabel, zoomFamily:'documents', onCameraGesture:onCamera,
+id:scope, mount:viewport, canvasLabel, zoomFamily:'documents', onCameraGesture:onCamera, allowWasm,
     onSelect:hit=>selectItem(documents.get(hit?.id) || null),
-    onChange:snapshot=>{if(savedCamera && snapshot.status==='ready' && snapshot.drawn.nodes){scene.restoreCamera(savedCamera);savedCamera=null;}},
+onChange:snapshot=>{
+  updateRenderer?.(snapshot.renderer);
+  if(savedCamera && snapshot.status==='ready' && snapshot.drawn.nodes){scene.restoreCamera(savedCamera);savedCamera=null;}
+},
   });
   scene.setSettings(settings,presentation);
   const theme = () => scene.setPalette(codeMapThemePalette(getComputedStyle(viewport)));
@@ -89,6 +93,7 @@ export function mountDocumentMap(viewport, {nodes, settings, presentation, selec
     button('Fit',()=>{scene.fit();onCamera?.(null,null);}).setAttribute('aria-label','Fit graph to view');
     const options=document.createElement('details'),summary=document.createElement('summary');
     summary.textContent='View options';options.append(summary);toolbar.append(options);
+    if(allowWasm)updateRenderer=mountGraphRendererControl(options,scene,toolbar);
     pinButton=button('Pin item',()=>{
       if(pins.has(selectedId)) pins.delete(selectedId);
       else {
@@ -140,8 +145,8 @@ export function mountDocumentMap(viewport, {nodes, settings, presentation, selec
       };
       for (const node of visible) {
         const id = ids.get(node.id), parts = String(node.label).split('/').filter(Boolean);
-        const label = family==='documents' ? parts.pop() || node.label : String(node.label);
-        if (family!=='documents') {
+        const label = (family==='journal'||family==='wiki') ? parts.pop() || node.label : String(node.label);
+        if (family!=='journal'&&family!=='wiki') {
           const parentId=node.parentId ?? primaryTracks.get(node.id);
           const parent=visibleIds.has(parentId) ? ids.get(parentId) : null;
           const kind=node.kind==='track' || parents.has(node.id) ? 'folder' : 'file';
@@ -159,7 +164,7 @@ export function mountDocumentMap(viewport, {nodes, settings, presentation, selec
         }
         geometry.set(id,{id,label,kind:'file',parent,color:kindColors[node.kind]});
       }
-      for (const node of geometry.values()) if (node.parent && family==='documents') {
+      for (const node of geometry.values()) if (node.parent && (family==='journal'||family==='wiki')) {
         edges.push({from:node.parent,to:node.id,relation:'containment',state:'structure'});
       }
       for (const link of links) edges.push({from:ids.get(link.from),to:ids.get(link.to),relation:link.type==='contains' || link.type==='primary' ? 'containment' : link.type,state:'exact'});

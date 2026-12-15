@@ -4,8 +4,9 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+hex = "0.4.3"
 memery-core = { path = "../memery-core" }
-rusqlite = { version = "0.35", features = ["bundled", "vtab", "backup"] }
+rusqlite = { version = "0.43", default-features = false, features = ["cache", "fallible_uint", "bundled", "vtab", "backup"] }
 chrono = { workspace = true }
-sha2 = "0.10"
+sha2 = "0.11.3"
 tracing = { workspace = true }

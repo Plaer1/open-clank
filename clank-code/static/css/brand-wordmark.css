@@ -5,3 +5,44 @@
   font-display: swap;
   src: url('/static/fonts/ComicClankMono-Bold-Wordmark.woff2') format('woff2');
 }
+
+/* Clanker Light brand: the six hues exactly, never darkened. Legibility on
+   paper comes from an ink contour and a hard ink return below the letters
+   (cel edge). Shared by the login card, the welcome screen and the sidebar
+   header so the three stay identical. Other themes keep the clipped gradient
+   on the parent; these spans only carry colour here. */
+body.theme-clanker-light .oc-wm {
+  /* !important: the initial letter has id-level gradient-clip rules in the shell. */
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+  -webkit-text-stroke: .085em var(--clanker-outline);
+  paint-order: stroke fill;
+  text-shadow: 0 .055em 0 var(--clanker-outline);
+}
+body.theme-clanker-light .oc-wm-sky { color: var(--clanker-sky); }
+body.theme-clanker-light .oc-wm-gold { color: var(--clanker-gold); }
+body.theme-clanker-light .oc-wm-lime { color: var(--clanker-lime); }
+body.theme-clanker-light .oc-wm-coral { color: var(--clanker-coral); }
+body.theme-clanker-light .oc-wm-pink { color: var(--clanker-pink); }
+body.theme-clanker-light .oc-wm-lilac { color: var(--clanker-lilac); }
+
+/* The mark: gold pyramid, paper eye, sky iris, ink pupil, ink contour. */
+body.theme-clanker-light svg.oc-mark {
+  overflow: visible;
+  filter: drop-shadow(0 .055em 0 var(--clanker-outline));
+}
+body.theme-clanker-light .oc-mark-tri { fill: var(--clanker-gold); stroke: var(--clanker-outline); stroke-width: 2.2; }
+body.theme-clanker-light .oc-mark-iris { fill: var(--clanker-sky); }
+body.theme-clanker-light .oc-mark-eye { fill: var(--panel); stroke: var(--clanker-outline); stroke-width: 1.2; stroke-linejoin: round; }
+body.theme-clanker-light .oc-mark-pupil { fill: var(--clanker-outline); }
+
+@media (forced-colors: active) {
+  body.theme-clanker-light .oc-wm {
+    -webkit-text-fill-color: CanvasText !important;
+    -webkit-text-stroke: 0;
+    text-shadow: none;
+  }
+  body.theme-clanker-light svg.oc-mark { filter: none; }
+  body.theme-clanker-light :is(.oc-mark-tri, .oc-mark-eye) { fill: Canvas; stroke: CanvasText; }
+  body.theme-clanker-light :is(.oc-mark-iris, .oc-mark-pupil) { fill: CanvasText; }
+}

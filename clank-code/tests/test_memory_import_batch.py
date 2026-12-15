@@ -1119,6 +1119,13 @@ def test_batch_route_processes_multiple_json_files_and_replays(tmp_path, monkeyp
         UploadFile(file=io.BytesIO(b'[{"text":"two","category":"project"}]'), filename="two.json"),
     ]
     request = _import_request()
+    # The caller prepared these bytes for a particular account before the POST.
+    from fastapi import HTTPException
+    request.headers["X-OpenClank-Account"] = "another-account"
+    with pytest.raises(HTTPException) as wrong_owner:
+        asyncio.run(endpoint(request=request, session="s1", action_key=None, files=files))
+    assert wrong_owner.value.status_code == 409
+    request.headers["X-OpenClank-Account"] = "account-a"
     result = __import__("asyncio").run(endpoint(request=request, session="s1", action_key=None, files=files))
     assert result["state"] == "awaiting_review"
     assert result["counts"] == {"selected": 2, "completed": 2, "reused": 0, "failed": 0, "pending": 0}

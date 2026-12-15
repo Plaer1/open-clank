@@ -1,6 +1,8 @@
-# Give an item one identity
+# Registering an item and its artwork
 
-- Add these complete classes beneath `src/main/java/org/example/targetsquare/`. The initializer triggers static item registration. No creative-tab insertion is included; use `/give` to inspect it.
+An item needs a name the game can look up. Think of its namespace as the mod's own folder of names. Registration gives the item its identity. Model and texture files tell the client what to draw for that identity.
+
+- Save the complete classes below under `src/main/java/org/example/targetsquare/`. When the mod starts, its initializer causes the item to be registered. This example does not add the item to the creative menu. Use the `/give` command below to inspect it.
 
 `TargetSquare.java`
 ```java
@@ -68,7 +70,7 @@ public final class MarkerItems {
 }
 ```
 
-- Runtime dependency ranges do not replace the exact lab versions. Keep pinned Loader/API when testing.
+- The manifest may allow a range of compatible versions. For this exercise, test with the exact Loader and API versions from setup.
 - Beneath `src/main/resources/assets/target_square/`, add:
 
 `lang/en_us.json`
@@ -86,7 +88,7 @@ public final class MarkerItems {
 {"model":{"type":"minecraft:model","model":"target_square:item/marker"}}
 ```
 
-- Paint `textures/item/marker.png`:16×16 RGBA; transparent outside x/y2–13; cyan(0,190,220,255) inside; perimeter x2/13 or y2/13 dark(20,30,40,255); center x/y6–9 white. The extension must represent actual PNG encoding.
-- Build/run; `/give @s target_square:marker 1` should show Target Marker and that image. In a copy, change model reference to `target_square:item/makrer`, rebuild/relaunch, observe the client-resource failure, then restore. Java registration and appearance are separate boundaries.
+- Make a 16×16 PNG at `textures/item/marker.png` with red, green, blue, and alpha channels (RGBA). Start transparent. Fill the square from (2,2) through (13,13) with cyan (0,190,220,255). Color its border dark (20,30,40,255) and the central square from (6,6) through (9,9) white. Save it in PNG format.
+- Build and run. Enter `/give @s target_square:marker 1` and check for the name Target Marker and your image. In a copy, misspell the model reference as `target_square:item/makrer`. Rebuild and relaunch. Record what the game draws, then restore the correct reference. This lets you check item registration separately from its appearance.
 
-**Self-check:** Show the item in the development client and submit the registration code plus a resource-path list. Diagnose one deliberately misspelled model reference, then restore it.
+**Self-check:** Show the item in the development game. Include its registration code and the paths to its resources. Misspell one model reference, describe the effect and how you found the error, then restore the correct name.

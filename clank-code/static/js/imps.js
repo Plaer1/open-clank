@@ -158,7 +158,7 @@ const _onAuthContextChanged = () => { _impsAccountEpoch += 1; if (legacy) { _man
 document.addEventListener('openclank:auth-context-changed', _onAuthContextChanged);
 if (!legacy) lifetime.add(() => document.removeEventListener('openclank:auth-context-changed', _onAuthContextChanged));
 const API_BASE = window.location.origin;
-let _coreLifetime = null, _flushSceneProjection = () => {}, _clipboardWiring = null;
+let _coreLifetime = null, _setSceneProjectionVisible = () => {}, _clipboardWiring = null;
 let _editorPortal = null;
 const _ownedPortals = new Set();
 function _registerEditorPortal(node) { if (node) _ownedPortals.add(node); return node; }
@@ -3162,15 +3162,32 @@ function _buildEditor(container) {
     if (structureDirty) { const mask=_getActiveMaskLayer(); state.maskCanvas=mask?.canvas || null; state.maskCtx=mask?.ctx || null; _renderLayerPanel(); _refreshHistoryPanelIfOpen(); _syncToolClearIndicators(); _syncInpaintControls?.(); structureDirty=false; }
   };
   const schedule = () => { if (sceneFrame != null || renderLifetime.disposed || (!legacy && !isolatedVisible)) return; sceneFrame=win.requestAnimationFrame(flush); };
-  _flushSceneProjection = () => { if (sceneDirty || structureDirty || historyRestore) schedule(); };
-  renderLifetime.add(() => { if (sceneFrame != null) win.cancelAnimationFrame(sceneFrame); sceneFrame=null; _flushSceneProjection=()=>{}; });
-  renderLifetime.add(_sceneAuthority.subscribeView((_revision,event) => {
-    if (event?.kind === 'historyRestore') { historyRestore=event; structureDirty=true; sceneDirty=true; }
-    else if (event?.kind === 'historyChanged') structureDirty=true;
-    else sceneDirty=true;
-    schedule();
-  }));
-  renderLifetime.add(_sceneAuthority.subscribeGestureEnd(() => { structureDirty=true; sceneDirty=true; schedule(); }));
+  let offScene = null, offGesture = null;
+  _setSceneProjectionVisible = visible => {
+    if (!visible) {
+      offScene?.(); offScene = null;
+      offGesture?.(); offGesture = null;
+      if (sceneFrame != null) win.cancelAnimationFrame(sceneFrame);
+      sceneFrame = null;
+      historyRestore = null;
+      return;
+    }
+    if (offScene) return;
+    offScene = _sceneAuthority.subscribeView((_revision, event) => {
+      if (event?.kind === 'historyRestore') historyRestore = event;
+      if (event?.kind === 'historyChanged') structureDirty = true;
+      else sceneDirty = true;
+      schedule();
+    });
+    offGesture = _sceneAuthority.subscribeGestureEnd(() => { structureDirty = true; sceneDirty = true; schedule(); });
+    if (state.mainCanvas) {
+      const {imgWidth, imgHeight} = state;
+      historyRestore = {snapshot:{imgWidth, imgHeight}, dimsChanged:state.mainCanvas.width !== imgWidth || state.mainCanvas.height !== imgHeight};
+      schedule();
+    }
+  };
+  _setSceneProjectionVisible(legacy || isolatedVisible);
+  renderLifetime.add(() => { _setSceneProjectionVisible(false); _setSceneProjectionVisible = () => {}; });
   openIdentity += 1;
   if (!legacy) {
     const rejectUnauthorized = event => { let ok = false; try { ok = !lifetime.disposed && authority.validateScope(session.captureTarget()) === true; } catch (_) {} if (!ok) { event.preventDefault(); event.stopImmediatePropagation(); } };
@@ -5451,12 +5468,10 @@ const impsModule = {
         const wasVisible = isolatedVisible;
         isolatedVisible = visible === true;
         if (_editorPortal) _editorPortal.style.display = isolatedVisible && isolatedFocused ? 'contents' : 'none';
+        if (wasVisible !== isolatedVisible) _setSceneProjectionVisible(isolatedVisible);
         if (wasVisible && !isolatedVisible) {
           _closeTransformPopup(); _closeFxMenu(); _closeAdjPopup();
           _historyPanel?.closeOwnedPanels();
-        } else if (!wasVisible && isolatedVisible && state.editorOpen) {
-          _flushSceneProjection();
-          composite();
         }
         return isolatedVisible;
       },

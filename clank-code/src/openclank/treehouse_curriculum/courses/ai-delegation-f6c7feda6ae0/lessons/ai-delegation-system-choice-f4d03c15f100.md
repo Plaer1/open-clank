@@ -1,5 +1,7 @@
 # Compare work, context, money and clock
 
+Two workers that each run for five minutes might finish in about five minutes if they work at the same time. You still pay for both workers and any final review. Compare the complete plans using the figures below.
+
 Use four columns: aggregate work, per-call context, money and elapsed time. The following rates, cache hits, overlap and final results are fictional supplied observations.
 
 Rates per 1,000: fresh input 2/cached input 0.5/output 4 credits. Cached input is included in input. No tool/storage fees. Each call's input plus output must fit a 6,000-token window. Both final results are supplied as 4/4 correct, zero unsupported; the raw cases are absent.

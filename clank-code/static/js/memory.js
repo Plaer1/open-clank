@@ -6538,9 +6538,13 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (target === 'inspect') loadMemoryInspect();
       if (target === 'digest') loadDigestPreview();
-      if (target === 'explorer') import('./memoryExplorer.js').then(m => m.loadExplorer(document.getElementById('memory-explorer-root'), null, {
-        getScope: _pairedScope, getSession: () => sessionModule?.getCurrentSessionId?.() || null,
-      }));
+      if (target === 'explorer') {
+        const root = document.getElementById('memory-explorer-root');
+        mountWorkspaceSidecars(root);
+        import('./memoryExplorer.js').then(m => m.loadExplorer(root, null, {
+          getScope: _pairedScope, getSession: () => sessionModule?.getCurrentSessionId?.() || null,
+        }));
+      }
     });
   });
 
@@ -6638,6 +6642,57 @@ document.addEventListener('open-clank:providers-updated', () => {
   }, 0);
 });
 
+function mountWorkspaceSidecars(root) {
+  if (!root) return;
+  root.previousElementSibling?.matches('[data-workspace-sidecars]') && root.previousElementSibling.remove();
+  const panel = document.createElement('details');
+  panel.dataset.workspaceSidecars = '';
+  const title = document.createElement('summary');
+  title.textContent = 'Workspace .clanker folders';
+  const list = document.createElement('ul');
+  const status = document.createElement('p');
+  status.setAttribute('role', 'status');
+  const refresh = document.createElement('button');
+  refresh.type = 'button';
+  refresh.textContent = 'Refresh folders';
+  const load = async () => {
+    const scope = _pairedScope();
+    if (!scope) return;
+    refresh.disabled = true;
+    list.replaceChildren();
+    status.textContent = 'Checking workspaces…';
+    try {
+      const result = await fetch('/api/memory/workspace-sidecars', {cache:'no-store'});
+      if (!result.ok) throw new Error('Workspace index unavailable');
+      const {workspaces} = await result.json();
+      if (!_pairedCurrent(scope) || !panel.isConnected || !panel.open) return;
+      for (const workspace of workspaces) {
+        const item = document.createElement('li');
+        const label = workspace.kind === 'journal' ? 'Journal' : 'Project';
+        const name = document.createElement('bdi');
+        name.setAttribute('data-i18n-skip', '');
+        name.textContent = workspace.name;
+        const kind = document.createElement('span');
+        kind.textContent = label;
+        const path = document.createElement('bdi');
+        path.setAttribute('data-i18n-skip', '');
+        path.textContent = '.clanker/' + (workspace.areas.length ? ' · ' + workspace.areas.join(', ') : '');
+        item.append(name, ' · ', kind, ' · ', path);
+        list.append(item);
+      }
+      status.textContent = workspaces.length ? '' : 'No workspace .clanker folders found.';
+    } catch {
+      if (_pairedCurrent(scope)) status.textContent = 'Workspace folder index unavailable.';
+    } finally {
+      refresh.disabled = false;
+    }
+  };
+  panel.addEventListener('toggle', () => { if (panel.open) void load(); });
+  refresh.addEventListener('click', () => void load());
+  panel.append(title, refresh, status, list);
+  root.before(panel);
+}
+
 async function openMemoryReference(id) {
   if (typeof id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._~-]{0,255}$/.test(id)) return;
   const scope = _pairedScope(), session = sessionModule?.getCurrentSessionId?.() || null;
@@ -6654,6 +6709,11 @@ async function openMemoryReference(id) {
 }
 
 const memoryModule = {
+  async openImportedBatch(batchId, account) {
+    const scope = _pairedScope();
+    if (!scope || scope.owner !== account || !batchId || !document.getElementById('memory-suggestions-body')) return false;
+    return _openImportBatchReview(batchId, () => _pairedCurrent(scope));
+  },
   mountLearningSettings,
   openReference: openMemoryReference,
   loadMemories,

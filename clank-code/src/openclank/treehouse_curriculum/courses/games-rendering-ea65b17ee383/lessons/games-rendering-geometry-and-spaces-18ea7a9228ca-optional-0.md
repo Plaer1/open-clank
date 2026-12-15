@@ -1,1 +1,1 @@
-World position is (4,2), view-relative position (3,1); the response identifies the coordinate-space mismatch.
+Add (3,0) to (1,2) to get the world position (4,2). Subtract the camera position (1,1) to get (3,1) relative to the camera. A light direction in the world and a location in screen pixels represent different quantities, measured in different spaces.

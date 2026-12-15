@@ -1767,11 +1767,8 @@ const _LIB_CACHE_MAX = 24;
 const _LIB_SESSION_CACHE_PREFIX = 'openclank.email.list.';
 const _LIB_SESSION_CACHE_TTL_MS = 10 * 60 * 1000;
 const _LIB_LAST_ACCOUNT_KEY = 'openclank.email.lastAccountId';
-let _libPrewarmTimer = null;
-let _libPrewarmPromise = null;
-let _libLastPrewarmAt = 0;
-let _libUnreadPrewarmKey = '';
-let _libUnreadPrewarmAt = 0;
+let _inboxPrewarm = null;
+let _lastInboxPrewarm = null;
 let _libRenderedViewKey = '';
 let _libSyncStatus = {
   updatedAt: '',
@@ -2090,142 +2087,83 @@ function _loadEmailsWhenChatIdle({ delay = 50, retries = 180, options = {} } = {
   setTimeout(run, Math.max(0, Number(delay) || 0));
 }
 
+// Sidebar hover/focus is a hint. Only read the local inbox index here;
+// the foreground opener owns folder discovery, IMAP and account selection.
+async function _warmInboxIndex({ filter, limit, maxUid }, signal) {
+  let accounts = state._libAccounts;
+  if (!_libAccountsLoadedAt || Date.now() - _libAccountsLoadedAt >= _LIB_ACCOUNTS_TTL_MS) {
+    const response = await fetch(`${API_BASE}/api/email/accounts`, { signal, credentials: 'same-origin' });
+    if (!response.ok) return;
+    accounts = (await response.json()).accounts;
+    if (signal.aborted || !Array.isArray(accounts)) return;
+    state._libAccounts = accounts;
+    _libAccountsLoadedAt = Date.now();
+  }
+  const receiving = accounts.filter(account => account.enabled !== false && account.imap_host);
+  const selected = state._libAccountId || _rememberedEmailAccountId();
+  const account = receiving.find(account => account.id === selected)
+    || receiving.find(account => account.is_default) || receiving[0];
+  if (!account) return;
+  const cacheKey = _libCacheKeyFor(account.id, 'INBOX', filter, false);
+  if (filter === 'all' && _libCacheGet(cacheKey)) return;
+  const key = `${cacheKey}|${limit}|${maxUid}`;
+  if (key === _lastInboxPrewarm?.key && Date.now() < _lastInboxPrewarm.until) return;
+  const response = await fetch(emailApiUrl('/api/email/list', {
+    account_id: account.id, folder: 'INBOX', limit, offset: 0, filter, cached_only: 1,
+  }), { signal, credentials: 'same-origin' });
+  if (!response.ok) return;
+  const data = await response.json();
+  if (signal.aborted || document.hidden || state._libOpen || data.error || !Array.isArray(data.emails)) return;
+  _lastInboxPrewarm = { key, until: Date.now() + (filter === 'all' ? 300000 : 60000) };
+  if (data.emails.length) _libCachePut(cacheKey, {
+    preview: true, emails: data.emails.slice(0, limit), total: data.total ?? data.emails.length, sync: data.sync || {},
+  });
+}
+
+function _scheduleInboxPrewarm(options, delay) {
+  if (document.hidden || state._libOpen) return Promise.resolve();
+  if (_inboxPrewarm) return _inboxPrewarm.done;
+  const controller = new AbortController();
+  const { signal } = controller;
+  const job = { controller };
+  _inboxPrewarm = job;
+  job.done = new Promise(resolve => {
+    let idleId;
+    let timeout;
+    const start = () => {
+      if (document.hidden || state._libOpen || _isChatInteractionBusy()) { controller.abort(); return; }
+      timeout = setTimeout(() => controller.abort(), 4000);
+      _warmInboxIndex(options, signal).catch(() => {}).finally(() => controller.abort());
+    };
+    const timer = setTimeout(() => {
+      if (window.requestIdleCallback) idleId = window.requestIdleCallback(start, { timeout: 1000 });
+      else start();
+    }, delay);
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer);
+      clearTimeout(timeout);
+      if (idleId !== undefined) window.cancelIdleCallback(idleId);
+      if (_inboxPrewarm === job) _inboxPrewarm = null;
+      resolve();
+    }, { once: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) controller.abort();
+    }, { signal });
+    document.addEventListener('openclank:auth-context-changed', () => controller.abort(), { signal });
+    window.addEventListener('pagehide', () => controller.abort(), { signal });
+  });
+  return job.done;
+}
+
 export function prewarmEmailLibrary({ delay = 2500 } = {}) {
-  if (_libPrewarmTimer || _libPrewarmPromise) return;
-  const elapsed = Date.now() - _libLastPrewarmAt;
-  if (elapsed >= 0 && elapsed < 5 * 60 * 1000) return;
-  _libPrewarmTimer = setTimeout(() => {
-    _libPrewarmTimer = null;
-    _libPrewarmPromise = _prewarmEmailViews()
-      .catch(() => {})
-      .finally(() => { _libPrewarmPromise = null; });
-  }, Math.max(0, Number(delay) || 0));
+  return _scheduleInboxPrewarm({ filter: 'all', limit: 20, maxUid: 0 }, Math.max(0, Number(delay) || 0));
 }
 
-async function _ensureEmailAccountsForPrewarm() {
-  const accountsFresh = _libAccountsLoadedAt && (Date.now() - _libAccountsLoadedAt) < _LIB_ACCOUNTS_TTL_MS;
-  if (Array.isArray(state._libAccounts) && state._libAccounts.length && accountsFresh) {
-    if (!state._libAccountId) {
-      const def = state._libAccounts.find(a => a.is_default) || state._libAccounts[0];
-      state._libAccountId = def?.id || null;
-      _publishActiveAccount();
-    }
-    return;
-  }
-  try {
-    const accountsRes = await fetch(`${API_BASE}/api/email/accounts`, { credentials: 'same-origin' });
-    if (!accountsRes.ok) return;
-    const accountsData = await accountsRes.json().catch(() => ({}));
-    if (Array.isArray(accountsData.accounts)) {
-      state._libAccounts = accountsData.accounts;
-      _libAccountsLoadedAt = Date.now();
-      if (!state._libAccountId && state._libAccounts.length) {
-        const def = state._libAccounts.find(a => a.is_default) || state._libAccounts[0];
-        state._libAccountId = def?.id || null;
-        _publishActiveAccount();
-      }
-    }
-  } catch (_) {}
+export function prewarmUnreadEmails({ limit = 8, maxUid = 0 } = {}) {
+  const boundedLimit = Math.max(1, Math.min(20, Math.trunc(Number(limit)) || 8));
+  return _scheduleInboxPrewarm({ filter: 'unread', limit: boundedLimit, maxUid }, 250);
 }
 
-export async function prewarmUnreadEmails({ limit = 8, maxUid = 0 } = {}) {
-  if (state._libOpen) return;
-  await _ensureEmailAccountsForPrewarm();
-  if (state._libOpen) return;
-  const accountId = state._libAccountId || '';
-  const n = Math.max(1, Math.min(20, Number(limit) || 8));
-  const key = `${accountId}|${maxUid || 0}|${n}`;
-  if (_libUnreadPrewarmKey === key && (Date.now() - _libUnreadPrewarmAt) < 60 * 1000) return;
-  _libUnreadPrewarmKey = key;
-  _libUnreadPrewarmAt = Date.now();
-  try {
-    const folder = 'INBOX';
-	    const res = await fetch(emailApiUrl('/api/email/list', {
-	      folder,
-	      limit: n,
-	      offset: 0,
-	      filter: 'unread',
-	      account_id: accountId || undefined,
-	    }), { credentials: 'same-origin' });
-	    if (state._libOpen) return;
-	    if (!res.ok) return;
-    const data = await res.json().catch(() => null);
-    if (!data || data.error || !Array.isArray(data.emails) || !data.emails.length) return;
-    const sync = data.sync || {};
-    _libCachePut(_libCacheKeyFor(accountId, folder, 'unread', false), {
-      emails: data.emails,
-      total: data.total || data.emails.length,
-      sync,
-    });
-  } catch (_) {}
-}
-
-async function _prewarmEmailViews() {
-  if (state._libOpen) return;
-  _libLastPrewarmAt = Date.now();
-  _setEmailSyncStatus({ warming: true });
-  const folder = 'INBOX';
-  const filter = 'all';
-
-  // The accounts request is cheap and warms the account strip for first open.
-  // Then folder/list requests warm both the client cache and the backend
-  // IMAP/read caches. Failure stays silent: no configured mail should not nag.
-  try {
-    const accountsRes = await fetch(`${API_BASE}/api/email/accounts`, { credentials: 'same-origin' });
-    if (accountsRes.ok) {
-      const accountsData = await accountsRes.json().catch(() => ({}));
-      if (Array.isArray(accountsData.accounts)) {
-        state._libAccounts = accountsData.accounts;
-        _libAccountsLoadedAt = Date.now();
-      }
-    }
-  } catch (_) {}
-
-  const accounts = Array.isArray(state._libAccounts) ? state._libAccounts.filter(a => a && a.enabled !== false) : [];
-  const preferred = state._libAccountId
-    || (accounts.find(a => a.is_default)?.id)
-    || (accounts[0]?.id)
-    || '';
-  if (!state._libAccountId && preferred) {
-    state._libAccountId = preferred;
-    _publishActiveAccount();
-  }
-  try {
-    if (state._libOpen) return;
-    const accountId = preferred;
-    const ck = _libCacheKeyFor(accountId, folder, filter, false);
-    if (_libCacheGet(ck)) return;
-    await fetch(emailApiUrl('/api/email/folders', { account_id: accountId || undefined }), { credentials: 'same-origin' }).catch(() => null);
-    await fetch(emailApiUrl('/api/email/unread-state', { folder, account_id: accountId || undefined }), { credentials: 'same-origin' }).catch(() => null);
-    const res = await fetch(emailApiUrl('/api/email/list', {
-      folder,
-      limit: 100,
-      offset: 0,
-      filter,
-      account_id: accountId || undefined,
-    }), {
-      credentials: 'same-origin',
-    });
-    if (res.ok) {
-      const data = await res.json().catch(() => null);
-      if (data && !data.error) {
-        const sync = data.sync || {};
-        _libCachePut(ck, {
-          emails: data.emails || [],
-          total: data.total || 0,
-          sync,
-        });
-        _setEmailSyncStatus({
-          updatedAt: sync.updated_at || new Date().toISOString(),
-          source: sync.source || '',
-          warming: true,
-        });
-      }
-    }
-  } finally {
-    _setEmailSyncStatus({ warming: false });
-  }
-}
 function _libCacheWriteBack() {
   // After a local mutation that already updated state._libEmails
   // (delete / archive / bulk), sync the change into the cache so the
@@ -2282,10 +2220,7 @@ export function initEmailLibrary(config) {
 export function isOpen() { return state._libOpen; }
 
 export function openEmailLibrary(opts = {}) {
-  if (_libPrewarmTimer) {
-    clearTimeout(_libPrewarmTimer);
-    _libPrewarmTimer = null;
-  }
+  _inboxPrewarm?.controller.abort();
   // Force-clean any stale state from previous attempts
   const existing = document.getElementById('email-lib-modal');
   if (existing) existing.remove();
@@ -4497,7 +4432,7 @@ async function _loadEmails({ force = false, useCache = true } = {}) {
     if (grid2) grid2.classList.remove('email-lib-just-opened');
     paintData(cached, { cacheSource: true });
     paintedExisting = true;
-    if (!force) return;
+    if (!force && !cached.preview) return;
   } else if (state._libEmails.length && cacheable) {
     _renderGrid();
     _setEmailSyncStatus({ loading: true });
@@ -4513,7 +4448,7 @@ async function _loadEmails({ force = false, useCache = true } = {}) {
     } else {
       const accountQS = accountAtStart ? `&account_id=${encodeURIComponent(accountAtStart)}` : '';
       const attQS = hasAttachmentsAtStart ? '&has_attachments=1' : '';
-      if (!cached && cacheable && !force) {
+      if ((!cached || cached.preview) && cacheable && !force) {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 450);
         try {

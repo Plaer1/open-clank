@@ -1,1 +1,1 @@
-Define first occurrence, None for empty/absent, and no mutation, with expected results.
+Using positions counted from zero, `first_index([], 8)` returns None, `first_index([8, 4, 8], 8)` returns 0, and `first_index([4], 8)` returns None. After each call, check that the list still contains the same items in the same order.

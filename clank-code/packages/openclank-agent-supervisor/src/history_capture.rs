@@ -59,7 +59,7 @@ where
                 digest.update(&bytes);
                 entries.push((
                     path.strip_prefix(&root).unwrap_or(&path).to_path_buf(),
-                    format!("sha256:{:x}:{}", digest.finalize(), bytes.len()),
+                    format!("sha256:{}:{}", hex::encode(digest.finalize()), bytes.len()),
                 ));
             }
             if truncated {
@@ -78,7 +78,7 @@ where
         roots: normalized,
         file_count: entries.len(),
         truncated,
-        manifest_digest: format!("sha256:{:x}:{}", digest.finalize(), encoded.len()),
+        manifest_digest: format!("sha256:{}:{}", hex::encode(digest.finalize()), encoded.len()),
         coverage: "DeclaredRootsBaseline",
     }
 }

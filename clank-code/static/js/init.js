@@ -1,10 +1,15 @@
+import { setAgentComposerAccess } from './adminAgentAccess.js';
 import { acknowledgeVisible } from './achievementProducer.js';
 // Odysseus UI — Initialization Scripts
 // ES6 module — extracted from index.html inline scripts
 
 import Storage from './storage.js';
+import { request } from './util/request.js';
 import { adoptAchievementAccount, startAchievementLifecycle, drainAchievementNotifications } from './achievementClient.js';
 import { bindModelStateOwner } from './modelCatalog.js';
+import { mountWelcomeOutline } from './welcomeOutline.js';
+
+mountWelcomeOutline(document.getElementById('welcome-screen'));
 
 // Notification listening starts with the authenticated app, even when chat is hidden.
 startAchievementLifecycle();
@@ -51,9 +56,9 @@ document.addEventListener('DOMContentLoaded', markComposerUserEdited, { once: tr
 // auth-status request before these compatibility events are dispatched.
 window.__odysseusAuthContextPromise = (async () => {
   try {
-    const res = await fetch('/api/auth/status', { credentials: 'same-origin' });
-    if (!res.ok) return null;
-    const data = await res.json().catch(() => ({}));
+    // One shared, retried read: a transient failure at boot no longer leaves
+    // the shell without its account context.
+    const data = await request('/api/auth/status');
     const liveUser = (data && data.username) || '';
     if (!liveUser) return null;
     const accountId = String(data.account_id || '').trim();
@@ -65,7 +70,8 @@ window.__odysseusAuthContextPromise = (async () => {
     // script. Runtime preference namespaces remain keyed by account_id; the
     // username fallback only covers loopback/auth providers without one.
     const OWNER_KEY = 'openclank-auth-owner';
-    const cachedUser = localStorage.getItem(KEY);
+    // Through storage.js: with browser storage blocked the shell still gets its account context.
+    const cachedUser = Storage.get(KEY);
     bindModelStateOwner(liveUser, cachedUser || '');
     if (cachedUser && cachedUser !== liveUser) {
       const _keepKeys = new Set(['openclank-last-user', KEY, OWNER_KEY]);
@@ -76,11 +82,11 @@ window.__odysseusAuthContextPromise = (async () => {
         if (k && !_keepKeys.has(k) && !scopedOwnerState) toRemove.push(k);
       }
       toRemove.forEach(k => localStorage.removeItem(k));
-      sessionStorage.clear();
+      try { sessionStorage.clear(); } catch (_) { /* session storage blocked: nothing of the previous user is held there */ }
       clearFreshComposerRestore();
     }
-    localStorage.setItem(KEY, liveUser);
-    localStorage.setItem(OWNER_KEY, accountId || liveUser);
+    Storage.set(KEY, liveUser);
+    Storage.set(OWNER_KEY, accountId || liveUser);
     document.dispatchEvent(new CustomEvent('openclank:auth-user-ready', {
       detail: { username: liveUser, accountId },
     }));
@@ -103,19 +109,12 @@ window.__odysseusAuthContextPromise = (async () => {
       hideOn('#overflow-doc-btn, #tool-doc-btn', privs.can_use_documents);
       // Research — sidebar tool + the in-input deep-research toggle.
       hideOn('#tool-research-btn, #research-toggle-btn', privs.can_use_research);
+      setAgentComposerAccess(privs.can_use_agent === true);
       // Personal Memery settings remain accessible when record management is restricted.
       const memoryTool = document.getElementById('tool-memory-btn');
       if (memoryTool) memoryTool.dataset.preferencesOnly = String(privs.can_manage_memory === false);
-      // Agent is the only composer lane; disable its submit controls when the
-      // account lacks Agent authority. The backend independently returns 403.
-      if (privs.can_use_agent === false) {
-        document.querySelectorAll('.send-btn, #message').forEach(control => {
-          control.disabled = true;
-          control.title = 'Agent access is disabled for this account';
-        });
-      }
     } catch (_) { /* DOM not ready or unexpected shape — UI gates are non-fatal */ }
-    return { username: liveUser, accountId };
+    return { username: liveUser, accountId, newChatIntent: data.new_chat_intent === true };
   } catch (_) { /* anonymous / loopback mode — nothing to do */ return null; }
 })();
 

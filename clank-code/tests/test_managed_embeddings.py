@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -222,11 +223,13 @@ def test_engine_declared_local_fastembed_route_is_persisted_atomically():
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     store = ProviderStore(factory)
     app = FastAPI()
+    app.state.auth_manager = SimpleNamespace(users={"alice": {}})
 
     @app.middleware("http")
     async def identity(request: Request, call_next):
         request.state.current_user = "alice"
         request.state.api_token = False
+        request.state.authenticated = True
         return await call_next(request)
 
     app.include_router(setup_provider_v1_routes(store, LocalControl()))

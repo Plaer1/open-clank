@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "source_hash": "0a2d8fec94ed4ad3d0da73aa68107c80712dda5de645f58e0f6b4081eb03c61d",
-  "source_count": 21496,
-  "current_source_count": 19548,
-  "compatibility_count": 1948,
+  "source_hash": "485d2deea9ece982245d04b436b0aa2059b4a2b472faa237fa19126f1c3b11de",
+  "source_count": 21835,
+  "current_source_count": 19880,
+  "compatibility_count": 1955,
   "keys": [
     {
       "key": "ui.0.0.enabled",
@@ -6654,12 +6654,6 @@
       "key": "ui.clanker.tasks",
       "placeholders": [],
       "length": 13,
-      "complexity": "label"
-    },
-    {
-      "key": "ui.clanker.themes.bundle.and.lock.liga.comic.mono",
-      "placeholders": [],
-      "length": 46,
       "complexity": "label"
     },
     {
@@ -26059,12 +26053,6 @@
       "complexity": "label"
     },
     {
-      "key": "ui.liga.comic.mono",
-      "placeholders": [],
-      "length": 15,
-      "complexity": "label"
-    },
-    {
       "key": "ui.light",
       "placeholders": [],
       "length": 5,
@@ -36739,8 +36727,8 @@
     {
       "key": "ui.permission.mode.manual.approve.each.action.yolo.auto.approve.questions",
       "placeholders": [],
-      "length": 118,
-      "complexity": "label"
+      "length": 133,
+      "complexity": "prose"
     },
     {
       "key": "ui.permission.mode.value",
@@ -58512,6 +58500,18 @@
     {
       "key": "award.oc.baggage-included.title",
       "placeholders": [],
+      "length": 21,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.chat-review.summary",
+      "placeholders": [],
+      "length": 52,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.chat-review.title",
+      "placeholders": [],
       "length": 16,
       "complexity": "label"
     },
@@ -58540,6 +58540,42 @@
       "complexity": "label"
     },
     {
+      "key": "award.oc.clankshop-play.summary",
+      "placeholders": [],
+      "length": 25,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.clankshop-play.title",
+      "placeholders": [],
+      "length": 16,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.clankshop-visit.summary",
+      "placeholders": [],
+      "length": 28,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.clankshop-visit.title",
+      "placeholders": [],
+      "length": 20,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.class-author.summary",
+      "placeholders": [],
+      "length": 68,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.class-author.title",
+      "placeholders": [],
+      "length": 16,
+      "complexity": "label"
+    },
+    {
       "key": "award.oc.comments-alive.summary",
       "placeholders": [],
       "length": 37,
@@ -58549,6 +58585,18 @@
       "key": "award.oc.comments-alive.title",
       "placeholders": [],
       "length": 22,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.compare-vote.summary",
+      "placeholders": [],
+      "length": 69,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.compare-vote.title",
+      "placeholders": [],
+      "length": 16,
       "complexity": "label"
     },
     {
@@ -58572,7 +58620,7 @@
     {
       "key": "award.oc.first-light.title",
       "placeholders": [],
-      "length": 17,
+      "length": 12,
       "complexity": "label"
     },
     {
@@ -58596,13 +58644,13 @@
     {
       "key": "award.oc.fresh-mould.title",
       "placeholders": [],
-      "length": 11,
+      "length": 17,
       "complexity": "label"
     },
     {
       "key": "award.oc.full-house.summary",
       "placeholders": [],
-      "length": 46,
+      "length": 72,
       "complexity": "label"
     },
     {
@@ -58612,15 +58660,51 @@
       "complexity": "label"
     },
     {
+      "key": "award.oc.graph-explorer.summary",
+      "placeholders": [],
+      "length": 98,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.graph-explorer.title",
+      "placeholders": [],
+      "length": 14,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.hex-author.summary",
+      "placeholders": [],
+      "length": 21,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.hex-author.title",
+      "placeholders": [],
+      "length": 9,
+      "complexity": "label"
+    },
+    {
       "key": "award.oc.house-colours.summary",
       "placeholders": [],
-      "length": 34,
+      "length": 60,
       "complexity": "label"
     },
     {
       "key": "award.oc.house-colours.title",
       "placeholders": [],
       "length": 13,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.illustration-workflow.summary",
+      "placeholders": [],
+      "length": 61,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.illustration-workflow.title",
+      "placeholders": [],
+      "length": 21,
       "complexity": "label"
     },
     {
@@ -58660,6 +58744,18 @@
       "complexity": "label"
     },
     {
+      "key": "award.oc.memory-curator.summary",
+      "placeholders": [],
+      "length": 64,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.memory-curator.title",
+      "placeholders": [],
+      "length": 14,
+      "complexity": "label"
+    },
+    {
       "key": "award.oc.not-first-rodeo.summary",
       "placeholders": [],
       "length": 38,
@@ -58680,7 +58776,7 @@
     {
       "key": "award.oc.nothing-up-sleeve.title",
       "placeholders": [],
-      "length": 20,
+      "length": 17,
       "complexity": "label"
     },
     {
@@ -58692,13 +58788,13 @@
     {
       "key": "award.oc.numbers-with-manners.title",
       "placeholders": [],
-      "length": 20,
+      "length": 13,
       "complexity": "label"
     },
     {
       "key": "award.oc.on-the-clock.summary",
       "placeholders": [],
-      "length": 44,
+      "length": 55,
       "complexity": "label"
     },
     {
@@ -58732,6 +58828,18 @@
       "complexity": "label"
     },
     {
+      "key": "award.oc.planned-work.summary",
+      "placeholders": [],
+      "length": 78,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.planned-work.title",
+      "placeholders": [],
+      "length": 14,
+      "complexity": "label"
+    },
+    {
       "key": "award.oc.proof-of-work.summary",
       "placeholders": [],
       "length": 49,
@@ -58756,6 +58864,18 @@
       "complexity": "label"
     },
     {
+      "key": "award.oc.recording-draft.summary",
+      "placeholders": [],
+      "length": 38,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.recording-draft.title",
+      "placeholders": [],
+      "length": 14,
+      "complexity": "label"
+    },
+    {
       "key": "award.oc.return-of-the-byte.summary",
       "placeholders": [],
       "length": 42,
@@ -58764,7 +58884,7 @@
     {
       "key": "award.oc.return-of-the-byte.title",
       "placeholders": [],
-      "length": 18,
+      "length": 16,
       "complexity": "label"
     },
     {
@@ -58788,7 +58908,7 @@
     {
       "key": "award.oc.same-clank-new-digs.title",
       "placeholders": [],
-      "length": 20,
+      "length": 30,
       "complexity": "label"
     },
     {
@@ -58948,6 +59068,18 @@
       "complexity": "label"
     },
     {
+      "key": "award.oc.working-notebook.summary",
+      "placeholders": [],
+      "length": 63,
+      "complexity": "label"
+    },
+    {
+      "key": "award.oc.working-notebook.title",
+      "placeholders": [],
+      "length": 15,
+      "complexity": "label"
+    },
+    {
       "key": "docs.openclank-docs-accounts-models.body",
       "placeholders": [],
       "length": 1849,
@@ -58974,13 +59106,13 @@
     {
       "key": "docs.openclank-docs-editor.body",
       "placeholders": [],
-      "length": 1831,
+      "length": 2041,
       "complexity": "prose"
     },
     {
       "key": "docs.openclank-docs-files-imps.body",
       "placeholders": [],
-      "length": 1919,
+      "length": 1964,
       "complexity": "prose"
     },
     {
@@ -59016,13 +59148,13 @@
     {
       "key": "docs.openclank-docs-graph.body",
       "placeholders": [],
-      "length": 4364,
+      "length": 4396,
       "complexity": "prose"
     },
     {
       "key": "docs.openclank-docs-home.body",
       "placeholders": [],
-      "length": 1136,
+      "length": 1149,
       "complexity": "prose"
     },
     {
@@ -59034,7 +59166,7 @@
     {
       "key": "docs.openclank-docs-limits.body",
       "placeholders": [],
-      "length": 1480,
+      "length": 1440,
       "complexity": "prose"
     },
     {
@@ -59046,7 +59178,7 @@
     {
       "key": "docs.openclank-docs-memory-lore.body",
       "placeholders": [],
-      "length": 4354,
+      "length": 4850,
       "complexity": "prose"
     },
     {
@@ -59070,7 +59202,7 @@
     {
       "key": "docs.openclank-docs-settings-themes.body",
       "placeholders": [],
-      "length": 2874,
+      "length": 3845,
       "complexity": "prose"
     },
     {
@@ -60744,7 +60876,7 @@
     {
       "key": "docs.openclank-docs-setup.body",
       "placeholders": [],
-      "length": 1618,
+      "length": 2200,
       "complexity": "prose"
     },
     {
@@ -60828,7 +60960,7 @@
     {
       "key": "docs.openclank-docs-workspace-hexes.body",
       "placeholders": [],
-      "length": 1599,
+      "length": 2228,
       "complexity": "prose"
     },
     {
@@ -60840,7 +60972,7 @@
     {
       "key": "docs.openclank-docs-app-windows.body",
       "placeholders": [],
-      "length": 1328,
+      "length": 1322,
       "complexity": "prose"
     },
     {
@@ -60888,7 +61020,7 @@
     {
       "key": "docs.openclank-docs-credits.body",
       "placeholders": [],
-      "length": 1238,
+      "length": 1262,
       "complexity": "prose"
     },
     {
@@ -62666,30 +62798,6 @@
       "key": "ui.worker.changed.refresh.and.try.again",
       "placeholders": [],
       "length": 38,
-      "complexity": "label"
-    },
-    {
-      "key": "award.oc.clankshop-play.summary",
-      "placeholders": [],
-      "length": 48,
-      "complexity": "label"
-    },
-    {
-      "key": "award.oc.clankshop-play.title",
-      "placeholders": [],
-      "length": 16,
-      "complexity": "label"
-    },
-    {
-      "key": "award.oc.clankshop-visit.summary",
-      "placeholders": [],
-      "length": 28,
-      "complexity": "label"
-    },
-    {
-      "key": "award.oc.clankshop-visit.title",
-      "placeholders": [],
-      "length": 20,
       "complexity": "label"
     },
     {
@@ -78654,12 +78762,6 @@
         "1"
       ],
       "length": 44,
-      "complexity": "label"
-    },
-    {
-      "key": "ui.liga.comic.mono.fira.code.monospace",
-      "placeholders": [],
-      "length": 41,
       "complexity": "label"
     },
     {
@@ -135480,6 +135582,1980 @@
       "placeholders": [],
       "length": 10,
       "complexity": "label"
+    },
+    {
+      "key": "docs.openclank-docs-editor.body.compat-4ad96780c3c6",
+      "placeholders": [],
+      "length": 1831,
+      "complexity": "prose"
+    },
+    {
+      "key": "docs.openclank-docs-files-imps.body.compat-1abb0f8b30ea",
+      "placeholders": [],
+      "length": 1919,
+      "complexity": "prose"
+    },
+    {
+      "key": "docs.openclank-docs-app-windows.body.compat-b9db8eb57fd4",
+      "placeholders": [],
+      "length": 1328,
+      "complexity": "prose"
+    },
+    {
+      "key": "ui.new.files.tab",
+      "placeholders": [],
+      "length": 13,
+      "complexity": "label"
+    },
+    {
+      "key": "ui.nobody.mode",
+      "placeholders": [],
+      "length": 11,
+      "complexity": "label"
+    },
+    {
+      "key": "ui.reference.credits",
+      "placeholders": [],
+      "length": 17,
+      "complexity": "label"
+    },
+    {
+      "key": "ui.license.texts.and.notices",
+      "placeholders": [],
+      "length": 25,
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bundled.font.notices",
+      "placeholders": [],
+      "length": 20,
+      "complexity": "label"
+    },
+    {
+      "key": "ui.codemirror.lezer.notices",
+      "placeholders": [],
+      "length": 28,
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.spelling.assets",
+      "placeholders": [],
+      "length": 21,
+      "complexity": "label"
+    },
+    {
+      "key": "ui.frontend.icon.notices",
+      "placeholders": [],
+      "length": 25,
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mimo.package.skill.licenses",
+      "placeholders": [],
+      "length": 36,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.print.chat_changed",
+      "placeholders": [],
+      "length": 93,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.print.opening",
+      "placeholders": [],
+      "length": 45,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.print.history_http",
+      "placeholders": [
+        "status"
+      ],
+      "length": 45,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.print.history_invalid",
+      "placeholders": [],
+      "length": 59,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.print.network",
+      "placeholders": [],
+      "length": 80,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.print.failed",
+      "placeholders": [],
+      "length": 41,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.print.failed_detail",
+      "placeholders": [
+        "detail"
+      ],
+      "length": 50,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.metaplan",
+      "placeholders": [],
+      "length": 8,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.homework",
+      "placeholders": [],
+      "length": 8,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.slice",
+      "placeholders": [],
+      "length": 5,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.slice.unassigned",
+      "placeholders": [],
+      "length": 16,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.more.workers",
+      "placeholders": [],
+      "length": 12,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.retry.loading.workers",
+      "placeholders": [],
+      "length": 21,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.back.to.parent.chat",
+      "placeholders": [],
+      "length": 19,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.file.exceeds.the.preview.limit",
+      "placeholders": [],
+      "length": 31,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.file.unavailable",
+      "placeholders": [],
+      "length": 17,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.saved.in.this.chat",
+      "placeholders": [],
+      "length": 18,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.assigned.to.this.chat",
+      "placeholders": [],
+      "length": 21,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.referenced.by.this.chat",
+      "placeholders": [],
+      "length": 23,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.named.in.the.workspace.plan.index",
+      "placeholders": [],
+      "length": 33,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.only.plan.in.this.workspace",
+      "placeholders": [],
+      "length": 27,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.no.current.metaplan",
+      "placeholders": [],
+      "length": 20,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.plan.files.are.incomplete.refresh.after.the.save.finishes",
+      "placeholders": [],
+      "length": 59,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.multiple.plans.found.no.single.current.plan.identified",
+      "placeholders": [],
+      "length": 56,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.plan.discovery.reached.its.read.limit",
+      "placeholders": [],
+      "length": 38,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.workspace.plan.unavailable",
+      "placeholders": [],
+      "length": 27,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.reading.workspace.plan",
+      "placeholders": [],
+      "length": 23,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.open.homework",
+      "placeholders": [],
+      "length": 13,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.changed.elsewhere.review.the.saved.answer.below",
+      "placeholders": [],
+      "length": 49,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.save.failed.your.edit.is.kept.in.this.chat.tab",
+      "placeholders": [],
+      "length": 48,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.saved.choices",
+      "placeholders": [],
+      "length": 13,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.saved.text",
+      "placeholders": [],
+      "length": 10,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.retry.save",
+      "placeholders": [],
+      "length": 10,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.use.saved.answer",
+      "placeholders": [],
+      "length": 16,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.apply.my.edits",
+      "placeholders": [],
+      "length": 14,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.loading.homework",
+      "placeholders": [],
+      "length": 17,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.new.question",
+      "placeholders": [],
+      "length": 12,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.question.added",
+      "placeholders": [],
+      "length": 15,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.could.not.add.question.try.again",
+      "placeholders": [],
+      "length": 34,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.homework.unavailable.open.again.to.retry",
+      "placeholders": [],
+      "length": 42,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.no.homework.questions.yet",
+      "placeholders": [],
+      "length": 26,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.maybe",
+      "placeholders": [],
+      "length": 5,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.choose.model",
+      "placeholders": [],
+      "length": 12,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.reasoning.effort",
+      "placeholders": [],
+      "length": 16,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.this.model.has.no.adjustable.thinking.level",
+      "placeholders": [],
+      "length": 44,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.thinking.options.changed.choose.an.effort.again",
+      "placeholders": [],
+      "length": 49,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.could.not.load.thinking.levels.for.this.model",
+      "placeholders": [],
+      "length": 46,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.plan.with.the.agent.using.read.only.tools.use.agent.to.leave.planning",
+      "placeholders": [],
+      "length": 72,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.0.export.ready",
+      "placeholders": [
+        "0"
+      ],
+      "length": 17,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.0.export.failed.try.again",
+      "placeholders": [
+        "0"
+      ],
+      "length": 29,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.import.codex.single",
+      "placeholders": [],
+      "length": 34,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.import.codex.rollback.count",
+      "placeholders": [],
+      "length": 29,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.import.codex.rollback.history",
+      "placeholders": [],
+      "length": 65,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.import.openclaw.single",
+      "placeholders": [],
+      "length": 59,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.import.openclaw.invalid",
+      "placeholders": [],
+      "length": 33,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.import.openclaw.choose",
+      "placeholders": [],
+      "length": 57,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.import.pi.tree",
+      "placeholders": [],
+      "length": 47,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.presets.object",
+      "placeholders": [],
+      "length": 57,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.templates.array",
+      "placeholders": [],
+      "length": 48,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.groups.array",
+      "placeholders": [],
+      "length": 47,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.template.id",
+      "placeholders": [],
+      "length": 49,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.group.id",
+      "placeholders": [],
+      "length": 48,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.personas.object",
+      "placeholders": [],
+      "length": 66,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.persona.fields",
+      "placeholders": [],
+      "length": 53,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.presets.save",
+      "placeholders": [],
+      "length": 36,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.compaction.too.large",
+      "placeholders": [],
+      "length": 69,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.compaction.model.limit",
+      "placeholders": [],
+      "length": 43,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.compaction.repeated",
+      "placeholders": [],
+      "length": 33,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.compaction.failed",
+      "placeholders": [],
+      "length": 44,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.compaction.empty",
+      "placeholders": [],
+      "length": 37,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.compaction.boundary",
+      "placeholders": [],
+      "length": 31,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.compaction.input.limit",
+      "placeholders": [],
+      "length": 88,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.yes",
+      "placeholders": [],
+      "length": 3,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.desktop.permissions",
+      "placeholders": [],
+      "length": 19,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.manage.screen.capture.and.assistant.access.to.the.desktop",
+      "placeholders": [],
+      "length": 57,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.plan.approved.send.your.draft.when.ready",
+      "placeholders": [],
+      "length": 42,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.plan.mode.selected",
+      "placeholders": [],
+      "length": 18,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.agent.mode.selected",
+      "placeholders": [],
+      "length": 19,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.chat.mode.selected",
+      "placeholders": [],
+      "length": 18,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.this.worker.is.no.longer.registered.nothing.was.sent.and.no.replacement.worker.was.started",
+      "placeholders": [],
+      "length": 92,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.this.worker.belongs.to.a.different.chat",
+      "placeholders": [],
+      "length": 40,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.this.worker.has.not.finished.registering.yet.try.again.shortly",
+      "placeholders": [],
+      "length": 64,
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.the.worker.session.is.no.longer.part.of.this.chat",
+      "placeholders": [],
+      "length": 50,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.import.work.memories",
+      "placeholders": [],
+      "length": 22,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.source.harness",
+      "placeholders": [],
+      "length": 14,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.import.as",
+      "placeholders": [],
+      "length": 9,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.chat.history",
+      "placeholders": [],
+      "length": 12,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.memory.review",
+      "placeholders": [],
+      "length": 13,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.export.file",
+      "placeholders": [],
+      "length": 11,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.preview.file",
+      "placeholders": [],
+      "length": 12,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.review.in.memery",
+      "placeholders": [],
+      "length": 16,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.import.selected.chats",
+      "placeholders": [],
+      "length": 21,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.an.events.jsonl.export",
+      "placeholders": [],
+      "length": 30,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.rollout.jsonl.file",
+      "placeholders": [],
+      "length": 28,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.conversation.jsonl.file",
+      "placeholders": [],
+      "length": 33,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.sessions.export.in.jsonl.format",
+      "placeholders": [],
+      "length": 41,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.an.exported.message.list.or.stream.json.transcript",
+      "placeholders": [],
+      "length": 58,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.messages.jsonl",
+      "placeholders": [],
+      "length": 22,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.session.export.in.json.format",
+      "placeholders": [],
+      "length": 39,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.session.jsonl.file",
+      "placeholders": [],
+      "length": 28,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.markdown.or.plain.text.note",
+      "placeholders": [],
+      "length": 37,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.you.can.also.use.a.transcript.with.user.and.assistant.headings",
+      "placeholders": [],
+      "length": 65,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.letta.memory.block.json.is.also.supported",
+      "placeholders": [],
+      "length": 42,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.you.can.also.select.an.exported.memories.table.json.file",
+      "placeholders": [],
+      "length": 57,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.a.pi.jsonl.session.can.supply.its.latest.compaction.summary",
+      "placeholders": [],
+      "length": 60,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.select.a.nonempty.export.of.0.mib.or.less",
+      "placeholders": [
+        "0"
+      ],
+      "length": 44,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.sign.in.to.preview.an.import",
+      "placeholders": [],
+      "length": 29,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.import.sends.this.text.to.your.configured.memery.model.for.extraction.review",
+      "placeholders": [],
+      "length": 117,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.send.for.memory.review",
+      "placeholders": [],
+      "length": 22,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.sample.of.first.messages",
+      "placeholders": [],
+      "length": 24,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.all.user.and.assistant.messages.in.the.selected.conversations.will.be.saved",
+      "placeholders": [],
+      "length": 126,
+      "complexity": "prose"
+    },
+    {
+      "key": "harness.import.ready.to.import.into.0",
+      "placeholders": [
+        "0"
+      ],
+      "length": 25,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.ready.to.import.into.your.account",
+      "placeholders": [],
+      "length": 34,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.could.not.read.the.file.or.account.choose.a.utf.8.export",
+      "placeholders": [],
+      "length": 58,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.pending.review.0",
+      "placeholders": [
+        "0"
+      ],
+      "length": 19,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.chat.import.failed.http.0",
+      "placeholders": [
+        "0"
+      ],
+      "length": 30,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.chat.import.could.not.be.confirmed",
+      "placeholders": [],
+      "length": 35,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.0.imported.1.already.present",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "length": 34,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.confirmed.0",
+      "placeholders": [
+        "0"
+      ],
+      "length": 14,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.invalid.json.transcript",
+      "placeholders": [],
+      "length": 24,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.export.exceeds.20.000.records",
+      "placeholders": [],
+      "length": 30,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.invalid.transcript.json.on.record.0",
+      "placeholders": [
+        "0"
+      ],
+      "length": 38,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.session.tree.is.incomplete.or.contains.duplicate.entries",
+      "placeholders": [],
+      "length": 61,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.mixed.session.tree.formats",
+      "placeholders": [],
+      "length": 27,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.export.exceeds.100.branches",
+      "placeholders": [],
+      "length": 28,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.session.branches.exceed.the.import.limit",
+      "placeholders": [],
+      "length": 41,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.use.the.jsonl.export.for.multi.session.markdown",
+      "placeholders": [],
+      "length": 48,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.supported.harness",
+      "placeholders": [],
+      "length": 27,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.select.a.transcript.of.8.mib.or.less",
+      "placeholders": [],
+      "length": 37,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.invalid.or.oversized.transcript.record.list",
+      "placeholders": [],
+      "length": 44,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.mixed.or.oversized.session.export",
+      "placeholders": [],
+      "length": 34,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.export.exceeds.100.sessions",
+      "placeholders": [],
+      "length": 28,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.no.user.or.assistant.text.found.use.a.supported.conversation.export.or",
+      "placeholders": [],
+      "length": 118,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.export.exceeds.20.000.messages",
+      "placeholders": [],
+      "length": 31,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.one.chat.exceeds.5.000.visible.messages",
+      "placeholders": [],
+      "length": 40,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.one.message.exceeds.1.mib",
+      "placeholders": [],
+      "length": 26,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.one.chat.exceeds.8.mib",
+      "placeholders": [],
+      "length": 23,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.shorter.note.or.split.it.into.separate.imports.up.to",
+      "placeholders": [],
+      "length": 97,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.pi.session.containing.a.compaction.summary",
+      "placeholders": [],
+      "length": 52,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.this.pi.branch.contains.context.edits.select.a.reviewed.memory.note.instead",
+      "placeholders": [],
+      "length": 77,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.final.pi.session.branch.has.no.readable.compaction.summary",
+      "placeholders": [],
+      "length": 63,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.json.array.exported.from.the.empryo.memories.table.including.hidden",
+      "placeholders": [],
+      "length": 96,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.no.current.visible.empryo.memories.were.found",
+      "placeholders": [],
+      "length": 47,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.one.utf.8.text.memory.file.of.10.mib.or.less",
+      "placeholders": [],
+      "length": 52,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.letta.memory.file.contains.invalid.json",
+      "placeholders": [],
+      "length": 44,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.letta.memory.blocks.containing.a.label.and.a.text.value.for",
+      "placeholders": [],
+      "length": 79,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.empryo.memory.file.contains.invalid.json",
+      "placeholders": [],
+      "length": 45,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.pi.session.contains.invalid.json.lines",
+      "placeholders": [],
+      "length": 43,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.choose.a.markdown.or.plain.text.note.letta.memory.blocks.empryo.memory",
+      "placeholders": [],
+      "length": 110,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.selected.memory.file.must.contain.readable.utf.8.text",
+      "placeholders": [],
+      "length": 58,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.active.account.changed",
+      "placeholders": [],
+      "length": 27,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.a.memory.import.selection.is.required",
+      "placeholders": [],
+      "length": 38,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.the.memory.import.could.not.be.confirmed.retry.this.selection",
+      "placeholders": [],
+      "length": 63,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.extraction.failed.for.a.memory.section",
+      "placeholders": [],
+      "length": 39,
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.could.not.open.the.original.memery.import.review",
+      "placeholders": [],
+      "length": 49,
+      "complexity": "label"
+    },
+    {
+      "key": "research.antigravity.setup",
+      "placeholders": [],
+      "length": 226,
+      "complexity": "prose"
+    },
+    {
+      "key": "research.antigravity.connect",
+      "placeholders": [],
+      "length": 61,
+      "complexity": "label"
+    },
+    {
+      "key": "research.antigravity.provider",
+      "placeholders": [],
+      "length": 27,
+      "complexity": "label"
+    },
+    {
+      "key": "research.search.progress",
+      "placeholders": [
+        "0"
+      ],
+      "length": 22,
+      "complexity": "label"
+    },
+    {
+      "key": "research.search.preparing",
+      "placeholders": [],
+      "length": 36,
+      "complexity": "label"
+    },
+    {
+      "key": "orb.split",
+      "placeholders": [],
+      "length": 5,
+      "complexity": "label"
+    },
+    {
+      "key": "orb.split.menu",
+      "placeholders": [],
+      "length": 32,
+      "complexity": "label"
+    },
+    {
+      "key": "orb.split.right.file",
+      "placeholders": [],
+      "length": 25,
+      "complexity": "label"
+    },
+    {
+      "key": "orb.split.below.file",
+      "placeholders": [],
+      "length": 25,
+      "complexity": "label"
+    },
+    {
+      "key": "orb.pane.focus",
+      "placeholders": [
+        "0"
+      ],
+      "length": 14,
+      "complexity": "label"
+    },
+    {
+      "key": "orb.pane.move",
+      "placeholders": [
+        "0"
+      ],
+      "length": 16,
+      "complexity": "label"
+    },
+    {
+      "key": "orb.pane.close",
+      "placeholders": [
+        "0"
+      ],
+      "length": 14,
+      "complexity": "label"
+    },
+    {
+      "key": "orb.browse.files",
+      "placeholders": [],
+      "length": 12,
+      "complexity": "label"
+    },
+    {
+      "key": "orb.split.already",
+      "placeholders": [],
+      "length": 32,
+      "complexity": "label"
+    },
+    {
+      "key": "orb.graph.renderer",
+      "placeholders": [],
+      "length": 8,
+      "complexity": "label"
+    },
+    {
+      "key": "orb.graph.wasm",
+      "placeholders": [],
+      "length": 19,
+      "complexity": "label"
+    },
+    {
+      "key": "orb.graph.wasm.loading",
+      "placeholders": [],
+      "length": 13,
+      "complexity": "label"
+    },
+    {
+      "key": "orb.graph.wasm.paused",
+      "placeholders": [],
+      "length": 11,
+      "complexity": "label"
+    },
+    {
+      "key": "orb.graph.wasm.fallback",
+      "placeholders": [],
+      "length": 35,
+      "complexity": "label"
+    },
+    {
+      "key": "orb.graph.wasm.webgl",
+      "placeholders": [],
+      "length": 51,
+      "complexity": "label"
+    },
+    {
+      "key": "buddy.picker.confirm",
+      "placeholders": [],
+      "length": 17,
+      "complexity": "label"
+    },
+    {
+      "key": "buddy.picker.text",
+      "placeholders": [],
+      "length": 11,
+      "complexity": "label"
+    },
+    {
+      "key": "buddy.picker.element",
+      "placeholders": [],
+      "length": 14,
+      "complexity": "label"
+    },
+    {
+      "key": "buddy.picker.instructions",
+      "placeholders": [],
+      "length": 101,
+      "complexity": "label"
+    },
+    {
+      "key": "buddy.picker.changed",
+      "placeholders": [],
+      "length": 37,
+      "complexity": "label"
+    },
+    {
+      "key": "buddy.picker.entry",
+      "placeholders": [],
+      "length": 39,
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.browser.override",
+      "placeholders": [],
+      "length": 36,
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.login.override",
+      "placeholders": [],
+      "length": 43,
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.login.required",
+      "placeholders": [],
+      "length": 27,
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.local",
+      "placeholders": [],
+      "length": 36,
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.pending",
+      "placeholders": [],
+      "length": 44,
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.account",
+      "placeholders": [],
+      "length": 41,
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.login.saving",
+      "placeholders": [],
+      "length": 26,
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.login.saved",
+      "placeholders": [],
+      "length": 25,
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.login.failed",
+      "placeholders": [],
+      "length": 34,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_title",
+      "placeholders": [],
+      "length": 14,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_password",
+      "placeholders": [],
+      "length": 27,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_totp",
+      "placeholders": [],
+      "length": 28,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_link",
+      "placeholders": [],
+      "length": 19,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_unlink",
+      "placeholders": [],
+      "length": 21,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_linked",
+      "placeholders": [],
+      "length": 22,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_link_failed",
+      "placeholders": [],
+      "length": 35,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_update_failed",
+      "placeholders": [],
+      "length": 28,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_unlinked",
+      "placeholders": [],
+      "length": 24,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.password_instead",
+      "placeholders": [],
+      "length": 25,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.link_hint",
+      "placeholders": [],
+      "length": 76,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_login_failed_hint",
+      "placeholders": [],
+      "length": 65,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_login_failed",
+      "placeholders": [],
+      "length": 21,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_unavailable",
+      "placeholders": [],
+      "length": 29,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.same_origin",
+      "placeholders": [],
+      "length": 36,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.too_many",
+      "placeholders": [],
+      "length": 32,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_busy",
+      "placeholders": [],
+      "length": 42,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.sign_out",
+      "placeholders": [],
+      "length": 40,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_expired",
+      "placeholders": [],
+      "length": 36,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.confirm_totp",
+      "placeholders": [],
+      "length": 52,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.unlink_first",
+      "placeholders": [],
+      "length": 40,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.theme_login",
+      "placeholders": [],
+      "length": 43,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.other_model",
+      "placeholders": [],
+      "length": 32,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.harness",
+      "placeholders": [],
+      "length": 7,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.settings_file",
+      "placeholders": [],
+      "length": 13,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.find_model",
+      "placeholders": [],
+      "length": 20,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.matching",
+      "placeholders": [],
+      "length": 19,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.default_model",
+      "placeholders": [],
+      "length": 22,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.openclaw",
+      "placeholders": [],
+      "length": 65,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.model_matches",
+      "placeholders": [],
+      "length": 71,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.import_portable",
+      "placeholders": [],
+      "length": 25,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.portable_instructions",
+      "placeholders": [],
+      "length": 211,
+      "complexity": "prose"
+    },
+    {
+      "key": "auth.provider_connection",
+      "placeholders": [],
+      "length": 19,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.metered_needed",
+      "placeholders": [],
+      "length": 64,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.size_settings",
+      "placeholders": [],
+      "length": 42,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.review_destination",
+      "placeholders": [],
+      "length": 39,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.no_match",
+      "placeholders": [],
+      "length": 102,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.match_failed",
+      "placeholders": [],
+      "length": 44,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.confirm_model",
+      "placeholders": [
+        "0",
+        "1"
+      ],
+      "length": 42,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.model_saved",
+      "placeholders": [],
+      "length": 25,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.model_save_failed",
+      "placeholders": [],
+      "length": 38,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.secure_only",
+      "placeholders": [],
+      "length": 57,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.consent",
+      "placeholders": [],
+      "length": 76,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.admin_connections",
+      "placeholders": [],
+      "length": 59,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.size_export",
+      "placeholders": [],
+      "length": 36,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.confirm_import",
+      "placeholders": [
+        "0",
+        "1",
+        "2"
+      ],
+      "length": 97,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.provider_failed",
+      "placeholders": [
+        "0"
+      ],
+      "length": 34,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.imported",
+      "placeholders": [],
+      "length": 17,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.invalid_fields",
+      "placeholders": [],
+      "length": 87,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.retry",
+      "placeholders": [],
+      "length": 57,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.invalid_code",
+      "placeholders": [],
+      "length": 36,
+      "complexity": "label"
+    },
+    {
+      "key": "auth.import_action",
+      "placeholders": [],
+      "length": 7,
+      "complexity": "label"
+    },
+    {
+      "key": "surface.workspace.folders",
+      "placeholders": [],
+      "length": 26,
+      "complexity": "label"
+    },
+    {
+      "key": "surface.workspace.refresh",
+      "placeholders": [],
+      "length": 15,
+      "complexity": "label"
+    },
+    {
+      "key": "surface.workspace.checking",
+      "placeholders": [],
+      "length": 20,
+      "complexity": "label"
+    },
+    {
+      "key": "surface.workspace.unavailable",
+      "placeholders": [],
+      "length": 35,
+      "complexity": "label"
+    },
+    {
+      "key": "surface.workspace.empty",
+      "placeholders": [],
+      "length": 36,
+      "complexity": "label"
+    },
+    {
+      "key": "surface.cookbook.retry",
+      "placeholders": [],
+      "length": 24,
+      "complexity": "label"
+    },
+    {
+      "key": "surface.journal.destination",
+      "placeholders": [
+        "0"
+      ],
+      "length": 16,
+      "complexity": "label"
+    },
+    {
+      "key": "surface.journal.loading",
+      "placeholders": [],
+      "length": 22,
+      "complexity": "label"
+    },
+    {
+      "key": "surface.journal.unavailable",
+      "placeholders": [],
+      "length": 30,
+      "complexity": "label"
+    },
+    {
+      "key": "surface.media.loading",
+      "placeholders": [],
+      "length": 18,
+      "complexity": "label"
+    },
+    {
+      "key": "surface.graph.passage",
+      "placeholders": [],
+      "length": 74,
+      "complexity": "label"
+    },
+    {
+      "key": "surface.treehouse.practice",
+      "placeholders": [],
+      "length": 54,
+      "complexity": "label"
+    },
+    {
+      "key": "surface.clipboard.copy",
+      "placeholders": [],
+      "length": 52,
+      "complexity": "label"
+    },
+    {
+      "key": "surface.stop.agents",
+      "placeholders": [],
+      "length": 24,
+      "complexity": "label"
+    },
+    {
+      "key": "surface.import.memory",
+      "placeholders": [],
+      "length": 17,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.offline",
+      "placeholders": [],
+      "length": 54,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.stalled",
+      "placeholders": [],
+      "length": 74,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.check",
+      "placeholders": [],
+      "length": 19,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.restore",
+      "placeholders": [],
+      "length": 22,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.keep",
+      "placeholders": [],
+      "length": 82,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.restoredUnconfirmed",
+      "placeholders": [],
+      "length": 55,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.restored",
+      "placeholders": [],
+      "length": 32,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.kept",
+      "placeholders": [],
+      "length": 28,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.preparing",
+      "placeholders": [],
+      "length": 32,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.nativePending",
+      "placeholders": [],
+      "length": 63,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.nativeUnknown",
+      "placeholders": [],
+      "length": 55,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.receivedMissing",
+      "placeholders": [],
+      "length": 117,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.refreshSaved",
+      "placeholders": [],
+      "length": 18,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.savedLoading",
+      "placeholders": [],
+      "length": 53,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.savedLoadFailed",
+      "placeholders": [],
+      "length": 65,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.reconnect",
+      "placeholders": [],
+      "length": 34,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.unconfirmed",
+      "placeholders": [],
+      "length": 37,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.unavailable",
+      "placeholders": [],
+      "length": 74,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.gap",
+      "placeholders": [],
+      "length": 69,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.unfinishedCleanup",
+      "placeholders": [],
+      "length": 31,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.runError",
+      "placeholders": [],
+      "length": 28,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.runStopped",
+      "placeholders": [],
+      "length": 16,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.runFinished",
+      "placeholders": [],
+      "length": 17,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.privateMissing",
+      "placeholders": [],
+      "length": 54,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.loadSaved",
+      "placeholders": [],
+      "length": 15,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.afterTurn",
+      "placeholders": [],
+      "length": 43,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.loadingMessages",
+      "placeholders": [],
+      "length": 23,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.messagesFailed",
+      "placeholders": [],
+      "length": 35,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.queueLost",
+      "placeholders": [],
+      "length": 49,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.chatChanged",
+      "placeholders": [],
+      "length": 26,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.steer",
+      "placeholders": [],
+      "length": 81,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.steerReceipt",
+      "placeholders": [],
+      "length": 48,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.answerQueued",
+      "placeholders": [],
+      "length": 28,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.queueUnavailable",
+      "placeholders": [],
+      "length": 41,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.cancelFailed",
+      "placeholders": [],
+      "length": 34,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.checkAgain",
+      "placeholders": [],
+      "length": 11,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.reopen",
+      "placeholders": [],
+      "length": 58,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.workerOrChatChanged",
+      "placeholders": [],
+      "length": 54,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.workerMissing",
+      "placeholders": [],
+      "length": 31,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.notPermitted",
+      "placeholders": [],
+      "length": 14,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.stateUnavailable",
+      "placeholders": [],
+      "length": 17,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.omitted",
+      "placeholders": [],
+      "length": 15,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.workerChanged",
+      "placeholders": [],
+      "length": 46,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.readOnly",
+      "placeholders": [],
+      "length": 28,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.switchControl",
+      "placeholders": [],
+      "length": 40,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.originalStatus",
+      "placeholders": [],
+      "length": 27,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.streamStatus",
+      "placeholders": [],
+      "length": 25,
+      "complexity": "label"
+    },
+    {
+      "key": "chat.lifecycle.backgroundEnded",
+      "placeholders": [],
+      "length": 50,
+      "complexity": "label"
+    },
+    {
+      "key": "docs.openclank-docs-home.body.compat-cc96506fdb46",
+      "placeholders": [],
+      "length": 1136,
+      "complexity": "prose"
+    },
+    {
+      "key": "docs.openclank-docs-graph.body.compat-f2a903433d64",
+      "placeholders": [],
+      "length": 4364,
+      "complexity": "prose"
+    },
+    {
+      "key": "docs.openclank-docs-memory-lore.body.compat-90762c63672d",
+      "placeholders": [],
+      "length": 4354,
+      "complexity": "prose"
+    },
+    {
+      "key": "docs.openclank-docs-settings-themes.body.compat-f3c25afdd3e5",
+      "placeholders": [],
+      "length": 2874,
+      "complexity": "prose"
+    },
+    {
+      "key": "docs.openclank-docs-workspace-hexes.body.compat-f0daf8dd6c3c",
+      "placeholders": [],
+      "length": 1599,
+      "complexity": "prose"
     }
   ]
 }

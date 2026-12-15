@@ -67,7 +67,7 @@ test('mounted theme presets apply readable palettes and persist identity safely'
         buttonForeground: button.color,
       };
     })()`);
-    assert.equal(normalized.legacyAccent, '#F6BE48');
+    assert.equal(normalized.legacyAccent, '#5A9EF5');
     assert.equal(normalized.legacyPattern, 'none');
     assert.equal(normalized.customAccent, '#F6BE48');
     assert.equal(normalized.customSend, null);
@@ -123,7 +123,7 @@ test('account hydration ignores stale responses across A to B to A switches', as
     await until('window.__themeReady', 'theme module', 30000);
     const settle = async (owner, name, red) => {
       await until(`window.__pendingThemes.some(item => item.owner === ${JSON.stringify(owner)})`, `pending ${owner}`);
-      await evaluate(`(() => { const index = window.__pendingThemes.findIndex(candidate => candidate.owner === ${JSON.stringify(owner)}); const item = window.__pendingThemes.splice(index, 1)[0]; item.resolve(new Response(JSON.stringify({ value:{ name:${JSON.stringify(name)}, colors:{ bg:'#191A1E', fg:'#FFF4D6', panel:'#25272C', border:'#555A62', red:${JSON.stringify(red)} } } }), { headers:{'content-type':'application/json'} })); return true; })()`);
+      await evaluate(`(() => { const index = window.__pendingThemes.findIndex(candidate => candidate.owner === ${JSON.stringify(owner)}); const item = window.__pendingThemes.splice(index, 1)[0]; item.resolve(new Response(JSON.stringify({ account_id:item.owner, value:{ name:${JSON.stringify(name)}, colors:{ bg:'#191A1E', fg:'#FFF4D6', panel:'#25272C', border:'#555A62', red:${JSON.stringify(red)} } } }), { headers:{'content-type':'application/json'} })); return true; })()`);
     };
     await settle('A', 'clanker-dark', '#AA1111');
     await until('window.__hydrations.length >= 1', 'initial hydration');
@@ -155,5 +155,74 @@ test('account hydration ignores stale responses across A to B to A switches', as
     await until('window.__hydrations.length >= 4', 'final A hydration event');
     assert.equal(await evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--red').trim()`), '#AA1111');
     assert.deepEqual(await evaluate(`window.__hydrations.map(item => item.accountId)`), ['A', 'B', 'B', 'A']);
+  });
+});
+
+test('account default and browser override stay isolated across accounts', async () => {
+  const page = `<!doctype html><body><input id="theme-browser-override" type="checkbox">
+    <div id="theme-login-option" hidden><input id="theme-login-enabled" type="checkbox"></div><small id="theme-scope-status"></small>
+    <script>window.writes=[]; window.owner='A'; window.offline=false; window.themes={A:{name:'clanker-light'},B:{name:'forest',version:2}};
+      window.fetch=async (url, options={}) => { const path=new URL(url, location.href).pathname;
+        let payload={}; if (path==='/api/auth/status') payload={username:owner,account_id:owner};
+        if (path==='/api/prefs/theme') {
+          if (options.method==='PUT') {if (offline) return new Response('{}',{status:503});const body=JSON.parse(options.body); writes.push(body); themes[body.expected_account_id]=body.value;}
+          payload={account_id:owner,value:themes[owner],can_publish_login:owner==='A',login_enabled:true};
+        }
+        return new Response(JSON.stringify(payload),{headers:{'content-type':'application/json'}});
+      };
+    </script><script type="module">window.theme=(await import('/static/js/theme.js')).default;</script></body>`;
+  await withCopalBrowser({page}, async ({evaluate, until}) => {
+    const current = () => evaluate("theme.getSaved()?.name");
+    await until("window.theme && theme.getSaved()?.name === 'clanker-light'");
+    await evaluate("theme.applyTheme('paper')");
+    await until("writes.length===1 && !localStorage.getItem('openclank-theme:scope:A:pending')");
+    await evaluate("document.querySelector('#theme-browser-override').click(); theme.applyTheme('midnight')");
+    assert.equal(await current(), 'midnight');
+    assert.equal(await evaluate("writes.length"), 1);
+    assert.equal(await evaluate("JSON.parse(localStorage.getItem('openclank-theme:scope:A')).name"), 'paper');
+    const switchTo = account => evaluate(`window.owner=${JSON.stringify(account)}; document.dispatchEvent(new CustomEvent('openclank:auth-context-changed',{detail:{username:owner,accountId:owner}}))`);
+    await switchTo('B');
+    await until("theme.getSaved()?.name === 'forest'");
+    assert.equal(await evaluate("document.querySelector('#theme-browser-override').checked"), false);
+    assert.equal(await evaluate("document.querySelector('#theme-login-option').hidden"), true);
+    await switchTo('A');
+    await until("theme.getSaved()?.name === 'midnight'");
+    await evaluate("document.querySelector('#theme-browser-override').click()");
+    assert.equal(await current(), 'paper');
+    assert.equal(await evaluate("writes.length"), 1);
+    await evaluate("window.offline=true; theme.applyTheme('dark')");
+    await until("JSON.parse(localStorage.getItem('openclank-theme:scope:A:pending')).name==='dark'");
+    await evaluate("window.offline=false; window.dispatchEvent(new Event('online'))");
+    await until("writes.length===2 && !localStorage.getItem('openclank-theme:scope:A:pending')");
+    assert.equal(await evaluate("themes.A.name"), 'dark');
+    await evaluate("document.querySelector('#theme-browser-override').click()");
+    assert.equal(await current(), 'midnight');
+    assert.equal(await evaluate("writes.length"), 2);
+  });
+});
+
+test('login applies only projected appearance and falls back without owner data', async () => {
+  const page = `<!doctype html><html data-public-login-theme="true"><body>
+    <script>window.themeReads=[]; window.fetch=async url=>{themeReads.push(String(url)); throw Error('Offline');}; localStorage.setItem('openclank-theme',JSON.stringify({name:'forest'}));</script>
+    <script type="module">const theme=await import('/static/js/theme.js'); window.loginTheme=theme.applyCanonicalLoginTheme; window.readControl=theme.getBackgroundEffectControlValue;
+      loginTheme(JSON.stringify({name:'clanker-light',pattern:'dots',effectColor:'#AABBCC',colors:{bg:'url(https://outside.test)',red:'#123456'}}));
+    </script></body></html>`;
+  await withCopalBrowser({page}, async ({evaluate, until}) => {
+    await until("document.body.classList.contains('bg-pattern-dots')");
+    assert.equal(await evaluate("document.documentElement.style.getPropertyValue('--bg')"), '#F3EEDB');
+    assert.equal(await evaluate("document.documentElement.style.getPropertyValue('--red')"), '#123456');
+    assert.deepEqual(await evaluate("themeReads"), []);
+    await evaluate(`loginTheme(JSON.stringify({name:'paper', pattern:'clanker-routefield', font:'serif',
+      density:'compact', frosted:true, advanced:{brandColor:'#33AA22'},
+      controls:{'clanker-routefield':{speed:65}}}))`);
+    await until("document.querySelector('#clanker-routefield-canvas')?.isConnected");
+    assert.equal(await evaluate("readControl('clanker-routefield','speed')"), 65);
+    assert.equal(await evaluate("document.body.classList.contains('theme-frosted')"), true);
+    assert.equal(await evaluate("document.documentElement.classList.contains('density-compact')"), true);
+    assert.equal(await evaluate("document.documentElement.style.getPropertyValue('--brand-color')"), '#33AA22');
+    assert.deepEqual(await evaluate("themeReads"), []);
+    await evaluate("loginTheme('unavailable')");
+    assert.equal(await evaluate("document.documentElement.style.getPropertyValue('--bg')"), '#191A1E');
+    assert.equal(await evaluate("document.body.classList.contains('bg-pattern-clanker-signal-weave')"), true);
   });
 });

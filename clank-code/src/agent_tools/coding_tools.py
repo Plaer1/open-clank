@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import tempfile
 from typing import Any, Dict, List
 
 from src.constants import DATA_DIR
@@ -12,6 +13,27 @@ _TODO_DIR = os.path.join(DATA_DIR, "agent_todos")
 def _safe_session_id(value: str) -> str:
     value = value or "current"
     return re.sub(r"[^A-Za-z0-9_.-]+", "_", value)[:120] or "current"
+
+
+def chat_todo_page(session_id: str) -> dict:
+    """Read the host todowrite list after the caller has verified chat ownership."""
+    if not session_id or _safe_session_id(session_id) != session_id:
+        return {}
+    path = os.path.join(_TODO_DIR, session_id + ".json")
+    try:
+        with open(path, encoding="utf-8") as source:
+            if os.fstat(source.fileno()).st_size > 1024 * 1024:
+                return {}
+            saved = json.load(source)
+        rows = saved["todos"]
+        if not isinstance(rows, list):
+            return {}
+        return {"items": [{"title": item["content"][:512], "status": item["status"]} for item in rows[:50]],
+                "partial": len(rows) > 50}
+    except FileNotFoundError:
+        return {"items": [], "partial": False}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
 
 
 class TodoWriteTool:
@@ -53,8 +75,15 @@ class TodoWriteTool:
         session_id = _safe_session_id(str(ctx.get("session_id") or args.get("session_id") or "current"))
         os.makedirs(_TODO_DIR, exist_ok=True)
         path = os.path.join(_TODO_DIR, f"{session_id}.json")
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump({"todos": normalized}, f, ensure_ascii=False, indent=2)
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=_TODO_DIR, delete=False) as f:
+                temporary = f.name
+                json.dump({"todos": normalized}, f, ensure_ascii=False, indent=2)
+            os.replace(temporary, path)
+        finally:
+            if temporary and os.path.exists(temporary):
+                os.unlink(temporary)
 
         lines = []
         for item in normalized:

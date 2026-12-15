@@ -125,12 +125,12 @@ const anthropicMessages = (tools: Record<string, any>) =>
   outbound(tools, anthropicReply, (fetch) => createAnthropic({ apiKey: "test-key", fetch })("claude-sonnet-4"))
 
 describe("function tools reach the OpenAI Responses API with an explicit strict: false", () => {
-  test("CONTROL: untransformed tools omit `strict` entirely (the defect)", async () => {
+  test("CONTROL: AI SDK 7 emits strict false for untransformed tools", async () => {
     const body = await openaiResponses(toolset())
     expect(body.tools).toHaveLength(2)
     // Proof of the mechanism, and proof this test would catch a regression:
-    // omitting the field is what made the backend treat these as strict.
-    for (const entry of body.tools) expect(entry).not.toHaveProperty("strict")
+    // SDK 7 supplies the formerly missing serialization default.
+    for (const entry of body.tools) expect(entry.strict).toBe(false)
   })
 
   test("every tool ships `strict: false` after ProviderTransform.tools", async () => {

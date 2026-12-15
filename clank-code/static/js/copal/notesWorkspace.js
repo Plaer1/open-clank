@@ -177,8 +177,27 @@ function makeGroup(leaves = [], source = {}) {
   };
 }
 
+const editorViews = new Set(['files', 'text', 'graph', 'wiki']);
+
+// Wiki articles carry a document ID. The Wiki library tab does not.
+export function editorTabView(leaf) {
+  return leaf && leaf.docId == null && editorViews.has(leaf.view) ? leaf.view : null;
+}
+
+function makeEditorLeaf(view, id = nextId(view + '-tab')) {
+  return { type:'leaf', id, docId:null, view, pinned:false };
+}
+
 function normalizeLeaf(raw, docsById, usedLeafIds, usedViewIds) {
-  if (!raw || raw.type !== 'leaf' || typeof raw.docId !== 'string') return null;
+  if (!raw || raw.type !== 'leaf') return null;
+  if (editorTabView(raw)) {
+    const id = typeof raw.id === 'string' && raw.id.startsWith(raw.view + '-tab-') && /^[a-z0-9-]{1,96}$/.test(raw.id) && !usedLeafIds.has(raw.id)
+      ? raw.id : undefined;
+    const leaf = makeEditorLeaf(raw.view, id);
+    usedLeafIds.add(leaf.id);
+    return leaf;
+  }
+  if (typeof raw.docId !== 'string') return null;
   const doc = docsById.get(raw.docId);
   if (!doc) return null;
   const leaf = makeLeaf(doc, raw);
@@ -244,7 +263,7 @@ function createEmptyWorkspace(fallbackDoc) {
   const leaf = fallbackDoc ? makeLeaf(fallbackDoc) : null;
   const root = makeGroup(leaf ? [leaf] : []);
   return {
-    version:NOTES_WORKSPACE_VERSION, root, activeLeafId:leaf?.id || null,
+    version:NOTES_WORKSPACE_VERSION, root, activeLeafId:leaf?.id || null, recentFilesTabs:[],
     left:{ open:true, width:224, tab:'files', sort:'name', expanded:[], selected:[], showDotFolders:false, resourceRoot:null, folderWorkspaceRoot:null, folderWorkspaceId:'', folderWorkspaceExplicit:false, copalWorkspacePinned:false, copalFolderRoot:[], binderContext:null, resourceRows:[], resourceCursor:null, resourceQuery:'' },
     right:{ open:false, width:280, tab:'properties', pinnedDocId:null },
     panels:defaultPanels(), settings:normalizeNotesSettings(), bookmarks:[], recent:leaf ? [leaf.docId] : [], closed:[], closedImageRecovery:{},
@@ -313,7 +332,7 @@ export function normalizeNotesWorkspace(raw, docs = [], selected = null) {
     else root = makeGroup([leaf]);
     leaves = flattenLeaves(root, []);
   }
-  const requested = leaves.find((leaf) => leaf.docId === selected);
+  const requested = selected ? leaves.find((leaf) => leaf.docId === selected) : null;
   const active = requested?.id || (leaves.some((leaf) => leaf.id === raw.activeLeafId) ? raw.activeLeafId : leaves[0]?.id || null);
   if (requested) {
     const activateGroup = (node) => {
@@ -336,6 +355,7 @@ export function normalizeNotesWorkspace(raw, docs = [], selected = null) {
     version: NOTES_WORKSPACE_VERSION,
     root,
     activeLeafId:active,
+    recentFilesTabs:uniqueStrings(raw.recentFilesTabs).filter(id => leaves.some(leaf => leaf.id === id && leaf.view === 'files')),
     left: {
       open:left.open !== false,
       width:safeNumber(left.width, 224, 150, 420),
@@ -408,8 +428,32 @@ export function activateWorkspaceLeaf(workspace, groupId, leafId) {
   group.activeLeafId = leafId;
   workspace.activeLeafId = leafId;
   const leaf = findWorkspaceLeaf(workspace, leafId);
-  if (leaf) workspace.recent = [leaf.docId, ...workspace.recent.filter((id) => id !== leaf.docId)].slice(0, 40);
+  if (leaf?.view === 'files') workspace.recentFilesTabs = [leaf.id, ...(workspace.recentFilesTabs || []).filter(id => id !== leaf.id)];
+  if (leaf?.docId) workspace.recent = [leaf.docId, ...workspace.recent.filter((id) => id !== leaf.docId)].slice(0, 40);
   return true;
+}
+
+export function openWorkspaceFiles(workspace, options) {
+  return openWorkspaceEditorView(workspace, 'files', options);
+}
+
+export function openWorkspaceEditorView(workspace, view, { groupId, newTab = false } = {}) {
+  if (!editorViews.has(view)) return null;
+  const group = groupId ? findWorkspaceGroup(workspace, groupId)
+    : groupForLeaf(workspace, workspace.activeLeafId) || workspaceGroups(workspace)[0];
+  if (!group) return null;
+  const active = group.tabs.find(leaf => leaf.id === group.activeLeafId && editorTabView(leaf) === view);
+  const recentFiles = view === 'files' && !newTab && !groupId
+    ? (workspace.recentFilesTabs || []).map(id => findWorkspaceLeaf(workspace, id)).find(leaf => leaf?.view === 'files')
+    : null;
+  const matches = leaf => editorTabView(leaf) === view;
+  const searchOtherPanes = !groupId || view === 'graph' || view === 'wiki';
+  const existing = (view !== 'files' || !newTab) && (recentFiles || active
+    || group.tabs.findLast(matches) || (searchOtherPanes && workspaceLeaves(workspace).findLast(matches)));
+  const leaf = existing || makeEditorLeaf(view);
+  if (!existing) group.tabs.push(leaf);
+  activateWorkspaceLeaf(workspace, (existing ? groupForLeaf(workspace, leaf.id) : group).id, leaf.id);
+  return leaf;
 }
 
 // Explicit navigation intent for document opens. `current` replaces the
@@ -450,7 +494,7 @@ export function openWorkspaceDocument(workspace, doc, options = {}) {
     const active = group.tabs.find((item) => item.id === group.activeLeafId) || group.tabs[0] || null;
     // Pinned leaves keep their document (close paths skip pins the same way);
     // fall through to find-or-create instead of evicting a pin.
-    if (active && !active.pinned) {
+    if (active?.docId && !active.pinned) {
       if (active.docId === doc.id) {
         // Same-document current keeps the leaf's selection and scroll; only an
         // explicit mode request may change presentation.
@@ -526,14 +570,32 @@ function replaceNode(node, wantedId, replacement) {
 export function splitWorkspaceGroup(workspace, groupId, doc, orientation = 'horizontal') {
   const group = findWorkspaceGroup(workspace, groupId);
   if (!group) return null;
-  const leaf = makeLeaf(doc);
+  return appendSplit(workspace, group, makeLeaf(doc), orientation);
+}
+
+/** Give the sibling its own view while retaining the shared document buffer. */
+export function splitWorkspaceLeaf(workspace, groupId, leafId, doc, orientation) {
+  const group = findWorkspaceGroup(workspace, groupId);
+  const source = group?.tabs.find(tab => tab.id === leafId);
+  if (!source) return null;
+  const view = editorTabView(source);
+  if (view) {
+    // Graph and Wiki each own one live renderer. Keep it in the original pane.
+    return appendSplit(workspace, group, makeEditorLeaf(view === 'files' ? 'files' : 'text'), orientation);
+  }
+  if (!doc || source.docId !== doc.id) return null;
+  const leaf = makeLeaf(doc, {mode:source.mode, rawSource:source.rawSource, scrollTop:source.scrollTop});
+  if (source.selection) leaf.selection = structuredClone(source.selection);
+  return appendSplit(workspace, group, leaf, orientation);
+}
+
+function appendSplit(workspace, group, leaf, orientation) {
   const sibling = makeGroup([leaf]);
   workspace.root = replaceNode(workspace.root, group.id, {
     type:'split', id:nextId('split'), orientation:orientation === 'vertical' ? 'vertical' : 'horizontal',
     children:[group, sibling], sizes:[50, 50],
   });
-  workspace.activeLeafId = leaf.id;
-  workspace.recent = [doc.id, ...workspace.recent.filter((id) => id !== doc.id)].slice(0, 40);
+  activateWorkspaceLeaf(workspace, sibling.id, leaf.id);
   return leaf;
 }
 
@@ -556,7 +618,8 @@ export function closeWorkspaceLeaf(workspace, leafId, {remember = true, pruneRec
   if (!group || !leaf || leaf.pinned) return null;
   const index = group.tabs.indexOf(leaf);
   group.tabs.splice(index, 1);
-  if (remember) workspace.closed = [leaf.docId, ...workspace.closed.filter((id) => id !== leaf.docId)].slice(0, 20);
+  if (leaf.view === 'files') workspace.recentFilesTabs = (workspace.recentFilesTabs || []).filter(id => id !== leafId);
+  if (remember && leaf.docId) workspace.closed = [leaf.docId, ...workspace.closed.filter((id) => id !== leaf.docId)].slice(0, 20);
   if (pruneRecovery) pruneClosedImageRecovery(workspace);
   if (group.activeLeafId === leafId) group.activeLeafId = group.tabs[Math.min(index, group.tabs.length - 1)]?.id || null;
   workspace.root = pruneNode(workspace.root);
@@ -769,7 +832,7 @@ export function commitWorkspaceClose(workspace,next) {
     }
     return leaf;
   });
-  for (const field of ['root','activeLeafId','recent','closed','closedImageRecovery']) workspace[field]=next[field];
+  for (const field of ['root','activeLeafId','recent','recentFilesTabs','closed','closedImageRecovery']) workspace[field]=next[field];
   if (!next.activeLeafId) clearExplorerBinding(workspace.left);
   if (next[UNKNOWN_WORKSPACE_STATE]) Object.defineProperty(workspace, UNKNOWN_WORKSPACE_STATE,
     {value:next[UNKNOWN_WORKSPACE_STATE],configurable:true});

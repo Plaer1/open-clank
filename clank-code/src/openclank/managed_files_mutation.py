@@ -84,7 +84,7 @@ async def dispatch(bridge, params):
         workspace = worker._bridge.mapped_session_workspace(chat) if worker and chat else None
         session = manager.get_session(chat) if manager and chat else None
         if (not auth or not barrier or not worker or not holder or type(generation) is not int or process is None
-                or not workspace or not session or session.owner != owner or getattr(session,'incognito',False)
+                or not isinstance(workspace_id,str) or not workspace or not session or session.owner != owner or getattr(session,'incognito',False)
                 or getattr(session,'archived',False) or binding.get('owner') != owner
                 or chat != entry.get('stableChatID') or workspace_id != entry.get('authorityWorkspaceID')): return refused
         frozen_binding = dict(binding)
@@ -98,7 +98,7 @@ async def dispatch(bridge, params):
                     or worker._bridge is not bridge or worker._proc is not process or not worker.is_alive()
                     or bridge._managed_provider_generation != holder or getattr(getattr(worker,'_managed_callbacks',None),'holder_id',None) != holder
                     or worker.installed_generation != generation or manager.get_session(chat) is not session or session.owner != owner
-                    or getattr(session,'workspace_id',None) != workspace_id or getattr(session,'incognito',False) or getattr(session,'archived',False)
+                    or (getattr(session,'workspace_id',None) or '') != workspace_id or getattr(session,'incognito',False) or getattr(session,'archived',False)
                     or await bridge._handle_session_binding_read({'sessionID':root}) != frozen_binding): return False
                 async with bridge._managed_execution_lock:
                     if (bridge._managed_actor_turns.get(key) is not entry or entry.get('state') != 'active'
@@ -116,7 +116,7 @@ async def dispatch(bridge, params):
                             and worker.is_alive() and bridge._managed_provider_generation == holder
                             and getattr(getattr(worker,'_managed_callbacks',None),'holder_id',None) == holder
                             and worker.installed_generation == generation and manager.get_session(chat) is session
-                            and session.owner == owner and getattr(session,'workspace_id',None) == workspace_id
+                            and session.owner == owner and (getattr(session,'workspace_id',None) or '') == workspace_id
                             and not getattr(session,'incognito',False) and not getattr(session,'archived',False))
             except Exception:
                 return False

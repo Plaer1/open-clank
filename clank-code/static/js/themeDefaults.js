@@ -100,7 +100,7 @@ const darkControls = {
   "clanker-matrix-rain": {
     "advancedSettings": true,
     "splashQuantity": 4,
-    "splashRainSpeed": 1.6,
+    "splashRainSpeed": 0.33,
     "splashRainFlicker": 0.27,
     "splashRainSpread": 1,
     "splashRainDown": true,
@@ -121,7 +121,7 @@ const darkControls = {
   "clanker-emoji-rain": {
     "advancedSettings": false,
     "splashQuantity": 4,
-    "splashRainSpeed": 1.6,
+    "splashRainSpeed": 0.33,
     "splashRainFlicker": 0.27,
     "splashRainSpread": 1,
     "splashRainDown": true,
@@ -141,7 +141,7 @@ const darkControls = {
 
 export const CLANKER_THEME_DEFAULTS = Object.freeze({
   'clanker-dark': { pattern:'clanker-signal-weave', effectColor:'#62C7E8', intensity:0.2, size:1.8, controls:darkControls },
-  'clanker-light': { pattern:'clanker-kene-weave', effectColor:'#2469D8', intensity:0.70, size:1.8, controls:{
+  'clanker-light': { pattern:'clanker-kene-weave', effectColor:'#2469D8', intensity:0.25, size:1.8, controls:{
     'clanker-kene-weave': { advancedSettings:true, snakeCount:7, snakeSpeed:100,
       shorterLastLonger:true, shorterLifetimeScale:135, longerDisappearSooner:true, longerLifetimeScale:65 },
     'clanker-emoji-drift':darkControls['clanker-emoji-drift'],

@@ -1,6 +1,7 @@
 # Read a graph without mistaking layout for data
 
-- Graph visualizations expose relationships. Layout, fit and reset alter the view, not the underlying records.
+A graph draws records as points and their relationships as lines. Moving points or fitting the graph to the window can make it easier to read. Inspect a record or relationship to check what the underlying data says.
+
 - Graph owns the relevant Graph/Galaxy/Mind modes; historical names do not establish separate current launchers.
 
 **Offline graph:** nodes A (open) and B (done). Edge A → B comes from a reference in A. Filter status=open hides B. Clearing the filter reveals B and the edge. Fit camera brings visible nodes into view without creating or deleting records.

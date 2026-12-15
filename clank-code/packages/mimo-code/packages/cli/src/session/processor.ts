@@ -17,6 +17,7 @@ import { readReadViewProfile } from "./tool-view-read"
 import type { ActorExecutionIdentity } from "@/actor/turn"
 import { captureToolTiming, isAdmittedToolTimingTurn, type ToolTimingCapture } from "./tool-timing"
 import { ManagedProvider } from "@/acp/managed-provider"
+import { nativeIngressForTurn } from "@/provider/native-driver-ingress"
 import { deferredFilesMutate, deferredOrdinaryFilesMutate } from "@/mcp/files-mutate"
 import { emitMalformedDiagnostic, hasMalformedResponse, hasObservedMalformedResponse } from "@/provider/logging-transport"
 import { Cause, Deferred, Effect, Exit, Fiber, Layer, Context, Scope } from "effect"
@@ -219,7 +220,9 @@ export interface Handle {
     output: unknown,
     providerMetadata?: Record<string, any>,
   ) => Effect.Effect<void>
-  readonly process: (streamInput: LLM.StreamInput, rebuildAlternative?: (context: ManagedProvider.OwnedAlternativeRebuild) => Effect.Effect<LLM.StreamInput, unknown>) => Effect.Effect<Result>
+  readonly process: (streamInput: LLM.StreamInput,
+    rebuildAlternative?: (context: ManagedProvider.OwnedAlternativeRebuild) => Effect.Effect<LLM.StreamInput, unknown>,
+    rebuildNativeAlternative?: (model: Provider.Model) => Effect.Effect<LLM.StreamInput, unknown>) => Effect.Effect<Result>
   /**
    * Replay a pre-selected candidate (max mode): synthesize the stream events a
    * real model call would have produced for the winner — reasoning, text, then
@@ -344,14 +347,14 @@ export const layer: Layer.Layer<
         const host = ManagedProvider.currentActorHostContext(sessionID, actorID, executionRevision)
         const issuer = ManagedProvider.currentActorToolTimingIssuer(sessionID, actorID, executionRevision, rootOperationID)
         if (!host || typeof host.ownerAccountID !== "string" || !host.ownerAccountID || typeof host.chatID !== "string" || !host.chatID
-            || typeof host.workspaceID !== "string" || !host.workspaceID || !issuer
+            || (host.workspaceID !== undefined && typeof host.workspaceID !== "string") || !issuer
             || !isAdmittedToolTimingTurn(actor, {sessionID,actorID,executionRevision,rootOperationID,innerTurnID})) return
-        const accountID = host.ownerAccountID, hostChatID = host.chatID, workspaceID = host.workspaceID
+        const accountID = host.ownerAccountID, hostChatID = host.chatID, workspaceID = host.workspaceID ?? ""
         let admittedAction: string | undefined
         const current = (allowClosed: boolean) => {
           const actual = ManagedProvider.currentActorHostContext(sessionID, actorID, executionRevision)
           return observedStep === step && session.changeCaptureMembership === changeCaptureMembership && input.sessionID === sessionID && input.assistantMessage.id === messageID && step.id === stepID && (allowClosed || !step.closed) && isAdmittedToolTimingTurn(actor, {sessionID,actorID,executionRevision,rootOperationID,innerTurnID}) && !!actual
-            && actual.ownerAccountID === accountID && actual.workspaceID === workspaceID && actual.chatID === hostChatID
+            && actual.ownerAccountID === accountID && (actual.workspaceID ?? "") === workspaceID && actual.chatID === hostChatID
             && ManagedProvider.currentActorToolTimingIssuer(sessionID, actorID, executionRevision, rootOperationID) === issuer
         }
         const begin = async (actionID: string) => {
@@ -1113,7 +1116,7 @@ export const layer: Layer.Layer<
                 const bound = step.binding
                 yield* session.changeCaptureMembership(bound, {kind:"seal"}, () => {
                   const current = ManagedProvider.currentActorHostContext(bound.sessionID,bound.actorID,bound.executionRevision)
-                  return observedStep === step && !!current && current.ownerAccountID === bound.accountID && current.chatID === bound.hostChatID && current.workspaceID === bound.workspaceID &&
+                  return observedStep === step && !!current && current.ownerAccountID === bound.accountID && current.chatID === bound.hostChatID && (current.workspaceID ?? "") === bound.workspaceID &&
                     isAdmittedToolTimingTurn(ctx.actorExecution, { sessionID:bound.sessionID, actorID:bound.actorID, executionRevision:bound.executionRevision, rootOperationID:bound.rootOperationID, innerTurnID:bound.innerTurnID }) && !!ManagedProvider.currentActorToolTimingIssuer(bound.sessionID,bound.actorID,bound.executionRevision,bound.rootOperationID)
                 }).pipe(Effect.ignore)
               }
@@ -1326,7 +1329,11 @@ export const layer: Layer.Layer<
         // exits.
       })
 
-      const process = Effect.fn("SessionProcessor.process")(function* (streamInput: LLM.StreamInput, rebuildAlternative?: (context: ManagedProvider.OwnedAlternativeRebuild) => Effect.Effect<LLM.StreamInput, unknown>) {
+      const process = Effect.fn("SessionProcessor.process")(function* (
+        streamInput: LLM.StreamInput,
+        rebuildAlternative?: (context: ManagedProvider.OwnedAlternativeRebuild) => Effect.Effect<LLM.StreamInput, unknown>,
+        rebuildNativeAlternative?: (model: Provider.Model) => Effect.Effect<LLM.StreamInput, unknown>,
+      ) {
         slog.info("process")
         replaying = false
         outputAttempt = streamInput.sourceAttempt
@@ -1518,7 +1525,8 @@ export const layer: Layer.Layer<
             // that order by events discard the retried content for good.
             const resetStep = Effect.fnUntraced(function* (parts: MessageV2.Part[]) {
               for (const part of parts) {
-                if (part.type === "retry") continue
+                // Elicitation records are evidence of what was agreed to; keep them.
+                if (part.type === "retry" || part.type === "elicitation") continue
                 yield* session.removePart({
                   sessionID: ctx.sessionID,
                   messageID: ctx.assistantMessage.id,
@@ -1610,7 +1618,26 @@ export const layer: Layer.Layer<
                 ctx.stepPartIds = []
               }),
             ),
-            (attemptEffect) => ManagedProvider.enabled() ? managedRetry(attemptEffect, 0) : attemptEffect.pipe(Effect.retry(
+            (attemptEffect) => {
+              const native = nativeIngressForTurn(ctx.sessionID, streamInput.model.providerID, streamInput.model.id, actor?.actorID)
+              const recordPrimaryTerminal = native?.recordFallbackTerminal
+              if (recordPrimaryTerminal) return attemptEffect.pipe(Effect.catch(error => Effect.gen(function* () {
+                if (!ctx.retrySafe || !rebuildNativeAlternative) return yield* Effect.fail(error)
+                const alternate = yield* Effect.promise(() => recordPrimaryTerminal(error).catch(() => undefined))
+                if (!alternate || alternate.signal.aborted || !ctx.retrySafe) return yield* Effect.fail(error)
+                const rebuilt = yield* rebuildNativeAlternative(alternate.model)
+                if (alternate.signal.aborted || rebuilt.user.id !== streamInput.user.id ||
+                  rebuilt.sessionID !== streamInput.sessionID || rebuilt.model !== alternate.model) return yield* Effect.fail(error)
+                ctx.model = rebuilt.model
+                ctx.assistantMessage.providerID = rebuilt.model.providerID
+                ctx.assistantMessage.modelID = rebuilt.model.id
+                ctx.assistantMessage.variant = rebuilt.user.model.variant
+                yield* session.updateMessage(ctx.assistantMessage)
+                streamInput = rebuilt
+                return yield* attemptEffect
+              })))
+              if (native) return attemptEffect
+              return ManagedProvider.enabled() ? managedRetry(attemptEffect, 0) : attemptEffect.pipe(Effect.retry(
               SessionRetry.policy({
                 parse,
                 phase: "stream",
@@ -1671,7 +1698,8 @@ export const layer: Layer.Layer<
                       .pipe(Effect.ignore)
                   }),
               }),
-            )),
+              ))
+            },
             (retried) => (input.awaitNewInput ? Effect.raceFirst(retried, supersede(input.awaitNewInput)) : retried),
             Effect.catch((e) =>
               Effect.gen(function* () {

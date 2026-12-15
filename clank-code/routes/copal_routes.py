@@ -111,6 +111,10 @@ _COPAL_IMPORT_MAX_COMPRESSION_RATIO = 250
 _ATTACHMENT_LIFECYCLE_PREFIX = "__copal_attachment_lifecycle__"
 _ATTACHMENT_PENDING_RETENTION_SECONDS = 60 * 60
 _DOCUMENT_ACTION_PREFIX = ".copal/document-actions/"
+_JOURNAL_INDEX_EXCLUDED_KINDS = frozenset({
+    "planning", "calendar-projection", "treehouse-state", "copal-operation",
+    "copal-tracks", "copal-event", "copal-migration", "compatibility",
+})
 
 
 def _is_asset_kind(kind: Any) -> bool:
@@ -343,9 +347,52 @@ def _actor_account_id(request: Request) -> str | None:
     return None
 
 
+def _linked_note_view(document: dict[str, Any]) -> dict[str, Any]:
+    result = _note_view(document)
+    if result.get("kind") == "markdown" and result.get("storage") == "files":
+        source = result.get("text")
+        if isinstance(source, str) and source.find("[", 0, 262144) >= 0:
+            from itertools import islice
+            from src.openclank.document_journeys import references
+
+            relations = list(result.get("relations") or [])
+            offset, line = 0, 1
+            for ref in islice(references(source[:262144]), 256):
+                line += source.count("\n", offset, ref["start"])
+                offset = ref["start"]
+                target, _, fragment = ref["target"].partition("#")
+                if not target and fragment:
+                    relations.append({"kind": "embed" if source[offset] == "!" else "link", "origin": "body",
+                                      "target": "#", "targetDocumentId": result["id"], "fragment": fragment, "sourceLine": line})
+                    continue
+                if not target or len(ref["target"]) > 2048 or re.match(r"^(?:[a-z][a-z0-9+.-]*:|//)", target, re.I):
+                    continue
+                relations.append({
+                    "kind": "embed" if source[ref["start"]] == "!" else "link",
+                    "origin": "body", "target": target, "fragment": fragment, "sourceLine": line,
+                })
+            if relations:
+                result = {**result, "relations": relations}
+    return result
+
+
+def _graph_row(document, query=""):
+    view = _linked_note_view(document)
+    keys = ("id", "name", "head", "kind", "corpus", "tags", "relations", "links", "properties",
+            "builtin", "hidden", "recordKind", "product", "storage", "note_error", "recoveryState",
+            "sourceFormat", "readOnly", "officialArticleId", "format")
+    row = {key: view[key] for key in keys if key in view}
+    body = view.get("text")
+    if isinstance(body, str):
+        row["_plainMarkdown"] = not body.lstrip("\ufeff \t\r\n").startswith("---")
+        if query and query in body.casefold():
+            row["_queryMatch"] = True
+    return row
+
+
 def _resource_view(request: Request, scope: dict[str, str], document: dict[str, Any]) -> dict[str, Any]:
     """Attach server-issued equality metadata without changing access authority."""
-    result = _note_view(document)
+    result = _linked_note_view(document)
     account_id = _actor_account_id(request)
     # Legacy embedders without immutable account metadata can keep using their
     # existing routes, but must not mint a cross-app identity from a username.
@@ -1002,6 +1049,30 @@ def _future_schema_version(record: Any) -> int | None:
 
 
 def _note_view(document: dict[str, Any]) -> dict[str, Any]:
+    if document.get("kind") == "markdown":
+        source = document.get("text")
+        if isinstance(source, str) and source.startswith(("---\n", "---\r\n")):
+            # Ordinary Journal Markdown stays byte-for-byte editable. Read
+            # the bounded header for Graph metadata without converting the note.
+            header = re.match(
+                r"\A---\r?\n(.*?)^---[ \t]*\r?$",
+                source[:65536],
+                re.MULTILINE | re.DOTALL,
+            )
+            if header:
+                try:
+                    properties = yaml.safe_load(header[1])
+                except (yaml.YAMLError, RecursionError, ValueError):
+                    properties = None
+                if isinstance(properties, dict):
+                    tags = {tag for tag in document.get("tags") or [] if isinstance(tag, str)}
+                    for key, value in properties.items():
+                        if isinstance(key, str) and key.casefold() in {"tag", "tags"}:
+                            values = value.split(",") if isinstance(value, str) else value
+                            if isinstance(values, list):
+                                tags.update(tag.strip().lstrip("#") for tag in values if isinstance(tag, str))
+                    if tags:
+                        return {**document, "tags": sorted(tags - {""}, key=lambda tag: (tag.casefold(), tag))}
     if document.get("kind") not in _NOTE_KINDS:
         return document
     if document.get("format") == "copal-note-v1" and document.get("storage") == "database":
@@ -2299,10 +2370,37 @@ def setup_copal_routes(*, policy_repository: FilePolicyRepository | None = None)
         kind: str | None = Query(None, max_length=64),
         corpus: str = Query("all", pattern="^(all|notes|wiki)$"),
         hidden: str = Query("exclude", pattern="^(exclude|include|only)$"),
+        projection: str = Query("full", pattern="^(full|metadata)$"),
+        catalog: str = Query("all", pattern="^(all|journal)$"),
+        directory: str = Query("", max_length=512),
+        sort: str = Query("name", pattern="^(name|modified)$"),
+        cursor: str | None = Query(None, pattern=r"^[0-9]{1,10}$"),
+        snapshot: str | None = Query(None, max_length=128),
+        limit: int = Query(100, ge=1, le=200),
     ):
         scope = _scope(request, workspace)
         if kind and not _KIND.fullmatch(kind):
             raise HTTPException(400, "Invalid document kind")
+        if projection == "metadata":
+            if bool(cursor) != bool(snapshot):
+                raise HTTPException(422, "Metadata pagination requires a cursor and snapshot together")
+            result = await _call(request, "metadata_page", {
+                **scope, "kind": kind, "corpus": corpus, "hidden": hidden,
+                "directory": _name(directory) if directory else "", "query": query,
+                "sort_key": sort, "sort_direction": "desc" if sort == "modified" else "asc",
+                "cursor": cursor, "snapshot": snapshot, "limit": limit, "lean": True,
+                "journal_catalog": catalog == "journal",
+                "exclude_kinds": sorted(_JOURNAL_INDEX_EXCLUDED_KINDS) if catalog == "journal" else [],
+            })
+            # Metadata rows never enter the editable envelope pipeline. Their
+            # ID and exact head are the locator for a separately read body.
+            keys = {"id", "head", "name", "kind", "corpus", "hidden", "size", "owner",
+                    "createdAt", "updatedAt", "readOnly", "builtin", "officialArticleId",
+                    "officialVersion", "officialDigest", "officialReference", "storage", "format", "recordKind"}
+            return {**result, "projection": "metadata", "docs": [
+                {key: value for key, value in document.items() if key in keys}
+                for document in result.get("docs") or []
+            ]}
         result = await _call(request, "index", {**scope, "query": "", "kind": kind, "corpus": corpus})
         documents = [_resource_view(request, scope, document) for document in result.get("docs") or []]
         if kind is None:
@@ -2332,10 +2430,82 @@ def setup_copal_routes(*, policy_repository: FilePolicyRepository | None = None)
         result["docs"] = documents
         return result
 
+    async def projected_graph(request, scope, query=""):
+        from src.openclank.copal_loose import LooseCopalRepository
+        if isinstance(_bridge(request), LooseCopalRepository):
+            return await _call(request, "graph_snapshot", {**scope, "query": query}, timeout=60)
+        snapshot = await _call(request, "reference_snapshot", {**scope, "corpus": "all"}, timeout=60)
+        return {**snapshot, "docs": [_graph_row(row, query.casefold()) for row in snapshot.get("docs", [])]}
+
+    def graph_source(document):
+        if document.get("kind") == "wiki" or document.get("recordKind") == "wikiArticle":
+            return "wiki"
+        return "journal" if document.get("kind") in {"note", "markdown"} else None
+
+    @router.get("/graph/documents")
+    async def linked_graph_documents(request: Request, workspace: str | None = None,
+                                     source: str = Query("journal", pattern="^(journal|wiki)$"),
+                                     query: str = Query("", max_length=256),
+                                     diskCache: bool = True):
+        from src.openclank.document_journeys import indexed_catalogue, resolve_outcome
+        from src.openclank.copal_loose import LooseCopalRepository
+        from services import graph_disk_cache
+        scope = _scope(request, workspace)
+        account = _actor_account_id(request)
+        snapshot = await projected_graph(request, scope, query)
+        bridge = _bridge(request)
+
+        def project():
+            catalogue = indexed_catalogue(snapshot["docs"], snapshot.get("coverage"), graph_read=True)
+            docs = [row for row in catalogue if not row.get("hidden") and graph_source(row) == source]
+            if query:
+                return {"coverage": catalogue.coverage, "matches": [[row["id"], row["head"]] for row in docs if row.get("_queryMatch")]}
+            rows, entries = [], []
+            for doc in docs:
+                row = {key: doc[key] for key in ("id", "head", "name", "kind")}
+                for key in ("tags", "properties", "links", "relations", "builtin", "product", "recordKind"):
+                    if doc.get(key):
+                        row[key] = doc[key]
+                if account:
+                    row["resource"] = {"key": copal_resource_descriptor(doc, owner_account_id=str(account), workspace_id=scope["workspace_id"])["key"]}
+                rows.append(row)
+                locators = {str(link) for link in doc.get("links") or []}
+                for relation in doc.get("relations") or []:
+                    target, fragment = relation.get("target"), relation.get("fragment")
+                    if target and relation.get("origin") != "explicit":
+                        locators.add(("" if target == "#" else target) + ("#" + fragment if fragment else ""))
+                targets = sorted(value for value in locators if value and len(value) <= 2048)
+                if targets:
+                    entries.append({"id": doc["id"], "head": str(doc["head"]), "targets": targets})
+            cache_root = (bridge._vault(scope["owner"], scope["workspace_id"])
+                          if diskCache and account and catalogue.coverage.get("complete") and entries
+                          and isinstance(bridge, LooseCopalRepository) else None)
+            generation = catalogue.coverage.get("generation")
+            resolutions = graph_disk_cache.read(cache_root, account, scope, generation, entries) if cache_root else None
+            if resolutions is None:
+                resolutions = []
+                by_id = {doc["id"]: doc for doc in docs}
+                for entry in entries:
+                    outcomes = []
+                    for locator in entry["targets"]:
+                        status, target = (resolve_outcome(locator, by_id[entry["id"]], catalogue)
+                                          if catalogue.coverage.get("complete") else ("unverified", None))
+                        outcomes.append({"status": status, "targetDocumentId": target["id"] if target else None,
+                                         "targetRevisionId": str(target["head"]) if target else None})
+                    resolutions.append({**entry, "targets": outcomes})
+                if cache_root:
+                    graph_disk_cache.write(cache_root, account, scope, generation, entries, resolutions)
+            verified = [{**entry, "targets": list(zip(entry["targets"], outcomes["targets"]))}
+                        for entry, outcomes in zip(entries, resolutions)]
+            return {"docs": rows, "verified": verified, "coverage": catalogue.coverage}
+
+        return JSONResponse(await asyncio.to_thread(project), headers={"Cache-Control": "private, no-store"})
+
     @router.get("/graph/facets")
     async def graph_facets(
         request: Request,
         workspace: str | None = None,
+        source: str = Query("all", pattern="^(all|journal|wiki)$"),
         category: str = Query("all", pattern="^(all|kinds|folders|tags|properties)$"),
         query: str = Query("", max_length=256),
         offset: int = Query(0, ge=0),
@@ -2357,13 +2527,23 @@ def setup_copal_routes(*, policy_repository: FilePolicyRepository | None = None)
         scope = _scope(request, workspace)
         if property_key is not None and category != "properties":
             raise HTTPException(422, "property_key requires category=properties")
-        result = await _call(request, "index", {**scope, "query": "", "kind": None, "corpus": "all"})
-        documents = [_resource_view(request, scope, document) for document in result.get("docs") or []]
+        from src.openclank.copal_loose import LooseCopalRepository
+        if source == "all" or not isinstance(_bridge(request), LooseCopalRepository):
+            result = await _call(request, "index", {**scope, "query": "", "kind": None, "corpus": "all"})
+            documents = [_resource_view(request, scope, document) for document in result.get("docs") or []]
+        else:
+            projected = await projected_graph(request, scope)
+            if not projected.get("coverage", {}).get("complete"):
+                raise HTTPException(503, "The graph facet catalogue is incomplete")
+            documents = projected["docs"]
         documents = [
             document
             for document in documents
             if not _is_compatibility_kind(document.get("kind")) and document.get("kind") != _OPERATION_KIND
         ]
+
+        if source != "all":
+            documents = [document for document in documents if not document.get("hidden") and graph_source(document) == source]
 
         def _folder(name: str) -> str:
             text = str(name or "")
@@ -2497,7 +2677,7 @@ def setup_copal_routes(*, policy_repository: FilePolicyRepository | None = None)
         # fingerprint so the snapshot is invalidated when the corpus changes.
         revision_material = json.dumps(
             [
-                scope["owner"], scope["workspace_id"],
+                scope["owner"], scope["workspace_id"], source,
                 sorted((document.get("id"), document.get("head")) for document in documents),
                 official_root,
             ],
@@ -3602,6 +3782,17 @@ def setup_copal_routes(*, policy_repository: FilePolicyRepository | None = None)
         from src.openclank.official_docs import official_payloads
         return {"articles": official_payloads()}
 
+    @router.get("/official/credits")
+    async def official_credits(document: str = "ACKNOWLEDGMENTS.md", lang: str = "en"):
+        from src.openclank.official_credits import MISSING, credit_strings, read_credits
+        page = read_credits(document, lang)
+        if page is None:
+            raise HTTPException(404, credit_strings(lang)[MISSING[0]])
+        return Response(page, media_type="text/html", headers={
+            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+            "X-Content-Type-Options": "nosniff",
+        })
+
     @router.get("/official/home")
     async def official_home(request: Request, workspace: str | None = None):
         """The article Help opens first."""
@@ -3620,10 +3811,28 @@ def setup_copal_routes(*, policy_repository: FilePolicyRepository | None = None)
         })
         return result
 
-    @router.get("/documents/{document_id}")
-    async def get_document(document_id: str, request: Request, workspace: str | None = None):
+    @router.post("/documents/read-selected")
+    async def read_selected_documents(payload: dict, request: Request, workspace: str | None = None):
+        """Restore known workspace tabs and history without hydrating the index."""
         scope = _scope(request, workspace)
-        document = await _call(request, "get", {**scope, "id": _doc_id(document_id)})
+        ids = payload.get("ids")
+        if set(payload) != {"ids"} or not isinstance(ids, list) or not 1 <= len(ids) <= 100 or any(not isinstance(value, str) for value in ids):
+            raise HTTPException(422, "Expected up to 100 selected document IDs")
+        result = await _call(request, "read_selected", {**scope, "ids": list(dict.fromkeys(_doc_id(value) for value in ids))})
+        return {"docs": [_resource_view(request, scope, doc) for doc in result["docs"]], "missing": result["missing"]}
+
+    @router.get("/documents/{document_id}")
+    async def get_document(
+        document_id: str, request: Request, workspace: str | None = None,
+        expected_head: str | None = Query(None, min_length=1, max_length=128),
+    ):
+        scope = _scope(request, workspace)
+        args = {**scope, "id": _doc_id(document_id)}
+        if expected_head is not None:
+            args["expected_head"] = expected_head
+        document = await _call(request, "get", args)
+        if expected_head is not None and document.get("head") != expected_head:
+            raise HTTPException(409, detail={"outcome": "stale", "message": "The captured document revision changed."})
         return _resource_view(request, scope, document)
 
     @router.get("/documents/{document_id}/download")
@@ -4463,6 +4672,7 @@ def setup_copal_routes(*, policy_repository: FilePolicyRepository | None = None)
     @router.post("/documents/link-resolutions")
     async def document_link_resolutions(payload: dict, request: Request, workspace: str | None = None):
         from src.openclank.document_journeys import catalogue, resolve_outcome
+        from services import graph_disk_cache
         entries = payload.get("sources") if isinstance(payload, dict) else None
         if not isinstance(entries, list) or len(entries) > 200:
             raise HTTPException(400, "Invalid document resolution request")
@@ -4473,18 +4683,36 @@ def setup_copal_routes(*, policy_repository: FilePolicyRepository | None = None)
                for entry in entries) or sum(len(entry["targets"]) for entry in entries) > 4000:
             raise HTTPException(400, "Invalid document resolution request")
         scope = _scope(request, workspace)
-        docs = await catalogue(_bridge(request), scope)
+        bridge = _bridge(request)
+        docs = await catalogue(bridge, scope, graph_read=True)
+        generation = docs.coverage.get("generation")
+        account = _actor_account_id(request)
+        from src.openclank.copal_loose import LooseCopalRepository
+        cache_root = (
+            bridge._vault(scope["owner"], scope["workspace_id"])
+            if payload.get("diskCache", True) is True and entries and account
+            and docs.coverage.get("complete") and generation and isinstance(bridge, LooseCopalRepository)
+            else None
+        )
+        if cache_root is not None:
+            cached = await asyncio.to_thread(graph_disk_cache.read, cache_root, account, scope, generation, entries)
+            if cached is not None:
+                return {"coverage": docs.coverage, "sources": cached}
         by_id = {str(doc.get("id")): doc for doc in docs}
         results = []
         for entry in entries:
             source = by_id.get(entry["id"])
             current = bool(source and str(source.get("head")) == entry["head"])
+            if not current:
+                cache_root = None
             targets = []
             for target in entry["targets"]:
                 status, resolved = resolve_outcome(target, source, docs) if current and docs.coverage.get("complete") else ("stale" if not current else "unverified", None)
                 targets.append({"status": status, "targetDocumentId": resolved.get("id") if resolved else None,
                                 "targetRevisionId": str(resolved.get("head")) if resolved else None})
             results.append({"id": entry["id"], "head": entry["head"], "targets": targets})
+        if cache_root is not None:
+            await asyncio.to_thread(graph_disk_cache.write, cache_root, account, scope, generation, entries, results)
         return {"coverage": docs.coverage, "sources": results}
 
     @router.get("/documents/{document_id}/neighbors")
@@ -4500,7 +4728,7 @@ def setup_copal_routes(*, policy_repository: FilePolicyRepository | None = None)
         selected = _doc_id(document_id)
         scope = _scope(request, workspace)
         account = _actor_account_id(request)
-        docs = await catalogue(_bridge(request), scope)
+        docs = await catalogue(_bridge(request), scope, graph_read=True)
         try:
             result = await asyncio.to_thread(relation_page, docs, scope, selected, direction, kind, limit, cursor, witness)
         except KeyError as exc:

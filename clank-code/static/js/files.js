@@ -3,7 +3,6 @@ import { isChatResource, dispatchFilesDestination, destinationLabel } from './co
 import { acknowledgeVisible } from './achievementProducer.js';
 import { filesServiceClient } from './filesServiceClient.js';
 import { filesFacadeClient, transferRootsToAsk } from './filesFacadeClient.js';
-import { createOpenClankWindow } from './copal/windows.js';
 import { fileIcon, fileIconKey, glyphIcon } from './langIcons.js';
 import { createResizablePane } from './editor/resizablePane.js';
 import { createExplorerTree } from './editor/explorerTree.js';
@@ -20,7 +19,6 @@ import {
 import { isPreviewable, previewKind, previewMime, readBoundedTextResponse, readIwiPreview, isMetadataInspection, metadataFormatId, metadataDetails, metadataLabel } from './editor/previewModel.js';
 import { acquirePreviewDependencies, createDependencyAcquisitionGuard, isDirectPreviewChild } from './browser/dependencyManifest.js';
 import uiModule from './ui.js';
-import * as Modals from './modalManager.js';
 import {
   createFilesSelectionModel,
   resourceKey,
@@ -92,19 +90,21 @@ const CLANKER_COLLECTION_LABELS = Object.freeze({
 });
 
 const browsers = new Map();
+const splits = new Map();
 let browserSequence = 0;
 let activeBrowser = null;
 let filesClipboard = null;
+let clipboardCapture = 0;
 
 export function createFilesBrowser(options = {}) {
+  if (!options.container) throw new TypeError('Files needs a host container.');
   if (!document.querySelector('[data-files-workbench-style]')) { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = new URL('../css/filesWorkbench.css', import.meta.url).href; link.dataset.filesWorkbenchStyle = ''; document.head.append(link); }
-  let localMenu = null;
   let browserResize = null;
   const readRecoveries = new Map();
   let activeReadRetry = null;
   let readRetryTimer = null;
   let readRetryAttempt = 0;
-  const id = options.id || `files-window-${++browserSequence}`;
+  const id = options.id || `files-pane-${++browserSequence}`;
   const hooks = {};
   const listeners = new AbortController();
   const listen = (target, type, callback, config = {}) => target.addEventListener(type, callback, { ...(typeof config === 'boolean' ? { capture: config } : config), signal: listeners.signal });
@@ -168,6 +168,11 @@ const state = {
   historyRestore: null,
   renderEpoch: 0,
   contextAdapterDispose: null,
+  ready: false,
+  policyRead: null,
+  resumeProjection: null,
+  paused: false,
+  refreshOnResume: false,
 };
 
 const explorerLayout = createExplorerLayout({
@@ -236,7 +241,7 @@ function childPath(directory, name) {
   return base + '/' + child;
 }
 
-function editorResourceAllowed(resource) { return options.surface !== 'editor' || !isChatResource(resource); }
+function editorResourceAllowed(resource) { return Boolean(options.sharedNavigationTarget) || options.surface !== 'editor' || !isChatResource(resource); }
 function confirmPickerEntry(entry) {
   if (!editorResourceAllowed(entry)) { setStatus('Chats belong in Chats or Library, outside Editor.', true); return false; }
   const intent = state.openIntent || 'current'; state.openIntent = 'current';
@@ -883,6 +888,15 @@ function filterTree(query = '') {
   return state.treeFilter;
 }
 
+function openTreeEntry(node) {
+  const target = options.sharedNavigationTarget?.();
+  if (target) return target.openTreeEntry(node);
+  if (options.pickerMode && !(options.sharedNavigationTarget && isChatResource(node))) return confirmPickerEntry(node);
+  if (node.resource_ref && node.capabilities?.includes('open')) return openManagedEntry(node);
+  if (isPreviewable(node, entryPath(node))) return previewEntry(node, entryPath(node));
+  setStatus('Refresh the authorized Files roots before opening this file.', true);
+}
+
 function mountExplorerTree(roots = state.navigationRoots, alternateContainer = null, treeOptions = {}) {
   const container = alternateContainer || state.sidebar?.querySelector('[data-files-tree]');
   if (!container) return null;
@@ -919,27 +933,14 @@ function mountExplorerTree(roots = state.navigationRoots, alternateContainer = n
       options.onSelection?.(node);
       if (node.unavailable) { setStatus('This saved location is unavailable. Retry or remove its shortcut.',true); return; }
       if (isDirectory(node)) {
-        if (node.resource_ref) await openManagedDirectory(node, null);
+        const target = options.sharedNavigationTarget?.();
+        if (node.resource_ref && target) await target.openDirectory(node);
+        else if (node.resource_ref) await openManagedDirectory(node, null);
         else setStatus('Refresh the authorized Files roots before opening this folder.', true);
       }
-      // Preserve Files' desktop convention: a pointer click selects a worktree
-      // file, double-click downloads it, while keyboard Enter activates it.
-      else if (context.trigger === 'keyboard') {
-        if (options.pickerMode) confirmPickerEntry(node);
-        else if (node.resource_ref && node.capabilities?.includes('open')) await openManagedEntry(node);
-        else if (isPreviewable(node, entryPath(node))) await previewEntry(node, entryPath(node));
-        else setStatus('Refresh the authorized Files roots before downloading this file.', true);
-      }
+      else if (context.trigger === 'keyboard') await openTreeEntry(node);
     },
-    onDoubleActivate: node => {
-      if (!isDirectory(node)) {
-        if (options.pickerMode) return confirmPickerEntry(node);
-        if (node.resource_ref && node.capabilities?.includes('open')) return openManagedEntry(node);
-        if (isPreviewable(node, entryPath(node))) return previewEntry(node, entryPath(node));
-        setStatus('Refresh the authorized Files roots before downloading this file.', true);
-      }
-      return null;
-    },
+    onDoubleActivate: node => isDirectory(node) ? null : openTreeEntry(node),
     renderIcon: (node, { expanded }) => fileIcon(
       { ...node, open: isDirectory(node) && expanded },
       15,
@@ -1443,8 +1444,9 @@ function renderWorkspaces() {
       const row = [...container.querySelectorAll('[data-explorer-id]')].find(item => item.dataset.explorerId === context.id);
       if (!row) return;
       const anchor = row.querySelector('[data-explorer-row] [data-explorer-action="workspace-actions"]') || row;
-      const captured = captureTreeCommands(state.workspaceTree, context.id, node);
-      showCapturedFilesMenu(anchor, captured);
+      const owner = options.sharedNavigationTarget?.() || api;
+      const captured = owner.captureTreeCommands(state.workspaceTree, context.id, node);
+      owner.showCapturedFilesMenu(anchor, captured);
     },
   });
 }
@@ -1807,8 +1809,12 @@ function creationCaptureForNode(node) {
   return creationDestinationForNode(node);
 }
 
-async function createFilesResource(kind, captured, isCurrent = () => true) {
-  if (options.pickerMode) { setStatus("This dialog selects resources; creating items is unavailable.", true); return false; }
+async function createFilesResource(kind, captured, isCurrent = () => true, onCreated = null) {
+  const editorFolder = options.surface === 'editor' && options.navigationOnly && captured?.creationDestinationRef && onCreated;
+  if (options.pickerMode && !editorFolder) {
+    setStatus("This dialog selects resources; creating items is unavailable.", true);
+    return false;
+  }
   if (!isCurrent()) return false;
   if (state.contentController) { setStatus('Wait for folder navigation to finish before choosing New.', true); return false; }
   if (!captured?.creationDestinationRef) captured = await pickCreationDestination();
@@ -1922,6 +1928,11 @@ async function createFilesResource(kind, captured, isCurrent = () => true) {
         const message = collision ? `${proposed} already exists. Choose another name.`
           : pending ? 'Creation outcome is not yet confirmed; do not submit it again.' : 'File creation was not committed.';
         throw Object.assign(new Error(message), { code: collision ? 'collision' : String(failedItem.code || failedItem.outcome || 'creation_failed') });
+      }
+      if (onCreated) {
+        if (isCurrent()) await onCreated();
+        setStatus(`Created ${kind}: ${proposed}`);
+        return true;
       }
       const ref = String(response?.resource?.ref || receiptItem?.resource_ref || '');
       const resourceResponse = ref && kind === 'file' ? await filesFacadeClient.stat(ref) : null;
@@ -2107,31 +2118,6 @@ async function importBrowserReportFile(file, { signal = null, isCurrent = () => 
   return { ...(result || {}), submitted:result?.submitted === true };
 }
 
-async function reconcileBrowserReportImport(receiptHandles, { signal = null, isCurrent = () => true } = {}) {
-  if (!Array.isArray(receiptHandles) || !receiptHandles.length) return { unknown:true, receiptHandles:[] };
-  const results = [];
-  for (const handle of receiptHandles) {
-    if (signal?.aborted || !isCurrent()) return { unknown:true, receiptHandles };
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5_000);
-    const abort = () => controller.abort();
-    signal?.addEventListener('abort', abort, { once:true });
-    try {
-      const receipt = await filesFacadeClient.operationReceipt(handle.operationId, { signal:controller.signal, generation:handle.generation });
-      const parsed = importReceiptItem(receipt, handle.itemId, { operationId:handle.operationId, generation:handle.generation });
-      results.push({ ...handle, ...parsed });
-    } catch (error) {
-      results.push({ ...handle, outcome:'unknown', terminal:false, committed:false, error:error?.name || 'receipt_unavailable' });
-    } finally {
-      clearTimeout(timeout);
-      signal?.removeEventListener('abort', abort);
-    }
-  }
-  const pending = results.filter(row => !row.terminal);
-  const committed = results.filter(row => row.committed).length;
-  const rejected = results.filter(row => row.terminal && !row.committed).length;
-  return { committed, rejected, pending:pending.length, receiptHandles:pending, terminal:pending.length === 0, recoveryUnavailable:results.some(row=>row.committed && row.recoveryUnavailable) };
-}
 
 function captureFilesPasteDestination(node) {
   const captured = creationCaptureForNode(node);
@@ -2186,29 +2172,49 @@ function currentContextCopySources(captured) {
   return { model, entries };
 }
 
-function setFilesClipboard(model, kind, current, capturedEntries = null, verifiedRevisions = null) {
+async function setFilesClipboard(model, kind, current, capturedEntries = null) {
   if (!current()) throw new Error('The source Files selection changed; copy the files again.');
   const entries = capturedEntries || model?.selectedEntries() || [];
   if (!entries.length || entries.length > FILES_MAX_DRAG_ITEMS
     || !entries.every(entry => transferCapabilities(entry)[kind])) throw new Error('The selection cannot be copied or cut.');
+  const capture = ++clipboardCapture;
+  const editor = state.shell?.closest('.copal-notes-window');
   // Choosing a Paste target changes the visible selection. Keep the copied
   // selection private, while retaining the original scope and source authority.
   const sourceScope = model.snapshot().scopeKey;
   const sourceKeys = entries.map(entry => resourceKey(entry, model.scope.provider, model.scope));
   const owner = state.owner, workspace = String(state.currentWorkspaceId || copalWorkspace());
-  const policy = filesPolicyGeneration(), lifecycle = state.lifecycleGeneration, content = state.contentGeneration;
+  const policy = filesPolicyGeneration(), account = state.accountId;
+  let lifecycle = state.lifecycleGeneration, content = state.contentGeneration;
   const pane = state.nativeWindow?.id || 'files-window';
   const observed = entries.map(entry => ({ ref: entry.resource_ref, metadata: filesCopyListingMetadata(entry),
     revision: entry.revision ? { ...entry.revision } : null }));
-  const copiedEntries = entries.map((entry, index) => ({ ...entry, capabilities: [...(entry.capabilities || [])],
-    revision: verifiedRevisions?.[index] ? { ...verifiedRevisions[index] } : observed[index].revision }));
+  const copiedEntries = [];
+  for (const entry of entries) {
+    let revision = entry.revision;
+    if (!revision) {
+      // Native listing rows can omit the source revision. Capture it while
+      // the user still owns the original visible selection.
+      const response = await filesFacadeClient.stat(entry.resource_ref);
+      const verified = facadeEntry(response?.resource || response || {});
+      if (capture !== clipboardCapture || !current() || verified.resource_id !== entry.resource_id
+        || verified.provider !== entry.provider || verified.kind !== entry.kind || !transferCapabilities(verified)[kind]
+        || ['size','modified_unix_ms'].some(key => entry[key] != null && verified[key] != null && entry[key] !== verified[key])) {
+        throw new Error('The copied source or file access changed; choose Copy or Cut again.');
+      }
+      revision = verified.revision;
+    }
+    copiedEntries.push({ ...entry, capabilities:[...entry.capabilities], revision:revision ? {...revision} : null });
+  }
+  if (capture !== clipboardCapture || !current()) return false;
   const copiedModel = createFilesSelectionModel({ scope: model.scope });
   copiedModel.setItems(copiedEntries);
   copiedModel.replaceSelection(sourceKeys);
   const payload = transferPayloadForModel(copiedModel, kind);
   if (!payload) throw new Error('The selection cannot be encoded for transfer.');
-  const sourceCurrent = () => !listeners.signal.aborted && state.nativeWindow?.visible
-    && (state.nativeWindow?.id || 'files-window') === pane && state.owner === owner
+  const bindingCurrent = () => !listeners.signal.aborted && browsers.get(pane) === api
+    && state.owner === owner && state.accountId === account
+    && (!document.body?.dataset?.accountId || document.body.dataset.accountId === account)
     && String(state.currentWorkspaceId || copalWorkspace()) === workspace
     && filesPolicyGeneration() === policy && state.lifecycleGeneration === lifecycle && state.contentGeneration === content
     && state.selectionModels.get(sourceScope) === model && model.snapshot().scopeKey === sourceScope
@@ -2220,23 +2226,72 @@ function setFilesClipboard(model, kind, current, capturedEntries = null, verifie
         && (entry.revision?.value || '') === (original.revision?.value || '')
         && transferCapabilities(entry)[kind];
     });
-  filesClipboard = { payload, model: copiedModel, source: api, current: sourceCurrent };
+  filesClipboard = {
+    payload, model:copiedModel, source:api,
+    current(destinationEditor) {
+      return bindingCurrent() && (state.nativeWindow?.visible || (state.paused && editor?.isConnected
+        && editor === destinationEditor && !editor.closest('.hidden,[hidden],.modal-minimized')
+        && payload.sources.every(source => source.revision)));
+    },
+    onTabPause() {
+      // Suspension invalidates transient menus and drags. Only the separate
+      // explicit clipboard snapshot can carry its unchanged source binding.
+      if (!bindingCurrent()) return null;
+      return () => { lifecycle = state.lifecycleGeneration; content = state.contentGeneration; };
+    },
+  };
   setStatus(`${entries.length} item${entries.length === 1 ? '' : 's'} ready to ${kind}`);
   return true;
 }
 
 async function pasteFilesClipboard(destination, destinationIndex, current, clipboard = filesClipboard) {
   if (!current()) throw new Error('The destination folder changed; choose Paste again.');
-  if (clipboard !== filesClipboard || !clipboard?.current()) throw new Error('The copied source changed. Copy the files again.');
+  const editor = state.shell?.closest('.copal-notes-window');
+  if (clipboard !== filesClipboard || !clipboard?.current(editor)) throw new Error('The copied source changed. Copy the files again.');
   if (!destination?.capabilities?.includes('children') || !destination.capabilities.includes('write')
     || clipboard.payload.provider !== destination.provider) throw new Error('Paste requires a writable folder in the same provider.');
   const response = await executeFilesTransfer(clipboard.payload, destination, 'fail', destinationIndex, {
-    model:clipboard.model, isCurrent:() => current() && clipboard === filesClipboard && clipboard.current(),
+    model:clipboard.model, clipboard, isCurrent:current,
   });
-  clipboard.source.updateTransferSelection(clipboard.model);
-  if ((response?.items || []).length && response.items.every(item => ['committed','unchanged'].includes(item.outcome))) await clipboard.source.refresh();
+  if (clipboard.source !== api && clipboard.payload.kind === 'move'
+    && response?.items?.some(item => item.outcome === 'committed') && clipboard.current(editor)) {
+    await clipboard.source.refreshAfterClipboardMove();
+  }
   if (filesClipboard === clipboard && response) filesClipboard = null;
   return true;
+}
+
+// The retained Editor owns its menu. Resolve its actual Files tree item even
+// when the user has only expanded the parent and never selected the child.
+function captureEditorExplorerTarget(target) {
+  if (options.surface !== 'editor' || !options.navigationOnly || !state.sidebar?.contains(target)) return null;
+  const control = target.closest('button,input,select,summary,a,[contenteditable="true"]');
+  if (control && !control.matches('[data-explorer-toggle]')) return null;
+  const row = target.closest('.files-tree-row');
+  const item = row?.closest('.files-tree-item') || (target.matches('.files-tree-item') ? target : null);
+  if (!item && (control || target.closest('.files-tree-item,[data-files-explorer-heading]'))) return null;
+  const tree = item ? [state.editorRootTree, state.explorerTree, state.workspaceTree, state.favoriteTree, state.collectionTree]
+    .find(candidate => candidate?.container.contains(item)) : state.editorRootBound && state.editorRootTree;
+  if (!tree) return null;
+  const treeId = item?.dataset.explorerId || tree.container.querySelector('[role="treeitem"]')?.dataset.explorerId;
+  const node = tree.getNode(treeId);
+  const entry = node?.data;
+  if (!entry?.resource_ref || entry.unavailable) return null;
+  const current = () => !listeners.signal.aborted && tree.getNode(treeId)?.data === entry && tree.container.isConnected;
+  const destination = entry.provider === 'host' ? creationDestinationForEntry(entry) : null;
+  const favorite = state.favorites.find(place => place.resource_id === entry.resource_id);
+  return {
+    entry, current, background:!item,
+    create:destination ? (kind, isCurrent) => createFilesResource(kind, destination, isCurrent, async () => {
+      const wasLoaded = tree.getNode(treeId)?.loaded;
+      await tree.expand(treeId);
+      if (wasLoaded) await tree.refresh(treeId, { recursive:false });
+    }) : null,
+    favoriteLabel:fileResourceCanBrowseHostFolder(entry) && !favorite?.pinned
+      ? favorite ? 'Remove from favorites' : 'Add to favorites' : null,
+    toggleFavorite:isCurrent => toggleCurrentFavorite(entry, isCurrent),
+    refreshParent:() => node.parentId ? tree.refresh(node.parentId, { recursive:false }) : refreshBrowser(),
+  };
 }
 
 function captureTreeCommands(tree, id, entry = tree.getNode(id)?.data) {
@@ -2253,20 +2308,22 @@ function sharedFilesMenuAdapter() {
   return {
     ownsObjectCommands:true,groupCommands:true,editingCommands:false,
     hitTest:target => {
+      if (options.sharedNavigationTarget && !options.sharedNavigationTarget()) return false;
       if (target.closest?.('[data-explorer-toggle]')) return 'native';
       if (target.closest?.('[data-files-selection-key], [data-files-row-actions], .files-tree-item[data-explorer-id], [data-files-explorer-heading]')) return true;
       return !target.closest?.('input, textarea, select, button, a, [contenteditable]') &&
         Boolean(target.closest?.('[data-files-body]') || target.matches?.('[data-files-collections]'));
     },
     capture:target=>{
+      const owner = options.sharedNavigationTarget?.() || api;
       const treeItem = target.closest?.('.files-tree-item[data-explorer-id]');
       if (treeItem) {
         const trees = [state.explorerTree, state.workspaceTree, state.favoriteTree, state.collectionTree, state.editorRootTree];
         const tree = trees.find(candidate => candidate?.container.contains(treeItem));
-        if (tree) return captureTreeCommands(tree, treeItem.dataset.explorerId);
+        if (tree) return owner.captureTreeCommands(tree, treeItem.dataset.explorerId);
       }
       if (target.closest?.('[data-files-explorer-heading]') || target.matches?.('[data-files-collections]')) {
-        return captureCommands({ context:'navigation' });
+        return owner.captureCommands({ context:'navigation' });
       }
       const row = target.closest?.('[data-files-selection-key]') ||
         target.closest?.('.files-entry-frame')?.querySelector('[data-files-selection-key]');
@@ -2279,12 +2336,16 @@ function sharedFilesMenuAdapter() {
       return captureCommands({ context:'folder', columnIndex:columnIndexForNode(target), treeEntry:null });
     },
     focusOrigin:request => request.rawTarget?.closest?.('[data-files-row-actions], [data-files-selection-key], .files-tree-item, [tabindex]'),
-    isCurrent:request=>isCommandCaptureCurrent(request?.adapterContext),
-    commands:request=>request?.adapterContext?contextCommandDescriptors(request.adapterContext):[],
+    isCurrent:request=>{
+      const owner = options.sharedNavigationTarget ? options.sharedNavigationTarget() : api;
+      return Boolean(owner && owner.isCommandCaptureCurrent(request?.adapterContext));
+    },
+    commands:request=>request?.adapterContext?.browser.contextCommandDescriptors(request.adapterContext) || [],
     execute:async(command,request)=>{
       const captured=request?.adapterContext;
-      if(!isCommandCaptureCurrent(captured))throw new Error('The captured Files target changed. Reopen its menu.');
-      const descriptor=contextCommandDescriptors(captured).find(item=>item.id===command);
+      const owner = options.sharedNavigationTarget ? options.sharedNavigationTarget() : api;
+      if(!owner?.isCommandCaptureCurrent(captured))throw new Error('The captured Files target changed. Reopen its menu.');
+      const descriptor=owner.contextCommandDescriptors(captured).find(item=>item.id===command);
       if(!descriptor)return false;
       if(descriptor.disabledReason)throw new Error(descriptor.disabledReason);
       await descriptor.run();return true;
@@ -2914,7 +2975,7 @@ function payloadScopeKey(payload) {
   });
 }
 
-async function executeFilesTransfer(payload, destination, collision = 'fail', destinationIndex = state.columns.length - 1, { model: suppliedModel = null, selectionKeys = null, batchId = '', operationIdOverride = '', refresh = true, rootRequirement = null, isCurrent = () => true } = {}) {
+async function executeFilesTransfer(payload, destination, collision = 'fail', destinationIndex = state.columns.length - 1, { model: suppliedModel = null, selectionKeys = null, batchId = '', operationIdOverride = '', refresh = true, rootRequirement = null, isCurrent = () => true, clipboard = null } = {}) {
   if (options.pickerMode) { setStatus("This dialog selects resources; transfers are unavailable.", true); return null; }
   const destinationRef = destinationResourceRef(destination);
   if (!payload?.provider || !destination?.provider || !destinationRef || payload.provider !== destination.provider) {
@@ -2929,7 +2990,10 @@ async function executeFilesTransfer(payload, destination, collision = 'fail', de
   const transferLifecycle = state.lifecycleGeneration;
   const transferContent = state.contentGeneration;
   const sourceLifetime = sourceBrowser?.captureLifetime();
-  const sourceIsCurrent = () => !sourceBrowser || sourceBrowser.isLifetimeCurrent(sourceLifetime);
+  const sourceIsCurrent = clipboard
+    ? () => clipboard === filesClipboard && clipboard.payload === payload && clipboard.model === suppliedModel
+      && clipboard.source === sourceBrowser && clipboard.current(state.shell?.closest('.copal-notes-window'))
+    : () => !sourceBrowser || sourceBrowser.isLifetimeCurrent(sourceLifetime);
   if (capturedModel) {
     const expectedKeys = payload.sources.map((source) => String(source.resource_key));
     const actualKeys = capturedModel?.selectedKeys?.() || [];
@@ -3000,7 +3064,7 @@ async function executeFilesTransfer(payload, destination, collision = 'fail', de
         if (which === 'managed') managedRoot = root; else destinationRoot = root;
       }
     }
-    if (!isCurrent()) return null;
+    if (!isCurrent() || !sourceIsCurrent()) return null;
     setStatus(`${sources.length} item${sources.length === 1 ? '' : 's'} · ${payload.kind}…`);
     didDispatch = true;
     const response = await filesFacadeClient.transferResources({ operationId: operation, generation: Number(payload.generation), kind: payload.kind, sources, destinationRef, collision, managedRoot, destinationRoot });
@@ -3091,30 +3155,6 @@ hooks.__openClankFilesRetryKeepBoth = async (payload, destination, response) => 
   if (!remaining.sources.length) return response;
   return executeFilesTransfer(remaining, destination, 'rename', destinationColumnIndex(destination));
 };
-
-function importReceiptItem(receipt, expectedItemId, { operationId = '', generation = null } = {}) {
-  const expectedOperation = String(operationId || '').trim();
-  const expectedGeneration = generation == null ? null : Number(generation);
-  const stateValue = String(receipt?.state || '').trim().toLowerCase();
-  if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt)
-    || (expectedOperation && receipt.operation_id !== expectedOperation)
-    || !Number.isSafeInteger(Number(receipt.generation)) || Number(receipt.generation) < 0
-    || (expectedGeneration != null && Number(receipt.generation) !== expectedGeneration)
-    || !['complete', 'partial', 'pending'].includes(stateValue)) return { outcome: 'malformed', terminal: false, committed: false };
-  const items = Array.isArray(receipt?.items) ? receipt.items : null;
-  if (!items) return { outcome: 'malformed', terminal: false, committed: false };
-  const ids = items.map((item) => String(item?.item_id || item?.itemId || '').trim());
-  if (ids.some((id) => !id) || new Set(ids).size !== ids.length) return { outcome: 'malformed', terminal: false, committed: false };
-  const matches = items.filter((item) => String(item?.item_id || item?.itemId || '') === expectedItemId);
-  if (matches.length !== 1) return { outcome: 'malformed', terminal: false, committed: false };
-  const outcome = String(matches[0]?.outcome || '').toLowerCase();
-  if (stateValue === 'pending' && outcome !== 'pending') return { outcome: 'malformed', terminal: false, committed: false };
-  if (stateValue === 'complete' && !['committed', 'unchanged', 'created', 'imported'].includes(outcome)) return { outcome: 'malformed', terminal: false, committed: false };
-  const terminal = ['committed', 'unchanged', 'created', 'imported', 'conflict', 'denied', 'stale', 'failed'].includes(outcome);
-  const history=matches[0]?.history?.history;
-  const recoveryUnavailable = outcome === 'committed' && (!history || !['complete','incomplete','unavailable'].includes(history.state) || history.state !== 'complete');
-  return { outcome, terminal, committed: ['committed', 'unchanged', 'created', 'imported'].includes(outcome), recoveryUnavailable };
-}
 
 function importedDirectoryParts(item) {
   const name = safeExternalDropSegment(item?.name || item?.file?.name);
@@ -3366,6 +3406,7 @@ async function importDroppedFiles(files, destination, destinationIndex = state.c
 // Identifier-only context consumed by contextualHelp.js. Keep host paths out
 // of this handoff: the Files provider owns authorization and resource refs.
 hooks.__odysseusGetActiveFilesContext = () => {
+  if (!state.nativeWindow?.visible) return null;
   const column = activeColumn();
   const activeModel = ensureSelectionModel(column, state.activeColumnIndex);
   const selected = state.entries.find((entry) => state.selected.has(entrySelectionKey(entry)));
@@ -4646,7 +4687,7 @@ function syncActiveFolderWatch() {
   })();
 }
 
-function commitManagedColumn(column, { provider = state.provider, columns = [column] } = {}) {
+function commitManagedColumn(column, { provider = state.provider, columns = [column], retainSelection = false } = {}) {
   state.provider = provider;
   state.columns = columns;
   state.activeColumnIndex = columns.length - 1;
@@ -4656,7 +4697,7 @@ function commitManagedColumn(column, { provider = state.provider, columns = [col
   state.path = column.path;
   state.entries = column.entries;
   state.nextCursor = column.nextCursor;
-  clearFilesSelection();
+  if (!retainSelection) clearFilesSelection();
   const providerSelect = state.shell?.querySelector('.files-provider-select');
   if (providerSelect) providerSelect.value = provider;
   const label = state.shell?.querySelector('[data-files-path]');
@@ -4820,7 +4861,7 @@ async function renewManagedDirectoryAuthority(target, index, signal = null) {
   return { resource, columns: refreshed };
 }
 
-async function reloadManagedColumn(index, { preserveColumns = false } = {}) {
+async function reloadManagedColumn(index, { preserveColumns = false, retainSelection = false } = {}) {
   clearFilesReadRecovery('folder');
   const column = state.columns[index];
   if (!column) return false;
@@ -4872,7 +4913,7 @@ async function reloadManagedColumn(index, { preserveColumns = false } = {}) {
       renderEntries();
       commitFilesHistory();
     } else {
-      commitManagedColumn(refreshed, { columns: [...columns, refreshed] });
+      commitManagedColumn(refreshed, { columns: [...columns, refreshed], retainSelection:retainSelection && resource === column });
     }
     return true;
   } catch (error) {
@@ -6234,7 +6275,7 @@ async function launchManagedSourceApp(app, { resourceRef = '', exact = false } =
 
 async function openManagedEntry(entry, capturedCurrent = () => true) {
   if (!capturedCurrent()) return false;
-  if (options.pickerMode) return confirmPickerEntry(entry);
+  if (options.pickerMode && !(options.sharedNavigationTarget && isChatResource(entry))) return confirmPickerEntry(entry);
   if (isPublishedLibraryEntry(entry)) {
     if (entry.capabilities?.includes('preview')) await previewEntry(entry, entryPath(entry));
     else if (entry.capabilities?.includes('download')) await downloadEntry(entry);
@@ -6478,23 +6519,7 @@ hooks.__openClankFilesContextCommand = async (command, node, request = null) => 
     const captured = request.adapterContext;
     const sources = currentContextCopySources(captured);
     if (!sources) { setStatus('The copied source or file access changed; choose Copy again.', true); return true; }
-    const revisions = [];
-    // Host listing rows omit fingerprints. Acquire the baseline through the
-    // existing authenticated stat before preparing a version-bound clipboard.
-    for (const entry of sources.entries) {
-      if (entry.revision) { revisions.push(entry.revision); continue; }
-      const response = await filesFacadeClient.stat(entry.resource_ref);
-      const verified = facadeEntry(response?.resource || response || {});
-      const current = currentContextCopySources(captured);
-      if (!current || current.model !== sources.model || current.entries.some((item, index) => item !== sources.entries[index])
-        || verified.resource_id !== entry.resource_id || verified.provider !== entry.provider
-        || filesCopyListingMetadata(verified) !== filesCopyListingMetadata(entry)
-        || !transferCapabilities(verified).copy || !verified.revision?.kind || !verified.revision?.value) {
-        setStatus('The copied source or file access changed; choose Copy again.', true); return true;
-      }
-      revisions.push(verified.revision);
-    }
-    return setFilesClipboard(sources.model, 'copy', () => Boolean(currentContextCopySources(captured)), sources.entries, revisions);
+    return setFilesClipboard(sources.model, 'copy', () => Boolean(currentContextCopySources(captured)), sources.entries);
   }
   const entry = contextEntryForNode(node);
   if (!entry) return false;
@@ -6663,10 +6688,25 @@ function handleWindowClosed() {
   closePreview();
   setEditorRoot(null,false);
   destroyExplorerTree();
-  if (id !== 'files-window' && !options.container) {
-    listeners.abort(); localMenu?.dispose(); browserResize?.disconnect(); state.navigation?.dispose(); state.pane?.destroy();
-    state.nativeWindow?.destroy(); browsers.delete(id); if (activeBrowser === api) activeBrowser = browsers.get('files-window') || null;
-  }
+}
+
+function deactivate() {
+  if (!state.shell || state.paused || listeners.signal.aborted) return;
+  const retainClipboard = filesClipboard?.source === api ? filesClipboard.onTabPause() : null;
+  state.paused = true;
+  splits.get(id)?.browser.deactivate();
+  if (activeBrowser === api) activeBrowser = null;
+  state.shell.classList.remove('files-pane-active');
+  if (state.policyRead) state.resumeProjection ||= state.policyRead.snapshot;
+  state.policyRead = null;
+  const column = activeColumn();
+  // Watch streams do not replay events missed while a tab is inactive. Keep
+  // the warm projection visible, then reconcile this folder only on return.
+  state.refreshOnResume ||= column?.provider === 'host' && Boolean(column.resourceRef);
+  clearFilesReadRecovery();
+  resetFilesReadRetry();
+  abortFilesAuthorityRequests({keepThumbnails:true});
+  retainClipboard?.();
 }
 
 function confirmedFilesPolicyFailure(error) {
@@ -6693,7 +6733,7 @@ function captureFilesProjection() {
   };
 }
 
-function abortFilesAuthorityRequests() {
+function abortFilesAuthorityRequests({keepThumbnails = false} = {}) {
   cancelFilesGesture('policy-change');
   abortFilesImports();
   clearKeepBothRetry();
@@ -6709,7 +6749,11 @@ function abortFilesAuthorityRequests() {
   state.workspaceController?.abort();
   state.workspaceController = null;
   stopActiveFolderWatch();
-  clearNativeThumbnailCache();
+  if (!keepThumbnails) {
+    if (filesClipboard?.source === api) filesClipboard = null;
+    clearNativeThumbnailCache();
+    state.refreshOnResume = false;
+  }
   // Preview URLs and handles are generation-bound capabilities. Close them at
   // the event boundary even when the current folder later revalidates.
   closePreview();
@@ -6951,9 +6995,24 @@ async function refreshManagedFilesProjection(snapshot, lifecycle) {
   }
 }
 
-async function handleFilesPolicyChanged(snapshot = captureFilesProjection()) {
+function handleFilesPolicyChanged(snapshot = state.resumeProjection || captureFilesProjection()) {
+  state.ready = false;
+  state.resumeProjection = null;
+  const read = { snapshot };
+  state.policyRead = read;
+  read.promise = refreshFilesPolicy(snapshot).then(ready => {
+    if (state.policyRead === read) state.ready = ready;
+    return ready;
+  }).finally(() => {
+    if (state.policyRead === read) state.policyRead = null;
+  });
+  return read.promise;
+}
+
+async function refreshFilesPolicy(snapshot) {
   clearFilesReadRecovery();
   if (!state.nativeWindow?.visible) {
+    state.resumeProjection = snapshot;
     abortFilesAuthorityRequests();
     clearFilesAuthorityContent('');
     suspendFilesNavigation();
@@ -7017,6 +7076,9 @@ async function handleAuthUserReady(event) {
   const announcedOwner = String(event?.detail?.username || '').trim();
   const announcedAccount = String(event?.detail?.accountId || '');
   if (!state.owner || (announcedOwner === state.owner && (!announcedAccount || announcedAccount === state.accountId))) return;
+  state.ready = false;
+  state.resumeProjection = null;
+  state.policyRead = null;
 
   // Treat the event only as a revocation signal. The subsequent authenticated
   // server responses, not browser-supplied event detail, establish the new
@@ -7081,7 +7143,7 @@ async function handleAuthUserReady(event) {
   try {
     await loadNavigationRoots({force:true,deferSidebar:true});
     if (lifecycle !== state.lifecycleGeneration || !state.nativeWindow?.visible) return;
-    await openProvider(CLANKER_HOME_PROVIDER, {rootsConfirmed:true});
+    state.ready = await openProvider(CLANKER_HOME_PROVIDER, {rootsConfirmed:true});
   } catch (error) {
     if (error?.name !== 'AbortError' && lifecycle === state.lifecycleGeneration) {
       showFilesReadRetry('roots','available Files sources',error,()=>handleFilesPolicyChanged());
@@ -7091,8 +7153,19 @@ async function handleAuthUserReady(event) {
 }
 
 function toggleNavigation() {
+  if (options.editorNavigation) {
+    options.editorNavigation.toggle?.();
+    return;
+  }
   state.navigationExpanded = !state.shell.classList.contains('files-navigation-open');
   syncNavigationLayout();
+}
+
+function setEditorSidebar(host, toggle = null) {
+  if (!options.editorNavigation) return;
+  options.editorNavigation.host = host;
+  options.editorNavigation.toggle = toggle;
+  currentPane().syncNavigationLayout();
 }
 
 function syncNavigationLayout() {
@@ -7102,42 +7175,47 @@ function syncNavigationLayout() {
   const width = shell.getBoundingClientRect().width;
   shell.classList.toggle('files-compact', width > 0 && width < 600);
   const targetWidth = pair ? pair.primary.window.body.getBoundingClientRect().width : width;
-  const open = state.navigationExpanded ?? (targetWidth >= (pair ? 700 : 600));
+  const navigation = options.editorNavigation;
+  const open = navigation ? Boolean(navigation.host) : state.navigationExpanded ?? (targetWidth >= (pair ? 700 : 600));
   shell.classList.toggle('files-navigation-open', Boolean(open));
   shell.classList.toggle('files-navigation-collapsed', !open);
-  if (pair && activeBrowser === api) pair.navigation.hidden = !open;
+  if (pair?.navigation && activeBrowser === api) pair.navigation.hidden = !open;
   state.navigationToggle?.setAttribute('aria-expanded', String(Boolean(open)));
 }
 
 function mount() {
   if (state.nativeWindow) return state.nativeWindow;
+  const fullTab = !options.pickerMode && !options.splitPane;
+  const bodyHost = fullTab ? el('div', { class: 'files-browser-mount' }) : options.container;
+  if (fullTab) {
+    options.container.classList.add('files-window', 'files-embedded');
+    options.container.dataset.filesEmbedded = '';
+    options.container.append(bodyHost);
+  }
   const navigation = state.navigation = createWindowNavigation({
     scope: { account: state.owner, workspace: copalWorkspace() }, restore: restoreFilesHistory,
     onChange: () => state.nativeWindow?.updateNavigationButtons?.(),
   });
-  state.nativeWindow = options.container ? {
-    id, root: options.container, body: options.container,
-    get visible() { return !listeners.signal.aborted && (options.parentWindow ? options.parentWindow.visible : options.container.isConnected); },
-    show() {}, requestClose() { api.dispose(); },
+  state.nativeWindow = {
+    id, root: options.container, body: bodyHost,
+    get visible() {
+      return !listeners.signal.aborted && !state.paused && options.container.isConnected
+        && (!options.parentWindow || options.parentWindow.visible)
+        && (options.isVisible?.() ?? true);
+    },
+    show() {}, requestClose() { return options.onClose ? options.onClose() : api.dispose(); },
     setStatus(message, bad) { status.textContent = message || ''; status.classList.toggle('error', !!bad); },
-    updateNavigationButtons() {}, navigation,
-  } : createOpenClankWindow({
-    id,
-    label: 'Files',
-    subtitle: 'Host and library',
-    className: 'files-window',
-    minWidth: 620,
-    minHeight: 440,
-    navigation,
-    onActivate: () => { if (activeBrowser?.window !== state.nativeWindow && activeBrowser?.parentWindow !== state.nativeWindow) activate(); },
-    onClosed: handleWindowClosed,
-  });
+    updateNavigationButtons() {
+      if (getActiveBrowser() === api) options.parentWindow?.updateNavigationButtons?.();
+    }, navigation,
+  };
   state.shell = el('div', { class: 'files-shell', 'data-files-browser-id': id });
   const status = el('div', { class: 'files-pane-status', role: 'status' });
   state.shell.addEventListener('pointerdown', event => { state.openIntent = event.altKey ? 'splitBelow' : event.shiftKey ? 'splitRight' : (event.metaKey || event.ctrlKey) ? 'newTab' : 'current'; activate(); }, true);
   listen(state.shell, 'keydown', event => { if (event.key === 'Enter') state.openIntent = event.altKey ? 'splitBelow' : event.shiftKey ? 'splitRight' : (event.metaKey || event.ctrlKey) ? 'newTab' : 'current'; }, {capture:true});
   state.shell.addEventListener('focusin', () => activate());
   const sidebar = state.sidebar = el('aside', { class: 'files-sidebar', 'aria-label': 'Files navigation', 'data-files-browser-id':id });
+  if (options.sharedNavigationTarget) sidebar.dataset.notePanel = 'editor-files-navigation';
   sidebar.addEventListener('pointerdown',activate,true); sidebar.addEventListener('focusin',activate);
   const favoritesSection = el('section', { class: 'files-sidebar-section files-favorites-section' });
   favoritesSection.append(
@@ -7338,7 +7416,6 @@ function mount() {
   modes.addEventListener('change', updateSizes); modes.addEventListener('files-mode-sync', updateSizes); updateSizes();
   toolbar.append(el('label', { class: 'files-size-label', text: 'Icon size' }, size));
   main.append(operationShelf);
-  if (!options.pickerMode) toolbar.append(iconButton({ glyph: 'more', title: 'File and view actions', onClick: () => { operationShelf.hidden = !operationShelf.hidden; } }));
   const pathLabel = el('div', { class: 'files-path', 'data-files-path': '', text: '/' });
   const searchNotice = el('div', {
     class: 'files-empty files-search-partial-notice',
@@ -7356,10 +7433,15 @@ function mount() {
   more.addEventListener('click', () => void loadManagedMore());
   main.append(more, status);
   if (options.navigationOnly) { state.shell.classList.add('files-navigation-only'); main.hidden = true; separator.hidden = true; }
-  state.shell.append(sidebar, separator, main);
+  if (options.editorNavigation) {
+    state.shell.classList.add('files-editor-navigation');
+    state.shell.append(main);
+  } else {
+    state.shell.append(sidebar, separator, main);
+  }
   registerFilesContextAdapters();
   state.nativeWindow.body.append(state.shell);
-  state.pane = createResizablePane({ container: state.shell, sidebar, main, separator, cssVar: '--files-sidebar-width', storageKey: 'openclank-files-pane-width', defaultWidth: 220, minWidth: 170, maxWidth: 420, mainMin: 360, getOwner: () => state.owner });
+  if (!options.editorNavigation) state.pane = createResizablePane({ container: state.shell, sidebar, main, separator, cssVar: '--files-sidebar-width', storageKey: 'openclank-files-pane-width', defaultWidth: 220, minWidth: 170, maxWidth: 420, mainMin: 360, getOwner: () => state.owner });
   listen(window, 'modal-dismissed', (event) => {
     if (event.detail?.id === state.nativeWindow.id) state.nativeWindow.requestClose();
   });
@@ -7425,7 +7507,7 @@ function mount() {
     renderWorkspaces();
     if (workspaceChanged) void handleFilesPolicyChanged();
   });
-  state.shell.addEventListener('keydown', (event) => {
+  const handleFilesKeys = (event) => {
     const preview = state.shell?.querySelector('[data-files-preview]');
     if (event.key === 'Escape' && state.gesture) {
       event.preventDefault();
@@ -7446,10 +7528,7 @@ function mount() {
     }
     if (event.key === 'Escape' && preview && !preview.hidden) {
       event.preventDefault();
-      // Keep preview dismissal inside the Files window.  Without stopping
-      // propagation the global modal manager treats the same Escape as a
-      // window-close request, hiding the explorer while its next navigation
-      // is still in flight.
+      // Keep preview dismissal local before the owner handles window Escape.
       event.stopPropagation();
       closePreview();
       return;
@@ -7460,33 +7539,47 @@ function mount() {
     if (!entry || !isPreviewable(entry, entryPath(entry))) return;
     event.preventDefault();
     void previewEntry(entry, entryPath(entry));
+  };
+  listen(state.shell, 'keydown', handleFilesKeys);
+  listen(sidebar, 'keydown', event => {
+    if (!state.shell.contains(sidebar)) handleFilesKeys(event);
   });
   browserResize = new ResizeObserver(() => { syncNavigationLayout(); if (state.nativeWindow?.visible && state.entries.length > 500) renderEntries(); });
   browserResize.observe(body);
   browserResize.observe(state.shell);
-  if (!options.container) void import('./workbenchMenu.js').then(module => {
-    if (listeners.signal.aborted || !module.mountWorkbenchMenu || localMenu) return;
-    localMenu = module.mountWorkbenchMenu({ host: state.nativeWindow.root, container: state.nativeWindow.content, before: state.nativeWindow.body, id, kind: 'files', label: 'Files', surface: {
-      kind: 'files',
-      capture: () => { const current = activeBrowser && (activeBrowser.window === state.nativeWindow || activeBrowser.window?.root === state.nativeWindow.root || activeBrowser.parentWindow === state.nativeWindow) ? activeBrowser : api; return current.captureCommands(); },
-      isCurrent: snapshot => snapshot.browser.isCommandCaptureCurrent(snapshot),
-      commands: snapshot => snapshot.browser.commandDescriptors(snapshot),
-    } });
-    state.shell.querySelector('[aria-label="File and view actions"]')?.setAttribute('hidden','');
+  if (!options.pickerMode) void import('./workbenchCommands.js').then(({registerWorkbenchSurface}) => {
+    if (listeners.signal.aborted) return;
+    const surface = {kind:'files', capture: captureCommands, isCurrent: isCommandCaptureCurrent, commands: commandDescriptors};
+    const disposeShell = registerWorkbenchSurface(state.shell, surface);
+    const disposeSidebar = registerWorkbenchSurface(sidebar, surface);
+    listeners.signal.addEventListener('abort', () => { disposeShell(); disposeSidebar(); }, {once:true});
   });
   return state.nativeWindow;
 }
 
-async function open() {
+async function open({focus = true} = {}) {
   const windowApi = mount();
-  windowApi.show();
-  activate();
+  state.paused = false;
+  const pair = splits.get(id);
+  if (pair) void pair.browser.open({focus:false});
+  if (focus) currentPane().activate();
+  resumeFolderWatch();
   if (!options.pickerMode) acknowledgeVisible(state.shell, 'surface.visited', {surface:'files',visited:true});
   registerFilesContextAdapters();
   const recovery = activeReadRetry || retryFilesRead(nextFilesReadRecovery());
   if (recovery) await recovery;
-  else await handleFilesPolicyChanged();
+  else if (state.policyRead) await state.policyRead.promise;
+  else if (!state.ready || options.pickerMode) await handleFilesPolicyChanged();
   return windowApi;
+}
+
+function resumeFolderWatch() {
+  if (!state.nativeWindow?.visible) return;
+  syncActiveFolderWatch();
+  if (!state.ready || !state.refreshOnResume) return;
+  state.refreshOnResume = false;
+  const index = state.columns.indexOf(activeColumn());
+  if (index >= 0) void reloadManagedColumn(index, {preserveColumns:true, retainSelection:true});
 }
 
 /**
@@ -7615,8 +7708,7 @@ async function revealResource(resourceRef, {expectedRevision = null, workspaceMa
   if (!isCurrent() || (workspaceMatch && expectedRevision?.kind !== 'hostFingerprint')) return false;
   const matchesRevision = item => !expectedRevision || (item?.revision?.kind === expectedRevision.kind && item?.revision?.value === expectedRevision.value);
   const windowApi = mount();
-  windowApi.show();
-  Modals.restore(state.nativeWindow.id);
+  if (!windowApi.visible) return false;
   cancelReveal();
   const reveal = state.revealGeneration;
   const revealController = state.revealController = new AbortController();
@@ -7701,7 +7793,7 @@ async function revealResource(resourceRef, {expectedRevision = null, workspaceMa
 }
 
 function registerFilesContextAdapters() {
-  if (state.contextAdapterDispose || options.surface === 'editor') return;
+  if (state.contextAdapterDispose || (options.surface === 'editor' && !options.sharedNavigationTarget)) return;
   const adapter = sharedFilesMenuAdapter();
   const disposers = [registerAdapter(state.shell, adapter), registerAdapter(state.sidebar, adapter)];
   state.contextAdapterDispose = () => disposers.forEach(dispose => dispose());
@@ -8044,7 +8136,7 @@ function commandDescriptors(snapshot) {
   const destination = directory ? { ...directory, resource_ref:directory.resourceRef } : null;
   const writable = Boolean(destination?.resource_ref && !destination.unavailable && destination.capabilities?.includes('children') && destination.capabilities.includes('write'));
   const clipboard = snapshot.clipboard;
-  const paste = writable && clipboard === filesClipboard && clipboard?.current() && validateDropTarget(clipboard.payload, {
+  const paste = writable && clipboard === filesClipboard && clipboard?.current(state.shell?.closest('.copal-notes-window')) && validateDropTarget(clipboard.payload, {
     resource_ref:destination.resource_ref, resource_key:entrySelectionKey(destination),
   }, {
     policyGeneration:snapshot.policy, owner:snapshot.owner, workspace:snapshot.selection?.filesWorkspace,
@@ -8142,27 +8234,47 @@ function commandDescriptors(snapshot) {
   add('favorite', favorite ? 'Remove folder from Favorites' : 'Add folder to Favorites', 'Go',
     () => toggleCurrentFavorite(directory, current),
     !favorite?.pinned && fileResourceCanBrowseHostFolder(directory) ? '' : 'Choose an unpinned Host folder.');
-  add('new-window-file', 'New Files Window', 'File', newWindow);
-  add('new-window', 'New Files Window', 'Window', newWindow);
-  add('split-right', 'Split right', 'Window', () => split('right', options.parentWindow?.id || id));
-  add('split-below', 'Split below', 'Window', () => split('below', options.parentWindow?.id || id));
+  add('new-window-file', 'New Files Tab', 'File', newWindow);
+  add('new-window', 'New Files Tab', 'Window', newWindow);
+  const alreadySplit = options.splitPane || splits.has(id);
+  add('split-right', 'Split right', 'Window', () => split('right', id), alreadySplit ? 'This Files tab is already split.' : '');
+  add('split-below', 'Split below', 'Window', () => split('below', id), alreadySplit ? 'This Files tab is already split.' : '');
   add('focus-other', 'Focus other pane', 'Window', () => { api.activate(); return focusOtherPane(); });
   add('close-split', 'Close split', 'Window', () => { api.activate(); return closeSplit(); });
   return options.pickerMode ? descriptors.filter(item => item.menu === "Go" && item.id !== "files.favorite" || item.menu === "View" || ["files.open", "files.information"].includes(item.id)) : descriptors;
 }
+function currentPane() { return splits.get(id)?.active || api; }
+
 function activate() {
-  activeBrowser = api;
+  if (!state.nativeWindow || listeners.signal.aborted) return;
+  const wasPaused = state.paused;
+  state.paused = false;
+  if (!state.nativeWindow.visible) return;
+  const ownedSplit = splits.get(id);
+  if (wasPaused && ownedSplit) {
+    void ownedSplit.browser.open({focus:false});
+    if (ownedSplit.active !== api) {
+      resumeFolderWatch();
+      ownedSplit.active.activate();
+      return;
+    }
+  }
+  if (!options.pickerMode) activeBrowser = api;
   const splitPair = [...splits.values()].find(pair => pair.primary === api || pair.browser === api);
-  if (splitPair && state.sidebar.parentElement !== splitPair.navigation) {
+  if (splitPair) splitPair.active = api;
+  if (splitPair?.navigation && state.sidebar.parentElement !== splitPair.navigation) {
     for (const pane of [splitPair.primary, splitPair.browser]) {
       if (pane.sidebar?.parentElement === splitPair.navigation) pane.element.prepend(pane.sidebar);
       pane.sidebar.hidden = pane !== api;
     }
     splitPair.navigation.replaceChildren(state.sidebar);
   }
-  for (const browser of browsers.values()) browser.element?.classList.toggle('files-pane-active', browser === api);
+  if (!options.pickerMode) for (const browser of browsers.values()) browser.element?.classList.toggle('files-pane-active', browser === api);
   options.parentWindow?.setNavigationAdapter?.(state.navigation);
   syncNavigationLayout();
+  if (wasPaused && !state.ready && !state.policyRead) void handleFilesPolicyChanged();
+  else if (wasPaused) resumeFolderWatch();
+  options.onActivate?.(api);
 }
 const api = {
   captureLifetime: () => ({ lifecycle:state.lifecycleGeneration, owner:state.owner, policy:filesPolicyGeneration() }),
@@ -8182,7 +8294,7 @@ const api = {
     if (!model || model.epoch !== Number(payload.selection_epoch) || !payload.sources.every(source => model.has(String(source.resource_key)))) return null;
     return model;
   },
-  explorerLayout, customizeExplorer, setEditorRoot,
+  explorerLayout, customizeExplorer, setEditorRoot, captureEditorExplorerTarget,
   id, hooks, parentWindow: options.parentWindow, captureCommands, isCommandCaptureCurrent, commandDescriptors, open, openLibraryCollection, revealResource, revealWorkspaceResource,
   get element() { return state.shell; }, get sidebar() { return state.sidebar; }, get sidebarSeparator() { return state.sidebarSeparator; }, get window() { return state.nativeWindow; },
   getCurrentDirectory: () => { const column = activeColumn(); return column?.resourceRef ? { ...column, resource_ref:column.resourceRef, resource_id:column.resourceId, kind:'folder' } : null; },
@@ -8193,53 +8305,96 @@ const api = {
   reconcileBrowserReportImport,
   newFile: () => createFilesResource('file', creationDestinationForNode(null)),
   refresh: refreshBrowser, cancelReveal, filterTree, clearFilter: () => filterTree(''), search: searchActive,
-  activate,
+  refreshAfterClipboardMove() {
+    if (state.nativeWindow?.visible) return refreshBrowser();
+    state.refreshOnResume = true;
+  },
+  activate, deactivate, currentPane, setEditorSidebar, syncNavigationLayout, editorNavigation:options.editorNavigation,
+  openTreeEntry, captureTreeCommands, showCapturedFilesMenu, contextCommandDescriptors,
+  resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    if (!state.nativeWindow?.visible) return;
+    if (!state.ready && !state.policyRead) void handleFilesPolicyChanged();
+    else resumeFolderWatch();
+    splits.get(id)?.browser.resume();
+  },
   invoke: (command, node = null, request = null) => hooks.__openClankFilesContextCommand(command, node, request),
-  dispose() { categoryObserver?.disconnect(); handleWindowClosed(); listeners.abort(); localMenu?.dispose(); browserResize?.disconnect(); state.navigation?.dispose(); state.pane?.destroy?.(); state.shell?.remove(); browsers.delete(id); if (activeBrowser === api) activeBrowser = browsers.values().next().value || null; },
+  dispose() {
+    if (listeners.signal.aborted) return;
+    if (filesClipboard?.source === api) filesClipboard = null;
+    handleWindowClosed();
+    listeners.abort();
+    browserResize?.disconnect(); state.navigation?.dispose(); state.pane?.destroy?.();
+    if (!options.pickerMode && !options.splitPane) {
+      state.nativeWindow?.body.remove();
+      options.container.classList.remove('files-window', 'files-embedded');
+      delete options.container.dataset.filesEmbedded;
+    } else state.shell?.remove();
+    browsers.delete(id);
+    if (activeBrowser === api) activeBrowser = null;
+  },
 };
 browsers.set(id, api);
 return api;
 }
 
 function browserFor(node, request) {
-  const pane = request?.adapterContext?.filesPane;
-  return browsers.get(pane || node?.closest?.('[data-files-browser-id]')?.dataset.filesBrowserId) || activeBrowser || defaultBrowser();
+  if (node && !node.isConnected) return null;
+  const pane = request?.adapterContext?.filesPane || node?.closest?.('[data-files-browser-id]')?.dataset.filesBrowserId;
+  return pane ? browsers.get(pane) : getActiveBrowser();
 }
-function defaultBrowser() {
-  let browser = browsers.get('files-window');
-  if (!browser) browser = createFilesBrowser({ id: 'files-window' });
-  activeBrowser ||= browser;
-  return browser;
+
+async function openEditorFiles(options) {
+  const { openFilesTab } = window.copalModule?.openFilesTab ? window.copalModule : await import('./copal.js');
+  const tab = await openFilesTab(options);
+  const browser = tab?.currentPane();
+  return browser?.window?.visible ? browser : null;
 }
+
 for (const name of ['__openClankFilesGestureSnapshot','__openClankFilesTransferContext','__openClankFilesRetryKeepBoth','__odysseusGetActiveFilesContext','__openClankFilesContextCapture','__openClankFilesContextCapabilities','__openClankFilesContextCommand']) {
   window[name] = (...args) => {
     const captured = args.find(arg => arg?.adapterContext?.filesPane);
     const node = args.find(arg => arg?.closest);
     const pane = name === '__openClankFilesRetryKeepBoth' ? args[0]?.pane : null;
-    const browser = name === '__openClankFilesTransferContext' ? [...browsers.values()].find(item => item.hooks[name]?.()) : browsers.get(pane) || browserFor(node, captured);
+    const browser = name === '__openClankFilesTransferContext' ? [...browsers.values()].find(item => item.window?.visible && item.hooks[name]?.()) : pane ? browsers.get(pane) : browserFor(node, captured);
     return browser?.hooks[name]?.(...args) ?? null;
   };
 }
-/** Open standalone Files and reuse its authorized destination/name/Editor flow. */
+export async function open(options) { return (await openEditorFiles(options))?.window ?? null; }
+
+/** Use the active Files tab's authorized destination and creation flow. */
 export async function newFile() {
-  const browser = defaultBrowser();
-  await browser.open();
-  return browser.newFile();
+  const browser = await openEditorFiles();
+  return browser ? browser.newFile() : false;
 }
-export const openLibraryCollection = (...args) => defaultBrowser().openLibraryCollection(...args);
-export const revealResource = (...args) => defaultBrowser().revealResource(...args);
-export const revealWorkspaceResource = (...args) => defaultBrowser().revealWorkspaceResource(...args);
-const splits = new Map();
-export async function newWindow() { const browser = createFilesBrowser(); await browser.open(); browser.activate(); return browser.window; }
-export async function split(direction = 'right', windowId = activeBrowser?.window?.id) {
-  const primary = browsers.get(windowId) || activeBrowser || defaultBrowser();
-  const hostWindow = primary.window;
-  if (!hostWindow || splits.has(hostWindow.id)) return false;
+export async function openLibraryCollection(...args) {
+  const browser = await openEditorFiles();
+  return browser ? browser.openLibraryCollection(...args) : false;
+}
+export async function revealResource(resourceRef, options) {
+  if (options?.isCurrent && !options.isCurrent()) return false;
+  const browser = await openEditorFiles();
+  return browser ? browser.revealResource(resourceRef, options) : false;
+}
+export async function revealWorkspaceResource(...args) {
+  const browser = await openEditorFiles();
+  return browser ? browser.revealWorkspaceResource(...args) : false;
+}
+// Preserve callers of the former window command as an independent Files tab.
+export async function newWindow() { return open({newWindow:true}); }
+export async function split(direction = 'right', paneId = getActiveBrowser()?.id) {
+  if (direction !== 'right' && direction !== 'below') return false;
+  const primary = paneId ? browsers.get(paneId) : await openEditorFiles();
+  const hostWindow = primary?.window;
+  if (!hostWindow?.visible || !hostWindow.root.matches('[data-files-embedded]') || splits.has(primary.id)) return false;
   const container = document.createElement('section'); container.className = 'files-split-pane';
   const panesHost = document.createElement('div'); panesHost.className = 'files-split-host'; panesHost.dataset.splitDirection = direction;
-  const navigation = document.createElement('aside'); navigation.className = 'files-shared-navigation';
+  const navigation = primary.editorNavigation ? null : document.createElement('aside');
+  if (navigation) navigation.className = 'files-shared-navigation';
   hostWindow.body.classList.add('files-workbench-split');
-  hostWindow.body.append(navigation,panesHost); panesHost.append(primary.element);
+  if (navigation) hostWindow.body.append(navigation);
+  hostWindow.body.append(panesHost); panesHost.append(primary.element);
   primary.element.classList.add('files-pane-with-shared-navigation'); primary.sidebarSeparator.hidden = true;
   const divider = document.createElement('div'); divider.className = 'files-split-divider'; divider.tabIndex = 0; divider.setAttribute('role','separator'); divider.setAttribute('aria-label','Resize Files split'); divider.setAttribute('aria-orientation',direction === 'below' ? 'horizontal' : 'vertical');
   const applySplit = value => { primary.element.style.flex = `0 0 ${Math.max(20,Math.min(80,value))}%`; };
@@ -8251,31 +8406,105 @@ export async function split(direction = 'right', windowId = activeBrowser?.windo
   });
   divider.addEventListener('keydown', event => { if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) return; event.preventDefault(); const current = parseFloat(primary.element.style.flexBasis) || 50; applySplit(current + (['ArrowLeft','ArrowUp'].includes(event.key) ? -5 : 5)); });
   panesHost.append(divider,container);
-  const browser = createFilesBrowser({ container, parentWindow: hostWindow });
-  splits.set(hostWindow.id, { primary, browser, container, divider, navigation, panesHost });
-  await browser.open(); browser.element.classList.add('files-pane-with-shared-navigation'); browser.sidebarSeparator.hidden = true; browser.activate(); return browser;
+  const browser = createFilesBrowser({
+    container, parentWindow: hostWindow, splitPane:true, editorNavigation:primary.editorNavigation,
+    onClose: () => closeSplitFor(primary),
+    onActivate: pane => primary.parentWindow?.setNavigationAdapter?.(pane.window.navigation),
+  });
+  const pair = { primary, browser, navigation, panesHost, active:primary };
+  splits.set(primary.id, pair);
+  const opening = browser.open({focus:false});
+  browser.element.classList.add('files-pane-with-shared-navigation');
+  browser.sidebarSeparator.hidden = true;
+  await opening;
+  if (splits.get(primary.id) !== pair || !browser.window.visible) return false;
+  browser.activate();
+  return browser;
 }
 function restoreSplit(pair) {
-  pair.primary.element.prepend(pair.primary.sidebar); pair.primary.sidebar.hidden = false;
+  if (pair.navigation) pair.primary.element.prepend(pair.primary.sidebar);
+  pair.primary.sidebar.hidden = false;
   pair.primary.sidebarSeparator.hidden = false; pair.primary.element.classList.remove('files-pane-with-shared-navigation'); pair.primary.element.style.flex = '';
   pair.primary.window.body.append(pair.primary.element);
-  pair.browser.dispose(); pair.navigation.remove(); pair.panesHost.remove(); pair.primary.window.body.classList.remove('files-workbench-split');
+  pair.browser.dispose(); pair.navigation?.remove(); pair.panesHost.remove(); pair.primary.window.body.classList.remove('files-workbench-split');
 }
-export function closeSplit() {
-  const pair = [...splits.values()].find(pair => pair.primary === activeBrowser || pair.browser === activeBrowser);
+function closeSplitFor(browser) {
+  const pair = [...splits.values()].find(pair => pair.primary === browser || pair.browser === browser);
   if (!pair) return false;
-  splits.delete(pair.primary.window.id); restoreSplit(pair); pair.primary.activate(); return true;
+  splits.delete(pair.primary.id); restoreSplit(pair); pair.primary.activate(); return true;
 }
-export function getActiveBrowser() { return activeBrowser || defaultBrowser(); }
+export function closeSplit() { return closeSplitFor(getActiveBrowser()); }
+export function getActiveBrowser() { return activeBrowser?.window?.visible ? activeBrowser : null; }
+export function getEmbeddedHost() { return getActiveBrowser()?.element?.closest('[data-files-embedded]') ?? null; }
 export async function importBrowserReportFile(file, options = {}) {
-  const browser = activeBrowser || defaultBrowser();
-  if (!browser || typeof browser.importBrowserReportFile !== 'function') throw new Error('Files import is unavailable.');
+  const current = () => !options.signal?.aborted && (!options.isCurrent || options.isCurrent());
+  if (!current()) return {committed:0, cancelled:true};
+  const browser = getActiveBrowser() || await openEditorFiles();
+  if (!current()) return {committed:0, cancelled:true};
+  if (!browser) throw new Error('Files import is unavailable.');
   return browser.importBrowserReportFile(file, options);
 }
-export async function reconcileBrowserReportImport(receiptHandles, options = {}) {
-  const browser = activeBrowser || defaultBrowser();
-  if (!browser || typeof browser.reconcileBrowserReportImport !== 'function') throw new Error('Files receipt reconciliation is unavailable.');
-  return browser.reconcileBrowserReportImport(receiptHandles, options);
+function importReceiptItem(receipt, expectedItemId, { operationId = '', generation = null } = {}) {
+  const expectedOperation = String(operationId || '').trim();
+  const expectedGeneration = generation == null ? null : Number(generation);
+  const stateValue = String(receipt?.state || '').trim().toLowerCase();
+  if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt)
+    || (expectedOperation && receipt.operation_id !== expectedOperation)
+    || !Number.isSafeInteger(Number(receipt.generation)) || Number(receipt.generation) < 0
+    || (expectedGeneration != null && Number(receipt.generation) !== expectedGeneration)
+    || !['complete', 'partial', 'pending'].includes(stateValue)) return { outcome: 'malformed', terminal: false, committed: false };
+  const items = Array.isArray(receipt?.items) ? receipt.items : null;
+  if (!items) return { outcome: 'malformed', terminal: false, committed: false };
+  const ids = items.map((item) => String(item?.item_id || item?.itemId || '').trim());
+  if (ids.some((id) => !id) || new Set(ids).size !== ids.length) return { outcome: 'malformed', terminal: false, committed: false };
+  const matches = items.filter((item) => String(item?.item_id || item?.itemId || '') === expectedItemId);
+  if (matches.length !== 1) return { outcome: 'malformed', terminal: false, committed: false };
+  const outcome = String(matches[0]?.outcome || '').toLowerCase();
+  if (stateValue === 'pending' && outcome !== 'pending') return { outcome: 'malformed', terminal: false, committed: false };
+  if (stateValue === 'complete' && !['committed', 'unchanged', 'created', 'imported'].includes(outcome)) return { outcome: 'malformed', terminal: false, committed: false };
+  const terminal = ['committed', 'unchanged', 'created', 'imported', 'conflict', 'denied', 'stale', 'failed'].includes(outcome);
+  const history=matches[0]?.history?.history;
+  const recoveryUnavailable = outcome === 'committed' && (!history || !['complete','incomplete','unavailable'].includes(history.state) || history.state !== 'complete');
+  return { outcome, terminal, committed: ['committed', 'unchanged', 'created', 'imported'].includes(outcome), recoveryUnavailable };
 }
-export function focusOtherPane() { const pair = [...splits.values()].find(pair => pair.primary === activeBrowser || pair.browser === activeBrowser); if (!pair) return false; const target = activeBrowser === pair.primary ? pair.browser : pair.primary; target.activate(); target.element.querySelector('[data-files-body]')?.focus(); return true; }
-export default { open: () => defaultBrowser().open(), newFile, newWindow, split, closeSplit, focusOtherPane, getActiveBrowser, createFilesBrowser, openLibraryCollection, revealResource, revealWorkspaceResource, close: () => activeBrowser?.window?.requestClose() };
+
+
+export async function reconcileBrowserReportImport(receiptHandles, { signal = null, isCurrent = () => true } = {}) {
+  if (!Array.isArray(receiptHandles) || !receiptHandles.length) return { unknown:true, receiptHandles:[] };
+  const results = [];
+  for (const handle of receiptHandles) {
+    if (signal?.aborted || !isCurrent()) return { unknown:true, receiptHandles };
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5_000);
+    const abort = () => controller.abort();
+    signal?.addEventListener('abort', abort, { once:true });
+    try {
+      const receipt = await filesFacadeClient.operationReceipt(handle.operationId, { signal:controller.signal, generation:handle.generation });
+      const parsed = importReceiptItem(receipt, handle.itemId, { operationId:handle.operationId, generation:handle.generation });
+      results.push({ ...handle, ...parsed });
+    } catch (error) {
+      results.push({ ...handle, outcome:'unknown', terminal:false, committed:false, error:error?.name || 'receipt_unavailable' });
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener('abort', abort);
+    }
+  }
+  const pending = results.filter(row => !row.terminal);
+  const committed = results.filter(row => row.committed).length;
+  const rejected = results.filter(row => row.terminal && !row.committed).length;
+  return { committed, rejected, pending:pending.length, receiptHandles:pending, terminal:pending.length === 0, recoveryUnavailable:results.some(row=>row.committed && row.recoveryUnavailable) };
+}
+
+export function focusOtherPane() {
+  const browser = getActiveBrowser();
+  const pair = [...splits.values()].find(pair => pair.primary === browser || pair.browser === browser);
+  if (!pair) return false;
+  const target = browser === pair.primary ? pair.browser : pair.primary;
+  target.activate(); target.element.querySelector('[data-files-body]')?.focus(); return true;
+}
+export function close() {
+  const browser = getActiveBrowser();
+  const pair = [...splits.values()].find(pair => pair.browser === browser);
+  return (pair?.primary || browser)?.window?.requestClose();
+}
+export default { open, newFile, newWindow, split, closeSplit, focusOtherPane, getActiveBrowser, getEmbeddedHost, createFilesBrowser, openLibraryCollection, revealResource, revealWorkspaceResource, close };

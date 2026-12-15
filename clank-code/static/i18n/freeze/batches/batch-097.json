@@ -2,8 +2,8 @@
   "id": "batch-097",
   "group": "themes",
   "surface": "themes",
-  "entry_count": 140,
-  "character_count": 10813,
+  "entry_count": 139,
+  "character_count": 10702,
   "complexity": "mixed",
   "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
@@ -996,18 +996,6 @@
       "status": "live",
       "locations": [
         "static/js/theme.js:1151"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.liga.comic.mono.fira.code.monospace",
-      "source": "'Liga Comic Mono', 'Fira Code', monospace",
-      "placeholders": [],
-      "kind": "js-string",
-      "status": "live",
-      "locations": [
-        "static/js/theme/deliverableAppearance.js:67"
       ],
       "context": "",
       "complexity": "label"

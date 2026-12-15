@@ -1,10 +1,15 @@
 import type { AgentSideConnection } from "@agentclientprotocol/sdk"
 import type {
   EmbeddingModelV3,
+  EmbeddingModelV4,
   ImageModelV3,
+  ImageModelV4,
   LanguageModelV3,
+  LanguageModelV4,
   SpeechModelV3,
+  SpeechModelV4,
   TranscriptionModelV3,
+  TranscriptionModelV4,
 } from "@ai-sdk/provider"
 import { createHash } from "node:crypto"
 import { mergeDeep, pipe } from "remeda"
@@ -14,6 +19,7 @@ import {
   experimental_transcribe,
   generateImage,
   generateText,
+  streamText,
 } from "ai"
 import { AppRuntime } from "@/effect/app-runtime"
 import { Provider, ProviderTransform } from "@/provider"
@@ -68,29 +74,29 @@ export interface Runtime {
     model: Provider.Model,
     scope: ManagedProvider.BoundOperation["scope"],
     auxiliary?: ManagedProvider.AuxiliaryClaudeOwner,
-  ) => Promise<LanguageModelV3>
+  ) => Promise<LanguageModelV3 | LanguageModelV4>
   readonly getSearchLanguage?: (
     model: Provider.Model,
     scope: ManagedProvider.BoundOperation["scope"],
     count: number,
     answer?: boolean,
-  ) => Promise<LanguageModelV3>
+  ) => Promise<LanguageModelV3 | LanguageModelV4>
   readonly getImage: (
     model: Provider.Model,
     scope: ManagedProvider.BoundOperation["scope"],
-  ) => Promise<ImageModelV3>
+  ) => Promise<ImageModelV3 | ImageModelV4>
   readonly getEmbedding: (
     model: Provider.Model,
     scope: ManagedProvider.BoundOperation["scope"],
-  ) => Promise<EmbeddingModelV3>
+  ) => Promise<EmbeddingModelV3 | EmbeddingModelV4>
   readonly getSpeech: (
     model: Provider.Model,
     scope: ManagedProvider.BoundOperation["scope"],
-  ) => Promise<SpeechModelV3>
+  ) => Promise<SpeechModelV3 | SpeechModelV4>
   readonly getTranscription: (
     model: Provider.Model,
     scope: ManagedProvider.BoundOperation["scope"],
-  ) => Promise<TranscriptionModelV3>
+  ) => Promise<TranscriptionModelV3 | TranscriptionModelV4>
 }
 
 const RESULT_MEDIA_TYPE = "application/vnd.openclank.operation-result+json"
@@ -739,17 +745,44 @@ async function executeRemote(
     if (request.operation === "chat.complete" && callerAbortSignal?.aborted)
       throw new ManagedOperationError("cancelled", "operation cancelled before dispatch", "transient", undefined, false)
     observeTextPhase?.("sdk_execution")
-    const response = await generateText({
+    const codex = route.providerID === "openai" && route.billingLane === "subscription"
+    const common = {
       model: language,
       messages,
       ...(request.operation === "chat.complete" ? { abortSignal: callerAbortSignal } : {}),
       ...(selectedOptions ? { providerOptions: selectedOptions } : {}),
       maxRetries: 0,
-      ...(Number.isSafeInteger(request.input.maxOutputTokens)
-        ? { maxOutputTokens: Number(request.input.maxOutputTokens) }
-        : {}),
-      ...(typeof request.input.temperature === "number" ? { temperature: request.input.temperature } : {}),
-    })
+    }
+    let response
+    if (codex) {
+      // The subscription Responses endpoint only accepts streamed, unstored replies.
+      // It takes the system prompt in instructions and rejects API sampling controls.
+      const system = messages.filter((message: { role: string }) => message.role === "system")
+      const instructions = system.map((message: { content: string }) => message.content).join("\n\n")
+      const stream = streamText({
+        ...common,
+        messages: messages.filter((message: { role: string }) => message.role !== "system"),
+        providerOptions: {
+          ...selectedOptions,
+          openai: { ...selectedOptions?.openai, store: false, instructions: instructions || "Respond to the user's request." },
+        },
+      })
+      let text = ""
+      for await (const part of stream.fullStream) {
+        if (part.type === "error") throw part.error
+        if (part.type === "abort") throw new Error("Provider stream aborted")
+        if (part.type === "text-delta") text += part.text
+      }
+      response = { text, usage: await stream.totalUsage, response: await stream.response }
+    } else {
+      response = await generateText({
+        ...common,
+        ...(Number.isSafeInteger(request.input.maxOutputTokens)
+          ? { maxOutputTokens: Number(request.input.maxOutputTokens) }
+          : {}),
+        ...(typeof request.input.temperature === "number" ? { temperature: request.input.temperature } : {}),
+      })
+    }
     observeTextPhase?.("sdk_result_processing")
     const usage: any = response.usage
     const quota = passiveQuota(response, route.providerID)

@@ -1,1 +1,1 @@
-The changes address time, color dependence and audio dependence; the test can start, play and restart without a pointer.
+For example, allow more time, label targets by shape as well as color, and show a visible pickup confirmation. Try starting the game, collecting an item, and restarting with only the keyboard. Report any point where you lose focus or cannot act.

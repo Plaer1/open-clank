@@ -1,1 +1,1 @@
-Actual evidence covers each terminal state and a reset to score zero; the changed rule has a prediction and observation.
+Check that a win and a timeout both end the round. After each restart, check that the score is zero and the game can run again. Compare the predicted effect of your rule change with the result you saw.

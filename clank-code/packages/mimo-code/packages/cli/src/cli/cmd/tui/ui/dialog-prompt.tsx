@@ -73,7 +73,7 @@ export function DialogPrompt(props: DialogPromptProps) {
         </text>
       </box>
       <box gap={1}>
-        {props.description}
+        {props.description?.()}
         <textarea
           onContentChange={() => props.onChange?.(textarea?.plainText ?? props.value ?? "")}
           onSubmit={() => {

@@ -19,14 +19,17 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = "darwin-arm64"
-PYTHON_VERSION = "3.13.16"
-PYTHON_URL = "https://github.com/astral-sh/python-build-standalone/releases/download/20261003/cpython-3.13.16%2B20261003-aarch64-apple-darwin-install_only.tar.gz"
-PYTHON_SHA256 = "d8975d7df4f08f7b1c7aafcdfacbddcec3d366415f2c1a72b2466b6850815933"
-PYTHON_FULL_URL = "https://github.com/astral-sh/python-build-standalone/releases/download/20261003/cpython-3.13.16%2B20261003-aarch64-apple-darwin-pgo%2Blto-full.tar.zst"
-PYTHON_FULL_SHA256 = "ca3eb5bf8110eaed1c3e516be4bd4d52bcf636f8e888359353f274288406bae7"
+PYTHON_VERSION = "3.14.10"
+PYTHON_URL = "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.14.10%2B20261201-aarch64-apple-darwin-install_only.tar.gz"
+PYTHON_SHA256 = "ade4bddbbe48904b26c1ac6fd2f54e68e6a33c90ff8dc3f2d45e441a8a950937"
+PYTHON_FULL_URL = "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.14.10%2B20261201-aarch64-apple-darwin-pgo%2Blto-full.tar.zst"
+PYTHON_FULL_SHA256 = "13d37d7bbf79bc42910e4a33e59e2c277ff83369da4246fcfbdea159daa066b5"
 HISTORY_HELPERS = ("openclank-history-service", "openclank-history-prepare-copy", "openclank-history-index-copy")
+NATIVE_SUPERVISOR = "openclank-agent-supervisor"
+NATIVE_SUPERVISOR_CRATE = "packages/" + NATIVE_SUPERVISOR
+NATIVE_SUPERVISOR_SCHEMA = NATIVE_SUPERVISOR_CRATE + "/proto/openclank_agent_supervisor_v1.proto"
 HELPERS = ("odysseus-files-service", "odysseus-quicklook-helper", "openclank-history-service", "memery-worker", "memery-migrate",
-           *HISTORY_HELPERS[1:], "desktop-metadata", "desktop-ocr", "openclank-macos-host-apps")
+           *HISTORY_HELPERS[1:], "desktop-metadata", "desktop-ocr", "openclank-macos-host-apps", NATIVE_SUPERVISOR)
 MACHO = {b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"}
 SPDX_COMMIT = "31ba1a50e5397e00a304dbadc76531740e89ee48"
 
@@ -45,6 +48,15 @@ def run(*args, **kwargs):
 
 def write_json(path, value):
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def native_supervisor_build_id(internal):
+    binary = internal / "bin" / NATIVE_SUPERVISOR
+    health = json.loads(subprocess.check_output([str(binary), "--health"], timeout=10))
+    if (health["protocol_major"] != "1" or health["schema_sha256"] != digest(internal / NATIVE_SUPERVISOR_SCHEMA)
+            or not health["build_id"]):
+        raise RuntimeError("Native supervisor binary does not match the staged bus schema")
+    return health["build_id"]
 
 
 def child(root: Path, relative: str) -> Path:
@@ -104,6 +116,11 @@ def verify_bundle(contents: Path) -> dict:
                 internal / "python/bin/python3", *(internal / "bin" / name for name in HELPERS)]
     if not all(path.is_file() and os.access(path, os.X_OK) for path in critical):
         raise RuntimeError("Mac package executable closure is incomplete")
+    if native_supervisor_build_id(internal) != next(
+        (entry.get("build_id") for entry in json.loads((internal / "bin/helper-artifacts.json").read_text())["artifacts"]
+         if entry["name"] == NATIVE_SUPERVISOR), None,
+    ):
+        raise RuntimeError("Mac package native supervisor build identity disagrees")
     engine_root = internal / "libexec/openclank/engine"
     current = json.loads((engine_root / "current.json").read_text())
     artifact = child(engine_root, current["artifact"])
@@ -177,7 +194,7 @@ def private_python(work: Path) -> Path:
     if version != PYTHON_VERSION:
         raise RuntimeError("Standalone Python version disagrees")
     run(python, "-I", "-m", "pip", "install", "--disable-pip-version-check", "-r", ROOT / "requirements.txt",
-        "pyinstaller==6.16.0", "zstandard==0.25.0")
+        "pyinstaller==6.22.3", "zstandard==0.25.0")
     run(python, "-I", "-m", "pip", "check")
     return python
 
@@ -225,7 +242,7 @@ def native_notices(crates, destination):
     packages = {}
     for manifest, _ in crates:
         metadata = json.loads(subprocess.check_output([
-            "cargo", "+1.99.0", "metadata", "--locked", "--format-version", "1",
+            "cargo", "+1.100.1", "metadata", "--locked", "--format-version", "1",
             "--filter-platform", "aarch64-apple-darwin", "--manifest-path", str(ROOT / manifest)], text=True))
         resolved = {item["id"] for item in metadata["resolve"]["nodes"]}
         for package in metadata["packages"]:
@@ -248,6 +265,9 @@ def native_notices(crates, destination):
                               path.name.upper().startswith(("LICENSE", "COPYING", "COPYRIGHT", "NOTICE"))]
                 if candidates:
                     break
+            repository_license = ROOT.parent / "LICENSE"
+            if not candidates and not package.get("license") and repository_license.is_file():
+                candidates.append(repository_license)
         expression = package.get("license")
         if not expression and not candidates:
             raise RuntimeError("Native dependency lacks a license declaration/notice: " + name)
@@ -332,6 +352,7 @@ def build(output: Path, use_existing_engine: bool, *, app_only: bool = False, ca
     install_python_startup(site)
     current = json.loads((engine_root / "current.json").read_text())
     artifact = child(engine_root, current["artifact"])
+    engine_bun_version = json.loads((artifact / "provenance.json").read_text())["bun_version"]
     bundled_engine = internal / "libexec/openclank/engine"
     bundled_engine.mkdir(parents=True)
     shutil.copyfile(engine_root / "current.json", bundled_engine / "current.json")
@@ -340,10 +361,11 @@ def build(output: Path, use_existing_engine: bool, *, app_only: bool = False, ca
     bindir.mkdir(exist_ok=True)
     crates = [("packages/odysseus-files/Cargo.toml", HELPERS[:2]),
               ("packages/openclank-history/Cargo.toml", HISTORY_HELPERS),
-              ("native/memery/Cargo.toml", (HELPERS[3], HELPERS[4]))]
+              ("native/memery/Cargo.toml", (HELPERS[3], HELPERS[4])),
+              (NATIVE_SUPERVISOR_CRATE + "/Cargo.toml", (NATIVE_SUPERVISOR,))]
     cargo_output = cargo_target_dir.resolve() if cargo_target_dir else work / "cargo"
     for manifest, names in crates:
-        command = ["cargo", "+1.99.0", "build", "--locked", "--release", "--jobs", "2", "--target", "aarch64-apple-darwin",
+        command = ["cargo", "+1.100.1", "build", "--locked", "--release", "--jobs", "2", "--target", "aarch64-apple-darwin",
                    "--target-dir", cargo_output, "--manifest-path", ROOT / manifest]
         for name in names:
             command += ["--bin", name]
@@ -394,7 +416,7 @@ def build(output: Path, use_existing_engine: bool, *, app_only: bool = False, ca
     write_json(resources / "build-provenance.json", {
         "target": TARGET, "python": {"version": PYTHON_VERSION, "url": PYTHON_URL, "sha256": PYTHON_SHA256,
                                     "notice_archive_url": PYTHON_FULL_URL, "notice_archive_sha256": PYTHON_FULL_SHA256},
-        "pyinstaller": "6.16.0", "rust": "1.99.0", "bun": "1.4.0", "requirements_sha256": digest(ROOT / "requirements.txt"),
+        "pyinstaller": "6.22.3", "rust": "1.100.1", "bun": engine_bun_version, "requirements_sha256": digest(ROOT / "requirements.txt"),
         "packages": packages, "mach_o": libraries, "signing": "ad-hoc", "notarized": False,
         "source_inputs": [{"path": name, "sha256": digest(ROOT / name)} for name in
                           ("build-macos-app.sh", "scripts/macos_package.py", "scripts/macos_entry.py", "scripts/macos_launch_profile.py", "native/OpenClankApp.swift", "static/icons/open-clank-mark.svg",
@@ -406,7 +428,9 @@ def build(output: Path, use_existing_engine: bool, *, app_only: bool = False, ca
         helper_sources[name] = [{"path": "native/" + source, "sha256": digest(ROOT / "native" / source)}]
     write_json(bindir / "helper-artifacts.json", {"schema_version": 1, "target": TARGET, "artifacts": [
         {"name": name, "sha256": digest(bindir / name), "bytes": (bindir / name).stat().st_size,
-         "source_inputs": helper_sources[name]} for name in HELPERS]})
+         "source_inputs": helper_sources[name],
+         **({"build_id": native_supervisor_build_id(internal)} if name == NATIVE_SUPERVISOR else {})}
+        for name in HELPERS]})
     write_json(resources / "package-manifest.json", {"schema_version": 1, "product": "Open Clank", "target": TARGET,
                                                      "version": str(APP_VERSION), "files": entries(contents)})
     run("/usr/bin/codesign", "--force", "--sign", "-", app)

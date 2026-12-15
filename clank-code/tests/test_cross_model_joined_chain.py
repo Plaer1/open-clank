@@ -27,6 +27,7 @@ except ImportError:
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+import pytest
 from core.provider_models import ProviderBase, ProviderOperationBinding
 from core.database import Session as DbSession
 from src import secret_storage
@@ -93,7 +94,7 @@ class _Env:
     pass
 
 
-async def _setup(tag, *, policy_on):
+async def _setup(tag, *, policy_on, native=False):
     """Real store + callbacks + bridge, driven to the point the engine would call account/bind."""
     e = _Env(); e.engine, factory, e.store = _build_store(tag)
     store = e.store
@@ -149,6 +150,9 @@ async def _setup(tag, *, policy_on):
         e.saved = await run_human_provider_policy(human, lambda h: store.set_human_cross_model_policy(h, 'route-primary', 1, POLICY))
     selection = await run_human_provider_policy(human, lambda h: store.capture_human_cross_model_selection(h, 'chat', route(), candidate))
     assert (selection is None) == (not policy_on)
+    if native:
+        e.selection, e.auth = selection, state.auth_manager
+        return e
     intent = _captured_provider_policy_intent(human, selection)
     snap = {'version': 1, 'routeID': 'route-primary', 'optionRouteID': 'route-primary', 'catalogRevision': route().catalog_revision,
             'model': {'providerID': 'conn-primary', 'modelID': 'primary'}, 'options': {}, 'source': {'kind': 'default'}}
@@ -229,6 +233,70 @@ def _control(e, method, key, issued):
 def _bindings(e):
     with e.engine.connect() as c:
         return c.exec_driver_sql('SELECT id,model_route_id,selected_account_id,state FROM provider_operation_bindings ORDER BY created_at,id').all()
+
+
+def test_native_coordinator_retains_root_across_durable_credential_and_terminal():
+    from src.openclank.foreground_admission import NativeForegroundProof, _ISSUER
+    from src.openclank.native_provider_fallback import NativeFreshFallbackBinding, NativeProviderFallbackAdmission, _encode
+    from src.openclank.provider_store import ProviderStoreError
+
+    async def scenario():
+        e = await _setup('native-enrollment', policy_on=True, native=True)
+        live = True
+        try:
+            proof = NativeForegroundProof(_ISSUER, owner='alice', account_id='host-alice', chat_id='chat',
+                root_operation_id='root', auth=e.auth, barrier=e.barrier, admission=e.original,
+                credential_current=lambda: live)
+            option = {'routeID': 'route-primary', 'optionRouteID': 'route-primary', 'catalogRevision': 1,
+                      'model': {'providerID': 'conn-primary', 'modelID': 'primary'}, 'options': {}}
+            admission = NativeProviderFallbackAdmission(proof, e.selection, e.callbacks, lambda: live,
+                'engine-native', 2, 4, 7, _encode(option))
+            fresh = NativeFreshFallbackBinding(admission, _encode({'executionRevision': 2,
+                'modelRouteID': 'route-primary', 'connectionID': 'conn-primary', 'providerID': 'anthropic',
+                'modelID': 'primary', 'billingLane': 'metered_api', 'modelRequestOptions': option}))
+            binding = await asyncio.to_thread(e.store.bind_account, owner='alice', root_operation_id='root',
+                scope_kind='actor_execution', session_id='engine-native', actor_id='main', execution_revision=2,
+                model_route_id='route-primary', connection_id='conn-primary', provider_id='anthropic',
+                billing_lane='metered_api', model_id='primary', trusted_options=option, _fresh=fresh)
+            with e.engine.connect() as db:
+                raw = db.exec_driver_sql('SELECT cross_model_coordinator FROM provider_operation_bindings WHERE id=?',
+                    (binding.binding_id,)).scalar_one()
+            import json
+
+            coordinator = json.loads(raw)
+            assert coordinator['state'] == 'provisional'
+            assert coordinator['original']['root_id'] == 'root'
+            assert coordinator['original']['session_id'] == 'engine-native'
+            projection = (e.selection.connection_revision, e.selection.route_revision, 0)
+            issue = lambda: e.store.issue_first_cross_model_credential(admission, e.callbacks, binding.binding_id,
+                binding.binding_revision, binding.credential_version, 1, driver_projection=projection)
+            grant, attempt = await asyncio.to_thread(issue)
+            assert grant.account_id == 'acct-primary' and grant.credentials.get('type') == 'api'
+            assert attempt['attemptGeneration'] == 1
+            with pytest.raises(ProviderStoreError):
+                await asyncio.to_thread(issue)
+            terminal = await asyncio.to_thread(e.store.control_cross_model_attempt, admission, e.callbacks,
+                binding.binding_id, binding.binding_revision, attempt['attemptNonce'], 1,
+                attempt['coordinatorRevision'], terminal_profile=PROFILE)
+            assert terminal['state'] == 'auth_no_output_closed'
+            alternative, receipt, _, route = await asyncio.to_thread(
+                e.store.issue_explicit_cross_model_alternative, admission, e.callbacks, binding.binding_id,
+                terminal['bindingRevision'], terminal['coordinatorRevision'], terminal['attemptID'],
+                expected_credential_revision=binding.credential_version)
+            assert (alternative.session_id, alternative.root_operation_id, route['route_id']) == (
+                'engine-native', 'root', 'route-alt')
+            assert receipt['attemptGeneration'] == 2
+            live = False
+            with pytest.raises(ValueError):
+                await asyncio.to_thread(e.store.check_explicit_cross_model_dispatch, admission, e.callbacks,
+                    binding.binding_id, receipt['primaryBindingRevision'], receipt['coordinatorRevision'],
+                    receipt['alternativeBindingID'], receipt['alternativeBindingRevision'], receipt['attemptID'])
+        finally:
+            _current_admission.reset(e.token)
+            await e.barrier.release(e.original)
+            e.engine.dispose()
+
+    asyncio.run(scenario())
 
 
 def test_happy_chain_commits_the_alternative_once():

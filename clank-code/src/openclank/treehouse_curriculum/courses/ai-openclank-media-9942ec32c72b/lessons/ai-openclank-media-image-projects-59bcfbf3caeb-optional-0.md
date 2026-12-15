@@ -1,1 +1,3 @@
-Use an image you may edit in a disposable project. Make one visible layer change, save the project, export and reopen the export. Record project/export paths, dimensions, transparency and observed difference. Keep AI editing separate unless a provider run is explicitly chosen and produces an actual result.
+Use an image you can edit in a disposable project. Change one layer, save the project and export an image. Open both outputs and inspect what each preserves.
+
+Record the project and export paths, dimensions, transparency and visible differences. Describe an AI edit only if an actual provider run produced a result.

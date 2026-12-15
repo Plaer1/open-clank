@@ -1,7 +1,7 @@
 # Reserve context for the work
 
-- Context must fit the model's supported limits, including applicable input, output and other accounted tokens.
-- Instructions, tool definitions, history, retrieved passages and tool results all compete for space.
+Think of the context window as the amount of material the model can use in one request. Instructions, messages and tool results all take space. When a limit covers both input and output, leave space for the answer too.
+
 - Keep the evidence needed for the decision, not every page found. A supported maximum is not a quality guarantee.
 
-Toy budget: 10,000 total units; instructions/tools 2,000; selected evidence 4,000; output reserve 1,500. There are 2,500 left under these simplified rules.
+For a 10,000-token limit, suppose instructions and tool definitions use 2,000 tokens, selected evidence uses 4,000 and you reserve 1,500 for the reply. That leaves 10,000 − 2,000 − 4,000 − 1,500 = 2,500 tokens for other material.

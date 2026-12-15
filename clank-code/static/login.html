@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-public-login-theme="true" data-login-theme="{{LOGIN_THEME}}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-visual">
@@ -10,64 +10,15 @@
 <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
 <script nonce="{{CSP_NONCE}}" src="/static/js/migrateBrowserPreferences.js"></script>
 <script nonce="{{CSP_NONCE}}">
-(function(){
-  document.documentElement.dataset.publicLoginTheme = 'true';
-  // Synchronous public preset; kept aligned with themeDefaults.js.
-  var loginDefaults = {pattern:'clanker-signal-weave', effectColor:'#62C7E8', intensity:0.2, size:1.8};
-  try {
-    // Authentication is a stable product surface, so it always uses the
-    // canonical Open Clank dark preset instead of the last in-app selection.
-    var t = null;
-    var s = document.documentElement.style;
-    var name = 'clanker-dark';
-    var c = {
-      bg:'#191A1E', fg:'#FFF4D6', panel:'#25272C', border:'#555A62', red:'#F6BE48',
-      advanced:{userBubbleBg:'#30333A',aiBubbleBg:'#25272C',bubbleBorder:'#555A62',sidebarBg:'#202227',brandColor:'#F6BE48',brandMixTo:'#ED6AB0',hamburgerColor:'#FFF4D6',inputBg:'#2B2E34',inputBorder:'#555A62',sendBtnBg:'#F6BE48',sendBtnHover:'#C4922A',codeBg:'#101114',codeFg:'#FFF4D6',toggleActive:'#A8DE53'}
-    };
-    if (c) {
-      // Base palette
-      s.setProperty('--bg', c.bg);
-      s.setProperty('--fg', c.fg);
-      s.setProperty('--panel', c.panel);
-      s.setProperty('--border', c.border);
-      if (c.red) s.setProperty('--red', c.red);
-      if (c.green) s.setProperty('--green', c.green);
-      // Public built-in palette overrides; no saved account theme is read.
-      var a = c.advanced || {};
-      var ADV = {
-        userBubbleBg:    '--user-bubble-bg',
-        aiBubbleBg:      '--ai-bubble-bg',
-        bubbleBorder:    '--bubble-border',
-        sidebarBg:       '--sidebar-bg',
-        brandColor:      '--brand-color',
-        brandMixTo:      '--brand-mix-to',
-        hamburgerColor:  '--hamburger-color',
-        inputBg:         '--input-bg',
-        inputBorder:     '--input-border',
-        sendBtnBg:       '--send-btn-bg',
-        sendBtnHover:    '--send-btn-hover',
-        codeBg:          '--code-bg',
-        codeFg:          '--code-fg',
-        toggleActive:    '--toggle-active',
-      };
-      for (var k in ADV) { if (a[k]) s.setProperty(ADV[k], a[k]); }
+// Paint the public palette while the shared theme module loads.
+try {
+  const colors = JSON.parse(document.documentElement.dataset.loginTheme)?.colors;
+  for (const role of ['bg', 'fg', 'panel', 'border', 'red']) {
+    if (/^#[0-9a-f]{6}$/i.test(colors?.[role])) {
+      document.documentElement.style.setProperty('--' + role, colors[role]);
     }
-    // Login uses the built-in Signal Loom preset.
-    var isClanker = true;
-    var pattern = loginDefaults.pattern;
-    s.setProperty('--bg-effect-color', loginDefaults.effectColor);
-    s.setProperty('--bg-effect-intensity', String(loginDefaults.intensity));
-    s.setProperty('--bg-effect-size', String(loginDefaults.size));
-    // Apply the preset class as soon as the body exists.
-    if (isClanker) s.setProperty('--font-family', "'Liga Comic Mono', 'Fira Code', monospace");
-    var apply = function() {
-      if (isClanker) document.body.classList.add('theme-' + name);
-      document.body.classList.add('bg-pattern-' + pattern);
-    };
-    if (document.body) apply();
-    else document.addEventListener('DOMContentLoaded', apply, { once: true });
-  } catch(e){}
-})();
+  }
+} catch { /* Bundled fallback. */ }
 </script>
 <style>
   /* The sign-in page can load font files before authentication. */
@@ -78,24 +29,32 @@
     font-display: swap;
     src: url('/static/fonts/ComicClankMono-Bold-Wordmark.woff2') format('woff2');
   }
-  @font-face { font-family: 'Fira Code'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/FiraCode-Regular.woff2') format('woff2'); }
-  @font-face { font-family: 'Fira Code'; font-weight: 600; font-style: normal; font-display: swap; src: url('/static/fonts/FiraCode-SemiBold.woff2') format('woff2'); }
-  @font-face { font-family: 'Liga Comic Mono'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/LigaComicMono-Regular.woff2') format('woff2'); }
-  /* Mirror the main app's :root defaults (static/style.css ~line 18) so an
-     uncustomized theme — or a fresh browser with no `openclank-theme` in
-     localStorage — renders the login page in the same palette as the rest
-     of the app instead of a different greys+offwhite scheme. */
+  @font-face { font-family: 'Comic Clank'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/ComicClank-Regular.woff2') format('woff2'); }
+  @font-face { font-family: 'Comic Clank'; font-weight: 600; font-style: normal; font-display: swap; src: url('/static/fonts/ComicClank-SemiBold.woff2') format('woff2'); }
+  @font-face { font-family: 'Comic Clank'; font-weight: 700; font-style: normal; font-display: swap; src: url('/static/fonts/ComicClank-Bold.woff2') format('woff2'); }
+  @font-face { font-family: 'Fira Code'; font-display: swap; src: url('/static/fonts/FiraCode-Regular.woff2') format('woff2'); }
+  @font-face { font-family: 'OpenDyslexic'; font-display: swap; src: url('/static/fonts/OpenDyslexic-Regular.woff2') format('woff2'); }
+  /* Match the bundled app palette until the public theme renderer loads. */
   :root {
-    --bg: #191A1E; --fg: #FFF4D6; --panel: #25272C; --border: #555A62;
-    --red: #F6BE48; --green: #A8DE53;
-    --brand-color: #F6BE48; --brand-mix-to: #ED6AB0;
+    /* themes:root-tokens */
+    --bg: #191A1E;
+    --fg: #FFF4D6;
+    --panel: #25272C;
+    --border: #555A62;
+    --red: #F6BE48;
+    --brand-color: #F6BE48;
+    --brand-mix-to: #ED6AB0;
+    --font-family: 'Comic Clank', sans-serif;
+    /* /themes:root-tokens */
+    --green: #A8DE53;
     --clanker-outline: #0E0F12; --clanker-raised: #34373E;
     --clanker-cobalt: #397FD9; --clanker-sky: #62C7E8;
     --clanker-lime: #A8DE53; --clanker-gold: #F6BE48;
     --clanker-coral: #FF776E; --clanker-pink: #ED6AB0; --clanker-lilac: #B7A7E8;
-    --font-family: 'Liga Comic Mono', 'Fira Code', monospace;
     --bg-effect-intensity: 1;
   }
+  :root.density-compact { font-size: 13px; }
+  :root.density-spacious { font-size: 16px; }
   /* Background patterns mirror the main app. Canvas effects own their full
      visual layer; only genuinely static effects receive a CSS background. */
   #synapse-canvas, #rain-canvas, #constellations-canvas,
@@ -110,26 +69,12 @@
     background-color: var(--bg);
     background-image: none;
   }
-  body.bg-pattern-clanker-blueprint {
-    background-image:
-      linear-gradient(90deg, transparent 0 34%, color-mix(in srgb, var(--clanker-sky, #62C7E8) calc(28% * var(--bg-effect-intensity, 1)), transparent) 39%, color-mix(in srgb, var(--clanker-gold, #F4B827) calc(30% * var(--bg-effect-intensity, 1)), transparent) 46%, color-mix(in srgb, var(--clanker-coral, #EC635C) calc(25% * var(--bg-effect-intensity, 1)), transparent) 53%, color-mix(in srgb, var(--clanker-pink, #D94B9C) calc(22% * var(--bg-effect-intensity, 1)), transparent) 58%, transparent 64%),
-      radial-gradient(circle at 13% 24%, color-mix(in srgb, var(--clanker-coral, #EC635C) calc(48% * var(--bg-effect-intensity, 1)), transparent) 0 2px, transparent 2.5px),
-      radial-gradient(circle at 82% 72%, color-mix(in srgb, var(--clanker-sky, #55BDEA) calc(42% * var(--bg-effect-intensity, 1)), transparent) 0 2px, transparent 2.5px);
-    background-size: 240% 100%, auto, auto;
-    background-position: -135% 0, 0 0, 0 0;
-    animation: clanker-login-status-sweep 22s ease-in-out infinite alternate;
-  }
-  @keyframes clanker-login-status-sweep {
-    to { background-position: 135% 0, 0 0, 0 0; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    body.bg-pattern-clanker-blueprint { animation: none; }
-  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: var(--font-family, 'Fira Code', monospace);
+    font-family: var(--font-family, sans-serif);
     background: var(--bg); color: var(--fg);
     display: flex; justify-content: center; align-items: flex-start;
+    isolation: isolate;
     min-height: 100vh; min-height: 100dvh;
     padding-top: 15vh;
     transition: padding-top 0.2s ease;
@@ -146,8 +91,39 @@
   body.theme-clanker-light .card {
     background: var(--panel);
     border: 2px solid var(--clanker-outline);
-    border-radius: 16px 3px 16px 3px;
+    border-radius: calc(16px * var(--theme-radius-scale, 1)) calc(3px * var(--theme-radius-scale, 1));
     box-shadow: inset 0 1px color-mix(in srgb, #FFF 24%, transparent), 0 5px 0 var(--clanker-outline), 0 20px 48px color-mix(in srgb, var(--clanker-outline) 72%, transparent);
+  }
+  /* Light tokens this page needs before the main sheet exists; same values as static/style.css. */
+  body.theme-clanker-light {
+    --clanker-outline: #20262D; --clanker-cobalt: #2469D8;
+    --clanker-accent-ink: #0E3B7A; --clanker-error-ink: #B02A37; --color-muted: #53626E;
+  }
+  body.theme-clanker-light .card {
+    box-shadow: 0 5px 0 var(--clanker-outline), 0 16px 34px color-mix(in srgb, var(--clanker-outline) 16%, transparent);
+  }
+  body.theme-clanker-light button[type="submit"] {
+    background: var(--send-btn-bg);
+    color: var(--fg);
+  }
+  body.theme-clanker-light button[type="submit"]:hover { background: var(--send-btn-hover); }
+  body.theme-clanker-light .toggle { color: var(--fg); }
+  body.theme-clanker-light .toggle a { color: var(--clanker-accent-ink); text-decoration: underline; }
+  body.theme-clanker-light .error { color: var(--clanker-error-ink); }
+  body.theme-clanker-light :is(label, .setup-note, .pw-toggle, .version-label) { color: var(--color-muted); opacity: 1; }
+  body.theme-clanker-light .remember-toggle .remember-dot { border-color: var(--color-muted); }
+  body.theme-clanker-light .remember-toggle .remember-check:checked + .remember-dot { border-color: var(--clanker-outline); background: var(--clanker-lime); }
+  body.theme-clanker-light input:not(.remember-check) { border: 2px solid var(--clanker-outline); }
+  body.theme-clanker-light input:not(.remember-check):focus { border-color: var(--clanker-cobalt); box-shadow: 0 0 0 2px color-mix(in srgb, var(--clanker-sky) 55%, transparent); }
+  body.theme-clanker-light :is(input, a, button):focus-visible { outline-color: var(--clanker-cobalt); }
+  body.theme-clanker-light button[type="submit"] {
+    border: 2px solid var(--clanker-outline);
+    box-shadow: inset 0 1px color-mix(in srgb, #FFF 42%, transparent), 0 3px 0 var(--clanker-outline);
+  }
+  body.theme-clanker-light button[type="submit"]:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--clanker-outline); }
+  body.theme-frosted .card {
+    background: color-mix(in srgb, var(--panel) 85%, transparent);
+    backdrop-filter: blur(10px);
   }
   body.theme-clanker-dark .card::before,
   body.theme-clanker-light .card::before {
@@ -160,8 +136,8 @@
     border-radius: 0 0 5px 5px;
     background: linear-gradient(90deg,
       var(--clanker-sky) 0 30%, var(--clanker-gold) 30% 52%,
-      var(--clanker-lime) 52% 69%, var(--clanker-coral) 69% 84%,
-      var(--clanker-pink) 84%);
+      var(--clanker-lime) 52% 66%, var(--clanker-coral) 66% 79%,
+      var(--clanker-pink) 79% 90%, var(--clanker-lilac) 90%);
   }
   body.theme-clanker-dark input:not(.remember-check) {
     background: var(--input-bg, #2B2E34);
@@ -184,9 +160,9 @@
   .logo {
     text-align: center; margin-bottom: 1.5rem;
   }
-  body.theme-clanker-dark .login-wordmark {
+  body:is(.theme-clanker-dark, .theme-clanker-light) .login-wordmark {
     letter-spacing: 0;
-    background: linear-gradient(90deg, var(--clanker-gold) 0 45%, var(--clanker-coral) 45% 72%, var(--clanker-pink) 72% 88%, var(--clanker-lilac) 88%);
+    background: linear-gradient(90deg, var(--clanker-sky) 0 10%, var(--clanker-gold) 10% 29%, var(--clanker-lime) 29% 47%, var(--clanker-coral) 47% 66%, var(--clanker-pink) 66% 83%, var(--clanker-lilac) 83%);
     -webkit-background-clip: text;
     background-clip: text;
   }
@@ -199,6 +175,7 @@
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
+  body.theme-clanker-light .login-wordmark { display: inline-block; }
   .login-wordmark-initial {
     background: linear-gradient(90deg, var(--clanker-sky) 0 48%, var(--clanker-gold) 48%);
     background-clip: text;
@@ -209,7 +186,7 @@
   input:not(.remember-check) {
     width: 100%; padding: 0.6rem 0.8rem; margin-bottom: 1rem;
     background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
-    color: var(--fg); font-size: 0.95rem; font-family: var(--font-family, 'Fira Code', monospace);
+    color: var(--fg); font-size: 0.95rem; font-family: var(--font-family, sans-serif);
   }
   input:focus { outline: none; border-color: var(--red); }
   /* On touch devices keep inputs at >=16px so iOS Safari doesn't zoom the whole
@@ -234,10 +211,11 @@
     /* Darken the brand red slightly so #fff label text clears the WCAG AA
        4.5:1 contrast threshold (plain --red #e06c75 only reaches ~3.2:1). */
     background: color-mix(in srgb, var(--red) 78%, #000); color: #fff; font-size: 1rem; cursor: pointer;
-    font-weight: 600; font-family: var(--font-family, 'Fira Code', monospace);
+    font-weight: 600; font-family: var(--font-family, sans-serif);
   }
   button:hover { background: color-mix(in srgb, var(--red) 66%, black); }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
+  #googleLogin { margin-top: .75rem; background: var(--bg); border: 1px solid var(--border); color: var(--fg); }
   .error { color: #e55; font-size: 0.85rem; margin-bottom: 0.75rem; display: none; }
   .toggle { text-align: center; margin-top: calc(1rem + 4px); font-size: 0.85rem; color: color-mix(in srgb, var(--fg) 50%, transparent); }
   .toggle a { color: var(--red); cursor: pointer; text-decoration: none; }
@@ -292,7 +270,7 @@
   .version-label {
     position: fixed; bottom: 12px; right: 16px;
     font-size: 0.7rem; opacity: 0.25;
-    font-family: var(--font-family, 'Fira Code', monospace);
+    font-family: var(--font-family, sans-serif);
     pointer-events: none; user-select: none;
   }
   /* Whirlpool-style spinner shown in the submit button while login /
@@ -309,19 +287,22 @@
   }
   @keyframes login-spin { to { transform: rotate(360deg); } }
 </style>
+<link rel="stylesheet" href="/static/css/brand-wordmark.css">
+<link rel="stylesheet" href="/static/css/backgrounds-shared.css">
 <link rel="stylesheet" href="/static/css/liveInstanceBadge.css">
 <script type="module" src="/static/js/liveInstanceBadge.js"></script>
 </head>
 <body>
 <main class="card">
   <h1 class="logo">
-    <svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 3 29 27H3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 17Q16 7 23.5 17Q16 27 8.5 17ZM16 13.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 1 0 0-7.4Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"/><circle cx="16" cy="17" r="1.2" fill="currentColor"/></svg><span class="login-wordmark"><span class="login-wordmark-initial">O</span>pen Clank</span>
+    <svg class="logo-mark oc-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="oc-mark-tri" d="M16 3 29 27H3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle class="oc-mark-iris" cx="16" cy="17" r="3.7" fill="none"/><path class="oc-mark-eye" d="M8.5 17Q16 7 23.5 17Q16 27 8.5 17ZM16 13.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 1 0 0-7.4Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"/><circle class="oc-mark-pupil" cx="16" cy="17" r="1.2" fill="currentColor"/></svg><span class="login-wordmark"><span class="login-wordmark-initial oc-wm oc-wm-sky">O</span><span class="oc-wm oc-wm-gold">p</span><span class="oc-wm oc-wm-lime">en</span> <span class="oc-wm oc-wm-coral">C</span><span class="oc-wm oc-wm-pink">la</span><span class="oc-wm oc-wm-lilac">nk</span></span>
   </h1>
   <p class="setup-note" id="setupNote" style="display:none"></p>
 
   <div class="error" id="error" role="alert" aria-live="assertive"></div>
 
-  <form id="authForm" autocomplete="on">
+  <noscript>Enable JavaScript and reload this page to sign in.</noscript>
+  <form id="authForm" method="post" action="/login" autocomplete="on">
     <label for="username">Username</label>
     <div class="pw-wrapper">
       <input id="username" name="username" type="text" required autofocus autocomplete="username">
@@ -349,7 +330,15 @@
       </div>
     </div>
 
-    <button type="submit" id="submitBtn">Sign In</button>
+    <button type="submit" id="submitBtn" disabled>Sign In</button>
+  </form>
+
+  <button type="button" id="googleLogin" hidden>Sign in with Google</button>
+  <form id="googleTotp" method="post" action="/login" hidden>
+    <label for="googleTotpCode">Authenticator or backup code</label>
+    <input type="text" id="googleTotpCode" autocomplete="one-time-code" maxlength="16" required>
+    <button type="submit">Verify</button>
+    <div class="toggle"><a href="/login">Use your password instead</a></div>
   </form>
 
   <div class="toggle" id="toggleArea" style="display:none">
@@ -362,14 +351,10 @@
 
 <script nonce="{{CSP_NONCE}}">
 (async () => {
-  // Load version
-  try {
-    const vr = await fetch('/api/version');
-    if (vr.ok) {
-      const vd = await vr.json();
-      document.getElementById('version-label').textContent = 'v' + vd.version;
-    }
-  } catch(e) {}
+  // Version display is independent of authentication readiness.
+  fetch('/api/version').then(r => r.ok ? r.json() : null).then(data => {
+    if (data) document.getElementById('version-label').textContent = 'v' + data.version;
+  }).catch(() => {});
 
   // Prefill last username
   const usernameInput = document.getElementById('username');
@@ -389,15 +374,25 @@
   const toggleArea = document.getElementById('toggleArea');
   const toggleLink = document.getElementById('toggleLink');
   const toggleText = document.getElementById('toggleText');
+  const googleLogin = document.getElementById('googleLogin');
+  const googleTotp = document.getElementById('googleTotp');
+  const url = new URL(window.location.href);
+  const googleOutcome = url.searchParams.get('google');
+  if (googleOutcome) {
+    url.searchParams.delete('google');
+    history.replaceState(null, '', url);
+  }
 
   let mode = 'login'; // 'login' | 'signup' | 'setup'
   let signupAllowed = false;
+  let googleAvailable = false;
   let policy = { password_min_length: 8, reserved_usernames: [] };
 
   const rememberToggle = document.getElementById('rememberToggle');
 
   function setMode(m) {
     mode = m;
+    googleLogin.hidden = !googleAvailable || m !== 'login';
     errEl.style.display = 'none';
     const creatingAccount = m === 'setup' || m === 'signup';
     passwordInput.required = creatingAccount;
@@ -429,29 +424,43 @@
     }
   }
 
-  // Check auth status and fetch policy in parallel, but don't block the
-  // authenticated redirect on the policy response.
-  const policyPromise = fetch('/api/auth/policy', { credentials: 'same-origin' }).catch(() => null);
-  try {
-    const statusRes = await fetch('/api/auth/status', { credentials: 'same-origin' });
-    const data = await statusRes.json();
-    if (data.authenticated) {
-      window.location.replace('/');
-      return;
-    }
-    signupAllowed = !!data.signup_enabled;
-    if (!data.configured) {
-      setMode('setup');
-    } else {
-      setMode('login');
-    }
-    const policyRes = await policyPromise;
-    if (policyRes && policyRes.ok) {
-      policy = await policyRes.json();
-    }
-  } catch (e) {
-    setMode('login');
+  async function postGoogle(action, body) {
+    const response = await fetch('/api/auth/google/' + action, {
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Google sign-in failed');
+    return result;
   }
+
+  googleLogin.addEventListener('click', async () => {
+    googleLogin.disabled = true;
+    errEl.style.display = 'none';
+    try {
+      const { url: authorizeUrl } = await postGoogle('start', { remember: document.getElementById('remember').checked });
+      window.location.assign(authorizeUrl);
+    } catch (error) {
+      errEl.textContent = error.message;
+      errEl.style.display = 'block';
+      googleLogin.disabled = false;
+    }
+  });
+
+  googleTotp.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = googleTotp.querySelector('button');
+    button.disabled = true;
+    errEl.style.display = 'none';
+    try {
+      await postGoogle('finish', { code: document.getElementById('googleTotpCode').value.trim() });
+      window.location.replace('/');
+    } catch (error) {
+      errEl.textContent = error.message;
+      errEl.style.display = 'block';
+      button.disabled = false;
+    }
+  });
 
   toggleLink.addEventListener('click', (e) => {
     e.preventDefault();
@@ -460,6 +469,7 @@
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (submitBtn.disabled) return;
     errEl.style.display = 'none';
     submitBtn.disabled = true;
 
@@ -586,12 +596,13 @@
       // 2FA required — show TOTP input
       if (data.requires_totp) {
         submitBtn.disabled = false;
+      googleLogin.hidden = true;
         // Only add TOTP input once
         if (document.getElementById('totp-input')) return;
         form._totpMode = true;
         const totpWrap = document.createElement('div');
         totpWrap.style.cssText = 'margin-top:12px;';
-        totpWrap.innerHTML = '<label for="totp-input" style="font-size:0.85em;opacity:0.7;display:block;margin-bottom:4px;">2FA Code</label><input type="text" id="totp-input" placeholder="Enter 6-digit code" aria-label="Two-factor authentication code" autocomplete="one-time-code" inputmode="numeric" maxlength="8" style="width:100%;padding:10px 12px;background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:8px;font-size:14px;box-sizing:border-box;text-align:center;letter-spacing:4px;">';
+        totpWrap.innerHTML = '<label for="totp-input" style="font-size:0.85em;opacity:0.7;display:block;margin-bottom:4px;">Authenticator or backup code</label><input type="text" id="totp-input" autocomplete="one-time-code" maxlength="8" style="width:100%;padding:10px 12px;background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:8px;font-size:14px;box-sizing:border-box;text-align:center;letter-spacing:4px;">';
         const formEl = submitBtn.parentElement;
         formEl.insertBefore(totpWrap, submitBtn);
         const totpInput = document.getElementById('totp-input');
@@ -627,6 +638,44 @@
   }
   wireToggle('pwToggle', 'password');
   wireToggle('pwToggleConfirm', 'confirmPassword');
+
+  // Check auth status and fetch policy in parallel, but don't block the
+  // authenticated redirect on the policy response.
+  const policyPromise = fetch('/api/auth/policy', { credentials: 'same-origin' }).catch(() => null);
+  try {
+    const statusRes = await fetch('/api/auth/status', { credentials: 'same-origin', signal: AbortSignal.timeout(15000) });
+    const data = await statusRes.json();
+    if (!statusRes.ok || typeof data.configured !== 'boolean') throw new Error();
+    if (data.authenticated) {
+      window.location.replace('/');
+      return;
+    }
+    signupAllowed = !!data.signup_enabled;
+    googleAvailable = data.google_login_available === true;
+    if (!data.configured) {
+      setMode('setup');
+    } else {
+      setMode('login');
+    }
+    if (googleAvailable && googleOutcome === 'totp') {
+      googleLogin.hidden = form.hidden = true;
+      toggleArea.style.display = 'none';
+      googleTotp.hidden = false;
+      document.getElementById('googleTotpCode').focus();
+    } else if (googleAvailable && (googleOutcome === 'failed' || googleOutcome === 'unlinked')) {
+      errEl.textContent = googleOutcome === 'unlinked'
+        ? 'Sign in with your Open Clank password, then link Google in Account settings.'
+        : 'Google sign-in failed. Try again or use your Open Clank password.';
+      errEl.style.display = 'block';
+    }
+    submitBtn.disabled = false;
+    policyPromise.then(r => r?.ok ? r.json() : null).then(data => {
+      if (data && Array.isArray(data.reserved_usernames) && Number.isInteger(data.password_min_length)) policy = data;
+    }).catch(() => {});
+  } catch (e) {
+    errEl.textContent = 'Could not load sign-in settings. Reload this page to try again.';
+    errEl.style.display = 'block';
+  }
 })();
 
 // Prevent login button and eye toggles from stealing focus on mobile (keeps keyboard open)
@@ -658,10 +707,9 @@ if (window.visualViewport) {
 </script>
 <script type="module" src="/static/js/i18n.js"></script>
 <script type="module" nonce="{{CSP_NONCE}}">
-// Apply the public built-in preset without loading account settings.
 try {
   const tm = await import('/static/js/theme.js');
-  tm.applyCanonicalLoginTheme();
+  tm.applyCanonicalLoginTheme(document.documentElement.dataset.loginTheme);
 } catch (e) {
   console.error('[login-bg] failed:', e);
 }

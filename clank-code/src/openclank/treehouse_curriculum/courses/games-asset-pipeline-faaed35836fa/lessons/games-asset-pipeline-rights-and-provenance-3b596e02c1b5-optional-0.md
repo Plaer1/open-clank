@@ -1,1 +1,1 @@
-The record distinguishes original work from external terms, and unknown permission is not represented as confirmed.
+For the icon, record who drew it and which file was exported. For the font, name its source, version, and any terms you have verified. If redistribution permission is unknown, record that open question before including a font file in the package.

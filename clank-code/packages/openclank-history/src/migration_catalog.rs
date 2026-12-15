@@ -1,12 +1,12 @@
 //! Offline C3 validation. A checkpoint is progress, never a readiness marker.
 use crate::{catalog::{action_resources,change_scope,ordered_keys,origin_timeline_keys,ActionRecord,ActionState,LiveStatus,ResourceKey,VersionContent,VersionReceipt}, migration_copy::{candidate_path,digest,prepare,validate_candidate,verify_reference,Inputs}, retention::{ExpiryRecord,ExpiryState,PersistedReservation,PolicySet}, restore::{RestoreJournal,RestoreState}};
-use redb::{Database,ReadableTableMetadata,TableDefinition,TableHandle};
+use redb::{ReadOnlyDatabase,ReadableDatabase,ReadableTable,ReadableTableMetadata,TableDefinition,TableHandle};
 use serde::{Deserialize,Serialize};
 use sha2::{Digest,Sha256};
 use std::{collections::{BTreeMap,BTreeSet},fs::{self,File,OpenOptions},io::{self,Read,Write},os::{fd::AsRawFd,unix::fs::{MetadataExt,OpenOptionsExt,PermissionsExt}},path::{Component,Path,PathBuf},time::{Duration,Instant}};
 const TABLES:[&str;11]=["history_meta","history_policies","history_reservations","history_expiry","history_restores","history_change_index_v1","history_change_revisions_v1","history_actions","history_recorded_time_v1","history_origin_resource_v1","history_origin_recorded_time_v1"];
 fn table_count(schema:Option<u32>)->usize {match schema {Some(5)=>11,Some(3|4)=>10,_=>8}}
-fn target_identity() -> String { format!("{}/{}", crate::LORE_SOURCE, crate::LORE_PATCHSET) }
+fn target_identity() -> String { format!("{}/{}/redb-format-3", crate::LORE_SOURCE, crate::LORE_PATCHSET) }
 const BYTE_LIMIT:u64=256*1024*1024;
 fn err(s:impl std::fmt::Display)->io::Error{io::Error::other(s.to_string())}
 #[derive(Serialize,Deserialize)]
@@ -80,7 +80,7 @@ pub(crate) fn hash_tree(root:&Path,deadline:Instant)->io::Result<String>{
  let mut h=Sha256::new();
     let(mut n,mut size)=(0,0);
     walk(root,root,&mut h,&mut n,&mut size,0,deadline)?;
-    Ok(format!("{:x}",h.finalize()))
+    Ok(hex::encode(h.finalize()))
 }
 fn manifest_map(root:&Path)->io::Result<BTreeMap<String,String>>{let p=root.join("manifest.json");
     if fs::metadata(&p)?.len()>64*1024*1024{return Err(err("manifest budget"));
@@ -131,8 +131,8 @@ pub fn start(baseline:&Path,container:&Path)->io::Result<()> {
     let work_map=manifest_map(&work)?;
     let work_catalog=candidate_path(&work,work_map.get("catalog").ok_or_else(||err("catalog missing"))?)?;
     // Normalize only the two owned copies before binding their immutable catalog hashes.
-    { let db=Database::open(&snapshot).map_err(err)?; let _read=db.begin_read().map_err(err)?; }
-    { let db=Database::open(&work_catalog).map_err(err)?; let _read=db.begin_read().map_err(err)?; }
+    crate::catalog_format::open_owned_copy(&snapshot).map_err(err)?.close().map_err(err)?;
+    crate::catalog_format::open_owned_copy(&work_catalog).map_err(err)?.close().map_err(err)?;
     let wm=fs::metadata(&work)?;
     let snap=fs::metadata(&snapshot)?;
     let cp=Checkpoint{version:1,state:"incomplete".into(),baseline_manifest:manifest_hash,baseline_device:bm.dev(),baseline_inode:bm.ino(),work_device:wm.dev(),work_inode:wm.ino(),snapshot_device:snap.dev(),snapshot_inode:snap.ino(),lock_device:lock_metadata.dev(),lock_inode:lock_metadata.ino(),snapshot_hash:raw_digest(&snapshot,deadline)?,work_catalog_hash:raw_digest(&work_catalog,deadline)?,work_hash:hash_tree(&work,deadline)?,target:target_identity(),schema:None,pages:0,elapsed_ms:0,table:0,after:None,rows:0,refs:0,partitions:BTreeMap::new(),receipts:BTreeMap::new(),verified:BTreeMap::new()};
@@ -178,7 +178,7 @@ fn content_tree(root:&Path,deadline:Instant)->io::Result<String>{fn rec(p:&Path,
     let mut n=0;
     let mut total=0;
     rec(root,root,&mut h,&mut n,&mut total,0,deadline)?;
-    Ok(format!("{:x}",h.finalize()))}
+    Ok(hex::encode(h.finalize()))}
 fn check_receipt_identity(
     cp: &mut Checkpoint,
     action: &ActionRecord,
@@ -337,8 +337,8 @@ pub async fn advance(baseline:&Path,container:&Path,page_size:usize)->io::Result
     let work_catalog=candidate_path(&work,work_map.get("catalog").ok_or_else(||err("catalog missing"))?)?;
     let lore=candidate_path(&work,work_map.get("lore").ok_or_else(||err("lore missing"))?)?;
  if raw_digest(&work_catalog,deadline)?!=cp.work_catalog_hash{return Err(err("working catalog changed"));}
- let db=Database::open(&snapshot).map_err(err)?;
-    let target=Database::open(&work_catalog).map_err(err)?;
+ let db=ReadOnlyDatabase::open(&snapshot).map_err(err)?;
+    let target=ReadOnlyDatabase::open(&work_catalog).map_err(err)?;
     let read=db.begin_read().map_err(err)?;
     let working=target.begin_read().map_err(err)?;
  let names:BTreeSet<_>=read.list_tables().map_err(err)?.map(|x|x.name().to_string()).collect();
@@ -640,8 +640,8 @@ pub async fn prepare_final(baseline: &Path, container: &Path) -> io::Result<Prep
     }
     let marker = lore.join(crate::FORMAT_MARKER);
     let marker_bytes = crate::canonical_format_marker();
-    let marker_hash = format!("{:x}", Sha256::digest(&marker_bytes));
-    let coverage_hash = format!("{:x}", Sha256::digest(serde_json::to_vec(&(&cp.receipts, &cp.verified))?));
+    let marker_hash = hex::encode(Sha256::digest(&marker_bytes));
+    let coverage_hash = hex::encode(Sha256::digest(serde_json::to_vec(&(&cp.receipts, &cp.verified))?));
     let receipt_path = container.join("preparation-receipt.json");
     let intent = container.join("preparation-intent.json");
     let expected_intent = PreparationIntent {

@@ -4,6 +4,7 @@ import type { ActorExecutionIdentity } from "../actor/turn"
 import { classifyFailure } from "@/provider/failure-classification"
 import { RETRY_MAX_DELAY_NO_HEADERS } from "@/session/retry"
 import type { AgentSideConnection } from "@agentclientprotocol/sdk"
+import { directManagedDriverActive } from "@/openclank-runtime/turn-scope"
 import { Effect, Schema } from "effect"
 import path from "node:path"
 import { createHash, randomUUID } from "node:crypto"
@@ -27,7 +28,7 @@ import {
 export const MANAGED_ENV = "OPEN_CLANK_MANAGED" as const
 
 export function enabled(): boolean {
-  return process.env[MANAGED_ENV] === "1"
+  return process.env[MANAGED_ENV] === "1" && !directManagedDriverActive()
 }
 
 export const RouteContext = Schema.Struct({

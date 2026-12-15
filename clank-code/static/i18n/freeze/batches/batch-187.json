@@ -1,0 +1,83 @@
+{
+  "id": "batch-187",
+  "group": "themes",
+  "surface": "themes",
+  "entry_count": 6,
+  "character_count": 519,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "theme.scope.login.required",
+      "source": "Sign in to sync your theme.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:2182"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.local",
+      "source": "Theme changes apply to this browser.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:2183"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.pending",
+      "source": "Saved in this browser. Account sync pending.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:2184"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.account",
+      "source": "Theme changes update the account default.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:2185"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.login.saving",
+      "source": "Saving sign-in appearance…",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:2218"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "theme.scope.login.saved",
+      "source": "Sign-in appearance saved.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/js/theme.js:2229"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

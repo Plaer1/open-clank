@@ -1,5 +1,7 @@
 # API access and subscriptions
 
+You can talk to a model through a chat website or write software that sends it a request through an application programming interface (API). Before connecting another app, check which kind of access your account includes.
+
 - An API is a defined interface through which software requests an operation and receives a structured response. A finished app supplies a user interface and its own orchestration.
 - Caller software → request/API → inference/model → response. The harness controls context, tools and continuation around those calls.
 

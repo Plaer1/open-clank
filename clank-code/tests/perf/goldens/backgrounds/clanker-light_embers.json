@@ -1,0 +1,57 @@
+{
+ "name": "clanker-light__embers",
+ "reviewed": true,
+ "reviewNote": "Parent, 2026-12-07: capture viewed on a contact sheet (faint dark patterns also contrast-boosted); drawn and recognisable as this pattern. Anchors the preimage look.",
+ "capture": {
+  "theme": "clanker-light",
+  "pattern": "embers",
+  "viewport": "1280x800",
+  "seeds": [
+   20261206,
+   77
+  ],
+  "settleMs": 2500,
+  "samplesPerSeed": 3,
+  "sampleGapMs": 700
+ },
+ "statistics": {
+  "width": 1280,
+  "height": 800,
+  "ground": "#f3eedb",
+  "tint": "#f3ecd9",
+  "dominant": [
+   {
+    "colour": "#ffeedd",
+    "share": 0.9991
+   },
+   {
+    "colour": "#ffeecc",
+    "share": 0.0007
+   },
+   {
+    "colour": "#ffddcc",
+    "share": 0.0001
+   },
+   {
+    "colour": "#ffeebb",
+    "share": 0.0001
+   },
+   {
+    "colour": "#ffdddd",
+    "share": 0
+   }
+  ],
+  "coverage": 0.02175,
+  "strength": 0.06282,
+  "edgeDensity": 0.00192,
+  "meanLuminance": 0.932
+ },
+ "tolerances": {
+  "groundDistance": 8,
+  "tintDistance": 16,
+  "coverage": 0.00652,
+  "strength": 0.01885,
+  "edgeDensity": 0.00058,
+  "meanLuminance": 0.01
+ }
+}

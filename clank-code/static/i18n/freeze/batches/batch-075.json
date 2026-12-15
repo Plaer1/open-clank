@@ -2,8 +2,8 @@
   "id": "batch-075",
   "group": "html-shell",
   "surface": "html-shell",
-  "entry_count": 230,
-  "character_count": 17996,
+  "entry_count": 229,
+  "character_count": 17946,
   "complexity": "mixed",
   "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
@@ -483,18 +483,6 @@
       "locations": [
         "static/index.html:404",
         "static/js/statsUsage.js:284"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.liga.comic.mono",
-      "source": "Liga Comic Mono",
-      "placeholders": [],
-      "kind": "html-text",
-      "status": "live",
-      "locations": [
-        "static/index.html:587"
       ],
       "context": "",
       "complexity": "label"
@@ -1761,7 +1749,7 @@
     },
     {
       "key": "ui.permission.mode.manual.approve.each.action.yolo.auto.approve.questions",
-      "source": "Permission mode — manual: approve each action · yolo: auto-approve, questions allowed · auto: no prompts, no questions",
+      "source": "Manual asks before actions that need approval. YOLO and Auto approve them automatically. The agent can ask you questions in any mode.",
       "placeholders": [],
       "kind": "html-attribute",
       "status": "live",
@@ -1769,7 +1757,7 @@
         "static/index.html:1054"
       ],
       "context": "",
-      "complexity": "label"
+      "complexity": "prose"
     },
     {
       "key": "ui.permissions",

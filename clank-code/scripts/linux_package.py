@@ -17,16 +17,26 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = ROOT.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 TARGET = 'linux-x64'
-PYTHON_URL = 'https://github.com/astral-sh/python-build-standalone/releases/download/20261021/cpython-3.13.17%2B20261021-x86_64-unknown-linux-gnu-install_only.tar.gz'
-PYTHON_SHA256 = 'cbda6f7767884fc456860b11fd184391a9320cae00a86c0f49a1c7ac6e236f7a'
-PYTHON_FULL_SHA256 = '344eec7e761e7b3dccce0ce2d91a3e70d40f8ff5d3ce7d907d979c23e8451fc7'
+PYTHON_VERSION = '3.14.10'
+PYTHON_URL = 'https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.14.10%2B20261201-x86_64-unknown-linux-gnu-install_only.tar.gz'
+PYTHON_SHA256 = 'aba74de36483922c75f15c424def465a0024885e5b01bf53cb56e465329af83c'
+PYTHON_FULL_SHA256 = 'a302dcf98d9950dafdc2e724040f683957d776666d0a915e510b49d3809c607e'
 HISTORY_HELPERS = ('openclank-history-service', 'openclank-history-prepare-copy', 'openclank-history-index-copy')
 HELPERS = ('odysseus-files-service', 'odysseus-linux-thumbnail-helper',
            'odysseus-kde-thumbnail-adapter', 'openclank-history-service', 'memery-worker',
            'memery-migrate', *HISTORY_HELPERS[1:], 'openclank-linux-host-apps')
 OPTIONAL_CAPTURE = 'openclank-native-capture'
 OPTIONAL_FRAME = 'openclank-native-capture-frame'
+NATIVE_SUPERVISOR = 'openclank-agent-supervisor'
+NATIVE_SUPERVISOR_CRATE = 'packages/openclank-agent-supervisor'
+NATIVE_SUPERVISOR_PROTO = NATIVE_SUPERVISOR_CRATE + '/proto/openclank_agent_supervisor_v1.proto'
+NATIVE_SUPERVISOR_BUILD = (
+    'cargo build --locked --release --manifest-path '
+    + NATIVE_SUPERVISOR_CRATE + '/Cargo.toml --bin ' + NATIVE_SUPERVISOR
+)
 MANIFEST = 'linux-package-manifest.json'
 EXCLUDED = {MANIFEST, 'SHA256SUMS'}
 
@@ -41,6 +51,80 @@ def digest(path):
 
 def write_json(path, value):
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + '\n')
+
+
+def native_supervisor_health(binary, proto_sha256):
+    try:
+        verify_elf(binary)
+        response = subprocess.check_output([str(binary.resolve()), '--health'], text=True, timeout=10)
+        health = json.loads(response)
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        raise RuntimeError(f'Cannot verify native supervisor {binary}. Rebuild it with {NATIVE_SUPERVISOR_BUILD}') from exc
+    if (not isinstance(health, dict) or str(health.get('protocol_major')) != '1'
+            or health.get('schema_sha256') != proto_sha256
+            or not isinstance(health.get('build_id'), str) or not health['build_id']):
+        raise RuntimeError(
+            f'Native supervisor {binary} does not match the staged bus schema. Rebuild it with {NATIVE_SUPERVISOR_BUILD}'
+        )
+    return health
+
+
+def native_supervisor_notice(crate):
+    return {'kind': 'rust-crate', 'manifest': NATIVE_SUPERVISOR_CRATE + '/Cargo.toml',
+            'lock_sha256': digest(crate / 'Cargo.lock')}
+
+
+def require_native_supervisor(native_bin, override, notices):
+    binary = override if override is not None else native_bin / NATIVE_SUPERVISOR
+    if not binary.is_file() or not os.access(binary, os.X_OK):
+        raise RuntimeError(
+            f'Required native supervisor executable missing at {binary}. '
+            f'Run {NATIVE_SUPERVISOR_BUILD} and stage it in --native-bin or pass --native-agent-supervisor.'
+        )
+    native_supervisor_health(binary, digest(ROOT / NATIVE_SUPERVISOR_PROTO))
+    try:
+        inventory = json.loads((notices / 'inventory.json').read_text())
+        components = inventory['components']
+        if isinstance(components, list) and native_supervisor_notice(ROOT / NATIVE_SUPERVISOR_CRATE) in components:
+            return binary
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    raise RuntimeError(
+        'Native supervisor notices are missing or do not match its Cargo.lock. '
+        'Regenerate them with scripts/linux_notices.py for this checkout.'
+    )
+
+
+def verify_native_supervisor(internal):
+    binary = internal / 'bin' / NATIVE_SUPERVISOR
+    inventory = binary.parent / 'helper-artifacts.json'
+    records = [item for item in json.loads(inventory.read_text())['artifacts']
+               if item['name'] == NATIVE_SUPERVISOR] if inventory.is_file() else []
+    if len(records) != 1 or binary.is_symlink() or not binary.is_file() or not os.access(binary, os.X_OK):
+        raise RuntimeError('Required native supervisor package metadata and binary must be staged together. Rebuild the portable package.')
+    record = records[0]
+    if record['sha256'] != digest(binary) or record['bytes'] != binary.stat().st_size:
+        raise RuntimeError('Native supervisor binary identity changed')
+    proto = internal / NATIVE_SUPERVISOR_PROTO
+    if proto.is_symlink() or not proto.is_file():
+        raise RuntimeError('Required native supervisor bus schema missing from the bundle. Rebuild the portable package.')
+    proto_sha256 = digest(proto)
+    if not any(item['path'] == NATIVE_SUPERVISOR_PROTO and item['sha256'] == proto_sha256 for item in record['source_inputs']):
+        raise RuntimeError('Native supervisor schema provenance changed')
+    if not isinstance(record['build_id'], str) or not record['build_id']:
+        raise RuntimeError('Native supervisor build ID missing')
+    verify_elf(binary)
+
+
+def stage_native_supervisor(source, internal):
+    from scripts.windows_helper_artifacts import source_inputs as helper_source_inputs
+
+    binary = internal / 'bin' / NATIVE_SUPERVISOR
+    shutil.copy2(source, binary)
+    health = native_supervisor_health(binary, digest(internal / NATIVE_SUPERVISOR_PROTO))
+    return {'name': NATIVE_SUPERVISOR, 'build_id': health['build_id'],
+            'sha256': digest(binary), 'bytes': binary.stat().st_size,
+            'source_inputs': helper_source_inputs(ROOT, NATIVE_SUPERVISOR_CRATE)}
 
 
 def run(*args, **kwargs):
@@ -177,6 +261,7 @@ def verify_bundle(root):
         raise RuntimeError('Linux package manifest checksum changed')
     internal = root / '_internal'
     for name in (OPTIONAL_CAPTURE, OPTIONAL_FRAME): verify_optional_capture(internal, name)
+    verify_native_supervisor(internal)
     critical = [root / 'openclank', internal / 'python/bin/python3', *(internal / 'bin' / name for name in HELPERS)]
     for path in critical:
         if not path.is_file() or not os.access(path, os.X_OK):
@@ -255,9 +340,11 @@ def source_inputs():
     return result
 
 
-def source_archive(output):
+def source_archive(output, expected_inputs=None):
     if output.exists(): raise RuntimeError('Source archive exists; preserve it')
     records = source_inputs()
+    if expected_inputs is not None and records != expected_inputs:
+        raise RuntimeError('Native pair source inputs changed during assembly')
     included = {item['path'] for item in records}
     for item in records:
         if 'link' in item:
@@ -268,6 +355,8 @@ def source_archive(output):
         for item in records:
             path = REPO_ROOT / item['path']
             tar.add(path, arcname='openclank-source/' + item['path'], recursive=False)
+    if expected_inputs is not None and source_inputs() != expected_inputs:
+        raise RuntimeError('Native pair source inputs changed during archival')
     output.with_name(output.name + '.sha256').write_text(digest(output) + '  ' + output.name + '\n')
     return records
 
@@ -277,6 +366,8 @@ def seal(root):
                                 'version': __import__('src.constants', fromlist=['APP_VERSION']).APP_VERSION,
                                 'files': entries(root)})
     (root / 'SHA256SUMS').write_text(digest(root / MANIFEST) + '  ' + MANIFEST + '\n')
+    (root / MANIFEST).chmod(0o644)
+    (root / 'SHA256SUMS').chmod(0o644)
     verify_bundle(root)
 
 
@@ -292,14 +383,16 @@ def archive(root, output):
 def build(args):
     if sys.platform != 'linux' or platform.machine() != 'x86_64':
         raise RuntimeError('Native Linux x86_64 build host required')
-    if platform.python_version() != '3.13.17':
-        raise RuntimeError('Run builder with pinned standalone Python 3.13.17')
+    if platform.python_version() != PYTHON_VERSION:
+        raise RuntimeError(f'Run builder with pinned standalone Python {PYTHON_VERSION}')
     import importlib.metadata
-    if importlib.metadata.version('pyinstaller') != '6.16.0':
-        raise RuntimeError('PyInstaller 6.16.0 required')
+    if importlib.metadata.version('pyinstaller') != '6.22.3':
+        raise RuntimeError('PyInstaller 6.22.3 required')
     output = args.output.resolve()
     if output.exists():
         raise RuntimeError('Build output exists; choose a fresh directory')
+    native_supervisor = require_native_supervisor(args.native_bin, args.native_agent_supervisor, args.notices)
+    pair_inputs = source_inputs()
     output.mkdir(parents=True)
     work = output / 'work'
     work.mkdir()
@@ -324,13 +417,14 @@ def build(args):
     shutil.copytree(args.python_root, internal / 'python', symlinks=True,
                     ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
     # Build utilities are not part of the private child runtime.
-    site = internal / 'python/lib/python3.13/site-packages'
+    interpreter = 'python' + '.'.join(PYTHON_VERSION.split('.')[:2])
+    site = internal / 'python/lib' / interpreter / 'site-packages'
     for pattern in ('PyInstaller', 'pyinstaller*', 'cmake', 'cmake-*', 'patchelf', 'patchelf-*'):
         for path in site.glob(pattern):
             if path.is_dir(): shutil.rmtree(path)
             else: path.unlink()
     for path in (internal / 'python/bin').iterdir():
-        if path.name not in {'python', 'python3', 'python3.13'}:
+        if path.name not in {'python', 'python3', interpreter}:
             if path.is_dir(): shutil.rmtree(path)
             else: path.unlink()
     for pth in site.glob('*.pth'):
@@ -365,17 +459,18 @@ def build(args):
     for name in (OPTIONAL_CAPTURE, OPTIONAL_FRAME):
         capture = stage_optional_capture(args.native_bin, bindir, args.notices, name)
         if capture is not None: artifacts.append(capture)
+    artifacts.append(stage_native_supervisor(native_supervisor, internal))
     write_json(bindir / 'helper-artifacts.json', {'schema_version': 1, 'target': TARGET, 'artifacts': artifacts})
     shutil.copy2(REPO_ROOT / 'LICENSE', bundle / 'LICENSE')
     shutil.copy2(ROOT / 'docs/linux-package.md', bundle / 'README.md')
     packages = json.loads(subprocess.check_output([sys.executable, '-I', '-m', 'pip', 'list', '--format=json'], text=True))
     write_json(bundle / 'build-provenance.json', {'target': TARGET, 'host': platform.platform(),
-        'glibc': platform.libc_ver(), 'python': {'version': platform.python_version(), 'url': PYTHON_URL, 'sha256': PYTHON_SHA256}, 'pyinstaller': '6.16.0',
+        'glibc': platform.libc_ver(), 'python': {'version': platform.python_version(), 'url': PYTHON_URL, 'sha256': PYTHON_SHA256}, 'pyinstaller': '6.22.3',
         'rust': subprocess.check_output(['rustc', '--version'], text=True).strip(),
         'engine_cpu': 'Bun linux-x64 default AVX2 target; no older-CPU qualification',
         'source_revision': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
         'python_loader_changes': python_loader_changes,
-        'source_inputs': source_inputs(),
+        'source_inputs': pair_inputs,
         'requirements_sha256': digest(ROOT / 'requirements.txt'), 'packages': packages,
         'elf': elf_inventory(bundle)})
     shutil.copytree(args.notices, internal / 'licenses/build-components', symlinks=False)
@@ -386,8 +481,8 @@ def build(args):
     run(bundle / 'openclank', 'engine', 'verify', '--json')
     verify_bundle(bundle)
     version = json.loads((bundle / MANIFEST).read_text())['version']
+    source_archive(output / f'Open-Clank-{version}-linux-source.tar.gz', expected_inputs=pair_inputs)
     archive(bundle, output / f'Open-Clank-{version}-linux-x86_64.tar.gz')
-    source_archive(output / f'Open-Clank-{version}-linux-source.tar.gz')
     print(bundle)
 
 
@@ -400,6 +495,8 @@ def main():
     b.add_argument('--engine-root', type=Path, required=True)
     b.add_argument('--native-bin', type=Path, required=True)
     b.add_argument('--notices', type=Path, required=True)
+    b.add_argument('--native-agent-supervisor', type=Path,
+                   help='override the required Supervisor path (default: --native-bin/openclank-agent-supervisor)')
     v = sub.add_parser('verify'); v.add_argument('--bundle', type=Path, required=True)
     a = sub.add_parser('archive'); a.add_argument('--bundle', type=Path, required=True); a.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()

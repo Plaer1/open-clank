@@ -1,3 +1,4 @@
+import { ChatPrintError } from './chatPrint.js';
 import { bindCardActionMenu } from './cardActionMenu.js';
 import { uiIcon } from './uiIcons.js';
 import { catalogHasModelChoice } from './modelCatalog.js';
@@ -18,6 +19,7 @@ const API_BASE = window.location.origin;
 let sessions = [];
 let currentSessionId = null;
 let _sessionNavToken = 0;
+let _historyRenderPending = null;
 const _sessionRouteRevisions = new Map();
 const _routeFields = ['model', 'endpoint_id', 'endpoint_url', 'provider_model_route_id'];
 let _skipAutoSelect = false;
@@ -192,18 +194,19 @@ function _addHistoryMessageWithFullRenderer(role, content, modelName, meta) {
   return nodes.length ? nodes : (rendered ? [rendered] : []);
 }
 
-function _renderHistoryMessage(msg, modelName) {
+function _renderHistoryMessage(msg, modelName, printContainer = null) {
+  const displayText = printContainer ? text => text : _displayHistoryContent;
   const meta = msg.metadata ? { ...msg.metadata, _fromHistory: true } : null;
   let displayContent;
   if (typeof msg.content === 'string') {
     if (msg.role === 'assistant' && meta?.tool_events?.length) {
       const normalized = normalizeAssistantTranscript(msg.content, meta);
-      meta._history_round_texts = normalized.roundTexts.map(_displayHistoryContent);
+      meta._history_round_texts = normalized.roundTexts.map(displayText);
       meta._history_transcript_source = normalized.source;
     }
-    displayContent = _displayHistoryContent(msg.content);
+    displayContent = displayText(msg.content);
   } else if (Array.isArray(msg.content)) {
-    displayContent = _displayHistoryContent(msg.content.filter(p => p.type === 'text').map(p => p.text).join('\n').trim());
+    displayContent = displayText(msg.content.filter(p => p.type === 'text').map(p => p.text).join('\n').trim());
   } else {
     displayContent = '';
   }
@@ -224,7 +227,84 @@ function _renderHistoryMessage(msg, modelName) {
       displayContent = `[Doc edit: ${docEditMatch[1]}] ${docEditMatch[3]}`;
     }
   }
+  if (printContainer) return chatRenderer.addMessage(msg.role, displayContent, modelName, meta, printContainer);
   return _addHistoryMessageWithFullRenderer(msg.role, displayContent, modelName, meta);
+}
+
+// Build off-screen so pagination and details expansion never move the reader.
+export async function prepareHistoryForPrint() {
+  const sid = currentSessionId;
+  const navigation = _sessionNavToken;
+  const owner = document.body.dataset.accountId;
+  const current = () => sid === currentSessionId && navigation === _sessionNavToken && owner === document.body.dataset.accountId;
+  const assertCurrent = () => {
+    if (!current()) throw new ChatPrintError('chat.print.chat_changed');
+  };
+  const meta = sessions.find(session => session.id === sid);
+  const root = document.createElement('section');
+  root.className = 'chat-print-transcript';
+  const title = document.createElement('h1');
+  title.textContent = meta?.name || 'Open Clank Chat';
+  if (meta?.name) title.dataset.userContent = '';
+  else title.dataset.i18nKey = 'ui.open.clank.chat';
+  root.append(title);
+  const live = !sid || isCurrentSessionIncognito() || sid === 'openclaw' || meta?.is_openclaw ||
+    _streamingSessions.has(sid) || !!document.querySelector('.send-btn[data-mode="streaming"], .send-btn.send-pending');
+  if (live && _historyRenderPending === navigation) throw new ChatPrintError('chat.print.opening');
+  const tail = live ? document.getElementById('chat-history')?.cloneNode(true) : null;
+  // For a streaming chat, the visible tail includes turns still being produced.
+  // Snapshot both it and its first stored offset before yielding to the pager.
+  let end = live ? (_historyPager?.sessionId === sid ? _historyPager.offset : 0) : null;
+  let offset = 0;
+  while (end === null || offset < end) {
+    const limit = Math.min(100, end === null ? 100 : end - offset);
+    let response;
+    try {
+      response = await fetch(_historyUrl(sid, { offset, limit }), {cache: 'no-store'});
+    } catch {
+      assertCurrent();
+      throw new ChatPrintError('chat.print.network');
+    }
+    assertCurrent();
+    if (!response.ok) throw new ChatPrintError('chat.print.history_http', { status: response.status });
+    let page;
+    try {
+      page = await response.json();
+    } catch {
+      assertCurrent();
+      throw new ChatPrintError('chat.print.history_invalid');
+    }
+    assertCurrent();
+    if (!Array.isArray(page?.history) || page.offset !== offset || page.limit !== limit ||
+        !Number.isSafeInteger(page.total) || page.total < 0 || (end !== null && page.total < end)) {
+      throw new ChatPrintError('chat.print.history_invalid');
+    }
+    end ??= page.total;
+    if (page.name) {
+      title.textContent = page.name;
+      delete title.dataset.i18nKey;
+      title.dataset.userContent = '';
+    }
+    for (const msg of page.history) {
+      if (msg.role === 'user' || msg.role === 'assistant') _renderHistoryMessage(msg, page.model, root);
+    }
+    // Offsets count stored rows, including hidden messages.
+    offset += limit;
+  }
+  if (tail) while (tail.firstChild) root.append(tail.firstChild);
+  root.querySelectorAll('details').forEach(detail => { detail.open = true; });
+  root.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+  // A model or persona named “You” still owns that name in the exported transcript.
+  root.querySelectorAll('.msg-ai .role').forEach(role => {
+    for (const node of Array.from(role.childNodes)) {
+      if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
+      const name = document.createElement('bdi');
+      name.dataset.userContent = '';
+      node.replaceWith(name);
+      name.append(node);
+    }
+  });
+  return {root, assertCurrent};
 }
 
 function _clearHistoryPager() {
@@ -699,6 +779,7 @@ function createSessionItem(s) {
       uiModule.showError('Failed to archive session');
     }
   }
+
 
   bindCardActionMenu(div, {
     button: menuBtn,
@@ -1662,7 +1743,7 @@ export async function loadSessions() {
   return true;
 }
 
-export async function selectSession(id, { keepSidebar = false, showLoading = true, immediateLoading = false, preserveComposer = false, awaitSessionState = false } = {}) {
+export async function selectSession(id, { keepSidebar = false, showLoading = true, immediateLoading = false, preserveComposer = false, awaitSessionState = false, checkStream = true, recovery = null } = {}) {
   let navToken = null;
   let loadingTimer = null;
   // Exit compare mode cleanly if active
@@ -1671,7 +1752,18 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
     return false; // deactivate does a page reload instead of selecting here
   }
   try {
+    // Keep the recovery controls and navigation scope intact until history
+    // actually loads. A failed read can then be retried without resending.
+    let recoveredPage;
+    if (recovery) {
+      if (!recovery.current()) return false;
+      const res = await fetch(_historyUrl(id, { limit: _historyPageLimit() }), {signal: recovery.signal, cache:'no-store'});
+      if (!res.ok) return false;
+      recoveredPage = await res.json();
+      if (!recovery.current() || !Array.isArray(recoveredPage?.history) || !recoveredPage.history.length) return false;
+    }
     navToken = ++_sessionNavToken;
+    _historyRenderPending = navToken;
     const prevSessionId = currentSessionId;
     // Selecting a real persisted chat cancels any deferred "New Chat" model
     // pick. Otherwise the next send can materialize that pending chat instead
@@ -1827,9 +1919,12 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
           loadingPaintReady = _nextPaint();
         }, loadingDelayMs);
       }
-      const res = await fetch(_historyUrl(id, { limit: _historyPageLimit() }));
-      if (!res.ok) throw new Error(`History request failed (${res.status})`);
-      const data = await res.json();
+      let data = recoveredPage;
+      if (!data) {
+        const res = await fetch(_historyUrl(id, { limit: _historyPageLimit() }));
+        if (!res.ok) throw new Error(`History request failed (${res.status})`);
+        data = await res.json();
+      }
       if (loadingTimer) {
         clearTimeout(loadingTimer);
         loadingTimer = null;
@@ -1869,6 +1964,7 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
     const hasExistingBubbles = chatHistory && chatHistory.querySelectorAll('.msg').length > 0;
     const wouldWipe = !isOC && !msgHistory.length && isSameSession && hasExistingBubbles;
     if (wouldWipe) {
+      _historyRenderPending = null;
       // Skip the fade/reload; we're already showing the right content.
       if (chatHistory) chatHistory.classList.remove('no-animate');
       return true;
@@ -1925,6 +2021,8 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
       _installHistoryPager(id, pageInfo, modelName);
     }
 
+    _historyRenderPending = null;
+
     // Fade in and re-enable message animations
     if (chatHistory) {
       chatHistory.style.transition = 'opacity 0.15s ease-in';
@@ -1960,7 +2058,8 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
     // Re-attach any background stream
     try {
       if (window.chatModule && window.chatModule.checkBackgroundStream) {
-        window.chatModule.checkBackgroundStream(id);
+        const last = msgHistory.at(-1);
+        window.chatModule.checkBackgroundStream(id, {savedTerminalError:last?.role === 'assistant' && last.metadata?.agent_status === 'error'});
       }
       if (window.chatModule && window.chatModule.restoreSessionState) {
         const restoring = window.chatModule.restoreSessionState(id);
@@ -1974,7 +2073,7 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
       if (awaitSessionState) return false;
     }
     // Check server for active stream (survives page refresh)
-    _checkServerStream(id);
+    if (checkStream) _checkServerStream(id);
     // Document panel: keep open if next session also wants it, otherwise close
     if (window.documentModule) {
       const docBtn = document.getElementById('overflow-doc-btn');
@@ -1997,6 +2096,7 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
 
     return true;
   } catch (error) {
+    if (recovery && navToken === null) return false;
     console.error('Error in selectSession:', error);
     const chatHistory = uiModule.el('chat-history');
     if (chatHistory?.querySelector('.session-loading-state')) {
@@ -2208,8 +2308,10 @@ export async function materializePendingSession() {
     if (existingIndex >= 0) sessions[existingIndex] = { ...sessions[existingIndex], ...materialized };
     else sessions.unshift(materialized);
     _sessionRouteRevisions.set(materialized.id, (_sessionRouteRevisions.get(materialized.id) || 0) + 1);
+    const draftMode = window.__odysseusGetChatMode?.();
     _pendingChat = null;
     currentSessionId = materialized.id;
+    if (draftMode) window.__odysseusSetChatMode?.(draftMode);
     document.dispatchEvent(new Event('openclank:chat-status-scope'));
     if (!isIncognito) {
       Storage.set('lastSessionId', materialized.id);
@@ -2597,89 +2699,101 @@ function _updateRailNotifs() {
  * and poll until done, then reload the session.
  */
 async function _checkServerStream(sessionId) {
+  const navigation = getSessionNavigationToken();
+  const current = () => getCurrentSessionId() === sessionId && getSessionNavigationToken() === navigation;
+  const activeReader = () => window.chatModule?.hasActiveStream?.(sessionId);
+  const statusUrl = `${API_BASE}/api/chat/stream_status/${encodeURIComponent(sessionId)}`;
+  let holder, spinner;
   try {
-    // Skip if research is running — it has its own progress UI
-    if (_researchingSessions.has(sessionId)) return;
-
-    // Skip if the SSE reader is still actively connected — it handles rendering
-    if (window.chatModule && window.chatModule.hasActiveStream && window.chatModule.hasActiveStream(sessionId)) return;
-
-    const res = await fetch(`${API_BASE}/api/chat/stream_status/${sessionId}`);
-    if (!res.ok) {
+    if (_researchingSessions.has(sessionId) || activeReader()) return;
+    const response = await fetch(statusUrl);
+    if (!current()) return;
+    if (response.status === 404) { _clearRunningState(sessionId); return; }
+    if (!response.ok) return;
+    const info = await response.json();
+    if (!current() || activeReader()) return;
+    if (info.status === 'native_saved') {
       _clearRunningState(sessionId);
-      return; // 404 = no active stream
-    }
-    const info = await res.json();
-    if (info.status !== 'streaming') {
-      _clearRunningState(sessionId);
+      await selectSession(sessionId, {preserveComposer:true, checkStream:false});
       return;
     }
-
-    // Skip if this is a research stream — research has its own progress UI
+    if (info.status === 'native_pending' || info.status === 'native_unknown') {
+      _clearRunningState(sessionId);
+      const history = document.getElementById('chat-history');
+      if (!history || history.querySelector('[data-native-turn-recovery]')) return;
+      const notice = document.createElement('p');
+      notice.dataset.nativeTurnRecovery = '';
+      notice.setAttribute('role', 'status');
+      notice.className = 'stream-error';
+      notice.textContent = info.status === 'native_pending'
+        ? 'The original native turn is still awaiting its terminal result. '
+        : 'The original native turn outcome could not be verified. ';
+      const check = document.createElement('button');
+      check.type = 'button';
+      check.textContent = 'Check again';
+      check.addEventListener('click', () => {
+        notice.remove();
+        if (current()) void _checkServerStream(sessionId);
+      }, {once:true});
+      notice.append(check);
+      history.append(notice);
+      return;
+    }
+    if (info.status !== 'streaming') { _clearRunningState(sessionId); return; }
     if (info.mode === 'research' || info.is_research) return;
 
-    // Live-resume the detached run: replay its buffer then stream live tokens
-    // (#2539). Falls back to the spinner+poll path below if unavailable.
-    if (window.chatModule && window.chatModule.resumeStream) {
-      const attached = await window.chatModule.resumeStream(sessionId);
-      if (attached) return;
+    let attemptedResume = false;
+    if (window.chatModule?.resumeStream) {
+      attemptedResume = true;
+      if (await window.chatModule.resumeStream(sessionId)) return;
     }
-
-    // Fallback: server is still streaming, show spinner and poll.
+    if (!current() || activeReader()) return;
     const box = document.getElementById('chat-history');
     if (!box) return;
 
-    const holder = document.createElement('div');
-    holder.className = 'msg msg-ai';
-    holder.innerHTML = '<div class="body"></div>';
-    const bodyDiv = holder.querySelector('.body');
-
     const spinnerMod = await import('./spinner.js');
-    const spinner = spinnerMod.default.create('Generating response...', 'right');
-    bodyDiv.appendChild(spinner.createElement());
+    if (!current() || activeReader()) return;
+    holder = document.createElement('div');
+    holder.className = 'msg msg-ai';
+    const body = document.createElement('div');
+    body.className = 'body';
+    holder.append(body);
+    spinner = spinnerMod.default.create('Generating response...', 'right');
+    body.append(spinner.createElement());
+    box.append(holder);
     spinner.start();
-    box.appendChild(holder);
     uiModule.scrollHistory();
 
-    // sessions.js executes before chat.js in module order, so window.chatModule
-    // may not be set yet when _checkServerStream first runs. Retry resumeStream
-    // on the first poll tick where it becomes available.
-    let _resumeRetried = false;
-    const pollId = setInterval(async () => {
-      if (getCurrentSessionId() !== sessionId) {
-        clearInterval(pollId);
-        spinner.destroy();
-        if (holder.parentNode) holder.remove();
+    // Keep at most one status request or reader in flight. Reload history only
+    // for a confirmed terminal state, never as a retry for a network failure.
+    while (current() && !activeReader()) {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      if (!current() || activeReader()) return;
+      const result = await fetch(statusUrl);
+      if (!current() || activeReader()) return;
+      if (!result.ok && result.status !== 404) throw new Error('Stream status unavailable');
+      const status = result.status === 404 ? 'idle' : (await result.json()).status;
+      if (!current() || activeReader()) return;
+      if (status !== 'streaming') {
+        await selectSession(sessionId, {preserveComposer:true, checkStream:false});
         return;
       }
-      if (!_resumeRetried && window.chatModule && window.chatModule.resumeStream) {
-        _resumeRetried = true;
-        const attached = await window.chatModule.resumeStream(sessionId);
-        if (attached) {
-          clearInterval(pollId);
-          spinner.destroy();
-          if (holder.parentNode) holder.remove();
-          return;
-        }
+      if (!attemptedResume && window.chatModule?.resumeStream) {
+        attemptedResume = true;
+        if (await window.chatModule.resumeStream(sessionId)) return;
       }
-      try {
-        const r = await fetch(`${API_BASE}/api/chat/stream_status/${sessionId}`);
-        if (!r.ok || (await r.json()).status !== 'streaming') {
-          clearInterval(pollId);
-          spinner.destroy();
-          if (holder.parentNode) holder.remove();
-          // Reload session to show the completed response + docs
-          selectSession(sessionId);
-        }
-      } catch (_) {
-        clearInterval(pollId);
-        spinner.destroy();
-        if (holder.parentNode) holder.remove();
-        selectSession(sessionId);
-      }
-    }, 1500);
-  } catch (_) {
-    // No stream active — nothing to do
+    }
+  } catch {
+    if (holder?.isConnected && current()) {
+      const note = document.createElement('p');
+      note.setAttribute('role', 'status');
+      note.textContent = 'Connection lost. Reopen this chat to check the saved turn.';
+      holder.replaceChildren(note);
+      holder = null;
+    }
+  } finally {
+    spinner?.destroy();
+    holder?.remove();
   }
 }
 
@@ -3484,6 +3598,7 @@ export function setSessionHasDocs(sessionId, hasDocs) {
 
 // Export all functions to window for use in main app
 const sessionModule = {
+  prepareHistoryForPrint,
   initDependencies,
   renderSessionList,
   loadSessions,

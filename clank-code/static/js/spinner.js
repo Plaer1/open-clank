@@ -2,7 +2,27 @@
 
 /**
  * ASCII Spinner Module for AI thinking/processing status
+ *
+ * One loop for every animation kind, on the window's frame clock. A spinner
+ * does frame or timer work only while it is running, its document is visible
+ * and its element is on screen; one shared IntersectionObserver reports the
+ * last. A spinner whose element was removed without stop() therefore goes
+ * idle and can be collected.
  */
+
+import { frameTask } from './frameTask.js';
+import { MAX_FRAME_STEP_MS } from './graphics/scene-owner.js';
+
+const spinnersByElement = new WeakMap();
+let onScreenObserver = null;
+function watchOnScreen(spinner) {
+  if (typeof IntersectionObserver === 'undefined') { spinner._onScreen = true; return; }
+  onScreenObserver ||= new IntersectionObserver((entries) => {
+    for (const entry of entries) spinnersByElement.get(entry.target)?._setOnScreen(entry.isIntersecting);
+  });
+  spinnersByElement.set(spinner.element, spinner);
+  onScreenObserver.observe(spinner.element);
+}
 
 class Spinner {
   constructor(message = "AI is processing", style = "right", animation = "spinner") {
@@ -18,15 +38,51 @@ class Spinner {
     this.style = style; // "left", "right", or "clean"
     this.isRunning = false;
     this.currentFrame = 0;
-    this.intervalId = null;
-    this.rafId = null;
     this.element = null;
+    this._task = null;
+    this._onScreen = false;
+    this._speed = 150;
+    this._textStartedAt = 0;
+  }
+
+  _setOnScreen(onScreen) {
+    if (this._onScreen === onScreen) return;
+    this._onScreen = onScreen;
+    if (onScreen && this.isRunning) {
+      this._wavePrev = performance.now();
+      this._task.request();
+    }
+  }
+
+  // One frame of whichever animation this spinner uses; asks for the next.
+  _frame(time) {
+    if (!this.isRunning || !this._onScreen) return;
+    if (this.animation === 'sinewave') {
+      this._drawSineWave(time);
+      this._task.request();
+    } else if (this.animation === 'whirlpool') {
+      this._drawWhirlpool(time);
+      this._task.request();
+    } else {
+      // The frame shown is a function of elapsed time; the clock sleeps on
+      // its timer until the next change instead of polling every frame.
+      const index = Math.max(0, Math.floor((time - this._textStartedAt) / this._speed));
+      if (index !== this.currentFrame) { this.currentFrame = index; this.updateDisplay(); }
+      this._task.request(this._textStartedAt + (index + 1) * this._speed);
+    }
   }
 
   /**
    * Create and return the spinner HTML element
    */
   createElement() {
+    const element = this._createElement();
+    // start() before createElement(): the loop begins once there is an element.
+    if (this.isRunning) watchOnScreen(this);
+    return element;
+  }
+
+  _createElement() {
     if (this.animation === 'sinewave') {
       return this._createSineWaveElement();
     }
@@ -73,7 +129,7 @@ class Spinner {
     return wrapper;
   }
 
-  _drawSineWave() {
+  _drawSineWave(now = performance.now()) {
     const ctx = this._ctx;
     const W = this._canvas.width;
     const H = this._canvas.height;
@@ -86,8 +142,8 @@ class Spinner {
     const MIN_SPEED = 0.4;
     const MAX_SPEED = 2.5;
 
-    const now = performance.now();
-    const dt = (now - this._wavePrev) / 1000;
+    // Clamped like every scene step, so a pause does not fling the wave forward.
+    const dt = Math.min(MAX_FRAME_STEP_MS, Math.max(0, now - this._wavePrev)) / 1000;
     this._wavePrev = now;
 
     const dotPhase = 0.5 * CYCLES * 2 * Math.PI + this._waveT;
@@ -119,10 +175,6 @@ class Spinner {
     ctx.arc(cx, cy, 1.5, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(156, 222, 242, 0.9)';
     ctx.fill();
-
-    if (this.isRunning) {
-      this.rafId = requestAnimationFrame(() => this._drawSineWave());
-    }
   }
 
   _createWhirlpoolElement() {
@@ -157,7 +209,7 @@ class Spinner {
     return wrapper;
   }
 
-  _drawWhirlpool() {
+  _drawWhirlpool(now = performance.now()) {
     const ctx = this._wpCtx;
     const W = this._wpCanvas.width;
     const H = this._wpCanvas.height;
@@ -167,8 +219,8 @@ class Spinner {
     const TOTAL_TURNS = 2.7;
     const STEPS = 84;
     const LOOP_MS = 1100;
-    if (!this._wpStartedAt) this._wpStartedAt = performance.now();
-    const loop = ((performance.now() - this._wpStartedAt) % LOOP_MS) / LOOP_MS;
+    if (!this._wpStartedAt) this._wpStartedAt = now;
+    const loop = ((Math.max(0, now - this._wpStartedAt)) % LOOP_MS) / LOOP_MS;
     const rot = loop * Math.PI * 2;
 
     // Colors from CSS vars — read ONCE and cache. Calling getComputedStyle every
@@ -228,19 +280,6 @@ class Spinner {
     ctx.globalAlpha = 0.9;
     ctx.fill();
     ctx.globalAlpha = 1;
-
-    if (!this.isRunning) return;
-    // Leak-safe self-terminate: stop once our element WAS in the DOM and then
-    // got removed (e.g. a loading row replaced by results). But keep spinning
-    // before it's first appended — start() runs synchronously, before the
-    // caller inserts the element, so it isn't connected on frame 1.
-    const connected = !!(this.element && this.element.isConnected);
-    if (connected) this._wpWasConnected = true;
-    if (connected || !this._wpWasConnected) {
-      this.rafId = requestAnimationFrame(() => this._drawWhirlpool());
-    } else {
-      this.isRunning = false;
-    }
   }
 
   /**
@@ -269,24 +308,24 @@ class Spinner {
   start(speed = 150) {
     if (this.isRunning) return;
     this.isRunning = true;
-
+    this._task ||= frameTask((time) => this._frame(time));
+    const now = performance.now();
+    // Draw the first frame at once: start() runs before the caller inserts
+    // the element, and the loop itself waits until the element is on screen.
     if (this.animation === 'sinewave') {
-      this._wavePrev = performance.now();
-      this._drawSineWave();
-      return;
-    }
-
-    if (this.animation === 'whirlpool') {
-      this._wpStartedAt = performance.now();
-      this._drawWhirlpool();
-      return;
-    }
-
-    this.currentFrame = 0;
-    this.intervalId = setInterval(() => {
-      this.currentFrame++;
+      this._wavePrev = now;
+      if (this._ctx) this._drawSineWave(now);
+    } else if (this.animation === 'whirlpool') {
+      this._wpStartedAt = now;
+      if (this._wpCtx) this._drawWhirlpool(now);
+    } else {
+      this._speed = speed > 0 ? speed : 150;
+      this._textStartedAt = now;
+      this.currentFrame = 0;
       this.updateDisplay();
-    }, speed);
+    }
+    if (this.element) watchOnScreen(this);
+    if (this._onScreen) this._task.request();
   }
 
   /**
@@ -294,14 +333,9 @@ class Spinner {
    */
   stop() {
     this.isRunning = false;
-    if (this.intervalId) {
-      clearInterval(this.intervalId);
-      this.intervalId = null;
-    }
-    if (this.rafId) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
+    this._task?.cancel();
+    this._onScreen = false;
+    if (this.element && onScreenObserver) onScreenObserver.unobserve(this.element);
   }
 
   /**
@@ -366,8 +400,8 @@ export function createWhirlpool(size = 24) {
 
 /**
  * A consistent inline loading row for list/library empty-states: a label plus
- * the whirlpool spinner. Returns a detached element; the spinner self-stops
- * once the element leaves the DOM (see _drawWhirlpool), so callers can just
+ * the whirlpool spinner. Returns a detached element; the spinner goes idle
+ * once the element leaves the DOM (see watchOnScreen), so callers can just
  * replace it with results — no manual cleanup needed.
  */
 export function createLoadingRow(text = 'Loading…', size = 16) {

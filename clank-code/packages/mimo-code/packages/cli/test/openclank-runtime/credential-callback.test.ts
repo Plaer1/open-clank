@@ -26,6 +26,22 @@ describe("Open Clank one-shot credential callback contract", () => {
     expect(() => parseCredentialCallbackRequest({ ...value, operation: "provider.other" })).toThrow("mismatch")
   })
 
+  test("binds an OAuth refresh commit to the exact operation, ingress and lease", () => {
+    const { request_sha256: _, ...binding } = request()
+    const value = encodeCredentialCallbackRequest({
+      ...binding,
+      operation: "provider.oauth.refresh.commit",
+      ingress_sha256: "c".repeat(64),
+      credential_revision: 1,
+      refresh_lease_id: "R".repeat(43),
+      refresh_credential: { type: "oauth", access: "fixture-access", refresh: "fixture-refresh", expires: 1_900_000_000_000 },
+    })
+    expect(parseCredentialCallbackRequest(value)).toEqual(value)
+    expect(() => parseCredentialCallbackRequest({ ...value, refresh_lease_id: "short" })).toThrow("invalid OAuth refresh lease")
+    expect(() => parseCredentialCallbackRequest({ ...value, credential_revision: 2 })).toThrow("hash mismatch")
+    expect(() => parseCredentialCallbackRequest({ ...value, operation: "provider.http" })).toThrow("invalid credential callback authorization")
+  })
+
   test("accepts metadata-only success/error and rejects forbidden fields", () => {
     const value = request()
     expect(parseCredentialCallbackResponse({

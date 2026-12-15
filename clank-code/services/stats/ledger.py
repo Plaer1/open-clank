@@ -565,7 +565,9 @@ def project_admitted_events(events: Iterable[StatsEvent], *, cancel_event=None, 
     for aggregate in sorted(selected, key=lambda row: row.observation_scope == "root"):
         if aggregate.attempt_id or aggregate.observation_scope not in {"operation", "root"}:
             continue
+        instance = aggregate.event_metadata.get("instance_id")
         descendants = [row for row in selected if row is not aggregate and row.owner == aggregate.owner
+                       and (not instance or not row.event_metadata.get("instance_id") or row.event_metadata["instance_id"] == instance)
                        and aggregate.root_operation_id and row.root_operation_id == aggregate.root_operation_id
                        and (row.attempt_id or aggregate.observation_scope == "root" and row.observation_scope == "operation")
                        and (aggregate.observation_scope == "root" or row.operation_id == aggregate.operation_id)]

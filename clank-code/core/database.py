@@ -290,6 +290,16 @@ class Session(TimestampMixin, Base):
             'response_style_revision': self.response_style_revision,
         }
 
+class BrowserTurnReceipt(Base):
+    """The browser may repeat a transport request, but only its first claimant can dispatch."""
+
+    __tablename__ = "browser_turn_receipts"
+    session_id = Column(String, ForeignKey("sessions.id", ondelete="CASCADE"), primary_key=True)
+    marker = Column(String(36), primary_key=True)
+    request_hash = Column(String(64), nullable=False)
+    root_id = Column(String(37), nullable=False)
+
+
 class ChatMessage(Base):
     """
     SQLAlchemy model for ChatMessage table.
@@ -1245,6 +1255,7 @@ class CalendarEvent(TimestampMixin, Base):
     # `Z`-suffix on serialization so the frontend interprets correctly.
     is_utc      = Column(Boolean, default=False, nullable=False)
     rrule       = Column(String, default="")
+    tzid = Column(String, nullable=True)  # Source IANA zone for recurring wall-clock times
     recurrence_exdates = Column(Text, default="")  # JSON list of skipped occurrence starts
     color       = Column(String, nullable=True)  # per-event color override
     status      = Column(String, default="confirmed")  # confirmed, cancelled
@@ -1331,6 +1342,10 @@ def init_db():
                     _initialize_empty_transcript_search_on(connection)
                     from src.openclank.host_source_schema import initialize_fresh_connection
                     initialize_fresh_connection(connection)
+                    from src.openclank.workflow_homework import CREATE_TABLE as create_homework_table
+                    connection.exec_driver_sql(create_homework_table)
+                    from src.openclank.browser_followups import CREATE_TABLE as create_followups_table
+                    connection.exec_driver_sql(create_followups_table)
                     connection.commit()
                 except BaseException:
                     connection.rollback()
@@ -1383,6 +1398,15 @@ def init_db():
                 "or prepare an offline conversion before opening this store with the current release. "
                 "No runtime conversion was performed."
             )
+        if "browser_turn_receipts" in existing:
+            receipt_key = inspector.get_pk_constraint("browser_turn_receipts")["constrained_columns"]
+            if receipt_key != ["session_id", "marker"]:
+                raise RuntimeError("Browser turn receipts lack the unique session and marker key. "
+                                   "Restore a verified database before starting Open Clank.")
+        if missing == ["browser_turn_receipts"] and not retired and engine.dialect.name == "sqlite":
+            raise RuntimeError("Browser turn receipts need a one-time upgrade. Stop Open Clank and run "
+                               "python scripts/prepare_browser_turn_receipts.py /path/to/app.db /path/to/new-backup.db "
+                               "from the application directory, then restart.")
         if missing or retired:
             raise RuntimeError("Existing database does not match this release. Stop writers and retain a complete backup; restore the matching release or prepare an offline conversion. A fresh installation needs a separate empty data directory. No runtime conversion was performed. Missing schema: " + ", ".join(missing) + "; retired tables: " + ", ".join(retired))
     db_path = _sqlite_db_path(engine.url)

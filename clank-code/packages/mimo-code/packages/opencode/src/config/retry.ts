@@ -7,7 +7,7 @@ const Ratio = Schema.Number.check(Schema.isGreaterThanOrEqualTo(0)).check(Schema
 const DeadlineOptions = Schema.makeFilter<{ deadlineMs?: number; noDeadline?: boolean }>((input) =>
   input.deadlineMs === undefined || input.noDeadline !== true || {
     path: ["noDeadline"],
-    message: "deadlineMs and noDeadline cannot be configured together",
+    issue: "deadlineMs and noDeadline cannot be configured together",
   },
 )
 

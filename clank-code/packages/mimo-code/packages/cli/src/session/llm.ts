@@ -1,3 +1,4 @@
+import { APICallError } from "ai"
 import { imageViewFrameCurrent, imageViewFramePositions, type ImageViewReceipt, type ImageViewPosition } from './model-image-view'
 import { Instruction } from "./instruction"
 import { settleSourceStreamBeforeTeardown } from "./closed-source-provenance"
@@ -44,7 +45,8 @@ import { InstallationVersion } from "@/installation/version"
 import { EffectBridge } from "@/effect"
 import { Global } from "@/global"
 import * as Option from "effect/Option"
-import * as OtelTracer from "@effect/opentelemetry/Tracer"
+import * as OtelTracer from "@effect/opentelemetry/OtelTracer"
+import { providerTelemetry } from "@/provider/telemetry"
 import { ActorRegistry } from "@/actor/registry"
 import { isRetryableTransientError } from "./retry"
 import * as SessionRetry from "./retry"
@@ -52,6 +54,8 @@ import { MCP_TOOL_SEARCH_ID, MCP_TOOL_USE_ID } from "@/tool/mcp-tool-search"
 import { TOOL_SCRIPT_EXCLUDED } from "@/tool/tool-script-ref"
 import { Flag } from "@/flag/flag"
 import { ManagedProvider } from "@/acp/managed-provider"
+import { directChatAllowsQuestion, directChatDriverActive, directChatFileReader, directChatHostTools, directChatO08Tools, directManagedDriverActive, markDirectChatProviderDispatch } from "@/openclank-runtime/turn-scope"
+import { nativeIngressForActor, nativeIngressForTurn } from "@/provider/native-driver-ingress"
 import { withSdkDispatches, recordSdkFailure, markSdkSuccessStep, markMalformedResponse, retireCaptureAttempt } from "@/provider/logging-transport"
 import { contextWindow, contextPressureLevel } from "./overflow"
 import { readWindowOrigin } from "../provider/model-window-origin"
@@ -485,10 +489,22 @@ const live: Layer.Layer<
 
     const run = Effect.fn("LLM.run")(function* (input: StreamRequest) {
       const correlationID = input.requestID ?? input.sessionID
-      if (ManagedProvider.enabled() && !input.requestContext?.actorExecution) throw new Error("managed actor execution identity is unavailable")
-      const managedScope = ManagedProvider.enabled()
-        ? ManagedProvider.requireScope(input.sessionID, input.requestContext?.actorExecution.actorID, input.requestContext?.actorExecution.executionRevision)
+      const native = directManagedDriverActive() && !input.ephemeral
+        ? nativeIngressForTurn(input.sessionID, input.model.providerID, input.model.id, input.requestContext?.actorExecution.actorID ?? input.user.agentID ?? "main")
         : undefined
+      if (directManagedDriverActive() && (!native || native.userMessageID !== input.user.id || native.model !== input.model)) {
+        throw new Error("Native provider execution requires the exact admitted user turn and model")
+      }
+      if (native && input.user.agentID && input.user.agentID !== "main") {
+        const identity = native.o08?.identity, actor = input.requestContext?.actorExecution
+        if (!identity || !actor || identity.actorID !== actor.actorID || identity.sessionID !== actor.sessionID ||
+            identity.rootOperationID !== actor.rootOperationID || identity.executionRevision !== actor.executionRevision ||
+            identity.innerTurnID !== actor.innerTurnID) throw new Error("Native actor execution changed")
+      }
+      if (ManagedProvider.enabled() && !input.requestContext?.actorExecution) throw new Error("managed actor execution identity is unavailable")
+      const managedScope = native?.scope ?? (ManagedProvider.enabled()
+        ? ManagedProvider.requireScope(input.sessionID, input.requestContext?.actorExecution.actorID, input.requestContext?.actorExecution.executionRevision)
+        : undefined)
       const l = log
         .clone()
         .tag("providerID", input.model.providerID)
@@ -512,7 +528,7 @@ const live: Layer.Layer<
               : ManagedProvider.currentHostContext(input.sessionID)?.chatID,
           }),
           config.get(),
-          provider.getProvider(input.model.providerID),
+          native ? Effect.succeed(native.provider) : provider.getProvider(input.model.providerID),
           managedScope
             ? Effect.succeed(managedScope.credential)
             : auth.get(input.model.providerID),
@@ -526,8 +542,10 @@ const live: Layer.Layer<
           ManagedProvider.isOwnedAlternativeActive({sessionID:identity.sessionID,rootOperationID:identity.rootOperationID,actorID:identity.actorID,
             executionRevision:identity.executionRevision,innerTurnID:identity.innerTurnID},managedScope) && !isPinnedAnthropicModel(language as object))
         throw new Error('Alternative provider implementation unavailable')
-      if (input.ownedAttemptCell && managedScope && identity?.actorID === "main" && identity.rootOperationID && identity.innerTurnID) {
-        const handle=ManagedProvider.beginOwnedAnthropicAttempt({sessionID:identity.sessionID,rootOperationID:identity.rootOperationID,actorID:identity.actorID,executionRevision:identity.executionRevision,innerTurnID:identity.innerTurnID},language as object,managedScope)
+    if (input.ownedAttemptCell && native) {
+      input.ownedAttemptCell.handle = native.beginFallbackProbe?.(language as object)
+    } else if (input.ownedAttemptCell && managedScope && identity?.actorID === "main" && identity.rootOperationID && identity.innerTurnID) {
+      const handle=ManagedProvider.beginOwnedAnthropicAttempt({sessionID:identity.sessionID,rootOperationID:identity.rootOperationID,actorID:identity.actorID,executionRevision:identity.executionRevision,innerTurnID:identity.innerTurnID},language as object,managedScope)
         if (handle) { input.ownedAttemptCell.handle=handle; input.ownedAttemptCell.scope=managedScope }
       }
 
@@ -568,10 +586,13 @@ const live: Layer.Layer<
           ephemeral: input.ephemeral,
         }))
 
-      const variant =
+      const effort = native?.requestOptions?.reasoning_effort
+      const nativeVariant = effort ? ProviderTransform.variants(input.model)[effort] : undefined
+      if (effort && !nativeVariant) throw new Error("Model reasoning setting is unavailable for the selected SDK")
+      const variant = nativeVariant ?? (
         !input.small && input.model.variants && input.user.model.variant
           ? input.model.variants[input.user.model.variant]
-          : {}
+          : {})
       const base = input.small
         ? ProviderTransform.smallOptions(input.model)
         : ProviderTransform.options({
@@ -586,6 +607,8 @@ const live: Layer.Layer<
         mergeDeep(variant),
       )
       const options = managedMetadata ? stripManagedProjectionOptions(mergedOptions) : mergedOptions
+      // New catalog models may precede the SDK's built-in model table.
+      if (effort && input.model.api.npm === "@ai-sdk/openai") options.forceReasoning = true
       applyEphemeralStructuredOptions(options, input, managedMetadata?.familyID)
       const isWorkflow = language instanceof GitLabWorkflowLanguageModel
       // Workflow connectors mutate shared session/tool-executor state and may
@@ -631,8 +654,11 @@ const live: Layer.Layer<
         ? contextPrefaceFrame({...input.contextPreface,index:input.contextPreface.index + messages.length - requestMessages.length,count:messages.length},messages)
         : undefined
 
+      const nativeTemperature = native?.requestOptions?.temperature
+      const selectedTemperature = nativeTemperature === undefined ? input.agent.temperature : Number(nativeTemperature)
+      const temperature = input.model.capabilities.temperature ? selectedTemperature : undefined
       const defaults = {
-        temperature: input.model.capabilities.temperature ? input.agent.temperature : undefined,
+        temperature,
         topP: input.agent.topP,
         // Only plugins (chat.params) set topK; no harness default.
         topK: undefined as number | undefined,
@@ -649,7 +675,7 @@ const live: Layer.Layer<
           message: input.user,
         },
         {
-          temperature: input.model.capabilities.temperature ? input.agent.temperature : undefined,
+          temperature,
           topP: input.agent.topP,
           topK: undefined,
           maxOutputTokens: ProviderTransform.maxOutputTokens(input.model),
@@ -689,7 +715,7 @@ const live: Layer.Layer<
       // during compaction), inject a stub tool to satisfy the validation requirement.
       // The stub description explicitly tells the model not to call it.
       const ensureNoop = () => {
-        if ((isLiteLLMProxy ||
+        if (!directChatDriverActive() && (isLiteLLMProxy ||
             (managedMetadata ? managedMetadata.adapterID === "copilot-chat" : input.model.providerID.includes("github-copilot"))) &&
             activeTools.length === 0 && hasToolCalls(input.messages)) {
           tools["_noop"] = tool({
@@ -725,6 +751,7 @@ const live: Layer.Layer<
               toolCallId: _requestID,
               messages: input.messages,
               abortSignal: input.abort,
+              context: {},
             })
             const output = typeof result === "string" ? result : (result?.output ?? JSON.stringify(result))
             return {
@@ -794,19 +821,6 @@ const live: Layer.Layer<
       const tracer = cfg.experimental?.openTelemetry
         ? Option.getOrUndefined(yield* Effect.serviceOption(OtelTracer.OtelTracer))
         : undefined
-      const telemetryTracer = tracer
-        ? new Proxy(tracer, {
-            get(target, prop, receiver) {
-              if (prop !== "startSpan") return Reflect.get(target, prop, receiver)
-              return (...args: Parameters<typeof target.startSpan>) => {
-                const span = target.startSpan(...args)
-                span.setAttribute(input.requestID ? "request.id" : "session.id", correlationID)
-                return span
-              }
-            },
-          })
-        : undefined
-
       const streamStartTs = Date.now()
       l.debug("streamText starting", {
         messageID: input.user.id,
@@ -857,6 +871,7 @@ const live: Layer.Layer<
         && execution?.sessionID === input.sessionID && execution.userMessageID === input.user.id
         ? { executionAttempt: execution.attempt, directory: execution.directory } : {}
       const result = streamText({
+        allowSystemInMessages: true,
         onStepFinish(step) {
           if (input.ownedAttemptCell?.handle) input.ownedAttemptCell.invalid=true
           const metadata=step.providerMetadata && Object.fromEntries(Object.entries(step.providerMetadata).filter(([key])=>key!=='_openclankSuccessStep'))
@@ -917,7 +932,6 @@ const live: Layer.Layer<
         topP: params.topP,
         topK: params.topK,
         providerOptions: ProviderTransform.providerOptions(input.model, params.options),
-        activeTools,
         tools: captureFinalTools(ProviderTransform.tools(tools, input.model), activeTools, input.sourceAttempt, !!sourceAttemptLayout(input.sourceAttempt), input.sourceToolsCurrent),
         toolChoice: input.toolChoice,
         maxOutputTokens: params.maxOutputTokens,
@@ -939,13 +953,13 @@ const live: Layer.Layer<
         // Managed mode centralizes retry/failover in the account-aware
         // processor. An SDK-internal retry is invisible and would reuse a
         // credential after the host has cooled or revoked that account.
-        maxRetries: ManagedProvider.enabled() ? 0 : (input.retries ?? 0),
+        maxRetries: managedScope ? 0 : (input.retries ?? 0),
         messages,
         model: wrapLanguageModel({
           model: language,
           middleware: [
             {
-              specificationVersion: "v3" as const,
+              specificationVersion: "v4" as const,
               async wrapStream({ doStream, params }) {
                 if (adaptiveDispatch) { input={...input,prebuiltSystem:adaptiveDispatch.baseSystem}; adaptiveDispatch=undefined }
                   // Attach only after the actual provider-frame context transform. The
@@ -1055,7 +1069,8 @@ const live: Layer.Layer<
                         actorID:identity.actorID, executionRevision:identity.executionRevision, innerTurnID:identity.innerTurnID}, managedScope) || input.abort.aborted)
                     throw new MessageV2.AuthError({providerID:input.model.providerID, message:"Original ingress authority is unavailable"})
                 }
-                const result = await Promise.resolve().then(ownedDoStream).catch((error: unknown) => {
+                  if (!input.ephemeral) markDirectChatProviderDispatch(input.sessionID)
+                  const result = await Promise.resolve().then(ownedDoStream).catch((error: unknown) => {
                   bindHostError(error, { providerID: input.model.providerID })
                   throw error
                 })
@@ -1088,8 +1103,15 @@ const live: Layer.Layer<
                         pendingRaw = undefined
                         if (next.value.type === "error") {
                           // Some adapters emit only the message after an adjacent raw error frame.
-                          const error = typeof next.value.error === "string" && raw?.message === next.value.error
-                            ? bindHostError({ ...raw.frame, type: "error", message: next.value.error }, { providerID: input.model.providerID }, { responseBody: JSON.stringify(raw.frame) })
+                          const providerError = next.value.error
+                          const message = typeof providerError === "string" ? providerError
+                            : providerError && typeof providerError === "object" && "message" in providerError
+                              ? providerError.message : undefined
+                          const error = raw && raw.message === message
+                            ? bindHostError(new APICallError({
+                              url: "", requestBodyValues: undefined, message: raw.message,
+                              responseBody: JSON.stringify(raw.frame),
+                            }), { providerID: input.model.providerID })
                             : bindHostError(next.value.error, { providerID: input.model.providerID })
                           controller.enqueue({ ...next.value, error })
                           return
@@ -1135,6 +1157,10 @@ const live: Layer.Layer<
                 // the whole transform, including the empty-content invariant, the
                 // moment a non-streaming call is added here.
                 if (args.type === "generate" || args.type === "stream") {
+                  // SDK 7 applies activeTools to both serialization and execution.
+                  // Keep admitted executors for MCP and filter only the provider frame.
+                  const offered = new Set(activeTools)
+                  args.params.tools = args.params.tools?.filter(tool => offered.has(tool.name))
                   // @ts-expect-error
                   args.params.prompt = ProviderTransform.message(args.params.prompt, input.model, options)
                   if (managedScope) {
@@ -1245,15 +1271,10 @@ const live: Layer.Layer<
             },
           ],
         }),
-        experimental_telemetry: {
-          isEnabled: cfg.experimental?.openTelemetry,
-          functionId: input.ephemeral ? "title.llm" : "session.llm",
-          tracer: telemetryTracer,
-          metadata: {
-            userId: cfg.username ?? "unknown",
-            ...(input.requestID ? { requestId: correlationID } : { sessionId: input.sessionID }),
-          },
-        },
+        telemetry: providerTelemetry(tracer, input.ephemeral ? "title.llm" : "session.llm", {
+          "user.id": cfg.username ?? "unknown",
+          [input.requestID ? "request.id" : "session.id"]: correlationID,
+        }),
       })
       return { result }
     })
@@ -1346,6 +1367,10 @@ const live: Layer.Layer<
             }),
           ),
         )
+
+      // Native admission authorizes a single wire request per settled tool step.
+      // Re-entering its fetch after a failure would replay a spent grant.
+      if (directManagedDriverActive()) return attempt(false, false)
 
       // Promote a prefill-rejection 400 — which arrives as an in-band
       // `{ type: "error", error }` event, not a stream fault — into a stream
@@ -1481,7 +1506,22 @@ export function selectFinalTools(input: Pick<StreamInput, "tools" | "activeTools
   return {tools,activeTools}
 }
 
-function resolveTools(input: Pick<StreamInput, "tools" | "activeTools" | "agent" | "permission" | "user">) {
+function resolveTools(input: Pick<StreamInput, "tools" | "activeTools" | "agent" | "permission" | "user">): Record<string, Tool> {
+  if (directChatDriverActive()) {
+    const tools: Record<string, Tool> = {}
+    const child = input.user.agentID && input.user.agentID !== "main"
+    const o08 = child ? nativeIngressForActor(input.user.sessionID, input.user.agentID!)?.o08 : directChatO08Tools(input.user.sessionID)
+    for (const name of o08?.providerTools() ?? []) {
+      if (input.tools[name]) tools[name] = input.tools[name]
+    }
+    if (child) return tools
+    if (directChatAllowsQuestion(input.user.sessionID) && input.tools.question) tools.question = input.tools.question
+    if (directChatFileReader(input.user.sessionID) && input.tools.read_file) tools.read_file = input.tools.read_file
+    for (const schema of directChatHostTools(input.user.sessionID)?.schemas ?? []) {
+      if (input.tools[schema.name]) tools[schema.name] = input.tools[schema.name]
+    }
+    return tools
+  }
   const disabled = Permission.disabled(Object.keys(input.tools), Agent.runtimePermission(input.agent, input.permission))
   const allowExecGateway =
     input.activeTools?.includes("exec") === true &&

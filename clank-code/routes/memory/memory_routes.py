@@ -4241,6 +4241,19 @@ def setup_memory_routes(
                 raise HTTPException(400, str(exc)) from exc
             raise HTTPException(400, "Memory revision could not be restored") from exc
 
+    @router.get("/workspace-sidecars")
+    async def memory_workspace_sidecars(request: Request):
+        from src.auth_helpers import require_privilege
+        from src.openclank.workspace_sidecars import list_sidecars
+
+        owner = require_privilege(request, "can_manage_memory")
+        state = request.app.state
+        items = await asyncio.to_thread(
+            list_sidecars, owner, getattr(state, "auth_manager", None),
+            getattr(state, "files_policy_repository", None), getattr(state, "copal_bridge", None),
+        )
+        return {"workspaces": items}
+
     @router.get("/projects")
     async def list_memory_projects(request: Request):
         require_user(request)
@@ -4658,6 +4671,9 @@ def setup_memory_routes(
             if not account or auth.username_for_account_id(account) != user:
                 raise HTTPException(409, 'Account is unavailable')
             credential = factory(request,user,account)
+        expected_account = getattr(request, 'headers', {}).get('X-OpenClank-Account')
+        if expected_account is not None and (not account or account != expected_account):
+            raise HTTPException(409, 'The selected memory import account changed')
         def current():
             try:
                 if require_privilege(request,'can_manage_memory') != user:

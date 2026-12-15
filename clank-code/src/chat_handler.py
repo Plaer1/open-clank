@@ -144,6 +144,7 @@ class ChatHandler:
         auto_opened_docs: Optional[List[Dict[str, Any]]] = None,
         allow_tool_preprocessing: bool = True,
         structured_resources: bool = False,
+        native_document_mode: str | None = None,
         root_operation_id: Optional[str] = None,
         provider_grant_id: Optional[str] = None,
         auth_manager=None,
@@ -311,6 +312,7 @@ class ChatHandler:
             owner=owner,
             resolved_uploads=files_by_id,
             structured_resources=structured_resources or not allow_tool_preprocessing,
+            native_document_mode=native_document_mode if allow_tool_preprocessing else None,
             # ACP/native structured delivery owns original bytes; do not also
             # run PDF/OCR/office extraction as an incidental side effect.
             extract_attachments=allow_tool_preprocessing and not structured_resources,

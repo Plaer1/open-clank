@@ -13,8 +13,8 @@ export const BACKEND_CANVAS2D = 'canvas2d';
 /** Hard ceilings applied on top of whatever the device reports. */
 export const DEFAULT_LIMITS = {
   maxTextureSize: 2048,
-  maxRenderbufferSize: 2048,
-  maxViewportDims: 2048,
+  maxRenderbufferSize: 4096,
+  maxViewportDims: 4096,
   maxTexturePixels: 2048 * 2048,
   maxDpr: 2,
   maxGlyphCacheEntries: 512,

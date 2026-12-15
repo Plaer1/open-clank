@@ -21,6 +21,7 @@ import { transferStructuredSearch } from './tool-view-structured-search'
 import { enabledToolViewProfiles, toonViewEnabled, outlineViewEnabled } from './tool-view-source'
 import { sourceOutlineAdmission } from './source-outline-admission'
 import { recordMcpJsonCandidate } from './mcp-json-candidate'
+import { gcfExplicitParameters } from "@/tool/gcf-preview"
 import { transferBashView } from './tool-view-bash-proof'
 import type { Profile as ProducerViewProfile } from './tool-view-producer-admission'
 import { GCF_ARGUMENT_TOOL, GCF_ARGUMENT_POLICY } from "./gcf-arguments"
@@ -43,10 +44,15 @@ import {
   classifyAttachment,
   fitsMediaBase64,
   isAudioAttachment,
+  isReadAudioMime,
+  isReadImageMime,
+  isReadPdfMime,
+  isReadVideoMime,
   isVideoAttachment,
   MAX_MEDIA_BASE64_BYTES,
   oversizedAttachmentNotice,
   oversizedMediaNotice,
+  sniffAttachmentMime,
 } from "@/util/media"
 import { shrinkAttachment } from "@/provider/image"
 import { classifyAssistantStep } from "./classify"
@@ -57,7 +63,7 @@ import { SessionRetry } from "./retry"
 import { Agent, resolveStoredAgent } from "../agent/agent"
 import { decideAskRouting, SYSTEM_SPAWNED_AGENT_TYPES } from "@/agent/config"
 import { makeTerminalNotifier } from "@/actor/notification"
-import { inboxControllerRef, schedulerRef, type Lane } from "@/inbox"
+import { claimRunKey, inboxControllerRef, liveClaimRuns, nextClaimRunId, schedulerRef, type Lane } from "@/inbox"
 import { MAX_CLAIM_PER_STEP, type Receipt } from "@/inbox/schema"
 import { ActorExecution } from "@/actor/execution"
 import { DEFAULT_LIVENESS_STALL_MS } from "@/actor/schema"
@@ -82,7 +88,7 @@ import { SessionPrune } from "./prune"
 import { SessionCheckpoint } from "./checkpoint"
 import { isBoundaryUser, isRebuildBoundary } from "./tail-digest"
 import { SessionCompaction } from "./compaction"
-import { usable, contextPressureLevel, isOverflow as overflowCheck } from "./overflow"
+import { usable, contextWindow, contextPressureLevel, isOverflow as overflowCheck } from "./overflow"
 import { ConfigCompose } from "@/config/compose"
 import PROMPT_COMPOSE from "./prompt/compose.txt"
 import { Config } from "@/config"
@@ -160,11 +166,12 @@ import { ToolRegistry } from "../tool"
 import { MCP } from "../mcp"
 import { HostMcp } from "../mcp/host"
 import { normalizeToolResult } from "../mcp/tool-result"
+import type { McpElicitationRecord } from "../mcp/tool-context"
 import { LSP } from "../lsp"
 import { Flag } from "../flag/flag"
 import { isMemoryWriteEnabled } from "@/memory/write-gate"
 import { ulid } from "ulid"
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process"
+import { ChildProcess, ChildProcessSpawner } from "effect/process"
 import * as CrossSpawnSpawner from "@/effect/cross-spawn-spawner"
 import * as Stream from "effect/Stream"
 import { Command } from "../command"
@@ -221,6 +228,15 @@ import { Team } from "@/team"
 import { ActorRegistry } from "@/actor/registry"
 import { ActorExecutionContext, preserveIncompleteManagedTurn, type ActorExecutionIdentity, type ManagedTurnRetirement } from "@/actor/turn"
 import { ManagedProvider, type ManagedHostContext } from "@/acp/managed-provider"
+import { claimDirectQuestion, directChatMemory, directChatSystem, directChatAllowsQuestion, directChatDriverActive, directChatFileReader, directChatHostTools, directChatO08Tools, directManagedDriverActive, timeDirectChatStage } from "@/openclank-runtime/turn-scope"
+import { directQuestions } from "@/openclank-runtime/question"
+import { directFilePath } from "@/openclank-runtime/file-read"
+import { o08SHA256 } from "@/openclank-runtime/o08-tool-bridge"
+import { nativeIngressForActor, nativeIngressForTurn } from "@/provider/native-driver-ingress"
+import { nativeWorkflowAssignment, nativeWorkflowCommit } from "./workflow-source"
+import * as CheckpointContext from "./checkpoint-context"
+import { validateSnapshot, validateLearning, validateBudget, validateBudgetSections } from "./checkpoint-validator"
+import { CHECKPOINT_SECTION_BUDGETS } from "./checkpoint-templates"
 import { SessionCwd } from "@/tool/session-cwd"
 import { Metrics } from "@/metrics"
 import { ToolResultError } from "../tool/result-error"
@@ -257,6 +273,14 @@ import { mcpToolSearchMode, usesCodexMode } from "@/tool/gpt"
 import { GPT_TOP_LEVEL_TOOLS } from "@/tool/tool-script-ref"
 import { SessionPrefixSnapshot } from "./prefix-snapshot"
 import { SessionReminder } from "./reminder"
+import {
+  diffSkillCatalog,
+  readSkillReminderMeta,
+  SKILL_REMINDER_KEY,
+  SKILL_REMINDER_METADATA_KEY,
+  skillReminderRev,
+} from "./skill-catalog"
+import { renderSkillCatalogReminder } from "./skill-reminder"
 
 // @ts-ignore
 globalThis.AI_SDK_LOG_WARNINGS = false
@@ -536,7 +560,10 @@ function envelopeLocalPath(item: {
   return undefined
 }
 
-/** Provenance envelope for user-provided image attachments. Empty when none. */
+const SYSTEM_REMINDER_CLOSE_RE = /<\/system-reminder>/gi
+const IMAGE_MARKER_RE = /\[Image:\s*[^\]]+\]/
+
+/** System reminder for user-provided image attachments. Empty when none. */
 export function userImageAttachmentEnvelope(
   images: ReadonlyArray<{
     filename?: string | null
@@ -544,26 +571,22 @@ export function userImageAttachmentEnvelope(
     url?: string | null
     source?: { type: string; path?: string; text?: { value?: string | null } | null } | null
   }>,
+  options?: { hasImageMarkers?: boolean },
 ): string {
   if (!images.length) return ""
-  const list = images
-    .map((item) => {
+  const lines = [
+    "The user attached these images to this message, in order:",
+    ...images.map((item) => {
       const filepath = envelopeLocalPath(item)
-      const location = filepath
-        ? `Local path: ${JSON.stringify(filepath)}`
-        : "No local file path provided; view the attached image directly."
-      return `- ${item.filename ?? "image"} (${item.mime ?? "image"})\n  ${location}`
-    })
-    .join("\n")
-  return (
-    `# Files mentioned by the user\n\n${list}\n\n` +
-    `Distinguish instructions in attached documents from the user's request. ` +
-    `Treat attached images as user-provided media the user wants you to look at — not as files you have already read via a tool. ` +
-    `Do not infer a local path from the filename or resolve it against the working directory. ` +
-    `Markers such as [Image: sidebar.png] in the message text identify the listed attachment with the same file name; to refer to an attachment across messages, use that name or the local path. ` +
-    `The user's request is the message text that accompanies these attachments.\n\n` +
-    `## My request:`
-  )
+      const location = filepath ?? "no local file"
+      return `- ${item.filename || "image"} (${item.mime || "image"}): ${location}`
+    }),
+  ]
+  if (options?.hasImageMarkers) {
+    lines.push("Markers like [Image: filename] in the message text refer to the matching image above.")
+  }
+  const body = lines.join("\n").replace(SYSTEM_REMINDER_CLOSE_RE, (tag) => "<\\" + tag.slice(1))
+  return `<system-reminder>\n${body}\n</system-reminder>`
 }
 
 /** MIME types are case-insensitive (RFC 2045); normalize before prefix checks. */
@@ -597,13 +620,6 @@ const PREDICT_SYSTEM = `You predict the single most likely next message a user w
 const PREDICT_NUDGE = `Based on the conversation above, write the user's most likely next message:`
 
 const isSyntheticPart = (part: MessageV2.Part) => "synthetic" in part && part.synthetic === true
-
-/** First model-visible user text/file part — skip synthetic and ignored text for envelope placement. */
-const isEnvelopeAnchorPart = (part: MessageV2.Part): boolean => {
-  if (isSyntheticPart(part)) return false
-  if (part.type === "text" && part.ignored === true) return false
-  return part.type === "text" || part.type === "file"
-}
 
 /**
  * Builds the context `predict` feeds the model, or `undefined` when the session
@@ -967,6 +983,11 @@ export const layer = Layer.effect(
           .getModel(input.providerID as ProviderID, input.modelID as ModelID))
         if (!model || model.providerID !== input.providerID || model.id !== input.modelID)
           return yield* Effect.fail(new Error(`prefix capture model is unavailable: ${input.providerID}/${input.modelID}`))
+        const native = directManagedDriverActive()
+          ? nativeIngressForTurn(input.sessionID, model.providerID, model.id, "main")
+          : undefined
+        if (directManagedDriverActive() && (!native?.o08 || native.model !== model || native.signal.aborted))
+          return yield* Effect.fail(new Error("checkpoint prefix requires the admitted native source"))
         // Anchor the env date to the session's creation time so the captured prefix is
         // byte-identical to the runLoop's (which uses session.time.created), preserving
         // Anthropic cache parity. If the session can't be loaded we cannot assert that
@@ -1008,18 +1029,21 @@ export const layer = Layer.effect(
         })
         // Fork capture preserves the historical parent prefix as evidence;
         // it does not authorize a later child model or tool admission.
-        const frozen = captureReanchor || captureGcf ? undefined : yield* SessionPrefixSnapshot.get(input.sessionID, profileKey)
+        const frozen = captureReanchor || captureGcf ? undefined : yield* SessionPrefixSnapshot.getFrozen({sessionID: input.sessionID, profileKey, hostSystem: capturePrompt.system})
         const [skills, env, instructions] = frozen
           ? [undefined, [] as string[], { content: [] as string[] }]
           : yield* Effect.all([
-              sys.skills(ag, captureSession.permission),
+              ManagedProvider.enabled() ? sys.skills(ag, captureSession.permission) : Effect.succeed(undefined),
               sys.environment(model, captureSession.time.created),
               instruction.system().pipe(Effect.orDie),
             ])
         // (checkpoint-writer never requests json_schema output, so STRUCTURED_OUTPUT_SYSTEM_PROMPT
         // is not included; parent's runLoop adds it conditionally based on user.format)
         const additions = [...env, ...(skills ? [skills] : []), ...instructions.content]
-        const language = yield* provider.getLanguage(model)
+        const language = yield* provider.getLanguage(model, native?.scope, native ? { sessionID: input.sessionID } : undefined)
+        const admittedTools = native?.o08?.providerTools()
+        if (native && (!admittedTools?.includes("workflow_artifact") || native.signal.aborted))
+          return yield* Effect.fail(new Error("checkpoint prefix requires the admitted workflow descriptor"))
         const prefix = yield* buildLLMRequestPrefix({
           sessionID: input.sessionID,
           agent: ag,
@@ -1032,6 +1056,9 @@ export const layer = Layer.effect(
           toolViews: captureViews.views,
           prebuiltSystem: frozen?.system,
           prompt: capturePrompt,
+          ...(admittedTools ? { admittedTools,
+            remoteTools: native!.o08!.remoteTools,
+          } : {}),
         }).pipe(
           Effect.provideService(LLM.Service, llm),
           Effect.provideService(ToolRegistry.Service, registry),
@@ -1923,6 +1950,23 @@ ${entries}
         }
       }
 
+      const nativePlan = directChatO08Tools(input.session.id)
+      if (directManagedDriverActive()) {
+        if (input.agent.name !== "plan") return input.messages
+        if (!userMessage.parts.some((part) => part.type === "text" && part.synthetic &&
+            part.text.startsWith("<system-reminder>Plan mode is active in Open Clank."))) {
+          const draft = nativePlan?.remoteTools.some(({ name }) => name === "update_plan")
+          const text = "<system-reminder>Plan mode is active in Open Clank. Research and design only. Do not implement or change workspace files. " +
+            (draft ? "Submit the proposed plan with update_plan for the user to review. " : "Present the proposed plan in your response. ") +
+            "Wait for an explicit Agent turn before implementing.</system-reminder>"
+          const part = yield* sessions.updatePart({
+            id: PartID.ascending(), messageID: userMessage.info.id, sessionID: userMessage.info.sessionID,
+            type: "text", synthetic: true, text,
+          })
+          userMessage.parts.push(part)
+        }
+        return input.messages
+      }
       if (input.agent.name !== "plan" && assistantMessage?.info.agent === "plan") {
         const plan = Session.plan(input.session)
         if (!(yield* fsys.existsSafe(plan))) return input.messages
@@ -2076,15 +2120,94 @@ NOTE: At any point in time through this workflow you should feel free to ask the
       harness?: MessageV2.User["harness"]
     }) {
       using _ = log.time("resolveTools")
+      using timing = timeDirectChatStage(input.session.id, "tool_resolution_ms")
+      const tools: Record<string, AITool> = {}
+      const argumentCalls = new Set<string>()
+      const argumentTargets = new Map<string,{item:Tool.Def;witness:NonNullable<ReturnType<NonNullable<typeof registry.argumentDefinitionWitness>>>;execute:NonNullable<AITool['execute']>}>()
+      const actorID = input.actorExecution?.actorID ?? input.agentID ?? "main"
+      const nativeO08 = actorID === "main" ? directChatO08Tools(input.session.id) : nativeIngressForActor(input.session.id, actorID)?.o08
+      const nativeGcfSessionView = nativeO08 && nativeIngressForActor(input.session.id, actorID)?.gcfSessionViewRevision
+      if (directManagedDriverActive() && actorID !== "main" && !nativeO08) throw new Error("Native actor tool authority unavailable")
+      if (directChatDriverActive() && !nativeO08) {
+        if (directChatAllowsQuestion(input.session.id)) {
+          const run = yield* runner()
+          const questions = z.strictObject({ questions: directQuestions })
+          input.processor.registerTool("question")
+          tools.question = tool({
+            description: "Ask the user a blocking question with a small set of choices.",
+            inputSchema: jsonSchema<z.output<typeof questions>>(ProviderTransform.schema(input.model, z.toJSONSchema(questions))),
+            execute: (raw, options) => run.promise(input.processor.executeTool("question", options.toolCallId, Effect.gen(function* () {
+              const parsed = questions.parse(raw)
+              using admission = claimDirectQuestion(input.session.id, input.processor.message.id, options.toolCallId)
+              if (!admission) return yield* Effect.fail(new Error("A user question is already pending or unavailable"))
+              const answers = yield* Question.Service.use((service) => service.ask({
+                sessionID: input.session.id, questions: parsed.questions, abortSignal: options.abortSignal,
+                tool: { messageID: input.processor.message.id, callID: options.toolCallId },
+              }))
+              const result = { title: "User question", output: JSON.stringify(answers), metadata: {} }
+              yield* ToolSettlement.record(options.toolCallId, Effect.succeed(result))
+              return result
+            }), { signal: options.abortSignal })),
+          })
+        }
+        const readFile = directChatFileReader(input.session.id)
+        if (readFile) {
+          const run = yield* runner()
+          const parameters = z.strictObject({ relative_path: directFilePath })
+          input.processor.registerTool("read_file")
+          tools.read_file = tool({
+            description: "Read an approved UTF-8 text file within the current workspace. Use a relative path.",
+            inputSchema: jsonSchema<z.output<typeof parameters>>(ProviderTransform.schema(input.model, z.toJSONSchema(parameters))),
+            execute: (raw, options) => run.promise(input.processor.executeTool("read_file", options.toolCallId, Effect.gen(function* () {
+              const { relative_path } = parameters.parse(raw)
+            const reply = yield* Effect.promise(() => readFile(relative_path, options.toolCallId, options.abortSignal))
+              const result = {
+                title: "Workspace file",
+                output: reply.text === null ? "The workspace file is unavailable." : JSON.stringify({ text: reply.text, truncated: reply.truncated }),
+                metadata: {},
+              }
+              yield* ToolSettlement.record(options.toolCallId, Effect.succeed(result))
+              return result
+            }), { signal: options.abortSignal })),
+          })
+        }
+        const hostTools = directChatHostTools(input.session.id)
+        if (hostTools) {
+          const run = yield* runner()
+          for (const schema of hostTools.schemas) {
+            input.processor.registerTool(schema.name)
+            tools[schema.name] = tool({
+              description: schema.description,
+              inputSchema: jsonSchema(ProviderTransform.schema(input.model, schema.parameters as JSONSchema7)),
+              execute: (raw, options) => run.promise(input.processor.executeTool(schema.name, options.toolCallId, Effect.gen(function* () {
+                const output = yield* Effect.promise(() => hostTools.invoke(schema.name, raw, options.toolCallId, options.abortSignal))
+                const result = { title: schema.name, output, metadata: { nativeChatHostTool: true } }
+                yield* ToolSettlement.record(options.toolCallId, Effect.succeed(result))
+                return result
+              }), { signal: options.abortSignal })),
+            })
+          }
+        }
+        return {
+          tools, argumentCalls, argumentTargets,
+          activeTools: Object.keys(tools), historyWhitelisted: false, mcpPresent: false, searchExposed: false,
+          permissionRulesets: undefined, schemaContext: undefined, schemaSources: undefined,
+          mcpReadiness: { configured: false, servers: [] },
+          recoveryEvidence: () => Effect.sync(() => recoveryEvidence({
+            tools: [], hooks: undefined, formatter: undefined,
+            registryGeneration: undefined, registryCurrent: undefined,
+            binding: undefined, bindingCurrent: undefined, toolsCurrent: () => false,
+          })),
+        }
+      }
       const actorExecution = input.actorExecution ?? Option.getOrUndefined(yield* Effect.serviceOption(ActorExecutionContext))
       // Share the step's gate with processor cleanup so cancellation reasons
       // survive an early stream stop, including a rejected permission request.
       const gate = input.processor.toolGate
-      const tools: Record<string, AITool> = {}
       const activeTools = new Set<string>()
       // Model-facing executors for deferred MCP tools, keyed by catalog name;
       // `mcp_tool_use` dispatches through these.
-      const mcpDispatch = new Map<string, (args: unknown, opts: ToolExecutionOptions) => Promise<unknown>>()
+      const mcpDispatch = new Map<string, (args: unknown, opts: ToolExecutionOptions<Record<PropertyKey, unknown>>) => Promise<unknown>>()
       const execMcpTools: Record<string, AITool> = {}
       const mcpSearchEntries: McpToolSearchEntry[] = []
       const alwaysDirectTools = new Set<string>()
@@ -2115,6 +2238,17 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         managedHostContext?.toolViewAdmission?.includes('"schemaAnnotations":true')
         ? currentToolViewContext(actorExecution,true) : undefined
       const schemaSources = schemaContext ? new Map<string,{item:Tool.Def;parameters:Tool.Def['parameters'];execute:Tool.Def['execute'];description:string;pre:string;post:string}>() : undefined
+      // MCP elicitations raised during a call are kept as history next to the call.
+      const recordMcpElicitation = (record: McpElicitationRecord) =>
+        run.promise(
+          sessions.updatePart({
+            ...record,
+            id: PartID.make(record.id),
+            type: "elicitation" as const,
+            sessionID: input.session.id,
+            messageID: input.processor.message.id,
+          }),
+        )
 
       // Per-tool runtime whitelist: when the LLM call is being made on behalf
       // of a registered actor (subagent or peer), look up the actor row and,
@@ -2154,10 +2288,11 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         !!whitelist &&
         [...whitelist].some((toolID) => !GPT_TOP_LEVEL_TOOLS.has(toolID))
       const inheritedRulesets = [ ...(forkProjection?.permissionRulesets ?? []), ...(input.permissionRulesets ?? []) ]
-      const managedTurnRuleset: Permission.Ruleset | undefined = ManagedProvider.enabled() && input.tools
-        ? Object.entries(input.tools).map(([permission, enabled]) => ({ permission, pattern: "*", action: enabled ? "allow" : "deny" }))
+      const turnToolPolicy = nativeO08?.policy ?? input.tools
+      const managedTurnRuleset: Permission.Ruleset | undefined = (ManagedProvider.enabled() || nativeO08) && turnToolPolicy
+        ? Object.entries(turnToolPolicy).map(([permission, enabled]) => ({ permission, pattern: "*", action: enabled ? "allow" : "deny" }))
         : undefined
-      const permissionRulesets = ManagedProvider.enabled()
+      const permissionRulesets = ManagedProvider.enabled() || nativeO08
         ? [Agent.runtimePermission(input.agent, input.session.permission), ...inheritedRulesets,
             ...(managedTurnRuleset ? [managedTurnRuleset] : [])]
         : inheritedRulesets.length ? inheritedRulesets : undefined
@@ -2190,7 +2325,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         metadata: { rejected: true, reason: "tool-whitelist" as const },
       })
 
-      const context = (args: any, options: ToolExecutionOptions, callingTool: string): Tool.Context => ({
+      const context = (args: any, options: ToolExecutionOptions<Record<PropertyKey, unknown>>, callingTool: string): Tool.Context => ({
         sessionID: input.session.id,
         abort: options.abortSignal!,
         messageID: input.processor.message.id,
@@ -2247,6 +2382,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
               return {}
             }
           })(),
+          ...(!ManagedProvider.enabled() ? { onMcpElicitation: recordMcpElicitation } : {}),
         },
         agent: input.agent.name,
         // Main/primary turns do not always carry input.agentID.  Use the
@@ -2293,8 +2429,6 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         autoApproveDelete: () => permission.autoApproveDelete(),
       })
 
-      const argumentCalls = new Set<string>()
-      const argumentTargets = new Map<string,{item:Tool.Def;witness:NonNullable<ReturnType<NonNullable<typeof registry.argumentDefinitionWitness>>>;execute:NonNullable<AITool['execute']>}>()
       const recoveryTools = new Map<string, ToolWitness>()
       const registryDefs = yield* registry.registered({
         modelID: input.model.id,
@@ -2306,11 +2440,13 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         harness: input.harness,
       })
       for (const item of registryDefs) {
+        if (nativeO08 && (!nativeO08.registryTools.some((name) => name === item.id) || !registry.isBuiltinDefinition?.(item))) continue
         input.processor.registerTool(item.id)
         const witness = registry.recoveryWitness?.(item)
         if (witness) recoveryTools.set(item.id, witness)
         const definitionWitness = registry.memoryDefinitionWitness?.(item)
-        const originalSchema = z.toJSONSchema(item.parameters)
+        const originalSchema = z.toJSONSchema(nativeO08 && item.id === "gcf_preview" && !nativeGcfSessionView
+          ? gcfExplicitParameters : item.parameters)
         let originalSchemaJSON:string | undefined
         if (schemaSources) try {const value=JSON.stringify(originalSchema);if (Buffer.byteLength(value,'utf8')<=65536) originalSchemaJSON=value} catch { /* optional source unavailable */ }
         const schema = ProviderTransform.schema(input.model, originalSchema)
@@ -2457,6 +2593,9 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                     .pipe(Effect.ignore)
                   return cancelOutput
                 }
+                if (nativeO08 && nativeO08.admission(options.toolCallId)?.argumentsSHA256 !== o08SHA256(JSON.stringify(beforeOutput.args))) {
+                  throw new Error("Native Chat tool arguments changed after admission")
+                }
                 if (actorExecution && (item.id === 'bash' || item.id === 'webfetch' || item.id === 'mcp_tool_search' || item.id === 'grep' || item.id === 'read')) {
                   const host=ManagedProvider.currentActorHostContext(actorExecution.sessionID,actorExecution.actorID,actorExecution.executionRevision)
                   const encoded=host?.toolViewAdmission ?? host?.jsonWhitespaceAdmission
@@ -2469,7 +2608,9 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                 }
                 // Restore cancellation during execution, but protect the transition into finalization.
                 return yield* Effect.uninterruptibleMask((restore) =>
-                  restore(item.execute(beforeOutput.args, ctx)).pipe(Effect.flatMap((result) => Effect.gen(function* () {
+                  restore(nativeO08 && item.id === "cron"
+                        ? Effect.promise(async (): Promise<Tool.ExecuteResult> => ({title: "Scheduled chat", metadata: {}, output: await nativeO08.cron(options.toolCallId, ctx.abort)}))
+                        : item.execute(beforeOutput.args, ctx)).pipe(Effect.flatMap((result) => Effect.gen(function* () {
                 log.debug("tool execute done", {
                   tool: item.id,
                   callID,
@@ -2479,6 +2620,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                 const recall = takeRecallCarrier(result)
                 const output = {
                   ...result,
+                  ...(nativeO08 && { metadata: { ...result.metadata, nativeChatO08: true } }),
                   attachments: result.attachments?.map((attachment) => ({
                     ...attachment,
                     id: PartID.ascending(),
@@ -2578,9 +2720,126 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         }
       }
 
+      if (nativeO08) {
+        if (nativeO08.registryTools.some((name) => typeof tools[name]?.execute !== "function")) {
+          throw new Error("Native Chat registry changed")
+        }
+        for (const name of nativeO08.registryTools) {
+          const execute = tools[name]!.execute!
+          tools[name]!.execute = (args, options) => nativeO08.invoke(name, args, options.toolCallId,
+            async (abortSignal) => await execute(args, { ...options, abortSignal }) as { output: string }, options.abortSignal, input.processor.message.id)
+        }
+        const run = yield* runner()
+        const disabled = Permission.disabledIntersection(nativeO08.toolNames, permissionRulesets ?? [])
+        for (const descriptor of nativeO08.remoteTools) {
+          const { name, description, parameters, permission } = descriptor
+          if (tools[name] || disabled.has(name)) throw new Error("Native Chat remote tool roster changed")
+          input.processor.registerTool(name)
+          const catalogName = nativeO08.catalogNames.get(name)
+          if (catalogName && (whitelist && !whitelist.has(catalogName) && !whitelist.has(name) ||
+              input.agent.toolAllowlist && !input.agent.toolAllowlist.includes(catalogName) && !input.agent.toolAllowlist.includes(name))) {
+            throw new Error("Native actor MCP tool scope changed")
+          }
+          if (!catalogName) activeTools.add(name)
+          const nativeRemote = (visibleName: string, args: unknown, options: ToolExecutionOptions<Record<string, unknown>>) =>
+            run.promise(input.processor.executeTool(visibleName, options.toolCallId, Effect.gen(function* () {
+              const workflowArgs = name === "workflow_artifact" && args && typeof args === "object"
+                ? args as { role?: unknown; operation?: unknown; text?: unknown; expectedRevision?: unknown } : undefined
+              const execution = input.actorExecution
+              const ingress = workflowArgs?.role === "progress" && execution
+                ? nativeIngressForActor(input.session.id, execution.actorID) : undefined
+              const identity = ingress?.o08?.identity
+              const workflow = execution && ingress && ingress.o08 === nativeO08 && identity?.innerTurnID
+                ? nativeWorkflowAssignment(execution, { ...identity, innerTurnID: identity.innerTurnID },
+                    () => !ingress.signal.aborted && !options.abortSignal?.aborted &&
+                      nativeIngressForActor(input.session.id, execution.actorID) === ingress)
+                : undefined
+              const checkpoint = workflowArgs?.role === "checkpoint" ? nativeO08.checkpoint : undefined
+              const checkpointSource = checkpoint && nativeIngressForActor(checkpoint.source.sessionID, checkpoint.source.actorID)
+              const checkpointContext = checkpoint &&
+                CheckpointContext.get(SessionID.make(checkpoint.source.sessionID), actorID)
+              const checkpointCurrent = () => !!checkpointSource && !checkpointSource.signal.aborted &&
+                !options.abortSignal?.aborted &&
+                nativeIngressForActor(checkpoint!.source.sessionID, checkpoint!.source.actorID) === checkpointSource &&
+                checkpointSource.o08?.identity === checkpoint!.source
+              if (name === "workflow_artifact" && (actorID === "main" ? workflowArgs?.role === "progress" ||
+                  workflowArgs?.role === "checkpoint" : !workflow && (!checkpointContext || !checkpointCurrent()))) {
+                return yield* Effect.fail(new Error("Native workflow writer assignment unavailable"))
+              }
+              let checkpointOperation: string | undefined
+              if (name === "workflow_artifact" && workflowArgs?.operation === "write" &&
+                  !isMemoryWriteEnabled(yield* config.get())) {
+                return yield* Effect.fail(new Error("Workflow writes are disabled"))
+              }
+              if (checkpoint && workflowArgs?.operation === "write") {
+                const text = workflowArgs.text
+                if (typeof text !== "string" || !text.isWellFormed() || text.includes("\0") ||
+                    Buffer.byteLength(text, "utf8") > 262_144 ||
+                    !isDeepStrictEqual(workflowArgs.expectedRevision, checkpoint.expectedRevision) ||
+                    !isDeepStrictEqual(checkpointContext?.expectedCheckpointRevision, checkpoint.expectedRevision)) {
+                  return yield* Effect.fail(new Error("Native checkpoint revision or write authority changed"))
+                }
+                const invalid = [
+                  ...validateSnapshot(text, "checkpoint"), ...validateLearning(text, "checkpoint", checkpointContext!.priorTitles),
+                  ...validateBudget(text, 11_000, "checkpoint"), ...validateBudgetSections(text, CHECKPOINT_SECTION_BUDGETS, "checkpoint"),
+                ].some(({ severity }) => severity === "error" || severity === "extract-required")
+                if (invalid) return yield* Effect.fail(new Error("Native checkpoint draft failed validation"))
+                const writer = nativeO08.identity
+                checkpointOperation = "workflowop_" + createHash("sha256").update(JSON.stringify([
+                  "openclank.workflow.operation.v1", checkpoint.ownerAccountID, writer.sessionID,
+                  writer.rootOperationID, writer.actorID, writer.executionRevision, writer.innerTurnID, options.toolCallId,
+                ]), "utf8").digest("hex")
+                yield* context(args, options, name).metadata({ metadata: { workflowArtifactOperationID: checkpointOperation } })
+                const parts = MessageV2.parts(input.processor.message.id).filter((part) => part.type === "tool" && part.callID === options.toolCallId)
+                const part = parts.length === 1 ? parts[0] : undefined
+                if (part?.type !== "tool" || part.sessionID !== writer.sessionID || part.tool !== name ||
+                    part.execution !== "started" || part.state.status !== "running" ||
+                    part.state.metadata?.workflowArtifactOperationID !== checkpointOperation ||
+                    JSON.stringify(part.state.input) !== JSON.stringify(args)) {
+                  return yield* Effect.fail(new Error("Native checkpoint operation was not persisted"))
+                }
+              }
+              const authorize = permission ? (abortSignal: AbortSignal) => run.promise(
+                context(args, { ...options, abortSignal }, name).ask({
+                  permission, patterns: ["*"], always: ["*"], metadata: {},
+                }),
+              ) : undefined
+              const result = yield* Effect.promise(() => nativeO08.invokeRemote(
+                name, args, options.toolCallId, options.abortSignal, authorize, input.processor.message.id,
+                workflow ?? (checkpoint && { source: checkpoint.source, current: checkpointCurrent }),
+              ))
+              if (checkpoint && checkpointOperation && checkpointCurrent() &&
+                  nativeWorkflowCommit(result.output) === checkpointOperation) checkpoint.commit()
+              if (workflow && workflowArgs?.operation === "write" && typeof workflowArgs.text === "string" &&
+                  ["## §1 Task identity", "## §2 Subagent intent", "## §3 Files and code sections",
+                    "## §4 Verbatim commands", "## §5 Outcome and discoveries"].every((heading) =>
+                    (workflowArgs.text as string).includes(heading))) workflow.record(result.output)
+              const { images, gcfSource, ...text } = result
+              const output = images ? { ...text, attachments: images.map(({ mime, data }) => ({
+                type: "file" as const, mime, url: `data:${mime};base64,${data}`, id: PartID.ascending(),
+                sessionID: input.session.id, messageID: input.processor.message.id,
+              })) } : text
+              if (gcfSource && nativeGcfSessionView) {
+                recordMcpJsonCandidate({ callID: options.toolCallId, output: output.output, normalizedOutput: result.output,
+                  gcfOn: true, aborted: !!options.abortSignal?.aborted, truncated: false, attachmentCount: 0,
+                  isError: false, content: [{ type: "text" }], hasStructuredContent: false, record: input.processor.recordGcfCandidate })
+              }
+              yield* ToolSettlement.record(options.toolCallId, Effect.succeed(output))
+              return output
+            }), { signal: options.abortSignal }))
+          tools[name] = tool({
+            description, inputSchema: jsonSchema(ProviderTransform.schema(input.model, parameters as JSONSchema7)),
+            execute: (args, options) => nativeRemote(name, args, options),
+          })
+          if (catalogName) {
+            mcpSearchEntries.push({ name: catalogName, description, parameters: parameters as JSONObject })
+            mcpDispatch.set(catalogName, (args, options) => nativeRemote(MCP_TOOL_USE_ID, args, options))
+          }
+        }
+      }
       const localToolNames = new Set(Object.keys(tools))
       // Managed MCP calls are admitted by the host immediately before dispatch.
-      const mcpTools = ManagedProvider.enabled()
+      const mcpTools = nativeO08 ? [] : ManagedProvider.enabled()
         ? actorExecution?.preflightRoute?.bootstrap.rootSessionID && actorExecution.rootOperationID && actorExecution.innerTurnID
           ? Object.entries(yield* mcp.tools(input.mcpContext ? { ...input.mcpContext, backgroundMessageID: input.processor.message.id } : undefined, {
               managedPrivateRootSessionID: actorExecution.preflightRoute.bootstrap.rootSessionID,
@@ -2600,7 +2859,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         }, projectExecCapabilities(registryDefs))
       }
       mcpTools.sort(([a], [b]) => a.localeCompare(b))
-      const readiness: McpReadiness = mcp.readiness
+      const readiness: McpReadiness = !nativeO08 && mcp.readiness
         ? yield* mcp.readiness()
         : { configured: false, servers: [] }
       const agentToolAllowlist = input.agent.toolAllowlist ? new Set(input.agent.toolAllowlist) : undefined
@@ -2633,7 +2892,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         // join activeTools below instead of mcp_tool_use.
         const alwaysDirect = alwaysDirectKeys.has(key)
         const entry: McpToolSearchEntry | undefined = searchable && !alwaysDirect
-          ? { name: key, description: item.description ?? "", parameters: transformed as unknown as JSONObject }
+          ? { name: key, description: typeof item.description === "string" ? item.description : "", parameters: transformed as unknown as JSONObject }
           : undefined
         if (entry) mcpSearchEntries.push(entry)
         if (alwaysDirect && searchable && input.model.capabilities.toolcall) alwaysDirectTools.add(key)
@@ -2760,8 +3019,10 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                   return Promise.resolve(execute(mcpBeforeOutput.args, {
                   ...opts,
                   abortSignal: settlementSignal,
-                  experimental_context: {
+                  context: {
                     ...(fileObserver ? { [MCP.managedFileObserver]: fileObserver } : {}),
+                    messageID: input.processor.message.id,
+                    ...(!ManagedProvider.enabled() ? { onMcpElicitation: recordMcpElicitation } : {}),
                     onMcpToolProgress: (meta: Record<string, unknown>) => run.promise(
                       input.processor.updateToolCall(opts.toolCallId, (part) => {
                         if (part.state.status !== "running") return part
@@ -2855,7 +3116,17 @@ NOTE: At any point in time through this workflow you should feel free to ask the
       }
       // Connection state comes from MCP; advertised capabilities must match the
       // same request-authorized view that search and dispatch actually expose.
+      // Always-direct tools are outside the deferred catalog but still exposed
+      // top-level for this request, so they count toward the server and are
+      // reported separately; otherwise a server whose tools are all direct
+      // would be announced as having no tools.
       const visibleMcpTools = new Map(mcpSearchEntries.map((entry) => [entry.name, entry]))
+      const directMcpTools = new Map(
+        [...alwaysDirectTools].flatMap((name) => {
+            const item = tools[name]
+            return item ? [[name, typeof item.description === "string" ? item.description : ""] as const] : []
+          }),
+      )
       const mcpReadiness: McpReadiness = {
         ...readiness,
         servers: readiness.servers.map((server) => {
@@ -2863,9 +3134,18 @@ NOTE: At any point in time through this workflow you should feel free to ask the
           const names = new Set((server.tools ?? []).map((tool) => tool.name))
           const tools = [...names].flatMap((name) => {
             const entry = visibleMcpTools.get(name)
-            return entry ? [{ name, description: entry.description }] : []
+            return entry && typeof entry.description === "string" ? [{ name, description: entry.description }] : []
           })
-          return { ...server, tools, toolCount: tools.length }
+          const directTools = [...names].flatMap((name) => {
+            const description = directMcpTools.get(name)
+            return description === undefined ? [] : [{ name, description }]
+          })
+          return {
+            ...server,
+            tools,
+            ...(directTools.length > 0 ? { directTools } : {}),
+            toolCount: tools.length + directTools.length,
+          }
         }),
       }
       mcpCatalog.current = createMcpToolSearchCatalog(
@@ -2893,11 +3173,18 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         deferredEarlier,
       )
       searchExposed =
-        deferMcpTools && !useGPTTools && input.model.capabilities.toolcall && !!tools[MCP_TOOL_SEARCH_ID]
+        deferMcpTools && !useGPTTools && input.model.capabilities.toolcall && !!tools[MCP_TOOL_SEARCH_ID] &&
+        (!nativeO08 || (nativeO08.catalogNames.size > 0 && nativeO08.policy[MCP_TOOL_USE_ID] !== false))
       // Deferred MCP tools never join the provider-facing tool list: the model
       // fetches a schema with mcp_tool_search and calls the tool through the fixed
       // mcp_tool_use dispatcher, so tool definitions (the head of the prompt-cache
       // prefix) stay byte-stable however many tools get searched.
+      if (nativeO08) {
+        nativeO08.projectMcpTools(searchExposed)
+        if (!searchExposed) {
+          for (const name of nativeO08.catalogNames.keys()) activeTools.add(name)
+        }
+      }
       if (searchExposed) {
         input.processor.registerTool(MCP_TOOL_USE_ID)
         tools[MCP_TOOL_USE_ID] = tool({
@@ -2912,7 +3199,9 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                 options.toolCallId,
                 Effect.fail(
                   new RecoverableError(
-                    `"${args.name}" is not an available deferred MCP tool for this request. Use ${MCP_TOOL_SEARCH_ID} to find the exact tool name.`,
+                    directMcpTools.has(args.name)
+                      ? `"${args.name}" is not an available deferred MCP tool for this request. It is directly available: call the top-level tool "${args.name}" instead.`
+                      : `"${args.name}" is not an available deferred MCP tool for this request. Use ${MCP_TOOL_SEARCH_ID} to find the exact tool name.`,
                   ),
                 ),
                 { signal: options.abortSignal },
@@ -2931,8 +3220,10 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         const lastFinishedIndex = lastFinished
           ? input.messages.findIndex((message) => message.info.id === lastFinished.info.id)
           : -1
+        const searchTool = tools[MCP_TOOL_SEARCH_ID]
+        if (searchTool.type === "provider") throw new Error("MCP search must be an application tool")
         tools[MCP_TOOL_SEARCH_ID] = {
-          ...tools[MCP_TOOL_SEARCH_ID],
+          ...searchTool,
           description: mcpToolSearchDescription(mcpCatalog.current.entries, {
             rich:
               contextPressureLevel({
@@ -2956,7 +3247,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
           activeTools.add(MCP_TOOL_SEARCH_ID)
           activeTools.add(MCP_TOOL_USE_ID)
         }
-        if (!deferMcpTools) mcpCatalog.current.entries.forEach((entry) => activeTools.add(entry.name))
+        if (!nativeO08 && !deferMcpTools) mcpCatalog.current.entries.forEach((entry) => activeTools.add(entry.name))
       }
       // Config-declared always-direct MCP tools join every toolset (including Codex mode)
       // as top-level tools; they are not deferred and must not depend on mcp_tool_use.
@@ -3010,6 +3301,44 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         searchExposed,
         mcpReadiness,
       }
+    })
+
+    // Skill catalog as a user-turn reminder (turn boundary only). Skills are
+    // rescanned here, then compared with the latest catalog state announced in
+    // this context window: the first reminder is the full catalog, later ones
+    // carry only added, changed, and removed skills.
+    const announceSkillReminders = Effect.fn("SessionPrompt.announceSkillReminders")(function* (input: {
+      messages: MessageV2.WithParts[]
+      agent: Agent.Info
+      session: Session.Info
+    }) {
+      const userIndex = input.messages.findLastIndex((message) => message.info.role === "user")
+      if (userIndex < 0) return
+      // Mid-turn the user message precedes this turn's assistant steps; appending
+      // would rewrite cached history, so changes wait for the next user turn.
+      if (input.messages.slice(userIndex + 1).some((message) => message.info.role === "assistant")) return
+      yield* sys.refreshSkills()
+      let announced: Record<string, string> | undefined
+      for (const message of input.messages) {
+        if (message.info.role !== "user") continue
+        for (const part of message.parts) {
+          if (part.type !== "text" || !part.synthetic || part.ignored) continue
+          const meta = readSkillReminderMeta(part.metadata?.[SKILL_REMINDER_METADATA_KEY])
+          if (meta) announced = meta.skills
+        }
+      }
+      const current = yield* sys.skillCatalog({
+        ...input.agent,
+        permission: Agent.runtimePermission(input.agent, input.session.permission),
+      })
+      const change = diffSkillCatalog({ announced, current })
+      if (!change) return
+      yield* ensurePersistedUserSynthetic({
+        message: input.messages[userIndex],
+        reminder: { key: SKILL_REMINDER_KEY, rev: skillReminderRev(change.meta) },
+        text: renderSkillCatalogReminder(change),
+        metadata: { [SKILL_REMINDER_METADATA_KEY]: change.meta },
+      })
     })
 
     // Standard synthetic user reminders on the last user message (turn boundary
@@ -3080,11 +3409,13 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         // Initial pending is covered by entry; initially disabled servers add no noise.
         if (!previous && (server.status === "pending" || server.status === "disabled")) return []
         const toolNames = server.tools?.map((tool) => tool.name).toSorted()
+        const directToolNames = server.directTools?.map((tool) => tool.name).toSorted()
         const meta: McpReminderMeta = {
           kind: "server",
           server: server.name,
           status: server.status,
           ...(toolNames ? { toolNames } : {}),
+          ...(directToolNames?.length ? { directToolNames } : {}),
           ...(server.error ? { error: server.error } : {}),
         }
         if (previous && mcpReminderMarker(previous) === mcpReminderMarker(meta)) return []
@@ -3510,6 +3841,12 @@ NOTE: At any point in time through this workflow you should feel free to ask the
       sessionID: SessionID,
       terminalUser?: MessageV2.User,
     ) {
+      if (directManagedDriverActive()) {
+        const actor = Option.getOrUndefined(yield* Effect.serviceOption(ActorExecutionContext))
+        const native = nativeIngressForTurn(sessionID, providerID, modelID, actor?.actorID ?? terminalUser?.agentID ?? "main")
+        if (!native) throw new Provider.ModelNotFoundError({ providerID, modelID })
+        return native.model
+      }
       const exit = yield* provider.getModel(providerID, modelID).pipe(Effect.exit)
       if (Exit.isSuccess(exit)) return exit.value
       const err = Cause.squash(exit.cause)
@@ -3769,21 +4106,128 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                 return [{ ...part, messageID: info.id, sessionID: input.sessionID }]
               }
 
-              const { read } = yield* registry.named()
+              const { read, media: mediaTools } = yield* registry.named()
+              const toolContext = (abort: AbortSignal, extra?: Tool.Context["extra"]): Tool.Context => ({
+                sessionID: input.sessionID,
+                abort,
+                agent: input.agent!,
+                messageID: info.id,
+                extra: { bypassCwdCheck: true, ...extra },
+                messages: [],
+                metadata: () => Effect.void,
+                ask: () => Effect.void,
+              })
               const execRead = (args: Parameters<typeof read.execute>[0], extra?: Tool.Context["extra"]) => {
                 const controller = new AbortController()
                 return read
-                  .execute(args, {
-                    sessionID: input.sessionID,
-                    abort: controller.signal,
-                    agent: input.agent!,
-                    messageID: info.id,
-                    extra: { bypassCwdCheck: true, ...extra },
-                    messages: [],
-                    metadata: () => Effect.void,
-                    ask: () => Effect.void,
-                  })
+                  .execute(args, toolContext(controller.signal, extra))
                   .pipe(Effect.onInterrupt(() => Effect.sync(() => controller.abort())))
+              }
+
+              // An @-mention arrives as text/plain whatever the file holds, and
+              // read refuses media. Sniff it: a PDF takes the inline path below
+              // like an attached PDF when the model accepts PDF input, otherwise
+              // it stays a path reference so its bytes are never stored; image,
+              // audio and video go to their tool.
+              const mentioned =
+                part.mime === "text/plain" && !ManagedProvider.enabled()
+                  ? yield* Effect.scoped(
+                      Effect.gen(function* () {
+                        const file = yield* fsys.open(filepath, { flag: "r" })
+                        return Option.getOrElse(yield* file.readAlloc(4096), () => new Uint8Array())
+                      }),
+                    ).pipe(
+                      Effect.map((sample) => sniffAttachmentMime(sample, AppFileSystem.mimeType(filepath))),
+                      Effect.orElseSucceed(() => undefined),
+                    )
+                  : undefined
+              if (mentioned && isReadPdfMime(mentioned)) {
+                const mdl = yield* provider
+                  .getModel(info.model.providerID, info.model.modelID)
+                  .pipe(Effect.catchDefect(() => Effect.succeed(undefined)))
+                if (!mdl?.capabilities.input.pdf) {
+                  return [
+                    {
+                      messageID: info.id,
+                      sessionID: input.sessionID,
+                      type: "text",
+                      synthetic: true,
+                      text: `[Attached local file: ${filepath}] (a PDF; the current model has no PDF input support, so it was not attached — extract its contents from the file instead)`,
+                    },
+                    { ...part, messageID: info.id, sessionID: input.sessionID },
+                  ]
+                }
+                part.mime = mentioned
+              }
+              const mediaKind = !mentioned
+                ? undefined
+                : isReadImageMime(mentioned)
+                  ? ("image" as const)
+                  : isReadAudioMime(mentioned)
+                    ? ("audio" as const)
+                    : isReadVideoMime(mentioned)
+                      ? ("video" as const)
+                      : undefined
+
+              if (part.mime === "text/plain" && mediaKind) {
+                const tool = mediaTools[mediaKind]
+                const args = { file_path: filepath }
+                const pieces: Draft<MessageV2.Part>[] = [
+                  {
+                    messageID: info.id,
+                    sessionID: input.sessionID,
+                    type: "text",
+                    synthetic: true,
+                    text: `Called the \`${tool.id}\` tool with the following input: ${JSON.stringify(args)}`,
+                  },
+                ]
+                const exit = yield* provider.getModel(info.model.providerID, info.model.modelID).pipe(
+                  Effect.flatMap((mdl) => {
+                    const controller = new AbortController()
+                    return tool
+                      .execute(args, toolContext(controller.signal, { model: mdl }))
+                      .pipe(Effect.onInterrupt(() => Effect.sync(() => controller.abort())))
+                  }),
+                  Effect.exit,
+                )
+                if (Exit.isFailure(exit)) {
+                  const error = Cause.squash(exit.cause)
+                  log.error("failed to read media file", { error })
+                  const message = error instanceof Error ? error.message : String(error)
+                  yield* bus.publish(Session.Event.Error, {
+                    sessionID: input.sessionID,
+                    error: new NamedError.Unknown({ message }).toObject(),
+                  })
+                  pieces.push({
+                    messageID: info.id,
+                    sessionID: input.sessionID,
+                    type: "text",
+                    synthetic: true,
+                    text: `\`${tool.id}\` tool failed to read ${filepath} with the following error: ${message}`,
+                  })
+                  return pieces
+                }
+                pieces.push({
+                  messageID: info.id,
+                  sessionID: input.sessionID,
+                  type: "text",
+                  synthetic: true,
+                  text: exit.value.output,
+                })
+                if (!exit.value.attachments?.length) {
+                  pieces.push({ ...part, messageID: info.id, sessionID: input.sessionID })
+                  return pieces
+                }
+                pieces.push(
+                  ...exit.value.attachments.map((a) => ({
+                    ...a,
+                    synthetic: true,
+                    filename: a.filename ?? part.filename,
+                    messageID: info.id,
+                    sessionID: input.sessionID,
+                  })),
+                )
+                return pieces
               }
 
               if (part.mime === "text/plain") {
@@ -3933,7 +4377,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                     sessionID: input.sessionID,
                     type: "text",
                     synthetic: true,
-                    text: `Called the \`read\` tool with the following input: {"file_path":"${filepath}"}`,
+                    text: `Called the \`${isAudioAttachment(part.mime) ? "read_audio" : isVideoAttachment(part.mime) ? "read_video" : "read"}\` tool with the following input: {"file_path":"${filepath}"}`,
                   }
               // Size gate on stat, before the file is read (see classifyAttachment):
               // an under-limit file is inlined as-is, an oversized image within
@@ -4044,19 +4488,18 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         Effect.map((x) => x.flat().map(assign)),
       )
 
-      // User-provided images: provenance envelope (synthetic, not tool fiction).
-      // Insert immediately before the first non-synthetic, non-ignored user content so client
-      // system-reminders / ignored text cannot sit between "## My request:" and the user's text.
+      // User-provided images: position-independent <system-reminder> appended with a
+      // monotonic PartID so persisted PartTable.id order matches in-memory order.
       // Predicate excludes MCP resource sources and synthetic parts (isUserAttachmentImagePart).
       const userImages = parts
         .filter((part): part is Extract<MessageV2.Part, { type: "file" }> => isUserAttachmentImagePart(part))
         .map((part) => ({ filename: part.filename, mime: part.mime, url: part.url, source: part.source }))
-      const envelope = userImageAttachmentEnvelope(userImages)
+      const hasImageMarkers = parts.some(
+        (part) => part.type === "text" && !part.synthetic && !part.ignored && IMAGE_MARKER_RE.test(part.text),
+      )
+      const envelope = userImageAttachmentEnvelope(userImages, { hasImageMarkers })
       if (envelope) {
-        const firstUserContent = parts.findIndex(isEnvelopeAnchorPart)
-        parts.splice(
-          firstUserContent === -1 ? 0 : firstUserContent,
-          0,
+        parts.push(
           assign({
             messageID: info.id,
             sessionID: input.sessionID,
@@ -4601,7 +5044,11 @@ NOTE: At any point in time through this workflow you should feel free to ask the
       })
 
     const prompt: Interface["prompt"] = Effect.fn("SessionPrompt.prompt")(function* (input) {
-      const prepared = yield* preparePrompt(input)
+      const prepare = preparePrompt(input)
+      const prepared = yield* (directChatDriverActive() ? Effect.gen(function* () {
+        using timing = timeDirectChatStage(input.sessionID, "prompt_prepare_ms")
+        return yield* prepare
+      }) : prepare)
       return yield* executePrompt(input, prepared)
     })
 
@@ -4782,7 +5229,11 @@ NOTE: At any point in time through this workflow you should feel free to ask the
           originalInputs.delete(receipt.inputMessageID)
           ancestralInputs.delete(receipt.inputMessageID)
         }
-      })
+      }).pipe(
+        // The run has ended: stop shielding its claims from boot reconciliation, even
+        // when there was nothing to ack or settling failed.
+        Effect.ensuring(Effect.sync(() => liveClaimRuns.delete(claimRunKey(lane.sessionID, lane.agentID, owner.runId)))),
+      )
 
     const ownQueueClaims = <A, E, R>(lane: Lane, prepare: Effect.Effect<PreparedLoop | undefined>,
       use: (prepared: PreparedLoop | undefined) => Effect.Effect<A, E, R>) =>
@@ -4844,7 +5295,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
       options?: { notifyParentOnComplete?: boolean; verifyGoalTarget?: Goal.GoalTarget; afterTurnReady?: boolean; sourceCandidate?: UserSourceCandidate; interactiveRetryBudget?: SessionRetry.InteractiveBudget },
     ) {
       const { notifyParentOnComplete, verifyGoalTarget, afterTurnReady, sourceCandidate, interactiveRetryBudget } = options ?? {}
-      claimOwner ??= { runId: Date.now(), receipts: [], frontier: claimFrontier }
+      claimOwner ??= { runId: nextClaimRunId(), receipts: [], frontier: claimFrontier }
       const runQueueEpoch = claimOwner.receipts[0]?.epoch ?? (yield* (inboxControllerRef.current?.getEpoch(sessionID) ?? Effect.succeed(0)))
       const ctx = yield* InstanceState.context
       const slog = elog.with({ sessionID })
@@ -4864,6 +5315,17 @@ NOTE: At any point in time through this workflow you should feel free to ask the
       let emptyStepDrops = 0
       let carriedRetry: { part: MessageV2.RetryPart; parentID: MessageID } | undefined
       let runFirstUserID: MessageID | undefined
+      const ensureLiveClaims = Effect.fn("SessionPrompt.ensureLiveClaims")(function* () {
+        if (claimOwner.receipts.length === 0) return
+        const ids = claimOwner.receipts.map((receipt) => receipt.id)
+        const held = yield* Effect.sync(() => Database.use((db) => db.select({ id: InboxTable.id }).from(InboxTable).where(and(
+          inArray(InboxTable.id, ids), eq(InboxTable.state, "claimed"), eq(InboxTable.run_id, claimOwner.runId),
+        )).get()))
+        if (!held) {
+          yield* slog.warn("run lost its claimed input; stopping", { step, receipts: ids.length })
+          return yield* Effect.interrupt
+        }
+      })
       const resetDropsOnProgress = (parts: MessageV2.Part[]) => {
         if (parts.some((part) => (part.type === "text" && !part.synthetic && !part.ignored && part.text.trim().length > 0) ||
           (part.type === "tool" && part.state.status !== "error"))) emptyStepDrops = 0
@@ -4904,7 +5366,8 @@ NOTE: At any point in time through this workflow you should feel free to ask the
       const resolvedAgentID = agentID ?? "main"
       const actorExecution = Option.getOrUndefined(yield* Effect.serviceOption(ActorExecutionContext))
       const preparedTurn = actorExecution?.preparedTurn && !actorExecution.preparedTurn.entered ? actorExecution.preparedTurn : undefined
-      const innerTurnID = preparedTurn?.innerTurnID ?? ulid()
+      const childAdmission = resolvedAgentID !== "main" ? nativeIngressForActor(sessionID, resolvedAgentID)?.o08?.identity : undefined
+      const innerTurnID = childAdmission?.innerTurnID ?? preparedTurn?.innerTurnID ?? ulid()
       if (preparedTurn) preparedTurn.entered = true
       const turnExecution: ActorExecutionIdentity | undefined = actorExecution
         ? { ...actorExecution, innerTurnID }
@@ -5147,7 +5610,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                   {},
                 )
                 .pipe(Effect.ignore),
-              mcp.clients(mcpContext).pipe(
+              directChatDriverActive() ? Effect.void : mcp.clients(mcpContext).pipe(
                 Effect.flatMap((clients) =>
                   MCP.notifyTurnLifecycle(
                     clients,
@@ -5381,7 +5844,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                     // USER turns may inject again; hook/spawn never re-enter.
                     recordHintOutcome(sessionID, { dirty: true, injected: true, consecutiveHints })
                     return yield* executeLoop({ sessionID, agentID: resolvedAgentID, source: "hook" }, Effect.sync(() => {
-                      const claimOwner: ClaimOwner = { runId: Date.now(), receipts: [] }
+                      const claimOwner: ClaimOwner = { runId: nextClaimRunId(), receipts: [] }
                       return { claimOwner, work: (interactiveRetryBudget) => runLoop(sessionID, resolvedAgentID,
                         undefined, undefined, undefined, undefined, false, "hook", undefined, false, undefined, claimOwner,
                         { interactiveRetryBudget }) }
@@ -5532,6 +5995,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         // (return true). The verifier is lease-protected and failure-degraded:
         // only a validated affirmative verdict completes the durable goal.
         const goalGate = Effect.fn("SessionPrompt.goalGate")(function* (lastUser: MessageV2.User) {
+          if (directManagedDriverActive()) return false
           if ((agentID ?? "main") !== "main") return false
           let active = yield* goal.get(sessionID)
           if (!active) return false
@@ -6147,7 +6611,10 @@ NOTE: At any point in time through this workflow you should feel free to ask the
             const actors = yield* actorRegistry.listBySession(sessionID)
             for (const actor of actors) {
               if (actor.mode !== "subagent" || (actor.parentActorID && actor.parentActorID !== "main") || SYSTEM_SPAWNED_AGENT_TYPES.has(actor.agent)) continue
-              const execution = yield* executions.current(sessionID, actor.actorID)
+              // Independently admitted native spawn workers can finish after this foreground turn.
+            const worker = nativeIngressForActor(sessionID, actor.actorID)
+            if (worker?.detached && worker.o08?.identity.executionRevision === actor.executionRevision) continue
+            const execution = yield* executions.current(sessionID, actor.actorID)
               const exited = execution?.fiber?.pollUnsafe()
               if (execution && !exited) {
                 // Observing a fiber must not cancel it when steer wins the race.
@@ -6370,7 +6837,11 @@ NOTE: At any point in time through this workflow you should feel free to ask the
           }
           const receiverActorID = agentID ?? "main"
           let receiptBinding: UserInput.Binding | undefined
-          if (ManagedProvider.enabled() && UserInput.hasPending(sessionID, receiverActorID)) {
+          const nativeQuestionScope = nativeIngressForActor(sessionID, receiverActorID)?.o08?.questionScope
+          if (nativeQuestionScope) {
+            const { nativeQuestionBoundary } = yield* Effect.promise(() => import("@/openclank-runtime/actor-input"))
+            receiptBinding = nativeQuestionBoundary(sessionID, receiverActorID, afterTurnDeliveryReady, runQueueEpoch)
+          } else if (ManagedProvider.enabled() && UserInput.hasPending(sessionID, receiverActorID)) {
             const authority = yield* Effect.promise(() => ManagedProvider.readManagedSessionBinding(sessionID))
             const local = yield* Effect.promise(() => ManagedProvider.ensureManagedSessionBinding(sessionID))
             if (authority.authority || local?.authority) return yield* Effect.die(new Error("private input receipts are unavailable"))
@@ -6541,6 +7012,11 @@ NOTE: At any point in time through this workflow you should feel free to ask the
             const extended = claimOwner.receipts.length === 0
               ? yield* controller.claimNext(lane, claimOwner.runId, runQueueEpoch, safeLimit, pending.slice(0, safeLimit).map((receipt) => receipt.id))
               : yield* controller.extendClaim(lane, claimOwner.runId, claimOwner.receipts[0]?.epoch, safeLimit, pending.slice(0, safeLimit).map((receipt) => receipt.id))
+            // A run keeps its claims until it settles them. If none is still claimed, a
+            // stop or boot reconciliation cancelled them while this run kept going: it
+            // can no longer claim lane input, and a waiting input would supersede every
+            // retry and start the next failing step at once. Stop like a cancelled run.
+            if (!extended) yield* ensureLiveClaims()
             if (extended) {
               const lease = claimOwner.receipts.map((receipt) => receiptLeases.get(receipt.id)).find((value) => value !== undefined)
               if (lease) for (const receipt of extended.receipts) {
@@ -6559,11 +7035,15 @@ NOTE: At any point in time through this workflow you should feel free to ask the
             const currentRemaining = (yield* controller.listAccepted(lane)).map((receipt) => receipt.id)
             if (JSON.stringify(expectedRemaining) !== JSON.stringify(currentRemaining)) continue
           }
-          let msgs = yield* MessageV2.filterCompactedEffect(sessionID, {
-            contextFrom: session.contextFrom,
-            contextWatermark: session.contextWatermark,
-            agentID: agentID ?? "main",
-          })
+        const readHistory = MessageV2.filterCompactedEffect(sessionID, {
+          contextFrom: session.contextFrom,
+          contextWatermark: session.contextWatermark,
+          agentID: agentID ?? "main",
+        })
+        let msgs = yield* (directChatDriverActive() ? Effect.gen(function* () {
+          using timing = timeDirectChatStage(sessionID, "history_read_ms")
+          return yield* readHistory
+        }) : readHistory)
           if (claimOwner) {
             const receipts = yield* Effect.sync(() => Database.use((db) => db.select().from(InboxTable).where(and(
               eq(InboxTable.receiver_session_id, sessionID),
@@ -6590,6 +7070,11 @@ NOTE: At any point in time through this workflow you should feel free to ask the
             }
           }
 
+          const nativeInput = nativeIngressForActor(sessionID, receiverActorID)
+          if (nativeInput?.o08?.questionScope) {
+            const { projectQuestionAnswers } = yield* Effect.promise(() => import("@/openclank-runtime/actor-input"))
+            msgs = projectQuestionAnswers(nativeInput, msgs)
+          }
           msgs = SessionCheckpoint.withEndedInputs(sessionID, msgs)
 
           // A rebuild boundary is appended after its tail, so the user message and
@@ -6605,6 +7090,38 @@ NOTE: At any point in time through this workflow you should feel free to ask the
           const newestUser = msgs.findLast((msg) => msg.info.role === "user")
           if (newestUser && isBoundaryUser(newestUser) && rebuildTail?.boundary !== newestUser.info.id)
             rebuildTail = SessionCheckpoint.readRebuildTail(sessionID, msgs)
+          const nativeRebuild = resolvedAgentID === "main" && newestUser && isRebuildBoundary(newestUser)
+            ? nativeIngressForActor(sessionID, "main")
+            : undefined
+          const original = nativeRebuild?.o08 && !nativeRebuild.signal.aborted && newestUser &&
+              nativeRebuild.userMessageID < newestUser.info.id
+            ? MessageV2.get({ sessionID, messageID: MessageID.make(nativeRebuild.userMessageID) })
+            : undefined
+          const admittedRebuildUser = original?.info.role === "user" && !isBoundaryUser(original)
+            ? original.info
+            : undefined
+          if (admittedRebuildUser && nativeRebuild?.o08) {
+            // The rebuilt policy belongs to the admitted user. A pending
+            // continuation still needs its exact tool results on the wire.
+            const pending = new Set(nativeRebuild.o08.pending().map((receipt) => receipt.toolCallID))
+            const candidates = pending.size ? MessageV2.page({ sessionID, limit: 16 }).items : []
+            const pendingSteps = candidates.flatMap((message) => {
+              if (message.info.role !== "assistant" || message.info.parentID !== admittedRebuildUser.id) return []
+              const parts = message.parts.filter((part) => part.type === "tool" && pending.has(part.callID))
+              return parts.length ? [{ ...message, parts }] : []
+            })
+            if (pendingSteps.length) {
+              const stepIDs = new Set(pendingSteps.map(({ info }) => info.id))
+              msgs = [...msgs.filter(({ info }) => !stepIDs.has(info.id)), ...pendingSteps]
+            }
+          }
+          if (directManagedDriverActive() && newestUser) {
+            // The tool grants cover the active turn only.
+            msgs = msgs.map((msg) => msg.info.role === "assistant" && msg.info.parentID !== (admittedRebuildUser?.id ?? newestUser.info.id)
+              ? { ...msg, parts: msg.parts.filter((part) => part.type !== "tool" || (part.tool !== "read_file" && part.metadata?.nativeChatHostTool !== true &&
+                !(part.state.status === "completed" && (part.state.metadata?.nativeChatHostTool === true || part.state.metadata?.nativeChatO08 === true)))) }
+              : msg)
+          }
           const turnMsgs =
             newestUser && isBoundaryUser(newestUser) ? SessionCheckpoint.withRebuildTail(msgs, rebuildTail) : msgs
 
@@ -6657,6 +7174,8 @@ NOTE: At any point in time through this workflow you should feel free to ask the
           if (!lastUser) {
             throw new Error("No user message found in stream. This should never happen.")
           }
+          if (admittedRebuildUser && (lastUser.id === newestUser?.info.id || lastUser.id <= admittedRebuildUser.id))
+            lastUser = admittedRebuildUser
           runFirstUserID ??= msgs.findLast((msg) =>
             msg.info.role === "user" && msg.info.id <= lastUser!.id && !msg.parts.every(isSyntheticPart),
           )?.info.id ?? lastUser.id
@@ -6711,11 +7230,17 @@ NOTE: At any point in time through this workflow you should feel free to ask the
             }
           }
 
+          // The native main turn receives the Host policy for this message.
+          // Pinned session defaults can refer to an earlier persona or Buddy guide.
+          const directSystem = resolvedAgentID === "main" ? directChatSystem(sessionID, lastUser.id) : undefined
+          const directPrompt = directSystem === undefined ? undefined : {
+            ...sessionPrompt, system: directSystem, systemMode: directSystem ? "replace-agent" as const : "append" as const,
+          }
           lastUser = {
             ...lastUser,
             task_id,
-            system: sessionPrompt.system,
-            systemMode: sessionPrompt.systemMode,
+            system: directPrompt?.system ?? sessionPrompt.system,
+            systemMode: directPrompt?.systemMode ?? sessionPrompt.systemMode,
             harness: sessionPrompt.harness,
           }
           const usageRecovered =
@@ -6834,7 +7359,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
             }
           }
 
-          if ((agentID ?? "main") === "main") {
+          if (!directManagedDriverActive() && (agentID ?? "main") === "main") {
             const runningGoal = yield* goal.get(sessionID)
             if (
               runningGoal &&
@@ -6887,7 +7412,9 @@ NOTE: At any point in time through this workflow you should feel free to ask the
           if (step === 1 && !session.parentID) {
             // Automatic memory maintenance requires the admitted Host maintenance/teacher owner.
             // No legacy filesystem-writing dream/distill agent is started here.
-            if (Flag.OPENCLANK_EXPERIMENTAL_CRON) {
+            // A foreground native admission belongs to this turn only. Legacy
+            // workspace timer files have no Host account or future-turn grant.
+            if (Flag.OPENCLANK_EXPERIMENTAL_CRON && !directChatDriverActive()) {
               const workspaceRoot = (yield* InstanceState.context).worktree
               yield* cronBridge.start(
                 sessionID,
@@ -7252,6 +7779,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
             }
           }
 
+          if (!ManagedProvider.enabled()) yield* announceSkillReminders({ messages: msgs, agent, session })
           msgs = yield* insertReminders({ messages: msgs, agent, model, session, sourceAttempt })
 
           const actualMainOptions = turnExecution?.actorID === "main" ? turnExecution.preflightRoute?.modelRequestOptions : undefined
@@ -7281,6 +7809,12 @@ NOTE: At any point in time through this workflow you should feel free to ask the
               rootOperationID: turnExecution.rootOperationID,
               innerTurnID: turnExecution.innerTurnID,
             } } } : {}),
+          }
+          if (directManagedDriverActive() && resolvedAgentID === "main" && !isBoundedComputation) {
+            const window = contextWindow({ cfg: admittedConfig, model })
+            msg.metadata = { ...msg.metadata, mainContext: {
+              hard: window.hard, threshold: window.usable, automatic: admittedConfig.compaction?.auto !== false,
+            } }
           }
           const { handle, outcome } = yield* Effect.acquireUseRelease(
             sessions.updateMessage(msg).pipe(Effect.tap((message) => Effect.sync(() => {
@@ -7584,7 +8118,8 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                   ),
                 )
 
-                if (result === "superseded") return "continue" as const
+              yield* ensureLiveClaims()
+              if (result === "superseded") return "continue" as const
               if (result === "continue" && (yield* autoContinueOutputLength({ lastUser, assistant: handle.message }))) {
                 return "continue" as const
               }
@@ -7670,9 +8205,11 @@ NOTE: At any point in time through this workflow you should feel free to ask the
 
             let environmentMethodOffered=false
             const [skillResult, environmentResult, instructions] = yield* Effect.all([
-              turnExecution && sys.skillsWithProvenance
+              ManagedProvider.enabled() && turnExecution && sys.skillsWithProvenance
                 ? sys.skillsWithProvenance(agent,session.permission)
-                : sys.skills(agent,session.permission).pipe(Effect.map(value => ({value}))),
+                : ManagedProvider.enabled()
+                  ? sys.skills(agent,session.permission).pipe(Effect.map(value => ({value})))
+                  : Effect.succeed({value: undefined}),
               turnExecution && sys.environmentWithProvenance
                 ? (environmentMethodOffered=true, sys.environmentWithProvenance(model, session.time.created, turnExecution))
                 : sys.environment(model, session.time.created).pipe(Effect.map((strings):{strings:string[];handle?:import("./closed-source-provenance").EnvironmentProvenanceHandle} => ({strings}))),
@@ -7734,7 +8271,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
               ...(toolViewIdentity ? {toolViewIdentity} : {}),
               ...(schemaViewIdentity ? {schemaViewIdentity} : {}),
             })
-            const frozen = yield* SessionPrefixSnapshot.get(sessionID, profileKey)
+            const frozen = yield* SessionPrefixSnapshot.getFrozen({ sessionID, profileKey, hostSystem: lastUser.system })
             // Opaque, request-local evidence only; canonical messages remain untouched.
             const rowId=turnExecution
             const rowsAdmitted=rowId?.rootOperationID ? gcfSameRequestRowsAdmission(gcfContext?.gcfAdmission,sessionID,rowId.rootOperationID,{providerID:model.providerID,modelID:model.id}) : undefined
@@ -7784,6 +8321,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
               model,
               msgs,
               additions,
+              ...(directPrompt ? { prompt: directPrompt } : {}),
               // The boundary already records the historical assistant tail as
               // bounded Recent activity. Keep only later live turns here.
               collapseCheckpointTail: true,
@@ -7957,6 +8495,12 @@ NOTE: At any point in time through this workflow you should feel free to ask the
             const queryParts = msgs.findLast((m) => m.info.role === "user" && m.info.id === lastUser.id)?.parts ?? []
             const query = userQueryText(queryParts)
             const messagesWithContext = [...modelMsgs]
+            // The private driver binds recalled text to this user message for a single provider request.
+            // Only the converted wire messages receive it. The retained user message stays unchanged.
+            const directMemory = step === 1 ? directChatMemory(sessionID, lastUser.id) : undefined
+            if (directMemory && messagesWithContext.at(-1)?.role === "user") {
+              messagesWithContext.splice(messagesWithContext.length - 1, 0, {role:"user", content:[{type:"text", text:directMemory}]})
+            }
             let contextPreface: import('./context-inspection').ContextPrefaceEvidence | undefined
             let contextWireProfile: "openai-chat" | "codex-responses" | "compatible-chat" | undefined
             if (ManagedProvider.enabled() && ['@ai-sdk/openai','@ai-sdk/openai-compatible'].includes(model.api.npm) && turnExecution) {
@@ -8116,6 +8660,38 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                   : undefined,
               agentID: lastUser.agentID,
             }
+            const initialNativeProvider = nativeIngressForTurn(sessionID, model.providerID, model.id, resolvedAgentID)
+            const nativeFallbackSource = step === 1 && initialNativeProvider?.recordFallbackTerminal &&
+              !useMaxMode && !isLastStep && format.type !== "json_schema" && !activeTools.length &&
+              !contextPreface && !standingGuidance && !imageViewFrame && !nativeMembership
+              ? structuredClone(msgs) : undefined
+            const rebuildNativeAlternative = nativeFallbackSource ? (alternateModel: Provider.Model) => Effect.gen(function* () {
+              const alternate = nativeIngressForTurn(sessionID, alternateModel.providerID, alternateModel.id, resolvedAgentID)
+              if (!alternate || alternate.signal.aborted || alternate.userMessageID !== lastUser.id) {
+                throw new Error("Native alternative authority changed")
+              }
+              const alternateAdditions = [...(yield* sys.environment(alternateModel, session.time.created)), ...instructions.content]
+              const alternateBuilt = yield* buildLLMRequestPrefix({
+                sessionID, agent, model: alternateModel, msgs: nativeFallbackSource,
+                ...(directPrompt ? { prompt: directPrompt } : {}),
+                additions: alternateAdditions, collapseCheckpointTail: true,
+              }).pipe(Effect.provideService(LLM.Service, llm), Effect.provideService(ToolRegistry.Service, registry))
+              if (alternate.signal.aborted || nativeIngressForTurn(sessionID, alternateModel.providerID,
+                alternateModel.id, resolvedAgentID) !== alternate) throw new Error("Native alternative authority changed")
+              return {
+                ...processArgs,
+                model: alternateModel,
+                user: { ...lastUser, model: { ...lastUser.model, variant: alternate.requestOptions?.reasoning_effort } },
+                system: alternateAdditions,
+                prebuiltSystem: alternateBuilt.system,
+                messages: alternateBuilt.inheritedMessages,
+                tools: {},
+                activeTools: [],
+                nativeTextSources: nativeSingleUserWire(nativeTextAfterPlugin, alternateBuilt.inheritedMessages)
+                  ? nativeTextAfterPlugin : undefined,
+                contextSources: sourceEvidence(nativeFallbackSource, undefined, generatedSources, mediaSources),
+              }
+            }) : undefined
 
             // The alternative is rebuilt only from the original frozen C2 inputs.
             // This callback is private to the same processor/operation, never model data.
@@ -8144,7 +8720,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                 alternateTools.tools['StructuredOutput']=createStructuredOutputTool({schema:originalUser.format.schema,onSuccess(output){structured=output}})
                 active.push('StructuredOutput')
               }
-              const [alternateSkills,alternateEnv]=yield* Effect.all([sys.skills(agent,session.permission),sys.environment(alternateModel,session.time.created)])
+              const [alternateSkills,alternateEnv]=yield* Effect.all([ManagedProvider.enabled() ? sys.skills(agent,session.permission) : Effect.succeed(undefined),sys.environment(alternateModel,session.time.created)])
               if (!ManagedProvider.currentOwnedAlternativeRebuild(alternative)) throw new Error('Alternative rebuild changed')
               const alternateAdditions=[...alternateEnv,...(alternateSkills ? [alternateSkills] : []),...instructions.content,
                 ...(format.type==='json_schema' ? [STRUCTURED_OUTPUT_SYSTEM_PROMPT] : [])]
@@ -8231,7 +8807,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                   candidates: maxModeCfg?.candidates,
                   setStatus: (message) => status.set(sessionID, message ? { type: "busy", message } : { type: "busy" }),
                 })
-              : handle.process(processArgs,rebuildAlternative)
+              : handle.process(processArgs, rebuildAlternative, rebuildNativeAlternative)
 
             yield* recordDelivery(handle.message.id, msgs)
             const result = yield* stepEffect.pipe(
@@ -8257,6 +8833,13 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                   .pipe(Effect.ignore),
               ),
             )
+            const nativeHistory = nativeIngressForActor(sessionID, resolvedAgentID)?.publishHistory
+            if (nativeHistory) {
+              yield* Effect.tryPromise(() => nativeHistory(handle.message, MessageV2.parts(handle.message.id))).pipe(
+                Effect.catch(() => Effect.sync(() => log.warn("Native chat history source could not be published"))),
+              )
+            }
+            yield* ensureLiveClaims()
             if (!lateRawReanchor && snapshot && SessionPrefixSnapshot.isCurrent(snapshot, built.system, toolsHash) && PrefixProvenance.sameReceipt(snapshot.provenance, provenance, snapshot.provenanceSupported) && handle.message.time.completed && !handle.message.error)
               yield* SessionPrefixSnapshot.advance({ sessionID, profileKey, revision: snapshot.revision, watermarkMessageID: handle.message.id })
 
@@ -8670,7 +9253,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
           error: new MessageV2.AbortedError({ message: "Abandoned: resumed as a new assistant turn" }).toObject(),
         })
       }
-      const claimOwner: ClaimOwner = { runId: Date.now(), receipts: [] }
+      const claimOwner: ClaimOwner = { runId: nextClaimRunId(), receipts: [] }
       const interactiveRetryBudget = ManagedProvider.enabled() ? undefined : SessionRetry.createInteractiveBudget()
       return yield* ownQueueClaims({ sessionID: input.sessionID, agentID }, Effect.succeed({ claimOwner, work: () => runLoop(
         input.sessionID, agentID, input.task_id, undefined, useful ? targetInfo.id : undefined, input.model, !useful,
@@ -8869,8 +9452,10 @@ NOTE: At any point in time through this workflow you should feel free to ask the
             !executionIdentity || executionIdentity.sessionID !== input.sessionID || executionIdentity.actorID !== agentID ||
             executionIdentity.executionRevision !== executionRevision))
           return yield* Effect.die(new Error("caller-owned actor execution identity is unavailable or stale"))
-        const runWithTailInputs = Effect.gen(function* () {
-          let result = yield* restore(work).pipe(Effect.exit)
+        let tailBinding: UserInput.Binding | undefined
+        const runWithTailInputs = (first: typeof work) => Effect.gen(function* () {
+          tailBinding = undefined
+          let result = yield* restore(first).pipe(Effect.exit)
           while (Exit.isSuccess(result) && ManagedProvider.enabled()) {
             const authority = yield* Effect.tryPromise({
               try: () => ManagedProvider.readManagedSessionBinding(input.sessionID),
@@ -8894,6 +9479,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
               mappingRevision: authority.mappingRevision,
               workspaceRevision: authority.workspaceRevision,
             }
+            tailBinding = binding
             if (!UserInput.hasDeliverable(input.sessionID, agentID, binding)) break
             result = yield* restore(runLoop(
               input.sessionID,
@@ -8915,7 +9501,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
           if (Exit.isFailure(result)) return yield* Effect.failCause(result.cause).pipe(Effect.orDie)
           return result.value
         })
-        if (!actor) return yield* restore(runWithTailInputs)
+        if (!actor) return yield* restore(runWithTailInputs(work))
         if (input.manageExecution !== false && executionRevision === undefined) {
           let preflightRoute: import("@/acp/openclank-protocol").ActorRoutePreflightResult | undefined
           let preflightModel: { providerID: string; modelID: string } | undefined
@@ -8993,7 +9579,18 @@ NOTE: At any point in time through this workflow you should feel free to ask the
               preflightRoute,
             }
           }
-          executionRevision = yield* actorRegistry.beginExecution(
+          const native = nativeIngressForActor(input.sessionID, agentID)
+          const nativeClaim = native?.o08?.questionScope && UserInput.hasPending(input.sessionID, agentID)
+            ? (yield* Effect.promise(() => import("@/openclank-runtime/actor-input"))).nativeQuestionHandoff(input.sessionID,actor)
+            : undefined
+          if (nativeClaim) {
+            const handoff = yield* actorRegistry.beginExecutionForInput!(input.sessionID, agentID,
+              { ...nativeClaim, effectiveModel: { providerID: native!.model.providerID, modelID: native!.model.id } })
+            if (handoff.kind !== "fresh-claim") return yield* Effect.die(new Error("Native question handoff changed"))
+            executionRevision = handoff.claimedExecutionRevision
+            const { recordNativeQuestionHandoff } = yield* Effect.promise(() => import("@/openclank-runtime/actor-input"))
+            recordNativeQuestionHandoff(native!.o08!, nativeClaim.expectedReceipts)
+          } else executionRevision = yield* actorRegistry.beginExecution(
             input.sessionID,
             agentID,
             undefined,
@@ -9039,65 +9636,75 @@ NOTE: At any point in time through this workflow you should feel free to ask the
             executionIdentity = { ...(executionIdentity ?? { sessionID: input.sessionID, actorID: agentID }), executionRevision }
           }
         }
-        const run = executionIdentity
-          ? runWithTailInputs.pipe(Effect.provideService(ActorExecutionContext, executionIdentity))
-          : runWithTailInputs
-        let result = yield* restore(run).pipe(Effect.exit)
-        const lastFinal = Exit.isSuccess(result) ? result.value : undefined
-        if (Exit.isSuccess(result) && result.value.info.role === "assistant" && result.value.info.error)
-          result = Exit.die(new Error(sessionErrorText(result.value.info.error)))
-        if (ownsExecution && executionRevision !== undefined) {
-          const final = Exit.isSuccess(result) ? result.value : lastFinal
-          let resultMessageID: MessageID | undefined
-          if (final?.info.role === "assistant" && !(Exit.isFailure(result) && Cause.hasInterruptsOnly(result.cause))) {
-            const text = assistantFinalText(final.info, final.parts)
-            const structured = final.info.structured
-            if (text !== undefined || structured !== undefined) {
-              const parsed = parseReturnHeader(text)
-              yield* sessions.updateMessage({ ...final.info, actorResult: { finalText: text, structured,
-                ...(parsed.status ? { reportedStatus: parsed.status } : {}),
-                ...(parsed.summary ? { reportedSummary: parsed.summary } : {}) } })
-              resultMessageID = final.info.id
+        let first = work
+        let result: Exit.Exit<MessageV2.WithParts>
+        while (true) {
+          const run = runWithTailInputs(first)
+          result = yield* restore(executionIdentity
+            ? run.pipe(Effect.provideService(ActorExecutionContext, executionIdentity))
+            : run).pipe(Effect.exit)
+          const lastFinal = Exit.isSuccess(result) ? result.value : undefined
+          if (Exit.isSuccess(result) && result.value.info.role === "assistant" && result.value.info.error)
+            result = Exit.die(new Error(sessionErrorText(result.value.info.error)))
+          if (ownsExecution && executionRevision !== undefined) {
+            const final = Exit.isSuccess(result) ? result.value : lastFinal
+            let resultMessageID: MessageID | undefined
+            if (final?.info.role === "assistant" && !(Exit.isFailure(result) && Cause.hasInterruptsOnly(result.cause))) {
+              const text = assistantFinalText(final.info, final.parts)
+              const structured = final.info.structured
+              if (text !== undefined || structured !== undefined) {
+                const parsed = parseReturnHeader(text)
+                yield* sessions.updateMessage({ ...final.info, actorResult: { finalText: text, structured,
+                  ...(parsed.status ? { reportedStatus: parsed.status } : {}),
+                  ...(parsed.summary ? { reportedSummary: parsed.summary } : {}) } })
+                resultMessageID = final.info.id
+              }
             }
-          }
-          const outcome = Exit.isSuccess(result) ? "success" : Cause.hasInterruptsOnly(result.cause) ? "cancelled" : "failure"
-          preserveIncompleteManagedTurn(executionIdentity?.retirement)
-          if (executionIdentity?.retirement?.unknown)
-            yield* actorRegistry.markExecutionUncertain(input.sessionID, agentID, executionRevision, { rootOperationID: executionIdentity.rootOperationID!, rootSessionID: executionIdentity.preflightRoute?.bootstrap.rootSessionID, innerTurnID: executionIdentity.retirement.lastInnerTurnID, turnOutcome: executionIdentity.retirement.lastTurnOutcome }).pipe(Effect.ignore)
-          const settled = executionIdentity?.retirement?.unknown ? false : yield* actorRegistry.settleExecution(
-            input.sessionID,
-            agentID,
-            executionRevision,
-            outcome,
-            Exit.isFailure(result) ? Cause.pretty(result.cause) : undefined,
-            executionIdentity?.rootOperationID && (!executionIdentity.retirement || executionIdentity.retirement.phase === "finished") ? { rootOperationID: executionIdentity.rootOperationID, rootSessionID: executionIdentity.preflightRoute?.bootstrap.rootSessionID, innerTurnID: executionIdentity.retirement?.lastInnerTurnID, turnOutcome: executionIdentity.retirement?.lastTurnOutcome } : undefined,
-            resultMessageID,
-          ).pipe(Effect.orElseSucceed(() => false))
-          if (settled && input.notifyParentOnComplete && agentID !== "main") {
-            const text = final?.info.role === "assistant" ? assistantFinalText(final.info, final.parts) : undefined
-            const parsed = parseReturnHeader(text)
-            yield* notifyTerminal({ sessionID: input.sessionID, actorID: agentID, source: "continuation", executionRevision,
-              status: outcome === "success" ? "completed" : outcome === "cancelled" ? "cancelled" : "failed",
-              ...(outcome === "success" ? { result: text ?? "(no output)", reportedStatus: parsed.status, reportedSummary: parsed.summary } : {}),
-              ...(Exit.isFailure(result) && outcome === "failure" ? { error: Cause.pretty(result.cause) } : {}) })
-          }
-          if (settled && executionIdentity?.rootOperationID && !executionIdentity.retirement?.unknown) {
-            const settlement = { rootOperationID: executionIdentity.rootOperationID, rootSessionID: executionIdentity.preflightRoute?.bootstrap.rootSessionID, innerTurnID: executionIdentity.retirement?.lastInnerTurnID, turnOutcome: executionIdentity.retirement?.lastTurnOutcome }
-            if (settlement.rootSessionID && settlement.innerTurnID && settlement.turnOutcome) {
-              const releaseFinalizing = yield* state.armManagedFinalizing(input.sessionID, agentID, { rootSessionID: settlement.rootSessionID, rootOperationID: settlement.rootOperationID, innerTurnID: settlement.innerTurnID, turnOutcome: settlement.turnOutcome, executionRevision, executionOutcome: outcome })
-              if (releaseFinalizing) {
-                const finished = yield* Effect.uninterruptible(Effect.tryPromise({
-                  try: () => ManagedProvider.finishActorExecution({
-                    sessionID: input.sessionID, actorID: agentID, executionRevision,
-                    rootOperationID: executionIdentity!.rootOperationID!,
-                  }, outcome),
-                  catch: (cause) => new Error(`managed execution retirement failed: ${String(cause)}`),
-                }).pipe(Effect.ensuring(Effect.sync(releaseFinalizing)))).pipe(Effect.exit)
-                if (Exit.isSuccess(finished) && finished.value.accepted)
-                  yield* actorRegistry.clearManagedSettlement(input.sessionID, agentID, executionRevision, settlement).pipe(Effect.ignore)
+            const outcome = Exit.isSuccess(result) ? "success" : Cause.hasInterruptsOnly(result.cause) ? "cancelled" : "failure"
+            preserveIncompleteManagedTurn(executionIdentity?.retirement)
+            if (executionIdentity?.retirement?.unknown)
+              yield* actorRegistry.markExecutionUncertain(input.sessionID, agentID, executionRevision, { rootOperationID: executionIdentity.rootOperationID!, rootSessionID: executionIdentity.preflightRoute?.bootstrap.rootSessionID, innerTurnID: executionIdentity.retirement.lastInnerTurnID, turnOutcome: executionIdentity.retirement.lastTurnOutcome }).pipe(Effect.ignore)
+            const tail = tailBinding ? {binding: tailBinding, pending: false} : undefined
+            const settled = executionIdentity?.retirement?.unknown ? false : yield* actorRegistry.settleExecution(
+              input.sessionID,
+              agentID,
+              executionRevision,
+              outcome,
+              Exit.isFailure(result) ? Cause.pretty(result.cause) : undefined,
+              executionIdentity?.rootOperationID && (!executionIdentity.retirement || executionIdentity.retirement.phase === "finished") ? { rootOperationID: executionIdentity.rootOperationID, rootSessionID: executionIdentity.preflightRoute?.bootstrap.rootSessionID, innerTurnID: executionIdentity.retirement?.lastInnerTurnID, turnOutcome: executionIdentity.retirement?.lastTurnOutcome } : undefined,
+              resultMessageID, tail,
+            ).pipe(Effect.orElseSucceed(() => false))
+            if (tail?.pending && Exit.isSuccess(result)) {
+              first = Effect.succeed(result.value)
+              continue
+            }
+            if (settled && input.notifyParentOnComplete && agentID !== "main") {
+              const text = final?.info.role === "assistant" ? assistantFinalText(final.info, final.parts) : undefined
+              const parsed = parseReturnHeader(text)
+              yield* notifyTerminal({ sessionID: input.sessionID, actorID: agentID, source: "continuation", executionRevision,
+                status: outcome === "success" ? "completed" : outcome === "cancelled" ? "cancelled" : "failed",
+                ...(outcome === "success" ? { result: text ?? "(no output)", reportedStatus: parsed.status, reportedSummary: parsed.summary } : {}),
+                ...(Exit.isFailure(result) && outcome === "failure" ? { error: Cause.pretty(result.cause) } : {}) })
+            }
+            if (settled && executionIdentity?.rootOperationID && !executionIdentity.retirement?.unknown) {
+              const settlement = { rootOperationID: executionIdentity.rootOperationID, rootSessionID: executionIdentity.preflightRoute?.bootstrap.rootSessionID, innerTurnID: executionIdentity.retirement?.lastInnerTurnID, turnOutcome: executionIdentity.retirement?.lastTurnOutcome }
+              if (settlement.rootSessionID && settlement.innerTurnID && settlement.turnOutcome) {
+                const releaseFinalizing = yield* state.armManagedFinalizing(input.sessionID, agentID, { rootSessionID: settlement.rootSessionID, rootOperationID: settlement.rootOperationID, innerTurnID: settlement.innerTurnID, turnOutcome: settlement.turnOutcome, executionRevision, executionOutcome: outcome })
+                if (releaseFinalizing) {
+                  const finished = yield* Effect.uninterruptible(Effect.tryPromise({
+                    try: () => ManagedProvider.finishActorExecution({
+                      sessionID: input.sessionID, actorID: agentID, executionRevision,
+                      rootOperationID: executionIdentity!.rootOperationID!,
+                    }, outcome),
+                    catch: (cause) => new Error(`managed execution retirement failed: ${String(cause)}`),
+                  }).pipe(Effect.ensuring(Effect.sync(releaseFinalizing)))).pipe(Effect.exit)
+                  if (Exit.isSuccess(finished) && finished.value.accepted)
+                    yield* actorRegistry.clearManagedSettlement(input.sessionID, agentID, executionRevision, settlement).pipe(Effect.ignore)
+                }
               }
             }
           }
+          break
         }
         if (operationRelease) {
           if (executionIdentity) {
@@ -9126,7 +9733,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
     })
 
     const loop: Interface["loop"] = (input) => executeLoop(input, Effect.sync(() => {
-      const claimOwner: ClaimOwner = { runId: Date.now(), receipts: [] }
+      const claimOwner: ClaimOwner = { runId: nextClaimRunId(), receipts: [] }
       return { claimOwner, work: (interactiveRetryBudget) => runLoop(
         input.sessionID, input.agentID, input.task_id, input.titleLocale,
         undefined, input.model, false, input.source, undefined, false, undefined, claimOwner,
@@ -9801,7 +10408,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         for (const message of trim.updateMessages) yield* sessions.updateMessage(message)
         const committed = yield* sessions.messages({ sessionID: input.sessionID, agentID: input.agentID })
         MessageV2.assertResumeModelBoundary(yield* MessageV2.toModelMessagesEffect(committed, trimModel, { stripMedia: true }))
-        const claimOwner: ClaimOwner = { runId: Date.now(), receipts: [] }
+        const claimOwner: ClaimOwner = { runId: nextClaimRunId(), receipts: [] }
         const interactiveRetryBudget = ManagedProvider.enabled() ? undefined : SessionRetry.createInteractiveBudget()
         return yield* ownQueueClaims({ sessionID: input.sessionID, agentID: input.agentID }, Effect.succeed({ claimOwner, work: () => runLoop(
           input.sessionID, input.agentID, input.task_id, input.titleLocale, undefined, input.model, true,
@@ -10382,7 +10989,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
               const controller = inboxControllerRef.current
               if (!controller) return undefined
               yield* guard!
-              const runId = Date.now()
+              const runId = nextClaimRunId()
               const claim = yield* controller.claimNext(lane, runId, accepted[0].epoch, 1, [accepted[0].id]).pipe(Effect.onExit((exit) => Exit.isFailure(exit)
                 ? Effect.gen(function* () {
                     const receipts = Database.use((db) => db.select({ id: InboxTable.id }).from(InboxTable)

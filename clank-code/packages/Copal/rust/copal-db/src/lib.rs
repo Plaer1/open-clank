@@ -25,11 +25,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use redb::{Database, ReadableTable, TableDefinition, TableHandle};
+use redb::{Database, ReadableDatabase, ReadableTable, TableDefinition, TableHandle};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use unicase::UniCase;
 use unicode_normalization::UnicodeNormalization;
+
+mod database_file;
+mod format_upgrade;
 
 const DOCS: TableDefinition<&str, &str> = TableDefinition::new("docs");
 const COMMITS: TableDefinition<&str, &str> = TableDefinition::new("commits");
@@ -431,7 +434,7 @@ pub struct Db {
     assets_dir: PathBuf,
 }
 
-fn table_names(database: &Database) -> Result<BTreeSet<String>> {
+fn table_names(database: &impl ReadableDatabase) -> Result<BTreeSet<String>> {
     let txn = database.begin_read()?;
     let names = txn
         .list_tables()?
@@ -440,7 +443,24 @@ fn table_names(database: &Database) -> Result<BTreeSet<String>> {
     Ok(names)
 }
 
-fn validate_canonical_tables(database: &Database) -> Result<()> {
+fn database_schema(
+    database: &impl ReadableDatabase,
+    tables: &BTreeSet<String>,
+) -> Result<Option<u64>> {
+    if !tables.contains("meta") {
+        return Ok(None);
+    }
+    let txn = database.begin_read()?;
+    let table = txn.open_table(META)?;
+    let version = table
+        .get(SCHEMA_VERSION_KEY)?
+        .map(|value| value.value().parse::<u64>())
+        .transpose()
+        .map_err(|error| err(format!("database schema marker is invalid: {error}")))?;
+    Ok(version)
+}
+
+fn validate_canonical_tables(database: &impl ReadableDatabase) -> Result<()> {
     let txn = database.begin_read()?;
     txn.open_table(DOCS)
         .map_err(|error| err(format!("canonical source table 'docs' is missing or corrupt: {error}")))?;
@@ -459,6 +479,25 @@ fn validate_canonical_tables(database: &Database) -> Result<()> {
     Ok(())
 }
 
+fn admitted_schema(database: &impl ReadableDatabase) -> Result<Option<u64>> {
+    let tables = table_names(database)?;
+    let version = database_schema(database, &tables)?;
+    match version {
+        None if !tables.is_empty() => {
+            Err(err("database schema marker is missing or invalid; refusing to treat an existing store as new"))
+        }
+        Some(version) if version != SCHEMA_VERSION => {
+            Err(err(format!(
+                "unsupported database schema {version}. This build requires schema {SCHEMA_VERSION}."
+            )))
+        }
+        Some(version) => {
+            validate_canonical_tables(database)?;
+            Ok(Some(version))
+        }
+        None => Ok(None),
+    }
+}
 
 impl Db {
     /// Open (creating if needed) the database at `<data_dir>/copal.redb`
@@ -475,38 +514,15 @@ impl Db {
         let database_path = data_dir.join(format!("{store_name}.redb"));
         let database_preexisted = database_path.exists();
         let database = if database_preexisted {
-            Database::open(&database_path)?
+            format_upgrade::open(&database_path)?
         } else {
-            Database::create(&database_path)?
+            database_file::open_writable(&database_path, true)?
         };
         // Ensure all tables exist so read transactions never hit
         // TableDoesNotExist on a fresh file, and record the root `init`
         // operation (jj's virtual root op) so there is always an op to
         // restore back to.
-        let tables = table_names(&database)?;
-        let current_version = if tables.contains("meta") {
-            let txn = database.begin_read()?;
-            txn.open_table(META)?
-                .get(SCHEMA_VERSION_KEY)?
-                .map(|value| value.value().parse::<u64>())
-                .transpose()
-                .map_err(|error| err(format!("database schema marker is invalid: {error}")))?
-        } else {
-            None
-        };
-        if database_preexisted && !tables.is_empty() && current_version.is_none() {
-            return Err(err("database schema marker is missing or invalid; refusing to treat an existing store as new"));
-        }
-        if current_version.is_some_and(|version| version != SCHEMA_VERSION) {
-            return Err(err(format!(
-                "unsupported database schema {}; run .clanker/tools/native/copal for current schema {SCHEMA_VERSION}",
-                current_version.unwrap()
-            )));
-        }
-        if current_version.is_some() {
-            validate_canonical_tables(&database)?;
-        }
-        if current_version != Some(SCHEMA_VERSION) {
+        if admitted_schema(&database)?.is_none() {
             let txn = database.begin_write()?;
             {
                 txn.open_table(DOCS)?;
@@ -602,10 +618,11 @@ impl Db {
     pub fn task_index_resolve(&self, owner: &str, workspace_id: &str, resource_id: &str) -> Result<Value> {
         let txn = self.database.begin_read()?;
         let table = txn.open_table(TASK_INDEX_RESOURCES)?;
-        Ok(table
+        let result = table
             .get(task_index_resource_key(owner, workspace_id, resource_id).as_str())?
             .map(|value| json!({"id": value.value()}))
-            .unwrap_or(Value::Null))
+            .unwrap_or(Value::Null);
+        Ok(result)
     }
 
     pub fn task_index_page(
@@ -926,10 +943,11 @@ impl Db {
     pub fn schema_version(&self) -> Result<u64> {
         let txn = self.database.begin_read()?;
         let meta = txn.open_table(META)?;
-        Ok(meta
+        let version = meta
             .get(SCHEMA_VERSION_KEY)?
             .and_then(|value| value.value().parse().ok())
-            .unwrap_or(1))
+            .unwrap_or(1);
+        Ok(version)
     }
 
     // ── Reads ────────────────────────────────────────────────────────────
@@ -1135,7 +1153,8 @@ impl Db {
     pub fn blob_bytes(&self, hash: &str) -> Result<Option<Vec<u8>>> {
         let txn = self.database.begin_read()?;
         let blobs = txn.open_table(BLOBS)?;
-        Ok(blobs.get(hash)?.map(|bytes| bytes.value().to_vec()))
+        let bytes = blobs.get(hash)?.map(|bytes| bytes.value().to_vec());
+        Ok(bytes)
     }
 
     /// History of a doc: newest change first; each change = its head commit
@@ -4025,7 +4044,7 @@ fn now_ms() -> u64 {
 }
 
 fn new_ulid() -> String {
-    ulid::Ulid::new().to_string()
+    ulid::Ulid::generate().to_string()
 }
 
 // ── Tests ────────────────────────────────────────────────────────────────

@@ -1,7 +1,9 @@
-# Make a complete tiny round
+# Scoring, timing, and restarting a round
 
-- Replace the movement script with the original complete version below. Collect three squares before the timer expires. Circle-square artwork is symbolic: collection deliberately uses center distance ≤24, not a polygon collision solver.
-- The `collected` signal separates detection from score handling. Reset restores every round variable and the timer; it does not add another signal connection.
+A round has a score, time remaining, and an outcome. Touching a target changes the score. Running out of time ends the round. Restarting should restore the starting values, including the flag that lets the player move again.
+
+- Replace the movement script with the complete version below. Collect three squares before time runs out. The drawing shows a circle and a square. The game counts collection when the distance between their centers is at most 24, without testing their outlines.
+- The script sends a message called `collected` when it detects a pickup. A separate function hears it and updates the score. Connect that function once. Restarting restores the round variables and timer using the existing connection.
 
 ```gdscript
 extends Node2D
@@ -56,4 +58,4 @@ func _draw():
 
 - The player and target use different shapes as well as colors. The timer is a design choice; an untimed assist can stop it after reset.
 
-**Self-check:** Run a win, a timeout and a restart after each. Change one rule, predict its effect and record the result. Submit the script and reproduction notes.
+**Self-check:** Play once to a win and once until time runs out. Restart after each outcome. Change one rule, write what you expect, and try it. Submit your script, what happened, and the steps someone else could use to repeat your checks.

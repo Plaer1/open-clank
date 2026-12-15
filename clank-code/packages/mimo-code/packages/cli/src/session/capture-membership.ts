@@ -9,7 +9,7 @@ export const CaptureMembership = z.object({
   stepID: identifier,
   accountID: identifier,
   hostChatID: identifier,
-  workspaceID: identifier,
+  workspaceID: z.string().max(512),
   actorID: identifier,
   executionRevision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   rootOperationID: identifier,

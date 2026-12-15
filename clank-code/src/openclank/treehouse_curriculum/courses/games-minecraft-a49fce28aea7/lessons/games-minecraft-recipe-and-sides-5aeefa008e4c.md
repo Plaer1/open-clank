@@ -1,4 +1,6 @@
-# A recipe belongs to game rules
+# Adding and testing a crafting recipe
+
+A crafting recipe connects ingredients to an item result. The game checks whether the ingredients match. The player's screen displays the result. A new picture for the item can change its appearance while the same crafting rule still applies.
 
 - First isolate recipe data: save this file as `src/main/resources/data/target_square/recipe/marker.json` (singular recipe).
 ```json
@@ -68,6 +70,6 @@ public final class MarkerRecipeProvider extends FabricRecipeProvider {
 ```
 
 - Run `./gradlew --no-daemon runDatagen`, then build. Inspect `src/main/generated/data/target_square/recipe/marker.json`; optional diagnostic depth: inspect the generated unlock advancement under `advancement/recipes/misc/`. inspect actual namespace/path rather than assuming output. Generated recipe must mean one stick→one marker; whitespace may differ. The provider is editable authority.
-- Repeat the required intended-ingredient and unrelated-ingredient craft tests; the full matrix and fresh-world stick unlock check are optional diagnostics. `/reload` reloads active server data, not source Java, textures or unbuilt source files. A texture edit cannot grant authoritative inventory.
+- For the generated recipe, repeat two required tests: craft with the intended ingredient, then try an unrelated one. You can also repeat the full set of cases and check whether finding a stick in a fresh world unlocks the recipe. The `/reload` command reloads active server data. Java source changes still need a build, and textures use a different reload path. Changing an item's picture cannot add it to a player's inventory.
 
-**Self-check:** Generate and inspect the recipe, run both crafting tests, and explain why a texture change cannot create an authoritative crafting result.
+**Self-check:** Generate the recipe and inspect the resulting file. Try crafting with the intended ingredient and with an unrelated ingredient. Explain which part of the game decides the crafting result and what changing a texture can do.

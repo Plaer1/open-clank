@@ -1,8 +1,10 @@
 # Use the controls available to your role
 
-- Help and personal settings do not grant system administration. Visibility can vary by account and deployment.
+Changing your display preferences affects your account. Changing a setting for everyone requires the appropriate administrator access. Read the account and setting shown before deciding what you can change.
 
-**Offline card:** account A can open Help and personal preferences. Users and System panels are unavailable. Another account's documentation shows those panels, but no grant is supplied for A.
+**Practice example**
+
+account A can open Help and personal preferences. Users and System panels are unavailable. Another account's documentation shows those panels, but no grant is supplied for A.
 
 Use A's available controls and record unavailable prerequisites. Changing a personal preference does not establish a server-wide change or new administrative role.
 

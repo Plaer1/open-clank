@@ -4,7 +4,7 @@ import logging
 import json
 import re
 import uuid
-from datetime import datetime, date, timedelta
+from datetime import datetime, date, timedelta, timezone
 from typing import Optional, List
 
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File
@@ -13,6 +13,7 @@ from sqlalchemy import or_, and_
 from dateutil.rrule import rrulestr
 
 from core.database import SessionLocal, CalendarCal, CalendarDeletedEvent, CalendarEvent
+from src.calendar_time import imported_exdates, source_tzid, source_zone
 from src.auth_helpers import effective_user, require_user
 from src.upload_limits import read_upload_limited, ICS_MAX_BYTES
 from src.upload_handler import reserve_upload_references
@@ -115,6 +116,20 @@ def _ics_escape(text: str) -> str:
         .replace("\n", "\\n")
         .replace("\r", "\\n")
     )
+
+
+def _export_calendar(name, events):
+    from icalendar import Calendar
+    from src.caldav_sync import _event_payload
+    from src.caldav_writeback import build_vevent
+
+    calendar = Calendar()
+    calendar.add("version", "2.0")
+    calendar.add("prodid", "-//Open Clank//Calendar//EN")
+    calendar.add("x-wr-calname", _ics_escape(name))
+    for ev in events:
+        calendar.add_component(build_vevent(_event_payload(ev)))
+    return calendar.to_ical()
 
 
 def _safe_ics_filename(name: str) -> str:
@@ -602,7 +617,9 @@ def _expand_rrule(
 
     # Parse the rrule, applying it to the base dtstart.
     rrule_str = ev.rrule
-    if ev.dtstart is not None and getattr(ev.dtstart, "tzinfo", None) is None:
+    zone = source_zone(getattr(ev, "tzid", None)) if getattr(ev, "is_utc", False) and not ev.all_day else None
+    dtstart = ev.dtstart.replace(tzinfo=timezone.utc).astimezone(zone) if zone else ev.dtstart
+    if dtstart is not None and dtstart.tzinfo is None:
         # Events are stored with a naive (UTC) dtstart, but standard .ics
         # exporters (Google/Apple/Outlook/Fastmail) write the bound as an
         # absolute UTC value, e.g. UNTIL=20240105T090000Z. dateutil refuses to
@@ -615,7 +632,7 @@ def _expand_rrule(
             r"(UNTIL=\d{8}(?:T\d{6})?)Z", r"\1", rrule_str, flags=_re.IGNORECASE
         )
     try:
-        rule = rrulestr(rrule_str, dtstart=ev.dtstart)
+        rule = rrulestr(rrule_str, dtstart=dtstart)
     except Exception as ex:
         logger.warning(
             "Failed to parse rrule=%r for event %s: %s", ev.rrule, ev.uid, ex
@@ -641,7 +658,11 @@ def _expand_rrule(
     base = _event_to_dict(ev)
     exdates = set(_recurrence_exdates(ev))
 
+    if zone:
+        expand_start = expand_start.replace(tzinfo=timezone.utc)
     for occ_start in rule.xafter(expand_start, inc=True):
+        if zone:
+            occ_start = occ_start.astimezone(timezone.utc).replace(tzinfo=None)
         if occ_start >= end:
             break
 
@@ -1424,6 +1445,8 @@ def setup_calendar_routes(upload_handler=None) -> APIRouter:
                     dtend=end_dt,
                     all_day=all_day,
                     is_utc=row_is_utc,
+                    tzid=source_tzid(dt_val),
+                    recurrence_exdates=json.dumps(imported_exdates(comp)),
                     rrule=(comp.get("rrule").to_ical().decode() if comp.get("rrule") else ""),
                 )
                 db.add(ev)
@@ -1461,33 +1484,7 @@ def setup_calendar_routes(upload_handler=None) -> APIRouter:
                 CalendarEvent.status != "cancelled",
             ).all()
 
-            lines = [
-                "BEGIN:VCALENDAR",
-                "VERSION:2.0",
-                "PRODID:-//Open Clank//Calendar//EN",
-                f"X-WR-CALNAME:{_ics_escape(cal.name)}",
-            ]
-            for ev in events:
-                lines.append("BEGIN:VEVENT")
-                lines.append(f"UID:{ev.uid}")
-                lines.append(f"SUMMARY:{_ics_escape(ev.summary or '')}")
-                if ev.all_day:
-                    lines.append(f"DTSTART;VALUE=DATE:{ev.dtstart.strftime('%Y%m%d')}")
-                    lines.append(f"DTEND;VALUE=DATE:{ev.dtend.strftime('%Y%m%d')}")
-                else:
-                    _dt_suffix = "Z" if getattr(ev, "is_utc", False) else ""
-                    lines.append(f"DTSTART:{ev.dtstart.strftime('%Y%m%dT%H%M%S')}{_dt_suffix}")
-                    lines.append(f"DTEND:{ev.dtend.strftime('%Y%m%dT%H%M%S')}{_dt_suffix}")
-                if ev.description:
-                    lines.append(f"DESCRIPTION:{_ics_escape(ev.description)}")
-                if ev.location:
-                    lines.append(f"LOCATION:{_ics_escape(ev.location)}")
-                if ev.rrule:
-                    lines.append(f"RRULE:{ev.rrule}")
-                lines.append("END:VEVENT")
-            lines.append("END:VCALENDAR")
-
-            ics_data = "\r\n".join(lines)
+            ics_data = _export_calendar(cal.name, events)
             download_name = _safe_ics_filename(cal.name)
             return Response(
                 content=ics_data,

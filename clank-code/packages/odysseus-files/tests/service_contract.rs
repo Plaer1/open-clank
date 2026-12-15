@@ -71,6 +71,50 @@ fn app_service_dispatches_browse_and_read_without_agent_scope() {
 }
 
 #[test]
+fn scoped_filename_search_can_return_stat_metadata_with_its_matches() {
+    let directory = tempdir().unwrap();
+    let root = directory.path().join("allowed");
+    fs::create_dir(&root).unwrap();
+    let file = root.join("match.txt");
+    fs::write(&file, b"visible").unwrap();
+    fs::write(directory.path().join("match.txt"), b"outside scope").unwrap();
+    let service = FileService::new(
+        FileEngine::new(EngineConfig::default(), registry_for(&root)),
+        ServiceIdentity::app_with_scope(
+            "non-admin-1",
+            "ui",
+            "service-session",
+            AppScope::assigned(["root-1".into()], [Capability::Read], 7),
+        ),
+    );
+    let search = |path: &Path, payload| {
+        service.dispatch(request(
+            Operation::FilenameSearch,
+            Target::path(path.to_string_lossy()),
+            payload,
+        ))
+    };
+    let ordinary = search(&root, json!({"query": "match"})).unwrap();
+    let batch = search(&root, json!({"query": "match", "include_entry_stats": true})).unwrap();
+    let stat = service
+        .dispatch(request(Operation::Stat, Target::path(file.to_string_lossy()), json!({})))
+        .unwrap();
+    assert!(ordinary["data"]["entry_stats"].is_null());
+    assert_eq!(batch["data"]["matches"], ordinary["data"]["matches"]);
+    assert_eq!(batch["data"]["entry_stats"], json!([stat["data"]]));
+    let compact = search(&root, json!({
+        "query": "match", "include_entry_stats": true, "compact_entry_stats": true,
+    })).unwrap();
+    assert_eq!(compact["data"]["matches"], ordinary["data"]["matches"]);
+    let mut compact_stat = stat["data"].clone();
+    compact_stat.as_object_mut().unwrap().remove("path");
+    assert_eq!(compact["data"]["entry_stats"], json!([compact_stat]));
+    let denied = search(directory.path(), json!({"query": "match", "include_entry_stats": true}))
+        .unwrap_err();
+    assert_eq!(denied.code, ProtocolErrorCode::Denied);
+}
+
+#[test]
 fn service_dispatches_directory_limits_for_every_lane_and_sort_path() {
     let directory = tempdir().unwrap();
     for index in 0..201 {

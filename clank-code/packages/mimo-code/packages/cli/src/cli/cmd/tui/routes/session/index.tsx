@@ -112,6 +112,7 @@ import { getRevertDiffFiles } from "../../util/revert-diff"
 import * as Collapse from "../../util/collapse"
 import { shouldHideTool } from "../../util/tool-visibility"
 import { isFinalAssistantFinish, shouldShowAssistantFooter } from "../../util/assistant-footer"
+import { mediaToolKind } from "@/tool/media-kind"
 import { planSwitchTarget } from "./plan-switch"
 
 addDefaultParsers(parsers.parsers)
@@ -2221,7 +2222,7 @@ function ToolPart(props: { last: boolean; part: ToolPart; message: AssistantMess
         <Match when={props.part.tool === "glob"}>
           <Glob {...toolprops} />
         </Match>
-        <Match when={props.part.tool === "read"}>
+        <Match when={props.part.tool === "read" || mediaToolKind(props.part.tool)}>
           <Read {...toolprops} />
         </Match>
         <Match when={props.part.tool === "view_image"}>
@@ -3247,6 +3248,7 @@ function Glob(props: ToolProps<typeof GlobTool>) {
 }
 
 function Read(props: ToolProps<typeof ReadTool>) {
+  const kind = () => mediaToolKind(props.part.tool)
   const { theme } = useTheme()
   const isRunning = createMemo(() => props.part.state.status === "running")
   const loaded = createMemo(() => {
@@ -3260,12 +3262,12 @@ function Read(props: ToolProps<typeof ReadTool>) {
     <>
       <InlineTool
         icon="→"
-        pending="Reading file..."
+        pending={`Reading ${kind() ?? "file"}...`}
         complete={props.input.file_path}
         spinner={isRunning()}
         part={props.part}
       >
-        Read {normalizePath(props.input.file_path!)} {input(props.input, ["file_path"])}
+        Read {kind() ? `${kind()} ` : ""}{normalizePath(props.input.file_path!)} {input(props.input, ["file_path"])}
       </InlineTool>
       <For each={loaded()}>
         {(filepath) => (

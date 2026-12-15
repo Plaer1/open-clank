@@ -414,7 +414,8 @@ def is_setting_overridden(key: str) -> bool:
 
 # Model choices belong to the authenticated user, not the process-wide app
 # settings file. An empty owner is the explicit single-user/auth-disabled mode.
-PER_USER_MODEL_SETTING_KEYS = frozenset({
+PER_USER_SEARCH_SETTING_KEYS = frozenset({"search_provider", "research_search_provider"})
+PER_USER_MODEL_SETTING_KEYS = PER_USER_SEARCH_SETTING_KEYS | frozenset({
     "default_endpoint_id", "default_model", "default_model_fallbacks",
     "utility_endpoint_id", "utility_model", "utility_model_fallbacks",
     "memory_endpoint_id", "memory_model", "memory_model_fallbacks",
@@ -436,6 +437,14 @@ PER_USER_MODEL_SETTING_KEYS = frozenset({
 })
 
 
+def user_setting_default(key: str, owner: str, default: Any = None) -> Any:
+    if key == "desktop_accessibility_enabled" and owner:
+        from src.tool_security import owner_regular_agent_enabled
+
+        return owner_regular_agent_enabled(owner)
+    return DEFAULT_SETTINGS.get(key, default)
+
+
 def get_user_setting(key: str, owner: str = "", default: Any = None) -> Any:
     """Resolve a model setting from the caller's preferences.
 
@@ -450,8 +459,8 @@ def get_user_setting(key: str, owner: str = "", default: Any = None) -> Any:
             if key in prefs:
                 return prefs[key]
         except Exception:
-            pass
-        return DEFAULT_SETTINGS.get(key, default)
+            return DEFAULT_SETTINGS.get(key, default)
+        return user_setting_default(key, owner, default)
     return get_setting(key, default)
 
 

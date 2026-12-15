@@ -197,6 +197,32 @@ def _request(owner: str = "alice"):
     )
 
 
+@pytest.mark.parametrize(
+    ("declared", "expected"),
+    [({}, None), ({"tool_call": True}, True), ({"tool_call": False}, False), ({"tool_call": "true"}, None)],
+)
+def test_local_model_tool_capability_matches_native_admission(provider_topology, declared, expected):
+    from src.openclank.native_managed_provider import supports_foreground_route
+
+    store = provider_topology.store
+    connection = store.create_connection(
+        owner="alice", connection_id="pcn_local_test", family_id="openai-compatible",
+        adapter_id="openai-chat", kind="local", billing_lane="local", label="Local",
+        normalized_url="http://127.0.0.1:1234/v1",
+    )
+    model = store.create_model_route(
+        owner="alice", connection_id=connection.id, model_route_id="pmr_local_test",
+        provider_model_id="local-model", display_name="Local model", operations=("chat.stream",),
+        capabilities=declared,
+    )
+    session = SimpleNamespace(owner="alice", endpoint_id=connection.id, model=model.provider_model_id)
+    target = chat_routes._resolved_session_target(session, lifecycle="persistent")
+    route = normalized.resolve_chat_route(owner="alice", model_route_id=model.id)
+    assert target.capabilities["tools"] is expected
+    assert supports_foreground_route(route)
+    assert supports_foreground_route(route, tools=True) is (expected is True)
+
+
 def test_exact_own_and_shared_routes_resolve_to_connection_qualified_runtime_ids(
     provider_topology,
 ):
@@ -247,7 +273,9 @@ def test_api_models_is_secret_free_normalized_projection(provider_topology):
     assert shared["endpoint_name"] == "Team subscription · shared by carol"
     assert shared["endpoint_kind"] == "shared"
     assert shared["shared_by"] == "carol"
-    assert "billing_lane" not in shared
+    assert shared["billing_lane"] == shared["category"] == "subscription"
+    assert own["billing_lane"] == "metered_api"
+    assert own["category"] == "api"
     assert "family_id" not in shared
     assert "provider_model_route_id" not in shared["catalog"][0]
     shared_option_route_id = shared["catalog"][0]["option_route_id"]
@@ -378,7 +406,7 @@ def test_session_target_and_reconciliation_preserve_route_and_grant(
     assert persisted.headers == {}
     assert sess.provider_grant_id == provider_topology.grant_id
 
-    target = chat_routes._resolved_session_target(sess)
+    target = chat_routes._resolved_session_target(sess, lifecycle="persistent")
     assert target.transport == "acp"
     assert target.model_id == "pcn_carol_subscription/shared-gpt"
     assert target.endpoint_id == target.provider_id == "pcn_carol_subscription"
@@ -529,6 +557,96 @@ def test_root_operation_identity_is_persisted_and_forwarded():
     assert envelope["authority_workspace_id"] == "workspace-a"
 
 
+def test_browser_marker_is_optional_scoped_and_never_a_root():
+    marker = "12345678-1234-4234-8234-123456789abc"
+    request = SimpleNamespace(state=SimpleNamespace(authenticated=True), headers={})
+    assert chat_routes._browser_turn_marker(request) is None
+    request.headers["X-Client-Turn-ID"] = "root_abcdef0123456789abcdef0123456789"
+    with pytest.raises(HTTPException) as invalid:
+        chat_routes._browser_turn_marker(request)
+    assert invalid.value.status_code == 400
+    request.headers["X-Client-Turn-ID"] = marker
+    assert chat_routes._browser_turn_marker(request) == marker
+    request.state.api_token = True
+    with pytest.raises(HTTPException) as forbidden:
+        chat_routes._browser_turn_marker(request)
+    assert forbidden.value.status_code == 403
+    request.state.api_token = False
+    request.state.internal_tool_authenticated = True
+    with pytest.raises(HTTPException) as internal:
+        chat_routes._browser_turn_marker(request)
+    assert internal.value.status_code == 403
+
+    captured = []
+    root = "root_abcdef0123456789abcdef0123456789"
+    add_user_message(
+        SimpleNamespace(add_message=captured.append),
+        SimpleNamespace(update_session_name_if_needed=lambda *_: None),
+        SimpleNamespace(attachment_meta=[], user_content="same text", text_for_context="same text"),
+        root_operation_id=root, client_turn_id=marker,
+    )
+    assert captured[0].persistence_id == root
+    assert captured[0].metadata == {"root_operation_id": root, "client_turn_id": marker}
+
+
+@pytest.mark.asyncio
+async def test_correlated_turn_recovery_is_scoped_to_message_and_run(monkeypatch):
+    marker = "12345678-1234-4234-8234-123456789abc"
+    other_marker = "12345678-1234-4234-8234-123456789abd"
+    root = "root_abcdef0123456789abcdef0123456789"
+    engine = create_engine("sqlite://")
+    core_database.Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine)
+    monkeypatch.setattr(chat_routes, "SessionLocal", factory)
+    with factory() as db:
+        for sid, owner in (("one", "alice"), ("two", "alice"), ("three", "bob")):
+            db.add(core_database.Session(id=sid, name=sid, owner=owner,
+                                         endpoint_url=normalized.MANAGED_ENGINE_PUBLIC_URL, model="test"))
+        db.flush()
+        for row_id, metadata in ((root, {"client_turn_id": marker, "root_operation_id": root}),
+                                 ("import-copy", {"client_turn_id": other_marker, "root_operation_id": root}),
+                                 ("old", {})):
+            db.add(core_database.ChatMessage(id=row_id, session_id="one", role="user", content="same text",
+                                             meta_data=json.dumps(metadata)))
+        db.commit()
+
+    status = chat_routes._correlated_turn_status
+    for sid, owner, lookup in (("two", "alice", marker), ("three", "bob", marker),
+                               ("one", "bob", marker), ("one", "alice", other_marker)):
+        with pytest.raises(HTTPException) as absent:
+            status(sid, owner, lookup)
+        assert absent.value.status_code == 404
+    saved = {"status": "saved", "client_turn_id": marker, "message_id": root}
+    assert status("one", "alice", marker) == saved
+
+    release = asyncio.Event()
+    async def stream():
+        await release.wait()
+        yield "data: [DONE]\n\n"
+
+    run = chat_routes.agent_runs.start("one", stream(), owner="alice", client_turn_id=marker)
+    try:
+        assert status("one", "alice", marker) == {"status": "streaming", "run_id": run.run_id, "client_turn_id": marker}
+        release.set()
+        await run.task
+        assert status("one", "alice", marker)["status"] == "done"
+        replacement = chat_routes.agent_runs.start("one", stream(), owner="alice", client_turn_id=other_marker)
+        await replacement.task
+        assert status("one", "alice", marker) == saved
+        duplicate = "root_" + "f" * 32
+        with factory() as db:
+            db.add(core_database.ChatMessage(id=duplicate, session_id="one", role="user", content="same text",
+                meta_data=json.dumps({"client_turn_id": marker, "root_operation_id": duplicate})))
+            db.commit()
+        with pytest.raises(HTTPException) as ambiguous:
+            status("one", "alice", marker)
+        assert ambiguous.value.status_code == 409
+    finally:
+        release.set()
+        await chat_routes.agent_runs.shutdown()
+        engine.dispose()
+
+
 def test_root_operation_identity_is_the_durable_user_message_id(monkeypatch, tmp_path):
     import src.openclank.conversation_archive as archive_module
     archive = archive_module.ConversationArchive(str(tmp_path / "archive.db"), owner_resolver=lambda owner: owner if owner == "alice" else None)
@@ -608,7 +726,7 @@ async def test_session_create_persists_stable_route_and_rejects_inline_key(
         name="Normalized",
         endpoint_url=normalized.MANAGED_ENGINE_PUBLIC_URL,
         model="gpt-test",
-        rag=None,
+        rag=None, response_style="normal",
         skip_validation=None,
         incognito=None,
         api_key="",
@@ -624,7 +742,7 @@ async def test_session_create_persists_stable_route_and_rejects_inline_key(
             name="Bad key",
             endpoint_url=normalized.MANAGED_ENGINE_PUBLIC_URL,
             model="gpt-test",
-            rag=None,
+            rag=None, response_style="normal",
             skip_validation=None,
             incognito=None,
             api_key="do-not-accept",
@@ -639,7 +757,7 @@ async def test_session_create_persists_stable_route_and_rejects_inline_key(
             name="Retired endpoint",
             endpoint_url="https://legacy.invalid/v1",
             model="gpt-test",
-            rag=None,
+            rag=None, response_style="normal",
             skip_validation=None,
             incognito=None,
             api_key="",
@@ -718,3 +836,130 @@ async def test_session_patch_replaces_route_atomically_with_empty_headers(
     assert persisted.headers == {}
     assert active.provider_model_route_id == "pmr_alice_chat"
     assert active.headers == {}
+
+
+@pytest.mark.asyncio
+async def test_browser_post_reserves_once_and_refuses_redelivery_after_a_failed_start(tmp_path, monkeypatch):
+    from fastapi import FastAPI
+    import httpx
+
+    db_url = f"sqlite:///{tmp_path / 'app.db'}"
+    engine = create_engine(db_url)
+    core_database.Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine)
+    monkeypatch.setattr(chat_routes, "SessionLocal", factory)
+    monkeypatch.setattr(session_routes, "SessionLocal", factory)
+    with factory.begin() as db:
+        db.add(core_database.Session(id="test-chat", name="test", owner="alice", model="fixture",
+                                     endpoint_url=normalized.MANAGED_ENGINE_PUBLIC_URL))
+
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    calls = []
+
+    async def simulate_unavailable_resource(*args, **kwargs):
+        calls.append(1)
+        entered.set()
+        await release.wait()
+        raise HTTPException(503, "Fixture resource unavailable")
+
+    monkeypatch.setattr(chat_routes, "_revalidate_active_copal_context", simulate_unavailable_resource)
+    monkeypatch.setattr(chat_routes, "_server_approved_plan", lambda *_: "")
+    monkeypatch.setattr(chat_routes.agent_runs, "_accepting_runs", True)
+    app = FastAPI()
+    @app.middleware("http")
+    async def browser_owner(request, next_handler):
+        request.state.current_user = "alice"
+        request.state.authenticated = True
+        return await next_handler(request)
+    manager = SimpleNamespace(get_session=lambda _: SimpleNamespace(incognito=False))
+    app.include_router(chat_routes.setup_chat_routes(manager, None, None, None, None, None))
+    headers = {"X-Client-Turn-ID": "12345678-1234-4234-8234-123456789abc"}
+    fields = {"session": "test-chat", "message": "hello", "workspace_id": ""}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://fixture") as client:
+        # Reject the first reservation before it can commit. Downstream admission
+        # must never run and a later retry must still be able to claim the marker.
+        with engine.begin() as db:
+            db.exec_driver_sql("CREATE TRIGGER break_claim BEFORE INSERT ON browser_turn_receipts "
+                               "BEGIN SELECT RAISE(ABORT, 'fixture storage failure'); END")
+        unavailable = await client.post("/api/chat_stream", data=fields, headers=headers)
+        assert unavailable.status_code == 503 and unavailable.json()["detail"]["code"] == "turn_receipt_unavailable"
+        assert calls == []
+        with engine.begin() as db:
+            assert not db.exec_driver_sql("SELECT root_id FROM browser_turn_receipts").fetchall()
+            db.exec_driver_sql("DROP TRIGGER break_claim")
+
+        first = asyncio.create_task(client.post("/api/chat_stream", data=fields, headers=headers))
+        try:
+            await asyncio.wait_for(entered.wait(), 3)
+            duplicate = await client.post("/api/chat_stream", data=fields, headers=headers)
+            assert duplicate.status_code == 409
+            assert duplicate.json()["detail"]["status"] == "preparing"
+        finally:
+            release.set()
+            original = await first
+        assert original.status_code == 503
+        # New connection pool and a cold worker retaining no producer or request.
+        engine.dispose()
+        monkeypatch.setattr(chat_routes, "_preparing_browser_roots", set())
+        again = await client.post("/api/chat_stream", data=fields, headers=headers)
+        assert again.status_code == 409
+        assert again.json()["detail"]["status"] == "interrupted"
+        assert again.json()["detail"]["root_id"] == duplicate.json()["detail"]["root_id"]
+        mismatch = await client.post("/api/chat_stream", data={**fields, "message": "other"}, headers=headers)
+        assert mismatch.json()["detail"]["code"] == "turn_marker_conflict"
+        assert calls == [1]
+
+
+def test_browser_receipt_upgrade_and_concurrent_claim(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from starlette.datastructures import FormData
+    from scripts.prepare_browser_turn_receipts import prepare
+    import sqlite3
+
+    path = tmp_path / "app.db"
+    backup = tmp_path / "backup.db"
+    engine = create_engine(f"sqlite:///{path}")
+    core_database.Base.metadata.create_all(bind=engine)
+    with engine.begin() as db:
+        db.exec_driver_sql("DROP TABLE browser_turn_receipts")
+    prepare(path, backup)
+    with sqlite3.connect(backup) as snapshot:
+        assert not snapshot.execute("SELECT 1 FROM sqlite_master WHERE name='browser_turn_receipts'").fetchone()
+    factory = sessionmaker(bind=engine)
+    monkeypatch.setattr(core_database, "SessionLocal", factory)
+    monkeypatch.setattr(chat_routes, "SessionLocal", factory)
+    with factory.begin() as db:
+        for sid, owner in (("alpha", "alice"), ("beta", "bob")):
+            db.add(core_database.Session(id=sid, name=sid, owner=owner, endpoint_url="fixture", model="test"))
+    marker = "12345678-1234-4234-8234-123456789abc"
+    form = FormData([("message", "hello")])
+    start = Barrier(2)
+    def claim():
+        start.wait(timeout=3)
+        try:
+            return chat_routes._claim_browser_turn("alpha", "alice", marker, {}, form)
+        except HTTPException as exc:
+            assert exc.status_code == 409
+            return None
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        winners = [root for root in pool.map(lambda _: claim(), range(2)) if root]
+    assert len(winners) == 1
+    root = winners[0]
+    chat_routes._preparing_browser_roots.discard(root)
+    with factory.begin() as db:
+        for role, ident in (("user", root), ("assistant", "reply")):
+            db.add(core_database.ChatMessage(id=ident, session_id="alpha", role=role, content="fixture",
+                meta_data=json.dumps({"client_turn_id": marker, "root_operation_id": root})))
+    with pytest.raises(HTTPException) as saved:
+        chat_routes._claim_browser_turn("alpha", "alice", marker, {}, form)
+    assert saved.value.detail["message_id"] == root and saved.value.detail["status"] == "saved"
+    for session, owner, token in (("alpha", "alice", marker[:-1]+"d"), ("beta", "bob", marker)):
+        new_root = chat_routes._claim_browser_turn(session, owner, token, {}, form)
+        assert new_root != root
+        chat_routes._preparing_browser_roots.discard(new_root)
+    with pytest.raises(HTTPException) as foreign:
+        chat_routes._claim_browser_turn("beta", "alice", marker[:-1]+"d", {}, form)
+    assert foreign.value.status_code == 404
+    engine.dispose()

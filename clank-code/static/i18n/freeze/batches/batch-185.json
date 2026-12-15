@@ -1,0 +1,401 @@
+{
+  "id": "batch-185",
+  "group": "server",
+  "surface": "server",
+  "entry_count": 31,
+  "character_count": 2808,
+  "complexity": "mixed",
+  "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
+  "entries": [
+    {
+      "key": "ui.reference.credits",
+      "source": "Reference credits",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/official_credits.py:43",
+        "src/openclank/official_docs_content.py:701",
+        "static/brand/open-clank/installer/setup.js:15"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.license.texts.and.notices",
+      "source": "License texts and notices",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/official_credits.py:53"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.bundled.font.notices",
+      "source": "Bundled font notices",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/official_credits.py:45",
+        "static/brand/open-clank/installer/setup.js:18"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.codemirror.lezer.notices",
+      "source": "CodeMirror and Lezer notices",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/official_credits.py:46",
+        "static/brand/open-clank/installer/setup.js:19"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.copal.spelling.assets",
+      "source": "Copal spelling assets",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/official_credits.py:47",
+        "static/brand/open-clank/installer/setup.js:20"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.frontend.icon.notices",
+      "source": "Frontend and icon notices",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/official_credits.py:48",
+        "static/brand/open-clank/installer/setup.js:21"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "ui.mimo.package.skill.licenses",
+      "source": "MiMo Code package and skill licenses",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/official_credits.py:49",
+        "scripts/installer_notices.py:126",
+        "static/brand/open-clank/installer/setup.js:22"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.homework",
+      "source": "Homework",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/workflow_homework.py:134",
+        "routes/homework_routes.py:17",
+        "src/openclank/native_plan_draft.py:62",
+        "src/plan_files.py:182"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.presets.object",
+      "source": "The presets section of this backup must be a JSON object.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/backup_routes.py:46"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.templates.array",
+      "source": "The backup must list user templates in an array.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/backup_routes.py:51"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.groups.array",
+      "source": "The backup must list group presets in an array.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/backup_routes.py:52"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.template.id",
+      "source": "Each user template in the backup needs a text ID.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/backup_routes.py:55"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.group.id",
+      "source": "Each group preset in the backup needs a text ID.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/backup_routes.py:56"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.personas.object",
+      "source": "The default personas section of this backup must be a JSON object.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/backup_routes.py:61"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.persona.fields",
+      "source": "The default persona needs a name and a system prompt.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/backup_routes.py:66"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "workflow.backup.presets.save",
+      "source": "Could not save the restored presets.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/backup_routes.py:402"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "harness.import.chat.history",
+      "source": "Chat history",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/session_routes.py:265",
+        "src/openclank/native_history_cutover.py:91",
+        "static/index.html:2239",
+        "static/js/chatRenderer.js:3303"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "research.antigravity.connect",
+      "source": "Connect Google Antigravity for this Open Clank account first.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/search/search_routes.py:160",
+        "services/search/service.py:372"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "research.antigravity.provider",
+      "source": "Google Antigravity research",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/search/search_routes.py:154"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "research.search.preparing",
+      "source": "Search completed; preparing sources.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/agent_tools/web_tools.py:142"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "orb.browse.files",
+      "source": "Browse files",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/official_docs_content.py:814",
+        "static/js/copal/notesFeature.js:5503"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_unavailable",
+      "source": "Google sign-in is unavailable",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/google_oidc_routes.py:60"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.same_origin",
+      "source": "Same-origin browser request required",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/google_oidc_routes.py:62",
+        "routes/harness_work_routes.py:89"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.too_many",
+      "source": "Too many Google sign-in requests",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/google_oidc_routes.py:67"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_busy",
+      "source": "Google sign-in is busy. Try again shortly.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/google_oidc_routes.py:83"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.sign_out",
+      "source": "Sign out before starting another sign-in",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/google_oidc_routes.py:104"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_expired",
+      "source": "Google sign-in expired. Start again.",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/google_oidc_routes.py:173"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.confirm_totp",
+      "source": "Confirm your current password and authenticator code",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/google_oidc_routes.py:208"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.unlink_first",
+      "source": "Unlink the current Google identity first",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/google_oidc_routes.py:210"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.provider_connection",
+      "source": "Provider connection",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "src/openclank/official_docs_content.py:314",
+        "static/index.html:3290"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.invalid_code",
+      "source": "Invalid authenticator or backup code",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "routes/google_oidc_routes.py:181"
+      ],
+      "context": "",
+      "complexity": "label"
+    }
+  ]
+}

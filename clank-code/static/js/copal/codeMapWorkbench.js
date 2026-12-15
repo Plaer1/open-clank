@@ -5,7 +5,7 @@ import { codeGraphExportSnapshot, codeGraphExportJSON, codeGraphExportMarkdown, 
 import { CODE_GRAPH_DISPLAY, resolveGraphSettings, normalizeGraphSettings, mountGraphSettings } from './graphSettings.js';
 import { graphBudgetSummary } from './graphBudgetSummary.js';
 import { MAP_RELATIONS, MAP_SCHEMA, codeMapKey, createCodeMapModel, mapRequest, validateMapResult } from './codeMapModel.js';
-import { createCodeMapScene } from './codeMapScene.js';
+import { createCodeMapScene, mountGraphRendererControl } from './codeMapScene.js';
 import { createCodeMapProgression } from './codeMapProgression.js';
 import { indexPresentation, indexUpdateLabel, indexPhaseLabel } from './codeIndexObserver.js';
 import { resolveCodeMapPath } from './codeMapPath.js';
@@ -352,12 +352,14 @@ export function mountCodeMapWorkbench(options) {
     if(selected&&!value.nodes.some(n=>n.id===selected))selected=null;
     if(!deferProjectionPaint){updateScene();paint();}
   }});
+  let updateRenderer;
   scene=sceneFactory({settings,mount:viewport,id:'copal-code-map-'+crypto.randomUUID(),
     onCameraTakeover:()=>stopFollowing(),onSelect:selection=>{
     if(!current())return;
     if(selection===null){stopRequestedFocus();const receipt=qualifiedReceipt();if(receipt)geometry.rememberFocus(receipt,null);retainedIntent.selection=null;selected=null;actionSerial++;actionAborter.abort();actionAborter=new AbortController();paintList();paintSelection();}
     else if(selection.authorityNamespace===codeMapKey(mapData.authority))select(selection.id);
   },onChange:value=>{if(current()){
+    updateRenderer?.(value.renderer);
     rememberSceneGeometry(value);
     const paint=value.paint;
     const receipt=qualifiedReceipt();
@@ -366,10 +368,11 @@ export function mountCodeMapWorkbench(options) {
       firstWitnessPaint={generation:receipt.head_generation,relation:paint.firstRelation,
         fromProjectionRequestMs:Math.round(paint.acknowledgedAt-projectionStartedAt)};
     }
-    rendererDiagnostic={status:value.status,requestedBackend:value.requestedBackend,backend:value.backend,
+    rendererDiagnostic={status:value.status,requestedBackend:value.requestedBackend,backend:value.backend,renderer:value.renderer,
       fallbackReason:value.fallbackReason,disposed:value.disposed,drawn:value.drawn?{...value.drawn}:null,
       density:value.density?{...value.density}:null,renderPolicy:value.renderPolicy?{...value.renderPolicy}:null,
-      acknowledgedFrame:paint?{sceneCpuMs:Number(paint.sceneCpuMs.toFixed(2)),backend:paint.backend,witnessedEdges:paint.witnessedEdges}:null,
+      acknowledgedFrame:paint?{sceneCpuMs:Number(paint.sceneCpuMs.toFixed(2)),frameCpuMs:paint.frameCpuMs,
+        backend:paint.backend,renderer:paint.renderer,witnessedEdges:paint.witnessedEdges}:null,
       firstWitnessPaint};
     if(!diagnosticPanel.hidden)renderDiagnostics();
     const renderer=value.backend==='webgl2'?'WebGL2':value.backend==='canvas2d'?'Canvas2D':'Preparing';
@@ -388,6 +391,7 @@ export function mountCodeMapWorkbench(options) {
       value.density?.mode==='binned'?`${value.density.groupedNodes} items in ${value.density.bins} bins · zoom or use Table`:
       value.density?.mode==='overflow'?`${value.density.visibleNodes}/${value.density.totalNodes} visible`:''].filter(Boolean).join(' · '));
   }}});
+  if(scene.setRenderer)updateRenderer=mountGraphRendererControl(viewOptions,scene,toolbar);
   const applyPalette=()=>{if(current()&&typeof getComputedStyle==='function')scene.setPalette?.(codeMapThemePalette(getComputedStyle(element)));};
   const themeObserver=new MutationObserver(applyPalette);
   for(const target of [document.documentElement,document.body])if(target)themeObserver.observe(target,{attributes:true,attributeFilter:['class','style']});

@@ -82,7 +82,7 @@ Python, Engine and native helpers; its menu-bar owner controls startup and Quit.
 The app is ad-hoc signed, not Developer ID signed or notarized. Install only
 macOS or Windows architectures actually offered by the release; each artifact's
 source, target and qualification receipt is authoritative. Linux release support
-remains unqualified. Docker remains unsupported legacy material.
+remains unqualified.
 
 The verified compact artwork remains in the separate
 [`v1.0.2-beta.1-artwork-compact` supporting release](https://github.com/Plaer1/open-clank/releases/tag/v1.0.2-beta.1-artwork-compact).

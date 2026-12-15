@@ -10,7 +10,7 @@ export interface Runner<A, E = never, B = never> {
   readonly cancel: Effect.Effect<void>
 }
 
-export class Cancelled extends Schema.TaggedErrorClass<Cancelled>()("RunnerCancelled", {}) {}
+export class Cancelled extends Schema.TaggedError<Cancelled>()("RunnerCancelled", {}) {}
 
 interface RunHandle<A, E> {
   id: number

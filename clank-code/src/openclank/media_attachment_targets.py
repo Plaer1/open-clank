@@ -21,6 +21,7 @@ import threading
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
+from src.openclank.provider_file_content import read_bounded_provider_file
 from src.openclank.files_facade import FilesFacadeError, ProviderContext, ProviderResource
 from src.openclank.history_capture import begin_file_capture, complete_file_capture
 from src.openclank.media_ownership import (
@@ -538,21 +539,7 @@ async def _read_source_bytes_async(source_provider: Any, context: ProviderContex
     if content.data is not None:
         data = bytes(content.data)
     elif content.path is not None:
-        def read_bounded(path: str) -> bytes:
-            chunks: list[bytes] = []
-            total = 0
-            with Path(path).open("rb") as handle:
-                while total <= _LIMIT:
-                    chunk = handle.read(min(512 * 1024, _LIMIT - total + 1))
-                    if not chunk:
-                        break
-                    chunks.append(chunk)
-                    total += len(chunk)
-                    if total > _LIMIT:
-                        break
-            return b"".join(chunks)
-
-        data = await asyncio.to_thread(read_bounded, str(content.path))
+        data = await asyncio.to_thread(read_bounded_provider_file, content, _LIMIT)
     elif content.stream is not None:
         chunks: list[bytes] = []
         total = 0

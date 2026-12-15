@@ -302,9 +302,9 @@ def lifetools_mcp_descriptor(
     copal_workspace = str(copal_workspace or "default").strip()
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", copal_workspace):
         raise ValueError("invalid Copal workspace for lifetools descriptor")
-    scope = hashlib.sha256(
-        f"{owner}\0{session_id}\0{workspace}\0{authority_workspace_id}\0{copal_workspace}".encode("utf-8")
-    ).hexdigest()[:12]
+    from src.openclank.lifetools_catalog import lifetools_server_name
+
+    server_name = lifetools_server_name(owner, session_id, workspace, authority_workspace_id, copal_workspace)
     child_env = {
         "OWNER": owner,
         "OPEN_CLANK_AUTHORITY_ACCOUNT_ID": str(authority_account_id or ""),
@@ -326,9 +326,6 @@ def lifetools_mcp_descriptor(
         "OPEN_CLANK_SESSION_MAPPING_REVISION": str(max(0, int(mapping_revision))),
         **memery_child_env(),
     }
-    from src.openclank.instance_mode import testing_server
-    if testing_server():
-        child_env["OPEN_CLANK_TESTING_BROKERS"] = "1"
     # The managed engine and its lifetools process use an owner-private data
     # directory. Stable Workspace authority, however, lives in the app's
     # canonical policy/auth stores. Project their paths explicitly so the
@@ -390,7 +387,7 @@ def lifetools_mcp_descriptor(
         mutations_enabled=bool(browser_mutations_enabled),
     ))
     return {
-        "name": f"lifetools_{scope}",
+        "name": server_name,
         "command": sys.executable,
         "args": [str(_LIFETOOLS_SERVER)],
         "env": [
@@ -817,6 +814,7 @@ class ACPBridge:
         self._managed_actor_turns: Dict[tuple[str, str, str, int, str], dict] = {}
         self._managed_actor_executions: Dict[tuple[str, str, str, int], dict] = {}
         self._direct_foreground_attachments = {}
+        self._stopped_chat_roots: set[tuple[str, str, str]] = set()
         self._managed_logging_uncertain: set[tuple[str, str, str, int]] = set()
         self._managed_finished_executions: set[tuple[str, str, str, int]] = set()
         self._managed_finished_turns: Dict[tuple[str, str, str, int, str], str] = {}
@@ -2125,6 +2123,8 @@ class ACPBridge:
             except Exception:
                 native = None
             async with self._managed_execution_lock:
+                if (prior.get('holderID'), prior.get('stableChatID'), identity["rootOperationID"]) in getattr(self, '_stopped_chat_roots', ()):
+                    raise ValueError("chat operation was stopped")
                 if (self._managed_actor_turns.get(key) is not prior or prior.get('state') != 'active'
                         or prior.get('ownerAdmissionStopped') or getattr(self, '_ownerAdmissionHolderStopped', False)):
                     raise ValueError('managed replay turn unavailable')
@@ -2340,6 +2340,8 @@ class ACPBridge:
         async with self._managed_execution_lock:
             if getattr(self, '_ownerAdmissionHolderStopped', False):
                 raise ValueError('managed execution holder stopped')
+            if (resolved['holderID'], resolved['stableChatID'], identity["rootOperationID"]) in getattr(self, '_stopped_chat_roots', ()):
+                raise ValueError("chat operation was stopped")
             prior = self._managed_actor_turns.get(key)
             if prior is None:
                 if key in self._managed_finished_turns:
@@ -6986,7 +6988,7 @@ class ACPBridge:
     async def _handle_managed_media_job_call(self, params: dict) -> dict:
         """Invoke the existing J0 owner for an exact fresh managed tool call."""
         from core.models import get_session_manager_instance
-        from src.openclank.agent_media import AgentMediaService
+        from src.openclank.agent_media import create_agent_media_service, run_agent_media_action
         from src.openclank.managed_protocol import validate_managed_method_request, validate_managed_method_result
         method = '_openclank/session/v1/media-job/call'
         unavailable = {'ok': False}
@@ -7108,51 +7110,8 @@ class ACPBridge:
                 async def session_current(candidate):
                     return (candidate.get('account_id') == account and candidate.get('session_id') == chat
                             and candidate.get('workspace_id') == workspace_id and await current())
-                async def tripo_current():
-                    if not await current(): raise ValueError('media authority changed')
-                tripo_factory=getattr(state,'tripo_agent_service_factory',None)
-                fal_factory=getattr(state,'fal_agent_service_factory',None)
-                fal_mesh_factory=getattr(state,'fal_mesh_agent_service_factory',None)
-                async def fal_mesh_current():
-                    if getattr(state,'fal_mesh_agent_service_factory',None) is not fal_mesh_factory or not await current():
-                        raise ValueError('media authority changed')
-                async def blender_current():
-                    if getattr(state,'blender_agent_service_factory',None) is not blender_factory or not await current():
-                        raise ValueError('media authority changed')
-                async def trellis_current():
-                    if getattr(state,'trellis_agent_service_factory',None) is not trellis_factory or not await current():
-                        raise ValueError('media authority changed')
-                async def hunyuan_current():
-                    if getattr(state,'hunyuan_agent_service_factory',None) is not hunyuan_factory or not await current():
-                        raise ValueError('media authority changed')
-                    return True
-                async def meshy_rig_current():
-                    if getattr(state,'meshy_rig_agent_service_factory',None) is not meshy_rig_factory or not await current():
-                        raise ValueError('media authority changed')
-                    return True
-                async def voidless_current():
-                    if getattr(state,'voidless_agent_service_factory',None) is not voidless_factory or not await current():
-                        raise ValueError('media authority changed')
-                    return True
-                async def sprite_current():
-                    if getattr(state,'sprite_agent_service_factory',None) is not sprite_factory or not await current():
-                        raise ValueError('media authority changed')
-                async def material_current():
-                    if getattr(state,'material_agent_service_factory',None) is not material_factory or not await current():
-                        raise ValueError('media authority changed')
-                service = AgentMediaService(media_service=factory(workspace=workspace_id, session_current=session_current,
-                    before_dispatch=current), provider_store=provider_store, current=current,
-                    tripo_service=(tripo_factory(workspace=workspace_id,session_current=session_current,before_dispatch=tripo_current) if callable(tripo_factory) else None),
-                    fal_service=(fal_factory(workspace=workspace_id,session_current=session_current,before_dispatch=tripo_current) if callable(fal_factory) else None),
-                    fal_mesh_service=(fal_mesh_factory(workspace=workspace_id,session_current=session_current,before_dispatch=fal_mesh_current) if callable(fal_mesh_factory) else None),
-                    material_service=(material_factory(workspace=workspace_id,session_current=session_current,before_dispatch=material_current) if callable(material_factory) else None),
-                    sprite_service=(sprite_factory(workspace=workspace_id,session_current=session_current,before_dispatch=sprite_current) if callable(sprite_factory) else None),
-                    trellis_service=(trellis_factory(workspace=workspace_id,session_current=session_current,before_dispatch=trellis_current) if callable(trellis_factory) else None),
-                    hunyuan_service=(hunyuan_factory(workspace=workspace_id,session_current=session_current,before_dispatch=hunyuan_current) if callable(hunyuan_factory) else None),
-                    meshy_rig_service=(meshy_rig_factory(workspace=workspace_id,session_current=session_current,before_dispatch=meshy_rig_current) if callable(meshy_rig_factory) else None),
-                    voidless_service=(voidless_factory(workspace=workspace_id,session_current=session_current,before_dispatch=voidless_current) if callable(voidless_factory) else None),
-                    blender_services=({**{operation:blender_factory(workspace=workspace_id,session_current=session_current,before_dispatch=blender_current,operation=operation) for operation in ('image.render','material.bake')},
-                        **{'image.render:'+variant:blender_factory(workspace=workspace_id,session_current=session_current,before_dispatch=blender_current,operation='image.render',variant=variant) for variant in ('four_heading','rig_clip')}} if callable(blender_factory) else {}))
+                service = create_agent_media_service(state=state, workspace_id=workspace_id, current=current,
+                    session_current=session_current)
                 action = args['action']
                 record = None
                 def on_reserved(job_id):
@@ -7162,11 +7121,7 @@ class ACPBridge:
                     if previous is not None and previous != job_id: raise ValueError('media reservation changed')
                     record['job_id'] = job_id
                 async def execute():
-                    if action == 'profiles': return await service.profiles(authority=authority, operation=args.get('operation'))
-                    if action == 'inspect': return {'inspection':await service.inspect(authority=authority, **{k:args[k] for k in ('operation','inputs','parameters')})}
-                    if action == 'submit':
-                        return await service.submit(authority=authority, on_reserved=on_reserved, **{k:args[k] for k in ('operation','profile_id','inputs','parameters','destination')})
-                    return await service.action(authority=authority, job_id=args['job_id'], action=action)
+                    return await run_agent_media_action(service, args, authority, on_reserved=on_reserved)
                 async with self._managed_execution_lock:
                     if self._managed_actor_turns.get(key) is not entry or entry.get('state') != 'active': return unavailable
                     calls = entry.setdefault('mediaJobCalls', {})
@@ -9112,8 +9067,13 @@ class ACPBridge:
         if not chat_id:
             return
         from src.openclank.transcript_projection import assert_directory_execution_active
+        from src.openclank.native_turn_state import native_history_transferred
         try:
-            assert_directory_execution_active(chat_id, owner)
+            state = assert_directory_execution_active(chat_id, owner)
+            if native_history_transferred(state):
+                from src.openclank.agent_supervisor import AgentSupervisorAdmissionError
+                raise AgentSupervisorAdmissionError("HISTORY_RUNTIME_CHANGED", "Continue this conversation in the native runtime",
+                                                   phase="admission", retryable=False, status=409)
         except KeyError:
             if not allow_absent:
                 raise
@@ -9603,6 +9563,72 @@ class ACPBridge:
                 authority_workspace_id=authority_workspace_id,
             )
 
+    async def _resume_mapped_session(self, chat, target, workspace, servers, binding, entry):
+        """Recover only at pre-prompt admission and only for this exact durable binding."""
+        from src.openclank.agent_supervisor import AgentSupervisorAdmissionError
+        from src.openclank.native_session_recovery import NativeActorUnavailable, NativeExecutionUnsettled
+        from src.openclank.transcript_projection import get_managed_binding
+        failure = AgentSupervisorAdmissionError(
+            "SESSION_RESUME_FAILED", "The agent could not reopen this conversation. Its history is preserved.",
+            phase="resume")
+        try:
+            pending = getattr(self, "_native_history_transfer_pending", None)
+            try:
+                unfinished = pending is not None and pending(target)
+            except (OSError, ValueError) as exc:
+                raise failure from exc
+            if unfinished:
+                # A previous process may have committed the native import before
+                # acknowledging it. Verify the full receipt before even resuming.
+                raise RPCError(-32603, "Native history transfer requires verification")
+            return await self._client.resume_session(target, workspace, mcp_servers=servers)
+        except (RPCError, TransportError) as error:
+            recover = getattr(self, "_recover_native_session", None)
+            if recover is None:
+                raise
+            if isinstance(error, RPCError) and error.session_missing and error.data.get("sessionId", target) != target:
+                raise failure from error
+            if not isinstance(error, RPCError) or not (error.session_missing or error.code == -32603):
+                error.phase = "resume"
+                raise
+            async with self._durable_session_map.async_chat_admission_lock(chat):
+                def current():
+                    return (self._durable_session_map.lookup(chat) == entry
+                            and binding.get("owner") == self._owner and binding.get("stableChatID") == chat
+                            and binding.get("engineSessionID") == target and binding.get("physicalCwd") == workspace
+                            and binding.get("mappingRevision") == entry.get("revision")
+                            and binding.get("transition") is None
+                            and get_managed_binding(chat, owner=self._owner) == binding)
+                try:
+                    disposition = await self._durable_session_map._guarded_async_call(
+                        recover, target, workspace, current, chat)
+                except NativeExecutionUnsettled as exc:
+                    raise AgentSupervisorAdmissionError(
+                        "AGENT_PRIOR_EXECUTION_UNSETTLED",
+                        "A prior agent run has unconfirmed work. Review its activity before continuing this chat.",
+                        phase="resume", retryable=False) from exc
+                except NativeActorUnavailable as exc:
+                    raise AgentSupervisorAdmissionError(
+                        "AGENT_ACTOR_REGISTRATION_UNAVAILABLE",
+                        "The agent could not register the main actor for this conversation. No prompt was sent.",
+                        phase="resume") from exc
+                except Exception as exc:
+                    raise failure from exc
+                if disposition == "missing":
+                    raise AgentSupervisorAdmissionError(
+                        "SESSION_HISTORY_UNAVAILABLE",
+                        "The agent could not locate the original session history. The existing chat is preserved.",
+                        phase="resume") from error
+                if disposition != "restored" or not current():
+                    raise failure from error
+                try:
+                    return await self._client.resume_session(target, workspace, mcp_servers=servers)
+                except (RPCError, TransportError) as retry_error:
+                    if isinstance(retry_error, RPCError) and retry_error.session_missing:
+                        raise failure from retry_error
+                    retry_error.phase = "resume"
+                    raise
+
     async def _ensure_session_locked(
         self,
         odysseus_session: str,
@@ -9832,7 +9858,8 @@ class ACPBridge:
             *(extra_mcp_servers or []),
         ]
         try:
-            result = await self._client.resume_session(target, resume_cwd, mcp_servers=mcp_servers)
+            result = await self._resume_mapped_session(
+                odysseus_session, target, resume_cwd, mcp_servers, persisted_binding, target_entry)
         except RPCError as e:
             if not e.session_missing:
                 raise
@@ -9860,9 +9887,9 @@ class ACPBridge:
                 extra_mcp_servers=extra_mcp_servers,
                 with_agent_tools=False,
                 with_memory=with_memory,
-                copal_workspace=copal_workspace,
-                authority_workspace_id=authority_workspace_id,
-                memory_workspace_id=str((self._session_context.get(target) or {}).get("managed_binding", {}).get("memoryWorkspaceID") or chat_workspace()),
+                copal_workspace=persisted_copal,
+                authority_workspace_id=persisted_authority,
+                memory_workspace_id=persisted_memory,
                 publish_handshake=False,
             )
             try:
@@ -9873,10 +9900,10 @@ class ACPBridge:
                         owner if owner is not None else self._owner,
                         previous_binding=previous_binding,
                         cwd=resume_cwd,
-                        authority_workspace_id=authority_workspace_id,
+                        authority_workspace_id=persisted_authority,
                         memory_enabled=with_memory,
-                        copal_workspace=copal_workspace,
-                        memory_workspace_id=str((self._session_context.get(target) or {}).get("managed_binding", {}).get("memoryWorkspaceID") or chat_workspace()),
+                        copal_workspace=persisted_copal,
+                        memory_workspace_id=persisted_memory,
                         expected_current=expected_candidate_current,
                         expected_mapping_revision=expected_candidate_mapping_revision,
                     )
@@ -9893,19 +9920,19 @@ class ACPBridge:
                     odysseus_session,
                     owner if owner is not None else self._owner,
                     physical_cwd=resume_cwd,
-                    authority_workspace_id=authority_workspace_id,
+                    authority_workspace_id=persisted_authority,
                     memory_enabled=with_memory,
                     engine_aliases=list(self._session_map_entry(odysseus_session).get("aliases", [])),
                     map_revision=self._map_revisions_for_chat(odysseus_session)[0],
                     mapping_revision=self._map_revisions_for_chat(odysseus_session)[1],
-                    copal_workspace=copal_workspace,
+                    copal_workspace=persisted_copal,
                 )
                 await self.resume_session(
                     odysseus_session,
                     new_id,
                     with_memory=with_memory,
-                    copal_workspace=copal_workspace,
-                    authority_workspace_id=authority_workspace_id,
+                    copal_workspace=persisted_copal,
+                    authority_workspace_id=persisted_authority,
                 )
                 self._finalize_admitted_session(new_id)
             except Exception:
@@ -9921,8 +9948,8 @@ class ACPBridge:
                             odysseus_session,
                             winner,
                             with_memory=with_memory,
-                            copal_workspace=copal_workspace,
-                            authority_workspace_id=authority_workspace_id,
+                            copal_workspace=persisted_copal,
+                            authority_workspace_id=persisted_authority,
                         )
                         return winner
                     async with self._durable_session_map.async_chat_admission_lock(odysseus_session) as guard:
@@ -10960,6 +10987,14 @@ class ACPBridge:
             memory_read_allowed=personal_context_allowed,
             _factory_no_digest=lambda: factory_digest_absent.__setitem__(0, True),
         )
+        if not auxiliary and envelope.get("interaction_policy", "interactive") == "interactive":
+            from src.permission_mode import permission_mode_for_owner
+
+            if permission_mode_for_owner(owner if owner is not None else self._owner) == "auto":
+                directive = ("Proceed independently when you have enough information. "
+                             "Ask the user when their answer would materially change your next step.")
+                base_system = str(envelope.get("system_prompt") or "").rstrip()
+                envelope["system_prompt"] = f"{base_system}\n\n{directive}" if base_system else directive
         if trusted_block:
             # T6: endorsed guidance rides the persona seam to TRUE system
             # tier (mimo applies envelope.system_prompt as PromptInput.system).
@@ -11348,6 +11383,9 @@ class ACPBridge:
         # Issue inside the retained prompt task so refusal follows the same
         # cleanup path as every other prompt failure.
         async def _issue_prompt():
+            self._assert_host_directory_execution_active(
+                odysseus_session, owner if owner is not None else self._owner, allow_absent=True,
+            )
             if connector_guard is not None:
                 from src.openclank.connector_turns import ConnectorTurnGuard
                 if type(connector_guard) is not ConnectorTurnGuard:
@@ -11410,7 +11448,8 @@ class ACPBridge:
                     if isinstance(e, ConnectorTurnConflict):
                         error = {"code": "CONNECTOR_AUTHORITY_STALE", "error": "Connector authority changed before prompt issue", "status": 409, "retryable": False}
                     else:
-                        error = {"error": str(e), "status": 500}
+                        from src.model_dispatch import agent_error_payload
+                        error = agent_error_payload(e)
                     yield f'event: error\ndata: {json.dumps(error)}\n\n'
                 # Only a forwarded error with an independently verified final Native
                 # witness can bind the saved Host error. Prompt failure itself is
@@ -12346,9 +12385,9 @@ def _mimo_tool_policy(envelope: dict) -> dict[str, bool]:
     python_denied = 'python' in set(map(str,envelope.get('disabled_tools') or ())) or 'python' in set(map(str,envelope.get('hidden_tools') or ()))
     if python_denied or allowed is not None:
         policy['lifetools_*_python_kernel'] = not python_denied and 'python' in set(map(str,allowed or ()))
-    # Native OpenCode file/search/process tools are never the authority lane.
-    # Server-minted brokered_file_tools selectively re-enable only the private
-    # lifetools adapters after current AgentScope projection.
+    # File and search tools use the private LifeTools adapters after the
+    # server projects a current AgentScope. The managed bash tool performs
+    # its own host admission and interactive command approval.
     from src.tool_security import SCOPED_FILE_TOOLS, STRICT_NATIVE_MIMO_TOOLS
 
     for native_name in STRICT_NATIVE_MIMO_TOOLS:
@@ -12356,10 +12395,16 @@ def _mimo_tool_policy(envelope: dict) -> dict[str, bool]:
     brokered = set(map(str, envelope.get("brokered_file_tools") or ())) & set(SCOPED_FILE_TOOLS)
     explicitly_disabled = set(map(str, envelope.get("disabled_tools") or ()))
     explicitly_allowed = None if allowed is None else set(map(str, allowed or ()))
+    policy["bash"] = (
+        (envelope.get("account_shell_enabled", bool(envelope.get("authority_workspace_id"))) is True)
+        and not ({"bash", "shell"} & (explicitly_disabled | set(envelope.get("hidden_tools") or ())))
+        and (explicitly_allowed is None or "bash" in explicitly_allowed)
+    )
     for public_name in SCOPED_FILE_TOOLS:
         enabled = (
             public_name in brokered
             and public_name not in explicitly_disabled
+            and public_name not in (envelope.get("hidden_tools") or ())
             and (explicitly_allowed is None or public_name in explicitly_allowed)
         )
         policy[f"lifetools_*_{public_name}"] = enabled
@@ -12372,6 +12417,14 @@ def _mimo_tool_policy(envelope: dict) -> dict[str, bool]:
     if allowed_memory is not None:
         memory_surfaces &= allowed_memory
     policy["memory"] = bool(memory_surfaces) and "memory" not in denied_memory
+    # The public ask_user capability is implemented by the engine's question tool.
+    # Set its effective policy after forced aliases so background work cannot ask.
+    question_names = {"ask_user", "question"}
+    if (envelope.get("interaction_policy") == "fail_on_interaction"
+            or question_names & (explicitly_disabled | set(envelope.get("hidden_tools") or ()))):
+        policy["question"] = False
+    elif explicitly_allowed is not None:
+        policy["question"] = bool(question_names & explicitly_allowed)
     policy["frankenmemory_*"] = False
     return policy
 
@@ -12578,16 +12631,6 @@ class QuestionHandler:
             or context.get("interaction_policy") == "fail_on_interaction"
         ):
             return {"rejected": True}
-        # Permission mode "auto": questions never block the turn — the worker
-        # gets the standard rejection and proceeds on its own judgment.
-        try:
-            from src.permission_mode import suppresses_questions
-
-            if suppresses_questions(owner):
-                logger.info("question suppressed by owner permission mode (auto)")
-                return {"rejected": True}
-        except Exception:
-            pass
         projection = {}
         if not incognito:
             from src.openclank.transcript_projection import get_projection

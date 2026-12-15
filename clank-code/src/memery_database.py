@@ -17,6 +17,13 @@ from pathlib import Path
 from src.runtime_paths import resolve_memery_worker
 
 
+def _database_path(database_path: str) -> str:
+    # Atomic desktops and macOS can expose a home or data directory through an alias.
+    # Keep the leaf intact so the native owner can still check the database file itself.
+    path = Path(database_path).expanduser().absolute()
+    return str(path.parent.resolve() / path.name)
+
+
 def prepare_memery_database(database_path: str | None = None) -> str:
     """Initialize a fresh store or admit current data using the configured native owner.
 
@@ -26,7 +33,7 @@ def prepare_memery_database(database_path: str | None = None) -> str:
     if database_path is None:
         from src.constants import FM_DB_PATH
         database_path = FM_DB_PATH
-    path = os.path.abspath(os.path.expanduser(database_path))
+    path = _database_path(database_path)
     command = resolve_memery_worker().path
     env = dict(os.environ, OPEN_CLANK_MEMERY_DB_PATH=path, FM_DB_PATH=path)
     env.pop('FM_STORE_PROFILE', None)
@@ -554,13 +561,21 @@ def resolve_memory_store_profile(database_path: str | None = None) -> str:
     if database_path is None:
         from src.constants import FM_DB_PATH
         database_path = FM_DB_PATH
-    path = os.path.abspath(os.path.expanduser(database_path))
+    path = _database_path(database_path)
 
     configured = os.environ.get('OPENCLANK_MEMORY_STORE_PROFILE')
+    if configured is not None and configured not in _KNOWN_PROFILES:
+        raise RuntimeError('unknown memory store profile')
+    if os.path.exists(path):
+        profile = _detect_existing_profile(path)
+        if configured is not None and configured != profile:
+            raise RuntimeError(f'memory store profile mismatch: configured {configured}, existing {profile}')
+        os.environ['OPENCLANK_MEMORY_STORE_PROFILE'] = profile
+        return profile
+    if _store_companions_present(path):
+        raise RuntimeError(f'memory store profile unavailable: stray companion file(s) at {path} with no main database')
     if configured is not None:
-        if configured not in _KNOWN_PROFILES:
-            raise RuntimeError('unknown memory store profile')
-        if configured in ('guarded-v17', 'guarded-v18') and not os.path.exists(path) and not _store_companions_present(path):
+        if configured in ('guarded-v17', 'guarded-v18'):
             _prepare_fresh_guarded_v18(path)
             os.environ['OPENCLANK_MEMORY_STORE_PROFILE'] = 'guarded-v18'
             return 'guarded-v18'
@@ -568,12 +583,8 @@ def resolve_memory_store_profile(database_path: str | None = None) -> str:
 
     if not sys.platform.startswith('linux'):
         profile = 'legacy-v16'
-    elif not os.path.exists(path):
-        if _store_companions_present(path):
-            raise RuntimeError(f'memory store profile unavailable: stray companion file(s) at {path} with no main database')
+    else:
         _prepare_fresh_guarded_v18(path)
         profile = 'guarded-v18'
-    else:
-        profile = _detect_existing_profile(path)
     os.environ['OPENCLANK_MEMORY_STORE_PROFILE'] = profile
     return profile

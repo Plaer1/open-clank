@@ -1,5 +1,7 @@
 # Pause and inspect a call
 
+A function call temporarily needs its own place to store arguments and local variables. A debugger calls this a frame. When main calls bump, pausing inside bump lets you see the current call and the caller waiting for it.
+
 - A debugger pauses at breakpoints and displays active frames/locals. Optimized variables may be transformed or unavailable; debugging can change timing.
 - Canonical source, save-as `toy.c`:
 

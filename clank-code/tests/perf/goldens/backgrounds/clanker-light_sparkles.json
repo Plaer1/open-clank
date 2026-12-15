@@ -1,0 +1,45 @@
+{
+ "name": "clanker-light__sparkles",
+ "reviewed": true,
+ "reviewNote": "Parent, 2026-12-07: capture viewed on a contact sheet (faint dark patterns also contrast-boosted); drawn and recognisable as this pattern. Anchors the preimage look.",
+ "capture": {
+  "theme": "clanker-light",
+  "pattern": "sparkles",
+  "viewport": "1280x800",
+  "seeds": [
+   20261206,
+   77
+  ],
+  "settleMs": 2500,
+  "samplesPerSeed": 3,
+  "sampleGapMs": 700
+ },
+ "statistics": {
+  "width": 1280,
+  "height": 800,
+  "ground": "#f3eedb",
+  "tint": "#f1ebd9",
+  "dominant": [
+   {
+    "colour": "#ffeedd",
+    "share": 0.999
+   },
+   {
+    "colour": "#eeeedd",
+    "share": 0.001
+   }
+  ],
+  "coverage": 0.00714,
+  "strength": 0.02983,
+  "edgeDensity": 0.00155,
+  "meanLuminance": 0.93205
+ },
+ "tolerances": {
+  "groundDistance": 8,
+  "tintDistance": 16,
+  "coverage": 0.00214,
+  "strength": 0.0102,
+  "edgeDensity": 0.00105,
+  "meanLuminance": 0.01
+ }
+}

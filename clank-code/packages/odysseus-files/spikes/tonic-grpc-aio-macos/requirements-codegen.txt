@@ -1,3 +1,2 @@
--r requirements-runtime.txt
-grpcio-tools==1.83.0
+-r ../../../../requirements-grpc-codegen.txt
 

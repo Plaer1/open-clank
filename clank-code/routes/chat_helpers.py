@@ -7,7 +7,7 @@ import os
 import re
 import time
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from core.models import ChatMessage
 from core.database import SessionLocal
@@ -180,6 +180,8 @@ class ChatContext:
     # agent's private context. This is not emitted to the browser.
     uploaded_files: list = field(default_factory=list)
     general_hex_snapshot: dict = field(default_factory=dict)
+    foreground_context: list[str] = field(default_factory=list)
+    web_lookup_prepared: bool = False
 
 
 # ── Helpers ────────────────────────────────────────────────────────────── #
@@ -394,6 +396,7 @@ async def preprocess(
     auto_opened_docs: Optional[list] = None,
     allow_tool_preprocessing: bool = True,
     structured_resources: bool = False,
+    native_document_mode: str | None = None,
     root_operation_id: Optional[str] = None,
     provider_grant_id: Optional[str] = None,
     auth_manager=None,
@@ -416,6 +419,7 @@ async def preprocess(
             root_operation_id=root_operation_id,
             provider_grant_id=provider_grant_id,
             auth_manager=auth_manager,
+            **({"native_document_mode": native_document_mode} if native_document_mode else {}),
             **extra,
         )
     )
@@ -498,6 +502,7 @@ def add_user_message(
     channel_guard=None,
     tui_guard=None,
     buddy_help: str | None = None,
+    client_turn_id: str | None = None,
 ):
     """Add user message to session history and update session name.
     Incognito messages must not mutate persistent session history, even in
@@ -509,6 +514,8 @@ def add_user_message(
         user_meta["attachments"] = preprocessed.attachment_meta
     if root_operation_id:
         user_meta["root_operation_id"] = root_operation_id
+        if client_turn_id:
+            user_meta["client_turn_id"] = client_turn_id
     if model_request_options is not None:
         user_meta["model_request_options"] = dict(model_request_options)
     if deliverable_appearance is not None:
@@ -581,6 +588,7 @@ async def build_chat_context(
     agent_mode: bool = False,
     allow_tool_preprocessing: bool = True,
     structured_resources: bool = False,
+    native_document_mode: str | None = None,
     root_operation_id: Optional[str] = None,
     origin_admission=None,
     model_request_options: Optional[dict] = None,
@@ -593,6 +601,8 @@ async def build_chat_context(
     channel_guard=None,
     tui_guard=None,
     buddy_help: str | None = None,
+    client_turn_id: str | None = None,
+    before_user_message: Callable[[], None] | None = None,
 ) -> ChatContext:
     """Build the full context (preface + messages) for an LLM call.
 
@@ -624,10 +634,14 @@ async def build_chat_context(
         auto_opened_docs=auto_opened_docs,
         allow_tool_preprocessing=allow_tool_preprocessing,
         structured_resources=structured_resources,
+        native_document_mode=native_document_mode,
         root_operation_id=root_operation_id,
         provider_grant_id=provider_grant_id,
-        auth_manager=getattr(request.app.state,'auth_manager',None),
+        auth_manager=getattr(getattr(getattr(request, "app", None), "state", None), "auth_manager", None),
     )
+
+    if before_user_message is not None:
+        before_user_message()
 
     # Add user message to history. Nobody/incognito uses a request-local
     # transcript store instead of session history so stale saved chats cannot
@@ -656,13 +670,14 @@ async def build_chat_context(
                 channel_guard=channel_guard,
                 tui_guard=tui_guard,
                 **({"buddy_help": buddy_help} if buddy_help else {}),
+                **({"client_turn_id": client_turn_id} if client_turn_id else {}),
             )
         else:
             # Retain the long-standing helper call shape for non-chat callers
             # and test adapters that do not participate in managed operations.
             add_user_message(
                 sess, chat_handler, preprocessed, incognito=False,
-                model_request_options=model_request_options,
+                **({"model_request_options": model_request_options} if model_request_options is not None else {}),
             )
 
     # Fire events
@@ -780,6 +795,12 @@ async def build_chat_context(
     # Build messages. In Nobody/incognito mode, never read saved session
     # history: the session id may be a temporary wrapper or, in buggy clients, a
     # stale normal session id. Only the ephemeral incognito transcript is safe.
+    foreground_context = [entry["content"] for entry in preface if entry.get("role") == "user"
+                          and isinstance(entry.get("content"), str) and entry["content"].strip()]
+    web_lookup_prepared = any(
+        (entry.get("metadata") or {}).get("source") in {"web search results", "prefetched search context"}
+        for entry in preface
+    )
     messages = preface + (_incognito_messages(session_id) if incognito else sess.get_context_messages())
 
     # Current date/time — injected as a standalone *user*-role context message
@@ -795,6 +816,7 @@ async def build_chat_context(
         try:
             from src.user_time import current_datetime_context_message
             _dt_msg = current_datetime_context_message()
+            foreground_context.append(_dt_msg["content"])
             if messages and messages[-1].get("role") == "user":
                 messages.insert(len(messages) - 1, _dt_msg)
             else:
@@ -866,6 +888,8 @@ async def build_chat_context(
         auto_opened_docs=auto_opened_docs,
         uploaded_files=uploaded_files,
         general_hex_snapshot=general_hex_snapshot,
+        foreground_context=foreground_context,
+        web_lookup_prepared=web_lookup_prepared,
     )
 
 
@@ -1079,6 +1103,7 @@ def save_assistant_response(
     do_research: bool = False,
     tool_events: list = None,
     incognito: bool = False,
+    native_reply=None,
 ):
     """Add assistant response to session history.
 
@@ -1138,7 +1163,11 @@ def save_assistant_response(
     if incognito:
         _append_incognito_message(session_id, "assistant", _content, md)
         return None
-    sess.add_message(ChatMessage("assistant", _content, metadata=md))
+    message = ChatMessage("assistant", _content, metadata=md)
+    if native_reply is not None:
+        sess.add_message(message, native_reply=native_reply)
+    else:
+        sess.add_message(message)
 
     from core.database import update_session_last_accessed
     update_session_last_accessed(session_id)

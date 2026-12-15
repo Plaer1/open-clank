@@ -50,6 +50,7 @@ from src.openclank.files_facade import (
     ProviderResource,
     SORT_KEYS,
 )
+from src.openclank.provider_file_content import read_bounded_provider_file
 from src.openclank.history_client import HistoryClient, HistoryClientError
 from src.openclank.files_service_client import history_binding_for
 from src.published_files import PublishedFileService
@@ -197,9 +198,9 @@ def _path_content(
     path: str | Path,
     etag: str | None = None,
 ) -> ProviderContent:
-    resolved = Path(path).resolve()
+    path = Path(path)
     try:
-        current = os.stat(resolved, follow_symlinks=False)
+        current = os.stat(path, follow_symlinks=False)
     except OSError as exc:
         raise FilesFacadeError("resource content is unavailable", code="resource_unavailable") from exc
     if not stat_module.S_ISREG(current.st_mode):
@@ -208,7 +209,7 @@ def _path_content(
         origin_id=origin_id,
         filename=filename,
         media_type=media_type or "application/octet-stream",
-        path=resolved,
+        path=path,
         size=int(current.st_size),
         modified_unix_ms=int(current.st_mtime_ns // 1_000_000),
         etag=etag,
@@ -486,20 +487,7 @@ class CopalFilesProvider:
         if content.data is not None:
             data = bytes(content.data)
         elif content.path is not None:
-            def read_bounded(path: str | Path) -> bytes:
-                chunks: list[bytes] = []
-                total = 0
-                with Path(path).open("rb") as handle:
-                    while total <= limit:
-                        chunk = handle.read(min(512 * 1024, limit - total + 1))
-                        if not chunk:
-                            break
-                        chunks.append(chunk)
-                        total += len(chunk)
-                        if total > limit:
-                            break
-                return b"".join(chunks)
-            data = await asyncio.to_thread(read_bounded, content.path)
+            data = await asyncio.to_thread(read_bounded_provider_file, content, limit)
         elif content.stream is not None:
             chunks: list[bytes] = []
             total = 0
@@ -1264,7 +1252,8 @@ class CopalFilesProvider:
             except CopalBridgeError as exc:
                 raise FilesFacadeError("Copal resource is unavailable", code="resource_unavailable") from exc
             name = str(asset.get("name") or metadata.get("name") or "asset")
-            return _confined_path_content(
+            return await asyncio.to_thread(
+                _confined_path_content,
                 origin_id,
                 filename=_download_name(name),
                 media_type=mimetypes.guess_type(name)[0] or "application/octet-stream",
@@ -1998,19 +1987,20 @@ class FilesImagesProvider:
                 FilesImageResource.kind == "image",
                 FilesImageResource.is_active.is_(True),
             ).one_or_none()
-            row = (managed.id, managed.locator) if managed is not None else None
+            row = (managed.locator, managed.mime_type) if managed is not None else None
         finally:
             db.close()
         if not row:
             raise FilesFacadeError("Files image is unavailable", code="resource_unavailable")
-        stored_name = _safe_gallery_storage_name(managed.locator)
+        locator, mime_type = row
+        stored_name = _safe_gallery_storage_name(locator)
         if stored_name is None:
             raise FilesFacadeError("Files image resource is unavailable", code="resource_unavailable")
         try:
             path = self.image_resolver(stored_name)
         except Exception as exc:
             raise FilesFacadeError("Files image is unavailable", code="resource_unavailable") from exc
-        media_type = managed.mime_type or mimetypes.guess_type(stored_name)[0] or "application/octet-stream"
+        media_type = mime_type or mimetypes.guess_type(stored_name)[0] or "application/octet-stream"
         return _path_content(
             origin_id,
             filename=_download_name(stored_name),

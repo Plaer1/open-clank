@@ -1,1 +1,1 @@
-Show 3+2+1+0=6, n a nonnegative integer, and decreasing distance to zero.
+The calls expand to 3 + sum_to(2), then 3 + 2 + sum_to(1), then 3 + 2 + 1 + sum_to(0). The base case returns 0, giving a total of 6. Each call on a positive integer gets one step closer to zero. Subtracting 1 from a negative integer takes it farther away.

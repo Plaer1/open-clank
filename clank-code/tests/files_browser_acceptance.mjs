@@ -11,12 +11,15 @@ import { fileURLToPath } from 'node:url';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const localPython = path.join(repo, 'venv', 'bin', 'python');
 const python = process.env.PYTHON || (fs.existsSync(localPython) ? localPython : 'python3');
+const chromiumCandidates = [process.env.OPEN_CLANK_CHROME_BIN, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome'].filter(Boolean);
+const chrome = chromiumCandidates.find(candidate => fs.existsSync(candidate));
+if (!chrome) { process.stdout.write(JSON.stringify({ skipped: 'Chrome/Chromium unavailable' }) + '\n'); process.exit(0); }
 
 let staticServer;
 let base = process.argv[2] ? process.argv[2].replace(/\/$/, '') : '';
 if (!base) {
   const staticPort = await new Promise((resolve, reject) => { const server = net.createServer(); server.once('error', reject); server.listen(0, '127.0.0.1', () => { const selected = server.address().port; server.close(() => resolve(selected)); }); });
-  staticServer = spawn(python, ['-m', 'http.server', String(staticPort), '--bind', '127.0.0.1'], { cwd: process.cwd(), stdio: 'ignore' });
+  staticServer = spawn(python, ['-m', 'http.server', String(staticPort), '--bind', '127.0.0.1'], { cwd: repo, stdio: 'ignore' });
   base = `http://127.0.0.1:${staticPort}`;
 }
 const port = await new Promise((resolve, reject) => {
@@ -28,9 +31,6 @@ const port = await new Promise((resolve, reject) => {
   });
 });
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'openclank-files-'));
-const chromiumCandidates = [process.env.OPEN_CLANK_CHROME_BIN, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome'].filter(Boolean);
-const chrome = chromiumCandidates.find(candidate => fs.existsSync(candidate));
-if (!chrome) { process.stdout.write(JSON.stringify({ skipped: 'Chrome/Chromium unavailable' }) + '\n'); process.exit(0); }
 const chromium = spawn(chrome, [
   '--headless=new', '--no-sandbox', '--disable-gpu',
   `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank',
@@ -87,55 +87,69 @@ try {
   await command('Page.enable');
   await command('Runtime.enable');
   await command('Page.navigate', { url: `${base}/login` });
-  await waitFor("document.readyState === 'complete'", 'login origin');
+  await waitFor(`location.origin === ${JSON.stringify(base)} && document.readyState === 'complete'`, 'login origin');
   await evaluate(`(async () => {
-    window.__fileRequests = [];
-    window.confirm = () => true;
-    window.fetch = async (input, options = {}) => {
-      const url = String(input);
-      const method = options.method || 'GET';
-      window.__fileRequests.push({ url, method, body: options.body || '' });
-      if (url.includes('/api/documents/library')) return new Response(JSON.stringify({ documents: [], total: 0, languages: {}, session_count: 0 }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-      if (url.includes('/api/files/library')) return new Response(JSON.stringify({ files: [{ id: 'f'.repeat(32), kind: 'published', filename: 'clänk pack.zip', mime_type: 'application/zip', size: 4096, source: 'agent', created_at: new Date().toISOString(), active_grant_count: 1, audiences: ['owner'], next_expiry: null }], total: 1 }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-      if (url.includes('/grants')) return new Response(JSON.stringify({ download_url: '/api/files/download/new-token', audience: 'public' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-      if (url.includes('/revoke') || method === 'DELETE') return new Response(JSON.stringify({ revoked: 1, deleted: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-      return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    window.__publishedRequests = [];
+    window.__publishedDownloads = [];
+    const originalClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.href.includes('/api/files-v1/content/')) {
+        window.__publishedDownloads.push({ href: this.getAttribute('href'), filename: this.download });
+        return;
+      }
+      return originalClick.call(this);
     };
-    const library = await import('/static/js/documentLibrary.js?files-acceptance=1');
-    const noop = () => {};
-    library.initLibrary({ apiBase: '', esc: value => String(value).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])), getDocs: () => new Map(), isOpen: () => false, createDocument: noop, loadDocument: noop, switchToDoc: noop, openPanel: noop, addDocToTabs: noop, syncDocIndicator: noop });
-    library.openLibrary();
+    const json = data => new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } });
+    const libraryRoot = { id: 'library', ref: 'rr1.library', provider: 'library', kind: 'provider_root', name: 'Library', capabilities: ['stat', 'children'] };
+    const published = { id: 'published', ref: 'rr1.published', provider: 'library', kind: 'virtual_folder', name: 'Downloads', capabilities: ['stat', 'children'], provenance: { view: 'published' } };
+    const archive = {
+      id: 'published-file', ref: 'rr1.published-file', provider: 'library', kind: 'file',
+      name: 'clänk pack.zip', size: 4096, mime_type: 'application/zip', capabilities: ['stat', 'download'],
+      download_url: '/api/files-v1/content/rr1.published-file?purpose=download', provenance: { domain: 'published' },
+    };
+    const realFetch = window.fetch.bind(window);
+    window.fetch = async (input, options = {}) => {
+      const { pathname } = new URL(String(input), location.href);
+      if (!pathname.startsWith('/api/')) return realFetch(input, options);
+      const body = options.body ? JSON.parse(options.body) : null;
+      window.__publishedRequests.push({ pathname, body });
+      if (pathname === '/api/auth/status') return json({ configured: true, authenticated: true, username: 'owner', account_id: 'account-owner', is_admin: true });
+      if (pathname === '/api/copal/status') return json({ account_id: 'account-owner', storage_namespace: 'fixture-owner' });
+      if (pathname === '/api/copal/documents') return json({ docs: [] });
+      if (pathname === '/api/files-v1/roots') return json({ entries: [libraryRoot], providers: { library: { available: true } } });
+      if (pathname === '/api/files-v1/children') return json({ entries: body?.parent_ref === libraryRoot.ref ? [published] : body?.parent_ref === published.ref ? [archive] : [] });
+      if (pathname === '/api/files-v1/places' || pathname === '/api/files-v1/workspaces') return json({ entries: [] });
+      return json({});
+    };
+    const library = await import('/static/js/documentLibrary.js');
+    library.openLibrary({ tab: 'published' });
   })()`);
-  await waitFor("document.querySelector('.doclib-published-file')", 'published file card');
+  await waitFor("document.querySelector('#copal-notes-modal [data-files-body]')?.textContent.includes('clänk pack.zip')", 'published file in Editor Files');
 
   const initial = await evaluate(`(() => ({
-    tab: document.querySelector('[data-doclib-tab="documents"]').textContent.trim(),
-    title: document.querySelector('[data-doclib-panel="documents"] h2').textContent.trim(),
-    filename: document.querySelector('.doclib-published-file .memory-item-title').textContent.trim(),
-    meta: document.querySelector('.doclib-published-file .memory-item-meta').textContent,
-    actionsLabel: document.querySelector('.doclib-published-file .memory-item-btn').getAttribute('aria-label'),
+    title: document.querySelector('[data-files-path]').textContent.trim(),
+    filename: document.querySelector('.files-entry-name')?.textContent.trim(),
+    standalone: !!document.querySelector('#files-window, .files-window:not(.files-embedded), #doclib-modal'),
+    requestedCollection: window.__publishedRequests.some(request => request.body?.parent_ref === 'rr1.published'),
   }))()`);
-  assert.equal(initial.tab, 'Files');
-  assert.match(initial.title, /^Files/);
+  assert.equal(initial.title, 'Clanker home / Downloads');
   assert.equal(initial.filename, 'clänk pack.zip');
-  assert.match(initial.meta, /4\.0 KB · owner/);
-  assert.match(initial.actionsLabel, /clänk pack\.zip/);
+  assert.equal(initial.standalone, false);
+  assert.equal(initial.requestedCollection, true);
+  await evaluate("document.querySelector('.files-entry').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))");
+  await waitFor("window.__publishedDownloads.length === 1", 'authorized published file download');
+  assert.deepEqual(await evaluate("window.__publishedDownloads[0]"), {
+    href: `${base}/api/files-v1/content/rr1.published-file?purpose=download`, filename: 'clänk pack.zip',
+  });
 
-  await evaluate("document.querySelector('.doclib-published-file .memory-item-btn').click()");
-  const actions = await evaluate("[...document.querySelectorAll('._lib-dd .dropdown-item-compact span:last-child')].map(node => node.textContent)");
-  assert.deepEqual(actions.slice(0, 5), ['Download', 'Copy owner link', 'Copy public link', 'Break links', 'Delete']);
-  await evaluate("[...document.querySelectorAll('._lib-dd .dropdown-item-compact')].find(node => node.textContent.includes('Break links')).click()");
-  await waitFor("window.__fileRequests.some(request => request.url.endsWith('/revoke') && request.method === 'POST')", 'revoke request');
-
-  await evaluate("document.querySelector('.doclib-published-file .memory-item-btn').click()");
-  await evaluate("[...document.querySelectorAll('._lib-dd .dropdown-item-compact')].find(node => node.textContent.includes('Delete')).click()");
-  await waitFor("window.__fileRequests.some(request => request.url.endsWith('/api/files/' + 'f'.repeat(32)) && request.method === 'DELETE')", 'delete request');
-
-  process.stdout.write(JSON.stringify({ initial, actions, lifecycle: 'pass' }) + '\n');
+  process.stdout.write(JSON.stringify({ initial, download: 'opaque-facade' }) + '\n');
 } finally {
   if (socket) socket.close();
-  chromium.kill('SIGTERM');
-  await new Promise(resolve => chromium.once('exit', resolve));
+  if (chromium.exitCode === null && chromium.signalCode === null) {
+    const exited = new Promise(resolve => chromium.once('exit', resolve));
+    chromium.kill('SIGTERM');
+    await exited;
+  }
   if (staticServer) staticServer.kill('SIGTERM');
   fs.rmSync(profile, { recursive: true, force: true });
 }

@@ -3,7 +3,7 @@ use crate::catalog::{CatalogResult, LoreRef};
 use crate::operations::{unique_context, HistoryCoordinator};
 use bytes::Bytes;
 use lore_storage::{Address, Context, Partition};
-use redb::{ReadableTable, TableDefinition, WriteTransaction};
+use redb::{ReadableDatabase, ReadableTable, TableDefinition, WriteTransaction};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::ops::Bound::{Excluded, Included};
@@ -29,7 +29,7 @@ struct Component {
     ready: bool,
 }
 
-fn prefix(account: &str) -> String { format!("{:x}:", Sha256::digest(account.as_bytes())) }
+fn prefix(account: &str) -> String { format!("{}:", hex::encode(Sha256::digest(account.as_bytes()))) }
 
 fn key(account: &str, change: &str, digest: &str, resource: &str) -> CatalogResult<String> {
     if [change, digest, resource.strip_prefix("resource-").unwrap_or("")].iter().any(|s| s.len() != 64 || !s.bytes().all(|v| v.is_ascii_hexdigit())) {
@@ -68,7 +68,7 @@ impl HistoryCoordinator {
         let policy = policies.capture_for(account);
         if policies.revision != policy_revision || !policy.enabled || !policy.memery_evidence
             || bytes.len() > MAX_SIZE || !self.retained_analysis(account, change)?
-            || format!("{:x}", Sha256::digest(&bytes)) != digest {
+            || hex::encode(Sha256::digest(&bytes)) != digest {
             return Err("component capture unavailable".into());
         }
         if self.component_row(&key)?.is_some_and(|v| v.ready && v.size == bytes.len()) { return Ok(()); }
@@ -122,7 +122,7 @@ impl HistoryCoordinator {
             let start = cursor.as_deref().map(Excluded).unwrap_or(Included(prefix.as_str()));
             let end = format!("{prefix}~");
             let table = read.open_table(COMPONENTS)?;
-            let rows = table.range::<&str>((start, Excluded(end.as_str())))?.take(4)
+            let rows = table.range((start, Excluded(end.as_str())))?.take(4)
                 .map(|row| -> CatalogResult<_> { let (k, v) = row?;
                     Ok((k.value().to_owned(), serde_json::from_slice::<Component>(v.value())?)) })
                 .collect::<CatalogResult<Vec<_>>>()?;

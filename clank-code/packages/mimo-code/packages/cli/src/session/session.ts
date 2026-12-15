@@ -72,17 +72,41 @@ export function isDefaultTitle(title: string) {
 
 type SessionRow = typeof SessionTable.$inferSelect
 
-export function fromRow(row: SessionRow): Info {
+// Columns of the "brief" list view. It leaves out the per-session JSON payloads:
+// `prompt` holds the full system prompt (tens of KB per session), and listing every
+// session with it blocks this process for the whole read and serialization.
+const briefColumns = {
+  id: SessionTable.id,
+  slug: SessionTable.slug,
+  project_id: SessionTable.project_id,
+  workspace_id: SessionTable.workspace_id,
+  directory: SessionTable.directory,
+  parent_id: SessionTable.parent_id,
+  context_from: SessionTable.context_from,
+  context_watermark: SessionTable.context_watermark,
+  title: SessionTable.title,
+  title_source: SessionTable.title_source,
+  title_revision: SessionTable.title_revision,
+  version: SessionTable.version,
+  summary_additions: SessionTable.summary_additions,
+  summary_deletions: SessionTable.summary_deletions,
+  summary_files: SessionTable.summary_files,
+  time_created: SessionTable.time_created,
+  time_updated: SessionTable.time_updated,
+  time_compacting: SessionTable.time_compacting,
+  time_archived: SessionTable.time_archived,
+}
+type BriefRow = Pick<SessionRow, keyof typeof briefColumns>
+
+function fromBriefRow(row: BriefRow) {
   const summary =
     row.summary_additions !== null || row.summary_deletions !== null || row.summary_files !== null
       ? {
           additions: row.summary_additions ?? 0,
           deletions: row.summary_deletions ?? 0,
           files: row.summary_files ?? 0,
-          diffs: row.summary_diffs ?? undefined,
         }
       : undefined
-  const revert = row.revert ?? undefined
   return {
     id: row.id,
     slug: row.slug,
@@ -97,15 +121,24 @@ export function fromRow(row: SessionRow): Info {
     titleRevision: row.title_revision,
     version: row.version,
     summary,
-    revert,
-    permission: row.permission ?? undefined,
-    prompt: row.prompt ? PromptConfig.parse(row.prompt) : undefined,
     time: {
       created: row.time_created,
       updated: row.time_updated,
       compacting: row.time_compacting ?? undefined,
       archived: row.time_archived ?? undefined,
     },
+  }
+}
+
+export function fromRow(row: SessionRow): Info {
+  const base = fromBriefRow(row)
+  const revert = row.revert ?? undefined
+  return {
+    ...base,
+    summary: base.summary ? { ...base.summary, diffs: row.summary_diffs ?? undefined } : undefined,
+    revert,
+    permission: row.permission ?? undefined,
+    prompt: row.prompt ? PromptConfig.parse(row.prompt) : undefined,
   }
 }
 
@@ -258,6 +291,12 @@ export class TitleConflictError extends Error {
   override readonly name = "TitleConflictError"
   constructor(readonly current: TitleSnapshot) { super("Title changed by another writer") }
   toObject() { return { name: this.name, data: { current: this.current } } }
+}
+export const IdConflict = z.object({ name: z.literal("SessionIdConflictError"), data: z.object({ sessionID: SessionID.zod }) })
+export class IdConflictError extends Error {
+  override readonly name = "SessionIdConflictError"
+  constructor(readonly sessionID: SessionID) { super(`Session ${sessionID} already exists`) }
+  toObject() { return { name: this.name, data: { sessionID: this.sessionID } } }
 }
 export const SetTitleInput = z.object({ sessionID: SessionID.zod, title: ManualTitle, expectedRevision: Info.shape.titleRevision }).strict()
 export type SetTitleInput = z.infer<typeof SetTitleInput>
@@ -434,10 +473,10 @@ export const getUsage = (input: {
   }
   const inputTokens = safe(input.usage.inputTokens ?? 0)
   const outputTokens = safe(input.usage.outputTokens ?? 0)
-  const reasoningTokens = safe(input.usage.outputTokenDetails?.reasoningTokens ?? input.usage.reasoningTokens ?? 0)
+  const reasoningTokens = safe(input.usage.outputTokenDetails?.reasoningTokens ?? 0)
 
   const cacheReadInputTokens = safe(
-    input.usage.inputTokenDetails?.cacheReadTokens ?? input.usage.cachedInputTokens ?? 0,
+    input.usage.inputTokenDetails?.cacheReadTokens ?? 0,
   )
   const cacheWriteInputTokens = safe(
     Number(
@@ -614,12 +653,6 @@ export const layer: Layer.Layer<Service, never, Bus.Service | Storage.Service | 
       prompt?: PromptConfig
     }) {
       const ctx = yield* InstanceState.context
-      // Rows are inserted without a conflict clause; fail with the id rather than a
-      // raw primary-key error from the projection.
-      if (input.id) {
-        const taken = yield* db((d) => d.select({ id: SessionTable.id }).from(SessionTable).where(eq(SessionTable.id, input.id!)).get())
-        if (taken) throw new Error(`Session ${input.id} already exists`)
-      }
       const result: Info = {
         id: SessionID.descending(input.id),
         slug: Slug.create(),
@@ -642,7 +675,16 @@ export const layer: Layer.Layer<Service, never, Bus.Service | Storage.Service | 
       }
       log.info("created", result)
 
-      yield* Effect.sync(() => SyncEvent.run(Event.Created, { sessionID: result.id, info: result }))
+      yield* Effect.sync(() => {
+        const insert = () => SyncEvent.run(Event.Created, { sessionID: result.id, info: result })
+        if (!input.id) return insert()
+        // Hold the write lock through projection so racing hosts receive the same typed conflict.
+        Database.transaction((tx) => {
+          const taken = tx.select({ id: SessionTable.id }).from(SessionTable).where(eq(SessionTable.id, result.id)).get()
+          if (taken) throw new IdConflictError(result.id)
+          insert()
+        }, { behavior: "immediate" })
+      })
 
       yield* actorReg.register({
         sessionID: result.id,
@@ -1448,6 +1490,8 @@ export function* listGlobal(input?: {
   search?: string
   limit?: number
   archived?: boolean
+  // "brief" omits `prompt`, `permission`, `revert` and `summary.diffs`; the default stays full.
+  view?: "full" | "brief"
 }) {
   const conditions: SQL[] = []
 
@@ -1471,19 +1515,16 @@ export function* listGlobal(input?: {
   }
 
   const limit = input?.limit ?? 100
+  const where = conditions.length > 0 ? and(...conditions) : undefined
+  const order = [desc(SessionTable.time_updated), desc(SessionTable.id)]
 
-  const rows = Database.use((db) => {
-    const query =
-      conditions.length > 0
-        ? db
-            .select()
-            .from(SessionTable)
-            .where(and(...conditions))
-        : db.select().from(SessionTable)
-    return query.orderBy(desc(SessionTable.time_updated), desc(SessionTable.id)).limit(limit).all()
-  })
+  const sessions: Info[] = Database.use((db) =>
+    input?.view === "brief"
+      ? db.select(briefColumns).from(SessionTable).where(where).orderBy(...order).limit(limit).all().map(fromBriefRow)
+      : db.select().from(SessionTable).where(where).orderBy(...order).limit(limit).all().map(fromRow),
+  )
 
-  const ids = [...new Set(rows.map((row) => row.project_id))]
+  const ids = [...new Set(sessions.map((session) => session.projectID))]
   const projects = new Map<string, ProjectInfo>()
 
   if (ids.length > 0) {
@@ -1503,8 +1544,8 @@ export function* listGlobal(input?: {
     }
   }
 
-  for (const row of rows) {
-    const project = projects.get(row.project_id) ?? null
-    yield { ...fromRow(row), project }
+  for (const session of sessions) {
+    const project = projects.get(session.projectID) ?? null
+    yield { ...session, project }
   }
 }

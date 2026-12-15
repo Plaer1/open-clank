@@ -1,5 +1,7 @@
 # Recover after a denied tool proposal
 
+If a file tool returns “access denied,” the assistant has learned something about its access but nothing about the contents of the file. It can explain what is missing or ask you to supply a permitted copy.
+
 - A model proposes; the harness validates scope and executes an allowed request. Tool results become context, not changed weights.
 - This is a complete fictional trace, not a live read. The catalogue is already supplied.
 

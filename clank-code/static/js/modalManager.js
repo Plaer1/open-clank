@@ -31,6 +31,9 @@ import { previewZoneAt, clearPreview, snapModalToZone, isAppletMaximized, toggle
 import { suspendDock, resumeDock, clearRightDock, applyEdgeDock } from './modalSnap.js';
 import { dismissOrRemove } from './escMenuStack.js';
 import { nextToolWindowZ } from './toolWindowZOrder.js';
+import { frameTask } from './frameTask.js';
+import { FEEL, smoothing } from './interactionFeel.js';
+import { MAX_FRAME_STEP_MS } from './graphics/scene-owner.js';
 
 const _state = new Map(); // id -> { restoreFn, closeFn, railBtnId, isMinimized, restoreMinHeight }
 
@@ -306,7 +309,7 @@ function _renderDock() {
     }
     // Shared IDs cover built-ins; custom registrants can still pass path-d or complete
     // <svg>...</svg> markup (custom registrants like FX popups).
-    const iconHtml = hasUiIcon(meta.icon) ? uiIcon(meta.icon, 14)
+    const iconHtml = meta.titleEmoji ? '' : hasUiIcon(meta.icon) ? uiIcon(meta.icon, 14)
       : (typeof meta.icon === 'string' && meta.icon.includes('<'))
       ? meta.icon
       : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${meta.icon}"/></svg>`;
@@ -315,6 +318,12 @@ function _renderDock() {
       <span class="minimized-dock-label">${meta.label}</span>
       <span class="minimized-dock-x" title="Close">${uiIcon("close", 12)}</span>
     `;
+    if (meta.titleEmoji) {
+      const icon = document.createElement('span');
+      icon.textContent = meta.titleEmoji;
+      icon.setAttribute('aria-hidden', 'true');
+      chip.prepend(icon);
+    }
     chip.addEventListener('click', (e) => {
       if (chip._wasDragging) { chip._wasDragging = false; return; }
       if (e.target.closest('.minimized-dock-x')) {
@@ -385,7 +394,7 @@ function _trashBurst() {
   const z = document.getElementById('dock-trash-zone');
   if (!z) return;
   z.classList.add('dropping');
-  setTimeout(() => { z.classList.remove('dropping'); }, 360);
+  setTimeout(() => { z.classList.remove('dropping'); }, FEEL.trashDropMs);
 }
 
 // Place the X on the opposite vertical half from the chip so the user always
@@ -409,7 +418,7 @@ function _positionTrashZoneOpposite(z, chipTop, chipHeight) {
 // • Mobile free-floating chips → free-drag puck (drag UP to the trash zone to close).
 // • Desktop middle chips → reorder within the dock (FLIP magnetic slide)
 // • Desktop edge chips (or single chip) → drag the entire dock as a unit
-const LONG_PRESS_MS = 380;
+const LONG_PRESS_MS = FEEL.chipLongPressMs;
 
 function _detachToFreeDrag(chip, dock, chipStartLeft, chipStartTop) {
   if (chip.parentElement === dock) {
@@ -490,30 +499,34 @@ function _initChainPhysics(grabbedChip, dock, startX, startY) {
     // Seed the trail direction with the original layout direction (chips
     // were arranged left-to-right; chain at rest points right).
     trailDirX: 1, trailDirY: 0,
-    raf: 0, overTrash: false,
+    loop: null, overTrash: false,
   };
 }
 
-function _stepChain(state, trashZone, captureRadius) {
-  const HEAD_EASE = 0.85;
+// deltaMs is the time since the previous step. The eases are time constants
+// (interactionFeel.js), so the chain moves the same at any refresh rate.
+function _stepChain(state, trashZone, captureRadius, deltaMs = 1000 / 60) {
+  // Dead-zone speed is measured per 60 Hz frame, as it was tuned.
+  const HEAD_SPEED_PER_FRAME = 0.85;
+  const HEAD_EASE = smoothing(deltaMs, FEEL.chainHeadTau);
   // Followers use critically-damped easing (direct lerp, no velocity) rather
   // than spring + damp — springs oscillate when chasing a moving target, and
   // with a chain of 3+ each link amplifies the wobble.
-  const FOLLOWER_EASE = 0.32;
+  const FOLLOWER_EASE = smoothing(deltaMs, FEEL.chainFollowerTau);
   // Trail direction tracks the head's RECENT movement (smoothed). Reversing
   // direction mid-drag flips the trail; pausing keeps the last orientation.
   // Seeded with the original horizontal layout in _initChainPhysics so the
   // chain has a sensible direction even before the first frame.
   const head = state.links[state.grabbedIdx];
-  const hVx = (state.targetX - head.x) * HEAD_EASE;
-  const hVy = (state.targetY - head.y) * HEAD_EASE;
+  const hVx = (state.targetX - head.x) * HEAD_SPEED_PER_FRAME;
+  const hVy = (state.targetY - head.y) * HEAD_SPEED_PER_FRAME;
   const vMag = Math.hypot(hVx, hVy);
   // Dead zone — micro-velocities from finger drift don't reorient the trail.
   // Only intentional, sustained motion updates direction.
   if (vMag > 2.0) {
     const nx = -hVx / vMag;
     const ny = -hVy / vMag;
-    const EASE = 0.12;
+    const EASE = smoothing(deltaMs, FEEL.chainTrailTau);
     state.trailDirX += (nx - state.trailDirX) * EASE;
     state.trailDirY += (ny - state.trailDirY) * EASE;
   }
@@ -616,7 +629,7 @@ function _wireChipDrag(chip, dock) {
         longPressVisual = setTimeout(() => {
           longPressVisual = null;
           chip.classList.add('chip-long-press');
-        }, 180);
+        }, FEEL.chipLongPressCueMs);
         longPressTimer = setTimeout(() => {
           longPressTimer = null;
           if (dragging) return; // chain already engaged
@@ -626,7 +639,7 @@ function _wireChipDrag(chip, dock) {
           _chipPositions.set(chip.dataset.modalId, { left: chipStartLeft, top: chipStartTop });
           _saveDockState();
           chip._wasDragging = true;
-          setTimeout(() => { chip._wasDragging = false; }, 350);
+          setTimeout(() => { chip._wasDragging = false; }, FEEL.chipClickGuardMs);
           if (navigator.vibrate) { try { navigator.vibrate(15); } catch {} }
         }, LONG_PRESS_MS);
       } else if (isFree) {
@@ -644,7 +657,7 @@ function _wireChipDrag(chip, dock) {
         longPressVisual = setTimeout(() => {
           longPressVisual = null;
           chip.classList.add('chip-long-press');
-        }, 180);
+        }, FEEL.chipLongPressCueMs);
         longPressTimer = setTimeout(() => {
           longPressTimer = null;
           if (dragging) return; // committed to move-dock already
@@ -659,7 +672,7 @@ function _wireChipDrag(chip, dock) {
           // Suppress the trailing click so this hold doesn't immediately
           // restore/minimize the modal under the finger.
           chip._wasDragging = true;
-          setTimeout(() => { chip._wasDragging = false; }, 350);
+          setTimeout(() => { chip._wasDragging = false; }, FEEL.chipClickGuardMs);
           if (navigator.vibrate) { try { navigator.vibrate(15); } catch {} }
         }, LONG_PRESS_MS);
       }
@@ -692,7 +705,7 @@ function _wireChipDrag(chip, dock) {
     // Touch fingers drift a few pixels even on a "still" tap, so the touch
     // threshold is generous — otherwise a tap-to-restore reads as a drag
     // and the click gets eaten when the chain settles.
-    const DRAG_THRESHOLD = (e.pointerType === 'touch' || window.innerWidth <= 768) ? 14 : 5;
+    const DRAG_THRESHOLD = (e.pointerType === 'touch' || window.innerWidth <= 768) ? FEEL.chipDragSlopTouchPx : FEEL.chipDragSlopPx;
     if (!dragging && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
     if (!dragging) {
       dragging = true;
@@ -708,13 +721,17 @@ function _wireChipDrag(chip, dock) {
       } else if (dragMode === 'chain') {
         chainState = _initChainPhysics(chip, dock, startX, startY);
         if (chainState) {
-          const stepLoop = () => {
+          let lastStep = 0;
+          const loop = frameTask((time) => {
             if (!chainState) return;
-            _stepChain(chainState, trashZone, CAPTURE_RADIUS);
+            const delta = lastStep ? Math.min(MAX_FRAME_STEP_MS, Math.max(0, time - lastStep)) : 1000 / 60;
+            lastStep = time;
+            _stepChain(chainState, trashZone, CAPTURE_RADIUS, delta);
             overTrash = chainState.overTrash;
-            chainState.raf = requestAnimationFrame(stepLoop);
-          };
-          chainState.raf = requestAnimationFrame(stepLoop);
+            loop.request();
+          });
+          chainState.loop = loop;
+          loop.request();
         } else {
           // Init failed for some reason — fall back to move-dock so the
           // user's gesture isn't dropped on the floor.
@@ -868,7 +885,7 @@ function _wireChipDrag(chip, dock) {
       return;
     }
     if (dragMode === 'chain' && chainState) {
-      cancelAnimationFrame(chainState.raf);
+      chainState.loop?.cancel();
       const state = chainState;
       chainState = null;
       if (state.overTrash && dragging) {
@@ -1004,7 +1021,7 @@ function _wireChipDrag(chip, dock) {
 // `unregister` — built-in labels stay for the lifetime of the page.
 const _customLabelIds = new Set();
 
-export function register(id, { restoreFn, closeFn, railBtnId, sidebarBtnId, label, icon } = {}) {
+export function register(id, { restoreFn, closeFn, railBtnId, sidebarBtnId, label, icon, titleEmoji } = {}) {
   // railBtnId can be a single id or an array; we accept both rail and sidebar separately too.
   const btnIds = [];
   if (railBtnId) btnIds.push(...(Array.isArray(railBtnId) ? railBtnId : [railBtnId]));
@@ -1052,7 +1069,7 @@ export function register(id, { restoreFn, closeFn, railBtnId, sidebarBtnId, labe
   // _LABELS table. Track the id so `unregister` can drop the entry
   // and avoid an unbounded-growth leak (v2 review HIGH-3).
   if (label || icon) {
-    _LABELS[id] = { label: label || id, icon: icon || '' };
+    _LABELS[id] = { label: label || id, icon: icon || '', titleEmoji };
     _customLabelIds.add(id);
   }
   // If a docked window was minimized and its chip was closed, reopen the
@@ -1360,7 +1377,14 @@ function _scanAndWire() {
     injectMinimizeButton(modal, id);
   }
 }
-const _scanTimer = typeof document !== 'undefined' ? setInterval(_scanAndWire, 1000) : null;
+// The scan repeats once a second on the frame clock's wake timer; it does not
+// run while the tab is hidden. _autoWireScan.cancel() stops it.
+const AUTO_WIRE_SCAN_MS = 1000;
+export const _autoWireScan = typeof document !== 'undefined' ? frameTask(() => {
+  _scanAndWire();
+  _autoWireScan.request(performance.now() + AUTO_WIRE_SCAN_MS);
+}) : null;
+_autoWireScan?.request(performance.now() + AUTO_WIRE_SCAN_MS);
 // First scan after DOM ready. Keep the module importable by non-DOM
 // renderer tests; the timer and observers are browser-only wiring.
 if (typeof document !== 'undefined' && document.readyState !== 'loading') {

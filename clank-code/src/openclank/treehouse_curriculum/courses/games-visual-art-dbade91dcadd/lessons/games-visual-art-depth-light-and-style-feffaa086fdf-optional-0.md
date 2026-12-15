@@ -1,1 +1,1 @@
-The answer distinguishes projection from cues and gives a concrete tradeoff such as measuring tile distances versus conveying distance.
+A consistent tile size can make distances easier to count in an orthographic view. Perspective can make distance more apparent through changes of size. In either drawing, overlapping objects and cast shadows can suggest depth.

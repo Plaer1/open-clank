@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "request_id": "00000000000000000000000000000002",
+  "ok": true,
+  "event": "question_request",
+  "payload": {
+    "session_id": "fixture-session",
+    "run_id": "fixture-run",
+    "turn_id": "fixture-turn",
+    "sequence": 1,
+    "question_id": "que_g0000000000000001ABCdef123",
+    "questions": [
+      {
+        "header": "Input",
+        "question": "Pick one",
+        "options": [
+          {"label": "Yes", "description": "Continue"},
+          {"label": "No", "description": "Stop"}
+        ]
+      }
+    ]
+  }
+}

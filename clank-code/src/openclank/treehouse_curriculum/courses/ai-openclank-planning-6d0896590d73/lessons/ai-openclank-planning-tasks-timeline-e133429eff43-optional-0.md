@@ -1,1 +1,3 @@
-Create a clearly labeled test task in your own workspace, assign an explicit date/timezone, and locate its identity in the supported Timeline/Calendar projection. Verify one date change against the same record. No reminder, invitation or external send is required.
+Create a clearly named test task in your workspace with an explicit date and time zone. Look for the same task ID in the available planning views.
+
+Change the date once and check it against the same saved record. The exercise requires only the task.

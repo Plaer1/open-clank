@@ -1,3 +1,3 @@
-For each layer compute source×0.5 + destination×0.5.
+For each half-opaque layer, add half its color to half the color already drawn.
 
-If you claim transparent draws commute, calculate one channel in both orders.
+Work through the red channel in both orders and check how much of the first layer survives the second.

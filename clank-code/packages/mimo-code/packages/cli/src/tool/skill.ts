@@ -8,11 +8,14 @@ import { Skill, type InvocationDenial, type InvocationMode } from "../skill"
 import { BuiltinWorkflow } from "../workflow/builtin"
 import * as Tool from "./tool"
 import { renderSkillContent } from "./skill-content"
+import { nativeInstalledSkills } from "@/openclank-runtime/native-skills"
 import { previewToolOutput } from "./preview"
 import DESCRIPTION from "./skill.txt"
 
 const Parameters = z.object({
   name: z.string().describe("The name of the skill from available_skills"),
+  reference: z.string().min(1).max(512).optional()
+    .describe("Read one exact reference listed by an installed published skill."),
   domain: z.object({block_id:z.string().min(1).refine(value=>value===value.trim() && Buffer.byteLength(value,"utf8")<=512 && Buffer.from(value,"utf8").toString("utf8")===value),revision:z.number().int().positive().safe()}).strict().optional()
     .describe("Optional exact recorded domain reference; it is revalidated on load and does not grant access."),
   invocation: z
@@ -59,7 +62,7 @@ function resolveMode(params: { name: string; invocation?: "model" | "explicit" }
   return bound ? "explicit" : "model"
 }
 
-export const SkillTool = Tool.define(
+export const SkillTool = Tool.define<typeof Parameters, Tool.Metadata, Skill.Service | Ripgrep.Service | Agent.Service>(
   "skill",
   Effect.gen(function* () {
     const skill = yield* Skill.Service
@@ -72,7 +75,26 @@ export const SkillTool = Tool.define(
       execute: (params: z.infer<typeof Parameters>, ctx: Tool.Context) =>
         Effect.gen(function* () {
           const mode = resolveMode(params, ctx)
-          const result = yield* skill.getForInvocation(params.name, mode)
+          let result = yield* skill.getForInvocation(params.name, mode)
+          if (!result.ok && result.reason === "not_found") {
+            yield* skill.reload()
+            result = yield* skill.getForInvocation(params.name, mode)
+          }
+          const installed = nativeInstalledSkills(ctx)
+          if (installed && (!result.ok || !result.info.bundled)) {
+            const items = yield* Effect.promise(() => installed.list(mode === "explicit" ? params.name : undefined))
+            const candidates = items.filter((item) => item.name === params.name || item.aliases?.includes(params.name))
+            if (candidates.length === 1) {
+              const item = candidates[0]!
+              if (params.domain && !item.domainRefs?.some(ref => ref.block_id === params.domain!.block_id && ref.revision === params.domain!.revision)) {
+                throw new Error(`Skill "${params.name}" is unavailable for the requested domain.`)
+              }
+              yield* ctx.ask({ permission: "skill", patterns: [item.name], always: [item.name], metadata: {} })
+              const output = yield* Effect.promise(() => installed.load(item, mode === "explicit", params.reference, params.domain))
+              return { title: `Loaded skill: ${item.name}`, output, metadata: { skillID: item.skillID, revision: item.revision } }
+            }
+          }
+          if (params.reference !== undefined) throw new Error("The requested published skill reference is unavailable.")
           if (!result.ok) {
             // A common miss: the name is a built-in WORKFLOW, not a skill (e.g.
             // the user said "run the naming workflow"). Redirect instead of

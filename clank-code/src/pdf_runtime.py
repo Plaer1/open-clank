@@ -9,7 +9,7 @@ PDF_VIEWER_PYMUPDF_MISSING = (
 def load_pymupdf_for_pdf_viewer():
     """Return the PyMuPDF module, or raise a user-facing setup hint."""
     try:
-        import fitz  # PyMuPDF, optional
+        import pymupdf as fitz  # PyMuPDF, optional
     except ImportError as exc:
         raise RuntimeError(PDF_VIEWER_PYMUPDF_MISSING) from exc
     return fitz

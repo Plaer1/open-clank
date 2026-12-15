@@ -10,7 +10,7 @@ const log = Log.create({ service: "plugin.codex" })
 
 const CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
 const ISSUER = "https://auth.openai.com"
-const CODEX_API_BASE = "https://chatgpt.com/backend-api/codex"
+export const CODEX_API_BASE = "https://chatgpt.com/backend-api/codex"
 const CODEX_API_ENDPOINT = `${CODEX_API_BASE}/responses`
 const CODEX_MODELS_ENDPOINT = "https://chatgpt.com/backend-api/codex/models?client_version=1.0.0"
 const OAUTH_POLLING_SAFETY_MARGIN_MS = 3000
@@ -133,6 +133,7 @@ async function refreshAccessToken(refreshToken: string, signal?: AbortSignal | n
   const response = await fetch(`${ISSUER}/oauth/token`, {
     method: "POST",
     signal,
+    redirect: "error",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       grant_type: "refresh_token",
@@ -146,8 +147,7 @@ async function refreshAccessToken(refreshToken: string, signal?: AbortSignal | n
   return response.json()
 }
 
-/** Managed Open Clank refresh exchange. Persistence and concurrency fencing
- * are deliberately owned by the ACP host lease, not this adapter. */
+/** Managed Open Clank refresh exchange. The host lease owns persistence and concurrency. */
 export async function refreshCodexOAuthCredential(
   credential: Auth.Oauth,
   signal?: AbortSignal | null,

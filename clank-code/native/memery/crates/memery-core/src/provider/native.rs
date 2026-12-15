@@ -978,22 +978,22 @@ impl NativeProvider {
     pub fn reset_fence_host_source(&self, owner:&str, workspace:&str, job_id:&str, source:&crate::repository::HostArchiveSourceRef, policy:&str, operation:&str, reset:&crate::repository::ResetFenceBinding) -> Result<crate::repository::HostArchiveProjectionReceipt,String> {
         let sqlite=self.store.as_sqlite().ok_or("host source fence requires SQLite")?;
         let mut conn=sqlite.conn.lock().map_err(|_|"host source store unavailable")?;
-        let mut budget=crate::repository::ResetFenceBudget::install(&conn);
-        let mut repository=crate::repository::V2Repository::new(&mut conn).map_err(|e|e.to_string())?;
+        let repository=crate::repository::V2Repository::new(&mut conn).map_err(|e|e.to_string())?;
+        let mut budget=repository.reset_fence_budget();
         repository.reset_fence_host_source(owner,workspace,job_id,source,policy,operation,reset,&mut budget).map_err(|e|e.to_string())
     }
     pub fn reset_fence_observation_origin(&self, owner:&str, workspace:&str, authority:&crate::repository::ObservationOriginAuthority, source:&crate::repository::HostArchiveSourceRef, operation:&str, reset:&crate::repository::ResetFenceBinding) -> Result<crate::repository::HostArchiveProjectionReceipt,String> {
         let sqlite=self.store.as_sqlite().ok_or("host observation fence requires SQLite")?;
         let mut conn=sqlite.conn.lock().map_err(|_|"host source store unavailable")?;
-        let mut budget=crate::repository::ResetFenceBudget::install(&conn);
-        let mut repository=crate::repository::V2Repository::new(&mut conn).map_err(|e|e.to_string())?;
+        let repository=crate::repository::V2Repository::new(&mut conn).map_err(|e|e.to_string())?;
+        let mut budget=repository.reset_fence_budget();
         repository.reset_fence_observation_origin(owner,workspace,authority,source,operation,reset,&mut budget).map_err(|e|e.to_string())
     }
     pub fn read_reset_host_fence(&self, owner:&str, workspace:&str, job:Option<(&str,&str)>, authority:Option<&crate::repository::ObservationOriginAuthority>, source:&crate::repository::HostArchiveSourceRef, reset:&crate::repository::ResetFenceBinding) -> Result<crate::repository::HostArchiveProjectionReceipt,String> {
         let sqlite=self.store.as_sqlite().ok_or("host fence proof requires SQLite")?;
         let mut conn=sqlite.conn.lock().map_err(|_|"host fence proof unavailable")?;
-        let mut budget=crate::repository::ResetFenceBudget::install(&conn);
-        let mut repository=crate::repository::V2Repository::new(&mut conn).map_err(|e|e.to_string())?;
+        let repository=crate::repository::V2Repository::new(&mut conn).map_err(|e|e.to_string())?;
+        let mut budget=repository.reset_fence_budget();
         repository.read_reset_host_fence(owner,workspace,job,authority,source,reset,&mut budget).map_err(|e|e.to_string())
     }
     pub fn fence_observation_origin(&self, owner:&str, workspace:&str, authority:&crate::repository::ObservationOriginAuthority,
@@ -1169,8 +1169,8 @@ impl NativeProvider {
         let sqlite=self.store.as_sqlite().ok_or("selective ingest requires SQLite")?;
         let profile=sqlite.guarded_pair_profile().map_err(|_|"selective ingest profile unavailable")?;
         let mut conn=sqlite.conn.lock().map_err(|_|"selective ingest unavailable")?;
-        let mut budget=crate::repository::ResetFenceBudget::install(&conn);
         let tx=conn.transaction_with_behavior(rusqlite::TransactionBehavior::Deferred).map_err(|e|e.to_string())?;
+        let mut budget=crate::repository::ResetFenceBudget::install(&tx);
         crate::store::sqlite::SqliteStore::selective_ingest_lifecycle_preflight(&tx,owner,Some(account),false,&mut budget)?;
         let mut selection=crate::repository::classify_s05_ingest(&tx,owner,Some(account),&mut budget).map_err(|_|"selective ingest unavailable")?;
         let database:String=tx.query_row("SELECT value FROM fm_meta WHERE key='database_id'",[],|r|r.get(0)).map_err(|_|"selective ingest unavailable")?;
@@ -1189,7 +1189,7 @@ impl NativeProvider {
         crate::store::sqlite::SqliteStore::bind_selective_ingest_snapshot(&mut selection,&snapshot)?;
         if selection.binding_sha256!=expected {return Err("selective ingest snapshot changed".into());}
         let value=crate::repository::selective_ingest_view::selective_ingest_private_view(owner,account,&selection).map_err(|_|"selective ingest projection unavailable")?;
-        tx.commit().map_err(|e|e.to_string())?;drop(budget);drop(conn);
+        drop(budget);tx.commit().map_err(|e|e.to_string())?;drop(conn);
         if sqlite.guarded_pair_profile().map_err(|_|"selective ingest profile unavailable")?!=profile {return Err("selective ingest profile changed".into());}
         Ok(value)
     }
@@ -1203,15 +1203,15 @@ impl NativeProvider {
     pub fn reset_fence_assistant_interpretation(&self,request:&crate::repository::AssistantInterpretationFenceRequest,reset:&crate::repository::ResetFenceBinding)->Result<String,String> {
         let sqlite=self.store.as_sqlite().ok_or("paired reset requires SQLite")?;
         let mut conn=sqlite.conn.lock().map_err(|_|"paired reset unavailable")?;
-        let mut budget=crate::repository::ResetFenceBudget::install(&conn);
-        let mut repository=crate::repository::V2Repository::new(&mut conn).map_err(|e|e.to_string())?;
+        let repository=crate::repository::V2Repository::new(&mut conn).map_err(|e|e.to_string())?;
+        let mut budget=repository.reset_fence_budget();
         repository.reset_fence_assistant_interpretation(request,reset,&mut budget).map_err(|e|e.to_string())
     }
     pub fn read_reset_assistant_fence(&self,request:&crate::repository::AssistantInterpretationFenceRequest,reset:&crate::repository::ResetFenceBinding)->Result<String,String> {
         let sqlite=self.store.as_sqlite().ok_or("paired reset requires SQLite")?;
         let mut conn=sqlite.conn.lock().map_err(|_|"paired reset unavailable")?;
-        let mut budget=crate::repository::ResetFenceBudget::install(&conn);
-        let mut repository=crate::repository::V2Repository::new(&mut conn).map_err(|e|e.to_string())?;
+        let repository=crate::repository::V2Repository::new(&mut conn).map_err(|e|e.to_string())?;
+        let mut budget=repository.reset_fence_budget();
         repository.read_reset_assistant_fence(request,reset,&mut budget).map_err(|e|e.to_string())
     }
     /// Host-private source projection only; callers provide fresh host authority.
@@ -1243,15 +1243,15 @@ impl NativeProvider {
     pub fn fence_queued_origin_reset(&self, owner:&str, workspace:&str, source:&crate::repository::QueuedArchiveSourceRef, reset:&crate::repository::ResetFenceBinding) -> Result<serde_json::Value,String> {
         let sqlite=self.store.as_sqlite().ok_or("queued fence requires SQLite")?;
         let mut conn=sqlite.conn.lock().map_err(|_|"queued fence store unavailable")?;
-        let mut budget=crate::repository::ResetFenceBudget::install(&conn);
-        let mut repository=crate::repository::V2Repository::new(&mut conn).map_err(|e|e.to_string())?;
+        let repository=crate::repository::V2Repository::new(&mut conn).map_err(|e|e.to_string())?;
+        let mut budget=repository.reset_fence_budget();
         repository.fence_queued_origin_reset(owner,workspace,source,reset,&mut budget).map_err(|e|e.to_string())
     }
     pub fn read_queued_reset_fence(&self, owner:&str, workspace:&str, source:&crate::repository::QueuedArchiveSourceRef, reset:&crate::repository::ResetFenceBinding) -> Result<serde_json::Value,String> {
         let sqlite=self.store.as_sqlite().ok_or("queued fence proof requires SQLite")?;
         let mut conn=sqlite.conn.lock().map_err(|_|"queued fence proof unavailable")?;
-        let mut budget=crate::repository::ResetFenceBudget::install(&conn);
-        let mut repository=crate::repository::V2Repository::new(&mut conn).map_err(|e|e.to_string())?;
+        let repository=crate::repository::V2Repository::new(&mut conn).map_err(|e|e.to_string())?;
+        let mut budget=repository.reset_fence_budget();
         repository.read_queued_reset_fence(owner,workspace,source,reset,&mut budget).map_err(|e|e.to_string())
     }
 
@@ -1465,7 +1465,7 @@ impl NativeProvider {
     #[allow(clippy::too_many_arguments)]
     pub fn apply_host_mirror_update(&self, owner:&str, workspace:&str, candidate:&str, origin_request:&str, prior_id:&str, expected_revision:i64, request_key:&str, selected:&[String], reason:&str, operation_json:&str, operation_sha256:&str) -> Result<serde_json::Value,String> {
         use sha2::{Digest,Sha256};
-        if format!("{:x}",Sha256::digest(operation_json.as_bytes()))!=operation_sha256 {return Err("mirror operation digest mismatch".into());}
+        if hex::encode(Sha256::digest(operation_json.as_bytes()))!=operation_sha256 {return Err("mirror operation digest mismatch".into());}
         let sqlite=self.store.as_sqlite().ok_or("mirror review requires SQLite")?;
         let mut conn=sqlite.conn.lock().map_err(|_|"mirror store unavailable")?;
         let mut repository=crate::repository::V2Repository::new(&mut conn).map_err(|e|e.to_string())?;
@@ -1680,7 +1680,7 @@ impl NativeProvider {
         workspace_id: &str,
         limit: usize,
         offset: usize,
-    ) -> Result<Vec<MemoryRecord>, String> {
+    ) -> Result<(Vec<MemoryRecord>, Option<usize>), String> {
         self.store
             .as_sqlite()
             .ok_or_else(|| "paginated reads require SQLite".to_string())?

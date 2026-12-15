@@ -126,6 +126,54 @@ async def qualify_captured_change(locator, *, client, account, context, provider
         provider=provider, current=current, metadata=metadata)
 
 
+async def captured_text_patch(value, qualified, *, client, current):
+    """Compare only the two selected, retained revisions. Keep preview work bounded."""
+    import difflib
+
+    if qualified.get('version') != 1 or qualified['item'].get('ambiguous_phase'):
+        return {'state': 'unavailable'}
+    item = qualified['item']
+    limit = 64 * 1024
+    texts = []
+    for phase in ('before', 'after'):
+        descriptor = item.get(phase) or {}
+        if (descriptor.get('action_id') != value['actionID'] or descriptor.get('phase') != phase
+                or descriptor.get('version_id') != value[phase + 'VersionID'] or not current()):
+            return {'state': 'unavailable'}
+        if descriptor.get('availability') == 'absent':
+            texts.append([])
+            continue
+        if descriptor.get('availability') != 'available' or descriptor.get('can_read') is not True:
+            return {'state': 'unavailable'}
+        if (descriptor.get('size_bytes') or 0) > limit:
+            return {'state': 'large'}
+        chunk = await bounded_history_io(lambda: client.read_resource_version_chunk(
+            value['resourceID'], descriptor['id'], offset=0, length=limit))
+        if not current() or chunk['version'].get('id') != descriptor['id'] or chunk['offset'] != 0:
+            return {'state': 'unavailable'}
+        if not chunk['eof']:
+            return {'state': 'large'}
+        data = chunk['content']
+        if not isinstance(data, bytes):
+            return {'state': 'unavailable'}
+        if b'\x00' in data:
+            return {'state': 'binary'}
+        try:
+            lines = data.decode('utf-8', 'strict').splitlines(keepends=True)
+        except UnicodeError:
+            return {'state': 'binary'}
+        if len(lines) > 2000:
+            return {'state': 'large'}
+        texts.append(lines)
+
+    def render():
+        # Preserve the distinction between a final newline and an unterminated line.
+        rows = difflib.unified_diff(*texts, fromfile='before', tofile='after', lineterm='\n')
+        return ''.join(row if row.endswith('\n') else row + '\n\\ No newline at end of file\n' for row in rows)
+    import asyncio
+    return {'state': 'text', 'text': await asyncio.to_thread(render)}
+
+
 async def qualify_selected_change(locator, selected_resource_id, *, client, account, context, provider, current):
     """Private exact recorded member and authorized current path; never serialize this result."""
     if type(selected_resource_id) is not str or not re.fullmatch(r'resource-[0-9a-f]{64}', selected_resource_id):

@@ -1,85 +1,71 @@
 {
   "id": "batch-176",
-  "group": "ui-misc",
-  "surface": "ui-misc",
-  "entry_count": 6,
-  "character_count": 501,
+  "group": "auth",
+  "surface": "auth",
+  "entry_count": 5,
+  "character_count": 466,
   "complexity": "mixed",
   "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
     {
-      "key": "ui.recent.window.only",
-      "source": "· recent window only",
+      "key": "auth.google_title",
+      "source": "Google sign-in",
       "placeholders": [],
-      "kind": "ui-copy",
+      "kind": "structured-label",
       "status": "live",
       "locations": [
-        "static/js/nativeLogs.js:335"
+        "routes/auth_routes.py:1349",
+        "routes/google_oidc_routes.py:1",
+        "routes/mcp/mcp_routes.py:460",
+        "services/search/antigravity_profile.py:101"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.value.indexed.declarations.value.observed.references",
-      "source": "· {0} indexed declarations · {1} observed references",
-      "placeholders": [
-        "0",
-        "1"
-      ],
-      "kind": "ui-copy",
-      "status": "live",
-      "locations": [
-        "static/js/copal/codeMapWorkbench.js:1657"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.value.unfiled.left.hit.group.again",
-      "source": "— {0} unfiled left, hit Group again",
-      "placeholders": [
-        "0"
-      ],
-      "kind": "ui-copy",
-      "status": "live",
-      "locations": [
-        "static/app.js:1463"
-      ],
-      "context": "",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.conversation.1aa8f212",
-      "source": "‹ Conversation",
+      "key": "auth.password_instead",
+      "source": "Use your password instead",
       "placeholders": [],
-      "kind": "ui-copy",
+      "kind": "structured-label",
       "status": "live",
       "locations": [
-        "static/js/nativeLogs.js:300"
+        "static/login.html:318"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.sessions.d8bfc83d",
-      "source": "‹ Sessions",
+      "key": "auth.link_hint",
+      "source": "Sign in with your Open Clank password, then link Google in Account settings.",
       "placeholders": [],
-      "kind": "ui-copy",
+      "kind": "structured-label",
       "status": "live",
       "locations": [
-        "static/js/nativeLogs.js:300"
+        "static/login.html:432"
       ],
       "context": "",
       "complexity": "label"
     },
     {
-      "key": "ui.featured",
-      "source": "★ Featured",
+      "key": "auth.google_login_failed_hint",
+      "source": "Google sign-in failed. Try again or use your Open Clank password.",
       "placeholders": [],
-      "kind": "ui-copy",
+      "kind": "structured-label",
       "status": "live",
       "locations": [
-        "static/js/compare/icons.js:43"
+        "static/login.html:433"
+      ],
+      "context": "",
+      "complexity": "label"
+    },
+    {
+      "key": "auth.google_login_failed",
+      "source": "Google sign-in failed",
+      "placeholders": [],
+      "kind": "structured-label",
+      "status": "live",
+      "locations": [
+        "static/login.html:433"
       ],
       "context": "",
       "complexity": "label"

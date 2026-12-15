@@ -1,6 +1,18 @@
 from routes.cookbook_helpers import _diagnose_serve_output
 
 
+def test_kernel_mismatch_recommends_the_selected_backend_recipe():
+    diagnosis = _diagnose_serve_output('Error in transformers.integrations.hub_kernels')
+
+    assert diagnosis["message"] == "Transformers/kernels package mismatch."
+    assert diagnosis["suggestions"] == [
+        {
+            "label": "rerun the selected serving backend's recipe in Cookbook Dependencies on this server",
+            "op": "manual",
+        },
+    ]
+
+
 def test_diagnose_vllm_modelopt_lm_head_error():
     output = """
     ValueError: There is no module or parameter named 'lm_head.input_scale'

@@ -10,6 +10,7 @@ import { ManagedProvider } from "@/acp/managed-provider"
 import { isAdmittedToolTimingTurn } from "@/session/tool-timing"
 import type { ActorExecutionIdentity } from "@/actor/turn"
 import { queryHistoryOutput } from "./history-output-query"
+import { nativeIngressForActor } from "@/provider/native-driver-ingress"
 
 const KIND = z.enum([
   "user_text",
@@ -153,14 +154,19 @@ export const HistoryTool = Tool.define(
       parameters,
       execute: (args: z.infer<typeof parameters>, ctx) =>
         Effect.gen(function* () {
+          const ingress = nativeIngressForActor(ctx.sessionID, ctx.actorID ?? "main")
+          const native = ctx.callID ? ingress?.queryHistory?.(ctx.callID, ctx.abort) : undefined
+          if (ingress && !native) throw new Error("Native History authority is unavailable")
+          const managed = !!native || ManagedProvider.enabled()
+          if (native) yield* ctx.ask({ permission: "history", patterns: [args.operation], always: [args.operation], metadata: {} })
           if (args.operation === "exact_output_query") {
             const unavailable = () => ({title:"Exact output query unavailable", output:"Exact output unavailable.", metadata:{count:0}})
             const allowed = new Set(["operation","message_id","part_id","revision","content_hash","query","byte_offset","limit"])
-            if (Object.keys(args).some(key => !allowed.has(key)) || !ManagedProvider.enabled() || ctx.abort.aborted ||
+            if (Object.keys(args).some(key => !allowed.has(key)) || !managed || ctx.abort.aborted ||
                 !args.message_id || !args.part_id || !args.revision || !args.content_hash || typeof args.query !== "string" ||
                 !args.query.isWellFormed() || Buffer.byteLength(args.query,"utf8") < 1 || Buffer.byteLength(args.query,"utf8") > 256 ||
                 (args.limit !== undefined && (!Number.isSafeInteger(args.limit) || args.limit < 1 || args.limit > 50))) return unavailable()
-            const actor = ctx.extra?.actorExecution as ActorExecutionIdentity | undefined
+            const actor = (native ? ingress?.o08?.identity : ctx.extra?.actorExecution) as ActorExecutionIdentity | undefined
             if (!actor || actor.sessionID !== ctx.sessionID || !actor.rootOperationID || !actor.actorID ||
                 !Number.isSafeInteger(actor.executionRevision) || actor.executionRevision < 0 || !actor.innerTurnID) return unavailable()
             const turn = {sessionID:actor.sessionID,rootOperationID:actor.rootOperationID,actorID:actor.actorID,
@@ -179,14 +185,16 @@ export const HistoryTool = Tool.define(
               const value=ManagedProvider.currentOriginalPromptHostContext(actor.sessionID,actor.rootOperationID!)
               return original === null ? value === null : original !== undefined && sameHost(value ?? undefined,original)
             }
-            const current=()=> !ctx.abort.aborted && ManagedProvider.enabled() && !!scope && !!host && !!issuer?.isAlive() &&
+            const current=()=> !ctx.abort.aborted && (native ? !ingress?.signal.aborted : ManagedProvider.enabled() && !!scope && !!host && !!issuer?.isAlive() &&
               isAdmittedToolTimingTurn(actor,turn) && ManagedProvider.currentScope(actor.sessionID,actor.actorID,actor.executionRevision)===scope &&
               sameHost(ManagedProvider.currentActorHostContext(actor.sessionID,actor.actorID,actor.executionRevision),host) && sameOriginal() &&
-              ManagedProvider.currentActorToolTimingIssuer(actor.sessionID,actor.actorID,actor.executionRevision,actor.rootOperationID!)===issuer
+              ManagedProvider.currentActorToolTimingIssuer(actor.sessionID,actor.actorID,actor.executionRevision,actor.rootOperationID!)===issuer)
             if (!current()) return unavailable()
             const result = yield* Effect.tryPromise(() => queryHistoryOutput({revision:args.revision!,contentHash:args.content_hash!,
               literal:args.query!,start:args.byte_offset ?? 0,limit:args.limit ?? 20,current,
-              readPage:(offset,limit)=>ManagedProvider.historyCall(ctx.sessionID,"exact_output",{
+              readPage:(offset,limit)=>native ? native("exact_output",{
+                messageID:args.message_id,partID:args.part_id,revision:args.revision,contentHash:args.content_hash,offset,limit,
+              }) : ManagedProvider.historyCall(ctx.sessionID,"exact_output",{
                 rootOperationID:turn.rootOperationID,actorID:turn.actorID,executionRevision:turn.executionRevision,innerTurnID:turn.innerTurnID,
                 messageID:args.message_id,partID:args.part_id,revision:args.revision,contentHash:args.content_hash,offset,limit,
               })})).pipe(Effect.catch(() => Effect.succeed(undefined)))
@@ -198,16 +206,17 @@ export const HistoryTool = Tool.define(
             return {title:"Exact output query",output,metadata:{count:result.matches.length,truncated:false} as {count:number}}
           }
           if (args.operation === "exact_output") {
-            const actor = ctx.extra?.actorExecution as {sessionID?:unknown; rootOperationID?:unknown; actorID?:unknown; executionRevision?:unknown; innerTurnID?:unknown} | undefined
-            if (!ManagedProvider.enabled() || ctx.abort.aborted || !args.message_id || !args.part_id || !args.revision || !args.content_hash ||
-                actor?.sessionID !== ctx.sessionID || typeof actor.rootOperationID !== "string" || typeof actor.actorID !== "string" ||
+            const actor = (native ? ingress?.o08?.identity : ctx.extra?.actorExecution) as {sessionID?:unknown; rootOperationID?:unknown; actorID?:unknown; executionRevision?:unknown; innerTurnID?:unknown} | undefined
+            if (!managed || ctx.abort.aborted || !args.message_id || !args.part_id || !args.revision || !args.content_hash ||
+                (!native && (actor?.sessionID !== ctx.sessionID || typeof actor.rootOperationID !== "string" || typeof actor.actorID !== "string" ||
                 typeof actor.executionRevision !== "number" || !Number.isSafeInteger(actor.executionRevision) || actor.executionRevision < 0 ||
-                typeof actor.innerTurnID !== "string")
+                typeof actor.innerTurnID !== "string")))
               return {title:"Exact output unavailable", output:"Exact output unavailable.", metadata:{count:0}}
-            const result = yield* Effect.tryPromise(() => ManagedProvider.historyCall(ctx.sessionID, "exact_output", {
-              rootOperationID:actor.rootOperationID, actorID:actor.actorID, executionRevision:actor.executionRevision,
-              innerTurnID:actor.innerTurnID, messageID:args.message_id, partID:args.part_id, revision:args.revision,
-              contentHash:args.content_hash, offset:args.byte_offset ?? 0, limit:args.byte_limit ?? 8192,
+            const source = { messageID:args.message_id, partID:args.part_id, revision:args.revision,
+              contentHash:args.content_hash, offset:args.byte_offset ?? 0, limit:args.byte_limit ?? 8192 }
+            const result = yield* Effect.tryPromise(() => native ? native("exact_output", source) : ManagedProvider.historyCall(ctx.sessionID, "exact_output", {
+              rootOperationID:actor!.rootOperationID, actorID:actor!.actorID, executionRevision:actor!.executionRevision,
+              innerTurnID:actor!.innerTurnID, ...source,
             })).pipe(Effect.catch(() => Effect.succeed(undefined)))
             const value = result as {state?:string; page?:{text?:unknown; revision?:unknown; contentHash?:unknown; outputSHA256?:unknown; outputBytes?:unknown; offset?:unknown; nextOffset?:unknown}} | undefined
             const page=value?.page, bytes=typeof page?.text==='string' ? Buffer.byteLength(page.text,'utf8') : -1
@@ -239,13 +248,13 @@ export const HistoryTool = Tool.define(
               scope: args.scope,
               // In managed mode this is the admitted engine session; callers
               // cannot select a different chat or owner through tool args.
-              session_id: ManagedProvider.enabled() ? ctx.sessionID : args.session_id,
+              session_id: managed ? ctx.sessionID : args.session_id,
               kind: args.kind,
               tool_name: args.tool_name,
               time_after: args.time_after,
               time_before: args.time_before,
               limit: args.limit,
-            })
+            }, native)
             if (hits.length === 0) {
               return {
                 title: "History search: 0 matches",
@@ -279,12 +288,12 @@ export const HistoryTool = Tool.define(
             }
             const part = yield* history.part({
               session_id: ctx.sessionID,
-              chat_id: ManagedProvider.enabled() ? args.session_id : undefined,
+              chat_id: managed ? args.session_id : undefined,
               message_id: args.message_id,
               part_id: args.part_id,
               length: args.length,
               offset: args.offset,
-            })
+            }, native)
             if (!part) {
               return {
                 title: "History get: not found",
@@ -295,7 +304,7 @@ export const HistoryTool = Tool.define(
             // The scoped part read above is the authority boundary. Bare upstream
             // get is only available locally and only after that binding succeeds.
             let locators: string[] = []
-            if (!ManagedProvider.enabled()) {
+            if (!managed) {
               const detail = yield* history.get({ part_id: args.part_id, offset: args.offset, length: args.length })
                 .pipe(Effect.catch(() => Effect.succeed(undefined)))
               if (detail) {
@@ -337,10 +346,10 @@ export const HistoryTool = Tool.define(
             }
             const attachments = yield* history.media({
               session_id: ctx.sessionID,
-              chat_id: ManagedProvider.enabled() ? args.session_id : undefined,
+              chat_id: managed ? args.session_id : undefined,
               message_id: args.message_id,
               part_id: args.part_id,
-            })
+            }, native)
             if (attachments.length === 0) {
               return {
                 title: "History media: none",
@@ -370,11 +379,11 @@ export const HistoryTool = Tool.define(
           }
           const around = yield* history.around({
             session_id: ctx.sessionID,
-            chat_id: ManagedProvider.enabled() ? args.session_id : undefined,
+            chat_id: managed ? args.session_id : undefined,
             message_id: args.message_id,
             before: args.before,
             after: args.after,
-          })
+          }, native)
           if (around.messages.length === 0) {
             return {
               title: "History around: anchor not found",

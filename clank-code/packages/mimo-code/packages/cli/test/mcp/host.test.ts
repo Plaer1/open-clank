@@ -225,7 +225,7 @@ test("turn bindings retain delayed calls and notify every used generation before
                   Promise.resolve(
                     oldTools.automation_read.execute!(
                       {},
-                      { toolCallId: "call_example", messages: [], abortSignal: new AbortController().signal },
+                      { toolCallId: "call_example", messages: [], context: {}, abortSignal: new AbortController().signal },
                     ),
                   ),
                 )

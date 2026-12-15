@@ -1,3 +1,4 @@
+import * as Redacted from "effect/Redacted"
 import type * as Arr from "effect/Array"
 import { childProcessEnv } from "@/util/child-process-env"
 import { NodeFileSystem, NodeSink, NodeStream } from "@effect/platform-node"
@@ -13,15 +14,15 @@ import * as Predicate from "effect/Predicate"
 import type * as Scope from "effect/Scope"
 import * as Sink from "effect/Sink"
 import * as Stream from "effect/Stream"
-import * as ChildProcess from "effect/unstable/process/ChildProcess"
-import type { ChildProcessHandle } from "effect/unstable/process/ChildProcessSpawner"
+import * as ChildProcess from "effect/process/ChildProcess"
+import type { ChildProcessHandle } from "effect/process/ChildProcessSpawner"
 import {
   ChildProcessSpawner,
   ExitCode,
   make as makeSpawner,
   makeHandle,
   ProcessId,
-} from "effect/unstable/process/ChildProcessSpawner"
+} from "effect/process/ChildProcessSpawner"
 import * as NodeChildProcess from "node:child_process"
 import { PassThrough } from "node:stream"
 import launch from "cross-spawn"
@@ -108,8 +109,13 @@ export const make = Effect.gen(function* () {
   // childProcessEnv scrubs the inherited half only: every `extendEnv: true` caller funnels
   // through here, including the agent-controlled shell part in session/prompt.ts. A caller that
   // passes credentials in `opts.env` on purpose (control-plane workspaces) is left alone.
-  const env = (opts: ChildProcess.CommandOptions) =>
-    opts.extendEnv || Predicate.isUndefined(opts.env) ? childProcessEnv(opts.env) : opts.env
+  const revealWord = (value: string | Redacted.Redacted<string>) =>
+    typeof value === "string" ? value : Redacted.value(value)
+  const env = (opts: ChildProcess.CommandOptions) => {
+    const values = opts.env && Object.fromEntries(Object.entries(opts.env).map(([key, value]) =>
+      [key, value === undefined ? undefined : revealWord(value)] as const))
+    return opts.extendEnv || values === undefined ? childProcessEnv(values) : values
+  }
 
   const input = (x: ChildProcess.CommandInput | undefined): NodeChildProcess.IOType | undefined =>
     Stream.isStream(x) ? "pipe" : x
@@ -269,7 +275,7 @@ export const make = Effect.gen(function* () {
   const spawn = (command: ChildProcess.StandardCommand, opts: NodeChildProcess.SpawnOptions) =>
     Effect.callback<readonly [NodeChildProcess.ChildProcess, ExitSignal], PlatformError.PlatformError>((resume) => {
       const signal = Deferred.makeUnsafe<readonly [code: number | null, signal: NodeJS.Signals | null]>()
-      const proc = launch(command.command, command.args, opts)
+      const proc = launch(command.command, command.args.map(revealWord), opts)
       let end = false
       let exit: readonly [code: number | null, signal: NodeJS.Signals | null] | undefined
       proc.on("error", (err) => {

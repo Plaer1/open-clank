@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Open Clank Testing
-Comment=Open a private copy of Open Clank for testing
-Icon=open-clank-testing
-Exec=open-clank-launch -testing
-Terminal=false
-Categories=Education;
-Keywords=testing;learning;journal;research;AI;

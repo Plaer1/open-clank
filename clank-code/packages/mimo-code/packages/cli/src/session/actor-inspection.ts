@@ -65,3 +65,16 @@ export function inspectTranscript(sessionID: string, actorID: string, before?: s
         THEN json_extract(part,'$.state.status') ELSE NULL END AS state, omitted AS omission
     FROM classified ORDER BY id DESC`))
 }
+
+/** Read the assignment persisted with the worker's original user prompt for this execution. */
+export function workerSlicePath(sessionID: string, actorID: string, revision: number): string | null {
+  const row = Database.use(db => db.get<{path: string}>(sql`
+    SELECT json_extract(p.data,'$.metadata.workerSlice.path') AS path
+    FROM message m JOIN part p ON p.session_id=m.session_id AND p.message_id=m.id
+    WHERE m.session_id=${sessionID} AND m.agent_id=${actorID} AND json_extract(m.data,'$.role')='user'
+      AND json_extract(p.data,'$.type')='text'
+      AND json_extract(p.data,'$.metadata.workerSlice.executionRevision')=${revision}
+    ORDER BY m.id LIMIT 1`))
+  return typeof row?.path === "string" && row.path.length <= 143 &&
+    /^\.clanker\/futures\/[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(row.path) ? row.path : null
+}

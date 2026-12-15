@@ -1,1 +1,1 @@
-Distinguish all three cases and use a condition consistent with the threshold.
+With a supplied age of 17, the comparison `17 >= 18` is false. With 18 it is true. For a missing age, report “age unknown” before trying the comparison. A policy that reports a validation error also handles the missing value explicitly.

@@ -39,8 +39,8 @@ fn verified_cutoff_receipt(tx:&Transaction<'_>, owner:&str, account:&str, now_ms
         }
     }
     drop(rows);drop(stmt);
-    let schema = format!("{:x}", hash.finalize());
-    if schema != parts[3] && (!structure || format!("{:x}", before_structure.finalize()) != parts[3]) {
+    let schema = hex::encode(hash.finalize());
+    if schema != parts[3] && (!structure || hex::encode(before_structure.finalize()) != parts[3]) {
         return Err(unavailable());
     }
     let view=crate::repository::owner_custody::verified_or_direct_custody_view(tx,&database,account,owner,owner,budget).map_err(|_|unavailable())?;

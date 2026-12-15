@@ -30,6 +30,7 @@ class _FakeURL:
 
 class _FakeRequest:
     def __init__(self, path: str):
+        self.scope = {"type": "http", "path": path}
         self.url = _FakeURL(path)
         self.headers = {}
         self.state = SimpleNamespace()
@@ -139,8 +140,8 @@ def test_db(monkeypatch):
 def _req():
     """Minimal request stub."""
     return SimpleNamespace(
-        state=SimpleNamespace(current_user="tester"),
-        app=SimpleNamespace(state=SimpleNamespace(auth_manager=None)),
+        state=SimpleNamespace(current_user="tester", authenticated=True),
+        app=SimpleNamespace(state=SimpleNamespace(auth_manager=SimpleNamespace(users={"tester": {}}))),
     )
 
 
@@ -184,8 +185,8 @@ async def test_render_pdf_returns_503_when_pymupdf_missing(monkeypatch, test_db)
     real_import = builtins.__import__
 
     def fake_import(name, *args, **kwargs):
-        if name == "fitz":
-            raise ImportError("No module named 'fitz'")
+        if name == "pymupdf":
+            raise ImportError("No module named 'pymupdf'")
         return real_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", fake_import)
@@ -213,8 +214,8 @@ async def test_render_pdf_503_runs_before_file_io(monkeypatch, test_db, tmp_path
     real_import = builtins.__import__
 
     def fake_import(name, *args, **kwargs):
-        if name == "fitz":
-            raise ImportError("No module named 'fitz'")
+        if name == "pymupdf":
+            raise ImportError("No module named 'pymupdf'")
         return real_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", fake_import)

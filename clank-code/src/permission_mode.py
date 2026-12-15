@@ -5,8 +5,8 @@ manual — current behavior: sensitive actions raise an interactive approval
 yolo   — permission requests auto-approve with once semantics (no durable
          grant is written; audit records still stand); the agent may still
          ask the user questions.
-auto   — permission requests auto-approve AND the question channels are
-         suppressed, so the turn runs fully autonomously.
+auto   — permission requests auto-approve. Interactive chats can ask
+         for clarification in every permission mode.
 
 The mode never widens scope: non-admin ceilings, incognito caps,
 fail_on_interaction workloads, and durable-grant matching are all consulted
@@ -42,8 +42,3 @@ def permission_mode_for_owner(owner: object) -> str:
 def auto_approves(owner: object) -> bool:
     """yolo/auto: permission requests resolve immediately, once semantics."""
     return permission_mode_for_owner(owner) in ("yolo", "auto")
-
-
-def suppresses_questions(owner: object) -> bool:
-    """auto: ask_user / worker question channels never block the turn."""
-    return permission_mode_for_owner(owner) == "auto"

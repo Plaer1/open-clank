@@ -1,3 +1,3 @@
-Each move changes only one coordinate by one.
+Each one-cell move can change only the horizontal or vertical position by one. How far must A move in each direction?
 
-A path being found first by an arbitrary traversal is not enough to prove minimum cost.
+Finding a route gives an upper limit on the number of moves needed. Show why fewer moves cannot reach the goal.

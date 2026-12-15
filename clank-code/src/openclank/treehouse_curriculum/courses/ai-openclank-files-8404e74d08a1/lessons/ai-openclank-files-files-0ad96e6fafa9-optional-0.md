@@ -1,1 +1,3 @@
-In an authorized scratch location, create a small note, open it, move it within the permitted scope and verify the resulting path/content. If practicing trash/restore, use only that disposable note and verify restored bytes. Do not publish it as part of this exercise.
+Choose a scratch folder you can write to. Create a note, move it within that folder, then open it at the new location and check the text.
+
+For trash and restore practice, use only that disposable note. Check the restored content and keep the exercise private.

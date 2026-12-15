@@ -1,1 +1,1 @@
-The decision follows constraints and observed evidence, and unresolved platform/license questions are not presented as settled.
+Connect the engine choice to a project requirement and a prototype result. Write down uncertain platform or licensing details as open questions. A player-facing claim should be something you can check in the build, such as playing the whole round offline.

@@ -651,7 +651,7 @@ impl WorktreeHistoryStage<'_> {
         }
         let after=self.file.metadata()?;
         if before.dev()!=after.dev() || before.ino()!=after.ino() || before.len()!=after.len() || before.mtime()!=after.mtime() || before.mtime_nsec()!=after.mtime_nsec() || before.ctime()!=after.ctime() || before.ctime_nsec()!=after.ctime_nsec()
-            || format!("sha256:{:x}:{}",hash.finalize(),self.length)!=self.fingerprint {return Err(io::Error::other("worktree stage changed"));}
+            || format!("sha256:{}:{}",hex::encode(hash.finalize()),self.length)!=self.fingerprint {return Err(io::Error::other("worktree stage changed"));}
         Ok(())
     }
 }
@@ -741,7 +741,7 @@ fn directory_metadata_revision(metadata: &fs::Metadata) -> String {
     let identity = format!("odysseus-directory-v1:{}:{}:{}:{}:{}:{}:{}",
         metadata.dev(), metadata.ino(), metadata.mode(), metadata.mtime(), metadata.mtime_nsec(),
         metadata.ctime(), metadata.ctime_nsec());
-    format!("sha256:{:x}", Sha256::digest(identity.as_bytes()))
+    format!("sha256:{}", hex::encode(Sha256::digest(identity.as_bytes())))
 }
 
 #[cfg(target_os = "linux")]
@@ -838,8 +838,8 @@ struct ManagedFolderSnapshot {
 #[cfg(target_os = "linux")]
 fn managed_folder_digest(root_identity: &serde_json::Value, snapshot: &ManagedFolderSnapshot) -> io::Result<String> {
     let evidence = serde_json::json!({"root_identity":root_identity,"folder_identity":snapshot.root_identity,
-        "identities":snapshot.identities,"history_digest":format!("{:x}", Sha256::digest(&snapshot.history))});
-    Ok(format!("sha256:{:x}", Sha256::digest(serde_json::to_vec(&evidence).map_err(io::Error::other)?)))
+        "identities":snapshot.identities,"history_digest":hex::encode(Sha256::digest(&snapshot.history))});
+    Ok(format!("sha256:{}", hex::encode(Sha256::digest(serde_json::to_vec(&evidence).map_err(io::Error::other)?))))
 }
 
 /// Freeze exact subtree evidence before a History registration or publication.
@@ -897,9 +897,9 @@ fn stage_managed_folder_intent(
             "destination":item.participant.destination,"expected_fingerprint":item.participant.expected_fingerprint,
             "mode":item.mode,"source_identity":item.source_identity,
             "source_hold":item.participant.source.parent().map(|parent| parent.join(format!(".openclank-managed-{}-{index}.hold", journal.operation_id))),
-            "before_stage":format!("before-{index}"),"before_digest":format!("{:x}", Sha256::digest(&item.before)),
+            "before_stage":format!("before-{index}"),"before_digest":hex::encode(Sha256::digest(&item.before)),
             "replacement_stage":item.participant.replacement.as_ref().map(|_| format!("replacement-{index}")),
-            "replacement_digest":item.participant.replacement.as_ref().map(|bytes| format!("{:x}", Sha256::digest(bytes)))});
+            "replacement_digest":item.participant.replacement.as_ref().map(|bytes| hex::encode(Sha256::digest(bytes)))});
         if destination_root.is_some() && item.participant.source.strip_prefix(source).ok().is_some_and(|suffix|
             !suffix.as_os_str().is_empty() && item.participant.destination.as_ref().is_some_and(|target| *target != destination.join(suffix))) {
             if !assets.iter().any(|asset|asset.path==item.participant.source && Some(&asset.destination)==item.participant.destination.as_ref() && asset.destination_frame.is_some()) {
@@ -909,7 +909,7 @@ fn stage_managed_folder_intent(
         }
         participant_plan.push(participant);
     }
-    let manifest_digest = format!("{:x}", Sha256::digest(&snapshot.history));
+    let manifest_digest = hex::encode(Sha256::digest(&snapshot.history));
     let mut candidate = ManagedJournalRecord { version:1, operation_id:journal.operation_id.clone(), owner_id:owner_id.to_owned(),
         request_digest:request_digest.to_owned(), phase:ManagedJournalPhase::Prepared,
         plan:serde_json::json!({"kind":"folder", "root_id":root_id,"root_path":root_path,"root_identity":root_identity,
@@ -937,7 +937,7 @@ fn stage_managed_folder_intent(
         if bytes.len()>10*1024*1024 {return Err(io::Error::other("managed folder inverse exceeds its bound"));}
         candidate.plan["inverse_of"]=serde_json::json!(forward);
         candidate.plan["inverse_prune"]=serde_json::json!(request.inverse_prune.as_ref().ok_or_else(||io::Error::other("managed inverse directories unavailable"))?);
-        candidate.plan["inverse_request_digest"]=serde_json::json!(format!("{:x}",Sha256::digest(&bytes)));
+        candidate.plan["inverse_request_digest"]=serde_json::json!(hex::encode(Sha256::digest(&bytes)));
         Some(bytes)
     } else {None};
     let record = match journal.read()? {
@@ -1036,7 +1036,7 @@ where F: FnMut(&Path) -> Result<(), EngineError> {
                 if bytes.len() as u64 != metadata.len() || signature(&file.metadata()?) != signature(&metadata) { return Err(EngineError::Conflict); }
                 record["type"] = serde_json::json!("file");
                 record["size"] = serde_json::json!(bytes.len());
-                record["sha256"] = serde_json::json!(format!("sha256:{:x}", Sha256::digest(&bytes)));
+                record["sha256"] = serde_json::json!(format!("sha256:{}", hex::encode(Sha256::digest(&bytes))));
                 record["content"] = serde_json::json!(base64::engine::general_purpose::STANDARD.encode(bytes));
                 entries.push(record);
             }
@@ -1091,7 +1091,7 @@ fn folder_manifest_entry_bytes(entries: &[serde_json::Value], relative: &Path) -
         Some("file") => {
             let content = entry.get("content").and_then(serde_json::Value::as_str).ok_or_else(|| io::Error::other("folder file content is unavailable"))?;
             let bytes = base64::engine::general_purpose::STANDARD.decode(content).map_err(io::Error::other)?;
-            let digest = format!("sha256:{:x}", Sha256::digest(&bytes));
+            let digest = format!("sha256:{}", hex::encode(Sha256::digest(&bytes)));
             if entry.get("sha256").and_then(serde_json::Value::as_str) != Some(digest.as_str())
                 || entry.get("size").and_then(serde_json::Value::as_u64) != Some(bytes.len() as u64) {
                 return Err(io::Error::other("folder file content changed"));
@@ -1553,9 +1553,9 @@ fn stage_managed_preimages_for(
             "destination":item.participant.destination, "expected_fingerprint":item.participant.expected_fingerprint,
             "mode":item.mode, "source_identity":item.source_identity,
             "source_hold":item.participant.source.parent().map(|parent| parent.join(format!(".openclank-managed-{}-{index}.hold", journal.operation_id))),
-            "before_stage":format!("before-{index}"), "before_digest":format!("{:x}", Sha256::digest(&item.before)),
+            "before_stage":format!("before-{index}"), "before_digest":hex::encode(Sha256::digest(&item.before)),
             "replacement_stage":item.participant.replacement.as_ref().map(|_| format!("replacement-{index}")),
-            "replacement_digest":item.participant.replacement.as_ref().map(|bytes| format!("{:x}", Sha256::digest(bytes)))})
+            "replacement_digest":item.participant.replacement.as_ref().map(|bytes| hex::encode(Sha256::digest(bytes)))})
     }).collect();
     let mut root_options = OpenOptions::new(); root_options.read(true);
     #[cfg(unix)]
@@ -2269,7 +2269,7 @@ impl ManagedJournal {
             if record.directory_events.contains(&done) {continue;}
             let directory=open_managed_directory(record,parent)?;
             let parent_identity=managed_object_identity(&directory)?;
-            let quarantine_name=format!(".openclank-prune-{}-{:x}",self.operation_id,Sha256::digest(relative.as_os_str().as_bytes()));
+            let quarantine_name=format!(".openclank-prune-{}-{}",self.operation_id,hex::encode(Sha256::digest(relative.as_os_str().as_bytes())));
             let intent=serde_json::json!({"kind":"inverse_prune_intent","path":path,"identity":identity,"parent_identity":parent_identity,"quarantine":parent.join(&quarantine_name)});
             let ready=serde_json::json!({"kind":"inverse_prune_unlink","path":path,"identity":identity});
             let restore_intent=serde_json::json!({"kind":"inverse_prune_restore_intent","path":path,"identity":identity,"quarantine":parent.join(&quarantine_name)});
@@ -2442,7 +2442,7 @@ impl ManagedJournal {
                 if !file.metadata()?.is_file() || managed_object_identity(file)? != identity { return Ok(false); }
                 let mut bytes = Vec::new(); file.try_clone()?.take(MANAGED_MOVE_MAX_BLOB_BYTES + 1).read_to_end(&mut bytes)?;
                 if bytes.len() as u64 > MANAGED_MOVE_MAX_BLOB_BYTES { return Ok(false); }
-                Ok(if stage_digest { format!("{:x}", Sha256::digest(&bytes)) == digest } else { fingerprint_bytes(&bytes).value == digest })
+                Ok(if stage_digest { hex::encode(Sha256::digest(&bytes)) == digest } else { fingerprint_bytes(&bytes).value == digest })
             };
             if open(&quarantine)?.is_none() {
                 let Some(file) = open(&original)? else { return Ok(false); };
@@ -2533,7 +2533,7 @@ impl ManagedJournal {
                     continue;
                 }
                 if existing.is_some() || !in_media { return self.directory_needs_review(record, "managed media parent disappeared"); }
-                let digest = format!("{:x}", Sha256::digest(format!("{}\0{}", self.operation_id, path_text).as_bytes()));
+                let digest = hex::encode(Sha256::digest(format!("{}\0{}", self.operation_id, path_text).as_bytes()));
                 self.append_directory_event(record, serde_json::json!({"kind":"intent", "path":path_text,
                     "parent_identity":parent_identity, "hidden":format!(".openclank-dir-{}", &digest[..24])}))?;
             }
@@ -2688,7 +2688,7 @@ impl ManagedJournal {
             || !items.is_some_and(|items| !items.is_empty() && items.len() <= MANAGED_MOVE_MAX_PARTICIPANTS) {
             return Err(io::Error::other("managed registry plan is unavailable"));
         }
-        let digest = format!("{:x}", Sha256::digest(serde_json::to_vec(&plan).map_err(io::Error::other)?));
+        let digest = hex::encode(Sha256::digest(serde_json::to_vec(&plan).map_err(io::Error::other)?));
         if let Some(saved) = &record.registry_plan {
             if saved != &plan { return Err(io::Error::other("managed registry plan changed")); }
         } else {
@@ -2926,7 +2926,7 @@ impl ManagedJournal {
         let mut pinned_bytes = Vec::new();
         stage_file.try_clone()?.take(MANAGED_MOVE_MAX_BLOB_BYTES + 1).read_to_end(&mut pinned_bytes)?;
         if pinned_bytes.len() as u64 > MANAGED_MOVE_MAX_BLOB_BYTES
-            || stage.get("digest").and_then(serde_json::Value::as_str) != Some(format!("{:x}", Sha256::digest(&pinned_bytes)).as_str()) {
+            || stage.get("digest").and_then(serde_json::Value::as_str) != Some(hex::encode(Sha256::digest(&pinned_bytes)).as_str()) {
             return Err(io::Error::other("managed stage fingerprint changed"));
         }
         let parent = target.parent().ok_or_else(|| io::Error::other("managed destination has no parent"))?;
@@ -3005,7 +3005,7 @@ impl ManagedJournal {
         let mut bytes = Vec::new(); file.take(MANAGED_MOVE_MAX_BLOB_BYTES + 1).read_to_end(&mut bytes)?;
         let planned = participant.get("replacement_digest").and_then(serde_json::Value::as_str)
             .or_else(|| participant.get("before_digest").and_then(serde_json::Value::as_str));
-        let digest = format!("{:x}", Sha256::digest(&bytes));
+        let digest = hex::encode(Sha256::digest(&bytes));
         if bytes.len() as u64 > MANAGED_MOVE_MAX_BLOB_BYTES || stage.get("digest").and_then(serde_json::Value::as_str) != Some(digest.as_str()) || planned != Some(digest.as_str()) {
             return Err(io::Error::other("managed destination stage fingerprint changed"));
         }
@@ -3053,7 +3053,7 @@ impl ManagedJournal {
         let expected = participant.get("replacement_digest").and_then(serde_json::Value::as_str)
             .or_else(|| participant.get("before_digest").and_then(serde_json::Value::as_str))
             .ok_or_else(|| io::Error::other("managed postimage digest is unavailable"))?;
-        if format!("{:x}", Sha256::digest(bytes)) != expected { return Err(io::Error::other("managed postimage changed")); }
+        if hex::encode(Sha256::digest(bytes)) != expected { return Err(io::Error::other("managed postimage changed")); }
         if record.file_stages.iter().any(|stage| stage.get("index").and_then(serde_json::Value::as_u64) == Some(index as u64)) {
             return Err(io::Error::other("managed destination already has a recorded stage"));
         }
@@ -3175,7 +3175,7 @@ impl ManagedJournal {
         }
         let mut bytes = Vec::new(); file.take(10 * 1024 * 1024 + 1).read_to_end(&mut bytes)?;
         if bytes.len() > 10 * 1024 * 1024 { return Err(io::Error::other("managed stage exceeds its bound")); }
-        if format!("{:x}", Sha256::digest(&bytes)) != expected_digest {
+        if hex::encode(Sha256::digest(&bytes)) != expected_digest {
             return Err(io::Error::other("managed stage fingerprint changed"));
         }
         Ok(bytes)
@@ -3184,7 +3184,7 @@ impl ManagedJournal {
     fn stage(&self, label: &str, bytes: &[u8]) -> io::Result<String> {
         if bytes.len() > 10 * 1024 * 1024 { return Err(io::Error::other("managed stage exceeds its bound")); }
         let destination = self.staged_path(label)?;
-        let digest = format!("{:x}", Sha256::digest(bytes));
+        let digest = hex::encode(Sha256::digest(bytes));
         if destination.exists() {
             self.read_stage(label, &digest)?;
             return Ok(digest);
@@ -3868,7 +3868,7 @@ impl FileEngine {
         }
         let mut request = serde_json::json!({"owner_id":owner_id, "policy_generation":policy_generation, "participants":participants, "guards":guards});
         if let Some(guard) = directory_guard { request["directory_guard"] = serde_json::to_value(guard).map_err(io::Error::other)?; }
-        let digest = format!("{:x}", Sha256::digest(serde_json::to_vec(&request).map_err(io::Error::other)?));
+        let digest = hex::encode(Sha256::digest(serde_json::to_vec(&request).map_err(io::Error::other)?));
         let selected = if let Some(guard) = directory_guard {
             #[cfg(target_os = "linux")]
             {
@@ -3930,7 +3930,7 @@ impl FileEngine {
         let journal_root = self.managed_journal_root.as_ref().ok_or_else(|| EngineError::HistoryCapture("managed journal is unavailable".into()))?;
         let hook = self.capture_hook.as_ref().ok_or_else(|| EngineError::HistoryCapture("mandatory managed History capture is unavailable".into()))?;
         let digest_input = serde_json::json!({"owner_id":owner_id,"policy_generation":policy_generation,"request":request});
-        let digest = format!("{:x}", Sha256::digest(serde_json::to_vec(&digest_input).map_err(io::Error::other)?));
+        let digest = hex::encode(Sha256::digest(serde_json::to_vec(&digest_input).map_err(io::Error::other)?));
         let journal = self.operation_journal(journal_root, &request.operation_id)?;
         let existing = journal.read()?;
         if existing.as_ref().is_some_and(|record| record.owner_id != owner_id || record.request_digest != digest) {
@@ -4274,7 +4274,7 @@ impl FileEngine {
         let mut record = journal.read()?.ok_or(EngineError::Conflict)?;
         let mut request = serde_json::json!({"owner_id":owner_id,"policy_generation":scope.generation,"participants":participants,"guards":guards});
         if let Some(guard) = directory_guard { request["directory_guard"] = serde_json::to_value(guard).map_err(io::Error::other)?; }
-        let digest = format!("{:x}", Sha256::digest(serde_json::to_vec(&request).map_err(io::Error::other)?));
+        let digest = hex::encode(Sha256::digest(serde_json::to_vec(&request).map_err(io::Error::other)?));
         let root_id = record.plan.get("root_id").and_then(serde_json::Value::as_str).ok_or(EngineError::Conflict)?;
         if record.owner_id != owner_id || record.phase != ManagedJournalPhase::Complete || record.plan.get("kind").is_some()
             || record.request_digest != digest || record.plan.get("root_path").and_then(serde_json::Value::as_str).map(Path::new) != Some(root)
@@ -4579,7 +4579,7 @@ impl FileEngine {
         #[cfg(not(target_os = "linux"))]
         if request.inverse_of.is_some() {return Err(EngineError::Conflict);}
         let input = serde_json::json!({"owner_id":owner_id,"policy_generation":scope.generation,"request":request});
-        let digest = format!("{:x}", Sha256::digest(serde_json::to_vec(&input).map_err(io::Error::other)?));
+        let digest = hex::encode(Sha256::digest(serde_json::to_vec(&input).map_err(io::Error::other)?));
         if record.owner_id != owner_id || record.request_digest != digest || record.plan.get("kind").and_then(serde_json::Value::as_str) != Some("folder") { return Err(EngineError::Conflict); }
         let root_id = record.plan.get("root_id").and_then(serde_json::Value::as_str).ok_or(EngineError::Conflict)?;
         let root_path = record.plan.get("root_path").and_then(serde_json::Value::as_str).map(PathBuf::from).ok_or(EngineError::Conflict)?;
@@ -4676,7 +4676,7 @@ impl FileEngine {
         };
         let mut request = serde_json::json!({"owner_id":owner_id, "policy_generation":scope.generation, "participants":participants, "guards":guards});
         if let Some(guard) = directory_guard { request["directory_guard"] = serde_json::to_value(guard).map_err(io::Error::other)?; }
-        let digest = format!("{:x}", Sha256::digest(serde_json::to_vec(&request).map_err(io::Error::other)?));
+        let digest = hex::encode(Sha256::digest(serde_json::to_vec(&request).map_err(io::Error::other)?));
         if record.owner_id != owner_id || record.request_digest != digest { return Err(EngineError::Conflict); }
         let root_id = record.plan.get("root_id").and_then(serde_json::Value::as_str).ok_or(EngineError::Conflict)?;
         let root_path = record.plan.get("root_path").and_then(serde_json::Value::as_str).map(PathBuf::from).ok_or(EngineError::Conflict)?;
@@ -6059,7 +6059,7 @@ impl FileEngine {
             if length != expected_length {
                 return Err(io::Error::new(io::ErrorKind::InvalidData, "staged output length changed"));
             }
-            let fingerprint = Fingerprint { algorithm: "sha256", value: format!("sha256:{:x}:{}", hasher.finalize(), length) };
+            let fingerprint = Fingerprint { algorithm: "sha256", value: format!("sha256:{}:{}", hex::encode(hasher.finalize()), length) };
             publish_file(&temporary, path, false)?;
             Ok((output, fingerprint))
         })();
@@ -7420,7 +7420,7 @@ fn fingerprint_file(path: &Path) -> Result<Fingerprint, io::Error> {
     let size = file.metadata()?.len();
     Ok(Fingerprint {
         algorithm: "sha256",
-        value: format!("sha256:{:x}:{}", hasher.finalize(), size),
+        value: format!("sha256:{}:{}", hex::encode(hasher.finalize()), size),
     })
 }
 
@@ -7429,7 +7429,7 @@ fn fingerprint_bytes(bytes: &[u8]) -> Fingerprint {
     hasher.update(bytes);
     Fingerprint {
         algorithm: "sha256",
-        value: format!("sha256:{:x}:{}", hasher.finalize(), bytes.len()),
+        value: format!("sha256:{}:{}", hex::encode(hasher.finalize()), bytes.len()),
     }
 }
 
@@ -7792,7 +7792,7 @@ mod managed_journal_tests {
         assert!(journal.worktree_history_stage("other",action,&request_digest,std::time::Instant::now()+std::time::Duration::from_secs(30)).is_err());
         let stage=journal.worktree_history_stage("files-owner",action,&request_digest,std::time::Instant::now()+std::time::Duration::from_secs(30)).unwrap();
         let socket=base.join("history.sock");let listener=UnixListener::bind(&socket).unwrap();
-        let server=std::thread::spawn(move ||{let mut chunks=0;let mut largest=0usize;for _ in 0..8 {let (stream,_)=listener.accept().unwrap();let mut reader=BufReader::new(stream);let mut line=String::new();reader.read_line(&mut line).unwrap();largest=largest.max(line.len());let msg:serde_json::Value=serde_json::from_str(&line).unwrap();if msg.get("StageChunk").is_some(){chunks+=1;}let reply=if msg.get("ClaimFilesWorktree").is_some(){serde_json::json!({"FilesWorktreeSlot":{"upload_id":"odysseus-worktree-fixture","fingerprint":format!("sha256:{:x}:300000",Sha256::digest(vec![0xff;300000])),"content_length":300000}})}else if let Some(finish)=msg.get("StageFinish") {serde_json::json!({"Staged":{"upload_id":finish["upload_id"],"content_length":300000}})}else if msg.get("CompleteFilesWorktree").is_some(){serde_json::json!({"Action":{"action_id":"history-worktree-action","state":"AfterDurable"}})}else if msg.get("FinalizeFilesWorktree").is_some(){serde_json::json!({"Action":{"action_id":"history-worktree-action","state":"Complete"}})}else{serde_json::json!("Accepted")};reader.get_mut().write_all(format!("{}\n",reply).as_bytes()).unwrap();} (chunks,largest)});
+        let server=std::thread::spawn(move ||{let mut chunks=0;let mut largest=0usize;for _ in 0..8 {let (stream,_)=listener.accept().unwrap();let mut reader=BufReader::new(stream);let mut line=String::new();reader.read_line(&mut line).unwrap();largest=largest.max(line.len());let msg:serde_json::Value=serde_json::from_str(&line).unwrap();if msg.get("StageChunk").is_some(){chunks+=1;}let reply=if msg.get("ClaimFilesWorktree").is_some(){serde_json::json!({"FilesWorktreeSlot":{"upload_id":"odysseus-worktree-fixture","fingerprint":format!("sha256:{}:300000",hex::encode(Sha256::digest(vec![0xff;300000]))),"content_length":300000}})}else if let Some(finish)=msg.get("StageFinish") {serde_json::json!({"Staged":{"upload_id":finish["upload_id"],"content_length":300000}})}else if msg.get("CompleteFilesWorktree").is_some(){serde_json::json!({"Action":{"action_id":"history-worktree-action","state":"AfterDurable"}})}else if msg.get("FinalizeFilesWorktree").is_some(){serde_json::json!({"Action":{"action_id":"history-worktree-action","state":"Complete"}})}else{serde_json::json!("Accepted")};reader.get_mut().write_all(format!("{}\n",reply).as_bytes()).unwrap();} (chunks,largest)});
         let mut hook=crate::HistoryServiceHook::new(&socket,"actor","account","workspace",&base,"fixture").unwrap();crate::HistoryServiceHook::set_worktree_test_token(&mut hook,"workspace-root","private-fixture");
         let upload=hook.stage_worktree_history(&stage,std::time::Instant::now()+std::time::Duration::from_secs(10)).unwrap();
         assert!(upload.starts_with("odysseus-worktree-"));let (chunks,largest)=server.join().unwrap();assert_eq!(chunks,3);assert!(largest<1024*1024);
@@ -7886,7 +7886,7 @@ mod managed_journal_tests {
             file_stages:vec![], directory_events:vec![], commit_progress:vec![], cleanup_progress:vec![], preparation:vec![],
             registry_plan:None, history_prepare:None, history_completion:None, review_outcome:None };
         journal.write(&record).unwrap();
-        record.file_stages.push(serde_json::json!({"index":0,"path":stage,"identity":stage_id,"digest":format!("{:x}", Sha256::digest(b"stage"))})); journal.write(&record).unwrap();
+        record.file_stages.push(serde_json::json!({"index":0,"path":stage,"identity":stage_id,"digest":hex::encode(Sha256::digest(b"stage"))})); journal.write(&record).unwrap();
         record.history_prepare = Some(serde_json::json!({})); record.phase = ManagedJournalPhase::HistoryPrepared; journal.write(&record).unwrap();
         record.phase = ManagedJournalPhase::Committing; journal.write(&record).unwrap();
         record.commit_progress.push(serde_json::json!({"kind":"source_held","index":0,"identity":hold_id})); journal.write(&record).unwrap();
@@ -7984,7 +7984,7 @@ mod managed_journal_tests {
             assert_eq!(recovered.plan, record.plan);
             let mut conflict = recovered.clone(); conflict.request_digest = "b".repeat(64);
             assert!(journal.write(&conflict).is_err());
-            assert_eq!(journal.read_stage("before-0", &format!("{:x}", Sha256::digest(b"exact-before"))).unwrap(), b"exact-before");
+            assert_eq!(journal.read_stage("before-0", &hex::encode(Sha256::digest(b"exact-before"))).unwrap(), b"exact-before");
             assert!(ManagedJournal::open(&root, "../invalid-operation").is_err());
         }
         let workspace = root.join("workspace"); fs::create_dir(&workspace).unwrap();
@@ -7997,7 +7997,7 @@ mod managed_journal_tests {
         let mut saved = stage_managed_preimages(&journal, "owner-a", &"b".repeat(64), "root-a", &workspace, 4,
             "history-action", 123, &prepared, &[], None, None).unwrap();
         assert_eq!(saved.phase, ManagedJournalPhase::Prepared);
-        assert_eq!(journal.read_stage("before-0", &format!("{:x}", Sha256::digest(b"original"))).unwrap(), b"original");
+        assert_eq!(journal.read_stage("before-0", &hex::encode(Sha256::digest(b"original"))).unwrap(), b"original");
         journal.stage_destination(&mut saved, 0, b"rewritten").unwrap();
         journal.verify_destination_stage(&saved, 0).unwrap();
         assert_eq!(fs::read(&source).unwrap(), b"original");

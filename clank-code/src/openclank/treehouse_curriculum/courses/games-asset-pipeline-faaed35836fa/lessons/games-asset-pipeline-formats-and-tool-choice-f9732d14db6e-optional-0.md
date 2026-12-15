@@ -1,1 +1,1 @@
-Each choice follows required information and includes an explicit round-trip/import test rather than a universal best-format claim.
+A static prop may need its shape and materials, while a character also needs joints and motion. A layered scene may need separate editable contributions from several people. Import a small example of the required feature before committing to a format.

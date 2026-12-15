@@ -6,6 +6,9 @@ export type DriverCommand =
   | "activate"
   | "open_session"
   | "restore_session"
+  | "actor_input"
+  | "read_session_messages"
+  | "read_tool_roster"
   | "submit_turn"
   | "cancel_turn"
   | "set_model"
@@ -13,6 +16,7 @@ export type DriverCommand =
   | "set_config"
   | "resolve_permission"
   | "resolve_question"
+  | "resolve_file_read"
   | "provider_control"
   | "close"
   | "shutdown"
@@ -37,7 +41,8 @@ export type DriverResponse = {
   schema_version: 1
   request_id: string
   ok: boolean
-  event?: "hello_ack" | "activated" | "accepted" | "session_closed" | "shutdown_ack"
+  event?: "hello_ack" | "activated" | "accepted" | "session_closed" | "shutdown_ack" | "tool_roster" |
+    "turn_delta" | "turn_completed" | "turn_failed" | "turn_cancelled" | "question_request" | "file_read_request" | "permission_request"
   payload?: Record<string, unknown>
   error?: {
     code: string
@@ -51,6 +56,9 @@ const commands = new Set<DriverCommand>([
   "activate",
   "open_session",
   "restore_session",
+  "actor_input",
+  "read_session_messages",
+  "read_tool_roster",
   "submit_turn",
   "cancel_turn",
   "set_model",
@@ -58,6 +66,7 @@ const commands = new Set<DriverCommand>([
   "set_config",
   "resolve_permission",
   "resolve_question",
+  "resolve_file_read",
   "provider_control",
   "close",
   "shutdown",
@@ -156,7 +165,14 @@ export function encodeDriverResponse(value: DriverResponse): Uint8Array {
 
 type DriverIdentity = Pick<DriverEnvelope, "owner_subject_id" | "session_id" | "runtime_id" | "runtime_epoch" | "runtime_generation">
 
-const responseError = (request_id: string, code: string, safe_message: string, retryable: boolean): DriverResponse => ({
+export type DriverActivation = {
+  registration_id: string
+  callback_endpoint: string
+  callback_nonce: string
+  callback_binding_sha256: string
+}
+
+export const responseError = (request_id: string, code: string, safe_message: string, retryable: boolean): DriverResponse => ({
   schema_version: 1,
   request_id,
   ok: false,
@@ -197,9 +213,20 @@ const PROTOCOL_SHELL_CAPABILITIES = Object.freeze({
  */
 export class OpenClankDriverSession {
   #identity?: DriverIdentity
-  #activation?: { registration_id: string; binding_sha256: string }
+  #activation?: DriverActivation
   #sessions = new Set<string>()
   #closed = false
+
+  executionAdmission(envelope: DriverEnvelope): DriverResponse | undefined {
+    if (this.#closed) return responseError(envelope.request_id, "driver_closed", "driver is closed", false)
+    if (!this.#identity) return responseError(envelope.request_id, "driver_not_initialized", "driver hello is required", false)
+    if (!sameIdentity(this.#identity, envelope)) return responseError(envelope.request_id, "stale_runtime", "driver runtime identity is stale", false)
+    if (!this.#activation) return responseError(envelope.request_id, "driver_not_activated", "host activation is required before turn traffic", true)
+    if (envelope.session_id === this.#identity.session_id) return responseError(envelope.request_id, "session_invalid", "driver session binding is invalid", false)
+    if (envelope.deadline_unix_ms !== undefined && envelope.deadline_unix_ms <= Date.now()) {
+      return responseError(envelope.request_id, "deadline_exceeded", "driver request deadline expired", true)
+    }
+  }
 
   handle(envelope: DriverEnvelope): DriverResponse {
     if (this.#closed) return responseError(envelope.request_id, "driver_closed", "driver is closed", false)
@@ -254,7 +281,7 @@ export class OpenClankDriverSession {
           : { session_open: true },
       }
     }
-    if (envelope.command === "submit_turn" && !this.#sessions.has(envelope.session_id)) {
+    if (envelope.command === "submit_turn" && envelope.session_id !== this.#identity.session_id && !this.#sessions.has(envelope.session_id)) {
       return responseError(envelope.request_id, "session_not_open", "driver session is not open", false)
     }
     if (envelope.command === "close") {
@@ -270,9 +297,9 @@ export class OpenClankDriverSession {
       }
     }
     if (envelope.command === "activate") {
-      const activation = parseActivation(envelope.payload)
+      const activation = parseDriverActivation(envelope.payload)
       if (!activation) return responseError(envelope.request_id, "activation_invalid", "driver activation is invalid", false)
-      if (this.#activation && (this.#activation.registration_id !== activation.registration_id || this.#activation.binding_sha256 !== activation.binding_sha256)) {
+      if (this.#activation && (this.#activation.registration_id !== activation.registration_id || this.#activation.callback_binding_sha256 !== activation.callback_binding_sha256)) {
         return responseError(envelope.request_id, "activation_stale", "driver activation is stale", false)
       }
       this.#activation = activation
@@ -308,7 +335,7 @@ export class OpenClankDriverSession {
   }
 }
 
-function parseActivation(payload: Record<string, unknown>): { registration_id: string; binding_sha256: string } | undefined {
+export function parseDriverActivation(payload: Record<string, unknown>): DriverActivation | undefined {
   const fields = new Set(["registration_id", "callback_endpoint", "callback_nonce", "callback_binding_sha256"])
   if (Object.keys(payload).some((key) => !fields.has(key)) || Object.keys(payload).length !== fields.size) return undefined
   const registration_id = payload.registration_id
@@ -319,7 +346,7 @@ function parseActivation(payload: Record<string, unknown>): { registration_id: s
   if (typeof binding_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(binding_sha256)) return undefined
   if (typeof endpoint !== "string" || endpoint.length === 0 || endpoint.length > 100 || endpoint.includes("\u0000")) return undefined
   if (typeof nonce !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(nonce)) return undefined
-  return { registration_id, binding_sha256 }
+  return { registration_id, callback_binding_sha256: binding_sha256, callback_endpoint: endpoint, callback_nonce: nonce }
 }
 
 function sameIdentity(left: DriverIdentity, right: DriverEnvelope): boolean {

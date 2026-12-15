@@ -2,8 +2,8 @@
   "id": "batch-007",
   "group": "compatibility",
   "surface": "compatibility",
-  "entry_count": 185,
-  "character_count": 17977,
+  "entry_count": 184,
+  "character_count": 17850,
   "complexity": "mixed",
   "instruction": "UI label/message batch: concise, consistent terminology; preserve placeholders and locked brand tokens.",
   "entries": [
@@ -390,16 +390,6 @@
     {
       "key": "ui.clanker.lcars.status.sweep",
       "source": "Clanker LCARS Status Sweep",
-      "placeholders": [],
-      "kind": "compatibility",
-      "status": "compatibility",
-      "locations": [],
-      "context": "retained catalog key absent from current first-party census",
-      "complexity": "label"
-    },
-    {
-      "key": "ui.clanker.themes.bundle.and.lock.liga.comic.mono",
-      "source": "Clanker themes bundle and lock Liga Comic Mono",
       "placeholders": [],
       "kind": "compatibility",
       "status": "compatibility",

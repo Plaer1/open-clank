@@ -1,5 +1,7 @@
 # Preserve an editable image project
 
+A layered image project lets you move or edit its parts later. A flattened image is useful for sharing a finished picture. Save the editable project and reopen it to verify that the layers you need are available.
+
 - Image-project save preserves editable project structure; flattening an image produces pixels without that layer structure.
 - Record source material, edits and rights alongside an exported asset. Generated or edited output still needs inspection for its intended use.
 
