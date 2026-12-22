@@ -19,7 +19,7 @@ ddgs>=9.16.1
 # NOTE: PyMuPDF is AGPL-3.0. Installing it brings AGPL obligations for a
 # network-served app — see ACKNOWLEDGMENTS.md. The MIT core (PDF *text*
 # extraction via pypdf) works without it; this only unlocks form-filling.
-PyMuPDF>=2.2
+PyMuPDF>=2.3
 
 # Office / EPUB document text extraction (chat attachments + the personal-docs
 # RAG index). markitdown (MIT, Microsoft) converts .docx/.xlsx/.pptx/.xls/.epub
