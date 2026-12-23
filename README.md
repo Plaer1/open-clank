@@ -1,6 +1,6 @@
 # Open Clank · Beta 4.20
 
-![Open Clank Beta 4.20 banner with a golden robot, a goose and a holiday feast.](clank-code/docs/assets/beta420-banner.png)
+![Open Clank Beta 4.20 banner with a golden robot overlooking snowy mountains beneath a celestial eye.](clank-code/docs/assets/beta420-mountain-eye.png)
 
 Open Clank is a self-hosted workspace for chat, notes, files and code. Keep a journal page beside the source it describes, ask an agent to edit a file, then review the changes in chat.
 
