@@ -70,6 +70,13 @@ def install_request_auth(app, *, auth_manager, session_factory, api_token_model,
     ]
 
     def _is_auth_exempt(path: str, method: str = "GET") -> bool:
+        # Native relay handlers authenticate the exact signed POST independently.
+        # Account management always requires the normal authenticated web session.
+        if method == "POST" and _re.fullmatch(
+            r"/api/devices/v1/(?:claim|confirm|hello|appearance|capture|revoke|wake|events|pull|result|status|"
+            r"controller/(?:pending|approve|claim|confirm|hello|send|status|cancel|revoke))", path
+        ):
+            return True
         if path == _BROWSER_CONTROL_BROKER_PATH:
             return str(method or "").upper() == "POST"
         if path in {"/api/auth/google/start", "/api/auth/google/finish"}:
@@ -86,7 +93,7 @@ def install_request_auth(app, *, auth_manager, session_factory, api_token_model,
         if str(method).upper() in {"GET", "HEAD"} and "\\" not in path and not any(part in {".", ".."} for part in path.split("/")):
             # The login renderer uses only the installed artwork pack. Never
             # exempt new operations that may be added under the same prefix.
-            if _re.fullmatch(r"/api/theme-emoji/(?:google/(?:catalog|g:[0-9a-f_-]+)|kitchen/(?:catalog|k:[0-9a-z_-]+))", path):
+            if _re.fullmatch(r"/api/theme-emoji/(?:batch|google/(?:catalog|g:[0-9a-f_-]+)|kitchen/(?:catalog|k:[0-9a-z_-]+))", path):
                 return True
             if path == "/static/sw.js":
                 return True
@@ -397,6 +404,10 @@ def install_request_auth(app, *, auth_manager, session_factory, api_token_model,
                 return JSONResponse(status_code=401, content={"error": "Not authenticated"})
             request.state.authenticated = True
             request.state.api_token = False
+            if path == "/api/devices/explain":
+                # A login redirect must not turn a pending phone ticket into a new session's handoff.
+                with auth_manager._sessions_lock:
+                    request.state.cookie_created = auth_manager._sessions.get(token, {}).get("created", 0)
             response = await _call_next_for_account_owner(
                 request,
                 call_next,

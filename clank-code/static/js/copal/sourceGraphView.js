@@ -1,5 +1,5 @@
 import { acknowledgeVisible, achievementOwner, recordPresentation } from '../achievementProducer.js';
-import { mountDocumentMap } from './documentMapScene.js';
+import { mountDocumentMap, guideColors, kindColors } from './documentMapScene.js';
 import { documentNeighborhood } from './documentNeighbors.js';
 import { createFacetCatalog } from './graphFacetCatalog.js';
 import { mountGraphFilters } from './graphFilterControls.js';
@@ -7,16 +7,6 @@ import { deriveFacets, documentGraph, documentLinkBatches, galaxyGraph, isDocume
 import { resolveGraphSettings } from './graphSettings.js';
 import { journalEvidence } from './journalEvidence.js';
 import { extractDocumentReferences } from './markdownResources.js';
-
-function svg(tag, attrs = {}) {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
-  return node;
-}
-
-function kindColor(kind) {
-  return { note: 'var(--copal-graph-note, var(--accent, var(--red)))', event: 'var(--copal-graph-event, #22c55e)', wiki: 'var(--copal-graph-wiki, var(--accent, var(--red)))', base: 'var(--copal-graph-base, #f59e0b)', track:'var(--copal-graph-track, #a78bfa)' }[kind] || 'var(--accent, var(--red))';
-}
 
 const graphNeighborhoods = new WeakMap();
 const galaxyCaches = new WeakMap();
@@ -30,7 +20,7 @@ function scopedGalaxyGraph(view, feature) {
 }
 
 function mountGraphProjection({
-  nodes, edges, onOpen, view, facets, catalog, isCurrent, documentProjection,
+  nodes, edges, onOpen, view, facets, catalog, isCurrent, documentProjection, openInspector,
   onNeighborhood, onFullGraph, neighborhoodCoverage, journalInspector,
   h, graphSourceEnvelope, persistGraphView, rerender, isScopeCurrent, workspace, request, projected, projectionCoverage,
   findDocument, openDocument, journalConnections, readEvidence, openEvidence,
@@ -142,7 +132,7 @@ function mountGraphProjection({
         }
       }
     }
-    if (isDocumentGraph(mode) && node.doc && documentProjection) {
+    if (mode !== 'guide' && isDocumentGraph(mode) && node.doc && documentProjection) {
       const doc = node.doc;
       const current = () => isCurrent() && isScopeCurrent();
       inspector.append(journalEvidence({
@@ -217,9 +207,9 @@ function mountGraphProjection({
   const controls = h('div',{class:'copal-graph-controls'});
   const selectItem = node => {
     graphState.selectedNodeId = node?.id ?? null;
-    if (node?.doc) view.source = graphSourceEnvelope(node.doc);
+    if (mode !== 'guide' && node?.doc) view.source = graphSourceEnvelope(node.doc);
     if (itemBrowser.open) renderItemPage(true);
-    if (node) updateInspector(node); else clearInspector();
+    if (node) { updateInspector(node); openInspector?.(); } else clearInspector();
     persist();
   };
   const scene = mountDocumentMap(viewport,{
@@ -233,8 +223,8 @@ function mountGraphProjection({
       else {initialCamera=null;delete modeState.networkCameras[presentation];}
       clearTimeout(cameraTimer);cameraTimer=setTimeout(checkpointCamera,220);
     },
-    canvasLabel:mode==='galaxy'?'Galaxy graph':mode==='wiki'?'Wiki graph':'Journal graph',
-    journalName:mode==='galaxy'?'Galaxy':mode==='wiki'?'Wiki':'Journal',
+    canvasLabel:mode==='guide'?'Open Clank guide':mode==='galaxy'?'Galaxy graph':mode==='wiki'?'Wiki graph':'Journal graph',
+    journalName:mode==='guide'?'Open Clank guide':mode==='galaxy'?'Galaxy':mode==='wiki'?'Wiki':'Journal',
     onPresentation:value=>{
       settings.presentation=value;
       settings.presentationPreference='explicit';
@@ -248,15 +238,19 @@ function mountGraphProjection({
   const legendItems = [];
   const kindOrder = ['note', 'event', 'wiki', 'base', 'track'];
   const kindLabels = { note:'Documents', event:'Events', wiki:'Wiki', base:'Bases', track:'Tracks' };
-  for (const kind of kindOrder) {
+  if (mode === 'guide') {
+    for (const [text,color] of Object.entries(guideColors)) {
+      legendItems.push(h('span',{class:'copal-graph-legend-item'},h('span',{style:'color:'+color,text:'●'}),h('span',{text})));
+    }
+  } else for (const kind of kindOrder) {
     if (!presentKinds.has(kind)) continue;
-    legendItems.push(h('span', { class: 'copal-graph-legend-item' }, svg('circle', { cx: 6, cy: 6, r: 6, fill: kindColor(kind), stroke: kindColor(kind) }), h('span', { text: kindLabels[kind] })));
+    legendItems.push(h('span',{class:'copal-graph-legend-item'}, h('span',{style:'color:'+(kindColors[kind] || 'currentColor'),text:'●'}),h('span',{text:kindLabels[kind]})));
   }
   const edgeOrder = [...presentEdgeTypes];
   const edgeLabels = { link:'Links', embed:'Embeds', relation:'Relations', primary:'Primary track', shared:'Shared track' };
   for (const type of edgeOrder) {
     if (!presentEdgeTypes.has(type)) continue;
-    legendItems.push(h('span', { class:'copal-graph-legend-item' }, svg('line', { x1:0, y1:6, x2:18, y2:6, class:`copal-graph-edge edge-${type}` }), h('span', { text:edgeLabels[type] || type })));
+    legendItems.push(h('span', { class:'copal-graph-legend-item' }, h('span', { text:'→', class:`copal-graph-edge edge-${type}` }), h('span', { text:edgeLabels[type] || type })));
   }
   const legend = h('div', { class: 'copal-graph-legend' }, ...legendItems);
   controls.append(h('details', { class:'copal-graph-legend-disclosure' }, h('summary', { text:'Legend' }), legend));
@@ -422,7 +416,7 @@ function makeGraphFacetCatalog(mode, docs, getScope, request) {
 }
 
 export function renderSourceGraph({
-  body, sidebar, view, docs, scope, planning, verifiedSources, projectionCoverage, h, findByName, findDocument, visibleDocs, request, getFacetScope,
+  body, sidebar, detailContent, openInspector, view, docs, scope, planning, verifiedSources, projectionCoverage, h, findByName, findDocument, visibleDocs, request, getFacetScope,
   isCurrent, isScopeCurrent, persistGraphView, rerender, setMountedGraph, setStatus,
   openDocument, graphSourceEnvelope, journalConnections, readEvidence, openEvidence,
 }) {
@@ -432,7 +426,7 @@ export function renderSourceGraph({
     for (const [locator, result] of targets) verified.set(JSON.stringify([id, head, locator]), result);
   }
   let projection = view.mode === 'galaxy' ? scopedGalaxyGraph(view, planning.feature) : documentGraph(docs, findByName, verified);
-  const facetCatalog = isDocumentGraph(view.mode) ? makeGraphFacetCatalog(modeId, docs, getFacetScope, request) : null;
+  const facetCatalog = modeId !== 'guide' && isDocumentGraph(view.mode) ? makeGraphFacetCatalog(modeId, docs, getFacetScope, request) : null;
   const focusedId = body.contains(document.activeElement) ? document.activeElement?.getAttribute('data-graph-id') : null;
   const openNode = (node, trigger) => {
     if (!isScopeCurrent()) return;
@@ -463,7 +457,7 @@ export function renderSourceGraph({
     body.querySelector('.copal-graph-wrap')?._copalDestroy?.(facetCatalog);
     mountedGraph = null;
     const graph = mountGraphProjection({
-      nodes:shown.nodes, edges:shown.edges, onOpen:openNode, view, facets, catalog:facetCatalog, isCurrent,
+      nodes:shown.nodes, edges:shown.edges, onOpen:openNode, openInspector, view, facets, catalog:facetCatalog, isCurrent,
       documentProjection:isDocumentGraph(modeId) ? projection : null, onNeighborhood:focus, onFullGraph:clear,
       neighborhoodCoverage:neighborhood ? shown.coverage : null, journalInspector, request, projected:Array.isArray(verifiedSources), projectionCoverage,
       h, graphSourceEnvelope, persistGraphView, rerender, isScopeCurrent, workspace:scope.workspace,
@@ -471,10 +465,19 @@ export function renderSourceGraph({
     });
     sidebar.replaceChildren();
     if (neighborhood) sidebar.append(h('button',{class:'copal-btn',type:'button',text:'Return to full graph',onclick:()=>{if(isCurrent()){changeNeighborhood(null);mount(facets);}}}));
+    if (detailContent) {
+      const results = graph.querySelectorAll('.copal-graph-legend-disclosure');
+      const picker = results[1];
+      sidebar.append(graph.querySelector('.copal-graph-search'),picker);
+      picker.open = true;
+      picker.querySelector('select').size = 8;
+      detailContent.replaceChildren(graph.querySelector('.copal-graph-inspector'),
+        graph.querySelector('.copal-graph-toolbar'),results[0]);
+    }
     body.replaceChildren(graph);
     mountedGraph = graph;
     setMountedGraph(graph);
-    if (isDocumentGraph(view.mode)) acknowledgeVisible(graph, 'graph.mode.presented', { mode:'linked', nodeCount:projection.nodes.length }, { accountId:scope.accountId, workspaceId:scope.workspace });
+    if (modeId !== 'guide' && isDocumentGraph(view.mode)) acknowledgeVisible(graph, 'graph.mode.presented', { mode:'linked', nodeCount:projection.nodes.length }, { accountId:scope.accountId, workspaceId:scope.workspace });
     if (focusedConnection?.isConnected) focusedConnection.focus({preventScroll:true});
     else if (activeId || focusedId) graph.querySelector(`[data-graph-id="${CSS.escape(activeId || focusedId)}"]`)?.focus({ preventScroll:true });
   };
@@ -512,8 +515,9 @@ export function renderSourceGraph({
 
     return;
   }
-  const localFacets = { ...deriveFacets(docs, { generation:'local', officialRoot:officialDocsRoot(docs) }), incomplete:true, status:'loading' };
+  const localFacets = { ...deriveFacets(docs, { generation:'local', officialRoot:officialDocsRoot(docs) }), incomplete:modeId !== 'guide', status:modeId === 'guide' ? 'ready' : 'loading' };
   mount(localFacets);
+  if (modeId === 'guide') return;
   if (isDocumentGraph(view.mode) && !Array.isArray(verifiedSources)) {
     void (async () => {
       const verified = new Map();

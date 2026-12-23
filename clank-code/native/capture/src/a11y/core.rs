@@ -17,7 +17,7 @@ const CLICK_NAMES: &[&str] = &["click", "press", "activate", "toggle", "jump", "
 pub struct Sel { pid: Option<u32>, name: Option<String> }
 #[derive(Deserialize, Clone, Copy, PartialEq, Debug)]
 #[serde(rename_all = "snake_case")]
-pub enum ActKind { Click, Secondary, SetValue, Type, Focus, SelectText }
+pub enum ActKind { Click, Secondary, SetValue, Type, Focus, SelectText, SetCheckbox }
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Req {
@@ -25,7 +25,7 @@ pub enum Req {
     ListApps { v: u8 },
     ListWindows { v: u8, app: Sel },
     AppState { v: u8, app: Sel, window_index: Option<usize> },
-    Act { v: u8, snapshot_id: String, element: String, action: ActKind, name: Option<String>, text: Option<String>, start: Option<u32>, end: Option<u32> },
+    Act { v: u8, snapshot_id: String, element: String, action: ActKind, name: Option<String>, text: Option<String>, start: Option<u32>, end: Option<u32>, checked: Option<bool> },
     ChooserEnter { v: u8, snapshot_id: String, element: String, path: String },
 }
 impl Req { fn v(&self) -> u8 { match self { Req::Handshake { v } | Req::ListApps { v } | Req::ListWindows { v, .. } | Req::AppState { v, .. } | Req::Act { v, .. } | Req::ChooserEnter { v, .. } => *v } } }
@@ -33,7 +33,7 @@ impl Req { fn v(&self) -> u8 { match self { Req::Handshake { v } | Req::ListApps
 #[derive(Clone, PartialEq, Debug)]
 struct Sig { role: String, name: String, id: String, actions: Vec<String> }
 impl Sig { fn of(i: &Info) -> Sig { Sig { role: i.role.clone(), name: i.name.clone(), id: i.id.clone(), actions: i.actions.clone() } } }
-struct Snap { id: String, pid: u32, start: u64, app_name: String, window: usize, win: (String, String), sigs: HashMap<Vec<usize>, Sig>, location_path: Option<Vec<usize>>, made: Instant }
+struct Snap<O> { id: String, pid: u32, start: u64, app_name: String, window: usize, win: (String, String), sigs: HashMap<Vec<usize>, Sig>, checkbox_refs: HashMap<Vec<usize>, O>, checkbox_windows: Vec<O>, location_path: Option<Vec<usize>>, made: Instant }
 
 fn bad(code: &str) -> Value { json!({"ok": false, "code": code}) }
 fn bus_code(e: BusErr) -> &'static str {
@@ -68,10 +68,10 @@ fn target(pid: u32, start: u64, window: usize, win: &Info, generation: &str) -> 
     json!({"version": 1, "backend": "atspi/1", "targetKind": "window", "stableTargetHandle": format!("atspi:{pid}:{start}:{window}"),
            "processStartIdentity": format!("{pid}:{start}"), "targetGeneration": generation,
            "focusState": if win.active { "active" } else if win.showing { "showing" } else { "background" }, "permission": "accessibility",
-           "actionCapabilities": ["click", "secondary", "set_value", "type", "focus", "select_text"]})
+           "actionCapabilities": ["click", "secondary", "set_value", "type", "focus", "select_text", "set_checkbox"]})
 }
 
-pub struct Core<B: A11yBus> { bus: B, snaps: Vec<Snap> }
+pub struct Core<B: A11yBus> { bus: B, snaps: Vec<Snap<B::Obj>> }
 
 struct Rec { info: Info, path: Vec<usize>, kids: Vec<usize> }
 
@@ -135,6 +135,7 @@ impl<B: A11yBus> Core<B> {
         // Pre-order walk with explicit caps: 1,200 visited nodes, depth 64.
         let mut recs: Vec<Rec> = vec![];
         let mut stack: Vec<(B::Obj, Vec<usize>, Option<usize>)> = vec![(wobj, vec![], None)];
+        let mut checkbox_refs = HashMap::new();
         let (mut cut_nodes, mut cut_depth, mut incomplete) = (false, false, false);
         while let Some((o, path, parent)) = stack.pop() {
             if recs.len() >= MAX_NODES { cut_nodes = true; break; }
@@ -146,6 +147,7 @@ impl<B: A11yBus> Core<B> {
             if path.len() >= MAX_DEPTH { if !kids.is_empty() { cut_depth = true; } } else {
                 for (n, k) in kids.into_iter().enumerate().rev() { let mut p = path.clone(); p.push(n); stack.push((k, p, Some(me))); }
             }
+            if info.role == "check box" { checkbox_refs.insert(path.clone(), o); }
             recs.push(Rec { info, path, kids: vec![] });
         }
         // Kids were pushed in reverse so they pop in order; restore sibling order by sorting on path.
@@ -176,7 +178,8 @@ impl<B: A11yBus> Core<B> {
         }
         let rendered = build(&recs, 0, &id, &mut hidden, true, location_path.as_deref()).into_iter().next().unwrap_or(Value::Null);
         if self.snaps.len() >= MAX_SNAPS { self.snaps.remove(0); }
-        self.snaps.push(Snap { id: id.clone(), pid, start, app_name: ai.name.clone(), window: idx, win: (winfo.role.clone(), winfo.name.clone()), sigs, location_path, made: Instant::now() });
+        let checkbox_windows = wins.iter().map(|(window, _)| window.clone()).collect();
+        self.snaps.push(Snap { id: id.clone(), pid, start, app_name: ai.name.clone(), window: idx, win: (winfo.role.clone(), winfo.name.clone()), sigs, checkbox_refs, checkbox_windows, location_path, made: Instant::now() });
         json!({"ok": true, "snapshot_id": id, "target": target(pid, start, idx, &winfo, &id), "app": {"name": ai.name, "pid": pid},
                "window": {"index": idx, "title": winfo.name, "bounds": winfo.bounds, "active": winfo.active, "showing": winfo.showing, "windows": wins.len(),
                           "modal": winfo.modal, "modal_open": modal_open, "blocked_by_modal": modal_open && !winfo.modal, "occlusion": "unknown"},
@@ -185,12 +188,13 @@ impl<B: A11yBus> Core<B> {
                "coordinate_space": "window", "tree": rendered, "truncated": {"nodes": cut_nodes, "depth": cut_depth}, "counts": {"nodes": recs.len(), "hidden": hidden}})
     }
 
-    async fn act(&mut self, snapshot_id: &str, element: &str, kind: ActKind, name: Option<String>, text: Option<String>, range: (Option<u32>, Option<u32>)) -> Value {
+    async fn act(&mut self, snapshot_id: &str, element: &str, kind: ActKind, name: Option<String>, text: Option<String>, range: (Option<u32>, Option<u32>), checked: Option<bool>) -> Value {
         let Some(path) = parse_path(element) else { return bad("invalid_request") };
+        if (kind == ActKind::SetCheckbox) != checked.is_some() { return bad("invalid_request"); }
         match kind {
             ActKind::Secondary if name.as_deref().is_none_or(|n| n.is_empty() || n.len() > 64) => return bad("invalid_request"),
             ActKind::SetValue | ActKind::Type if text.as_deref().is_none_or(|t| t.is_empty() || t.chars().count() > MAX_TEXT || t.contains('\0')) => return bad("invalid_request"),
-            ActKind::Click | ActKind::Focus if name.is_some() || text.is_some() => return bad("invalid_request"),
+            ActKind::Click | ActKind::Focus | ActKind::SetCheckbox if name.is_some() || text.is_some() => return bad("invalid_request"),
             ActKind::SelectText if name.is_some() || text.is_some() || range.0.is_none() || range.1.is_none() || range.0 > range.1 || range.1.is_some_and(|e| e > 1_000_000) => return bad("invalid_request"),
             ActKind::SelectText => {}
             _ if range.0.is_some() || range.1.is_some() => return bad("invalid_request"),
@@ -211,7 +215,7 @@ impl<B: A11yBus> Core<B> {
         if (winfo.role.clone(), winfo.name.clone()) != win { return bad("window_changed"); }
         // 3. same element? (walk the saved path, then compare role, name, id and actions)
         let Some(saved) = self.snaps[at].sigs.get(&path).cloned() else { return bad("no_such_element") };
-        let mut cur = wobj;
+        let mut cur = wobj.clone();
         for n in &path {
             let kids = match self.bus.children(&cur).await { Ok(k) => k, Err(e) => return bad(bus_code(e)) };
             let Some(k) = kids.get(*n).cloned() else { return bad("stale_element") };
@@ -219,6 +223,14 @@ impl<B: A11yBus> Core<B> {
         }
         let info = match self.bus.info(&cur).await { Ok(i) => i, Err(e) => return bad(bus_code(e)) };
         if Sig::of(&info) != saved { return bad("stale_element"); }
+        if let Some(desired) = checked {
+            let snap = &self.snaps[at];
+            if !wins.iter().map(|(obj, _)| obj).eq(snap.checkbox_windows.iter())
+                || wins.iter().any(|(obj, i)| *obj != wobj && i.modal) { return bad("window_changed"); }
+            if info.role != "check box" || info.protected || tree::hide_value(&info) { return bad("not_actionable"); }
+            if snap.checkbox_refs.get(&path) != Some(&cur) { return bad("stale_element"); }
+            return self.set_checkbox(&app, &wobj, &cur, &path, &info, desired, &win).await;
+        }
         // 4. the action: an AT-SPI action first; no matching interface is a typed refusal, never a pointer fallback.
         let text_check = if matches!(kind, ActKind::SetValue | ActKind::Type) { text.clone() } else { None };
         let before_value = info.value.clone();
@@ -245,6 +257,7 @@ impl<B: A11yBus> Core<B> {
                 if info.value.is_none() && !info.editable { return bad("not_actionable"); }
                 self.bus.select_text(&cur, range.0.unwrap_or(0) as i32, range.1.unwrap_or(0) as i32).await
             }
+            ActKind::SetCheckbox => return bad("invalid_request"),
         };
         match done { Ok(true) => {} Ok(false) => return bad("action_failed"), Err(e) => return bad(match e { BusErr::Gone => "stale_element", e => bus_code(e) }) }
         // 5a. outcome check: re-read the element and say what the tree shows (never claim an effect that was not read back)
@@ -255,6 +268,34 @@ impl<B: A11yBus> Core<B> {
         let tb = target(pid, start, widx, &winfo, snapshot_id);
         let ta = after.as_ref().map(|i| target(pid, start, widx, i, snapshot_id)).unwrap_or(Value::Null);
         json!({"ok": true, "outcome": "performed", "verified": verified, "window_changed": changed, "target_before": tb, "target_after": ta})
+    }
+
+    async fn set_checkbox(&mut self, app: &B::Obj, window: &B::Obj, element: &B::Obj, path: &[usize], info: &Info, desired: bool, signature: &(String, String)) -> Value {
+        let before_children = match self.bus.children(app).await {
+            Ok(children) if children.contains(window) => children,
+            _ => return bad("window_changed"),
+        };
+        let Ok(Some(before)) = self.bus.checkbox_state(element).await else { return bad("checkbox_state_unreadable") };
+        if before == desired {
+            return json!({"ok": true, "outcome": "checkbox_state", "dispatch": "none", "verified": true});
+        }
+        let first = if desired { "check" } else { "uncheck" };
+        let index = info.actions.iter().position(|action| action.eq_ignore_ascii_case(first))
+            .or_else(|| info.actions.iter().position(|action| ["toggle", "click", "press"].iter().any(|name| action.eq_ignore_ascii_case(name))));
+        let Some(index) = index else { return bad("not_actionable") };
+        if self.bus.do_action(element, index).await != Ok(true) { return bad("action_failed"); }
+        let after = async {
+            if self.bus.children(app).await.ok()? != before_children { return None; }
+            if &self.bus.window_signature(window).await.ok()? != signature { return None; }
+            let mut current = window.clone();
+            for &index in path {
+                current = self.bus.children(&current).await.ok()?.get(index)?.clone();
+            }
+            if current != *element { return None; }
+            self.bus.checkbox_state(&current).await.ok().flatten()
+        }.await;
+        let verified = after.map(|value| json!(value == desired)).unwrap_or(json!("unknown"));
+        json!({"ok": true, "outcome": "checkbox_state", "dispatch": "once", "verified": verified})
     }
 
     // This private address comes from the authenticated Host owner, never model arguments.
@@ -345,14 +386,14 @@ impl<B: A11yBus> Core<B> {
     pub async fn handle(&mut self, req: Req) -> Value {
         match req {
             Req::Handshake { .. } => match self.bus.ready().await {
-                Ok(()) => json!({"ok": true, "backend": "atspi/1", "accessibility": "ready", "actions": ["click", "secondary", "set_value", "type", "focus", "select_text"],
+                Ok(()) => json!({"ok": true, "backend": "atspi/1", "accessibility": "ready", "actions": ["click", "secondary", "set_value", "type", "focus", "select_text", "set_checkbox"],
                                  "limits": {"nodes": MAX_NODES, "depth": MAX_DEPTH, "value_chars": super::MAX_VALUE}, "chooser_field_profile": "gtk3-location-v1"}),
                 Err(e) => bad(bus_code(e)),
             },
             Req::ListApps { .. } => self.list_apps().await,
             Req::ListWindows { app, .. } => self.list_windows(&app).await,
             Req::AppState { app, window_index, .. } => self.app_state(&app, window_index).await,
-            Req::Act { snapshot_id, element, action, name, text, start, end, .. } => self.act(&snapshot_id, &element, action, name, text, (start, end)).await,
+            Req::Act { snapshot_id, element, action, name, text, start, end, checked, .. } => self.act(&snapshot_id, &element, action, name, text, (start, end), checked).await,
             Req::ChooserEnter { snapshot_id, element, path, .. } => self.chooser_enter(&snapshot_id, &element, &path).await,
         }
     }

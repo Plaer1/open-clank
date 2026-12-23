@@ -273,7 +273,6 @@ function mountCanvas2d(entry, renderer, canvas) {
 
   const owner = createSceneOwner({
     id: canvas.id,
-    maxFps: entry.frameBudget,
     isAlive() {
       if (canvas.isConnected && document.body.classList.contains(entry.bodyClass)) return true;
       dispose();
@@ -361,7 +360,6 @@ function mountGraphicsSurface(entry, renderer, canvas) {
     allowWebGL2: true,
     requireHardware: true,
     onContextRestored: () => renderer.contextRestored?.(activeCanvas.__backgroundScene),
-    maxFps: entry.frameBudget,
     onFrameComplete() { frames.count++; },
     win: window,
     doc: document,

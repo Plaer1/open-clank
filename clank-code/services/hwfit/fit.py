@@ -1,7 +1,8 @@
 import re
+import time
 
 from services.hwfit.models import (
-    params_b, estimate_memory_gb, infer_use_case,
+    params_b, estimate_memory_gb, infer_use_case, memory_breakdown,
     get_models, is_prequantized, _active_params_b, QUANT_BYTES_PER_PARAM,
     QUANT_SPEED_MULT, QUANT_QUALITY_PENALTY,
 )
@@ -428,7 +429,116 @@ def _native_quant(model):
     return native_quant
 
 
-def analyze_model(model, system, target_quant=None, scoring_use_case=None, target_context=None):
+def assess_configuration(model, system, *, quant, context, engine="", parallel=None,
+                         weights_gib=None, kv_type=None, gpu_fraction=None):
+    """Evaluate the exact settings. Context is the launcher's context value."""
+    backend = str(system.get("backend") or "").lower()
+    unified = _is_unified_memory_system(system)
+    native = is_prequantized(model)
+    if not engine:
+        if _is_mlx_model(model):
+            engine = "mlx"
+        elif native:
+            engine = "vllm"
+        elif quant in {"BF16", "FP16"} and system.get("platform") != "windows":
+            engine = "sglang" if backend == "rocm" else "vllm"
+        else:
+            engine = "llamacpp"
+    sharded = engine in {"vllm", "sglang"}
+    local_gguf = engine in {"llamacpp", "ollama"}
+    maximum = model.get("context_length") or 0
+    allocation_context = context * parallel if sharded and parallel else context
+    memory = memory_breakdown(
+        model, quant, allocation_context, weights_gib=weights_gib,
+        kv_type=kv_type or ("f16" if engine else "q8_0"),
+    )
+    group = system.get("active_group") or (system.get("gpu_groups") or [{}])[0]
+    count = group.get("use_count") or group.get("count") or system.get("gpu_count") or 1
+    indices = group.get("indices")
+    devices = {}
+    for device in system.get("gpus") or []:
+        index = device.get("index")
+        if indices is not None and index not in indices:
+            continue
+        if device.get("backend") and device["backend"] != backend:
+            continue
+        identity = device.get("pci_bus_id") or device.get("uuid") or index
+        devices.setdefault(identity, device)
+    selected = list(devices.values())[:count if sharded else 1]
+    if selected:
+        capacity = min(d["vram_gb"] for d in selected) * len(selected)
+    else:
+        capacity = system.get("gpu_vram_gb") or 0
+        if group:
+            capacity = group["vram_each"] * min(count, group["count"])
+        if not sharded:
+            capacity /= count
+    free = None
+    if selected and all(d.get("free_gib") is not None for d in selected):
+        free = min(d["free_gib"] for d in selected) * len(selected)
+    ram = system.get("available_ram_gb")
+    reason = None
+    mode = "gpu" if system.get("has_gpu") and capacity else "cpu_only"
+    if system.get("manual_hardware"):
+        source = "manual_capacity"
+        budget = capacity if mode == "gpu" and not unified else system.get("total_ram_gb") or capacity
+        free = None
+    elif unified or mode == "cpu_only":
+        estimated_ram = system.get("available_ram_estimated")
+        source = "estimated_ram" if estimated_ram else "available_ram" if ram is not None else "total_capacity"
+        budget = ram if ram is not None else system.get("total_ram_gb")
+        if unified and capacity and budget is not None:
+            budget = min(budget, capacity)
+        free = None if estimated_ram or ram is None else budget
+    else:
+        source = "free_vram" if free is not None else "total_capacity"
+        budget = free if free is not None else capacity
+        if sharded and gpu_fraction is not None:
+            budget = min(budget, capacity * gpu_fraction)
+    measured_at = system.get("measured_at")
+    stale = isinstance(measured_at, (int, float)) and time.time() - measured_at > 60
+    if stale and source == "free_vram":
+        budget, source = capacity, "total_capacity"
+        if sharded and gpu_fraction is not None:
+            budget *= gpu_fraction
+    if maximum and context > maximum:
+        reason = "above_model_context"
+    elif (
+        (sharded and (mode != "gpu" or backend not in {"cuda", "rocm"}))
+        or (engine == "mlx" and backend not in {"metal", "mps", "apple"})
+        or (local_gguf and native and not weights_gib)
+    ):
+        reason = "engine_or_device_incompatible"
+    elif sharded and system.get("gpu_pool_estimated") and count > 1:
+        reason = "device_group_unverified"
+    if (reason is None and mode == "gpu" and not unified and local_gguf
+            and not system.get("gpu_only") and budget is not None and ram
+            and budget < memory["required_gib"] and ram >= memory["required_gib"]
+            and budget >= memory["required_gib"] - memory["weights_gib"]):
+        mode, budget, source = "cpu_offload", ram, "offload_ram"
+        free = ram if not (system.get("manual_hardware") or system.get("available_ram_estimated")) else None
+    headroom = None if budget is None else budget - memory["required_gib"]
+    if reason is None:
+        if headroom is not None and headroom < -1e-9:
+            reason = "over_budget"
+        elif free is None or stale:
+            reason = "stale_memory_reading" if stale else "free_memory_unknown"
+    return {
+        "quant": quant, "context": context, "engine": engine,
+        "parallel": parallel,
+        "context_per_slot": context // parallel if engine == "llamacpp" and parallel else None,
+        "gpu_indices": [d.get("index") for d in selected if d.get("index") is not None],
+        "run_mode": mode, "reason": reason,
+        "status": ("estimated" if reason in {"free_memory_unknown", "stale_memory_reading", "device_group_unverified"} else
+                   "does_not_fit" if reason else "fits_estimate"),
+        "memory": {**memory, "available_gib": budget, "observed_free_gib": free,
+                   "capacity_source": source, "headroom_gib": headroom,
+                   "measured_at": measured_at},
+    }
+
+
+def analyze_model(model, system, target_quant=None, scoring_use_case=None, target_context=None,
+                  engine="", parallel=None, catalog_default_quant=False):
     pb = params_b(model)
     if pb <= 0:
         return None
@@ -513,6 +623,26 @@ def analyze_model(model, system, target_quant=None, scoring_use_case=None, targe
         return None
 
     result = _try_quant_at(model, quant_to_try, ctx, effective_vram, 0 if native_gpu_only else eff_ram)
+    configuration = {}
+    if target_context or (target_quant and not catalog_default_quant) or engine or parallel:
+        configuration["requested"] = assess_configuration(
+            model, system, quant=target_quant or quant_to_try,
+            context=target_context or ctx, engine=engine, parallel=parallel,
+        )
+        if target_quant and target_quant != quant_to_try:
+            configuration["requested"].update(status="does_not_fit", reason="quantization_unavailable")
+        proposal_context = result[2] if result else ctx
+        proposal = assess_configuration(
+            model, system, quant=quant_to_try, context=proposal_context, engine=engine, parallel=parallel,
+        )
+        while (proposal["reason"] == "over_budget" and proposal_context >= 2048):
+            proposal_context //= 2
+            proposal = assess_configuration(
+                model, system, quant=quant_to_try, context=proposal_context, engine=engine, parallel=parallel,
+            )
+        if (configuration["requested"]["status"] == "does_not_fit" and proposal["status"] != "does_not_fit"
+                and (proposal_context != (target_context or ctx) or quant_to_try != (target_quant or quant_to_try))):
+            configuration["proposed"] = proposal
 
     if result is None:
         # Model doesn't fit on the user's current hardware. Surface it
@@ -540,6 +670,7 @@ def analyze_model(model, system, target_quant=None, scoring_use_case=None, targe
             "gguf_sources": model.get("gguf_sources", []),
             "context_length": model_ctx,
             "target_context": target_context or None,
+            **configuration,
         }
 
     run_mode, quant, fit_ctx, required_gb = result
@@ -621,6 +752,7 @@ def analyze_model(model, system, target_quant=None, scoring_use_case=None, targe
         "context_length": model_ctx,
         "release_date": model.get("release_date", ""),
         "target_context": target_context or None,
+        **configuration,
     }
 
 
@@ -705,7 +837,8 @@ def _matches_search(model, search):
     return True
 
 
-def rank_models(system, use_case=None, limit=50, search=None, sort="score", quant=None, target_context=None, fit_only=False):
+def rank_models(system, use_case=None, limit=50, search=None, sort="score", quant=None,
+                target_context=None, fit_only=False, engine="", parallel=None):
     """Rank all models against detected hardware. Returns sorted list of fit results.
 
     fit_only: when True, drop rows whose fit_level is "too_tight" (model doesn't
@@ -845,7 +978,9 @@ def rank_models(system, use_case=None, limit=50, search=None, sort="score", quan
         ):
             model_quant = native_q
 
-        result = analyze_model(m, system, target_quant=model_quant, scoring_use_case=(use_case or "general"), target_context=target_context)
+        result = analyze_model(m, system, target_quant=model_quant, scoring_use_case=(use_case or "general"),
+                               target_context=target_context, engine=engine, parallel=parallel,
+                               catalog_default_quant=not quant)
         if result is None:
             continue
 
@@ -865,7 +1000,10 @@ def rank_models(system, use_case=None, limit=50, search=None, sort="score", quan
     if fit_only:
         # Hide rows that definitely don't fit (the "too_tight" badge) — user
         # explicitly asked for a Fit-only view.
-        results = [r for r in results if r.get("fit_level") != "too_tight"]
+        results = [r for r in results if (
+            r["requested"]["status"] == "fits_estimate" if "requested" in r
+            else r.get("fit_level") != "too_tight"
+        )]
     sort_fn = SORT_KEYS.get(sort, SORT_KEYS["score"])
     # Always sort descending then truncate top-N so each column shows the
     # global highest by that metric. Before, vram was special-cased

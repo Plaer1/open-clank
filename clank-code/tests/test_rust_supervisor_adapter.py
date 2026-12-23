@@ -222,6 +222,66 @@ async def test_native_question_requires_live_owner_and_exact_session():
     assert await handler.resolve_result(request_id, owner="alice", session_id="chat", answers=None, rejected=True) == "stale"
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("outcome", ["correct", "dismiss", "timeout"])
+async def test_native_question_retry_requires_explicit_rejection(outcome):
+    import asyncio
+    import json
+    from types import SimpleNamespace
+    from src.openclank.native_o08_turn import NativeO08Turn
+    from src.openclank.native_question_handler import NativeQuestionHandler
+
+    policy = {"version": 1, "allowedTools": ["question"], "disabledTools": [], "hiddenTools": [], "blockAllToolCalls": False}
+    async def fresh(_tool):
+        return policy
+
+    authority = NativeO08Turn(session_id="ses_question", root="root", revision=1, current=lambda: True,
+                              initial_policy=policy, resolve_policy=fresh, tool_limit=1, known_tools={"question"})
+    call = {**authority.identity, "toolCallID": "call", "toolName": "question"}
+    receipt = await authority.handle("admit", json.dumps({**call, "kind": "tool", "argumentsSHA256": "a" * 64}))
+    event = {"tool_call_id": "call", "question_id": "que_test", "receipt_id": receipt["receiptID"],
+             "arguments_sha256": "a" * 64, "questions": [{"question": "Which?", "options": []}]}
+    assert await authority.question_current(event, presenting=True)
+    started, release = asyncio.Event(), asyncio.Event()
+    calls = []
+
+    async def resolve(**request):
+        calls.append(request["answers"])
+        if len(calls) == 1:
+            started.set()
+            await release.wait()
+            if outcome == "timeout":
+                raise TimeoutError
+            return {"accepted": False, "error": {"code": "question_invalid_answer"}}
+        return {"accepted": True}
+
+    runtime = SimpleNamespace(owner="alice", is_alive=lambda _: True, identity={}, managed=None,
+                              supervisor=SimpleNamespace(client=SimpleNamespace(resolve_native_question=resolve)))
+    handler = NativeQuestionHandler(runtime)
+    turn = SimpleNamespace(turn_id="root", session=SimpleNamespace(session_id="chat"))
+    request_id, _ = handler.present(turn, event, authority=authority)
+
+    def submit(value):
+        return handler.resolve_result(request_id, owner="alice", session_id="chat", current=lambda: True,
+                                      answers=[[value]] if value else None, rejected=value is None)
+
+    assert await submit("\ud800") == "invalid_answer"
+    first = asyncio.create_task(submit("one"))
+    await asyncio.wait_for(started.wait(), timeout=2)
+    assert await submit(None) == "stale"
+    release.set()
+    if outcome == "timeout":
+        with pytest.raises(TimeoutError):
+            await first
+        assert await submit("two") == "stale"
+        assert calls == [[["one"]]]
+        return
+    assert await first == "invalid_answer"
+    assert await submit(None if outcome == "dismiss" else "two") == "accepted"
+    assert await submit("three") == "stale"
+    assert calls == [[["one"]], None if outcome == "dismiss" else [["two"]]]
+
+
 def test_native_source_receipt_requires_exact_runtime_and_canonical_text(tmp_path):
     import hashlib
     import json

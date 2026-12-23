@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   windows:
-    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/tags/v1.0.3-beta.4')
+    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/beta-4' || github.ref == 'refs/tags/v1.4.20-beta.4.20')
     name: Native ${{ matrix.target }} portable qualification
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
@@ -233,11 +233,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'With-emoji per-user installer build failed.' }
       - name: Qualify actual installed startup and data-preserving uninstall
         run: |
-          $installers = @(Get-ChildItem dist/installers -Filter "Open-Clank-Beta-4-$env:RELEASE_TARGET-no-emoji-Setup.exe")
+          $installers = @(Get-ChildItem dist/installers -Filter "Open-Clank-Beta-4.20-$env:RELEASE_TARGET-no-emoji-Setup.exe")
           if ($installers.Count -ne 1) { throw 'Require exactly one target-specific installer.' }
           python -B scripts/qualify_windows_installer.py --installer $installers[0].FullName --target $env:RELEASE_TARGET --emoji-pack $env:QUALIFICATION_EMOJI_PACK --output "dist/installer-qualification-$env:RELEASE_TARGET"
           if ($LASTEXITCODE -ne 0) { throw 'Actual small install/startup/auth/Files/thumbnail/uninstall qualification failed.' }
-          $full = "dist/installers-with-emoji/Open-Clank-Beta-4-$env:RELEASE_TARGET-with-emoji-Setup.exe"
+          $full = "dist/installers-with-emoji/Open-Clank-Beta-4.20-$env:RELEASE_TARGET-with-emoji-Setup.exe"
           python -B scripts/qualify_windows_installer.py --installer $full --target $env:RELEASE_TARGET --emoji-pack $env:QUALIFICATION_EMOJI_PACK --output "dist/installer-with-emoji-qualification-$env:RELEASE_TARGET"
           if ($LASTEXITCODE -ne 0) { throw 'Actual with-emoji install/startup/auth/Files/thumbnail/uninstall qualification failed.' }
       - name: Require bounded release assets
@@ -245,7 +245,7 @@ jobs:
           $zips = @(Get-ChildItem dist -Filter "Open-Clank-*-$env:RELEASE_TARGET.zip")
           if ($zips.Count -ne 1 -or $zips[0].Length -ge 2GB) { throw 'Require exactly one reviewed ZIP under the GitHub 2 GiB per-file limit.' }
           if (-not (Test-Path ($zips[0].FullName + '.sha256'))) { throw 'Release ZIP checksum file is missing.' }
-          $installers = @(Get-ChildItem dist/installers -Filter "Open-Clank-Beta-4-$env:RELEASE_TARGET-no-emoji-Setup.exe")
+          $installers = @(Get-ChildItem dist/installers -Filter "Open-Clank-Beta-4.20-$env:RELEASE_TARGET-no-emoji-Setup.exe")
           if ($installers.Count -ne 1 -or $installers[0].Length -ge 2GB) { throw 'Require exactly one installer under the GitHub 2 GiB per-file limit.' }
           if (-not (Test-Path ($installers[0].FullName + '.sha256'))) { throw 'Installer checksum file is missing.' }
       - name: Retain unqualified portable payload after failure
@@ -268,9 +268,9 @@ jobs:
             clank-code/dist/Open-Clank-*-${{ matrix.target }}.zip.sha256
             clank-code/dist/qualification-${{ matrix.target }}/
             clank-code/dist/portable-zip-${{ matrix.target }}.json
-            clank-code/dist/installers/Open-Clank-Beta-4-${{ matrix.target }}-no-emoji-Setup.exe
-            clank-code/dist/installers/Open-Clank-Beta-4-${{ matrix.target }}-no-emoji-Setup.exe.sha256
-            clank-code/dist/installers/Open-Clank-Beta-4-${{ matrix.target }}-no-emoji-Setup.provenance.json
+            clank-code/dist/installers/Open-Clank-Beta-4.20-${{ matrix.target }}-no-emoji-Setup.exe
+            clank-code/dist/installers/Open-Clank-Beta-4.20-${{ matrix.target }}-no-emoji-Setup.exe.sha256
+            clank-code/dist/installers/Open-Clank-Beta-4.20-${{ matrix.target }}-no-emoji-Setup.provenance.json
             clank-code/dist/installer-qualification-${{ matrix.target }}/
             clank-code/dist/installers-with-emoji/
             clank-code/dist/installer-with-emoji-qualification-${{ matrix.target }}/

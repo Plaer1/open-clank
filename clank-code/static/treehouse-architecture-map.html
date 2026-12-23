@@ -53,7 +53,7 @@
     <h3>API Routes (routes/)</h3>
     <ul>
       <li>chat_routes — Agent conversation</li>
-      <li>copal_treehouse_routes — LMS</li>
+      <li>copal_treehouse_routes · topics and achievements</li>
       <li>memory_routes, document_routes</li>
       <li>model_routes, auth_routes</li>
       <li>task_routes, calendar_routes</li>
@@ -80,7 +80,7 @@
       <li>memory.py, memory_provider.py</li>
       <li>memory_trust.py — Trust scoring</li>
       <li>memory_digest.py — Auto-summarize</li>
-      <li>copal_treehouse.py — LMS domain</li>
+      <li>treehouse_topics.json · topic list</li>
       <li>copal_bridge.py — Copal API</li>
       <li>copal_bases.py — Structured data</li>
     </ul>
@@ -109,21 +109,8 @@
   </div>
 </div>
 
-<h2>TreeHouse Data Model</h2>
-<table>
-  <tr><th>Entity</th><th>Key Fields</th><th>Lifecycle</th></tr>
-  <tr><td>Profile</td><td>id, displayName, roles[], active</td><td>create → update → (delete)</td></tr>
-  <tr><td>Course</td><td>id, title, moduleIds[], authorIds[], status</td><td>draft → published → archived/deleted</td></tr>
-  <tr><td>Module</td><td>id, courseId, activityIds[], assignmentIds[], order</td><td>create → update → reorder → deleted</td></tr>
-  <tr><td>Activity</td><td>id, moduleId, content, points, skillIds[], status</td><td>draft → published → completed/deleted</td></tr>
-  <tr><td>Assignment</td><td>id, moduleId, prompt, maxPoints, dueAt, status</td><td>draft → published → graded/deleted</td></tr>
-  <tr><td>Submission</td><td>id, assignmentId, profileId, answer, grade, status</td><td>submitted → graded</td></tr>
-  <tr><td>Enrollment</td><td>id, courseId, profileId, status</td><td>active → completed/withdrawn</td></tr>
-  <tr><td>Skill</td><td>id, title, prerequisiteIds[], masteryThreshold</td><td>create → update → deleted</td></tr>
-  <tr><td>Evidence</td><td>id, skillId, profileId, description, status</td><td>pending → approved/rejected</td></tr>
-  <tr><td>Badge</td><td>id, title, criteria{type,threshold,...}</td><td>create → update → deleted</td></tr>
-  <tr><td>Quest</td><td>id, title, activityIds[], assignmentIds[], rewardPoints</td><td>create → update → retired/deleted</td></tr>
-</table>
+<h2>TreeHouse</h2>
+<p>The signed-in viewer searches a bundled list of categories, subjects and linked topics. Achievements use account-specific records.</p>
 
 <h2>Copal Views</h2>
 <div class="layer">

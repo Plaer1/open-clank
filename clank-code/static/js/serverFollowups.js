@@ -29,7 +29,7 @@ export function hostReceipt(row, prior, scope) {
   return {...prior, owner:scope.account, chatID:scope.chat, requestID:row.requestID, mode:'after-turn',
     text:row.text ?? prior?.text ?? '', uploadIDs:row.attachmentUploadIDs ?? prior?.uploadIDs ?? [],
     transport:'host', retryable:row.retryable === true, turnPolicy:row.turnPolicy ?? prior?.turnPolicy,
-    routeId:row.routeId ?? prior?.routeId, workspaceId:row.workspaceId ?? prior?.workspaceId,
+    reviewRevision:row.reviewRevision ?? prior?.reviewRevision, routeId:row.routeId ?? prior?.routeId, workspaceId:row.workspaceId ?? prior?.workspaceId,
     modelOptions:row.modelOptions ?? prior?.modelOptions, state:row.state, deliveryState:'host-' + row.state,
     deliveryReason:row.failureReason || '', createdAt:Number(row.createdAt || prior?.createdAt || Date.now())};
 }

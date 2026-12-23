@@ -54,6 +54,7 @@ type CaptureContext = {
   codexWindows: Map<string, NonNullable<AccountSelection.AttemptEvidence["codexWindows"]>>
   requestRateResets: Map<string, { at: string; source: string; observedAt: string; dispatchID: string }>
   dispatchObservations: Map<string, AccountSelection.DispatchObservation>
+  failedHttpStatuses: Map<string, number>
   successSteps: Map<string, AccountSelection.DispatchObservation>
 }
 const contexts = new WeakMap<object, CaptureContext>()
@@ -81,6 +82,7 @@ function issueCapture<T>(authority: CaptureContext, invoke: () => Promise<T>): P
 }
 const sdkFailureResets = new WeakMap<object, { scope: object; reset: { at: string; source: string; observedAt: string; dispatchID: string } }>()
 const sdkFailureDispatch = new WeakMap<object, { scope: object; observation: AccountSelection.DispatchObservation }>()
+const sdkFailureHttp = new WeakMap<object, { scope: object; status: number }>()
 type RecallDelivery = { toolCallID: string; attestationID: string; resultSHA256: string; dispatchID: string; bodySHA256: string }
 type ContextDelivery = { contextPartID:string; attestationID:string; textSHA256:string; dispatchID:string; bodySHA256:string }
 type StandingDelivery = {attestationID:string;textSHA256:string;dispatchID:string;bodySHA256:string;systemSHA256:string;wireProfile:"openai-chat"|"codex-responses"}
@@ -130,6 +132,7 @@ export function installCaptureScope<T extends object>(
     losses: new Set(admission ? [] : ["admission_unavailable"]),
     requestRateResets: new Map(),
     dispatchObservations: new Map(),
+    failedHttpStatuses: new Map(),
     successSteps: new Map(),
     codexWindows: new Map(),
   })
@@ -250,7 +253,10 @@ export function recordSdkFailure(error: unknown, scope: object | undefined, disp
   sdkFailureResets.delete(error)
   sdkCodexWindows.delete(error)
   sdkFailureDispatch.delete(error)
+  sdkFailureHttp.delete(error)
   if (!scope || dispatchIDs.length !== 1) return
+  const status = contexts.get(scope)?.failedHttpStatuses.get(dispatchIDs[0])
+  if (status !== undefined) sdkFailureHttp.set(error, { scope, status })
   const reset = contexts.get(scope)?.requestRateResets.get(dispatchIDs[0])
   if (reset) sdkFailureResets.set(error, { scope, reset })
   const evidence = contexts.get(scope)?.codexWindows.get(dispatchIDs[0])
@@ -263,6 +269,13 @@ export function takeSdkFailureDispatch(error: unknown, scope: object | undefined
   if (!scope || !error || typeof error !== 'object') return
   const item=sdkFailureDispatch.get(error); sdkFailureDispatch.delete(error)
   return item?.scope===scope ? item.observation : undefined
+}
+
+export function takeSdkFailureHttpStatus(error: unknown, scope: object | undefined) {
+  if (!scope || !error || typeof error !== "object") return
+  const item = sdkFailureHttp.get(error)
+  sdkFailureHttp.delete(error)
+  return item?.scope === scope ? item.status : undefined
 }
 
 export function takeSdkFailureReset(error: unknown, scope: object | undefined) {
@@ -1183,6 +1196,12 @@ export function captureFetch(fetchFn: typeof fetch, scope: AccountSelection.Scop
       res = await codexInnerScope.run(inner, () => observeAnthropicFailure(observedFetch, input, init))
       const codex = inner.final?.response === res ? inner.final : undefined
       status = res.status
+      if (parserSupported && !res.redirected && (status === 429 || (status >= 500 && status <= 599))) {
+        authority.failedHttpStatuses.set(attemptID, status)
+        if (authority.failedHttpStatuses.size > 32) {
+          authority.failedHttpStatuses.delete(authority.failedHttpStatuses.keys().next().value!)
+        }
+      }
       // Prove the already-forwarded one-user position against this exact encoded body.
       if (res.ok && !res.redirected && wireFormat === "chat-completions.v1" && sdkStep && sdkStep.scope === scope && sdkStep.candidate && sdkStep.deliver && sdkStep.identity?.actorID === "main" && sdkStep.identity.rootOperationID && sdkStep.identity.innerTurnID && typeof init?.body === "string" && Buffer.byteLength(init.body, "utf8") <= 1_000_000) {
         try {

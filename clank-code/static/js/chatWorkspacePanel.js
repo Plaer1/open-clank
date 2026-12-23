@@ -11,6 +11,7 @@ import { mountWorkflowHomework } from './workflowHomework.js';
 import { mountMainAgentStats } from './chatMainAgentStats.js';
 import { mountChatChangeStats } from './chatChangeStats.js';
 import { mountTaskWorkload } from './taskWorkload.js';
+import { mountWorkflowResume } from './workflowResume.js';
 import * as attachments from './fileHandler.js';
 
 const button = document.getElementById('chat-workspace-button');
@@ -66,6 +67,151 @@ function section(name) {
   return {root,heading,tools,body};
 }
 
+const shellStates = new Map([
+  ['reserved','Queued'], ['spawning','Starting'], ['running','Running'], ['reconciling','Checking status'],
+  ['done','Completed'], ['failed','Failed'], ['unknown','Outcome unknown'],
+]);
+const waitStates = new Map([
+  ['armed','Waiting for the job'], ['status_only','Status only'], ['cancelled','Wait cancelled'],
+  ['expired','Wait expired'], ['complete','Wait complete'], ['unavailable','Wait unavailable'],
+]);
+const waitOutcomes = new Map([
+  ['claimed','Preparing continuation'], ['publication_pending','Saving continuation'],
+  ['dispatching','Saving continuation'], ['published','Continuation saved'], ['unknown','Continuation outcome unknown'],
+]);
+const waitReasons = new Map([
+  ['chat_busy','Chat is busy'], ['source_authority_unavailable','Original authority unavailable'],
+  ['account_unavailable','Current authority unavailable'], ['session_unavailable','Current authority unavailable'],
+  ['engine_unavailable','Current authority unavailable'], ['continuation_unavailable','Current authority unavailable'],
+  ['workspace_changed','Workspace changed'], ['engine_binding_changed','Chat binding changed'],
+  ['provider_unavailable','Provider unavailable'], ['provider_scope_changed','Provider access changed'],
+  ['stopped','Chat was stopped'],
+  ['launch_failed','Job could not start'], ['claim_owner_unknown','Continuation owner unavailable'],
+]);
+const waitModes = new Map([['continue','Continue in this chat'], ['status_only','Status only']]);
+
+function mountShellJobs(jobs, scope, {signal,current}) {
+  const url = `/api/orchestration/${encodeURIComponent(scope.chat)}/background-jobs`;
+  const feedback = node('p', null, 'chat-workspace-status');
+  feedback.setAttribute('role','status');
+  let reading = false;
+  let readingAgain = false;
+  let pending = false;
+  let latest;
+  let unsettled = false;
+
+  async function control(row, payload, controls, focus) {
+    if (!current() || pending || !focus.isConnected) return;
+    pending = true;
+    controls.disabled = true;
+    feedback.textContent = '';
+    try {
+      const result = await read(`${url}/${encodeURIComponent(row.jobID)}/control`, {
+        method:'POST', signal, headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({...payload, workspaceID:scope.workspace}),
+      });
+      if (current() && payload.action === 'stop') {
+        feedback.textContent = result.outcome === 'unknown' ? 'Stop outcome unknown' :
+          result.outcome === 'not_needed' ? 'Job already finished' : 'Stop requested';
+      }
+    } catch {
+      if (current()) feedback.textContent = 'Job action unavailable. Check the current status.';
+    } finally {
+      pending = false;
+      if (current()) {
+        controls.disabled = false;
+        latest = undefined;
+        await refresh();
+        if (current() && document.activeElement === document.body) {
+          const item = [...jobs.body.querySelectorAll('[data-job-id]')].find(item => item.dataset.jobId === row.jobID);
+          (item?.querySelector('select, button') || jobs.tools.querySelector('button'))?.focus({preventScroll:true});
+        }
+      }
+    }
+  }
+
+  function render(row) {
+    const item = node('div', null, 'chat-workspace-job');
+    item.dataset.jobId = row.jobID;
+    const reference = userText(node('code', row.jobID));
+    reference.id = `shell-job-${row.jobID}`;
+    item.append(reference, node('small', shellStates.get(row.status) || 'Outcome unknown'));
+    if (Number.isInteger(row.exitCode)) {
+      const exit = node('small', 'Exit code:');
+      exit.append(' ', userText(node('span', row.exitCode)));
+      item.append(exit);
+    }
+    for (const text of [waitStates.get(row.watchState), waitReasons.get(row.blockedReason), waitOutcomes.get(row.followup)]) {
+      if (text) item.append(node('small', text));
+    }
+    const tools = node('fieldset', null, 'chat-workspace-job-tools chat-workspace-tools');
+    tools.setAttribute('aria-labelledby', reference.id);
+    const waitPending = row.canContinue !== false && ['armed','status_only'].includes(row.watchState) &&
+        !['publication_pending','dispatching','published','unknown'].includes(row.followup);
+    if (waitModes.has(row.watchMode) && waitPending && row.followup !== 'claimed') {
+      const label = node('label', 'On completion');
+      const mode = node('select');
+      for (const [value,text] of waitModes) {
+        const option = node('option', text);
+        option.value = value;
+        mode.append(option);
+      }
+      mode.value = row.watchMode;
+      mode.addEventListener('change', () => {
+        void control(row,{action:'mode', mode:mode.value, expectedMode:row.watchMode},tools,mode);
+      });
+      label.append(' ', mode);
+      tools.append(label);
+    }
+    if (waitPending && row.watchState === 'armed') {
+      const cancel = action('Cancel wait', () => control(row,{action:'cancel',expectedMode:row.watchMode},tools,cancel));
+      tools.append(cancel);
+    }
+    if (row.canStop === true) {
+      const stop = action('Stop job', () => control(row,{action:'stop'},tools,stop));
+      tools.append(stop);
+    }
+    if (tools.childElementCount) item.append(tools);
+    return item;
+  }
+
+  async function refresh() {
+    if (!current()) return;
+    if (reading || pending) { readingAgain = true; return; }
+    reading = true;
+    try {
+      const data = await read(url,{signal});
+      if (!current() || pending) return;
+      if (!Array.isArray(data.items)) throw new Error();
+      const rows = data.items.filter(row => typeof row?.jobID === 'string');
+      unsettled = rows.some(row => ['reserved','spawning','running','reconciling'].includes(row.status)
+        || (row.watchState === 'armed' && (!row.blockedReason || row.blockedReason === 'chat_busy')));
+      const next = JSON.stringify(rows);
+      if (next === latest) return;
+      latest = next;
+      headingCount(jobs.heading,'Shell jobs',rows.length);
+      jobs.body.replaceChildren(...(rows.length ? rows.map(render) : [node('small','No background jobs in this chat.')]), feedback);
+    } catch {
+      if (current() && !pending) {
+        latest = undefined;
+        jobs.body.replaceChildren(node('small','Background jobs unavailable'), feedback);
+      }
+    } finally {
+      reading = false;
+      if (current() && !pending && readingAgain) {
+        readingAgain = false;
+        void refresh();
+      }
+    }
+  }
+  jobs.body.append(feedback);
+  jobs.tools.append(action('Refresh', refresh));
+  window.addEventListener('odysseus:chat-busy-change', refresh, {signal});
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); }, {signal});
+  void refresh();
+  return () => { if (unsettled) void refresh(); };
+}
+
 function capture() {
   const scope = captureContinuityScope();
   const session = sessionModule.getSessions().find(row => row.id === scope.chat);
@@ -119,6 +265,7 @@ function mount() {
   let active = null;
   let policyEpoch = 0;
   const workerViews = new Map();
+  const resumeDrafts = new Map();
   const pickedFiles = new WeakMap();
   const chat = button.closest('#chat-container');
   let wide = false;
@@ -167,6 +314,7 @@ function mount() {
     const scope = capture();
     if (scope?.account !== workerAccount) {
       workerViews.clear();
+      resumeDrafts.clear();
       workerAccount = scope?.account;
     }
     const key = scope ? 'openclank.chat-status.' + JSON.stringify([scope.account,scope.chat]) : '';
@@ -205,6 +353,7 @@ function mount() {
     const homework = section('Homework');
     const artifacts = section('Artifacts');
     const workers = section('Subagents');
+    const jobs = section('Shell jobs');
     const sources = section('Sources');
     const detail = node('div', null, 'chat-workspace-detail');
     const status = node('p', null, 'chat-workspace-status');
@@ -247,6 +396,11 @@ function mount() {
     panel.show();
     if (wide && priorFocus instanceof HTMLElement && panel.contains(document.activeElement)) priorFocus.focus({preventScroll:true});
     button.setAttribute('aria-expanded','true');
+    let refreshActiveJobs;
+    if (scope.chat && scope.hasFolder) {
+      workers.root.after(jobs.root);
+      refreshActiveJobs = mountShellJobs(jobs,scope,{signal,current});
+    }
 
     const openWork = action('Chat work', () => {
       if (!current()) return;
@@ -657,6 +811,35 @@ function mount() {
             }
             metaplan.body.append(node('small', {personal:'Saved in this chat',bound:'Assigned to this chat',chat:'Referenced by this chat',index:'Named in the workspace plan index',
               workspace:'Only plan in this workspace'}[result.reason]), view);
+            if (result.reason === 'bound') {
+              const stillCurrent = () => valid() && version === revision;
+              const showSection = section => {
+                section.heading.tabIndex = -1;
+                section.heading.focus();
+              };
+              mountWorkflowResume(metaplan.body, {scope, path:result.path, signal, isCurrent:stillCurrent,
+                planDetails:view, drafts:resumeDrafts,
+                openWorker:async (actor, session) => {
+                  const key = JSON.stringify([session, actor]);
+                  const find = () => Array.from(workers.body.querySelectorAll('button[data-worker-focus]')).find(el => el.dataset.workerFocus === key);
+                  if (!find()) await refreshWorkers();
+                  if (!stillCurrent()) return;
+                  for (let page = 0; page < 2 && !find() && workerPage?.cursor; page++) {
+                    try { await loadWorkerPage(workerPage); } catch { break; }
+                    if (!stillCurrent()) return;
+                  }
+                  const target = find();
+                  if (target) target.click();
+                  else showSection(workers);
+                },
+                openTask:() => showSection(tasks), openHomework:() => showSection(homework),
+                openFile:async resourceRef => {
+                  try {
+                    const {revealResource} = await import('./files.js');
+                    if (stillCurrent() && await revealResource(resourceRef, {isCurrent:stillCurrent})) dismissOverlay();
+                  } catch { if (stillCurrent()) status.textContent = 'The recorded file could not be opened.'; }
+                }});
+            }
           } else {
             metaplan.body.textContent = {none:'No current metaplan.', pending:'Plan files are incomplete. Refresh after the save finishes.', ambiguous:'Multiple plans found; no single current plan identified.',
               limit:'Plan discovery reached its read limit.', unavailable:'Workspace plan unavailable.'}[result.state];
@@ -712,6 +895,7 @@ function mount() {
     }
     workers.tools.append(action('Refresh', refreshWorkers));
     const rosterTimer = setInterval(() => {
+      if (current() && !document.hidden) refreshActiveJobs?.();
       if (current() && workersVisible && !document.hidden && !state.back && !workerPage?.expandedPage)
         void refreshWorkers();
     }, 8000);
@@ -731,7 +915,7 @@ function mount() {
     window.addEventListener(event,sync);
   }
   window.addEventListener('workspace-change',sync);
-  document.addEventListener('openclank:file-policy-changed', () => { policyEpoch += 1; close(false); sync(); });
+  document.addEventListener('openclank:file-policy-changed', () => { policyEpoch += 1; resumeDrafts.clear(); close(false); sync(); });
   sync();
 }
 

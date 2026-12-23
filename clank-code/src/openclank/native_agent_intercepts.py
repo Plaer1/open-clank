@@ -28,6 +28,8 @@ class NativeAgentIntercepts:
     workspace_id: str
     progress_changed: asyncio.Event = field(default_factory=asyncio.Event, repr=False)
     progress_messages: list = field(default_factory=list, repr=False)
+    interaction_policy: str = "interactive"
+    background_route: Any = None
 
     def _workspace(self, repository):
         return resolve_owned_workspace(
@@ -36,9 +38,10 @@ class NativeAgentIntercepts:
         )
 
     async def invoke(self, tool, arguments, *, identity, message_id, call_id, arguments_sha256, current,
-                     retain_authority, current_sync=None):
+                     retain_authority, current_sync=None, interaction_policy=None):
         if not await current():
             return None
+        scoped = replace(self, interaction_policy=interaction_policy) if interaction_policy else self
         async with self.barrier.admitted(self.owner):
             if tool == "theme_emoji_assets":
                 from routes.theme_emoji_routes import managed_theme_emoji_call
@@ -55,7 +58,7 @@ class NativeAgentIntercepts:
             if tool == "bash" and not self.workspace_id:
                 from src.openclank.mimo_supervisor import personal_chat_directory
 
-                return await self._bash(arguments, identity, current, str(personal_chat_directory(self.owner)))
+                return await scoped._bash(arguments, identity, current, str(personal_chat_directory(self.owner)), message_id, call_id)
             if tool in NATIVE_AGENT_FILE_MUTATORS:
                 from src.openclank.mimo_supervisor import personal_chat_directory
                 from src.openclank.native_agent_files import manage_files, write_or_edit
@@ -84,7 +87,7 @@ class NativeAgentIntercepts:
                           "root_operation_id": identity["rootOperationID"], "actor_id": identity["actorID"],
                           "execution_revision": identity["executionRevision"], "inner_turn_id": identity["innerTurnID"],
                           "assistant_message_id": message_id, "tool_call_id": call_id}
-                physical_scope = replace(self, workspace=workspace) if self.workspace is None else self
+                physical_scope = replace(scoped, workspace=workspace) if scoped.workspace is None else scoped
                 if tool == "manage_files":
                     return await manage_files(physical_scope, arguments, origin=origin, current=files_current)
                 return await write_or_edit(physical_scope, tool, arguments, origin=origin, digest=arguments_sha256,
@@ -110,7 +113,10 @@ class NativeAgentIntercepts:
                 return None
             retain_authority(workspace_current)
             if tool == "bash":
-                return await self._bash(arguments, identity, workspace_current, binding.path)
+                return await scoped._bash(
+                    arguments, identity, workspace_current, binding.path, message_id, call_id,
+                    policy_revision=generation,
+                )
             if tool == "shared_text":
                 reply = await self._shared(arguments, identity, message_id, call_id, arguments_sha256,
                                            repository, workspace_current)
@@ -132,17 +138,24 @@ class NativeAgentIntercepts:
     async def _progress(self, payload, current):
         if not await current():
             raise ValueError("Tool approval changed")
-        if payload.get("type") != "permission_request":
+        kind = payload.get("type")
+        if kind not in {"permission_request", "tool_progress"}:
             return
+        if kind == "tool_progress":
+            if len(self.progress_messages) >= 96 or any(
+                item.get("type") == kind and item.get("id") == payload.get("id")
+                for item in self.progress_messages
+            ):
+                return
         if len(self.progress_messages) >= 128:
             raise ValueError("Tool approval queue is full")
         self.progress_messages.append(payload)
         self.progress_changed.set()
 
-    async def _bash(self, arguments, identity, current, workspace):
+    async def _bash(self, arguments, identity, current, workspace, message_id, call_id, *, policy_revision=0):
         from src.agent_tools.subprocess_tools import BashTool
         from src.openclank.history_capture import trusted_tool_context
-        from src.tool_execution import _active_workspace
+        from src.tool_execution import _active_workspace, _split_bg_marker
 
         async def shell_current():
             return self.auth.get_privileges(self.owner).get("can_use_bash") is True and await current()
@@ -151,19 +164,45 @@ class NativeAgentIntercepts:
             return None
 
         async def progress(payload):
+            if "tail" in payload and payload.get("type") is None:
+                payload = {**payload, "type": "tool_progress", "tool": "bash", "id": call_id}
             await self._progress(payload, shell_current)
 
         context = {
             "owner": self.owner, "session_id": self.chat, "workspace": workspace,
             "authority_workspace_id": self.workspace_id, "approval_account_id": self.account,
+            "shell_foreground_only": not self.workspace_id,
             "approval_current": shell_current, "execution_current": shell_current,
             "progress_cb": progress, "run_id": identity["rootOperationID"],
+            "interaction_policy": self.interaction_policy,
             "history_context": trusted_tool_context(actor_id=self.owner, account_id=self.account,
                 workspace_id=self.workspace_id or workspace, workspace_root=workspace, session_id=self.chat,
                 run_id=identity["rootOperationID"], tool_id="bash"),
         }
         token = _active_workspace.set(workspace)
         try:
+            background, command = _split_bg_marker(arguments["command"])
+            if background and command:
+                from src.agent_tools.bg_job_tools import ManageBgJobsTool, NATIVE_JOB_SOURCE, native_job_source
+
+                if not self.workspace_id:
+                    return {"error": "Select an authorized workspace for background jobs.", "exit_code": 1}
+                source, scope = await native_job_source(owner=self.owner, account=self.account, chat=self.chat,
+                                                 workspace=workspace, workspace_id=self.workspace_id,
+                                                 identity={**identity, "messageID": message_id, "toolCallID": call_id},
+                                                 model_route=self.background_route)
+                job_token = NATIVE_JOB_SOURCE.set((shell_current, source, scope))
+                try:
+                    return await ManageBgJobsTool().execute(json.dumps({"action": "start", "command": command}), context)
+                finally:
+                    NATIVE_JOB_SOURCE.reset(job_token)
+            if not background:
+                pool = getattr(self.state, "native_shell_pool", None)
+                if pool is not None:
+                    context["native_shell_pool"] = pool
+                    context["native_shell_key"] = (
+                        self.account, self.owner, self.chat, self.workspace_id or workspace, str(policy_revision),
+                    )
             return await BashTool().execute(arguments["command"], context)
         finally:
             _active_workspace.reset(token)

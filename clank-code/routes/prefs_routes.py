@@ -13,6 +13,17 @@ from src.auth_helpers import allowed_model_ids, get_current_user
 from src.constants import USER_PREFS_FILE
 
 PREFS_FILE = USER_PREFS_FILE
+_CLANKSHOP_PROGRESSION = "_clankshop_progression"
+
+_VIBE_CHECK_FLAGS = {"vibe_check_phrases", "vibe_check_suggest"}
+_VIBE_CHECK_INTENSITIES = ("light", "direct", "roast", "relentless")
+_VIBE_CHECK_PREFS = _VIBE_CHECK_FLAGS | {"vibe_check_intensity"}
+
+
+def vibe_check_preference(key, value):
+    if key in _VIBE_CHECK_FLAGS:
+        return value is True
+    return value if value in _VIBE_CHECK_INTENSITIES else "roast"
 
 CLANKSHOP_DEFAULT = {'version':1,'mode':'workshop','motion':'system','intensity':'normal',
     'drawn_actor_limit':8,'followed_chat_limit':8,'effects_budget':12,'audio_enabled':False,
@@ -142,10 +153,12 @@ class _PreferenceLock:
 PREFERENCE_LOCK = _PreferenceLock()
 _MEMORY_POLICY_KEY = "memory_policy"
 _PROVIDER_METHOD_POLICY_KEY = "provider_method_policy"
+RECEIVED_MODEL_OPT_OUTS_KEY = "_received_model_opt_outs"
 _BINDER_CATALOG_KEY = "binder_catalog"
 _HEX_EVOLVE_KEY = "workspace_hex_evolve"
 _MEMORY_MODES = frozenset({"off", "automatic", "manual"})
 _PERMISSION_MODES = frozenset({"manual", "yolo", "auto"})
+_PERMISSION_REVIEW_KEY = "permission_review"
 _TRUST_PREF_MASTER = "memory_trust_auto"
 _TRUST_PREF_KINDS = "memory_trust_auto_kinds"
 _TRUST_KINDS = frozenset({"instruction", "persona", "fact", "episodic", "fabric", "wiki"})
@@ -314,7 +327,7 @@ def _save_for_user_unlocked(user: Optional[str], prefs: dict):
 def _protected_preferences(current, proposed, *, allow_logging=False, allow_memory_policy=False, allow_provider_method_policy=False, allow_binder_catalog=False, allow_legacy_memory=False, allow_skill_draft_policy=False, allow_document_vector_policy=False):
     from src.openclank.memery_preferences import DEFAULTS
     updated = dict(proposed)
-    protected = [_HEX_EVOLVE_KEY, "code_vector_search_consent", _LOGIN_THEME_KEY]
+    protected = [_HEX_EVOLVE_KEY, "code_vector_search_consent", _LOGIN_THEME_KEY, _CLANKSHOP_PROGRESSION, RECEIVED_MODEL_OPT_OUTS_KEY, _PERMISSION_REVIEW_KEY]
     if not allow_skill_draft_policy: protected.append('_skill_draft_policy_version')
     if not allow_document_vector_policy: protected.extend(('_document_vector_profile_version','document_vector_profile'))
     if not allow_binder_catalog: protected.extend((_BINDER_CATALOG_KEY, "journal_folders"))
@@ -509,6 +522,19 @@ def binder_owner(request: Request) -> tuple[str, str]:
     return username, account
 
 
+def _saved_permission_review(request: Request, user: str, prefs: dict) -> dict:
+    from src.permission_mode import review_preference
+
+    manager = request.app.state.auth_manager
+    version = manager.users.get(user, {}).get("review_preference_version")
+    try:
+        return review_preference(
+            prefs, fresh_eligible=manager.is_admin(user) and type(version) is int and version == 1,
+        )
+    except ValueError as error:
+        raise HTTPException(422, "Saved review preferences are unreadable") from error
+
+
 def setup_prefs_routes():
     router = APIRouter(prefix="/api/prefs", tags=["preferences"])
 
@@ -521,6 +547,9 @@ def setup_prefs_routes():
         prefs.pop(_HEX_EVOLVE_KEY, None)
         prefs.pop("code_vector_search_consent", None)
         prefs.pop(_LOGIN_THEME_KEY, None)
+        prefs.pop(_CLANKSHOP_PROGRESSION, None)
+        prefs.pop(_PERMISSION_REVIEW_KEY, None)
+        prefs.pop(RECEIVED_MODEL_OPT_OUTS_KEY, None)
         marker=prefs.pop('_document_vector_profile_version',None)
         if type(marker) is not int or marker!=1:prefs.pop('document_vector_profile',None)
         if _MOBILE_CONTROL_SIDE_PREF in prefs:
@@ -827,9 +856,51 @@ def setup_prefs_routes():
         saved, _ = _mutate_user(user, prepare, before_save=lambda: binder_owner(request) == (user, account))
         return {"account_id": account, **memery_preferences(saved)}
 
+    @router.post("/permission-review/preview")
+    async def preview_permission_review(request: Request, body: dict):
+        from core.platform_compat import workspace_shell
+        from src.permission_mode import REVIEW_CATEGORIES, legacy_mode, validate_review_preference
+        from src.shell_policy import classify_shell_command, shell_execution_review, shell_review_categories
+
+        user, account = binder_owner(request)
+        if set(body) != {"command", "value", "expected_account_id"}:
+            raise HTTPException(422, "Invalid review preview")
+        if body["expected_account_id"] != account:
+            raise HTTPException(409, "Authenticated account changed")
+        command = body["command"]
+        if not isinstance(command, str) or not command.strip() or len(command) > 8192 or "\0" in command:
+            raise HTTPException(422, "Enter a shell command of up to 8,192 characters")
+        try:
+            draft = validate_review_preference(body["value"])
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        prefs = _load_for_user(user)
+        saved = _saved_permission_review(request, user, prefs)
+        mode = legacy_mode(prefs)
+        classification = classify_shell_command(command, shell=workspace_shell())
+        categories = shell_review_categories(classification)
+
+        def preview(value: dict) -> dict:
+            decision = shell_execution_review(user, classification, preferences=(value, mode))
+            matched = []
+            if decision.code in {"override-ask", "override-deny", "override-allow"}:
+                action = decision.code.removeprefix("override-")
+                matched = [REVIEW_CATEGORIES[key] for key in categories if value["overrides"].get(key) == action]
+            return {"profile": value["profile"], "action": decision.action, "rule": decision.code,
+                    "reason": decision.reason, "matched_categories": matched}
+
+        return {
+            "account_id": account,
+            "saved": preview(saved),
+            "draft": preview(draft),
+            "categories": [REVIEW_CATEGORIES[key] for key in categories],
+            "effects": [{"stage": effect.stage, "action": effect.action, "reason": effect.reason,
+                         "certainty": effect.certainty} for effect in classification.effects],
+        }
+
     @router.get("/{key}")
     async def get_pref(request: Request, key: str):
-        if key in {_BINDER_CATALOG_KEY, _HEX_EVOLVE_KEY, "journal_folders"}:
+        if key in {_BINDER_CATALOG_KEY, _HEX_EVOLVE_KEY, "journal_folders", _CLANKSHOP_PROGRESSION, RECEIVED_MODEL_OPT_OUTS_KEY}:
             raise HTTPException(404, "Preference unavailable")
         if key in {"theme", "custom-themes"}:
             user, account = binder_owner(request)
@@ -849,9 +920,26 @@ def setup_prefs_routes():
             try: value = _clankshop_pref(_load_for_user(user).get(key, CLANKSHOP_DEFAULT))
             except (ValueError, TypeError): value = dict(CLANKSHOP_DEFAULT)
             return {'key':key, 'value':value, 'account_id':account}
-        if key in {"deliverable_reduced_motion", "companion_enabled", "input_queue_enabled"}:
+        if key in {"deliverable_reduced_motion", "companion_enabled", "input_queue_enabled", "prefer_cheapest_provider_account"}:
             user, account = binder_owner(request)
             return {"key":key, "value":_load_for_user(user).get(key) is True, "account_id":account}
+        if key == _PERMISSION_REVIEW_KEY:
+            from src.permission_mode import REVIEW_CATEGORIES, REVIEW_RECIPES, ROUTINE_CATEGORIES, legacy_mode
+
+            user, account = binder_owner(request)
+            prefs = _load_for_user(user)
+            value = _saved_permission_review(request, user, prefs)
+            return {
+                "key": key, "value": value, "account_id": account, "legacy_mode": legacy_mode(prefs),
+                "categories": REVIEW_CATEGORIES, "allow_categories": sorted(ROUTINE_CATEGORIES),
+                "recipes": REVIEW_RECIPES,
+            }
+        if key == "vibe_check_enabled":
+            raise HTTPException(404, "Unknown preference")
+        if key in _VIBE_CHECK_PREFS:
+            user, account = binder_owner(request)
+            value = vibe_check_preference(key, _load_for_user(user).get(key))
+            return {"key": key, "value": value, "account_id": account}
         user = get_current_user(request)
         prefs = _load_for_user(user)
         value = prefs.get(key, False) if key == "code_context_enabled" else prefs.get(key)
@@ -870,6 +958,17 @@ def setup_prefs_routes():
             value = _public_memory_policy(request, value)
         elif key == "permission_mode":
             value = value if value in _PERMISSION_MODES else "manual"
+            from src.permission_mode import review_preference
+
+            manager = getattr(request.app.state, "auth_manager", None)
+            record = getattr(manager, "users", {}).get(user, {})
+            version = record.get("review_preference_version")
+            fresh = record.get("is_admin") is True and type(version) is int and version == 1
+            try:
+                profile = review_preference(prefs, fresh_eligible=fresh)["profile"]
+            except ValueError:
+                value, profile = "manual", "legacy"
+            return {"key": key, "value": value, "review_profile": profile}
         elif key == _MOBILE_CONTROL_SIDE_PREF:
             value = _mobile_control_side(value)
         return {"key": key, "value": value}
@@ -879,8 +978,27 @@ def setup_prefs_routes():
         from src.openclank.memery_preferences import DEFAULTS
         if key in DEFAULTS:
             raise HTTPException(422, "Use Memery settings to update recall preferences")
-        if key in {_BINDER_CATALOG_KEY, _HEX_EVOLVE_KEY, "journal_folders"}:
+        if key in {_BINDER_CATALOG_KEY, _HEX_EVOLVE_KEY, "journal_folders", _CLANKSHOP_PROGRESSION, RECEIVED_MODEL_OPT_OUTS_KEY}:
             raise HTTPException(422, "Preference unavailable")
+        if key == _PERMISSION_REVIEW_KEY:
+            from src.permission_mode import validate_review_preference
+
+            user, account = binder_owner(request)
+            if set(body) != {"value", "expected_account_id"}:
+                raise HTTPException(422, "Invalid permission review update")
+            if body["expected_account_id"] != account:
+                raise HTTPException(409, "Authenticated account changed")
+            try:
+                value = validate_review_preference(body["value"])
+            except ValueError as error:
+                raise HTTPException(422, str(error))
+            with PREFERENCE_LOCK:
+                if binder_owner(request) != (user, account) or request.app.state.auth_manager.is_account_lifecycle_fenced(user):
+                    raise HTTPException(409, "Authenticated account changed")
+                current = _load_for_user(user)
+                current[key] = value
+                _save_for_user_unlocked(user, current)
+            return {"key": key, "value": value, "account_id": account}
         if key in {"theme", "custom-themes", _LOGIN_THEME_KEY}:
             user, account = binder_owner(request)
             allowed_fields = {"value", "expected_account_id"}
@@ -934,7 +1052,7 @@ def setup_prefs_routes():
             except (ValueError, TypeError): raise HTTPException(422, 'Invalid Clankshop preferences')
             _update_for_user(user, {key:value})
             return {'key':key, 'value':value, 'account_id':account}
-        if key in {"deliverable_reduced_motion", "companion_enabled", "input_queue_enabled"}:
+        if key in {"deliverable_reduced_motion", "companion_enabled", "input_queue_enabled", "prefer_cheapest_provider_account"}:
             user, account = binder_owner(request)
             if type(body) is not dict or set(body) != {"value", "expected_account_id"} or type(body.get("value")) is not bool:
                 raise HTTPException(422, "Expected account and boolean value are required")
@@ -942,6 +1060,23 @@ def setup_prefs_routes():
                 raise HTTPException(409, "The authenticated account changed")
             value = _update_for_user(user, {key:body["value"]})[key]
             return {"key":key, "value":value, "account_id":account}
+        if key == "vibe_check_enabled":
+            raise HTTPException(404, "Unknown preference")
+        if key in _VIBE_CHECK_PREFS:
+            user, account = binder_owner(request)
+            value = body.get("value")
+            valid = type(value) is bool if key in _VIBE_CHECK_FLAGS else value in _VIBE_CHECK_INTENSITIES
+            if set(body) != {"value", "expected_account_id"} or not valid:
+                raise HTTPException(422, "Invalid Vibe Check preference")
+            if body["expected_account_id"] != account:
+                raise HTTPException(409, "Authenticated account changed")
+            with PREFERENCE_LOCK:
+                if binder_owner(request) != (user, account) or request.app.state.auth_manager.is_account_lifecycle_fenced(user):
+                    raise HTTPException(409, "Authenticated account changed")
+                current = _load_for_user(user)
+                current[key] = value
+                _save_for_user_unlocked(user, current)
+            return {"key": key, "value": value, "account_id": account}
         user = get_current_user(request)
         prefs = _load_for_user(user)
         value = body.get("value") if isinstance(body, dict) else None

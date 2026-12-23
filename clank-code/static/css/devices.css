@@ -1,0 +1,52 @@
+.device-panel, .device-dialog { min-width:0; overflow-wrap:anywhere; }
+dialog.device-dialog {
+  margin:auto;
+  inline-size:min(30rem,94vw);
+  max-inline-size:94vw;
+  max-block-size:88dvh;
+  padding:1rem;
+  border:1px solid var(--border);
+  border-radius:calc(10px * var(--theme-radius-scale,1));
+  color:var(--fg);
+  background:var(--bg);
+  box-shadow:0 14px 58px #0005;
+  overscroll-behavior:contain;
+}
+.device-dialog::backdrop { background:#05081588; }
+.device-dialog h2 { margin:0 0 1rem; font-size:1.15rem; }
+:is(.device-dialog,.device-panel) article { padding-block:1rem; border-block-start:1px solid var(--border); }
+:is(.device-dialog,.device-panel) h3 { margin:0; font-size:1rem; }
+.device-actions, .device-panel header { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
+.device-panel header { justify-content:space-between; }
+.device-panel details { margin-block:1rem; }
+.device-panel summary { cursor:pointer; }
+:is(.device-dialog,.device-panel) dl {
+  display:grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap:.35rem .75rem;
+}
+:is(.device-dialog,.device-panel) dt { color:color-mix(in srgb,var(--fg) 78%,var(--bg)); }
+:is(.device-dialog,.device-panel) dd { margin:0; }
+.device-dialog code {
+  display:block;
+  font-size:clamp(1.15rem,5vw,1.65rem);
+  letter-spacing:.1em;
+  text-align:center;
+  direction:ltr;
+  padding:.65rem;
+  background:var(--panel);
+  user-select:all;
+}
+.device-online::before { content:'●'; color:var(--accent); margin-inline-end:.35rem; }
+.device-tabs { display:grid; gap:.3rem; margin-block-start:.6rem; }
+.device-tabs button { text-align:start; white-space:normal; overflow-wrap:anywhere; }
+.device-tabs [aria-pressed=true] { border-color:var(--accent); }
+#device-target-current {
+  display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  width:fit-content; max-width:100%; text-align:start; font:inherit; color:var(--fg);
+  border:1px solid var(--accent); padding:.2rem .5rem; background:var(--panel);
+}
+#device-target-current[hidden], #overflow-device-btn[hidden], .device-dialog [hidden] { display:none; }
+@media(pointer:coarse) {
+  :is(.device-dialog,.device-panel) button { min-height:44px; }
+}

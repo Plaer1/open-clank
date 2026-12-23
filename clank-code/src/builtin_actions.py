@@ -42,26 +42,6 @@ class TaskDeferred(BaseException):
         self.delay_seconds = delay_seconds
 
 
-async def action_tidy_sessions(owner: str, **kwargs) -> Tuple[str, bool]:
-    """Delete empty sessions for the owner. Pure heuristic —
-    the LLM folder-sort phase is skipped (user opted to keep this task
-    LLM-free; sorting can be triggered manually via the Chats UI)."""
-    try:
-        import asyncio
-        from src.session_actions import run_auto_sort
-        result = await asyncio.wait_for(
-            run_auto_sort(owner, skip_llm=True, delete_throwaway=False),
-            timeout=60,
-        )
-        return result, True
-    except asyncio.TimeoutError:
-        logger.error("tidy_sessions action timed out")
-        return "Chat session tidy timed out", False
-    except Exception as e:
-        logger.error(f"tidy_sessions action failed: {e}")
-        return str(e), False
-
-
 async def action_consolidate_memory(owner: str, **kwargs) -> Tuple[str, bool]:
     """Consolidate/deduplicate memories for the owner.
 
@@ -2852,7 +2832,6 @@ async def action_cookbook_serve(
 
 
 BUILTIN_ACTIONS = {
-    "tidy_sessions": action_tidy_sessions,
     "consolidate_memory": action_consolidate_memory,
     "tidy_research": action_tidy_research,
     "summarize_emails": action_summarize_emails,
@@ -2876,7 +2855,6 @@ BUILTIN_ACTIONS = {
 
 # Descriptions for the UI/API
 BUILTIN_ACTION_INFO = {
-    "tidy_sessions": "Clean up empty chat sessions and auto-sort into folders",
     "consolidate_memory": "Remove duplicate memories",
     "tidy_research": "Remove orphaned research files (sessions that were deleted)",
     "summarize_emails": "Pre-generate AI summaries for new inbox emails",

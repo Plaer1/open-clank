@@ -1,1 +1,0 @@
-In the requested order, V gives 0, 1/4, 1/2, 1. G gives 0, 3/8, 1/2, 0. For example, at x=1/4 the slope contributions are 1/4 and 3/4, and the blend gives (3/4)(1/4)+(1/4)(3/4)=3/8. Each mask row is 101. That tells you where objects can go. Movement needs its own rule. Values outside this interval would need rules for extending the sample grid.

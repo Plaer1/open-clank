@@ -146,7 +146,7 @@ def _run_once(args, store, vault) -> int:
 
 
 def _run_assets(args) -> int:
-    from scripts.emoji_asset_bundle import BundleError, assemble, expected_manifest, runtime_asset_paths, verify
+    from scripts.emoji_asset_bundle import BundleError, assemble, expected_manifest, installed_manifest, runtime_asset_paths, verify
 
     try:
         pack, manifest = runtime_asset_paths(for_install=args.action == "assemble")
@@ -156,7 +156,7 @@ def _run_assets(args) -> int:
                 raise ProfileError("assets assemble requires --parts")
             assemble(args.parts, pack, expected)
         else:
-            verify(pack, expected)
+            verify(pack, installed_manifest(pack, expected))
     except (BundleError, OSError, ValueError, KeyError) as exc:
         raise ProfileError("Offline artwork verification or assembly failed; existing installed artwork was preserved") from exc
     _terminal_print("Complete offline artwork verified.")

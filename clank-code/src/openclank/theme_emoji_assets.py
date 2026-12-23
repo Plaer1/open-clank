@@ -3,12 +3,13 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+import struct
 import sys
 import threading
 from functools import lru_cache
 from contextlib import contextmanager
 from pathlib import Path
-from scripts.emoji_asset_bundle import BundleError, expected_manifest, runtime_asset_paths, file_digest
+from scripts.emoji_asset_bundle import BundleError, expected_manifest, installed_manifest, runtime_asset_paths, file_digest
 from scripts.emoji_runtime_schema import IDENTITY, assert_schema, decoded_blob, read_metadata
 
 _PACK, _MANIFEST = runtime_asset_paths()
@@ -30,7 +31,7 @@ def _pack_identity() -> tuple[int, ...]:
 def _verify_frozen_pin(path: str, identity: tuple[int, ...]) -> bool:
     # Exact sealed bytes already bind the database whose full SQLite integrity
     # is checked by assets verify/assemble. Do not repeat that scan on requests.
-    expected = expected_manifest(_MANIFEST)
+    expected = installed_manifest(Path(path), expected_manifest(_MANIFEST))
     return (file_digest(Path(path)) == (expected["pack_bytes"], expected["pack_sha256"])
             and _pack_identity() == identity)
 
@@ -74,7 +75,7 @@ def _connect():
 
 
 @lru_cache(maxsize=1)
-def _catalogs_for_identity(identity: tuple[int, ...]) -> dict:
+def _catalogs_for_identity(identity: tuple[int, ...]) -> tuple[dict, dict]:
     with _connect() as db:
         metadata = read_metadata(db)
         runtime_count = db.execute("SELECT count(*) FROM runtime_assets WHERE identity LIKE 'k:%'").fetchone()[0]
@@ -86,16 +87,21 @@ def _catalogs_for_identity(identity: tuple[int, ...]) -> dict:
     if (not catalogs.get("google") or exceptions is None or len(catalogs.get("kitchen", [])) != runtime_count
             or runtime_count + len(json.loads(exceptions)) != expected_count):
         raise RuntimeError("Packaged emoji catalogue integrity failure")
-    return catalogs
+    return catalogs, {
+        "entries": catalogs["google"], "local": True, "complete": metadata.get("bundle_complete") == "true",
+        "packRevision": metadata.get("pack_revision"), "batchSize": BATCH_SIZE,
+        "availableKitchen": runtime_count, "expectedKitchen": expected_count,
+        "unavailableKitchen": len(json.loads(exceptions)),
+    }
 
 
 def get_emoji_catalogs() -> dict:
-    return _catalogs_for_identity(_verified_identity())
+    return _catalogs_for_identity(_verified_identity())[0]
 
 
 @lru_cache(maxsize=1)
 def _kitchen_text_for_identity(identity: tuple[int, ...]) -> str:
-    return "\n".join(_catalogs_for_identity(identity)["kitchen"]) + "\n"
+    return "\n".join(_catalogs_for_identity(identity)[0]["kitchen"]) + "\n"
 
 
 def get_kitchen_catalog_text() -> str:
@@ -103,28 +109,51 @@ def get_kitchen_catalog_text() -> str:
 
 
 def get_google_catalog() -> dict:
-    catalogs = get_emoji_catalogs()
-    with _connect() as db:
-        metadata = read_metadata(db)
-        complete = metadata.get("bundle_complete") == "true"
-        exceptions = json.loads(metadata["upstream_exceptions"])
-    return {"entries": catalogs["google"], "local": True, "complete": complete,
-            "packRevision": metadata.get("pack_revision"),
-            "availableKitchen": len(catalogs["kitchen"]), "expectedKitchen": int(metadata["expected_kitchen_count"]),
-            "unavailableKitchen": len(exceptions)}
+    return _catalogs_for_identity(_verified_identity())[1]
 
 
-def get_packaged_asset(asset_id: str, kind: str) -> tuple[bytes, str, str]:
-    if not IDENTITY.fullmatch(asset_id) or not asset_id.startswith("k:" if kind == "kitchen" else "g:"):
+BATCH_SIZE = 24
+BATCH_MAX_BYTES = 2 * 1024 * 1024
+_BATCH_TYPES = {"image/webp": 1, "image/svg+xml": 2}
+
+
+def _check_asset(asset_id: str) -> None:
+    if not IDENTITY.fullmatch(asset_id):
         raise KeyError(asset_id)
     if {"1f3fb", "1f3fc", "1f3fd", "1f3fe", "1f3ff"}.intersection(re.split(r"[-_:]", asset_id)[1:]):
         raise KeyError(asset_id)
-    get_emoji_catalogs()
-    with _connect() as db:
-        row = db.execute("SELECT b.sha256,b.format,b.codec,b.decoded_bytes,b.data,b.width,b.height FROM runtime_assets r JOIN blobs b ON b.id=r.blob_id WHERE r.identity=?", (asset_id,)).fetchone()
+
+
+def _read_asset(db, asset_id: str) -> tuple[bytes, str, str]:
+    row = db.execute("SELECT b.sha256,b.format,b.codec,b.decoded_bytes,b.data,b.width,b.height "
+                     "FROM runtime_assets r JOIN blobs b ON b.id=r.blob_id WHERE r.identity=?", (asset_id,)).fetchone()
     if row is None:
         raise KeyError(asset_id)
-    try:
-        return decoded_blob(row)
-    except ValueError as error:
-        raise RuntimeError("Offline emoji artwork failed response verification") from error
+    return decoded_blob(row)
+
+
+def get_packaged_asset(asset_id: str, kind: str) -> tuple[bytes, str, str]:
+    if not asset_id.startswith("k:" if kind == "kitchen" else "g:"):
+        raise KeyError(asset_id)
+    _check_asset(asset_id)
+    get_emoji_catalogs()
+    with _connect() as db:
+        return _read_asset(db, asset_id)
+
+
+def get_packaged_batch(identities: list[str]) -> bytes:
+    """OCB1: ordered frames of one MIME byte, uint32 big-endian size and original image."""
+    if not 1 <= len(identities) <= BATCH_SIZE or len(set(identities)) != len(identities):
+        raise KeyError("invalid emoji batch")
+    for identity in identities:
+        _check_asset(identity)
+    get_emoji_catalogs()
+    result = bytearray(b'OCB1')
+    with _connect() as db:
+        for identity in identities:
+            data, mime, _ = _read_asset(db, identity)
+            if len(result) + 5 + len(data) > BATCH_MAX_BYTES:
+                raise OverflowError("emoji batch too large")
+            result.extend(struct.pack(">BI", _BATCH_TYPES[mime], len(data)))
+            result.extend(data)
+    return bytes(result)

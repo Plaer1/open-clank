@@ -1,1 +1,0 @@
-With values 2, 4 and 8, the first weighted sum is (0.5 × 2) + (0.3 × 4) + (0.2 × 8) = 3.8. Giving the last value more weight yields (0.2 × 2) + (0.3 × 4) + (0.5 × 8) = 5.6. This calculation shows how the weights affect the sum. It cannot tell you whether a particular model’s answer is correct.

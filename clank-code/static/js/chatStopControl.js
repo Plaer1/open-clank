@@ -9,7 +9,7 @@ export async function stopChatWork(base, chat, headers) {
 }
 
 // Worker lifetime is independent of the parent's SSE reader and of the status tray.
-export function mountChatStopControl(button, {base, capture, current, showError}) {
+export function mountChatStopControl(button, {base, capture, current, showError, stop = (chat, headers) => stopChatWork(base(), chat, headers)}) {
   if (!button || button.dataset.bound) return;
   button.dataset.bound = 'true';
   let generation = 0, timer, observation, reading = false, stopping = false, refreshPending = false;
@@ -71,7 +71,7 @@ export function mountChatStopControl(button, {base, capture, current, showError}
     else if (work.run_id) headers['X-Agent-Run-ID'] = work.run_id;
     stopping = button.disabled = true;
     try {
-      await stopChatWork(base(),scope.chat,headers);
+      await stop(scope.chat, headers);
     } catch (error) {
       if (epoch === generation && current(scope)) showError(error.message || 'Stop could not be confirmed.');
     } finally {

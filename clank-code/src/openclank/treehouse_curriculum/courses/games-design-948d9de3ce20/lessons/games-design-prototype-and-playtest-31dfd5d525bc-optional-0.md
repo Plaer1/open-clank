@@ -1,1 +1,0 @@
-Write an observation someone else could recognize, such as “the tester passed the shortcut twice before turning back.” Then name what you would change and try again. A guess about what the tester felt needs more evidence than the route they took.

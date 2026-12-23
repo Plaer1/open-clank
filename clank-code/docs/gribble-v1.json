@@ -1,0 +1,12 @@
+{
+  "body": "{\"code\":\"DEMO1234\",\"label\":\"Fixture\",\"platform\":\"android\"}",
+  "message": "gribble-v1\nPOST\nhttps://openclank.dev\n/api/devices/v1/claim\n1800000000000\nAAECAwQFBgcICQoLDA0ODw\n053fbc1b48a7a29cbc7d82be026d391a8b4fa6b8c2de9b618c7f7ae86a320993",
+  "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEMgqUgmnahO4HUMve41Gn0AEPTfZjaNDOXdavhZKXQSxWLZSrv5JeSo_aZAw_m2H2tXPBxl_xCSLF9Kr8X36Onw",
+  "signature": "MEYCIQCC3dZ-ZUR6fzaYCeQbL-g2g0GpAgaHC4w3ZM9yUMHMawIhAO1qCRK8LGsyChE-j6U5MQvSOLyN8DFIT-K4z93z9IeG",
+  "reject": [
+    "changed body",
+    "second use of same nonce",
+    "different audience",
+    "clock +61000ms"
+  ]
+}

@@ -8,6 +8,8 @@ import { provideTmpdirInstance } from "../fixture/fixture"
 import { testEffect } from "../lib/effect"
 import { isRecoverableError } from "../../src/tool/recoverable"
 import * as CrossSpawnSpawner from "../../src/effect/cross-spawn-spawner"
+import { Database, and, eq } from "../../src/storage"
+import { TaskTable } from "../../src/task/task.sql"
 
 afterEach(async () => {
   await Instance.disposeAll()
@@ -169,3 +171,25 @@ describe("TaskRegistry.list", () => {
     ),
   )
 })
+
+it.live("history adds exact assignment evidence for archived tasks without changing the active page", () =>
+  provideTmpdirInstance(() =>
+    Effect.gen(function* () {
+      const reg = yield* TaskRegistry.Service
+      const sess = yield* seedSession()
+      if (!reg.pageBySession) throw new Error("Task paging unavailable")
+      const task = yield* reg.create({ session_id: sess.id, summary: "Verify macOS" })
+      yield* reg.start({ session_id: sess.id, id: task.id, owner: "worker" })
+      yield* reg.done({ session_id: sess.id, id: task.id })
+      yield* Effect.sync(() => Database.use(db => db.update(TaskTable)
+        .set({cleanup_after: 1})
+        .where(and(eq(TaskTable.session_id, sess.id), eq(TaskTable.id, task.id))).run()))
+      const events = yield* reg.events({ session_id: sess.id, task_id: task.id })
+      const active = yield* reg.pageBySession({ session_id: sess.id, limit: 1 })
+      const history = yield* reg.pageBySession({ session_id: sess.id, limit: 1, include_archived: true })
+      expect(active.items).toEqual([])
+      expect(history.items).toMatchObject([{ id: task.id, owner: "worker", status: "done",
+        assignment_event_id: events.find(event => event.kind === "started")?.id }])
+    }),
+  ),
+)

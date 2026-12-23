@@ -8,6 +8,7 @@ import { request } from './util/request.js';
 import { adoptAchievementAccount, startAchievementLifecycle, drainAchievementNotifications } from './achievementClient.js';
 import { bindModelStateOwner } from './modelCatalog.js';
 import { mountWelcomeOutline } from './welcomeOutline.js';
+import { mountDesktopWidgets } from './desktopWidgets.js?v=buddy2';
 
 mountWelcomeOutline(document.getElementById('welcome-screen'));
 
@@ -117,6 +118,7 @@ window.__odysseusAuthContextPromise = (async () => {
     return { username: liveUser, accountId, newChatIntent: data.new_chat_intent === true };
   } catch (_) { /* anonymous / loopback mode — nothing to do */ return null; }
 })();
+mountDesktopWidgets();
 
 /* N01 first-use acknowledgement. The app bootstrap calls this only after its
    session load succeeds and the loader has been removed. Server-side account

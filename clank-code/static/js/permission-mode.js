@@ -14,6 +14,7 @@ export function initPermissionModeControl({
   documentRef = document,
   fetchImpl = window.fetch.bind(window),
   showToast = window.uiModule?.showToast,
+  openReview,
 } = {}) {
   const button = documentRef.getElementById('permission-mode-btn');
   const label = documentRef.getElementById('permission-mode-label');
@@ -23,19 +24,22 @@ export function initPermissionModeControl({
   if (previous && typeof previous.destroy === 'function') previous.destroy();
 
   let committed = 'manual';
+  let reviewProfile = '';
   let generation = 0;
   let controller = null;
   let destroyed = false;
 
   const render = ({ pending = false, failed = false } = {}) => {
     if (destroyed) return;
-    if (label) label.textContent = pending ? `${LABELS[committed]}…` : LABELS[committed];
-    button.classList.toggle('active', committed !== 'manual');
+    const display = reviewProfile === 'routine' ? 'Routine' : reviewProfile === 'strict' ? 'Strict' : LABELS[committed];
+    if (label) label.textContent = pending ? `${display}…` : display;
+    button.classList.toggle('active', !reviewProfile && committed !== 'manual');
     button.classList.toggle('permission-mode-failed', failed);
     button.disabled = pending;
     button.setAttribute('aria-busy', String(pending));
-    button.setAttribute('aria-label', `Permission mode: ${LABELS[committed]}`);
-    button.dataset.permissionMode = committed;
+    button.setAttribute('aria-label', `Permission mode: ${display}`);
+    button.dataset.permissionMode = reviewProfile || committed;
+    button.title = reviewProfile ? 'Open agent review settings' : 'Change permission mode';
   };
 
   const notify = (message, duration = 2400) => {
@@ -57,10 +61,12 @@ export function initPermissionModeControl({
       const data = await response.json();
       if (destroyed || ticket !== generation) return;
       committed = normalize(data && data.value);
+      reviewProfile = ['routine', 'strict'].includes(data?.review_profile) ? data.review_profile : '';
       render();
     } catch (error) {
       if (destroyed || ticket !== generation || error?.name === 'AbortError') return;
       committed = 'manual';
+      reviewProfile = '';
       render({ failed: true });
     }
   };
@@ -97,10 +103,16 @@ export function initPermissionModeControl({
   };
 
   const onClick = () => {
+    if (reviewProfile) {
+      openReview?.();
+      return;
+    }
     const index = MODES.indexOf(committed);
     void write(MODES[(index + 1) % MODES.length]);
   };
   button.addEventListener('click', onClick);
+  documentRef.addEventListener?.('openclank:permission-review-changed', read);
+  documentRef.addEventListener?.('openclank:auth-context-changed', read);
   button.__openClankPermissionControl = {
     destroy() {
       if (destroyed) return;
@@ -108,6 +120,8 @@ export function initPermissionModeControl({
       generation += 1;
       if (controller) controller.abort();
       button.removeEventListener('click', onClick);
+      documentRef.removeEventListener?.('openclank:permission-review-changed', read);
+      documentRef.removeEventListener?.('openclank:auth-context-changed', read);
       delete button.__openClankPermissionControl;
     },
   };

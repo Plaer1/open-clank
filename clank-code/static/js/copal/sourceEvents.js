@@ -25,6 +25,7 @@ export function createCopalSourceEvents({
     activeSource = source;
     const current = () => activeSource === source && sameSaveScope(scope, saveScope());
     const changed = new Set();
+    const edits = new Map();
     let refreshAll = false;
     // The mutating client refreshes directly. Cache event IDs through its
     // suppression window, then read the index once for the whole batch.
@@ -35,6 +36,14 @@ export function createCopalSourceEvents({
       reloadTimer = setTimeout(() => {
         if (!current()) return;
         if (Date.now() < state.ignoreEventsUntil) { scheduleRefresh(); return; }
+        // SSE can precede the PUT response. Ignore only exact local echoes
+        // after receipt validation. A concurrent edit to the same ID survives.
+        for (const [actionId, doc] of edits) {
+          const local = state.acknowledgedEdits?.get(actionId);
+          if (!local || local.id !== doc.id || local.head !== doc.head || !sameSaveScope(local.scope, scope)) changed.add(doc.id);
+        }
+        edits.clear();
+        if (!refreshAll && !changed.size) return;
         const watched = refreshAll ? [null] : [...changed];
         changed.clear(); refreshAll = false;
         invalidateJournalDocuments();
@@ -73,7 +82,12 @@ export function createCopalSourceEvents({
       let docId;
       try {
         const payload = JSON.parse(event.data);
-        docId = payload.id || payload.documentId;
+        docId = payload.id || payload.documentId || payload.doc?.id;
+        if (event.type === 'document' && payload.actionId && payload.doc?.id && payload.doc.head && edits.size < 128) {
+          edits.set(payload.actionId, { id:payload.doc.id, head:payload.doc.head });
+          scheduleRefresh();
+          return;
+        }
       } catch { /* A notification without a usable ID invalidates all Base leaves. */ }
       if (docId) changed.add(docId); else refreshAll = true;
       scheduleRefresh();

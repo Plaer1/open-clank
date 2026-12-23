@@ -1,7 +1,6 @@
 """Durable native Hex shell owner; actual platform qualification is external."""
 from __future__ import annotations
 
-import codecs
 import ctypes as C
 from ctypes import wintypes as W
 import hashlib
@@ -11,16 +10,18 @@ from pathlib import Path
 import signal
 import shutil
 import stat
+import subprocess
 import tempfile
 import threading
 import uuid
 
 from core.atomic_io import atomic_write_text
-from src.shell_policy import ShellApprovalError, StreamingRedactor, redact_text, shell_approval_binding, shell_command_argv
+from src.shell_policy import ShellApprovalError, redact_text, shell_approval_binding, shell_command_argv, write_shell_outcome
 from src.project_hex import require_hex_activation, require_executable_trust, validate_project_file_candidates, _policy_file_list, policy_executable_manifest
 from .hex_windows import PrivateHexProfile, prepare_runtime, runtime_sources, _same
 from .windows_shell_stage import NativeShellStage
 from .windows_shell_cancel import CancelEndpoint, wait_owned
+from .shell_output import WindowsShellOutput
 
 CONTAINMENT = "windows-lpac-stage"
 
@@ -93,6 +94,8 @@ def run_native_shell(spec, command, *, capture_factory, publish, excluded, audit
     receipt = None
     bound = "bound_shell_nonce" in spec
     drain_complete = False
+    output_complete = True
+    outcome = "reconciliation"
     cleanup_complete = True
     control_stop = threading.Event()
     control_failed = threading.Event()
@@ -106,14 +109,20 @@ def run_native_shell(spec, command, *, capture_factory, publish, excluded, audit
     input_thread = None
     root = Path(tempfile.gettempdir()) / ("open-clank-native-shell-" + uuid.uuid4().hex)
     log_path = Path(spec["log_path"])
+
+    def check_cancellation(phase):
+        nonlocal cancelled
+        if cancelled or endpoint.requested():
+            cancelled = True
+            raise ShellApprovalError(f"native shell cancelled {phase}")
+
     try:
         endpoint = CancelEndpoint(spec["native_cancel_path"], job_id=str(spec["job_id"]),
                                   action_id=str(spec["action_id"]), owner=str(spec["owner"]))
         checked = validate_project_file_candidates(resolution, candidates={}, stage="check", **authority)
         if not checked.get("allowed"):
             raise ShellApprovalError("active native Hex shell precheck rejected project: " + json.dumps(checked.get("findings") or [])[:4096])
-        if endpoint.requested():
-            raise ShellApprovalError("native shell cancelled during preflight")
+        check_cancellation("during preflight")
         profile = PrivateHexProfile(root)
         sources = runtime_sources(Path(__file__).resolve().parents[2])
         runtime_bytes = sum(path.stat().st_size for path, _ in sources)
@@ -138,8 +147,7 @@ def run_native_shell(spec, command, *, capture_factory, publish, excluded, audit
         profile.verify()
         if not _same(executable.lstat(), shell_before) or system_shell()[3] != shell_digest:
             raise ShellApprovalError("native OS shell runtime changed before launch")
-        if endpoint.requested():
-            raise ShellApprovalError("native shell cancelled before launch")
+        check_cancellation("before launch")
         capture = capture_factory(spec, str(workspace), command)
         if capture is not None:
             capture._state("prepared")
@@ -147,8 +155,7 @@ def run_native_shell(spec, command, *, capture_factory, publish, excluded, audit
                        "TEMP": str(profile.root / "stage"), "TMP": str(profile.root / "stage"),
                        "PATH": os.pathsep.join((str(python.parent), str(windows / "System32"), str(executable.parent))),
                        "PSModulePath": str(executable.parent / "Modules")}
-        if endpoint.requested():
-            raise ShellApprovalError("native shell cancelled during capture preparation")
+        check_cancellation("during capture preparation")
         profile.child_started, profile.empty = True, False
         try:
             process = launch_confined(shell_command_argv(str(executable), command),
@@ -204,25 +211,35 @@ def run_native_shell(spec, command, *, capture_factory, publish, excluded, audit
         input_thread.start()
         lock = threading.Lock()
         total = [0]
+        capacity_reached = False
         errors = []
         log_path.parent.mkdir(parents=True, exist_ok=True)
         with log_path.open("wb") as log:
             def drain(stream):
-                redactor = StreamingRedactor()
-                decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+                nonlocal output_complete
+                decoder = WindowsShellOutput()
+
+                def retain(text):
+                    nonlocal capacity_reached, output_complete
+                    value = text.encode("utf-8")
+                    with lock:
+                        room = 0 if capacity_reached else max(0, 4 * 1024 * 1024 - total[0])
+                        keep = value[:room]
+                        if len(keep) < len(value):
+                            capacity_reached = True
+                            output_complete = False
+                            keep = keep.decode("utf-8", errors="ignore").encode("utf-8")
+                        log.write(keep)
+                        log.flush()
+                        total[0] += len(keep)
+
                 try:
                     while chunk := stream.read(8192):
-                        value = redactor.feed(decoder.decode(chunk)).encode("utf-8")
+                        retain(decoder.feed(chunk))
+                    retain(decoder.feed(b"", final=True))
+                    if not decoder.complete:
                         with lock:
-                            keep = value[:max(0, 4 * 1024 * 1024 - total[0])]
-                            log.write(keep)
-                            log.flush()
-                            total[0] += len(keep)
-                    tail = (redactor.feed(decoder.decode(b"", final=True)) + redactor.finish()).encode()
-                    with lock:
-                        keep = tail[:max(0, 4 * 1024 * 1024 - total[0])]
-                        log.write(keep)
-                        total[0] += len(keep)
+                            output_complete = False
                 except BaseException as error:
                     errors.append(error)
             threads = [threading.Thread(target=drain, args=(stream,), daemon=True)
@@ -241,9 +258,7 @@ def run_native_shell(spec, command, *, capture_factory, publish, excluded, audit
             log.flush()
             os.fsync(log.fileno())
             drain_complete = True
-        if cancelled or endpoint.requested():
-            cancelled = True
-            raise ShellApprovalError("native shell cancelled before publication")
+        check_cancellation("before publication")
         candidates, modes = stage.candidates(receipt)
 
         def before_commit():
@@ -251,8 +266,7 @@ def run_native_shell(spec, command, *, capture_factory, publish, excluded, audit
             verify_authority()
             stage.verify_source()
             profile.verify()
-            if endpoint.requested():
-                raise ShellApprovalError("native shell cancelled before atomic publication")
+            check_cancellation("before atomic publication")
             publication_started = True
 
         baseline = {name: tuple(int(getattr(info, key)) for key in
@@ -264,8 +278,17 @@ def run_native_shell(spec, command, *, capture_factory, publish, excluded, audit
             result = capture.finish(committed=True)
             if result.get("history_status") not in {"complete", "paused", "unavailable", "unconfigured"}:
                 raise ShellApprovalError("native shell History reconciliation remains pending")
-        code = receipt.direct_exit_code if receipt.direct_exit_code is not None else 1
+        code = receipt.direct_exit_code
+        outcome = "exited"
     except BaseException as error:
+        if isinstance(error, subprocess.TimeoutExpired):
+            outcome = "timeout"
+        elif cancelled:
+            outcome = "cancelled"
+        elif process is None and isinstance(error, OSError):
+            outcome = "launch_refused"
+        elif process is not None and not drain_complete:
+            outcome = "output_incomplete"
         if process is not None and not profile.empty:
             try:
                 receipt = process.stop_tree(timeout=10)
@@ -289,9 +312,10 @@ def run_native_shell(spec, command, *, capture_factory, publish, excluded, audit
                     capture.finish(committed=published)
             except Exception:
                 cleanup_complete = False
-        message = "\nworker error: " + redact_text(error) + "\n"
+        detail = "shell runtime unavailable; check the configured shell and workspace" if outcome == "launch_refused" else redact_text(error)
+        message = "\nworker error: " + detail + "\n"
         if profile is not None and profile.child_started and not profile.empty:
-            message += "native resources retained: " + str(profile.root) + " profile=" + profile.name + "\n"
+            message += "Native shell resources retained pending verified cleanup.\n"
         with log_path.open("ab") as log:
             log.write(message.encode("utf-8")[:4096])
     finally:
@@ -314,13 +338,22 @@ def run_native_shell(spec, command, *, capture_factory, publish, excluded, audit
                 if stage is not None:
                     stage.release_readonly_attributes()
                 profile.cleanup()
-            except Exception as error:
+            except Exception:
                 code = 1
+                if outcome == "exited":
+                    outcome = "reconciliation"
                 cleanup_complete = False
                 with log_path.open("ab") as log:
-                    log.write(("\nnative cleanup pending: " + redact_text(error) + " " + str(profile.root) + "\n").encode()[:4096])
+                    log.write(b"\nNative shell cleanup pending.\n")
         for name in ("child_pid_path", "stdin_ready_path"):
             Path(spec[name]).unlink(missing_ok=True)
+    if not cleanup_complete and outcome == "exited":
+        outcome = "reconciliation"
+        code = 1
+    tree_empty = _settled_receipt(receipt)
+    write_shell_outcome(spec["exit_path"], cause=outcome,
+                        child_exit_code=receipt.direct_exit_code if tree_empty else None,
+                        output_complete=drain_complete and output_complete, tree_empty=tree_empty)
     atomic_write_text(spec["exit_path"], str(code))
     audit(command=command, workspace=str(workspace), containment=CONTAINMENT,
           network=network, event="exit", actions=list(spec.get("destructive_actions") or ()),

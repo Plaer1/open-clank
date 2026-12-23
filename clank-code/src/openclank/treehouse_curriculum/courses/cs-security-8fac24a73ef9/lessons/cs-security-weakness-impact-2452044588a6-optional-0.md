@@ -1,1 +1,0 @@
-Both records supplied by the tester show an unhandled parser failure. One possible cause is that the parser uses a field position before validating the field. That explanation needs a code review. The incident card gives no evidence of data access or effects outside the harness.

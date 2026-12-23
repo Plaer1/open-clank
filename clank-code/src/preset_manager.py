@@ -82,11 +82,14 @@ Use precise language. Show causal relationships explicitly. Quantify uncertainty
                 return self.DEFAULT_PRESETS.copy()
             custom = presets.get("custom") if isinstance(presets, dict) else None
             if isinstance(custom, dict) and "enabled" not in custom:
-                legacy_prompt = "You are a helpful, balanced assistant. Match your response style to the user's needs."
+                from src.default_persona import LEGACY_FACTORY_PROMPT
+
                 if (
                     custom.get("name") == "Custom"
-                    and not custom.get("character_name")
-                    and custom.get("system_prompt") == legacy_prompt
+                    and custom.get("system_prompt") == LEGACY_FACTORY_PROMPT
+                    and custom.get("temperature") == 0.7
+                    and custom.get("max_tokens") == 4096
+                    and not any(custom.get(key) for key in ("character_name", "inject_prefix", "inject_suffix"))
                 ):
                     custom["enabled"] = False
                     custom["system_prompt"] = ""

@@ -16,9 +16,11 @@ IDENTITY = re.compile(rf"^(?:[gk]:{_STEM}(?:_{_STEM})?|k:{_STEM}_(?:kek|snig|tho
 MIME = {"svg": "image/svg+xml", "webp": "image/webp"}
 
 
-def create_schema(db: sqlite3.Connection) -> None:
+def create_schema(db: sqlite3.Connection, *, dense: bool = False) -> None:
+    # Most indexed VP8L sprites are 1–5 KiB. A 1 KiB page per overflow
+    # chain wastes space. Large pages pack adjacent sprites together.
+    db.execute("PRAGMA page_size=65536" if dense else "PRAGMA page_size=1024")
     db.executescript("""
-    PRAGMA page_size=1024;
     PRAGMA user_version=2;
     PRAGMA foreign_keys=ON;
     CREATE TABLE blobs(id INTEGER PRIMARY KEY, sha256 BLOB NOT NULL CHECK(length(sha256)=32),
@@ -37,7 +39,7 @@ def assert_schema(db: sqlite3.Connection) -> None:
     columns = {"blobs": ("id", "sha256", "format", "codec", "decoded_bytes", "data", "width", "height"),
                "runtime_assets": ("identity", "blob_id"), "metadata": ("key", "value", "codec", "decoded_bytes")}
     if (db.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION
-            or db.execute("PRAGMA page_size").fetchone()[0] != 1024
+            or db.execute("PRAGMA page_size").fetchone()[0] not in (1024, 65536)
             or {r[0] for r in db.execute("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'")} != set(columns)):
         raise ValueError("unsupported offline artwork runtime schema")
     for table, names in columns.items():

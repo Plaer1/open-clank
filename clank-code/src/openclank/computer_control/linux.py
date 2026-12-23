@@ -22,6 +22,8 @@ from . import windows
 from . import action_log
 from . import hoststate
 from . import protocol as P
+from .checkbox_sequence import CheckboxSequence
+from .display_isolation import display_isolation_readiness
 
 logger = logging.getLogger(__name__)
 IDLE_S = 30.0
@@ -163,6 +165,7 @@ class _Session:
 
 
 S = _Session()
+CHECKBOX_SEQUENCE = CheckboxSequence()
 
 
 def _kill_sync() -> None:
@@ -246,6 +249,14 @@ async def _control_action(args: Any, approve: Callable[[str], Awaitable[bool]], 
         call = P.parse_call(args)
     except P.ProtocolError as exc:
         return _done(None, exc.code, False)
+    if call["action"] in P.SEQUENCE_ACTIONS:
+        async def apply_step(step, step_args, confirm, settings, handle):
+            result = await a11y_client.element_action(step, step_args, confirm, settings, handle)
+            action_log.record(result, settings)
+            return result
+
+        return await CHECKBOX_SEQUENCE.run(call, args, approve, allow, state, apply_step)
+    CHECKBOX_SEQUENCE.cancel()
     if call["action"] == "paste" and call.get("clipboard") != "replace":
         return _done(call, "unsupported_clipboard", False)
     if allow is not None and allow.get("control") is not True:
@@ -410,6 +421,8 @@ def _input_readiness() -> dict:
         return {"state": "disconnected"}
     if S.active():
         return {"state": "ready"}
+    if windows.is_windows():
+        return {"state": "unverified", "note": "Global input runs on the primary display after Open Clank approval."}
     return {"state": "permission_required", "note": "The system share dialog appears at begin."}
 
 
@@ -467,6 +480,7 @@ async def take_over(owner: Optional[str] = None, session_id: Optional[str] = Non
     """Human takeover, called by the Host (a Stop route or a turn-cancel hook): no model, no approval, no waiting for an action in flight.
     Pending approvals are revoked, the control helper is signalled (it releases held buttons/keys and closes the portal session),
     the accessibility helper is ended, and any action that was waiting for its approval refuses `taken_over` instead of running."""
+    CHECKBOX_SEQUENCE.cancel()
     S.epoch += 1
     hoststate.STATE.take_over(owner)           # the Host-side epoch and every registered helper process group (they live in the lifetools process)
     P.REGISTRY.revoke(owner, session_id)
@@ -491,29 +505,35 @@ async def control_status(args: Any) -> dict:
     """readiness / probe / stop. Never needs approval: stop must be immediate."""
     act = args.get("action") if type(args) is dict and set(args) == {"action"} else None
     if act == "readiness":
+        additional = {
+            "background_accessibility": {"state": "unverified", "actions": []},
+            **display_isolation_readiness(),
+        }
         if sys.platform == "darwin":
             from src.openclank.computer_control import macos
             granted = macos.permission_status()["accessibility"]
             return {"state": "unverified", "helper_present": _helper_argv() is not None,
                     "session_active": S.active(), "exit_code": 0,
-                    "capabilities": {"input": {"state": "unverified" if granted else "permission_required"},
+                "capabilities": {**additional, "input": {"state": "unverified" if granted else "permission_required"},
                                      "accessibility": a11y_client.readiness(),
                                      "clipboard": {"state": "unverified" if S.active() and S.clipboard_enabled else "permission_required", "note": "Explicit replacement mode does not restore the previous clipboard; platform execution is unqualified."},
                                      "file_transfer": {"state": "backend_unavailable"},
                                      "recording": {"state": "permission_required"}},
                     "note": "macOS control requires Accessibility permission and verified helper launch; platform execution remains unqualified."}
         helper = _platform_ok() and _helper_argv() is not None
-        return {"state": "unverified" if helper else "unavailable", "wayland": _platform_ok(), "helper_present": _helper_argv() is not None,
+        windows_host = windows.is_windows()
+        return {"state": "unverified" if helper else "unavailable", "wayland": not windows_host and _platform_ok(), "helper_present": _helper_argv() is not None,
                 "session_active": S.active(), "exit_code": 0,
-                "capabilities": {"input": _input_readiness(), "accessibility": a11y_client.readiness(),
-                                 "clipboard": {"state": "ready" if S.active() and S.clipboard_enabled else "permission_required", "note": "Explicit replacement access must be requested at begin; prior clipboard is not restored."},
+                "capabilities": {**additional, "input": _input_readiness(), "accessibility": a11y_client.readiness(),
+                                 "clipboard": {"state": "backend_unavailable"} if windows_host else {"state": "ready" if S.active() and S.clipboard_enabled else "permission_required", "note": "Explicit replacement access must be requested at begin; prior clipboard is not restored."},
                                  "file_transfer": {"state": "permission_required", "open_resource": "ready if the Host exposes Files open-on-host to the agent; hand_over_file: conditional on the supported GTK chooser profile and an explicit selected Files source; target acceptance is not proven"},
                                  "recording": {"state": "permission_required", "note": "recording requires explicit opt-in, desktop capture permission, a selected destination and the system chooser; platform execution is not established by readiness"}},
-                "note": "Needs desktop_control_enabled, a human approval for every action, and the system share dialog at begin (pixel input). "
-                        "Capturing the screen does not prove input or accessibility works; 'probe' asks the portal without any dialog."}
+                "note": ("Windows x64 uses UI Automation and global input on the primary display. Live platform qualification is pending."
+                         if windows_host else "Pixel input needs the system share dialog at begin. Probe checks the portal without opening a dialog.")}
     if act == "probe":
         return {"input": await probe_input(), "exit_code": 0}
     if act == "stop":
+        CHECKBOX_SEQUENCE.cancel()
         await S.close(graceful=not S.lock.locked())
         await a11y_client.take_over()
         return {"outcome": "stopped", "session_active": False, "exit_code": 0}

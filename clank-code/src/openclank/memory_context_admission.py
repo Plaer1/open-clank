@@ -86,6 +86,7 @@ class S07ContextEvidence:
     invocation: RecallInvocation
     selected: tuple[tuple[str, MemoryRevisionRef], ...]
     features: dict | None = None  # curated_id -> found.features v1, delivered ids only
+    selection_counts: tuple[int, int] | None = None
 
 
 async def publish_s07_context(*, provider, authority, evidence, receipt, current, mark=lambda _: None):
@@ -117,7 +118,7 @@ async def publish_s07_context(*, provider, authority, evidence, receipt, current
         send_features = await asyncio.to_thread(shadow_pref) and await provider._host_negotiate_found_features(
             owner=target.memory_owner, workspace_id=target.memory_workspace,
         )
-    for record_id, ref in evidence.selected:
+    for index, (record_id, ref) in enumerate(evidence.selected):
         mark("found_check")
         if not await current():
             return False
@@ -146,9 +147,20 @@ async def publish_s07_context(*, provider, authority, evidence, receipt, current
         if len(matches) != 1 or not await current():
             return False
         mark("append_admitted")
+        # Attach the summary to the last receipt, after all earlier receipts exist.
+        selection = None
+        if evidence.selection_counts is not None:
+            selection = {
+                "version": 1,
+                "index": index,
+                "curated_id": record_id,
+                "count": len(evidence.selected),
+                "duplicate": evidence.selection_counts[0] if index == len(evidence.selected) - 1 else None,
+                "budget": evidence.selection_counts[1] if index == len(evidence.selected) - 1 else None,
+            }
         await provider._host_append_context_admitted(_HostContextAdmittedObservation(
             matches[0], found["event_id"], receipt["contextPartID"], receipt["attestationID"],
-            receipt["textSHA256"], receipt["dispatchID"], receipt["bodySHA256"],
+            receipt["textSHA256"], receipt["dispatchID"], receipt["bodySHA256"], selection,
         ))
     mark("final_check")
     return await current()
@@ -157,6 +169,7 @@ async def publish_s07_context(*, provider, authority, evidence, receipt, current
 class Selection:
     policy: str
     candidates: tuple[Candidate, ...]
+    counts: tuple[int, int] = (0, 0)
 
 
 def _normalized(value: str) -> str:
@@ -237,6 +250,7 @@ def select_candidates(*, owner: str, workspace_id: str, project_id: str | None,
         return Selection(POLICY_VERSION, ())
     selected: list[Candidate] = []
     used = 0
+    duplicates = budget = 0
     seen_refs = set()
     for candidate in candidates:
         if (type(candidate) is not Candidate or type(candidate.revision) is not MemoryRevisionRef
@@ -264,11 +278,13 @@ def select_candidates(*, owner: str, workspace_id: str, project_id: str | None,
         if len(query_terms & terms) * 2 < len(query_terms):
             continue
         if any(_duplicate(candidate.text, item) for item in context) or any(_duplicate(candidate.text, item.text) for item in selected):
+            duplicates += 1
             continue
         if used + len(candidate.text) > char_budget:
+            budget += 1
             continue
         selected.append(candidate)
         used += len(candidate.text)
         if len(selected) == limit:
             break
-    return Selection(POLICY_VERSION, tuple(selected))
+    return Selection(POLICY_VERSION, tuple(selected), (duplicates, budget))

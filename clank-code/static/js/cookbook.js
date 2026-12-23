@@ -1,11 +1,13 @@
+import { navigationDrawer } from './navigationDrawer.js';
 import './cookbookSchedule.js';
 import { uiIcon } from './uiIcons.js';
 import { createHubDetailController } from './cookbookHubDiscovery.js';
 let _clearHubDetail = () => {};
+let cookbookNavigation;
 if (typeof document !== 'undefined') document.addEventListener('openclank:auth-context-changed', () => _clearHubDetail());
 if (typeof window !== 'undefined') {
   window.addEventListener('openclank:auth-context-changed', () => _clearHubDetail());
-  window.addEventListener('odysseus:modal-minimized', event => { if (event.detail?.id === 'cookbook-modal') _clearHubDetail(); });
+  window.addEventListener('odysseus:modal-minimized', event => { if (event.detail?.id === 'cookbook-modal') { _clearHubDetail(); cookbookNavigation?.close({restoreFocus:false}); } });
 }
 // ============================================
 // COOKBOOK MODULE (v2 — simplified)
@@ -1981,54 +1983,50 @@ async function _refreshScanDownloadTarget() {
 }
 
 function _wireTabEvents(body) {
-  // Tab switching
-  body.querySelectorAll('.cookbook-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      body.querySelectorAll('.cookbook-tab').forEach(t => t.classList.remove('active'));
-      tab.classList.add('active');
-      const backend = tab.dataset.backend;
-      body.querySelectorAll('.cookbook-group').forEach(g => {
-        g.classList.toggle('hidden', g.dataset.backendGroup !== backend);
-      });
-      if (backend === 'Search') {
-        _hwfitInit();
-        _hwfitFetch(false, { allowNetwork: false });
-      }
-      if (backend === 'Serve') {
-        _fetchCachedModels(false, { allowNetwork: false });
-      }
-      if (backend === 'Dependencies') {
-        _fetchDependencies();
-      }
-    });
+  cookbookNavigation?.dispose();
+  const sidebar = body.querySelector('.cookbook-tabs');
+  const pages = body.querySelector('.cookbook-pages');
+  const menu = body.querySelector('.cookbook-navigation-toggle');
+  const drawer = navigationDrawer({
+    menu, sidebar, backdrop:body.querySelector('.settings-drawer-backdrop'), panels:[pages],
   });
-
-  // Mobile: swipe left/right anywhere in the body to move to the next/previous
-  // tab. Guarded so it ignores vertical scrolls, tiny moves, and form fields.
-  if (!body._swipeWired) {
-    body._swipeWired = true;
-    let _sx = null, _sy = null;
-    body.addEventListener('touchstart', (e) => {
-      // Ignore swipes that start in a horizontally-scrollable tag row — those
-      // should scroll the chips, not flip the tab.
-      if (window.innerWidth > 768 || e.touches.length !== 1
-          || e.target.closest('input, textarea, select, .doclib-lang-chips')) { _sx = null; return; }
-      _sx = e.touches[0].clientX; _sy = e.touches[0].clientY;
-    }, { passive: true });
-    body.addEventListener('touchend', (e) => {
-      if (_sx === null) return;
-      const dx = e.changedTouches[0].clientX - _sx;
-      const dy = e.changedTouches[0].clientY - _sy;
-      _sx = null;
-      // Require a clear horizontal swipe (>60px and mostly horizontal).
-      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      const tabs = [...body.querySelectorAll('.cookbook-tab')];
-      const idx = tabs.findIndex(t => t.classList.contains('active'));
-      if (idx < 0) return;
-      const next = dx < 0 ? idx + 1 : idx - 1;   // swipe left → next tab
-      if (next >= 0 && next < tabs.length) tabs[next].click();
-    }, { passive: true });
-  }
+  const observer = new ResizeObserver(([entry]) => {
+    const width = entry.contentRect.width;
+    if (!width) return;
+    const narrow = width <= 620;
+    body.classList.toggle('cookbook-narrow', narrow);
+    drawer.sync(narrow);
+  });
+  observer.observe(body);
+  cookbookNavigation = {
+    close:drawer.close,
+    dispose() { observer.disconnect(); drawer.close({restoreFocus:false}); },
+  };
+  sidebar.addEventListener('click', event => {
+    const tab = event.target.closest('.cookbook-tab');
+    if (!tab) return;
+    const backend = tab.dataset.backend;
+    for (const item of sidebar.querySelectorAll('.cookbook-tab')) {
+      item.classList.toggle('active', item === tab);
+      item.setAttribute('aria-current', String(item === tab));
+    }
+    for (const group of pages.querySelectorAll('.cookbook-group')) {
+      group.classList.toggle('hidden', group.dataset.backendGroup !== backend);
+    }
+    body.querySelector('.cookbook-section-name').textContent = tab.querySelector('.cookbook-label').textContent;
+    pages.scrollTop = 0;
+    drawer.close();
+    if (backend === 'Search') {
+      _hwfitInit();
+      _hwfitFetch(false, { allowNetwork: false });
+    } else if (backend === 'Serve') {
+      _fetchCachedModels(false, { allowNetwork: false });
+    } else if (backend === 'Dependencies') {
+      _fetchDependencies();
+    } else if (backend === 'Running') {
+      _renderRunningTab();
+    }
+  });
 
   // Sync server form DOM → _envState.servers
   function _syncServers() {
@@ -3061,12 +3059,23 @@ function _renderRecipes() {
   let html = '';
 
   // Tabs
-  html += '<div class="cookbook-tabs">';
-  html += "<button class=\"cookbook-tab\" data-backend=\"Serve\">" + uiIcon("play", 12, {"style":"vertical-align:-1px;margin-right:3px;"}) + "Launch</button>";
-  html += "<button class=\"cookbook-tab active\" data-backend=\"Search\">" + uiIcon("download", 12, {"style":"vertical-align:-1px;margin-right:3px;"}) + "Download</button>";
-  html += "<button class=\"cookbook-tab\" data-backend=\"Dependencies\">" + uiIcon("model", 12, {"style":"vertical-align:-1px;margin-right:3px;"}) + "Dependencies</button>";
-  html += "<button class=\"cookbook-tab\" data-backend=\"Settings\">" + uiIcon("settings", 12, {"style":"vertical-align:-1px;margin-right:3px;"}) + "Settings</button>";
-  html += '</div>';
+  const text = value => esc(window.openClankI18n?.t(value) || value);
+  html += `<div class="cookbook-mobile-nav">
+    <button type="button" class="admin-btn-sm cookbook-navigation-toggle" aria-label="${text('Cookbook')}" aria-controls="cookbook-navigation" aria-expanded="false" hidden>${uiIcon('menu',16)}</button>
+    <strong class="cookbook-section-name">${text('Download')}</strong>
+  </div><div class="cookbook-layout">
+    <div class="settings-drawer-backdrop" aria-hidden="true" hidden></div>
+    <nav class="cookbook-tabs" id="cookbook-navigation" aria-label="${text('Cookbook')}">`;
+  for (const [backend, label, icon] of [
+    ['Running', 'Active', 'activity'], ['Search', 'Download', 'download'],
+    ['Serve', 'Launch', 'play'], ['Dependencies', 'Dependencies', 'model'], ['Settings', 'Settings', 'settings'],
+  ]) {
+    const active = backend === 'Search';
+    html += `<button type="button" class="cookbook-tab${active ? ' active' : ''}" data-backend="${backend}" aria-current="${active}">
+      ${uiIcon(icon, 16)}<span class="cookbook-label">${text(label)}</span>${backend === 'Running' ? '<span class="cookbook-task-badges"></span>' : ''}
+    </button>`;
+  }
+  html += '</nav><div class="cookbook-pages">';
 
   // Search group
   html += '<div class="cookbook-group" data-backend-group="Search" style="flex:0 0 auto;">';
@@ -3149,7 +3158,7 @@ function _renderRecipes() {
   html += `</div>`;  // /#cookbook-dl-tab-fold-body (whole Download card body)
 
   // Search section
-  html += '</div></div></div></div>';
+  html += '</div></div></div>';
   html += '<div class="cookbook-group" data-backend-group="Search">';
   html += '<div class="admin-card" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">';
   html += '<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:2px;">';
@@ -3350,7 +3359,7 @@ function _renderRecipes() {
 
   html += '</div></div>';
 
-  body.innerHTML = html;
+  body.innerHTML = html + '</div></div>';
   _wireTabEvents(body);
 
   // Auto-init What Fits
@@ -3377,6 +3386,7 @@ if (typeof window !== 'undefined' && !window._cookbookServeEscBound) {
     if (!modal || modal.classList.contains('hidden')) return;
     // Layer 1: a model row in the scan/download list is highlighted —
     // deselect it before doing anything else.
+    if (modal.querySelector('.cookbook-navigation-toggle[aria-expanded="true"]')) return;
     const activeRow = modal.querySelector('.hwfit-row-active');
     if (activeRow) {
       e.stopImmediatePropagation();
@@ -3529,6 +3539,7 @@ function _wireCookbookDrag(modal) {
 }
 
 function _doClose() {
+  cookbookNavigation?.close({restoreFocus:false});
   _clearHubDetail();
   const modal = document.getElementById('cookbook-modal');
   if (!modal) return;

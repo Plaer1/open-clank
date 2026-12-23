@@ -1,0 +1,54 @@
+.copal-editor-graph .copal-editor-graph-content {
+  position:relative;
+  grid-template-rows:auto minmax(0,1fr);
+  grid-template-columns:minmax(0,1fr) auto;
+}
+.orb-graph-actions {
+  grid-column:1 / -1;
+  display:flex;
+  align-items:center;
+  gap:4px;
+  padding:4px;
+  border-bottom:1px solid var(--border);
+}
+.orb-graph-actions button { min-width:0; overflow-wrap:anywhere; white-space:normal; }
+.orb-graph-actions button:last-child { margin-inline-start:auto; }
+.orb-graph-actions button[aria-expanded=true] { box-shadow:inset 0 -2px var(--clanker-sky,var(--accent)); }
+.orb-graph-inspector {
+  position:relative;
+  z-index:3;
+  width:clamp(235px,25cqi,330px);
+  border-inline-start:1px solid var(--border);
+  min-height:0;
+  background:var(--panel);
+  padding:7px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+}
+.orb-graph-inspector :is(select,input,button) { max-width:100%; min-width:0; }
+.orb-graph-inspector .copal-graph-inspector { flex-direction:column; gap:6px; padding:8px; border-inline-start:3px solid var(--clanker-lime,var(--accent)); }
+.orb-graph-inspector .copal-graph-inspector:empty { display:none; }
+.orb-graph-inspector .copal-graph-toolbar { padding:6px; gap:4px; border-inline-start:3px solid var(--clanker-coral,var(--accent)); }
+.orb-graph-inspector .copal-graph-legend-item svg { width:18px; height:14px; }
+.copal-editor-graph-sidebar .copal-graph-legend-disclosure { display:block; }
+.copal-editor-graph-sidebar .copal-graph-legend-disclosure select { display:block; margin-bottom:5px; height:auto; max-width:100%; }
+.copal-editor-graph-sidebar .copal-graph-legend-disclosure option { padding:4px; text-overflow:ellipsis; }
+.copal-editor-graph-body > .copal-graph-wrap[data-graph-family] { min-height:0; height:100%; }
+.copal-editor-graph .document-graph-tools { padding:0; max-height:30cqh; overflow:auto; }
+.copal-editor-graph .copal-document-map { min-height:140px; }
+@container (max-width:810px) {
+  .orb-graph-inspector { position:absolute; grid-row:2; inset-block:0; inset-inline-end:0; width:min(90cqi,320px); }
+  .copal-editor-graph .copal-graph-controls { gap:4px; padding:2px; }
+  .copal-editor-graph .document-graph-tools { max-height:105px; }
+}
+.copal-timeline-controls .orb-date-range { margin-inline:auto; font-size:12px; font-weight:600; }
+.copal-timeline-controls > button:first-child { box-shadow:inset 0 -2px var(--clanker-sky,var(--accent)); }
+.copal-timeline-controls .copal-track-filters[open] { flex-basis:100%; max-height:25vh; overflow:auto; }
+.orb-timeline-notice:not([hidden]) {
+  display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:6px;
+  border-inline-start:3px solid var(--clanker-lime,var(--accent));
+  background:color-mix(in srgb,var(--accent) 6%,var(--panel));
+}
+.orb-timeline-notice + .copal-timeline-scroll .copal-timeline-v2 { min-height:100%; }
+.copal-timeline-controls :is(input,select,button) { max-width:100%; min-width:0; }

@@ -1,3 +1,4 @@
+import { shuffleBackground } from './backgrounds/shared.js';
 import { releaseCanvas } from './surfaceBudget.js';
 
 const _CLANKER_GEM_OUTLINES = [
@@ -45,7 +46,7 @@ export function rasterGem(shard, radius, bright, colors, outline, opacity, pixel
   return { canvas, half };
 }
 
-const _CLANKER_NATIVE_DRIFT_EMOJI = [...'😀😎🥳🤖👻🎃😺💖💎🔥🌈⭐🌙🌞🌻🌵🍄🐶🐱🦊🐼🐸🐙🦋🐝🍎🍉🍒🍋🍓🍕🍩🍦🍪🎈🎉🎨🚀⚽🎸'];
+const _CLANKER_NATIVE_DRIFT_EMOJI = shuffleBackground([...'😀😎🥳🤖👻🎃😺💖💎🔥🌈⭐🌙🌞🌻🌵🍄🐶🐱🦊🐼🐸🐙🦋🐝🍎🍉🍒🍋🍓🍕🍩🍦🍪🎈🎉🎨🚀⚽🎸']);
 
 
 export function nativeDriftSprite(cache, index) {

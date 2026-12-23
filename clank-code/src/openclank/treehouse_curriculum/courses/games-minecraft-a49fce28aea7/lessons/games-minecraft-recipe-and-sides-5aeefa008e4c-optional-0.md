@@ -1,1 +1,0 @@
-Try the recipe with the intended ingredient and then with the unrelated ingredient. The game should consume and produce items only when the recipe matches. A texture can change what the result looks like but cannot authorize the craft.

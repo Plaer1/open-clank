@@ -761,7 +761,7 @@ class ControlState:
                         valid = False
                     if not valid: return "capture_target_unbound"
                 return None
-            if act in ("click_element", "secondary", "set_value", "type_element", "select_text") or (act == "hand_over_file" and call.get("direction") == "upload" and "snapshot_id" in call):
+            if act in ("click_element", "secondary", "set_value", "type_element", "select_text", "set_checkbox") or (act == "hand_over_file" and call.get("direction") == "upload" and "snapshot_id" in call):
                 snap = self.snaps.get(str(call.get("snapshot_id") or ""))
                 if snap is None:
                     return "lease_expired"
@@ -928,6 +928,10 @@ def handle_broker(state: ControlState, owner: str, identity: Mapping[str, Any], 
     if op == "capture_observed" and type(request.get("width")) is int and type(request.get("height")) is int:
         return {"observation": state.capture_observed(owner, session, actor, request["width"], request["height"], str(request.get("resource", "")), request.get("target") if isinstance(request.get("target"), dict) else None)}
     if op == "precheck" and isinstance(request.get("call"), dict):
+        if request["call"].get("action") == "set_checkbox":
+            from src.settings import get_user_setting
+            if not all(get_user_setting(key, owner, False) is True for key in ("desktop_control_enabled", "desktop_accessibility_enabled")):
+                return {"code": "setting_off"}
         return {"code": state.precheck(owner, session, actor, request["call"], request.get("settings") if isinstance(request.get("settings"), dict) else None, scope=(owner,session,actor,*turn), holder=holder)}
     if op == "consume_observation" and isinstance(request.get("call"), dict):
         state.consume_observation(request["call"])

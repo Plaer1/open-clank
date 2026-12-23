@@ -131,6 +131,7 @@ Object.assign(shapes, {
   loading: () => ink('M20 12a8 8 0 1 1-3-6M20 3v7h-7'),
   unavailable: large => sheet('m8 17 8-7',large), select: () => body('M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z') + detail('M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z'),
   dice: large => badge('M7 7h.01m10 0h.01m-5 5h.01m-5 5h.01m10 0h.01',large),
+  'magic-box': large => body('M3 4h18v16H3Z') + detail('M3 8h18m-14 3 3 3-3 3m6-1h4') + (large ? shine('M5 6h5') : ''),
   sparkles: large => body('m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z') + (large ? shine('m11 10 1-3') : ''),
   location: large => body('M12 22s-8-8-8-13a8 8 0 0 1 16 0c0 5-8 13-8 13Z') + detail('M15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z'),
   shared: large => shapes.agents(large),

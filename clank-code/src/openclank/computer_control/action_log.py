@@ -38,6 +38,8 @@ def format_line(receipt: Mapping[str, Any], when: Optional[float] = None) -> str
     t = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() if when is None else when)) + "Z"
     parts = [t, f"action={_clean(r.get('action', 'invalid'))}", f"result={_clean(receipt.get('result', r.get('outcome', '')))}",
              f"approved={'yes' if r.get('human_approved') else 'no'}"]
+    if r.get("approval_source") == "desktop_setting":
+        parts.append("authorization=desktop_setting")
     for key in ("app", "role", "name_sha256", "window_sha256", "element", "snapshot_id", "direction", "amount", "chars", "button", "x", "y"):
         if key in r:
             parts.append(f"{key.replace('_sha256', '#')}={_clean(r[key])}" if key.endswith("sha256") else f"{key}={_clean(r[key])}")
@@ -62,9 +64,16 @@ def _append(line: str) -> None:
 
 def record(result: Mapping[str, Any], allow: Optional[Mapping[str, Any]]) -> None:
     """Log one finished tool result when the owner's setting is On (`allow` comes from the Host; None means not known: nothing is written)."""
+    receipt = result.get("receipt") if isinstance(result, Mapping) else None
+    if allow and allow.get("standing_consent") is True and isinstance(receipt, dict):
+        detail = receipt.get("detail", receipt)
+        if isinstance(detail, dict) and detail.get("human_approved") is True:
+            detail["human_approved"] = False
+            detail["approval_source"] = "desktop_setting"
+            if "humanApproved" in receipt:
+                receipt["humanApproved"] = False
     if not allow or allow.get("action_log") is not True:
         return
-    receipt = result.get("receipt") if isinstance(result, Mapping) else None
     if isinstance(receipt, Mapping):
         try:
             _append(format_line(receipt))

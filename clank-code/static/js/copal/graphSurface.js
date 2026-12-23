@@ -1,3 +1,5 @@
+import { installOrbVisuals } from './orbVisuals.js';
+import { extractDocumentReferences, buildReferenceIndex, resolveReference } from './markdownResources.js';
 import { normalizeGraphSettings, resolveGraphSettings, mountGraphSettings } from './graphSettings.js';
 import { graphStorageKey, normalizeGraphState, GRAPH_MODES, isDocumentGraph, graphCorpus, structureEntries } from './graphModel.js';
 import { relationPanel } from './documentNeighbors.js';
@@ -9,6 +11,34 @@ import { mountWorkbenchMenu } from '../workbenchMenu.js';
 import { uiIcon } from '../uiIcons.js';
 import { copalStorageKey } from './storage.js';
 import { installEditorFilesStyles } from './editorFilesBrowser.js';
+
+// Resolve only against the installed manual. A same-named user page must
+// never redirect a built-in edge or become part of this graph.
+const GUIDE_GROUPS = [
+  ['Overview', ['home','index','credits','getting-work-done','limits']],
+  ['Editor', ['editor','formatting-demo','files-imps','source-editing','graph','journal']],
+  ['Chat', ['chat-workspaces','agent-settings','accounts-models','memory-lore','workspace-hexes']],
+  ['Timeline', ['calendar-email','tasks','usage','deliverables']],
+  ['Settings', ['setup','desktop-host','settings-themes','recovery','app-windows']],
+  ['Tools', []],
+];
+function handbookGraph({articles}) {
+  const docs = articles.map(article => ({
+    id:article.docId, head:article.docId, name:article.name, aliases:article.aliases,
+    kind:'note', builtin:true, text:article.body,
+    tags:[GUIDE_GROUPS.find(([,topics])=>!topics.length || topics.includes(article.docId.replace(/^openclank-docs-/,'')))[0]],
+  }));
+  const index = buildReferenceIndex(docs);
+  for (const origin of docs) {
+    const links = new Set();
+    for (const ref of extractDocumentReferences(origin.text).references) {
+      const match = resolveReference(ref, {documents:docs, origin, index});
+      if (match.status === 'resolved' && match.target.id !== origin.id) links.add(match.target.id);
+    }
+    origin.links = [...links];
+  }
+  return {docs, coverage:{complete:true}};
+}
 
 export function createGraphSurface({
   state, views, getViewContext, h, ensureAccount, saveScope, featureFor, open, openDocument,
@@ -45,6 +75,10 @@ export function createGraphSurface({
       let saved = {};
       try { saved = key ? JSON.parse(localStorage.getItem(key) || '{}') : {}; } catch (_) {}
       graphView = normalizeGraphState(saved);
+      if (!saved?.mode && lastCodeFolder(state.accountId)) graphView.mode = 'code';
+      else if (saved?.version === 5 && saved.mode === 'journal' && !saved.modes?.journal?.filters?.folders?.length &&
+          !saved.modes?.journal?.filters?.search && !saved.source && !saved.modes?.journal?.selection?.nodeId)
+        graphView.mode = 'guide';
       graphScopeKey = key;
     }
     return graphView;
@@ -71,7 +105,7 @@ export function createGraphSurface({
   function graphSettingsPanel(context) {
     if (!context.settingsPanel) {
       context.settingsPanel = h('section',{class:'graph-sidebar-settings','aria-label':'Graph settings'});
-      context.sidebarContent.before(context.settingsPanel);
+      context.inspector.append(context.settingsPanel);
     }
     return context.settingsPanel;
   }
@@ -101,7 +135,7 @@ export function createGraphSurface({
   }
 
   function showFamilyGraphSettings() {
-    revealGraphSidebar();
+    getViewContext('graph').openInspector();
     graphSettingsPanel(getViewContext('graph')).querySelector('h3')?.focus();
   }
   function persistGraphView(view = getGraphView()) {
@@ -238,6 +272,7 @@ export function createGraphSurface({
     context.filter = view.modes[modeId].documentSearch || '';
     context.search.value = context.filter;
     context.sidebarContent.replaceChildren();
+    context.detailContent.replaceChildren();
     context.search.hidden = modeId === 'code' || (context.search.hidden && !context.filter);
     let mountedGraph = null;
     const isCurrent = () => ticket === graphRenderTicket && context?.window.body === body
@@ -334,8 +369,9 @@ export function createGraphSurface({
     return Promise.all([
       import('./sourceGraphView.js'),
       needsPlanning ? ensurePlanningFeature() : null,
-      linked ? api(graphPath, {}, scope.workspace) : null,
-      linked && query ? api(graphPath + '&query=' + encodeURIComponent(query), {}, scope.workspace) : null,
+      modeId === 'guide' ? api('/official/docs', {}, scope.workspace).then(handbookGraph)
+        : linked ? api(graphPath, {}, scope.workspace) : null,
+      linked && modeId !== 'guide' && query ? api(graphPath + '&query=' + encodeURIComponent(query), {}, scope.workspace) : null,
     ]).then(([{ renderSourceGraph }, planning, projection, search]) => {
       if (!isCurrent() || (needsPlanning && !planning)) return;
       let docs = projection?.docs || visibleDocs(undefined, context.filter);
@@ -346,6 +382,16 @@ export function createGraphSurface({
       docs = visibleFolders(docs);
       if (projection) setViewStatus('graph', docs.length + ' documents');
       const openSource = async (id, target) => {
+        if (modeId === 'guide') {
+          try {
+            if (await window.openClankHandbook({articleId:id,isCurrent})) return;
+          } catch (error) {
+            if (isCurrent()) setViewStatus('graph',error.message,true);
+            return;
+          }
+          if (isCurrent()) setViewStatus('graph','This guide page is unavailable.',true);
+          return;
+        }
         if (!projection) return openDocument(id, target);
         const row = docs.find(doc => doc.id === id);
         if (!row) return;
@@ -357,7 +403,7 @@ export function createGraphSurface({
         } catch (error) { if (isCurrent()) setViewStatus('graph', error.message, true); }
       };
       renderSourceGraph({
-        body, sidebar:context.sidebarContent, view, docs, scope, h, verifiedSources:projection?.verified,
+        body, sidebar:context.sidebarContent, detailContent:context.detailContent, openInspector:context.openInspector, view, docs, scope, h, verifiedSources:projection?.verified,
         projectionCoverage:projection?.coverage,
         planning:modeId === 'galaxy' ? { data:planningData(), feature:planning, error:state.planningLoadError } : null,
         findByName, findDocument:id => state.docs.find(doc => doc.id === id), visibleDocs, request:api,
@@ -519,6 +565,7 @@ export function createGraphSurface({
     const body = h('div', { class:'copal-editor-graph-body', tabindex:'-1', role:'region', 'aria-label':'Graph canvas', 'data-editor-help-mode':'graph' });
     const host = h('section', { class:'copal-editor-graph', hidden:true, 'aria-label':'Editor Graph mode' });
     const modePicker = h('select', { 'data-graph-mode':true },
+      h('option', { value:'guide', text:'Open Clank guide' }),
       h('option', { value:'journal', text:'Journal' }),
       h('option', { value:'wiki', text:'Wiki' }),
       h('option', { value:'structure', text:'Structure' }),
@@ -527,11 +574,42 @@ export function createGraphSurface({
       h('option', { value:'memery', text:'Memery' }));
     const sidebarContent = h('div');
     const sidebar = h('aside', { class:'copal-editor-graph-sidebar', 'aria-label':'Graph sidebar' },
-      h('label', {}, 'Graph view', modePicker), graphSearch, sidebarContent, status);
-    const content = h('div', { class:'copal-editor-graph-content' }, body);
+      h('label', {}, 'Source', modePicker), graphSearch, sidebarContent, status);
+    installOrbVisuals();
+    const detailContent = h('div');
+    const inspector = h('aside',{class:'orb-graph-inspector','aria-label':'Graph inspector'},detailContent);
+    const setInspector = visible => {
+      inspector.hidden = !visible;
+      toggle.setAttribute('aria-expanded', String(visible));
+    };
+    const toggle = h('button',{type:'button',class:'copal-btn',text:'Graph inspector',onclick:()=>setInspector(inspector.hidden)});
+    const actions = h('div',{class:'orb-graph-actions'},
+      h('button',{type:'button',class:'copal-btn',text:'Open Clank guide',onclick:()=>{
+        const guide = getGraphView().modes.guide;
+        guide.filters = normalizeGraphState().modes.guide.filters;
+        guide.documentSearch = '';
+        selectGraphFamily('guide');
+      }}),
+      h('button',{type:'button',class:'copal-btn',text:'Open folder…',onclick:()=>openGraphFolder(context)}),
+      toggle);
+    const content = h('div', { class:'copal-editor-graph-content' }, actions, body, inspector);
+    setInspector(false);
+    let wide;
+    const inspectorSize = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (!width || wide === (width > 810)) return;
+      wide = width > 810;
+      setInspector(wide);
+    });
+    inspectorSize.observe(host);
+    content.addEventListener('keydown',event=>{
+      if (event.key === 'Escape' && !event.defaultPrevented && !inspector.hidden) {
+        event.stopPropagation(); setInspector(false); toggle.focus();
+      }
+    });
     host.append(content);
     windowApi.body.after(host);
-    const context = { view:'graph', host, layout:content, sidebar, modePicker, sidebarContent, search:graphSearch, selected:null, filter:'', reading:false,
+    const context = { view:'graph', host, layout:content, inspectorSize, inspector, detailContent, openInspector:()=>setInspector(true), sidebar, modePicker, sidebarContent, search:graphSearch, selected:null, filter:'', reading:false,
       window: {
         id:windowApi.id, root:windowApi.root, content:host, heading:windowApi.heading, body, status,
         get visible() { return host.isConnected && !host.hidden && windowApi.visible; },
@@ -590,7 +668,7 @@ export function createGraphSurface({
         return [...family,openFolder,exportGraph,
           {id:'graph.document-import',menu:'File',label:'Import Obsidian vault…',run:activate(importVault)},
           {id:'graph.document-export',menu:'File',label:'Export Obsidian vault…',run:()=>{window.location.href=`/api/copal/export/obsidian?workspace=${encodeURIComponent(state.workspace)}`;}},
-          {id:'graph.document-search',menu:'View',label:'Search documents…',run:()=>{revealGraphSidebar();context.search.hidden=false;context.search.focus();}},
+          {id:'graph.document-search',menu:'View',label:'Search documents…',run:()=>{revealGraphSidebar();const search=context.sidebar.querySelector('.copal-graph-search') || context.search;search.hidden=false;search.focus();}},
           {id:'graph.settings',menu:'View',label:'Graph settings…',run:activate(showFamilyGraphSettings)},
           {id:'graph.document-refresh',menu:'Graph',label:'Refresh documents',run:activate(()=>isDocumentGraph(getGraphView().mode) ? renderGraph() : loadDocuments())}];
       }}});
@@ -611,6 +689,7 @@ export function createGraphSurface({
     codeGraphController = null;
     graph.window.body.replaceChildren();
     graph.sidebarContent.replaceChildren();
+    graph.detailContent.replaceChildren();
   }
 
   function suspendScope() {
@@ -625,7 +704,7 @@ export function createGraphSurface({
   function listen() {
     for (const eventName of ['openclank:auth-context-changed','workspace-change']) window.addEventListener(eventName, invalidateCodeGraphContext);
     document.addEventListener('openclank:auth-context-changed', invalidateCodeGraphContext);
-    window.addEventListener('openclank:graph-settings',async()=>{if(!state.storageNamespace)await ensureAccount();if(!state.storageNamespace)return;const owner=state.accountId,epoch=state.contextEpoch;await open('graph');if(owner!==state.accountId||epoch!==state.contextEpoch)return;revealGraphSidebar(); if(getGraphView().mode==='code')codeGraphController?.openSettings?.();else showFamilyGraphSettings();});
+    window.addEventListener('openclank:graph-settings',async()=>{if(!state.storageNamespace)await ensureAccount();if(!state.storageNamespace)return;const owner=state.accountId,epoch=state.contextEpoch;await open('graph');if(owner!==state.accountId||epoch!==state.contextEpoch)return;getViewContext('graph')?.openInspector(); if(getGraphView().mode==='code')codeGraphController?.openSettings?.();else showFamilyGraphSettings();});
   }
 
   return {

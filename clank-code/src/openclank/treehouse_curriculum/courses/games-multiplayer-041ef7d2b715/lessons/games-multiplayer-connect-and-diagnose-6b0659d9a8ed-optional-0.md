@@ -1,1 +1,0 @@
-After a successful join, measure lost messages and the size or frequency of position corrections. Changing sign-in settings would leave those symptoms unexplained. For an unreachable peer, first check the connection path through NAT and whether a relay can carry it.

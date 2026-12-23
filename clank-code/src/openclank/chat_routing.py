@@ -53,6 +53,7 @@ class NormalizedChatRoute:
     provider_grant_id: str | None = None
     share_label: str | None = None
     disclosed_owner: str | None = None
+    catalog_source: str | None = None
 
     @property
     def runtime_model(self) -> str:
@@ -185,6 +186,7 @@ def _describe_owned_route(connection: Any, route: Any) -> NormalizedChatRoute:
         billing_lane=connection.billing_lane,
         operations=tuple(str(value) for value in (route.operations or ())),
         capabilities=dict(route.capabilities or {}),
+        catalog_source=(getattr(route, "provenance", None) or {}).get("catalog"),
         catalog_revision=max(1, int(route.catalog_revision or 1)),
         option_route_id=str(route.id),
         public_endpoint_id=normalized_connection_id,
@@ -227,6 +229,7 @@ def _build_shared(
         billing_lane=scope.billing_lane,
         operations=tuple(str(value) for value in (route.operations or ())),
         capabilities=dict(route.capabilities or {}),
+        catalog_source=(getattr(route, "provenance", None) or {}).get("catalog"),
         catalog_revision=max(1, int(route.catalog_revision or 1)),
         option_route_id=_shared_request_option_route_id(recipient, grant.id, route.id),
         public_endpoint_id=shared_endpoint_id(grant.id),
@@ -267,6 +270,7 @@ def _matching_grants(
             scope = store.resolve_share_scope(
                 recipient=recipient,
                 grant_id=grant.id,
+                include_recipient_disabled=True,
             )
         except ShareDenied:
             continue
@@ -297,6 +301,7 @@ def resolve_chat_route(
             scope = store.resolve_share_scope(
                 recipient=recipient,
                 grant_id=grant.id,
+                include_recipient_disabled=True,
             )
             candidates = []
             for candidate_id in scope.model_route_ids:
@@ -428,14 +433,15 @@ def list_chat_routes(
                         allowed_account_ids=scope.account_ids,
                     ):
                         continue
-                    shared.append(
-                        _build_shared(
+                    try:
+                        shared.append(_build_shared(
                             store,
                             recipient=recipient,
                             grant=grant,
                             route=route,
-                        )
-                    )
+                        ))
+                    except ChatRouteUnavailable:
+                        continue
         except (ProviderStoreError, ShareDenied, ChatRouteUnavailable):
             # Revoked, stale, or disabled grants never enter the public
             # catalogue. One bad grant must not hide the caller's own otherwise

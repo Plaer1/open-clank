@@ -18,6 +18,8 @@ import { acknowledgeVisible } from '../achievementProducer.js';
 import { filesFacadeClient } from '../filesFacadeClient.js';
 import { frameClock } from '../graphics/scene-owner.js';
 import { createResourcePicker } from './resourcePicker.js';
+import { createStatsRefreshLifecycle } from '../statsLifecycle.js';
+import { createShopRollup } from './clankshopRollup.js';
 const CUE_LEVELS = Object.freeze({
   activity_volume:'Activity music layer', pickup_volume:'Pickup voices', drift_volume:'Drift screech',
   dodge_volume:'Hazard dodges', tool_volume:'Tool sounds', alert_volume:'Alerts and completion',
@@ -75,12 +77,35 @@ export function createClankshopFeature() {
   const permissionCards = new Map();
   let settings = {...DEFAULT_SETTINGS}, controls = new Map(), profilePicker = null, earnedLine = null;
   let profileActor = null, profileTheme = null, profilePreview = null, saveProfile = null, mascotData = null;
+  let rollup = null, totals = null, statsLifecycle = null, workerSearch = null;
   const model = { live: false, account: '', loaded: false, failures: 0, units: [], more: 0, permissions: new Map(), activity: new Map(), usage: new Map(), achievements: new Map(), chats: [] };
 
   const minimized = () => !!win?.root?.classList.contains('modal-minimized');
   const viewVisible = () => !!root?.isConnected && !!win?.visible && !minimized() && !document.hidden;
   const active = () => !!root?.isConnected && (!!win?.visible || minimized())
     && (!viewPreferences().pause_in_background || (viewVisible() && document.hasFocus()));
+
+  async function refreshTotals({signal}) {
+    const account = model.account, mounted = root;
+    const current = () => root === mounted && model.account === account && !signal.aborted;
+    try {
+      const response = await fetch('/api/stats/v1/clankshop', {
+        method:'POST', credentials:'same-origin', signal, headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({expected_account_id:account}),
+      });
+      if (!response.ok) throw new Error('Account totals unavailable');
+      const value = await response.json();
+      if (!current() || value.account_id !== account) return;
+      const previousTier = totals?.progression.tier;
+      totals = value;
+      rollup.update(totals);
+      root.dataset.shopTier = String(totals.progression.tier);
+      if (previousTier !== undefined && previousTier < totals.progression.tier && viewVisible() && !preview && !reduced())
+        root.querySelector('.clankshop-visual').animate([{borderColor:'var(--accent,#f6be48)'}, {}], 850);
+    } catch {
+      if (current()) rollup.update(totals, totals ? 'Refresh failed. Showing the last available totals.' : 'Account totals unavailable');
+    }
+  }
 
   function stopAudio() {
     audioAttempt=null;
@@ -248,6 +273,7 @@ export function createClankshopFeature() {
     invalidateActivity();
     draw();
     syncTimer();
+    if (!totals) void statsLifecycle?.request('preview-ended');
     if (active()) void refresh().catch(() => {});
   }
 
@@ -493,7 +519,9 @@ export function createClankshopFeature() {
     if (!all.some(unit => unit.id === selectedUnitId)) selectedUnitId = null;
     const keep = new Set();
     const priority=new Set(drawn.map(unit=>unit.id));
-    const listed=[...drawn,...all.filter(unit=>!priority.has(unit.id))].slice(0,128);
+    const query = workerSearch.value.trim().toLocaleLowerCase();
+    const listed=[...drawn,...all.filter(unit=>!priority.has(unit.id))]
+      .filter(unit=>`${unit.name} ${unit.chatTitle}`.toLocaleLowerCase().includes(query)).slice(0,128);
     for (const unit of listed) {
       const {id,name,chatTitle,colour} = unit;
       let button = unitButtons.get(id);
@@ -524,7 +552,8 @@ export function createClankshopFeature() {
         selected.lastAction ? `Last recorded action ${selected.lastAction}` : null,
         parent ? `Parent: ${parent.name} (${parent.chatTitle})` : null];
       selectedDetail.textContent=parts.filter(Boolean).join(' · ');
-    } else if (all.length>listed.length) selectedDetail.textContent=`Showing ${listed.length} workers from the loaded pages.`;
+    } else if (query && !listed.length) selectedDetail.textContent='No matching workers.';
+    else if (!query && all.length>listed.length) selectedDetail.textContent=`Showing ${listed.length} workers from the loaded pages.`;
     else selectedDetail.textContent = all.length ? '' : 'No workers observed.';
     const badge = stage.querySelector('#cs-badge');
     const markup = badgeSvg(extra);
@@ -607,6 +636,7 @@ export function createClankshopFeature() {
     updatePreviewControls?.();
     debugButton.setAttribute('aria-pressed',String(!!preview));
     previewTag.hidden=!preview; liveOnly.hidden=!!preview;
+    rollup.node.hidden=!!preview;
     modeSelect.value=viewMode();
     liveBox.disabled=!!preview;
     refreshBtn.disabled=!!preview;
@@ -617,7 +647,7 @@ export function createClankshopFeature() {
       (milestones.length ? `Clankshop milestones · ${milestones.join(' · ')}` : `${ids.length} earned achievements available`);
     galleryButton.hidden=!!preview || !model.achievements.size;
     lineEl.textContent=preview ? (preview.paused?'Simulated · Paused':'Simulated · Playing')
-      : liveLine({enabled:model.live,loaded:model.loaded,failures:model.failures}) + (model.live?' Activity and usage cover loaded root sessions only.':'');
+      : liveLine({enabled:model.live,loaded:model.loaded,failures:model.failures}) + (model.live?' Now covers loaded root sessions only.':'');
     if (!preview && [...model.activity.values()].some(receipt=>receipt.novelty==='older_revision_bound_reached'))
       lineEl.textContent+=' Some older revisions exceed the animation coverage window.';
     for (const [key,control] of controls) {
@@ -795,6 +825,7 @@ export function createClankshopFeature() {
     root.classList.toggle('cs-reduced', still);
     root.classList.toggle('cs-full', viewPreferences().motion === 'full');
     mountMode(mode);
+    if (still && mode === 'idle') fields.get('machine').querySelector('.cs-idle-eye').style.translate = '';
     const panel = presentation();
     const reading = panel.reading();
     const pulse = panel.active() && !still ? (audio?.beatPhase() || 0) : 1;
@@ -881,11 +912,13 @@ export function createClankshopFeature() {
   }
 
   function paintRoad(panel,still) {
-    const {road}=panel, {distance}=road;
+    const {road}=panel;
+    const distance = road.distance + (preview || still ? 0 : cruise);
+    const turn = preview || still ? 0 : steering;
     const x = (ahead, lane) => {
       const depth = 1 - ahead / 1.23;
       const bend = 16*depth + 32*Math.sin(Math.PI*depth);
-      return 180 + driftCourse(distance + ahead)*road.curviness*bend + (46 + 111*depth)*lane;
+      return 180 + driftCourse(distance + ahead)*road.curviness*bend + turn*bend*.16 + (46 + 111*depth)*lane;
     };
     const y = ahead => 541 - (ahead / 1.23) * 387;
     const laneX = (ahead, lane) => x(ahead,(lane - 1) * .69);
@@ -902,7 +935,7 @@ export function createClankshopFeature() {
     lanes.setAttribute('stroke-dashoffset', String(-Math.round(distance * 95) % 17));
     paintRoadside({x,y,vertices,distance});
     const car = fields.get('drift-car-svg');
-    const posture = `translate(${laneX(0,road.lane)} ${y(0)}) rotate(${still ? 0 : road.yaw})`;
+    const posture = `translate(${laneX(0,road.lane)} ${y(0)}) rotate(${still ? 0 : road.yaw + turn})`;
     car.setAttribute('transform',posture);
     const crew=Array.from(trafficByPanel.get(panel)?.values() || []);
     const energy=crew.reduce((sum,member)=>sum+trafficRate(member),0);
@@ -913,11 +946,11 @@ export function createClankshopFeature() {
     const trails = fields.get('car-trails');
     trails.setAttribute('transform',posture);
     trails.setAttribute('opacity',still ? '0' : String(road.driftTime>0 ? .85 : Math.min(.28,Math.abs(road.yaw)/65)));
-    const visible = road.gates.filter(gate => !gate.passed && gate.at - distance <= 1.23);
+    const visible = road.gates.filter(gate => !gate.passed && gate.at - road.distance <= 1.23);
     const spots = fields.get('encounters'), nodes=fields.get('gate-nodes');
     const keep=new Set();
     for (const gate of visible) {
-      const ahead=gate.at-distance;
+      const ahead=gate.at-road.distance;
       const scale=.38+.62*Math.max(0,1-ahead/1.23);
       for (const [lane,art,kind] of [[gate.pickup,driftPickup,'pickup'],[gate.hazard,driftHazard,'hazard']]) {
         if (lane===null) continue;
@@ -997,6 +1030,7 @@ export function createClankshopFeature() {
   function warmFrame(dt, frameNow, paint) {
     const panel = presentation();
     const driftShown=viewMode()==='drift', {pickups,dodges,driftCount}=panel.road;
+    if (!preview) steering *= Math.exp(-dt * 3);
     if (preview) previewClock(dt, paint);
     const multiplier=driftConfig().pace;
     panel.advance(dt,viewPreferences().intensity,!!preview || driftShown,multiplier);
@@ -1013,10 +1047,27 @@ export function createClankshopFeature() {
     updateMode(frameNow);
   }
 
+  // Only the scenery moves while waiting. Keep gates on the scored course.
+  let cruise = 0, steering = 0, phase = 0;
+  function resting() {
+    return !preview && !livePresentation.active() && viewVisible() && !reduced()
+      && ['idle','drift'].includes(viewMode());
+  }
+  function coast(dt) {
+    if (viewMode() === 'drift') {
+      cruise += dt * .085;
+      steering = Math.sin(cruise * 3) * 1.6;
+      paintRoad(livePresentation, false);
+    } else {
+      phase += dt * .82;
+      fields.get('machine').querySelector('.cs-idle-eye').style.translate =
+        `${Math.sin(phase) * 3}% ${Math.cos(phase * 2) * 1.5}%`;
+    }
+  }
   function needsFrame() {
     const simulatedWork = preview && (preview.pending.length > 0
       || preview.workers.slice(0,preview.config.actors).some(worker=>!worker.state && worker.rate>0));
-    return active() && !preview?.paused && (simulatedWork || presentation().active());
+    return active() && !preview?.paused && (simulatedWork || presentation().active() || resting());
   }
 
   function stopAnimationFrame() {
@@ -1046,7 +1097,12 @@ export function createClankshopFeature() {
     animation=null;
     if (!active() || preview?.paused) { frameTime=0; return; }
     const paint=viewVisible(), staticMode=reduced(), elapsed=now-frameTime;
-    if (!paint || !staticMode || elapsed>=150) {
+    if (resting()) {
+      if (elapsed >= 50) {
+        coast(Math.min(.1, elapsed / 1000));
+        frameTime = now;
+      }
+    } else if (!paint || !staticMode || elapsed>=150) {
       frameTime=now;
       if (paint) warmFrame(Math.min(staticMode ? .22 : .07,elapsed/1000),now,true);
       else {
@@ -1257,6 +1313,7 @@ export function createClankshopFeature() {
     if (shown && wasVisible===false) {
       updateMode(performance.now(),true);
       updatePreviewControls?.();
+      if (model.account) void statsLifecycle?.request('window-visibility');
     }
     wasVisible=shown;
     syncAudio();
@@ -1281,6 +1338,12 @@ export function createClankshopFeature() {
         syncTimer();
       }
     } catch (_) { if (current()) model.live=false; }
+    if (current() && model.account && !statsLifecycle) {
+      statsLifecycle = createStatsRefreshLifecycle({
+        cadenceSeconds:300, isVisible:() => viewVisible() && !preview && !!model.account, refresh:refreshTotals,
+      });
+      statsLifecycle.start();
+    }
   }
   async function setLive(value) {
     const account=model.account, mounted=root;
@@ -1349,7 +1412,7 @@ export function createClankshopFeature() {
     audioButton.addEventListener('click',()=>{ void toggleAudio(); });
     audioStatus=el('p',{class:'clankshop-line',role:'status'});
     refreshBtn = el('button', { type: 'button', class: 'copal-btn', text: 'Refresh', title: 'Look at the chats again' });
-    refreshBtn.addEventListener('click', () => { refresh().catch(() => {}); });
+    refreshBtn.addEventListener('click', () => { refresh().catch(() => {}); void statsLifecycle?.request('manual'); });
     liveBox = el('input', { type: 'checkbox', id: 'clankshop-live' });
     liveBox.addEventListener('change', () => setLive(liveBox.checked));
     lineEl = el('p', { class: 'clankshop-line', role: 'status' });
@@ -1444,9 +1507,18 @@ export function createClankshopFeature() {
     const profile=el('details',{},el('summary',{text:'Profile card'}),profileActor,profileTheme,profileBadges,profilePreview,saveProfile);
     liveOnly=el('div',{class:'cs-live-controls'},earnedLine,galleryButton,cardsEl,profile,
       el('details',{},el('summary',{text:'Draft a chat message'}),el('div',{class:'clankshop-send'},sendChat,sendText,sendBtn)));
+    workerSearch=el('input',{type:'search',placeholder:'Search current workers','aria-label':'Search current workers'});
+    workerSearch.addEventListener('input',drawWorkers);
+    rollup=createShopRollup({el,openChat:handle=>{
+      if (preview || !model.account) return;
+      const mounted=root, account=model.account;
+      window.dispatchEvent(new CustomEvent('openclank:session-open',{detail:{handle,reject:()=>{
+        if (root===mounted && account===model.account) sendNote.textContent='This saved chat is unavailable.';
+      }}}));
+    }});
     const side=el('section',{class:'clankshop-side',tabIndex:0,'aria-label':'Clankshop controls and activity'},
-      lineEl,audioStatus,playStatus,el('h3',{text:'Workers'}),
-      listEl,selectedDetail,selectedOpen,sendNote,liveOnly);
+      el('h3',{text:'Now'}),lineEl,audioStatus,playStatus,el('h3',{text:'Workers'}),
+      workerSearch,listEl,selectedDetail,selectedOpen,sendNote,rollup.node,liveOnly);
     const debugMenu=el('details',{class:'cs-debug-menu',id:'clankshop-debug-settings'},el('summary',{text:'Debug settings'}),advanced,soundSettings,previewPanel);
     const visual=el('div',{class:'clankshop-visual'},stage,toy);
     const bar=el('div',{class:'clankshop-bar'},el('label',{},'View ',modeSelect),debugButton,previewTag,
@@ -1485,7 +1557,9 @@ export function createClankshopFeature() {
 
     listen(document, 'openclank:auth-context-changed', () => {
       epoch++; scopeRevision++; abort?.abort(); profilePicker?.destroy(); profilePicker=null;
-      permissionCards.clear(); preview=null; livePresentation=createPresentation(); clearSelection(); invalidateActivity(); badgeSelection.clear();
+      statsLifecycle?.stop(); statsLifecycle=null; totals=null; rollup.update(null);
+      delete root.dataset.shopTier;
+      permissionCards.clear(); cruise=steering=phase=0; preview=null; livePresentation=createPresentation(); clearSelection(); invalidateActivity(); badgeSelection.clear();
       stopAudio(); settings={...DEFAULT_SETTINGS}; model.permissions.clear(); model.achievements.clear();
       Object.assign(model, { account: '', live: false, loaded: false, units: [], chats: [], more: 0, failures: 0 });
       draw();
@@ -1496,7 +1570,7 @@ export function createClankshopFeature() {
       epoch++; scopeRevision++; abort?.abort(); profilePicker?.destroy(); profilePicker=null;
       permissionCards.clear();
       stopAudio();
-      preview=null; livePresentation=createPresentation(); invalidateActivity(); clearSelection();
+      cruise=steering=phase=0; preview=null; livePresentation=createPresentation(); invalidateActivity(); clearSelection();
       model.units=[]; model.permissions.clear(); model.achievements.clear(); badgeSelection.clear(); draw(); syncTimer();
       if (active()) void refresh().catch(()=>{});
     });
@@ -1532,9 +1606,11 @@ export function createClankshopFeature() {
     epoch++; scopeRevision++; permissionCards.clear();
     abort?.abort(); abort = null;
     if (timer) { clearInterval(timer); timer = null; }
+    statsLifecycle?.stop(); statsLifecycle=null;
+    rollup=totals=workerSearch=null;
     stopAnimationFrame();
     arrival=0; lastObservation=null; wasActive=wasVisible=null;
-    preview=null; livePresentation=createPresentation(); driftLayout={...DRIFT_DEFAULT}; fields.clear(); placed=[]; clearSelection();
+    cruise=steering=phase=0; preview=null; livePresentation=createPresentation(); driftLayout={...DRIFT_DEFAULT}; fields.clear(); placed=[]; clearSelection();
     previewPanel=updatePreviewControls=debugButton=previewTag=selectedOpen=playStatus=liveOnly=refreshBtn=null;
     profileBadges=galleryButton=null; badgeSelection.clear();
     observer?.disconnect(); observer = null;

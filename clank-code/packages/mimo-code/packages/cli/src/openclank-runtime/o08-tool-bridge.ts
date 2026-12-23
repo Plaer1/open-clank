@@ -78,10 +78,11 @@ export function createO08ToolBridge(input: {
   const workflowPins = new Set<() => void>()
   const active = new Map<string, O08ToolAdmission | undefined>()
   let planSaved = false
+  let failedStep: string | undefined
   const used = new Set<string>()
   const execute = async <T extends { output: string; images?: BrowserImage[] }>(name: string, args: unknown, callID: string,
     kind: "tool" | "mcp_tool" | "host_tool", run: (abort: AbortSignal, receiptID: string, argumentsJSON: string) => Promise<T>,
-    signal?: AbortSignal, assistantMessageID?: string): Promise<T> => {
+    signal?: AbortSignal, assistantMessageID?: string) => {
     const abort = signal ? AbortSignal.any([input.signal, signal]) : input.signal
     abort.throwIfAborted()
     if (!/^[A-Za-z0-9_.:-]{1,128}$/.test(callID) || used.has(callID) || (input.limit > 0 && used.size >= input.limit) ||
@@ -96,6 +97,7 @@ export function createO08ToolBridge(input: {
     active.set(callID, undefined)
     const call = { ...identity, toolCallID: callID, toolName: name }
     const argumentsSHA256 = o08SHA256(argumentsJSON)
+    let stage = "authorizing the call"
     try {
       const admission = await input.callback.o08(input.ingressID, input.ingressHash, "admit",
         { ...call, kind, argumentsSHA256, ...(kind === "host_tool" && (name === "control_desktop" || name === "inspect_desktop") && { arguments: argumentsJSON }), ...(intercepted && { messageID: assistantMessageID }) }, abort)
@@ -105,19 +107,38 @@ export function createO08ToolBridge(input: {
       abort.throwIfAborted()
       active.set(callID, { assistantMessageID, toolName: name, permissionName: hostPermissions.get(name) ?? (name === "skill_search" ? "skill" : name),
         receiptID: admission.receiptID, argumentsSHA256, argumentsJSON })
-      const value = await run(abort, admission.receiptID, argumentsJSON)
+      stage = "running the tool"
+      let status = "completed"
+      const value = await Promise.resolve().then(() => run(abort, admission.receiptID, argumentsJSON)).catch((error: unknown) => {
+        abort.throwIfAborted()
+        // External results, memory and cron require an independent Host digest.
+        // Never invent their output or forward raw exceptions to a provider.
+        if (kind !== "tool" || name === "memory" || name === "cron") throw error
+        status = "rejected"
+        const reference = name === "skill" && typeof args === "object" && args !== null && "reference" in args
+        const output = reference
+          ? "Skill reference unavailable. Load the skill by name without a reference and use only listed files."
+          : name === "skill" ? "Skill unavailable. Check the available names with skill_search or continue without this skill."
+          : name === "question" ? "No answer was provided. Do not assume consent or repeat the question."
+          : `The ${name} tool did not return a result. Check its inputs and permissions before continuing. Do not assume the action succeeded.`
+        return { title: name + " failed", output, metadata: { nativeChatO08: true, failed: true }, images: undefined }
+      })
+      stage = "confirming the result"
       abort.throwIfAborted()
       if (typeof value.output !== "string" || ("attachments" in value && Array.isArray(value.attachments) && value.attachments.length)) {
         throw new Error("Native Chat tool returned an unsupported output")
       }
       const outputSHA256 = o08SHA256(value.output)
       const settlement = await input.callback.o08(input.ingressID, input.ingressHash, "settle",
-        { ...call, receiptID: admission.receiptID, status: "completed", outputSHA256 }, abort)
+        { ...call, receiptID: admission.receiptID, status, outputSHA256 }, abort)
       if (settlement.accepted !== true) throw new Error("Native Chat tool result was denied")
       abort.throwIfAborted()
       settled.set(callID, { receiptID: admission.receiptID, toolCallID: callID, toolName: name, outputSHA256,
         ...(value.images?.length && { imagesSHA256: o08ImagesSHA256(value.images) }) })
       return value
+    } catch (error) {
+      if (!abort.aborted) failedStep ??= `${name} failed while ${stage}. The agent stopped before sending this result to the model.`
+      throw error
     } finally {
       active.delete(callID)
     }
@@ -139,6 +160,14 @@ export function createO08ToolBridge(input: {
       const parentCall = { ...identity, toolName: "actor", toolCallID: callID, receiptID: source.receiptID, arguments: source.argumentsJSON }
       return input.callback.o08(input.ingressID, input.ingressHash, "actor_register",
         { parentCall, child, tools, effectiveModel }, input.signal)
+    },
+    startPlannedActor(childIngressID: string, child: O08Identity, taskRef: unknown) {
+      return input.callback.o08(input.ingressID, input.ingressHash, "actor_register",
+        { childIngressID, child, taskRef }, input.signal)
+    },
+    checkPlannedActor() {
+      return input.callback.o08(input.ingressID, input.ingressHash, "actor_register",
+        { child: identity, verifyAssignment: true }, input.signal)
     },
     async workflowSnapshot(): Promise<unknown> {
       const cutoff = Date.now() + 20_000
@@ -230,7 +259,7 @@ export function createO08ToolBridge(input: {
         let result = await input.callback.o08(input.ingressID, input.ingressHash, "invoke",
         { ...scope, arguments: argumentsJSON, ...((intercepted || progress) && { messageID: assistantMessageID }),
           ...(workflow && { workflowSource: workflow.source }) }, abort)
-        while (hostPermissions.get(name) && result.accepted === true && result.pending === true) {
+        while (result.accepted === true && result.pending === true) {
           await delay(200, undefined, { signal: abort })
         if (workflow && !workflow.current()) throw new Error("Native workflow task assignment changed")
           result = await input.callback.o08(input.ingressID, input.ingressHash, "status", scope, abort)
@@ -266,6 +295,7 @@ export function createO08ToolBridge(input: {
     }
     return output
     },
+    failure: () => failedStep,
     pending: () => active.size ? [] : [...settled.values()], consume: (receipts: O08ToolReceipt[]) => {
       for (const receipt of receipts) settled.delete(receipt.toolCallID)
     } }

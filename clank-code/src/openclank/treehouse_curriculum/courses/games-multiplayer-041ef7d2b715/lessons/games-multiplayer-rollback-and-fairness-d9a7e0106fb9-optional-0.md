@@ -1,1 +1,0 @@
-The first move reaches 1, the corrected second move returns to 0, and the third reaches 1. Save facts that later steps depend on, such as position. Use an event identifier or mute already-heard effects during replay so a sound plays once.

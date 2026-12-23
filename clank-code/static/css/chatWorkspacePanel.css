@@ -54,6 +54,9 @@ body.hamburger-right #chat-workspace-button { right: 56px; }
 .chat-workspace-row { display: flex; justify-content: space-between; gap: 5px; min-width: 0; }
 .chat-workspace-row > span { overflow-wrap: anywhere; }
 .chat-workspace-row > small { white-space: nowrap; }
+.chat-workspace-job { display: flex; flex-wrap: wrap; gap: 3px 7px; padding-block: 4px; align-items: baseline; }
+.chat-workspace-job + .chat-workspace-job { border-block-start: 1px solid var(--border); }
+.chat-workspace-job-tools { border: 0; padding: 0; margin: 0; min-inline-size: 0; flex-basis: 100%; }
 .chat-workspace-status:empty { display: none; }
 @media (max-width: 768px) {
   #chat-workspace-panel button { min-height: 34px; }

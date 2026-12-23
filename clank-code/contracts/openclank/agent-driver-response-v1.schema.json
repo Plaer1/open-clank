@@ -115,7 +115,7 @@
                   "header": {"type": "string", "minLength": 1, "maxLength": 60},
                   "question": {"type": "string", "minLength": 1, "maxLength": 1024},
                   "multiple": {"type": "boolean"},
-                  "options": {"type": "array", "minItems": 2, "maxItems": 8, "items": {
+                  "options": {"type": "array", "minItems": 0, "maxItems": 8, "items": {
                     "type": "object", "required": ["label", "description"],
                     "properties": {
                       "label": {"type": "string", "minLength": 1, "maxLength": 128},

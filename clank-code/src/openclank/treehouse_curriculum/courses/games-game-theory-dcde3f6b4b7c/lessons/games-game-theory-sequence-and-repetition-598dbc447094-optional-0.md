@@ -1,1 +1,0 @@
-After entry the existing player earns 2 by sharing and zero by fighting, so sharing is the better response. The entrant therefore expects 1 from entry and zero from staying out. To make fighting credible, change the existing player's payoff until fighting would be at least as good as sharing after entry.

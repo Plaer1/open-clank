@@ -136,7 +136,7 @@ def uninstall():
             if not re.fullmatch(r"beta[34]-[0-9a-f]{16}", path.name) or path.is_symlink():
                 continue
             record = path / "release.json"
-            if record.is_file() and json.loads(record.read_text()).get("channel") in {"Beta 3", "Beta 4"}:
+            if record.is_file() and json.loads(record.read_text()).get("channel") in {"Beta 3", "Beta 4", "Beta 4.20"}:
                 packages.append(path)
         state = ROOT / "config/openclank/runtime/server.json"
         if state.exists():

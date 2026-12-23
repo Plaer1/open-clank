@@ -1,1 +1,0 @@
-Without reuse, all 1,000 input tokens take the fresh-input rate. That gives 1 × 2 + 0.1 × 4 = 2.4 credits. Compared with the cached run, the difference is 0.9 credits. For a real bill, check the reported usage, rates and any other charges.

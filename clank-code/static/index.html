@@ -354,6 +354,8 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
   <link rel="stylesheet" href="/static/css/comic-clank.css">
   <link rel="stylesheet" href="/static/css/brand-wordmark.css">
   <link rel="stylesheet" href="/static/style.css?v=20261205light">
+  <link rel="stylesheet" href="/static/css/magicBox.css">
+<link rel="stylesheet" href="/static/css/devices.css">
   <link rel="stylesheet" href="/static/css/backgrounds-shared.css">
   <link rel="stylesheet" href="/static/css/chatWorkspacePanel.css">
   <link rel="stylesheet" href="/static/css/chatTurnRail.css">
@@ -1048,7 +1050,7 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
   <div class="icon-rail" id="icon-rail">
     <div class="rail-resize-handle" id="rail-resize-handle"></div>
     <!-- Static: core actions -->
-    <button class="icon-rail-btn" id="rail-search-btn" title="Search conversations (Ctrl+K)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="search"></svg></button>
+    <button class="icon-rail-btn" id="rail-search-btn" title="Magic Box" aria-label="Magic Box" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="magic-box"></svg></button>
     <button class="icon-rail-btn rail-new-chat" id="rail-new-session" title="New chat"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="add"></svg></button>
     <button class="icon-rail-btn" id="rail-delete-session" title="Delete session"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="trash"></svg></button>
     <div class="rail-separator"></div>
@@ -1059,7 +1061,8 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
     <!-- Tool launchers — always visible, alphabetical -->
     <button class="icon-rail-btn" id="rail-compare" title="Compare"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="compare"></svg></button>
     <div id="rail-copal-launchers" class="rail-copal-launchers" aria-label="Copal destinations">
-      <button class="icon-rail-btn rail-copal-entry" data-copal-view="notes" title="Editor" aria-label="Editor"><span aria-hidden="true">🔮</span></button>
+      <button class="icon-rail-btn rail-copal-entry" data-copal-view="notes" title="Editor" aria-label="Editor"><span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="code"></svg></span></button>
+      <button class="icon-rail-btn rail-copal-entry" data-copal-launcher="images" title="Images" aria-label="Images"><span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="image"></svg></span></button>
       <button style="display:none" class="icon-rail-btn rail-copal-entry" data-copal-launcher="code" data-copal-compat="true" title="Editor" aria-label="Editor" data-copal-target="/code"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="code"></svg></button>
       <button class="icon-rail-btn rail-copal-entry" data-copal-launcher="files" title="Files" aria-label="Files" data-copal-target="/files"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="folder"></svg></button>
       <button class="icon-rail-btn rail-copal-entry" data-copal-view="treehouse" title="TreeHouse" aria-label="TreeHouse"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="treehouse"></svg></button>
@@ -1096,10 +1099,10 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
         <svg class="sidebar-action-icon" width="15" height="15" viewBox="0 0 24 24" style="position:relative;left:-2px;" aria-hidden="true" focusable="false" data-ui-icon="add"></svg>
         <span class="grow" style="position:relative;left:-3px;">New Chat</span>
       </div>
-      <div class="list-item" id="sidebar-search-btn" title="Search conversations (Ctrl+K)">
-        <svg class="sidebar-action-icon" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="search"></svg>
-        <span class="grow" style="position:relative;left:-1px;">Search</span>
-      </div>
+      <button type="button" class="list-item" id="sidebar-search-btn" title="Magic Box" aria-label="Magic Box" aria-haspopup="dialog">
+        <svg class="sidebar-action-icon" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="magic-box"></svg>
+        <span class="grow" style="position:relative;left:-1px;">Magic Box</span>
+      </button>
       <!-- Assistant sidebar entry removed — its log + settings live inside
            the Tasks modal (Activity + Settings tabs). The backend
            assistant session is still maintained for log_to_assistant()
@@ -1180,7 +1183,8 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
               <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="menu"></svg>
             </button>
           </div>
-          <a class="list-item copal-sidebar-link" href="/editor" data-copal-view="notes"><span class="copal-launcher-icon" aria-hidden="true">🔮</span><span class="grow">Editor</span></a>
+          <a class="list-item copal-sidebar-link" href="/editor" data-copal-view="notes"><span class="copal-launcher-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="code"></svg></span><span class="grow">Editor</span></a>
+          <a class="list-item copal-sidebar-link" href="/editor?open=images" data-copal-launcher="images"><span class="copal-launcher-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="image"></svg></span><span class="grow">Images</span></a>
           <a style="display:none" class="list-item copal-sidebar-link" id="tool-code-btn" href="/code" data-code-editor-launcher data-copal-launcher="code" data-copal-compat="true"><span class="copal-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="code"></svg></span><span class="grow">Editor</span></a>
           <a class="list-item copal-sidebar-link" id="tool-files-btn" href="/editor?open=files" data-files-launcher data-copal-launcher="files"><span class="copal-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="folder"></svg></span><span class="grow">Files</span></a>
           <a class="list-item copal-sidebar-link" href="/treehouse" data-copal-view="treehouse"><span class="copal-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="treehouse"></svg></span><span class="grow">TreeHouse</span></a>
@@ -1363,6 +1367,7 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
         <textarea id="message" placeholder="Message Open Clank..." required autocomplete="off" aria-label="Message input" rows="1" autofocus></textarea>
       </div>
       <div id="pinned-tools-bar"></div>
+      <button type="button" id="device-target-current" hidden aria-haspopup="dialog" dir="auto"></button>
       <div class="chat-input-bottom" style="visibility:hidden">
         <div class="chat-input-left">
           <!-- Overflow menu (+) — always first/left -->
@@ -1379,6 +1384,10 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
               <button type="button" class="overflow-menu-item" id="overflow-doc-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="document"></svg>
                 <span>Files</span>
+              </button>
+              <button type="button" class="overflow-menu-item" id="overflow-device-btn" hidden aria-haspopup="dialog">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="computer"></svg>
+                <span>Choose a device</span>
               </button>
               <button type="button" class="overflow-menu-item" id="overflow-rag-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="database"></svg>
@@ -1607,11 +1616,16 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
       bottomBtn.style.right = (window.innerWidth - barRect.right + 8) + 'px';
     }
 
+    let pendingUpdate = 0;
+    function scheduleUpdate() {
+      if (!pendingUpdate) pendingUpdate = requestAnimationFrame(update);
+    }
     function update() {
-      reposition();
+      pendingUpdate = 0;
       const scrollable = container.scrollHeight > container.clientHeight + 10;
       const atBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 300;
       if (scrollable && !atBottom) {
+        reposition();
         bottomBtn.classList.remove('slide-out');
         bottomBtn.classList.add('show');
       } else if (bottomBtn.classList.contains('show')) {
@@ -1630,7 +1644,7 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
       _scrollingToBottom = false;
     }
 
-    container.addEventListener('scroll', update, {passive:true});
+    container.addEventListener('scroll', scheduleUpdate, {passive:true});
     container.addEventListener('wheel', () => { if (_scrollingToBottom) cancelAutoScroll(); }, {passive:true});
     container.addEventListener('touchstart', () => { if (_scrollingToBottom) cancelAutoScroll(); }, {passive:true});
 
@@ -1648,10 +1662,12 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
       step();
       _scrollTimeout = setTimeout(() => { if (_scrollingToBottom) { container.scrollTop = target; _scrollingToBottom = false; } }, 1500);
     });
-    new ResizeObserver(reposition).observe(chatBar);
-    new MutationObserver(update).observe(container, {childList:true, subtree:true});
-    window.addEventListener('resize', reposition);
-    update();
+    const sizeObserver = new ResizeObserver(scheduleUpdate);
+    sizeObserver.observe(chatBar);
+    sizeObserver.observe(container);
+    new MutationObserver(scheduleUpdate).observe(container, {childList:true, subtree:true});
+    window.addEventListener('resize', scheduleUpdate);
+    scheduleUpdate();
   })();
   </script>
 
@@ -1738,100 +1754,33 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
         </button>
         <button class="close-btn" aria-label="Close settings"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="close"></svg></button>
       </div>
+      <template id="settings-import-form">
+        <fieldset class="settings-col">
+          <label>Source harness <select name="harness" class="settings-select"></select></label>
+          <p data-format class="admin-toggle-sub"></p>
+          <label>Export file <input type="file"></label>
+          <div class="settings-row">
+            <button type="button" class="admin-btn-sm" data-preview>Preview file</button>
+            <button type="button" class="admin-btn-sm" data-clear>Clear</button>
+          </div>
+        </fieldset>
+        <div data-items></div>
+        <p data-disclosure hidden></p>
+        <button type="button" class="admin-btn-add" data-confirm hidden></button>
+        <button type="button" class="admin-btn-sm" data-review hidden>Review in Memery</button>
+        <p data-status role="status" aria-live="polite"></p>
+      </template>
+      <div class="settings-toolbar">
+        <button type="button" class="admin-btn-sm settings-navigation-toggle" aria-controls="settings-sidebar" aria-expanded="false" aria-label="Settings navigation" hidden><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="menu"></svg></button>
+        <input type="search" id="settings-finder" class="settings-finder" placeholder="Find a setting…" aria-label="Find a setting" aria-controls="settings-search-results" autocomplete="off" spellcheck="false">
+        <button type="button" class="admin-btn-sm settings-view-toggle" aria-pressed="false" aria-controls="settings-categories" hidden><span>Categories</span></button>
+        <div id="settings-search-results" class="settings-search-results" role="region" aria-label="Settings search results" hidden></div>
+      </div>
       <div class="settings-layout">
-        <div class="settings-sidebar">
-          <input type="search" id="settings-finder" class="settings-finder"
-                 placeholder="Find a setting…" aria-label="Find a setting"
-                 autocomplete="off" spellcheck="false">
-          <!-- Section 1: AI plumbing (Add Provider → AI Defaults → Search) -->
-          <button class="settings-nav-item active" data-settings-tab="services">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="add"></svg>
-            <span>Provider/Model Management</span>
-          </button>
-          <button class="settings-nav-item" data-settings-tab="ai">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="sliders"></svg>
-            <span>AI Defaults</span>
-          </button>
-          <button class="settings-nav-item" data-settings-tab="tokenomics">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="sliders"></svg>
-            <span>Tokenomics</span>
-          </button>
-          <button class="settings-nav-item" data-settings-tab="logging">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" data-ui-icon="activity"></svg>
-            <span>Logging</span>
-          </button>
-          <button class="settings-nav-item" data-settings-tab="file-access">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="shield"></svg>
-            <span>Permissions</span>
-          </button>
-          <button class="settings-nav-item" data-settings-tab="history">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="restore"></svg>
-            <span>Lore History</span>
-          </button>
-          <button class="settings-nav-item" data-settings-tab="hexes">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="hex"></svg>
-            <span>Hexes</span>
-          </button>
-          <button class="settings-nav-item" data-settings-tab="memery">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" data-ui-icon="book"></svg>
-            <span>Memery</span>
-          </button>
-          <button class="settings-nav-item" data-settings-tab="work-import">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" data-ui-icon="download"></svg>
-            <span>Import work &amp; memories</span>
-          </button>
-          <div class="settings-sidebar-divider"></div>
-          <!-- Section 2: Comms (Integrations → Email → Reminders).
-               Integrations leads here because it's where the underlying
-               accounts the other two tabs depend on actually live. -->
-          <button class="settings-nav-item" data-settings-tab="integrations">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="link"></svg>
-            <span>Integrations</span>
-          </button>
-          <button class="settings-nav-item" data-settings-tab="reminders">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="bell"></svg>
-            <span>Reminders</span>
-          </button>
-          <!-- Personal settings -->
-          <button class="settings-nav-item" data-settings-tab="buddy">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" data-ui-icon="buddy"></svg><span>Buddy</span>
-          </button>
-          <button class="settings-nav-item" data-settings-tab="appearance">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="hue"></svg>
-            <span>Appearance</span>
-          </button>
-          <button class="settings-nav-item" data-settings-tab="shortcuts">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="keyboard"></svg>
-            <span>Shortcuts</span>
-          </button>
-          <div class="settings-sidebar-divider"></div>
-          <button class="settings-nav-item" data-settings-tab="help">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="help"></svg>
-            <span>Help</span>
-          </button>
-          <!-- Section 4: Account (sits at the bottom of the user section) -->
-          <button class="settings-nav-item" data-settings-tab="advanced">
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="settings"></svg><span>Advanced</span>
-          </button>
-          <button class="settings-nav-item" data-settings-tab="account">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="contact"></svg>
-            <span>Account</span>
-          </button>
-          <div class="settings-sidebar-divider admin-only"></div>
-          <div class="settings-sidebar-label admin-only">Admin</div>
-          <button class="settings-nav-item admin-only" data-settings-tab="tools">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="agents"></svg>
-            <span>Agent Tools</span>
-          </button>
-          <button class="settings-nav-item admin-only" data-settings-tab="users">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="agents"></svg>
-            <span>Users</span>
-          </button>
-          <button class="settings-nav-item admin-only" data-settings-tab="system">
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-ui-icon="computer"></svg>
-            <span>System</span>
-          </button>
-        </div>
+        <div class="settings-drawer-backdrop" aria-hidden="true" hidden></div>
+        <nav id="settings-sidebar" class="settings-sidebar" aria-label="Settings navigation">
+        </nav>
+        <div id="settings-categories" class="settings-categories" hidden></div>
         <div class="settings-panels">
 
 
@@ -2152,6 +2101,23 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
               </div>
             </div>
           </div>
+          <section class="admin-card" id="vibe-check-preferences" tabindex="-1">
+            <h2>Vibe Check</h2>
+            <fieldset class="settings-col" disabled>
+              <label class="settings-row"><input type="checkbox" name="vibe_check_phrases"> <span>Recognize Vibe Check phrases</span></label>
+              <label class="settings-row"><input type="checkbox" name="vibe_check_suggest"> <span>Suggest Vibe Check automatically</span></label>
+              <label class="settings-row"><span>Default Vibe Check intensity</span>
+                <select class="settings-select" name="vibe_check_intensity">
+                  <option value="light">Light</option>
+                  <option value="direct">Direct</option>
+                  <option value="roast">Roast</option>
+                  <option value="relentless">Relentless</option>
+                </select>
+              </label>
+              <p class="admin-toggle-sub" data-vibe-example></p>
+            </fieldset>
+            <p role="status" aria-live="polite"></p>
+          </section>
         </div>
 
         <!-- ═══ SEARCH TAB ═══ -->
@@ -2996,6 +2962,17 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
         </template>
 
         <!-- ═══ TOOLS TAB ═══ -->
+        <div data-settings-panel="devices" class="hidden">
+          <section class="admin-card device-panel">
+            <h2>Devices</h2>
+            <div class="device-actions">
+              <button type="button" class="admin-btn-sm" id="device-pair">Pair a device</button>
+              <button type="button" class="admin-btn-sm" id="device-refresh">Refresh</button>
+            </div>
+            <p role="status" id="device-status"></p>
+            <div id="device-list"></div>
+          </section>
+        </div>
         <!-- ═══ INTEGRATIONS TAB ═══ -->
         <div data-settings-panel="integrations" class="hidden">
           <div class="admin-card">
@@ -3033,30 +3010,15 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
             </div>
           </div>
           </script>
+          <section class="admin-card" data-work-import="chat">
+            <h2 id="settings-import-work" tabindex="-1">Import work</h2>
+          </section>
 
         </div>
 
         <!-- ═══ TOOLS TAB ═══ -->
         <div data-settings-panel="hexes" class="hidden">
           <div class="admin-card" data-general-hex-library></div>
-        </div>
-        <div data-settings-panel="work-import" class="hidden">
-          <section class="admin-card" data-work-import>
-            <h2>Import work &amp; memories</h2>
-            <fieldset class="settings-col">
-              <label>Source harness <select name="harness" class="settings-select"></select></label>
-              <label>Import as <select name="kind" class="settings-select"><option value="chat">Chat history</option><option value="memory">Memory for review</option></select></label>
-              <p data-format class="admin-toggle-sub"></p>
-              <label>Export file <input type="file"></label>
-              <div class="settings-row"><button type="button" class="admin-btn-sm" data-preview>Preview file</button>
-                <button type="button" class="admin-btn-sm" data-clear>Clear</button></div>
-            </fieldset>
-            <div data-items></div>
-            <p data-disclosure hidden></p>
-            <button type="button" class="admin-btn-add" data-confirm hidden>Import selected chats</button>
-            <button type="button" class="admin-btn-sm" data-review hidden>Review in Memery</button>
-            <p data-status role="status" aria-live="polite"></p>
-          </section>
         </div>
         <div data-settings-panel="memery" class="hidden">
           <div class="admin-card">
@@ -3071,7 +3033,7 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
                   <option value="off">Off</option>
                 </select></label>
                 <p class="admin-toggle-sub" data-memery-help></p>
-                <h3>Recall in chat</h3>
+                <h3 id="settings-memery-recall" tabindex="-1">Recall in chat</h3>
                 <label><input type="checkbox" name="memery_prompt_recall_enabled"> Include relevant memories before the model answers</label>
                 <label class="memery-setting">Maximum memories per turn
                   <input type="number" name="memery_prompt_recall_limit" min="1" max="3" required>
@@ -3091,6 +3053,9 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
           <section class="admin-card">
             <h2>Background learning</h2>
             <div data-memery-learning-host></div>
+          </section>
+          <section class="admin-card" data-work-import="memory">
+            <h2 id="settings-import-memory" tabindex="-1">Import memory</h2>
           </section>
         </div>
         <div data-settings-panel="history" class="hidden">
@@ -3157,6 +3122,37 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
               <div role="status" data-agent-access-error hidden data-i18n-key="agentAccess.error">Could not confirm agent access. Try again.</div>
             </div>
           <script type="text/html" data-settings-markup>
+          <section class="admin-card" id="settings-permission-review">
+            <h2>Agent review</h2>
+            <div class="settings-row">
+              <label for="permission-review-profile">Review profile</label>
+              <select id="permission-review-profile" class="settings-select" disabled>
+                <option value="legacy">Existing permission mode</option>
+                <option value="routine">Routine</option>
+                <option value="strict">Strict</option>
+              </select>
+            </div>
+            <p class="admin-toggle-sub" id="permission-review-description"></p>
+            <div class="settings-row">
+              <label for="permission-review-recipe">Recipe</label>
+              <select id="permission-review-recipe" class="settings-select" disabled></select>
+            </div>
+            <div id="permission-review-categories"></div>
+            <div class="settings-row">
+              <button type="button" id="permission-review-save" disabled>Save review settings</button>
+              <button type="button" id="permission-review-routine" hidden>Switch to Routine</button>
+            </div>
+            <p class="admin-toggle-sub" id="permission-review-status" role="status"></p>
+              <details id="permission-review-preview">
+                <summary>Preview a shell command</summary>
+                <p class="admin-toggle-sub">Compare the saved profile with your current selections. The preview reads the command as text. Workspace access and saved approvals still apply at run time.</p>
+                <label for="permission-review-command">Shell command</label>
+                <textarea class="settings-input" id="permission-review-command" rows="3" maxlength="8192" disabled></textarea>
+                <button type="button" class="admin-btn-sm" id="permission-review-test" disabled>Compare review decisions</button>
+                <div class="file-policy-list" id="permission-review-result" role="status"></div>
+              </details>
+              <p><a href="#odysseus-permission-resets">Manage saved operation approvals and resets</a></p>
+          </section>
           <div class="admin-card" id="odysseus-file-visible-to-me">
             <h2><svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px" aria-hidden="true" focusable="false" data-ui-icon="shield"></svg>Your file access</h2>
             <div class="admin-toggle-sub">Files and Editor use your account’s access. Agent access and operation approvals are managed below.</div>
@@ -3172,7 +3168,7 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
             </div>
             <div style="display:flex;align-items:center;gap:0.75rem;margin-top:10px;">
               <div style="flex:1"><label class="settings-label" for="set-desktopControlToggle">Allow the assistant to control this desktop (experimental)</label>
-                <div class="admin-toggle-sub">Off by default. Choose the intended target and review each requested action. Available controls depend on your operating system, desktop permissions and installed helper.</div></div>
+              <div class="admin-toggle-sub">When off, approve or reject each desktop action in chat. When on, agents can act without asking again unless your review rules require it. Screen capture and window reading have separate permissions.</div></div>
               <label class="admin-switch"><input type="checkbox" id="set-desktopControlToggle"><span class="admin-slider"></span></label>
             </div>
             <div id="set-desktopSettingsMsg" style="font-size:11px;color:color-mix(in srgb, var(--fg) 45%, transparent);"></div>
@@ -3216,6 +3212,7 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
           <div class="admin-card" id="odysseus-permission-resets">
             <h2><svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px" aria-hidden="true" focusable="false" data-ui-icon="shield"></svg>Operation approvals</h2>
             <div class="admin-toggle-sub">Saved approvals show their scope and lifetime. Reset controls apply to agent access and approvals.</div>
+            <p><a href="#settings-permission-review">Review profiles and shell command preview</a></p>
             <div id="odysseus-agent-grants" class="file-policy-list" aria-live="polite">Loading approvals…</div>
             <details class="file-policy-reset-controls">
               <summary>Reset agent permissions</summary>
@@ -3237,6 +3234,7 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
 
         <!-- ═══ TOOLS TAB ═══ -->
         <div data-settings-panel="tools" class="hidden">
+          <section class="admin-card" data-workflow-limits-host></section>
           <script type="text/html" data-settings-markup>
           <div class="admin-card" style="margin-bottom:12px;">
             <h2><svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;opacity:0.6" aria-hidden="true" focusable="false" data-ui-icon="agents"></svg>Agent</h2>
@@ -3293,6 +3291,7 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
             <p role="status" data-status></p>
           </section>
 
+          <div data-installer-update-host></div>
           <section class="admin-card" data-code-index-settings aria-labelledby="code-index-settings-heading">
             <h2 id="code-index-settings-heading">Code indexing</h2>
             <p class="admin-toggle-sub">Maximum CPU indexing workers across this app instance, not per workspace. Default 2. More threads can use more memory; effective use may be lower. Changes apply after active work drains, without restarting it.</p>
@@ -3458,13 +3457,19 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
     </div>
   </div>
 
-  <!-- Search overlay (Ctrl+K command palette) -->
-  <div class="search-overlay hidden" id="search-overlay">
-    <div class="search-popup">
-      <input type="text" id="search-input" placeholder="Search conversations..." autocomplete="off" />
-      <div class="search-results" id="search-results"></div>
+  <dialog id="search-overlay" class="magic-box" aria-label="Magic Box">
+    <div class="magic-head">
+      <svg width="20" height="20" aria-hidden="true" data-ui-icon="magic-box"></svg>
+      <input id="search-input" role="combobox" aria-label="Magic Box" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false" placeholder="Search apps, chats and files" autocomplete="off" spellcheck="false" autofocus />
+      <button type="button" data-magic-close aria-label="Close"><svg width="16" height="16" aria-hidden="true" data-ui-icon="close"></svg></button>
     </div>
-  </div>
+    <div class="magic-scopes"></div>
+    <div class="magic-body">
+      <div id="search-results" role="listbox" aria-label="Results"></div>
+      <aside class="magic-preview"></aside>
+    </div>
+    <footer><span role="status"></span><span class="magic-hint"></span></footer>
+  </dialog>
 
   <!-- Toast container (aria-live for screen readers) -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -3508,7 +3513,7 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
 <script type="module" src="/static/js/chatTurnRail.js"></script>
 <script type="module" src="/static/app.js?v=20261004sidebarhamburger1"></script>  <!-- app.js must be LAST -->
 <script type="module" src="/static/js/usageEntry.js"></script>
-  <script type="module" src="/static/js/init.js?v=20260728syncshell1"></script>
+  <script type="module" src="/static/js/init.js?v=20261218buddy2"></script>
 <script type="module" src="/static/js/a11y.js"></script>
 <script nonce="{{CSP_NONCE}}">if('serviceWorker' in navigator){navigator.serviceWorker.register('/static/sw.js').catch(()=>{});}</script>
 </body>

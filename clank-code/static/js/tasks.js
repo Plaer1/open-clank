@@ -1,6 +1,7 @@
 import { uiMessage } from './util/uiMessage.js';
 import { bindCardActionMenu } from './cardActionMenu.js';
 import { mountTaskWorkload } from './taskWorkload.js';
+import { mountTaskNotices } from './taskNotices.js';
 import { openContinuityPanel } from './chatContinuityPanel.js';
 import { uiIcon } from './uiIcons.js';
 /**
@@ -23,6 +24,7 @@ let _viewingRuns = null; // task id when viewing run history
 let _clockInterval = null;
 let _taskFailurePending = false;
 let _taskCompletionPending = false;
+let _watchNoticePending = false;
 let _taskBulkDeleting = false;
 
 const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -35,8 +37,15 @@ function _setTaskFailurePending(active) {
 
 function _setTaskCompletionPending(active) {
   _taskCompletionPending = !!active;
-  document.getElementById('tool-tasks-btn')?.classList.toggle('task-completion-pending', _taskCompletionPending);
-  document.getElementById('rail-tasks')?.classList.toggle('task-completion-pending', _taskCompletionPending);
+  document.getElementById('tool-tasks-btn')?.classList.toggle('task-completion-pending', _taskCompletionPending || _watchNoticePending);
+  document.getElementById('rail-tasks')?.classList.toggle('task-completion-pending', _taskCompletionPending || _watchNoticePending);
+}
+
+function _setWatchNoticePending(active) {
+  _watchNoticePending = !!active;
+  _setTaskCompletionPending(_taskCompletionPending);
+  const tab = document.querySelector('#tasks-modal [data-tab="notices"] .memory-count');
+  if (tab) tab.hidden = !_watchNoticePending;
 }
 
 // ---- API ----
@@ -1717,7 +1726,9 @@ async function _showRunHistory(taskId, taskName) {
   } else {
     html += '<div class="task-runs-list">';
     for (const run of runs) {
-      const statusClass = run.status === 'success' ? 'task-run-success' : (run.status === 'error' || run.status === 'failed') ? 'task-run-error' : 'task-run-running';
+      const statusClass = run.status === 'success' ? 'task-run-success'
+        : (run.status === 'error' || run.status === 'failed') ? 'task-run-error'
+        : _isFinishedRun(run) || run.status === 'skipped' ? '' : 'task-run-running';
       html += `<div class="task-run-item ${statusClass}">
         <div class="task-run-item-header">
           ${_statusDot(run.status === 'success' ? 'active' : run.status)}
@@ -1904,9 +1915,11 @@ function _syncPauseAllButton() {
 
 let _activeTab = 'tasks';
 let _workload = null;
+let _noticePanel = null;
 
 function _switchTab(tab) {
   if (_workload) { _workload.dispose(); _workload = null; }
+  if (_noticePanel) { _noticePanel.dispose(); _noticePanel = null; }
   _activeTab = tab;
   const modal = document.getElementById('tasks-modal');
   if (!modal) return;
@@ -1921,6 +1934,8 @@ function _switchTab(tab) {
     const beside = document.createElement('button'); beside.type = 'button'; beside.textContent = 'Open beside chat';
     beside.addEventListener('click', () => { closeTasks(); openContinuityPanel(); }); body.append(beside);
     _workload = mountTaskWorkload(body);
+  } else if (tab === 'notices') {
+    _noticePanel = mountTaskNotices(modal.querySelector('.modal-body'), _setWatchNoticePending);
   } else if (tab === 'tasks') {
     _renderMainView();
     _fetchTasks().then(() => {
@@ -1947,6 +1962,7 @@ function _runToActivityEntry(r) {
     if (r.status === 'running') resultText = '_Running…_';
   }
   return {
+    retired: r.retired === true,
     kind: r.task_type || 'llm',
     taskName: r.task_name || (r.task_type === 'action' ? (r.action || 'Action') : 'Task'),
     taskId: r.task_id,
@@ -2054,9 +2070,11 @@ async function _renderActivityView() {
   let _solo = null;  // 'cat:<Category>' | 'status:error' | null
 
   const _entryCat = (e) => _categoryLabel(e.taskName);
-  const _entryStatus = (e) =>
-    (e.status === 'success' || _classifyResult(e.result) === 'ok') ? 'ok'
-    : (e.status === 'error' || e.status === 'failed' || _classifyResult(e.result) === 'error') ? 'error' : 'info';
+  const _entryStatus = (e) => {
+    if (!e.status) return _classifyResult(e.result);
+    if (e.status === 'error' || e.status === 'failed') return 'error';
+    return e.status === 'success' ? 'ok' : 'info';
+  };
   const _isNotification = (e) => e.output_target === 'notification';
 
   const _matchesSolo = (e) => {
@@ -2392,7 +2410,7 @@ function _wireActivityRows(list) {
     row.querySelector('.task-log-answer-wait')?.addEventListener('click', (e) => {
       e.stopPropagation();
       const entry = _activityEntries[parseInt(row.dataset.entryIdx, 10)];
-      if (entry) void _openTaskWait(entry.sessionId, entry.taskId);
+      if (entry) void openTaskWait(entry.sessionId, entry.taskId);
     });
     row.querySelector('.task-log-open-chat')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -2690,8 +2708,9 @@ function _renderActivityEntry(entry, opts = {}) {
   }
   const statusLabel = status === 'unknown' ? 'Outcome unknown' : status === 'waiting' ? 'Waiting for live task' : status;
   const statusDot = `<span class="task-log-status task-log-status-${status}" title="${statusLabel}"></span>`;
-  const failedTag = status === 'error'
+  const outcomeTag = status === 'error'
     ? '<span class="task-log-failed-tag">(failed)</span>'
+    : status === 'aborted' ? `<span class="task-log-time">(${_escHtml(uiMessage('Stopped'))})</span>`
     : '';
   // Render the result through markdown so code blocks, lists, links look right.
   let resultHtml;
@@ -2775,7 +2794,7 @@ function _renderActivityEntry(entry, opts = {}) {
     const reason = entry.cacheClearCapability?.reason || 'Cache clearing is unavailable';
     actionBtn += `<button type="button" disabled title="${_escHtml(reason)}">Clear cache unavailable</button>`;
   }
-  if (hasResult && entry.taskId) {
+  if (hasResult && entry.taskId && !entry.retired) {
     actionBtn += `<button class="task-log-run-again" type="button" title="Run this task again">
          ${uiIcon("refresh", 11)}
          Run again
@@ -2827,7 +2846,7 @@ function _renderActivityEntry(entry, opts = {}) {
       <div class="task-log-row-head">
         ${statusDot}
         <span class="task-log-task-icon">${_taskIcon({ action: entry.action, task_type: entry.kind })}</span>
-        <span class="task-log-name">${_escHtml(entry.taskName)}</span>${failedTag}${_taskAiMark(entry)}
+        <span class="task-log-name">${_escHtml(entry.taskName)}</span>${outcomeTag}${_taskAiMark(entry)}
         ${repeatBadge}
         <span style="flex:1"></span>
         ${rightHtml}
@@ -2970,6 +2989,7 @@ function _renderMainView() {
 export function openTasks(focusId, opts) {
   startNotificationPolling();
   const o = opts || {};
+  const openNotices = _watchNoticePending && !focusId && o.filter === undefined;
   const openActivityForFailure = _taskFailurePending && !focusId && o.filter === undefined;
   const openCompletedForNotification = _taskCompletionPending && !focusId && o.filter === undefined;
   _setTaskFailurePending(false);
@@ -2978,6 +2998,7 @@ export function openTasks(focusId, opts) {
     // Already open — just focus the requested task / apply filter.
     if (focusId) _pendingFocusTaskId = focusId;
     if (focusId || o.filter !== undefined) _switchTab('tasks');
+    else if (openNotices) _switchTab('notices');
     else if (openActivityForFailure) _switchTab('activity');
     else if (openCompletedForNotification) _switchTab('completed');
     if (o.filter !== undefined) { _taskFilter = o.filter; _renderList(); }
@@ -3007,6 +3028,9 @@ export function openTasks(focusId, opts) {
         <button class="memory-tab tasks-tab active" data-tab="tasks" role="tab" aria-selected="true">
           ${uiIcon("tasks", 12, {"style":"vertical-align:-2px;margin-right:5px"})}
           Clanker Tasks <span id="tasks-tab-count" class="memory-count" style="font-size:0.8em;opacity:0.6;font-weight:normal;margin-left:4px">0</span>
+        </button>
+        <button class="memory-tab tasks-tab" data-tab="notices" role="tab" aria-selected="false">
+          ${uiMessage('Notices')} <span class="memory-count" ${_watchNoticePending ? '' : 'hidden'}>${uiMessage('Unread')}</span>
         </button>
         <button class="memory-tab tasks-tab" data-tab="activity" role="tab" aria-selected="false">
           ${uiIcon("activity", 12, {"style":"vertical-align:-2px;margin-right:5px"})}
@@ -3090,7 +3114,7 @@ export function openTasks(focusId, opts) {
   // of an empty modal-body that fills in after the fetch resolves — that delay
   // was visible as a "flicker" right after opening.
   _activeTab = 'tasks';
-  _switchTab(openActivityForFailure ? 'activity' : openCompletedForNotification ? 'completed' : (focusId || o.filter !== undefined) ? 'tasks' : 'workload');
+  _switchTab(openNotices ? 'notices' : openActivityForFailure ? 'activity' : openCompletedForNotification ? 'completed' : (focusId || o.filter !== undefined) ? 'tasks' : 'workload');
 
 }
 
@@ -3116,6 +3140,7 @@ export function closeTasks() {
   if (!_open) return;
   _open = false;
   if (_workload) { _workload.dispose(); _workload = null; }
+  if (_noticePanel) { _noticePanel.dispose(); _noticePanel = null; }
   _viewingRuns = null;
   const modal = document.getElementById('tasks-modal');
   if (modal) {
@@ -3155,11 +3180,12 @@ let _questionPending = false;
 let _notifChannel = null;
 let _lastSharedPoll = null;
 
-function shareWaitBadge({account, at, pending}) {
+function shareWaitBadge({account, at, pending, notices}) {
   if (!account || account !== document.body.dataset.accountId || typeof pending !== 'boolean') return;
   if (!Number.isFinite(at) || Math.abs(Date.now() - at) > 30000) return;
   _lastSharedPoll = {account, at};
   _setQuestionPending(pending);
+  if (typeof notices === 'boolean') _setWatchNoticePending(notices);
 }
 
 async function _pollSharedNotifications() {
@@ -3191,10 +3217,10 @@ function _openTaskChat(sessionId) {
   }
 }
 
-async function _openTaskWait(sessionId, taskId) {
+export async function openTaskWait(sessionId, taskId, waitId = null, stillCurrent = () => true) {
   const scope = window.chatModule?.ratingAccountScope?.();
   const owner = document.body.dataset.accountId || '';
-  if (!owner || typeof scope?.authEpoch !== 'number' || !sessionId || !taskId) return;
+  if (!owner || typeof scope?.authEpoch !== 'number' || !sessionId || !taskId) return false;
   const sameAccount = () => {
     const now = window.chatModule?.ratingAccountScope?.();
     return now?.authEpoch === scope.authEpoch && document.body.dataset.accountId === owner;
@@ -3202,18 +3228,19 @@ async function _openTaskWait(sessionId, taskId) {
   const sameSession = () => sameAccount() && window.sessionModule?.getCurrentSessionId?.() === sessionId
     && window.chatModule?.ratingAccountScope?.()?.owner === owner;
   try {
-    const response = await fetch(`${API_BASE}/api/tasks/waits`, {credentials:'same-origin', cache:'no-store'});
-    if (!response.ok || !sameAccount()) throw new Error('Task request unavailable');
+    const query = waitId ? '?wait_id=' + encodeURIComponent(waitId) : '';
+    const response = await fetch(`${API_BASE}/api/tasks/waits${query}`, {credentials:'same-origin', cache:'no-store'});
+    if (!response.ok || !sameAccount() || !stillCurrent()) throw new Error('Task request unavailable');
     const data = await response.json();
-    if (!sameAccount()) return;
-    const matches = (data.waits || []).filter(w => w.task_id === taskId && w.session_id === sessionId && w.available);
+    if (!sameAccount() || !stillCurrent()) return false;
+    const matches = (data.waits || []).filter(w => w.task_id === taskId && w.session_id === sessionId && w.available && (!waitId || w.id === waitId));
     if (matches.length !== 1) throw new Error('The live task request is unavailable or ambiguous.');
     const wait = matches[0];
     closeTasks();
     await window.sessionModule?.selectSession?.(sessionId);
-    if (!sameSession()) return;
+    if (!sameSession()) return false;
     const renderer = await import('./chatRenderer.js');
-    if (!sameSession()) return;
+    if (!sameSession()) return false;
     const submitTaskWait = async payload => {
       if (!sameSession()) throw new Error('Account or chat changed.');
       return fetch(`${API_BASE}/api/tasks/waits/${encodeURIComponent(wait.id)}/answer`, {
@@ -3224,8 +3251,10 @@ async function _openTaskWait(sessionId, taskId) {
     if (wait.kind === 'question') renderer.renderAskUserCard(wait.display, {submitTaskWait});
     else if (wait.kind === 'permission') renderer.renderPermissionCard(wait.display, sessionId, {submitTaskWait});
     else throw new Error('Task request unavailable');
+    return true;
   } catch (error) {
-    uiModule?.showToast?.(error?.message || 'The task request is unavailable.');
+    if (stillCurrent()) uiModule?.showToast?.(error?.message || 'The task request is unavailable.');
+    return false;
   }
 }
 
@@ -3236,7 +3265,7 @@ async function _pollTaskNotifications(account) {
     const data = await res.json();
     if (account !== document.body.dataset.accountId) return;
     if (typeof data.wait_pending === 'boolean') {
-      const badge = {account, at:Date.now(), pending:data.wait_pending};
+      const badge = {account, at:Date.now(), pending:data.wait_pending, notices:data.notice_pending};
       shareWaitBadge(badge);
       _notifChannel?.postMessage(badge);
     }
@@ -3260,7 +3289,7 @@ async function _pollTaskNotifications(account) {
             duration: 12000,
             action: {
               label: 'Open',
-              onClick: () => void _openTaskWait(n.session_id, n.task_id),
+              onClick: () => void openTaskWait(n.session_id, n.task_id),
             },
           });
         }
@@ -3273,7 +3302,7 @@ async function _pollTaskNotifications(account) {
               tag: 'task-question-' + (n.task_id || qTitle),
               icon: '/static/icons/icon-192.png',
             });
-            ntf.onclick = () => { window.focus(); void _openTaskWait(n.session_id, n.task_id); };
+            ntf.onclick = () => { window.focus(); void openTaskWait(n.session_id, n.task_id); };
           }
         } catch (_) {}
         continue;
@@ -3339,6 +3368,7 @@ function startNotificationPolling() {
 
 function stopNotificationPolling() {
   _notifRunning = false;
+  _setWatchNoticePending(false);
   _notifGeneration += 1;
   clearTimeout(_notifTimer);
   _notifTimer = null;

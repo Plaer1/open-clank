@@ -77,6 +77,97 @@ const CHECK = 'display:flex;align-items:flex-start;gap:8px';
 
 function node(tag, text, attrs = {}) { const n = document.createElement(tag); if (text != null) n.textContent = text; Object.assign(n, attrs); return n; }
 
+async function mountReceiptReview(root) {
+  let summary;
+  try { summary = await api('/receipts'); } catch (_) { return; }
+  const delivery = summary.reply_parts || {};
+  const unresolved = summary.receipts?.unresolved || 0;
+  const attention = [['failed', 'failed parts'], ['uncertain', 'uncertain parts'], ['deferred', 'deferred parts']]
+    .filter(([key]) => delivery[key]).map(([key, label]) => `${delivery[key]} ${label}`);
+  if (unresolved) attention.unshift(`${unresolved} unresolved messages`);
+  if (!attention.length) return;
+  const section = node('section');
+  section.append(node('h4', 'Channel delivery'), node('p', attention.join(' · ')));
+  const status = node('p');
+  status.setAttribute('role', 'status');
+  for (const receipt of summary.review || []) {
+    const row = node('div', `${CHANNEL_SHORT[receipt.channel] || receipt.channel} · Delivery uncertain `);
+    const withdraw = node('button', 'Dismiss remaining reply', { type: 'button' });
+    withdraw.addEventListener('click', async () => {
+      try {
+        await api(`/receipts/${encodeURIComponent(receipt.root)}/withdraw`, {});
+        section.remove();
+        await mountReceiptReview(root);
+      } catch (_) { status.textContent = 'This reply could not be dismissed.'; }
+    });
+    row.append(withdraw);
+    section.append(row);
+  }
+  section.append(status);
+  root.append(section);
+}
+
+async function mountContextPicker(root) {
+  const panel = node('section');
+  panel.className = 'channel-card';
+  panel.append(node('h4', 'Conversation context'));
+  root.append(panel);
+  let catalog;
+  try { catalog = await api('/context'); } catch (_) {
+    panel.append(node('p', 'Channel context storage is unavailable.'));
+    return;
+  }
+  const status = node('p');
+  status.setAttribute('role', 'status');
+  const sources = node('select');
+  sources.setAttribute('aria-label', 'Context source');
+  sources.append(node('option', 'Choose a paired conversation', { value: '' }));
+  for (const source of catalog.sources) {
+    const topic = source.topic ? ` · Topic ${source.topic}` : '';
+    sources.append(node('option', `${source.name} · ${CHANNEL_SHORT[source.channel]}${topic} · ${source.audience}`, { value: source.binding }));
+  }
+  const tasks = node('select');
+  tasks.setAttribute('aria-label', 'Private Open Clank conversation');
+  tasks.append(node('option', 'Choose a private Open Clank conversation', { value: '' }));
+  for (const task of catalog.tasks) tasks.append(node('option', task.name || 'Untitled', { value: task.id }));
+  const follow = node('button', 'Follow for context', { type: 'button', disabled: true });
+  const update = () => { follow.disabled = !sources.value || !tasks.value; };
+  sources.addEventListener('change', update);
+  tasks.addEventListener('change', update);
+  async function setSubscription(task, binding, enabled) {
+    try {
+      await api('/context/subscription', { task, binding, follow: enabled });
+      panel.remove();
+      await mountContextPicker(root);
+    } catch (_) { status.textContent = 'The context subscription could not be saved.'; }
+  }
+  follow.addEventListener('click', () => setSubscription(tasks.value, sources.value, true));
+  panel.append(sources, tasks, follow, status);
+  const viewer = node('div');
+  for (const item of catalog.subscriptions) {
+    const source = catalog.sources.find(candidate => candidate.binding === item.binding);
+    const row = node('div', `${item.name || 'Untitled'} · ${source?.name || 'Source unavailable'} `);
+    const read = node('button', 'View context', { type: 'button', disabled: !source });
+    read.addEventListener('click', async () => {
+      viewer.replaceChildren();
+      try {
+        const { messages } = await api(`/context/${encodeURIComponent(item.task)}`);
+        for (const message of messages.filter(entry => entry.binding === item.binding)) {
+          const quote = node('blockquote', message.body);
+          quote.style.whiteSpace = 'pre-wrap';
+          viewer.append(quote);
+        }
+        if (!viewer.children.length) viewer.append(node('p', 'No new authorized messages.'));
+      } catch (_) { status.textContent = 'The context is unavailable.'; }
+    });
+    const remove = node('button', 'Unfollow', { type: 'button' });
+    remove.addEventListener('click', () => setSubscription(item.task, item.binding, false));
+    row.append(read, remove);
+    panel.append(row);
+  }
+  panel.append(viewer);
+}
+
 export async function mountChannelSettings(root) {
   if (!root) return;
   const draw = async (state) => {
@@ -130,6 +221,8 @@ export async function mountChannelSettings(root) {
       card.append(group, addGroup);
       root.append(card);
     }
+    await mountReceiptReview(root);
+    await mountContextPicker(root);
   };
   try { await draw(await api('')); } catch (_) { root.replaceChildren(node('p', 'Channel settings are unavailable.')); }
 }

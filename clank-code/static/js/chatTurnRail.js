@@ -95,8 +95,10 @@ function mount(history) {
     card.style.top = Math.max(0, Math.min(host.clientHeight - card.offsetHeight, y - card.offsetHeight / 2 + 6)) + 'px';
   }
   function position() {
-    rail.style.top = history.offsetTop + 'px';
-    rail.style.height = history.clientHeight + 'px';
+    const top = history.offsetTop;
+    const height = history.clientHeight;
+    rail.style.top = top + 'px';
+    rail.style.height = height + 'px';
     placeCard();
     schedule();
   }
@@ -106,14 +108,14 @@ function mount(history) {
   function markCurrent() {
     frame = 0;
     if (!turns.length) return;
-    const top = history.getBoundingClientRect().top + 12;
-    let lo = 0, hi = turns.length;
+    const atEnd = history.scrollTop > 0 && history.scrollTop + history.clientHeight >= history.scrollHeight - 2;
+    const top = atEnd ? 0 : history.getBoundingClientRect().top + 12;
+    let lo = atEnd ? turns.length - 1 : 0, hi = turns.length;
     while (lo + 1 < hi) {
       const mid = (lo + hi) >> 1;
       if (turns[mid].getBoundingClientRect().top <= top) lo = mid;
       else hi = mid;
     }
-    if (history.scrollTop > 0 && history.scrollTop + history.clientHeight >= history.scrollHeight - 2) lo = turns.length - 1;
     const next = buttons.get(turns[lo]);
     if (next === active) return;
     if (active) { active.removeAttribute('aria-current'); active.tabIndex = -1; }
@@ -141,8 +143,10 @@ function mount(history) {
     });
     for (const [turn, button] of buttons) if (!next.has(turn)) button.remove();
     buttons = next;
+    const opening = rail.hidden && turns.length;
     rail.hidden = !turns.length;
-    position();
+    if (opening) requestAnimationFrame(position);
+    else schedule();
   }
   list.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') show(e.target.closest('button')); });
   let closeTimer;

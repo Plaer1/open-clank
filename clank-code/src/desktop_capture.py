@@ -585,6 +585,10 @@ async def capture_tool(content: str, ctx: Mapping[str, Any]) -> dict[str, Any]:
     if not isinstance(request, dict):
         raise DesktopCaptureError("capture request must be an object", code="invalid_request")
     owner = str(ctx.get("owner") or "")
+    from src.permission_mode import evaluate_review
+
+    if evaluate_review(owner, "desktop_observe", legacy_prompt=False).action == "deny":
+        raise DesktopCaptureError("Desktop capture is blocked by your review settings.", code="permission_denied")
     if request.get("action") == "readiness" and sys.platform.startswith("linux"):
         if not owner:
             raise DesktopCaptureError("desktop capture requires an owner", code="owner_required")

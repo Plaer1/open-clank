@@ -92,6 +92,14 @@ def expected_manifest(path: Path) -> dict:
     return data
 
 
+def installed_manifest(pack: Path, pin: dict) -> dict:
+    """Upgraded profiles can retain the exact donor. Release checks stay strict."""
+    donor = pin.get("indexed_profile", {})
+    if donor.get("source_bytes") == pack.stat().st_size and donor.get("source_sha256"):
+        return dict(pin, pack_bytes=donor["source_bytes"], pack_sha256=donor["source_sha256"])
+    return pin
+
+
 def verify(pack: Path, expected: dict) -> None:
     stage = "pack-hash"
     try:
@@ -146,6 +154,30 @@ def verify(pack: Path, expected: dict) -> None:
     except (BundleError, OSError, sqlite3.Error, ValueError, KeyError, TypeError) as error:
         _report_failure(stage, error)
         raise
+
+
+def repack(pack: Path, output: Path, expected: dict) -> dict:
+    """Keep exact indexed WebP/SVG payloads, compact the container, pin separately."""
+    verify(pack, expected)
+    output.mkdir(parents=True, exist_ok=False)
+    destination = output / "emoji-assets.pack"
+    with closing(sqlite3.connect(pack.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)) as source, \
+            closing(sqlite3.connect(destination)) as result:
+        source.backup(result)
+        result.execute("PRAGMA page_size=65536")
+        result.execute("VACUUM")
+        # Confirm every identity still points at the original response digest.
+        query = ("SELECT identity,sha256 FROM runtime_assets JOIN blobs ON blob_id=id "
+                 "ORDER BY identity")
+        if any(a != b for a, b in zip(source.execute(query), result.execute(query), strict=True)):
+            raise BundleError("emoji responses changed during compaction")
+    size, digest = file_digest(destination)
+    candidate = dict(expected, pack_bytes=size, pack_sha256=digest)
+    verify(destination, candidate)
+    with (output / "bundle-manifest.json").open("x", encoding="utf-8") as stream:
+        json.dump(candidate, stream, indent=2)
+        stream.write("\n")
+    return candidate
 
 
 def split(pack: Path, output: Path, expected: dict, part_bytes: int) -> int:
@@ -241,9 +273,10 @@ def assemble(parts_root: Path, destination: Path, expected: dict) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("verify", "split", "assemble"))
+    parser.add_argument("command", choices=("verify", "split", "assemble", "repack"))
     parser.add_argument("--pack", type=Path)
     parser.add_argument("--manifest", type=Path)
+    parser.add_argument("--output", type=Path, help="new directory for repacked artwork and its matching pin")
     parser.add_argument("--parts", type=Path, help="local part output/input directory")
     parser.add_argument("--part-bytes", type=int, default=MAX_PART_BYTES)
     args = parser.parse_args()
@@ -254,6 +287,11 @@ def main() -> int:
         expected = expected_manifest(args.manifest)
         if args.command == "verify":
             verify(args.pack, expected)
+        elif args.command == "repack":
+            if args.output is None:
+                raise BundleError("--output is required")
+            result = repack(args.pack, args.output, expected)
+            print(f"offline artwork bytes: {expected['pack_bytes']} -> {result['pack_bytes']}")
         elif args.parts is None:
             raise BundleError("--parts is required")
         elif args.command == "split":

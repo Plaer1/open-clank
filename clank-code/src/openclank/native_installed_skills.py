@@ -1,10 +1,12 @@
 """Account-bound reads of the canonical published SkillsManager catalogue."""
 
 import asyncio
+from datetime import datetime, timezone
 import hashlib
 import json
 import platform
 import re
+import secrets
 
 from services.memory.skill_format import parse_frontmatter
 from services.memory.skill_lifecycle import _SKILL_METADATA_SEAL, _SkillMetadataAuthority, _safe_bundle_path, read_bundle_file, read_bundle_snapshot
@@ -13,6 +15,8 @@ from services.memory.skills import SkillsManager
 
 _HASH = re.compile(r"[0-9a-f]{64}")
 _MENTION = re.compile(r"(?:^|\s)/([A-Za-z][A-Za-z0-9_:-]*)(?=[^A-Za-z0-9_:-]|$)")
+# Native installed skill formatting uses ECMAScript String.trim.
+_JS_WHITESPACE = "\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
 _PLATFORM = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}.get(platform.system())
 
 
@@ -24,7 +28,7 @@ def _manifest(row):
 
 
 class NativeInstalledSkills:
-    def __init__(self, data_dir, owner, user_text, memory_tool=None):
+    def __init__(self, data_dir, owner, user_text, memory_tool=None, *, observation_scope=None):
         self.manager = SkillsManager(data_dir)
         self.owner = owner
         visible = re.sub(r"```[\s\S]*?```|`[^`\n]*`", " ", user_text)
@@ -32,6 +36,7 @@ class NativeInstalledSkills:
         self._used_calls = {}
         self._metadata_used = False
         self.memory_tool = memory_tool
+        self.observation_scope = observation_scope
 
     async def metadata_authority(self):
         if self.memory_tool is None or not self.memory_tool.current():
@@ -124,11 +129,11 @@ class NativeInstalledSkills:
         if not receipts:
             return True
         active = {(row["skill_id"], row["revision"], row["content_hash"]) for row in self.manager.load_published(
-            owner=self.owner, metadata_authority=authority)}
+            owner=self.owner, metadata_authority=authority, selectable=False)}
         return all(receipt in active for receipt in receipts)
 
     def _visible(self, explicit=None, authority=None):
-        for row in self.manager.load_published(owner=self.owner, metadata_authority=authority):
+        for row in self.manager.load_published(owner=self.owner, metadata_authority=authority, selectable=True):
             if (row.get("status") != "published" or row.get("trust") not in {"verified", "waived", "published"}
                     or (row["platforms"] and _PLATFORM not in row["platforms"])):
                 continue
@@ -212,10 +217,29 @@ class NativeInstalledSkills:
             return body if len(json.dumps(body).encode()) <= 28 * 1024 else None
 
         metadata = "domainRefs" in expected
+        observation = None
+        if self.observation_scope and reference is None and not metadata:
+            observation = {
+                **self.observation_scope, "call_id": call_id,
+                "observation_ref": secrets.token_hex(24), "content_hash": args["contentHash"],
+            }
         result = self.manager.record_active_use(args["skillID"], self.owner, revision=args["revision"],
-            content_hash=args["contentHash"], current=current, prepare=prepare, metadata_authority=authority, prepare_only=metadata)
+            content_hash=args["contentHash"], current=current, prepare=prepare, metadata_authority=authority,
+            prepare_only=metadata, observation=observation)
         if not result or not current():
             return None
         self._used_calls[call_id] = (args["skillID"], args["revision"], args["contentHash"])
         self._metadata_used |= metadata
-        return {"body": result["prepared"]}
+        response = {"body": result["prepared"]}
+        if observation:
+            name = args["name"]
+            escaped = name.replace('"', "&quot;")
+            delivered = f'<skill_content name="{escaped}">\n# Skill: {name}\n\n{result["prepared"].strip(_JS_WHITESPACE)}\n</skill_content>'
+            response["skillUse"] = {
+                "version": 1, "name": name, "skillID": args["skillID"], "revision": args["revision"],
+                "origin": "installed", "bodySHA256": hashlib.sha256(delivered.encode()).hexdigest(),
+                "loadedAt": datetime.now(timezone.utc).isoformat(), "callID": call_id,
+                "invocation": "explicit" if args["explicit"] else "model",
+                "observationRef": observation["observation_ref"], "chatID": observation["chat_id"],
+            }
+        return response

@@ -3,7 +3,7 @@ import { pulseGain } from '../kene-pulse.js';
 import { createKeneTailBatch, traceKeneRange } from '../kene-tail-batch.js';
 import { createKenePaintTrail } from '../kene-paint.js';
 import { CLANKER_ADVANCED_SETTINGS, getBackgroundEffectControlValue } from './controls.js';
-import { clankerNoise, pointOnCachedPolyline } from './shared.js';
+import { backgroundRandom, clankerNoise, pointOnCachedPolyline } from './shared.js';
 
 const KENE_CONTROLS = [
   CLANKER_ADVANCED_SETTINGS,
@@ -143,7 +143,7 @@ function keneSuccessor(scene, anchor, reverse, progress, index, size) {
 export function create({ id: pattern }) {
   const hybrid = pattern==='clanker-signal-weave';
   const setting = (key,fallback) => getBackgroundEffectControlValue(pattern,key,fallback);
-  const snakeSeed = Math.random() * 10000;
+  const snakeSeed = backgroundRandom() * 10000;
   const upper = [
     [0, .5], [.09, .5], [.09, .28], [.22, .28], [.22, .1], [.4, .1], [.4, .36], [.5, .36],
     [.5, .5], [.5, .64], [.6, .64], [.6, .9], [.78, .9], [.78, .72], [.91, .72], [.91, .5], [1, .5],

@@ -43,6 +43,7 @@ const rosterParams = openParams.extend({ model, policy: o08ToolPolicy, mode: mod
 const submitParams = z.strictObject({
   stream_turn: z.literal(true),
   text: z.string().min(1),
+  generated_continuation: z.literal(true).optional(),
   model: model.optional(),
   mode: mode.default("chat"),
   system_prompt: z.string().optional(),
@@ -191,6 +192,11 @@ function projectMessage(message: MessageV2.WithParts) {
   return { id: message.info.id, role: message.info.role, text, created_unix_ms: message.info.time.created, truncated }
 }
 
+function generatedWake(message: MessageV2.WithParts): boolean {
+  return message.info.role === "user" && message.parts.some((part) =>
+    part.type === "text" && part.synthetic === true && part.metadata?.openclankGeneratedBackgroundWake === true)
+}
+
 export class DirectChatExecution {
   #sessions = new Map<string, EngineSession>()
   #turns = new Map<string, Turn>()
@@ -282,7 +288,7 @@ export class DirectChatExecution {
         } })
         if (!page) return fail("message_cursor_invalid", "Message cursor is unavailable for this session")
         return ok(request, "accepted", {
-          messages: page.items.map(projectMessage),
+          messages: page.items.filter((message) => !generatedWake(message)).map(projectMessage),
           ...(page.more ? { next_cursor: page.items[0].info.id } : {}),
         })
       }
@@ -323,6 +329,13 @@ export class DirectChatExecution {
           return fail("memory_not_admitted", "Personal context requires matching managed authority")
         }
         const managed = params.data.managed
+        if (params.data.generated_continuation && (!this.credentialCallback || !managed || params.data.mode !== "chat"
+            || params.data.allowed_tools?.length !== 0 || !params.data.foreground_context?.length
+            || params.data.foreground_files || params.data.memory_context || params.data.buddy_context
+            || params.data.manual_question || params.data.native_files_read || managed.tool_step_limit !== undefined
+            || managed.host_tools?.length || managed.o08_tool_policy)) {
+          return fail("generated_continuation_not_admitted", "Automatic continuation requires tool-free managed Chat authority")
+        }
         if (params.data.buddy_context && (!this.credentialCallback || !managed || params.data.mode !== "chat" ||
             params.data.allowed_tools?.length !== 0 || managed.tool_step_limit !== undefined ||
             managed.o08_tool_policy || managed.host_tools?.length || params.data.memory_context ||
@@ -401,7 +414,7 @@ export class DirectChatExecution {
       case "resolve_question": {
         const parsed = z.strictObject({
           question_id: QuestionID.zod,
-          answers: z.array(z.array(z.string().min(1).max(1024)).max(8)).min(1).max(4).nullable(),
+          answers: z.array(z.array(z.string().min(1).max(1024)).max(9)).min(1).max(4).nullable(),
         }).safeParse(request.payload)
         if (!parsed.success) return fail("question_invalid", "Question response is invalid")
         const pending = activeTurn?.pendingQuestion
@@ -410,7 +423,13 @@ export class DirectChatExecution {
           return fail("question_not_pending", "Question is no longer pending for this turn")
         }
         const { answers } = parsed.data
-        if (answers && (answers.length !== pending.questions.length || answers.some((answer, index) => answer.length > 1 && !pending.questions[index].multiple))) {
+        if (answers && (answers.length !== pending.questions.length || answers.some((answer, index) => {
+          const prompt = pending.questions[index]
+          const labels = new Set(prompt.options.map(option => option.label))
+          const selected = labels.has(answer.at(-1) ?? "") ? answer : answer.slice(0, -1)
+          return !answer.length || answer.some(value => !value.trim()) || selected.some(value => !labels.has(value))
+            || new Set(selected).size !== selected.length || (!prompt.multiple && selected.length > 1)
+        }))) {
           return fail("question_invalid", "Answers do not match the pending questions")
         }
         const resolved = await Instance.provide({ directory: session.directory, fn: () => AppRuntime.runPromise(
@@ -582,6 +601,11 @@ export class DirectChatExecution {
           questionScope: { owner: request.owner_subject_id, stableChatID: request.session_id },
           callback: this.credentialCallback, ingressID: managed.ingress_id,
           ingressHash: credentialIngressHash(managed), signal: controller.signal }) : undefined
+    const describeFailure = (failure: Failure) => {
+      const reason = o08?.failure()
+      return reason && failure.code === "native_admission_denied" &&
+        failure.safe_message.includes("confirm every tool result") ? { ...failure, safe_message: reason } : failure
+    }
     const o08Question = !!managed?.o08_registry_tools?.includes("question")
     const profile = startDirectChatTiming(session.id, params.manual_question === true || o08Question,
       params.native_files_read === true ? readFile : undefined,
@@ -605,7 +629,7 @@ export class DirectChatExecution {
       if (controller.signal.reason === "deadline") {
         emit("turn_failed", { code: "deadline_exceeded", safe_message: "Turn deadline expired", retryable: true, timing: timing() })
       } else if (controller.signal.reason === "invalid_question") {
-        emit("turn_failed", { code: "question_invalid", safe_message: "The question could not be sent to the host", retryable: false, timing: timing() })
+        emit("turn_failed", { code: "question_invalid", safe_message: "Question format exceeded the chat limits. Ask for fewer or shorter questions.", retryable: false, timing: timing() })
       } else {
         emit("turn_cancelled", { timing: timing() })
       }
@@ -712,7 +736,9 @@ export class DirectChatExecution {
             sessionID: session.id, messageID, agent: params.mode === "plan" ? "plan" : params.mode === "agent" || o08 ? "build" : "chat",
             model: Provider.parseModel(selectedModel),
             parts: [...(params.foreground_context ?? []).map((text) => ({ type: "text" as const, text, synthetic: true })),
-              { type: "text", text: params.text }, ...(params.foreground_files ?? []).map(({ data, mime, filename }) => ({
+              { type: "text", text: params.text, ...(params.generated_continuation
+                ? { synthetic: true, metadata: { openclankGeneratedBackgroundWake: true } } : {}) },
+              ...(params.foreground_files ?? []).map(({ data, mime, filename }) => ({
                 type: "file" as const, mime, filename, url: `data:${mime};base64,${data}`,
               }))],
           })), { signal: controller.signal })
@@ -753,7 +779,7 @@ export class DirectChatExecution {
       if (controller.signal.aborted) {
         emitAborted()
       } else if (!assistant || assistant.error) {
-        emit("turn_failed", { ...asFailure(assistant?.error ?? observedError), timing: timing() })
+        emit("turn_failed", { ...describeFailure(asFailure(assistant?.error ?? observedError)), timing: timing() })
       } else {
         const context = assistant.metadata?.mainContext
         emit("turn_completed", { timing: timing(), usage: assistant.tokens, message_id: assistant.id,
@@ -762,7 +788,7 @@ export class DirectChatExecution {
     } catch (error) {
       if (controller.signal.aborted) emitAborted()
       else if (Provider.ModelNotFoundError.isInstance(error)) emit("turn_failed", { code: "model_unavailable", safe_message: "Selected model is unavailable", retryable: false, timing: timing() })
-      else emit("turn_failed", { ...(admissionFailure(error instanceof Error ? error.message : undefined) ?? asFailure(observedError)), timing: timing() })
+      else emit("turn_failed", { ...describeFailure(admissionFailure(error instanceof Error ? error.message : undefined) ?? asFailure(observedError)), timing: timing() })
     } finally {
       releaseIngress?.()
       profile.close()

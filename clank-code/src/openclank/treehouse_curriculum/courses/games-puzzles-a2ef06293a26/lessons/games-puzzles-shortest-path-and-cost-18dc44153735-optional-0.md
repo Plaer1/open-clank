@@ -1,1 +1,0 @@
-The upper-left corner of A goes from (0,0) to (0,1), (0,2), and (1,2). It has to move down twice and right once. Three one-cell moves meet that lower bound. When a clear slide can span several cells for one move, the two downward steps can cost one instead.

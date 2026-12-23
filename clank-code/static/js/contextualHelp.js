@@ -4,6 +4,7 @@
 // editor bodies or filesystem paths, so opening a lesson cannot change the
 // selected resource or accidentally attach private content to the assistant.
 
+import { uiMessage } from './util/uiMessage.js';
 import { appletPath } from './appletRoutes.js';
 import { activeEditorFilesPane, foregroundToolWindow } from './editor/filesPaneContext.js';
 
@@ -21,14 +22,14 @@ const SURFACES = Object.freeze({
   tasks: { label: 'Tasks', lesson: 'fg-tasks', description: 'Review actionable checkboxes projected from your notes.', next: 'Filter the list, then open the source note for an edit.' },
   settings: { label: 'Settings', lesson: 'fg-settings', description: 'Change reversible workspace preferences and confirm their account scope.', next: 'Change one preference, reload, and verify its owner.' },
   continuity: { label: 'Memory and history', lesson: 'fg-continuity', description: 'Inspect checkpoints and recovery state without exposing document contents.', next: 'Open the current history status and record the checkpoint boundary.' },
-  teaching: { label: 'TreeHouse authoring', lesson: 'fg-teaching', description: 'Author and preview a disposable lesson before publishing it.', next: 'Open the Field Guide authoring lesson and preview its draft.' },
+  teaching: { label: 'TreeHouse', lesson: 'treehouse:openclank', description: 'Browse topics by category.', next: 'Search for a topic.' },
   models: { label: 'Models and Compare', lesson: 'fg-models', description: 'Compare available model entries using explicit provider metadata.', next: 'Compare two recorded choices and save the reason.' },
   automation: { label: 'Automation', lesson: 'fg-automation', description: 'Inspect a disposable scheduled task and cancel it before delivery.', next: 'Open the task payload and confirm its cancelled state.' },
   research: { label: 'Research and Gallery', lesson: 'fg-research-media', description: 'Keep a supplied source connected to a reversible media practice.', next: 'Open the source packet and inspect its media reference.' },
   communications: { label: 'Email and Calendar', lesson: 'fg-communications', description: 'Draft local communication and calendar records without external delivery.', next: 'Inspect the local draft and delivery boundary.' },
   operations: { label: 'Operations', lesson: 'fg-operations', description: 'Run safe diagnostics and export only the disposable practice project.', next: 'Review diagnostics, then inspect the scoped export manifest.' },
   clankshop: { label:'Clankshop', lesson:null },
-  treehouse: { label: 'TreeHouse', lesson: 'fg-orientation', description: 'Learn the workflow in a private Field Guide course.', next: 'Open a lesson and use its disposable practice seed.' },
+  treehouse: { label: 'TreeHouse', lesson: 'treehouse:openclank', description: 'Browse topics by category.', next: 'Select a topic to see related entries.' },
 });
 
 const CLANKSHOP_GUIDES = Object.freeze({
@@ -251,7 +252,7 @@ function activeContext(surface = null, root = null) {
 }
 
 function lessonHref(context) {
-  const params = new URLSearchParams({ lesson: context.lessonId });
+  const params = new URLSearchParams({ topic: context.lessonId });
   if (context.workspace) params.set('workspace', context.workspace);
   // Canonical registry address — never a /copal/ link emitter.
   return appletPath('treehouse', { search: params });
@@ -427,7 +428,7 @@ function openHelp(input = {}, { focus = true } = {}) {
   helpDialog.setAttribute('aria-describedby', descriptionId);
   helpDialog.innerHTML = `
     <header class="openclank-help-header">
-      <div><p class="openclank-help-kicker">Field Guide · ${spec.label}</p><h2 id="${titleId}">Help for ${spec.label}</h2></div>
+      <div><p class="openclank-help-kicker">${spec.label}</p><h2 id="${titleId}">Help for ${spec.label}</h2></div>
       <button type="button" class="close-btn" data-help-close aria-label="Close contextual help">×</button>
     </header>
     <p id="${descriptionId}" class="openclank-help-description"></p>
@@ -439,31 +440,29 @@ function openHelp(input = {}, { focus = true } = {}) {
       <div><dt>Selection</dt><dd data-help-selection></dd></div>
       <div><dt>Base query</dt><dd data-help-base-query></dd></div>
       <div><dt>Task</dt><dd data-help-task></dd></div>
-      <div><dt>Lesson</dt><dd data-help-lesson-context></dd></div>
     </dl>
     <p class="openclank-help-next"><strong>Try this</strong> <span data-help-next></span></p>
     <div class="copal-dialog-actions">
-      <a class="copal-btn primary" data-help-lesson target="_self">Open lesson</a>
+      <a class="copal-btn primary" data-help-lesson target="_self">Open topics</a>
       <button type="button" class="copal-btn" data-help-handbook>Open handbook</button>
       <button type="button" class="copal-btn" data-help-pin></button>
       <button type="button" class="copal-btn" data-help-ask>Attach to assistant</button>
       <button type="button" class="copal-btn" data-help-close>Close</button>
     </div>`;
-  helpDialog.querySelector('.openclank-help-description').textContent = spec.description;
+  helpDialog.querySelector('.openclank-help-description').textContent = uiMessage(spec.description);
   helpDialog.querySelector('[data-help-workspace]').textContent = context.workspace;
   helpDialog.querySelector('[data-help-resource]').textContent = context.resourceId || 'None selected';
   helpDialog.querySelector('[data-help-pinned]').textContent = pinnedContext?.resourceId || context.pinnedResourceId || 'None pinned';
   helpDialog.querySelector('[data-help-selection]').textContent = context.selection || 'No explicit selection';
   helpDialog.querySelector('[data-help-base-query]').textContent = context.baseQuery || 'None attached';
   helpDialog.querySelector('[data-help-task]').textContent = context.taskId || context.taskQuery || 'None selected';
-  helpDialog.querySelector('[data-help-lesson-context]').textContent = context.lessonTitle || context.lessonId || 'Field Guide overview';
-  helpDialog.querySelector('[data-help-next]').textContent = spec.next;
+  helpDialog.querySelector('[data-help-next]').textContent = uiMessage(spec.next);
   const state = helpDialog.querySelector('[data-help-state]');
   if (localHelp) state.textContent=context.preview
     ? 'Debug is active. Choose Return to live view to leave the local simulation.'
     : 'Live observation is optional. Debug works with live observation off.';
   else if (context.sourceStatus === 'stale') state.textContent = 'This selection changed with the workspace. Choose the current resource before attaching it.';
-  else if (context.sourceStatus === 'unavailable') state.textContent = 'The active surface is unavailable. The Field Guide lesson is still available.';
+  else if (context.sourceStatus === 'unavailable') state.textContent = uiMessage('The active surface is unavailable. TreeHouse topics are still available.');
   else if (!context.resourceId && !context.selection) state.textContent = 'Nothing is selected yet. Open a resource for more specific help.';
   else state.textContent = 'Only the identifiers and fields shown below are attached; document contents stay in the workspace.';
   const handbook = helpDialog.querySelector('[data-help-handbook]');
@@ -473,7 +472,7 @@ function openHelp(input = {}, { focus = true } = {}) {
   });
   const lesson = helpDialog.querySelector('[data-help-lesson]');
   if (!localHelp) lesson.href = lessonHref(context);
-  lesson.setAttribute('aria-label', `Open ${spec.label} Field Guide lesson`);
+  lesson.textContent = uiMessage('Open topics');
   const pin = helpDialog.querySelector('[data-help-pin]');
   const pinned = pinnedContext && scopeMatches(pinnedContext) && pinnedContext.resourceId === context.resourceId;
   pin.textContent = pinned ? 'Unpin resource' : 'Pin resource';

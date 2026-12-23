@@ -92,11 +92,60 @@
 }
 .clankshop-line { margin:0; font-size:.83rem; line-height:1.45; overflow-wrap:anywhere; }
 .clankshop-visual {
+  position:relative;
   container:clankshop-playfield / size;
   display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr);
   min-inline-size:0; min-block-size:0; overflow:hidden;
   border:1px solid var(--border,#555); border-radius:8px; background:var(--panel,#25272c);
 }
+.cs-ambient-effect {
+  position:absolute; pointer-events:none; z-index:1; color:#f6be48;
+}
+.clankshop[data-clankshop-mode="workshop"] .cs-ambient-effect {
+  top:24%; left:46%; width:8%; height:5%;
+  border:2px solid currentColor; border-radius:4px;
+  animation:cs-ambient-station 2s ease-out both;
+}
+.clankshop[data-clankshop-mode="drift"] .cs-ambient-effect {
+  top:48%; left:56%; width:4%; height:3%;
+  background:currentColor; border-radius:4px;
+  animation:cs-ambient-traffic 2s ease-out both;
+}
+.clankshop[data-clankshop-mode="idle"] .cs-ambient-effect {
+  left:35%; right:35%; bottom:22%; height:4px;
+  background:currentColor; border-radius:4px;
+  animation:cs-ambient-production 2s ease-out both;
+}
+.clankshop.cs-reduced .cs-ambient-effect { animation:none; opacity:.45; }
+.cs-ambient-label:empty { display:none; }
+@keyframes cs-ambient-station {
+  0%,100% { opacity:0; }
+  28% { opacity:.52; transform:translateY(-22%); }
+  60% { opacity:.28; transform:translateY(20%); }
+}
+@keyframes cs-ambient-traffic {
+  0% { opacity:0; transform:translate(15%,-145%) scale(.5); }
+  35% { opacity:.5; }
+  100% { opacity:0; transform:translate(-82%,252%) scale(1.15); }
+}
+@keyframes cs-ambient-production {
+  0%,100% { opacity:0; transform:scaleX(.06); }
+  55% { opacity:.44; transform:scaleX(1); }
+}
+.clankshop:not([data-clankshop-preview])[data-shop-tier="1"] .clankshop-visual {
+  border-color:color-mix(in srgb,#f6be48 44%,var(--border,#555));
+}
+.clankshop:not([data-clankshop-preview])[data-shop-tier="2"] .clankshop-visual,
+.clankshop:not([data-clankshop-preview])[data-shop-tier="3"] .clankshop-visual {
+  border-color:color-mix(in srgb,#f6be48 68%,var(--border,#555));
+  box-shadow:inset 0 0 0 2px #f6be4838;
+}
+.clankshop:not([data-clankshop-preview])[data-shop-tier="3"] .clankshop-visual {
+  background:color-mix(in srgb,#f6be48 15%,var(--panel,#25272c));
+}
+.cs-history-roster { margin:0; padding:0; list-style:none; }
+.cs-history-roster li { padding:.4rem 0; border-block-end:1px solid var(--border,#555); }
+.cs-history-roster p { margin:.12rem 0; }
 .clankshop-stage,.clankshop-toy {
   display:grid; place-items:center; min-inline-size:0; min-block-size:0; overflow:hidden;
 }

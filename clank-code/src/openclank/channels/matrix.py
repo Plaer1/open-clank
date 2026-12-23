@@ -11,7 +11,7 @@ from urllib.parse import quote
 
 import httpx
 
-from src.openclank.channels.base import Attachment, Inbound, Limits, OnInbound
+from src.openclank.channels.base import Attachment, DeliveryDeferred, DestinationUnavailable, Inbound, Limits, OnInbound
 
 log = logging.getLogger(__name__)
 BACKOFF_START, BACKOFF_MAX = 1.0, 60.0
@@ -26,6 +26,10 @@ class MatrixAdapter:
         self._homeserver, self._token, self._client, self._timeout, self._sleep = homeserver, token, client, sync_timeout_ms, sleep
         self._since: str | None = None
         self._me: str | None = None
+
+    @property
+    def installation(self):
+        return self._homeserver().rstrip("/") + "|" + self._me if self._me else None
 
     def __repr__(self) -> str:
         return "MatrixAdapter()"
@@ -82,21 +86,26 @@ class MatrixAdapter:
                 if sender == self._me:
                     continue                                              # own messages
                 content = event.get("content") or {}
+                relation = content.get("m.relates_to") or {}
+                if relation.get("rel_type") in ("m.thread", "m.replace") or not event.get("event_id"):
+                    continue
+                timestamp = event.get("origin_server_ts")
+                event_time = timestamp / 1000 if isinstance(timestamp, (int, float)) else None
                 if event.get("type") == "m.room.encrypted":
-                    out.append(Inbound("matrix", room_id, sender, "", str(event.get("event_id")), direct, encrypted=True))
+                    out.append(Inbound("matrix", room_id, sender, "", str(event.get("event_id")), direct, encrypted=True, event_time=event_time))
                 elif event.get("type") == "m.room.message" and content.get("msgtype") in ("m.image", "m.file") and str(content.get("url") or "").startswith("mxc://"):
                     info = content.get("info") or {}
-                    out.append(Inbound("matrix", room_id, sender, "", str(event.get("event_id")), direct, sender_label=sender,
+                    out.append(Inbound("matrix", room_id, sender, "", str(event.get("event_id")), direct, sender_label=sender, event_time=event_time,
                                        mentioned=bool(self._me) and self._me in (content.get("m.mentions") or {}).get("user_ids", []),
                                        attachments=(Attachment(str(content.get("body") or "file"), str(info.get("mimetype") or "application/octet-stream"),
-                                                               info.get("size") if isinstance(info.get("size"), int) else None, self._downloader(content["url"])),)))
+                                                               info.get("size") if isinstance(info.get("size"), int) else None, self._downloader(content["url"]), content["url"]),)))
                 elif event.get("type") == "m.room.message" and content.get("msgtype") in ("m.text", "m.notice") and isinstance(content.get("body"), str):
                     if content.get("msgtype") == "m.notice":
                         continue                                          # notices are bot output by convention
                     text = content["body"]
                     mentions = (content.get("m.mentions") or {}).get("user_ids") or []
                     mentioned = bool(self._me) and (self._me in mentions or self._me in text)
-                    out.append(Inbound("matrix", room_id, sender, text, str(event.get("event_id")), direct, sender_label=sender, mentioned=mentioned))
+                    out.append(Inbound("matrix", room_id, sender, text, str(event.get("event_id")), direct, sender_label=sender, mentioned=mentioned, event_time=event_time))
         return out
 
     def _downloader(self, mxc: str):
@@ -108,9 +117,37 @@ class MatrixAdapter:
             return response.content
         return fetch
 
+    async def destination_current(self, conv_id: str, thread_id: str | None, sender: str, direct: bool) -> bool:
+        if thread_id is not None or self._me is None:
+            return False
+        room_path = f"/_matrix/client/v3/rooms/{quote(conv_id, safe='')}"
+        try:
+            await self._request("GET", room_path + "/state/m.room.encryption")
+            return False
+        except _ApiError as exc:
+            if exc.status != 404:
+                return False
+        try:
+            joined = (await self._request("GET", room_path + "/joined_members")).get("joined")
+        except _ApiError:
+            return False
+        if not isinstance(joined, dict) or self._me not in joined or sender not in joined:
+            return False
+        return not direct or set(joined) == {self._me, sender}
+
     async def send_text(self, conv_id: str, thread_id: str | None, text: str) -> None:
-        await self._request("PUT", f"/_matrix/client/v3/rooms/{quote(conv_id, safe='')}/send/m.room.message/{uuid.uuid4().hex}",
-                            json={"msgtype": "m.text", "body": text})
+        await self.send_delivery_text(conv_id, thread_id, text, uuid.uuid4().hex)
+
+    async def send_delivery_text(self, conv_id: str, thread_id: str | None, text: str, transaction_id: str) -> None:
+        try:
+            await self._request("PUT", f"/_matrix/client/v3/rooms/{quote(conv_id, safe='')}/send/m.room.message/{transaction_id}",
+                                json={"msgtype": "m.text", "body": text})
+        except _ApiError as exc:
+            if exc.status == 429 and isinstance(exc.retry_after, (int, float)):
+                raise DeliveryDeferred(exc.retry_after / 1000) from None
+            if exc.status in (403, 404):
+                raise DestinationUnavailable() from None
+            raise
 
     async def send_file(self, conv_id: str, thread_id: str | None, name: str, data: bytes, mime: str) -> None:
         response = await self._client.post(self._url("/_matrix/media/v3/upload"), headers={**self._headers(), "Content-Type": mime},

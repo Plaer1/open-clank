@@ -115,9 +115,9 @@ export async function submitHarnessMemory(prepared, {account, actionKey, signal}
   return {batchId:data.batch_id, state:data.state, pending:Number(data.review_counts?.pending || 0), problems};
 }
 
-export async function openHarnessMemoryReview(batchId, account) {
-  if (!account || document.body.dataset.accountId !== account ||
-      !await window.memoryModule?.openImportedBatch?.(batchId, account)) {
+export async function openHarnessMemoryReview(batchId, account, signal) {
+  if (signal?.aborted || !account || document.body.dataset.accountId !== account ||
+      !await window.memoryModule?.openImportedBatch?.(batchId, account, signal)) {
     throw new Error('Could not open the original Memery import review.');
   }
 }

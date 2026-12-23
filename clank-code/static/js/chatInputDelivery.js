@@ -46,6 +46,7 @@ function validReceipt(value) {
         && (item.answers === undefined || (Array.isArray(item.answers) && item.answers.length <= 20
           && item.answers.every((answer) => Array.isArray(answer) && answer.length <= 32
             && answer.every((value) => typeof value === 'string' && value.length <= 2000)))))))
+    && (value.reviewRevision === undefined || (Number.isSafeInteger(value.reviewRevision) && value.reviewRevision >= 0))
     && (value.turnPolicy === undefined || value.turnPolicy === null || validTurnPolicy(value.turnPolicy))
     && ((value.expectedMapRevision === undefined && value.expectedExecutionRevision === undefined) ||
         (Number.isSafeInteger(value.expectedMapRevision) && value.expectedMapRevision >= 0 && Number.isSafeInteger(value.expectedExecutionRevision) && value.expectedExecutionRevision >= 0))
@@ -109,6 +110,7 @@ export function saveReceipt(storage, value) {
     ...(typeof value.actorID === 'string' && value.actorID ? { actorID: value.actorID } : {}),
     ...(typeof value.actorSessionID === 'string' && value.actorSessionID ? { actorSessionID: value.actorSessionID } : {}),
     ...(Number.isSafeInteger(value.expectedMapRevision) && Number.isSafeInteger(value.expectedExecutionRevision) ? { expectedMapRevision: value.expectedMapRevision, expectedExecutionRevision: value.expectedExecutionRevision } : {}),
+    ...(Number.isSafeInteger(value.reviewRevision) ? { reviewRevision: value.reviewRevision } : {}),
     ...(value.turnPolicy && validTurnPolicy(value.turnPolicy) ? { turnPolicy: structuredClone(value.turnPolicy) } : {}),
   }
   // This cache permits same-ID retry when acknowledgement was lost. Storage

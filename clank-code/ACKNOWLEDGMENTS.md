@@ -31,12 +31,16 @@ Open Clank interoperates with or invokes these when configured; this credit does
 
 ## Inspiration and studies
 
-We thank the people whose work shaped our editor, graphs, memory and agent workflows. The project-by-project list includes the seven OpenCoven projects, Bitterbot Desktop and the desktop and research references behind these features. [Reference credits](licenses/REFERENCE-CREDITS.md)
+We thank the people whose work shaped our editor, graphs, memory and agent workflows. The project-by-project list includes the harnesses we studied for delegation, memory and desktop controls, the seven OpenCoven projects, Bitterbot Desktop and the desktop and research references behind these features. [Reference credits](licenses/REFERENCE-CREDITS.md)
 
 - **AgentsView**, Kenn Software LLC, informed the Usage layout and workflows. [AgentsView](https://github.com/kenn-io/agentsview)
+- **Anti-slop writing studies** by [Jalaal](https://github.com/jalaalrd/anti-ai-slop-writing), [Miqdad Badjuber](https://github.com/miqdadbadjuber/anti-slop) and the [Rossmann Group](https://github.com/realrossmanngroup/no_ai_slop_writing_rules) gave us the idea to do something simpler. Open Clank uses one short writing instruction.
 - **Henxels** inspired Open Clank Hexes. [Henxels](https://github.com/benquemax/henxels) · [MIT notice](licenses/henxels-MIT-LICENSE.txt)
+- **iii** informed automatic background job wakeups. [Engine](https://github.com/iii-hq/iii) · [Workers](https://github.com/iii-hq/workers) · [Harness](https://github.com/iii-hq/oh-my-harness) · [Scenarios](https://github.com/iii-hq/harness-e2e) · [CLI](https://github.com/iii-hq/iii-cli)
+- **Jane Street** informed the questioning and teaching methods in Vibe Check and TreeHouse. [Agent skills](https://github.com/janestreet/agent_skills)
 - **llm.log**, lanesket, informed logging design. [llm.log](https://github.com/lanesket/llm.log)
 - **llm_intercept**, Mathias Lechner, informed logging design. [llm_intercept](https://github.com/mlech26l/llm_intercept)
+- **Matt Pocock** inspired the interview approach in Vibe Check and the shorter writing defaults. [Skills](https://github.com/mattpocock/skills)
 - **PLwC Personal**, Mirco Hoedt, informed how Memery reviews observations before they change lasting behavior. [PLwC Personal](https://github.com/mhoedt-ai/PLwC-Personal) · [Study and upstream license](licenses/BUNDLED-COMPONENTS.md#plwc-personal)
 - **Snowfall.js**, Cople, inspired Winter Buddy’s drifting flakes. [Snowfall.js](https://cople.github.io/Snowfall.js/)
 
@@ -120,3 +124,7 @@ We preserve that historical credit:
 - Friends, for helping me debug.
 - **gpt-oss-120b** — the legend that kicked this project off.
 - **Qwen3-235B**
+
+## PhotoCraft
+
+The Orb embeds [PhotoCraft v0.24.6](https://github.com/storytold/photocraft) for local image editing. See the [distribution notes](static/vendor/photocraft/README.md), [notice](static/vendor/photocraft/NOTICE), [attributions](static/vendor/photocraft/ATTRIBUTION.md), [MIT](static/vendor/photocraft/LICENSE-MIT) and [Apache 2.0](static/vendor/photocraft/LICENSE-APACHE) licenses.

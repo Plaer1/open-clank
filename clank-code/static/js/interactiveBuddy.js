@@ -1,4 +1,6 @@
 import { startBuddyExplanation } from './buddyExplain.js';
+import { openDesktopWidgetManager } from './desktopWidgets.js?v=buddy2';
+import { uiMessage } from './util/uiMessage.js';
 import { topPortalZ } from './toolWindowZOrder.js';
 import Storage from './storage.js';
 import { getWorkspaceId } from './workspace.js';
@@ -17,10 +19,12 @@ const LABELS = {
 };
 
 let account = '';
-let preferences = { show: false, look: 'standard' };
+let preferences = { show: false, look: 'auto' };
+let calendarTimer;
 let presentation = null;
 let settings = null;
 const launchers = new Set();
+const widgetLaunchers = new Set();
 let sendExplanation = null;
 let authRevision = 0;
 
@@ -41,6 +45,13 @@ function button(label, className) {
   return element;
 }
 
+function widgetLauncher(className, beforeOpen) {
+  const launcher = button(uiMessage('Manage widgets'), className);
+  launcher.setAttribute('aria-haspopup', 'dialog');
+  launcher.setAttribute('aria-controls', 'desktop-widgets-manager');
+  launcher.addEventListener('click', () => openDesktopWidgetManager(beforeOpen?.() ?? launcher));
+  return launcher;
+}
 function loadStyles() {
   if (document.getElementById('openclank-buddy-style')) return;
   const stylesheet = node('link');
@@ -93,7 +104,10 @@ function createPresentation(owner) {
   const menu = node('div', 'bound-buddy-actions');
   menu.hidden = true;
   const explain = button('Explain this to me');
-  menu.append(explain);
+  menu.append(explain, widgetLauncher('', () => {
+    closeMenu();
+    return play;
+  }));
   const notice = node('span', 'bound-buddy-notice');
   notice.setAttribute('role', 'status');
   root.append(play, menu, notice);
@@ -419,7 +433,15 @@ function createPresentation(owner) {
 }
 
 function render() {
-  const winter = Boolean(account && preferences.show && preferences.look === 'winter');
+  clearTimeout(calendarTimer);
+  const automatic = preferences.look === 'auto';
+  const now = new Date();
+  const winter = Boolean(account && preferences.show &&
+    (automatic ? now.getMonth() === 11 : preferences.look === 'winter'));
+  if (automatic && preferences.show && account && !document.hidden) {
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    calendarTimer = setTimeout(render, midnight - now);
+  }
   const root = document.documentElement;
   if (root.hasAttribute('data-buddy-winter') !== winter) {
     root.toggleAttribute('data-buddy-winter', winter);
@@ -429,6 +451,7 @@ function render() {
     launcher.disabled = !account;
     launcher.setAttribute('aria-pressed',String(Boolean(account && preferences.show)));
   }
+  for (const launcher of widgetLaunchers) launcher.disabled = !account;
   if (settings) {
     settings.show.disabled = !account;
     settings.show.checked = Boolean(account && preferences.show);
@@ -445,7 +468,7 @@ function render() {
     presentation = createPresentation(account);
     presentation.mount();
   }
-  presentation.setLook(preferences.look);
+  presentation.setLook(winter ? 'winter' : 'standard');
 }
 
 function changePreferences(changes) {
@@ -461,8 +484,15 @@ function adoptAccount(detail) {
   presentation?.remove();
   presentation = null;
   account = next;
+  readPreferences();
+}
+
+function readPreferences() {
   const saved = account ? Storage.getJSON(storageKey(), null) : null;
-  preferences = { show: saved?.show === true, look: saved?.look === 'winter' ? 'winter' : 'standard' };
+  // Old profiles did not distinguish an explicit Standard from a saved default.
+  // Keep either as Standard so a deliberate opt-out is never silently undone.
+  const look = ['standard', 'winter'].includes(saved?.look) ? saved.look : 'auto';
+  preferences = { show: saved?.show === true, look };
   if (Number.isFinite(saved?.position?.x) && Number.isFinite(saved?.position?.y)) preferences.position = saved.position;
   render();
 }
@@ -489,8 +519,8 @@ export function mountBuddyAppearance(panel) {
     const showLabel = node('label', 'settings-label');
     showLabel.append(show, ' Show buddy');
     const look = node('select', 'settings-select');
-    for (const [value, label] of [['standard', 'Standard'], ['winter', 'Winter']]) {
-      const option = node('option', '', label);
+    for (const [value, label] of [['auto', 'Automatic'], ['standard', 'Standard'], ['winter', 'Winter']]) {
+      const option = node('option', '', uiMessage(label));
       option.value = value;
       look.append(option);
     }
@@ -498,7 +528,10 @@ export function mountBuddyAppearance(panel) {
     lookLabel.append('Look ', look);
     show.addEventListener('change', () => changePreferences({ show: show.checked }));
     look.addEventListener('change', () => changePreferences({ look: look.value }));
-    card.append(heading, showLabel, lookLabel);
+    const manage = widgetLauncher('buddy-widget-launcher');
+    widgetLaunchers.add(manage);
+    loadStyles();
+    card.append(heading, showLabel, lookLabel, manage);
     const rendering = panel.querySelector('[data-graphical-rendering-settings]');
     if (rendering) rendering.after(card);
     else panel.prepend(card);
@@ -508,6 +541,12 @@ export function mountBuddyAppearance(panel) {
 }
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (preferences.look === 'auto') render();
+  });
+  window.addEventListener('storage', event => {
+    if (account && event.key === storageKey()) readPreferences();
+  });
   document.addEventListener('openclank:auth-context-changed', event => {
     authRevision++;
     adoptAccount(event.detail);

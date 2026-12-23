@@ -26,7 +26,7 @@ import { captureContinuityScope, publishLiveAttention } from './chatContinuityPa
 import Storage from './storage.js';
 import uiModule from './ui.js';
 import sessionModule from './sessions.js';
-import chatRenderer from './chatRenderer.js';
+import chatRenderer, { watchControlStop } from './chatRenderer.js';
 import chatStream from './chatStream.js';
 import { addAITTSButton } from './tts-ai.js';
 import markdownModule from './markdown.js';
@@ -39,6 +39,7 @@ import * as emailInbox from './emailInbox.js?v=20260722emailfastindex1';
 import codeRunnerModule from './codeRunner.js';
 import { parseCommandInput } from './commandCatalog.js';
 import slashCommands, { initSlashCommands, isCommand, handleSlashCommand, handleSetupInput, handleSetupWizard, forkConversation } from './slashCommands.js';
+import { reviewRevision, reviewTurnHeaders } from './guidedReview.js';
 import createResearchSynapse from './researchSynapse.js';
 import { createStreamRenderer } from './streamingRenderer.js';
 import { wireArrowUpRecall, getUserMessagesFromChatHistory } from './composerArrowUpRecall.js?v=20260714promptrecall';
@@ -613,7 +614,9 @@ import {
   const _questionRevisions = new Map();
   let _sessionStateRestoreSeq = 0;
   const _bumpQuestionRevision = sid => _questionRevisions.set(sid, (_questionRevisions.get(sid) || 0) + 1);
-  const _sessionStateKey = (kind, sessionId) => `openclank-agent-${kind}-${sessionId}`;
+  const _sessionStateKey = (kind, sessionId) => (kind === 'permission' || kind === 'caption') && _inputOwner
+    ? `openclank-agent-${kind}-${_inputOwner}-${sessionId}`
+    : `openclank-agent-${kind}-${sessionId}`;
   function _storeSessionState(kind, sessionId, value) {
     if (!sessionId || !value) return;
     if (kind === 'question') _bumpQuestionRevision(sessionId);
@@ -626,6 +629,29 @@ import {
   function _readSessionState(kind, sessionId) {
     try { return JSON.parse(sessionStorage.getItem(_sessionStateKey(kind, sessionId)) || 'null'); }
     catch (_) { return null; }
+  }
+  // Store only the most recent run and its caption number, never the draft.
+  function _resumeCaption(sessionId, runId, previousCaption) {
+    const current = _activeStreams.get(sessionId) || _backgroundStreams.get(sessionId);
+    if (current?.caption != null && (!runId || current.runId === runId)) return current.caption;
+    const privateMode = uiModule.el('incognito-toggle')?.checked;
+    const saved = !privateMode && _readSessionState('caption', sessionId);
+    if (previousCaption == null && saved && (!runId || saved.runId === runId) && Number.isInteger(saved.caption)
+        && saved.caption >= 0 && saved.caption < 34) return saved.caption;
+    const caption = previousCaption ?? spinnerModule.chatCaptionIndex();
+    if (!privateMode) _storeSessionState('caption', sessionId, {runId, caption});
+    return caption;
+  }
+  function _closePermissionCard(sessionId, requestId, message) {
+    if (!requestId) return;
+    if (_readSessionState('permission', sessionId)?.request_id === requestId) {
+      _clearSessionState('permission', sessionId);
+    }
+    for (const card of document.querySelectorAll('#chat-history .permission-card[data-request-id]')) {
+      if (card.dataset.sessionId === sessionId && card.dataset.requestId === requestId) {
+        card.dismissPermission?.(message);
+      }
+    }
   }
   let _disposePlanFeedback = null;
   function _renderPlanDock(planState) {
@@ -686,16 +712,29 @@ import {
     const questionRevision = _questionRevisions.get(sessionId) || 0;
     _renderPlanDock(_readSessionState('plan', sessionId));
     const permission = _readSessionState('permission', sessionId);
-    // A stored question is history, not proof of a live native callback.
-    if (permission) chatRenderer.renderPermissionCard(permission, sessionId);
+    if (permission) chatRenderer.renderPermissionCard(permission, sessionId, { restored: true });
     try {
       const response = await fetch(`${API_BASE}/api/session/${encodeURIComponent(sessionId)}/mimo-state?refresh=true`, {
         credentials: 'same-origin',
       });
       if (!response.ok) return;
       const state = response.ok ? await response.json() : null;
-      if (seq !== _sessionStateRestoreSeq || sessionModule.getCurrentSessionId() !== sessionId ||
+      if (seq !== _sessionStateRestoreSeq || _inputOwner !== owner || sessionModule.getCurrentSessionId() !== sessionId ||
           sessionModule.getSessionNavigationToken() !== navToken) return;
+      if (!permission && !_readSessionState('permission', sessionId) && owner) {
+        // Older versions stored a single card under the chat ID alone. Read it
+        // after the authenticated session owner check and restore single-use decisions.
+        const legacyKey = `openclank-agent-permission-${sessionId}`;
+        try {
+          const legacy = JSON.parse(sessionStorage.getItem(legacyKey) || 'null');
+          if (legacy?.request_id && (!legacy.session_id || legacy.session_id === sessionId)) {
+            const migrated = { ...legacy, choices: [{ id: 'once' }, { id: 'reject' }], once_or_reject: true };
+            _storeSessionState('permission', sessionId, migrated);
+            sessionStorage.removeItem(legacyKey);
+            chatRenderer.renderPermissionCard(migrated, sessionId, { restored: true, onceOrReject: true });
+          }
+        } catch (_) {}
+      }
       if (state?.plan_state) _setStoredPlan(state.plan_state, sessionId);
       // An older readback cannot erase a question received/resolved meanwhile.
       if (state && (_questionRevisions.get(sessionId) || 0) === questionRevision) {
@@ -724,7 +763,12 @@ import {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(args), signal: AbortSignal.timeout(7000),
     });
-    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).detail || 'Actor input is unavailable.');
+    if (!response.ok) {
+      const detail = (await response.json().catch(() => ({}))).detail;
+      const error = new Error(detail || 'Actor input is unavailable.');
+      if (operation === 'steer' && response.status === 409) error.definiteInputPolicyRefusal = true;
+      throw error;
+    }
     return response.json();
   }
 
@@ -864,25 +908,50 @@ import {
     }
   }
 
-  // A detached run can be replaced before a delayed Stop or timeout fires.
-  // Send the identity received with the stream when present, so an old browser
-  // controller cannot cancel the session's newer run. Old servers and direct
-  // compare streams do not issue an identity, and retain the unheaded stop
-  // compatibility lane.
-  function _stopDetachedRun(sessionId) {
-    if (!sessionId) return;
-    const active = _activeStreams.get(sessionId);
-    const background = _backgroundStreams.get(sessionId);
-    const runId = (active && active.runId) || (background && background.runId) ||
-      _resumingStreams.get(sessionId) || '';
-    const headers = runId ? { 'X-Agent-Run-ID': runId } : undefined;
-    const scope = captureContinuityScope();
-    stopChatWork(API_BASE,sessionId,headers).catch(error => {
-      const selected = captureContinuityScope();
-      if (selected.account === scope.account && selected.authEpoch === scope.authEpoch && selected.chat === sessionId) {
-        uiModule.showError(error.message || 'Stop could not be confirmed.');
+  const _pendingChatStops = new Map();
+  const _resumedStopReaders = new Map();
+
+  function _stopDetachedRun(sessionId, headers) {
+    const existing = _pendingChatStops.get(sessionId);
+    if (existing) return existing;
+    const reader = _activeStreams.get(sessionId) || _backgroundStreams.get(sessionId);
+    const resumed = _resumedStopReaders.get(sessionId);
+    const resumedRunId = _resumingStreams.get(sessionId);
+    const stopAccount = _inputOwner, stopAuthEpoch = _codeEvidenceAuthEpoch;
+    const pending = (async () => {
+      // The original transport supplies the exact run identity.
+      if (!headers && reader && !reader.runId) await reader.admission;
+      if (!headers && resumed && !resumedRunId) await resumed.admission;
+      if (_inputOwner !== stopAccount || _codeEvidenceAuthEpoch !== stopAuthEpoch) {
+        throw new Error('The account changed while waiting for Stop.');
       }
-    });
+      const runId = reader?.runId || resumed?.runId || resumedRunId;
+      if (!headers && !runId) {
+        throw new Error('The Host has not confirmed which run to stop. Check the saved chat and try Stop again.');
+      }
+      await stopChatWork(API_BASE, sessionId, headers || { 'X-Agent-Run-ID':runId });
+      document.dispatchEvent(new CustomEvent('odysseus:chat-stop-confirmed', {detail:{
+        sessionId, runId:headers?.['X-Agent-Run-ID'] || runId || '',
+        workersOnly:headers?.['X-Chat-Stop-Scope'] === 'workers',
+      }}));
+      if (reader && (!headers || headers['X-Agent-Run-ID'] === reader.runId) &&
+          (_activeStreams.get(sessionId) === reader || _backgroundStreams.get(sessionId)?.abortCtrl === reader.abortCtrl)) {
+        reader.abortCtrl._reason = 'user-stop';
+        reader.abortCtrl.abort();
+        await reader.released;
+      }
+      if (resumed && (!headers || headers['X-Agent-Run-ID'] === resumed.runId) &&
+          _resumedStopReaders.get(sessionId) === resumed) {
+        resumed.controller.abort();
+        await resumed.released;
+      }
+    })();
+    _pendingChatStops.set(sessionId, pending);
+    const clear = () => {
+      if (_pendingChatStops.get(sessionId) === pending) _pendingChatStops.delete(sessionId);
+    };
+    pending.then(clear, clear);
+    return pending;
   }
 
   let _suggestionController = null;
@@ -994,7 +1063,7 @@ import {
       }
     }
     mountChatStopControl(document.getElementById('chat-stop-work'), {
-      base: () => API_BASE, capture:_durableInputScope, current:_durableInputScopeCurrent, showError:uiModule.showError,
+      base: () => API_BASE, capture:_durableInputScope, current:_durableInputScopeCurrent, showError:uiModule.showError, stop:_stopDetachedRun,
     });
     _wireInputQueuePreference();
     _wireThinkingSelector();
@@ -1050,6 +1119,14 @@ import {
       if (!current || (current.request_id !== detail.requestId &&
           (detail.kind !== 'question' || current.native_request_id !== detail.requestId))) return;
       _clearSessionState(detail.kind, detail.sessionId);
+    });
+    document.addEventListener('odysseus:chat-stop-confirmed', (event) => {
+      const { sessionId, runId, workersOnly } = event.detail || {};
+      if (workersOnly || !sessionId || !runId) return;
+      const pending = _readSessionState('permission', sessionId);
+      if (pending?.approval_run_id === runId) {
+        _closePermissionCard(sessionId, pending.request_id, 'The turn was stopped.');
+      }
     });
     // Wire the slash-command autocomplete popup on the chat composer. The
     // dispatcher already handles the typed command — this just surfaces the
@@ -1554,7 +1631,10 @@ import {
 
   function _updateComposerQueue(panel) {
     const count = panel.lastElementChild.childElementCount;
-    panel.firstElementChild.textContent = `${count} pending follow-up${count === 1 ? '' : 's'}`;
+    const attention = panel.lastElementChild.querySelector('[data-delivery-state="unavailable"]');
+    panel.firstElementChild.textContent = attention
+      ? 'Delivery needs attention'
+      : `${count} pending follow-up${count === 1 ? '' : 's'}`;
     panel.hidden = count === 0;
   }
 
@@ -1598,6 +1678,7 @@ import {
     if (!panel) return;
     const rows = panel.lastElementChild;
     if (pending && card.parentElement !== rows) rows.append(card);
+    if (pending && receipt.deliveryState === 'unavailable') panel.open = true;
     if (!pending && card.parentElement === rows) document.getElementById('chat-history')?.append(card);
     _updateComposerQueue(panel);
   }
@@ -1748,6 +1829,7 @@ import {
       if (plainMain && request.mode === 'after-turn') {
         const body = {requestID:request.requestID,text:request.text,uploadIDs:request.uploadIDs,turnPolicy:request.turnPolicy,
           ...(request.modelOptions && {modelOptions:request.modelOptions}),
+          ...(request.reviewRevision !== undefined && {reviewRevision:request.reviewRevision}),
           ...(request.routeId !== undefined && {routeId:request.routeId}),
           ...(request.workspaceId !== undefined && {workspaceId:request.workspaceId})};
         attemptedHost = true;
@@ -2006,6 +2088,7 @@ import {
     const draftVersion = _composerDraftVersion;
     const thinkingEpoch = _thinkingLoadEpoch;
     const turnPolicy = _captureTurnPolicy();
+    const expectedReviewRevision = reviewRevision(chatID);
     const routeId = sessionModule.getCurrentRoute()?.model_route_id || '';
     const workspaceId = sessionModule.getSessions().find(row => row.id === chatID)?.workspace_id || '';
     const rootOperationID = _activeStreams.get(chatID)?.runId || _resumingStreams.get(chatID) || '';
@@ -2037,6 +2120,7 @@ import {
         previous.receipt.chatID === chatID && previous.receipt.mode === mode && previous.receipt.text === text;
       const receipt = retry ? previous.receipt : inputDelivery.saveReceipt(localStorage, {
         owner, chatID, requestID, text, uploadIDs, mode, turnPolicy, routeId, workspaceId, rootOperationID,
+        ...(expectedReviewRevision !== undefined ? {reviewRevision:expectedReviewRevision} : {}),
         ...(modelOptions ? { modelOptions } : {}),
         state: 'persisted', deliveryState: 'unknown',
       });
@@ -2056,6 +2140,7 @@ import {
 
   export function queueStreamingComposerRequest({forceAfterTurn = false} = {}) {
     const selectedChat = sessionModule.getCurrentSessionId();
+    if (_pendingChatStops.has(selectedChat) && !forceAfterTurn) return false;
     const active = isStreaming || (selectedChat && hasActiveStream(selectedChat));
     const submitting = [...submittingDrafts.values()].some(_durableInputScopeCurrent);
     if (!active && !watchedFollowups.size && !submitting && !unconfirmedDraft) return false;
@@ -2083,7 +2168,14 @@ import {
       if (!command.arguments.trim() && !fileHandlerModule.getPendingCount?.()) return true;
       forceAfterTurn = true;
     }
-    if (window.__odysseusGetChatMode?.() === 'plan') forceAfterTurn = true;
+    const reviewCommand = ['vibe-check', 'host:vibe-check'].includes(command?.name);
+    if (reviewCommand && /(^|\s)(?:--help|-h)(?:\s|$)/.test(command.arguments)) {
+      uiModule.showToast('/vibe-check [topic]', 2000);
+      return true;
+    }
+    if (window.__odysseusGetChatMode?.() === 'plan' || reviewRevision(selectedChat) !== undefined || reviewCommand) {
+      forceAfterTurn = true;
+    }
     void _submitStreamingReceipt(forceAfterTurn || !active || _inputQueueEnabled ? 'after-turn' : 'steer');
     return true;
   }
@@ -2091,7 +2183,7 @@ import {
   /**
    * Handle chat form submission
    */
-export async function handleChatSubmit(e, replacement = null, uiExplanation = false, buddySelection = '') {
+export async function handleChatSubmit(e, replacement = null, uiExplanation = false, buddySelection = '', onBuddyAccepted = null) {
     const appearanceOwner = _inputOwner, appearanceAuthEpoch = _codeEvidenceAuthEpoch;
     const appearanceNavigation = sessionModule.getSessionNavigationToken();
     let chatMode = uiExplanation ? 'chat' : (window.__odysseusGetChatMode?.() || 'agent');
@@ -2100,6 +2192,20 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
     const attentionScope = captureContinuityScope(), attentionAuthEpoch = _codeEvidenceAuthEpoch;
     const attentionPendingChat = !!sessionModule.hasPendingChat?.();
     e.preventDefault();
+    const stoppingChat = sessionModule.getCurrentSessionId();
+    const pendingStop = _pendingChatStops.get(stoppingChat);
+    if (pendingStop) {
+      const input = uiModule.el('message');
+      if (!input?.value.trim() && !fileHandlerModule.getPendingCount?.()) return;
+      const draftVersion = _composerDraftVersion;
+      const draftText = input.value;
+      try { await pendingStop; }
+      catch { return; } // Stop reports the error and preserves the draft.
+      if (sessionModule.getCurrentSessionId() !== stoppingChat ||
+          sessionModule.getSessionNavigationToken() !== appearanceNavigation ||
+          _inputOwner !== appearanceOwner || _codeEvidenceAuthEpoch !== appearanceAuthEpoch ||
+          _composerDraftVersion !== draftVersion || input.value !== draftText) return;
+    }
     if (_replacementActive && (!replacement || replacement.reservation !== _replacementActive)) return;
     // A replacement is an exact, caller-owned attempt; never turn it into a
     // Stop, compare action, queued send, or a later ordinary composer send.
@@ -2135,115 +2241,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
         _researchingStreamIds.delete(_cancelSid);
         _clearResearchTimer();
       }
-      abortCurrentRequest(true);  // explicit user Stop → also cancel the detached server run
-
-      // Clean up any running agent thread nodes (stop wave animation, remove "running" state)
-      document.querySelectorAll('.agent-thread-node.running').forEach(node => {
-        if (node._waveInterval) { clearInterval(node._waveInterval); node._waveInterval = null; }
-        if (node._elapsedTicker) { clearInterval(node._elapsedTicker); node._elapsedTicker = null; }
-        node.classList.remove('running');
-        const wave = node.querySelector('.agent-thread-wave');
-        if (wave) wave.textContent = '';
-        const icon = node.querySelector('.agent-thread-icon');
-        if (icon) icon.textContent = '\u25A0'; // stop square
-        const statusEl = node.querySelector('.agent-thread-status');
-        if (!statusEl) {
-          const header = node.querySelector('.agent-thread-header');
-          if (header) {
-            const s = document.createElement('span');
-            s.className = 'agent-thread-status';
-            s.textContent = 'stopped';
-            header.appendChild(s);
-          }
-        }
-      });
-      document.querySelectorAll('.agent-thread.streaming').forEach(t => t.classList.remove('streaming'));
-
-      // Clean up any thinking spinners
-      document.querySelectorAll('.agent-thinking-dots').forEach(el => {
-        if (el._spinner) el._spinner.destroy();
-        el.remove();
-      });
-      // No text accumulated — remove the empty holder with spinner
-      if (currentHolder && !currentAccumulated) {
-        if (currentSpinner) { currentSpinner.destroy(); currentSpinner = null; }
-        // Empty cancel — keep the assistant bubble around with a "Cancelled
-        // by user" indicator and persist a placeholder server-side so the
-        // turn survives a refresh instead of vanishing without a trace.
-        _renderCancelledBubble(currentHolder);
-        currentHolder = null;
-        updateSubmitButton('idle', submitBtn);
-        const messageInput = uiModule.el('message');
-        if (messageInput) messageInput.disabled = false;
-        currentAccumulated = '';
-        _refreshComposerQueue();
-        return;
-      }
-      // Render whatever was accumulated so far
-      if (currentHolder && currentAccumulated) {
-        // Store accumulated in a closure variable before it gets cleared
-        const stoppedContent = currentAccumulated;
-        
-        // Store raw content in dataset for consistency with other messages
-        currentHolder.dataset.raw = stoppedContent;
-        
-        currentHolder.querySelector('.body').innerHTML = markdownModule.processWithThinking(
-          markdownModule.squashOutsideCode(stoppedContent)
-        );
-        
-        // Highlight code blocks
-        if (window.odysseusHighlight) window.odysseusHighlight.highlightAll(currentHolder);
-        
-        // Add the stopped indicator with continue button
-        const stoppedIndicator = document.createElement('div');
-        stoppedIndicator.className = 'stopped-indicator';
-        const stoppedLabel = document.createElement('span');
-        stoppedLabel.textContent = '[Message interrupted]';
-        stoppedIndicator.appendChild(stoppedLabel);
-        const continueBtn = document.createElement('button');
-        continueBtn.className = 'continue-btn';
-        continueBtn.title = 'Continue';
-        continueBtn.textContent = '\u25B8';
-        const _stoppedHolder = currentHolder; // capture before it gets cleared
-        continueBtn.addEventListener('click', () => {
-          stoppedIndicator.remove();
-          _hideUserBubble = true;
-          _pendingContinue = _stoppedHolder;
-          const cutoff = stoppedContent;
-          const msgInput = uiModule.el('message');
-          if (msgInput) {
-            msgInput.value = 'Your previous response was interrupted. It ended with:\n\n' + cutoff.slice(-500) + '\n\nDo NOT repeat what you already said. Continue exactly from where you were cut off.';
-            const sb = document.querySelector('.send-btn');
-            if (sb) sb.click();
-          }
-        });
-        stoppedIndicator.appendChild(continueBtn);
-        currentHolder.querySelector('.body').appendChild(stoppedIndicator);
-
-        // Tell server to mark this message as stopped
-        const _sid = sessionModule.getCurrentSessionId();
-        if (_sid) fetch(`${API_BASE}/api/session/${_sid}/mark-stopped`, { method: 'POST' }).catch(e => console.warn('mark-stopped failed:', e));
-
-        // Add footer with copy/regen if not already present
-        if (!currentHolder.querySelector('.msg-footer')) {
-          currentHolder.dataset.raw = stoppedContent;
-          currentHolder.appendChild(createMsgFooter(currentHolder));
-        }
-
-        uiModule.scrollHistory();
-      }
-      
-      // Reset button state
-      updateSubmitButton('idle', submitBtn);
-      
-      // Re-enable message input
-      const messageInput = uiModule.el('message');
-      if (messageInput) messageInput.disabled = false;
-      
-      // Clear tracking variables
-      currentAccumulated = '';
-      currentHolder = null;
-
+      void abortCurrentRequest(true);
       return;
     }
 
@@ -2524,7 +2522,9 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
     let spinner = null;
     let dispatchStarted = false;
     let originalRunId = '';
+    const caption = spinnerModule.chatCaptionIndex();
     let activeReader = null;
+    let resolveStopAdmission, resolveStopReader;
     let replaySettled = null;
     let clientTurnId = '';
     let timedOut = false;
@@ -2568,66 +2568,6 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
     let timeoutId = null;
     let responseTimeoutCleared = false;
     let clearResponseTimeout = () => {};
-    let stopWaitCopy = null;
-    const clearFirstTokenWaitTimers = () => {
-      stopWaitCopy?.();
-      stopWaitCopy = null;
-    };
-    const scheduleFirstTokenWaitMessages = () => {
-      clearFirstTokenWaitTimers();
-      const indicator = spinner?.element;
-      if (!indicator) return;
-      const waitingSpinner = spinner;
-      const count = 34;
-      let index = Math.floor(Math.random() * count);
-      let lastPhrase;
-      let detailsOpen = false;
-      const showTransfer = open => {
-        detailsOpen = open;
-        waitingSpinner.updateMessage(open ? indicator.title : lastPhrase);
-      };
-      const showDetails = () => showTransfer(true);
-      const hideDetails = () => showTransfer(false);
-      const toggleDetails = event => {
-        if (event.pointerType === 'touch') showTransfer(!detailsOpen);
-      };
-      const showNext = () => {
-        const strings = window.openClankI18n;
-        const key = 'chat.waiting.' + String(index + 1).padStart(2, '0');
-        const phrase = strings?.key(key);
-        const status = strings?.t(streamPhase) || streamPhase;
-        indicator.title = status;
-        indicator.setAttribute('aria-label', status);
-        lastPhrase = phrase && phrase !== key ? phrase : status;
-        waitingSpinner.updateMessage(detailsOpen ? status : lastPhrase);
-        index = (index + 1) % count;
-      };
-      const whitespace = indicator.style.whiteSpace;
-      indicator.style.whiteSpace = 'pre-wrap';
-      indicator.setAttribute('role', 'img');
-      indicator.tabIndex = 0;
-      indicator.addEventListener("mouseenter", showDetails);
-      indicator.addEventListener("mouseleave", hideDetails);
-      indicator.addEventListener("focus", showDetails);
-      indicator.addEventListener("blur", hideDetails);
-      indicator.addEventListener("pointerup", toggleDetails);
-      showNext();
-      const timer = setInterval(showNext, 6000);
-      stopWaitCopy = () => {
-        clearInterval(timer);
-        indicator.removeAttribute('role');
-        indicator.removeAttribute('aria-label');
-        indicator.removeAttribute('title');
-        indicator.removeAttribute('tabindex');
-        indicator.removeEventListener('mouseenter', showDetails);
-        indicator.removeEventListener('mouseleave', hideDetails);
-        indicator.removeEventListener('focus', showDetails);
-        indicator.removeEventListener('blur', hideDetails);
-        indicator.removeEventListener('pointerup', toggleDetails);
-        indicator.style.whiteSpace = whitespace;
-        if (detailsOpen || waitingSpinner.message === lastPhrase) waitingSpinner.updateMessage(streamPhase);
-      };
-    };
     const clearProcessingProbe = () => {
       if (processingProbeTimer) {
         clearTimeout(processingProbeTimer);
@@ -3015,6 +2955,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
         // Track holder globally so stop button can access it
         currentHolder = holder;
         activeReader = {
+          caption,
           owner: _sendCapture.owner,
           authEpoch: appearanceAuthEpoch,
           abortCtrl,
@@ -3023,6 +2964,8 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
           startedAt: Date.now(),
           lastActivity: Date.now(),
           runId: '',
+        admission: new Promise(resolve => { resolveStopAdmission = resolve; }),
+        released: new Promise(resolve => { resolveStopReader = resolve; }),
         };
         _activeStreams.set(streamSessionId, activeReader);
         _syncForegroundStreamGlobals();
@@ -3054,7 +2997,8 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
         holder.style.position = 'relative';
       
         // Create spinner
-        spinner = spinnerModule.create('Initializing', 'right', 'wave');
+        holder._waitingCaption = caption;
+        spinner = spinnerModule.createChat('Initializing', 'right', 'wave', caption);
         currentSpinner = spinner;
         const bodyDiv = holder.querySelector('.body');
         bodyDiv.appendChild(spinner.createElement());
@@ -3063,10 +3007,8 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
         // Update spinner message based on mode
         if (el('web-toggle').checked && !_isAgent) {
         spinner.updateMessage('Searching web with ' + (searchModule ? searchModule.getProviderLabel() : 'SearXNG'));
-        setTimeout(() => spinner.updateMessage('Processing results'), 1500);
         } else if (!uiExplanation && el('research-toggle').checked) {
         spinner.updateMessage('Researching');
-        setTimeout(() => spinner.updateMessage('Analyzing sources'), 1500);
         } else {
         spinner.updateMessage('Preparing turn');
         }
@@ -3121,7 +3063,6 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
         dispatchStarted = true;
         streamPhase = 'Submitting turn to Host';
         spinner?.updateMessage(streamPhase);
-        scheduleFirstTokenWaitMessages();
         admissionTimeout = setTimeout(() => {
           if (!abortCtrl.signal.aborted) {
             abortCtrl._reason = 'admission-timeout';
@@ -3131,7 +3072,8 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
         res = await fetch(`${API_BASE}/api/chat_stream`, {
           method: 'POST',
           body: fd,
-          headers: { 'X-Tz-Offset': String(_tzOffsetMin), 'X-Tz-Name': _tzName, ...(clientTurnId ? {'X-Client-Turn-ID':clientTurnId} : {}) },
+          headers: { 'X-Tz-Offset': String(_tzOffsetMin), 'X-Tz-Name': _tzName,
+            ...reviewTurnHeaders(streamSessionId, !!replacement), ...(clientTurnId ? {'X-Client-Turn-ID':clientTurnId} : {}) },
           signal: abortCtrl.signal
         });
       } catch (error) {
@@ -3150,13 +3092,14 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
       clearTimeout(admissionTimeout);
       if (res.ok) {
         admissionAccepted = true;
+        if (uiExplanation) onBuddyAccepted?.();
         commitAssistantContext(helpClaim);
         streamPhase = 'Waiting for first output';
         spinner?.updateMessage(streamPhase);
-        scheduleFirstTokenWaitMessages();
       }
       const runId = res.headers.get('X-Agent-Run-ID') || '';
       originalRunId = runId;
+      if (res.ok && !_sendCapture.privateMode) _storeSessionState('caption', streamSessionId, {runId, caption});
       if (runId) {
         if (activeReader) {
           activeReader.runId = runId;
@@ -3165,6 +3108,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
         const background = _backgroundStreams.get(streamSessionId);
         if (background?.abortCtrl === abortCtrl) background.runId = runId;
       }
+      resolveStopAdmission?.();
       _sendPerf.mark('chat_stream_headers');
       _sendPerf.report('headers_received');
       
@@ -3179,7 +3123,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
         // Only these admission errors prove the Host rejected the turn
         // before context persistence. A status code alone cannot prove it.
         const rejectedBeforeSave = !runId && (detail?.turn_admission === 'rejected_before_save'
-          || (res.status < 500 && ['selection_invalid','agent_disabled'].includes(detail?.code)));
+          || (res.status < 500 && ['selection_invalid','agent_disabled','review_conflict'].includes(detail?.code)));
         if (rejectedBeforeSave) {
           recoverRejectedSend();
           if (originalSendSelected()) {
@@ -3358,7 +3302,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
         _thinkMsg.className = 'msg msg-ai agent-thinking-dots';
         const _thinkBody = document.createElement('div');
         _thinkBody.className = 'body';
-        const _ts = spinnerModule.create(label || 'Thinking', 'right', 'wave');
+        const _ts = spinnerModule.createChat(label || 'Thinking', 'right', 'wave', caption);
         _thinkBody.appendChild(_ts.createElement());
         _ts.start(120);
         _thinkMsg._spinner = _ts;
@@ -3527,13 +3471,14 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
 
       let _nextIsError = false;
       let _streamSawDone = false;
+    let permissionRequestId = '';
       let _streamTerminalError = null;
       let _firstVisibleOutputSeen = false;
       const markFirstVisibleOutput = () => {
         if (_firstVisibleOutputSeen) return;
         _firstVisibleOutputSeen = true;
         streamPhase = 'Receiving response';
-        clearFirstTokenWaitTimers();
+        spinner?.updateMessage(streamPhase);
       };
 
       // The terminal SSE frame is authoritative. Detached subscribers can
@@ -3567,6 +3512,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
             // On first transition to background, store state in map
             if (_isBg && !_backgroundStreams.has(streamSessionId)) {
               _backgroundStreams.set(streamSessionId, {
+                caption,
                 status: 'running',
                 accumulated: accumulated,
                 sourcesHtml: _sourcesHtml,
@@ -3583,6 +3529,9 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
 
             if (data === '[DONE]') {
               _streamSawDone = true;
+              if (_inputOwner === _sendCapture.owner) {
+                _closePermissionCard(streamSessionId, permissionRequestId, 'The turn has ended.');
+              }
               if (!_isBg && streamSessionId === sessionModule.getCurrentSessionId()) void restoreSessionState(streamSessionId);
               // Always update background map if entry exists (even if user switched back)
               var bgDone = _backgroundStreams.get(streamSessionId);
@@ -3680,6 +3629,9 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
               if (isTerminalStreamFrame(json, _nextIsError ? 'error' : '')) {
                 _nextIsError = false;
                 _streamTerminalError = createTerminalStreamError(json);
+                if (_inputOwner === _sendCapture.owner) {
+                  _closePermissionCard(streamSessionId, permissionRequestId, 'The turn has ended.');
+                }
                 if (json.message_id && holder) holder.dataset.dbId = String(json.message_id);
                 console.error('Stream error:', _streamTerminalError.message);
                 if (spinner && spinner.element) spinner.destroy();
@@ -3689,7 +3641,6 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
               if (json.delta || json.type === 'agent_prep' || json.type === 'generated_image' || json.type === 'tool_start' || json.type === 'tool_output' || json.type === 'tool_progress' || json.type === 'agent_step' || json.type === 'loop_breaker_triggered' || json.type === 'intent_nudge_exhausted' || json.type === 'doc_stream_open' || json.type === 'doc_stream_delta' || json.type === 'research_progress') {
                 clearResponseTimeout();
                 clearProcessingProbe();
-                clearFirstTokenWaitTimers();
               }
               if (json.type === 'generated_image') {
                 _rememberGeneratedImage(json);
@@ -4042,7 +3993,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
                   } else if (rp.phase === 'writing') {
                     spinner.updateMessage(`Writing report · ${rp.total_sources || 0} sources`);
                   } else if (rp.phase === 'error') {
-                    spinner.updateMessage(rp.message || 'Search error');
+                    spinner.showError(rp.message || 'Search error');
                   }
                 }
               } else if (json.type === 'research_sources') {
@@ -4348,6 +4299,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
 
               } else if (json.type === 'tool_start') {
                 if (_isBg) continue;
+                if (/^(?:lifetools_.+_)?(?:inspect|control)_desktop$/i.test(json.tool || '')) watchControlStop(undefined, 15);
                 _cancelThinkingTimer();
                 _removeThinkingSpinner();
                 // Force-close thinking if still open — tools are real content, not thinking
@@ -4420,11 +4372,11 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
                 }
                 threadWrap.classList.add('streaming');
                 lastToolThread = threadWrap;
-                const toolLabel = _toolLabels[json.tool.toLowerCase()] || json.tool;
+                const toolLabel = json.action_description || _toolLabels[json.tool.toLowerCase()] || json.tool;
                 const toolIcon = _toolIcons[json.tool.toLowerCase()] || '\u25B6';
                 const node = document.createElement('div')
                 node.className = 'agent-thread-node running';
-                const cmdHtml = cmd ? `<pre class="agent-thread-cmd">${esc(cmd)}</pre>` : '';
+                const cmdHtml = cmd && cmd !== json.action_description ? `<pre class="agent-thread-cmd">${esc(cmd)}</pre>` : '';
                 node.innerHTML = `<div class="agent-thread-dot"></div><div class="agent-thread-header"><span class="agent-thread-icon">${toolIcon}</span><span class="agent-thread-tool">${esc(toolLabel)}</span><span class="agent-thread-wave">▁▂▃</span></div><div class="agent-thread-content">${cmdHtml}</div>`;
                 // Expand/collapse via delegated click handler (init at module bottom).
                 threadWrap.appendChild(node);
@@ -4542,7 +4494,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
                   }
                   // For file edits the "command" is the raw JSON args — redundant
                   // next to the diff, so hide it when we have a diff to show.
-                  const cmdHtml2 = (cmd && !(json.diff && json.diff.text)) ? `<pre class="agent-thread-cmd">${esc(cmd)}</pre>` : '';
+                  const cmdHtml2 = (cmd && cmd !== json.action_description && !(json.diff && json.diff.text)) ? `<pre class="agent-thread-cmd">${esc(cmd)}</pre>` : '';
                   // Preserve the user's .open choice across the innerHTML
                   // rewrite \u2014 otherwise expanding a running tool collapses
                   // it as soon as the result lands, forcing the user to
@@ -4550,7 +4502,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
                   // bottom of file) so no per-node listener needed.
                   const _wasOpen = outNode.classList.contains('open');
                   outNode.className = 'agent-thread-node' + (ok ? '' : ' error') + (_wasOpen ? ' open' : '');
-                  outNode.innerHTML = `<div class="agent-thread-dot"></div><div class="agent-thread-header"><span class="agent-thread-icon">${ok ? '\u2713' : '\u2717'}</span><span class="agent-thread-tool">${esc(json.tool)}</span><span class="agent-thread-status">${ok ? 'done' : 'failed'}</span><span class="agent-thread-chevron">\u25B6</span></div><div class="agent-thread-content">${cmdHtml2}${outHtml}${diffHtml}</div>`;
+                  outNode.innerHTML = `<div class="agent-thread-dot"></div><div class="agent-thread-header"><span class="agent-thread-icon">${ok ? '\u2713' : '\u2717'}</span><span class="agent-thread-tool">${esc(json.action_description || json.tool)}</span><span class="agent-thread-status">${ok ? 'done' : 'failed'}</span><span class="agent-thread-chevron">\u25B6</span></div><div class="agent-thread-content">${cmdHtml2}${outHtml}${diffHtml}</div>`;
                   const resultButton=mediaResultButton(json.data);
                   if(resultButton)outNode.querySelector('.agent-thread-content')?.appendChild(resultButton);
                   const capturedResource=capturedResourceButton(json.data);
@@ -4713,7 +4665,9 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
                 chatRenderer.renderAskUserCard(json.data || {});
 
               } else if (json.type === 'permission_request') {
-                _storeSessionState('permission', streamSessionId, json.data || {});
+                if (_inputOwner !== _sendCapture.owner) continue;
+                permissionRequestId = json.data?.request_id || '';
+                _storeSessionState('permission', streamSessionId, { ...json.data, approval_run_id: runId });
                 document.dispatchEvent(new CustomEvent('odysseus:permission-pending', { detail: { sessionId: streamSessionId, payload: json.data || {} } }));
                 if (attentionStreamScope && _inputOwner === attentionStreamScope.account && _codeEvidenceAuthEpoch === attentionAuthEpoch)
                   publishLiveAttention(attentionStreamScope, 'permission', streamSessionId, json.data || {});
@@ -4723,16 +4677,6 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
                 _cancelThinkingTimer();
                 _removeThinkingSpinner();
                 chatRenderer.renderPermissionCard(json.data || {}, streamSessionId);
-
-              } else if (json.type === 'sudo_password_request') {
-                // Second prompt of an approved destructive command: the exact
-                // command was already cleared; this only collects the password.
-                const sudoData = Object.assign({}, json.data || {}, { sudo_password: true });
-                _storeSessionState('permission', streamSessionId, sudoData);
-                if (_isBg) continue;
-                _cancelThinkingTimer();
-                _removeThinkingSpinner();
-                chatRenderer.renderPermissionCard(sudoData, streamSessionId);
 
               } else if (json.type === 'plan_update') {
                 // Agent wrote back to the plan (ticked a step / revised). Update
@@ -4795,7 +4739,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
                 if (spinner && spinner.element) spinner.destroy();
                 // Show spinner while waiting for text (skip for research — has its own progress)
                 if (!_researchingStreamIds.has(streamSessionId)) {
-                  spinner = spinnerModule.create('Generating response', 'right', 'wave');
+                  spinner = spinnerModule.createChat('Generating response', 'right', 'wave', caption);
                   newBody.appendChild(spinner.createElement());
                   spinner.start();
                 }
@@ -5284,7 +5228,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
           }
 
           // But just in case the stop button didn't render it, render it here
-          if (holder && accumulated && !currentHolder && !holder.querySelector('.stopped-indicator')) {
+          if (holder && accumulated && !holder.querySelector('.stopped-indicator')) {
             holder.dataset.raw = accumulated;
             holder.querySelector('.body').innerHTML = markdownModule.processWithThinking(
               markdownModule.squashOutsideCode(accumulated)
@@ -5315,10 +5259,6 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
             });
             stoppedIndicator.appendChild(continueBtn);
             holder.querySelector('.body').appendChild(stoppedIndicator);
-
-            // Tell server to mark this message as stopped
-            const _sid2 = sessionModule.getCurrentSessionId();
-            if (_sid2) fetch(`${API_BASE}/api/session/${_sid2}/mark-stopped`, { method: 'POST' }).catch(e => console.warn('mark-stopped failed:', e));
 
             if (!holder.querySelector('.msg-footer')) {
               holder.appendChild(createMsgFooter(holder));
@@ -5364,7 +5304,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
       clearTimeout(admissionTimeout);
       clearResponseTimeout();
       clearProcessingProbe();
-      clearFirstTokenWaitTimers();
+      resolveStopAdmission?.();
       const currentEntry = _activeStreams.get(streamSessionId);
       const ownsSession = !currentEntry || currentEntry === activeReader;
       if (currentEntry && ownsSession) _activeStreams.delete(streamSessionId);
@@ -5373,6 +5313,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
       // Streaming done — let screen readers announce the settled response.
       const _chatLogDone = document.getElementById('chat-history');
       const ownsVisibleLog = ownsSession && sessionModule.getCurrentSessionId() === streamSessionId && !_getForegroundStreamState();
+      resolveStopReader?.();
       if (ownsVisibleLog && _chatLogDone) _chatLogDone.setAttribute('aria-busy', 'false');
       // Any tool card still "running" at stream end never got its
       // tool_output (abort, error, dropped event). Stop its animation
@@ -5498,21 +5439,18 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
   // defeating the whole point. Only the Stop button cancels the server run.
   export function abortCurrentRequest(stopServer = false) {
     const active = _getForegroundStreamState();
-    const abortCtrl = active ? active.abortCtrl : currentAbort;
-    if (abortCtrl) {
-      abortCtrl.abort();
-      // Don't set to null here - let catch block handle it
+    if (!stopServer) {
+      (active?.abortCtrl || currentAbort)?.abort();
+      return;
     }
-    if (stopServer) {
-      try {
-        const _sid = (sessionModule && sessionModule.getCurrentSessionId && sessionModule.getCurrentSessionId())
-          || _streamSessionId
-          || (window.sessionModule && window.sessionModule.getCurrentSessionId && window.sessionModule.getCurrentSessionId());
-        if (_sid) {
-          _stopDetachedRun(_sid);
-        }
-      } catch (_) {}
-    }
+    const scope = captureContinuityScope();
+    if (!scope.chat) return;
+    return _stopDetachedRun(scope.chat).catch(error => {
+      const selected = captureContinuityScope();
+      if (selected.account === scope.account && selected.authEpoch === scope.authEpoch && selected.chat === scope.chat) {
+        uiModule.showError(error.message || 'Stop could not be confirmed.');
+      }
+    });
   }
 
   // A lost response to POST leaves both admission and persistence uncertain.
@@ -5736,14 +5674,9 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
         busy(true);
         status.textContent = 'Waiting for the Host to acknowledge Stop…';
         try {
-          const result = await fetch(`${API_BASE}/api/chat/stop/${encodeURIComponent(sessionId)}`, {
-            method:'POST', credentials:'same-origin', headers:{'X-Agent-Run-ID':runId}, signal:AbortSignal.timeout(10_000),
-          });
-          const receipt = await result.json();
+          await _stopDetachedRun(sessionId, {'X-Agent-Run-ID':runId});
           if (!current()) return;
-          status.textContent = result.ok && receipt.run_id === runId && receipt.stopped === true
-            ? 'The Host acknowledged Stop. Reconnect to check the original outcome.'
-            : 'The Host could not confirm Stop for the original run.';
+          status.textContent = 'The Host acknowledged Stop. Reconnect to check the original outcome.';
         } catch {
           if (current()) status.textContent = 'Stop acknowledgement is unavailable. Check the original run.';
         } finally {
@@ -5893,14 +5826,9 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
     _removeStallBanner();
   }
 
-  /** Show a "Cancelled by user" record in `holder` and persist an empty
-   *  assistant placeholder server-side so the turn survives a refresh.
-   *  Called from both abort paths when no tokens had streamed yet. */
+  /** Show cancellation on the original assistant bubble. */
   function _renderCancelledBubble(holder) {
     if (!holder) return;
-    // The Stop click path and the aborted fetch catch can both reach this
-    // helper. Make the DOM marker and persistence write idempotent so one
-    // user action cannot create duplicate cancelled assistant rows.
     if (holder.dataset.cancelledByUser === 'true') return;
     holder.dataset.cancelledByUser = 'true';
     holder.dataset.raw = '';
@@ -5919,33 +5847,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
     if (typeof createMsgFooter === 'function' && !holder.querySelector('.msg-footer')) {
       holder.appendChild(createMsgFooter(holder));
     }
-    // Persist as an assistant message with stopped+cancelled metadata so the
-    // chat-history loader renders the same indicator after a refresh.
-    // Include the model name so the bubble header still shows which model
-    // was running when the user hit Stop.
-    const sid = sessionModule.getCurrentSessionId();
-    if (sid) {
-      let modelName = '';
-      try { modelName = sessionModule.getCurrentModel?.() || ''; } catch {}
-      // Fallback: pull from the holder's existing meta (the streaming
-      // placeholder usually has the model set in the header already).
-      if (!modelName) {
-        modelName = holder.dataset.model
-          || holder.querySelector('.msg-header .msg-model')?.textContent
-          || '';
-      }
-      fetch(`${API_BASE}/api/session/${sid}/inject_messages`, {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [{
-            role: 'assistant',
-            content: '',
-            metadata: { stopped: true, cancelled: true, model: modelName },
-          }],
-        }),
-      }).catch(() => {});
-    }
+
   }
 
   /**
@@ -5961,6 +5863,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
     }
     // Store background stream state
     _backgroundStreams.set(sessionId, {
+      caption: active.caption,
       status: 'running',
       accumulated: currentAccumulated,
       sourcesHtml: '',
@@ -6015,11 +5918,24 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
       && sessionModule.getSessionNavigationToken() === navigation && _codeEvidenceAuthEpoch === attentionAuthEpoch
       && (!expectedRunId || _durableInputScopeCurrent(originalScope));
     const reconnectController = new AbortController();
+    let resolveResumeAdmission, resolveResumeRelease;
+    const resumedStop = {
+      controller:reconnectController,
+      runId:expectedRunId,
+      admission:new Promise(resolve => { resolveResumeAdmission = resolve; }),
+      released:new Promise(resolve => { resolveResumeRelease = resolve; }),
+    };
+    _resumedStopReaders.set(sessionId, resumedStop);
     const leave = () => reconnectController.abort();
     document.addEventListener('odysseus:session-selected', leave, {once:true});
     const release = () => {
       document.removeEventListener('odysseus:session-selected', leave);
-      _resumingStreams.delete(sessionId);
+      if (_resumedStopReaders.get(sessionId) === resumedStop) {
+        _resumedStopReaders.delete(sessionId);
+        _resumingStreams.delete(sessionId);
+      }
+      resolveResumeAdmission();
+      resolveResumeRelease();
     };
     const reconnectTimeout = setTimeout(() => reconnectController.abort(), 10_000);
     let res;
@@ -6040,6 +5956,8 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
       return false;
     }
     _resumingStreams.set(sessionId, resumedId);
+    resumedStop.runId = resumedId;
+    resolveResumeAdmission();
 
     const box = document.getElementById('chat-history');
     if (!box) {
@@ -6065,8 +5983,15 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
     if (replaceHolder?.parentElement === box) replaceHolder.replaceWith(holder);
     else box.appendChild(holder);
 
-    const spinner = spinnerModule.create('Generating response...', 'right');
+    holder._waitingCaption = _resumeCaption(sessionId, resumedId, replaceHolder?._waitingCaption);
+    const spinner = spinnerModule.createChat('Generating response...', 'right', 'wave', holder._waitingCaption);
     holder.querySelector('.body').appendChild(spinner.createElement());
+    const thinkingStatus = document.createElement('p');
+    thinkingStatus.className = 'resume-thinking-status';
+    thinkingStatus.setAttribute('role', 'status');
+    thinkingStatus.textContent = 'Thinking…';
+    thinkingStatus.hidden = true;
+    contentDiv.after(thinkingStatus);
     spinner.start();
     uiModule.scrollHistory();
 
@@ -6077,6 +6002,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
     let docFenceOpened = false;
     let gotDelta = false;
     let sawDone = false;
+    let permissionRequestId = _readSessionState('permission', sessionId)?.request_id || '';
     let terminalError = null;
     let savedMessageId = '';
     let replayReceipt = null;
@@ -6088,6 +6014,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
 
     const cleanup = () => {
       try { spinner.destroy(); } catch (_) {}
+      thinkingStatus.remove();
       release();
     };
 
@@ -6096,7 +6023,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
       if (docFenceOpened && !dt.trim()) {
         _showDocumentWritingStatus(contentDiv);
       } else {
-        contentDiv.innerHTML = markdownModule.mdToHtml(markdownModule.squashOutsideCode(dt));
+        contentDiv.innerHTML = markdownModule.processWithThinking(markdownModule.squashOutsideCode(dt));
       }
       uiModule.scrollHistory();
     };
@@ -6122,6 +6049,9 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
           const payload = line.slice(6);
           if (payload === '[DONE]') {
             sawDone = true;
+            if (_inputOwner === attentionScope.account) {
+              _closePermissionCard(sessionId, permissionRequestId, 'The turn has ended.');
+            }
             try { await reader.cancel(); } catch (_) {}
             break readLoop;
           }
@@ -6134,17 +6064,24 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
             }
             if (json.type === 'replay_settled') {
               replayReceipt = json;
+              if (_inputOwner === attentionScope.account) {
+                _closePermissionCard(sessionId, permissionRequestId, 'The turn has ended.');
+              }
               try { await reader.cancel(); } catch (_) {}
               break readLoop;
             }
           }
           if (isTerminalStreamFrame(json, eventType)) {
             terminalError = createTerminalStreamError(json);
+            if (_inputOwner === attentionScope.account) {
+              _closePermissionCard(sessionId, permissionRequestId, 'The turn has ended.');
+            }
             if (json.message_id) savedMessageId = String(json.message_id);
             try { await reader.cancel(); } catch (_) {}
             break readLoop;
           }
           if (json.type === 'message_saved' && json.id) savedMessageId = String(json.id);
+          if (typeof json.type === 'string' && json.type.startsWith('tool_')) thinkingStatus.hidden = true;
           if (json.type==='compacted' && resumedId) {
             reportCodeContextBoundary(chatCodeBoundaryScope(sessionId,attentionScope.account),{
               operation:'compact',eventID:'auto:'+resumedId,observedAt:json.observed_at,
@@ -6152,7 +6089,14 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
           } else if (json.type==='tool_output' && json.exit_code===0 && typeof json.id==='string' && json.codeActivity?.toolCallID===json.id) {
             observeCodeActivity(json.codeActivity,{accountID:attentionScope.account,chatID:sessionId});
           }
-          if (json.delta) {
+          if (typeof json.delta === 'string' && json.delta && json.thinking === true) {
+            try { spinner.destroy(); } catch (_) {}
+            thinkingStatus.hidden = false;
+            uiModule.scrollHistory();
+            continue;
+          }
+          if (typeof json.delta === 'string' && json.delta) {
+            thinkingStatus.hidden = true;
             roundText += json.delta;
             if (!docFenceOpened && (roundText.includes('```create_document\n') || roundText.includes('```document\n') || roundText.includes('```documen\n'))) {
               docFenceOpened = true;
@@ -6161,6 +6105,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
             if (!gotDelta) { gotDelta = true; try { spinner.destroy(); } catch (_) {} }
             renderDelta();
           } else if (json.type === 'doc_stream_open') {
+            thinkingStatus.hidden = true;
             rich = true;
             if (documentModule) documentModule.streamDocOpen(json.title || '', json.lang || '');
           } else if (json.type === 'doc_stream_delta') {
@@ -6176,6 +6121,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
                 sessionModule.getSessionNavigationToken(), _sessionStateRestoreSeq);
             }
           } else if (json.type === 'ask_user') {
+            thinkingStatus.hidden = true;
             const question = json.data || {};
             if (question.request_id && Array.isArray(question.questions)) {
               _storeSessionState('question', sessionId, question);
@@ -6187,17 +6133,15 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
             try { spinner.destroy(); } catch (_) {}
             chatRenderer.renderAskUserCard(json.data || {});
           } else if (json.type === 'permission_request') {
-            _storeSessionState('permission', sessionId, json.data || {});
+            if (_inputOwner !== attentionScope.account) continue;
+            thinkingStatus.hidden = true;
+            permissionRequestId = json.data?.request_id || '';
+            _storeSessionState('permission', sessionId, { ...json.data, approval_run_id: resumedId });
             document.dispatchEvent(new CustomEvent('odysseus:permission-pending', { detail: { sessionId, payload: json.data || {} } }));
             if (_inputOwner === attentionScope.account && sessionId === attentionScope.chat && _codeEvidenceAuthEpoch === attentionAuthEpoch)
               publishLiveAttention(attentionScope, 'permission', sessionId, json.data || {});
             try { spinner.destroy(); } catch (_) {}
             chatRenderer.renderPermissionCard(json.data || {}, sessionId);
-          } else if (json.type === 'sudo_password_request') {
-            const sudoData = Object.assign({}, json.data || {}, { sudo_password: true });
-            _storeSessionState('permission', sessionId, sudoData);
-            try { spinner.destroy(); } catch (_) {}
-            chatRenderer.renderPermissionCard(sudoData, sessionId);
           } else if (json.type === 'tool_start' || json.type === 'tool_output' ||
                      json.type === 'tool_progress') {
             rich = true;
@@ -6214,9 +6158,10 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
               holder.querySelector('.body').appendChild(feed);
             }
             if (json.type === 'tool_start') {
+              if (/^(?:lifetools_.+_)?(?:inspect|control)_desktop$/i.test(json.tool || '')) watchControlStop(undefined, 15);
               const row = document.createElement('div');
               row.dataset.toolId = json.id || '';
-              row.textContent = '▸ ' + (json.tool || 'tool');
+              row.textContent = '▸ ' + (json.action_description || json.tool || 'tool');
               feed.appendChild(row);
             } else if (json.type === 'tool_output') {
               const row = json.id ? feed.querySelector(`[data-tool-id="${CSS.escape(json.id)}"]`) : feed.lastElementChild;
@@ -6331,7 +6276,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
       _applyModelColor(holder.querySelector('.role'), meta && meta.model);
 
       var bodyDiv = holder.querySelector('.body');
-      var spinner = spinnerModule.create('Response streaming in background', 'right');
+      var spinner = spinnerModule.createChat('Response streaming in background', 'right', 'wave', _resumeCaption(sessionId, entry.runId));
       bodyDiv.appendChild(spinner.createElement());
       spinner.start();
 
@@ -7213,7 +7158,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
       box.appendChild(holder);
 
       const bodyDiv = holder.querySelector('.body');
-      const spinner = spinnerModule.create('Reconnecting to research...', 'right');
+      const spinner = spinnerModule.createChat('Reconnecting to research...', 'right', 'wave', _resumeCaption(sessionId, data.run_id));
       bodyDiv.appendChild(spinner.createElement());
       spinner.start();
 
@@ -7876,7 +7821,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
     addMessage: chatRenderer.addMessage,
     displayMetrics: chatRenderer.displayMetrics,
     handleChatSubmit,
-  sendBuddyExplanation: (element,selection) => handleChatSubmit({preventDefault(){}},null,element,selection),
+  sendBuddyExplanation: (element,selection,onAccepted) => handleChatSubmit({preventDefault(){}},null,element,selection,onAccepted),
     queueStreamingComposerRequest,
     submitOptionalQuestionAnswer,
     abortCurrentRequest,

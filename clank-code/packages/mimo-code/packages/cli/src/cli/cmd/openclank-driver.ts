@@ -114,6 +114,7 @@ export async function runOpenClankDriver(control: number | string): Promise<void
                   native_managed_manual_question: true,
                   native_managed_files_read: true,
                   native_managed_chat_tools: true,
+                  native_generated_continuation: true,
                   native_guarded_chat_tools: true,
               native_saved_model_fallback: true,
                   native_host_chat_tools: true,

@@ -1,5 +1,7 @@
 # Existing installations: upgrade preflight
 
+**Windows 11 x64** users should stay on [Beta 4](https://github.com/Plaer1/open-clank/releases/tag/v0.1.4). Both 4.20 installers opened, but the native agent failed on the first chat. This release omits the Windows installers.
+
 Fresh installation commands in [setup](setup.md) do not define an upgrade or
 migration for old data. Setup and the validated bootstrap create current empty
 stores and validate existing ones. They do not silently convert every retired
@@ -97,6 +99,16 @@ python scripts/prepare_browser_followups.py /private/backup/app-before-queue.db 
 
 The command creates a separate private database and checks its integrity and foreign keys. Install the prepared copy with the original owner and permissions while the server is stopped. Keep the previous database and its SQLite companions together for rollback. Start with no companions from the previous database at the new database path.
 
+## Chat channel receipts
+
+Fresh SQLite profiles include durable channel receipts. On an existing installation, disable channel intake and stop the server before preparing a settled copy of its database. From the matching release’s application directory, run:
+
+```sh
+python scripts/prepare_channel_journal.py /private/backup/app-before-channels.db /private/backup/app-with-channels.db
+```
+
+Install the verified copy with the original file ownership and permissions while the server is stopped. Keep the previous database and its companions together. Open Settings → Channels after restarting to associate legacy settings with the current account. If the channel is off, switch it back on from that panel. Existing channel chats remain in Open Clank and new external messages establish bindings with the verified service account. Review unsettled parts before enabling channels or rolling back. An older server cannot reconcile these receipts.
+
 ## Chat homework
 
 Fresh SQLite profiles include homework storage. If Homework reports that storage needs preparation, stop all writers and keep a verified, settled SQLite backup of the active `app.db`. A settled backup contains all committed changes in the database file itself. Run the matching source revision’s preparation command from `clank-code/` with that backup and a new output filename.
@@ -121,89 +133,17 @@ Proceed after the copy and migration succeed and the checks print only `ok`. Ins
 
 ## TreeHouse catalogue and old defaults
 
-Programming, Games, AI and Open Clank ship as one read-only first-party curriculum
-package.
-Personal progress and per-subject resume live separately in the TreeHouse
-repository, across workspaces. Back up that database and any path override before
-upgrading; retain the matching package revision and recovery archives.
+TreeHouse now lists topics. Existing courses, drafts and progress stay on
+disk. Keep a copy of your previous build and its matching data if you need
+the course editor or submission history.
 
-Product subjects move from AI to Open Clank without changing their identities.
-A parent move alone does not reset personal work or private copies. Equivalent
-responses can still count; new or changed requirements can leave current work
-pending. Historical completions retain the membership and requirements under
-which they were earned. Do not reset all progress just to adopt a new catalogue.
+Back up `TREEHOUSE_REPOSITORY_PATH` (default `DATA_DIR/treehouse.sqlite3`),
+user course files and any previous recovery archives. Opening the list
+requires no course migration, activation or retirement command.
 
-Reload an old task before saving after a package or reset change. Review any
-recovered answer against the current task; previous text is not a submission.
-Saved drafts and unsent in-tab text have different recovery limits, so copy
-important unsaved work before closing or reloading the page.
-
-### Activate shared learning storage without retiring courses
-
-Fresh stores initialize shared learning tables at creation. An existing store
-missing them needs explicit **schema-only activation**, even when no default
-courses should be retired. A new account, Retry or Recheck does not migrate it.
-The availability notice keeps safe private learning accessible; incompatible
-storage requires operator inspection rather than forced activation.
-
-Use this revision's `python3 scripts/activate_treehouse_storage.py --help`.
-Back up the installation and retain the matching source/package. Rehearse the
-operation on a private copy of the actual older store, not just a fresh database.
-Stop **all writers** before apply or restore; `--writers-stopped` confirms that
-operator action and does not stop processes. Substitute real paths and a unique
-operation ID; output and backup paths must be new and remain private.
-
-```bash
-python3 scripts/activate_treehouse_storage.py preview --db /actual/treehouse.sqlite3 --operation-id learning-schema-upgrade --output /private/recovery/activation-preview.json
-python3 scripts/activate_treehouse_storage.py apply --db /actual/treehouse.sqlite3 --preview /private/recovery/activation-preview.json --backup /private/recovery/treehouse-before-activation.sqlite3 --writers-stopped --output /private/recovery/activation-receipt.json
-python3 scripts/activate_treehouse_storage.py verify --db /actual/treehouse.sqlite3 --output /private/recovery/activation-verify.json
-```
-
-Review preview diagnostics before apply. Missing compatible tables are added;
-incompatible shapes are refused. This operation never archives courses, revokes
-grants, resets progress or awards new learning credit. Before restarting, require
-verify `integrity: ok`, `availability.status: ready` and `logicalDigest` equal to
-the receipt's `outputDigest`. Inspect the retained data and then recheck shared
-quests. A ready store is a no-op without a new backup; the same reviewed operation
-can replay. Changed input requires a fresh review, not reused authorization.
-
-If recovery is necessary, keep writers stopped:
-
-```bash
-python3 scripts/activate_treehouse_storage.py restore --db /actual/treehouse.sqlite3 --backup /private/recovery/treehouse-before-activation.sqlite3 --receipt /private/recovery/activation-receipt.json --writers-stopped --output /private/recovery/activation-restore.json
-```
-
-Restore refuses changed backup bytes or newer database work. Do not force a
-whole-store rollback over newer learner/private data. Retain preview, backup,
-receipt and verification output; learning-store activation does not replace
-installation backup or other store-specific conversions.
-
-### Retire old defaults only as a separate decision
-
-`python3 scripts/retire_treehouse_defaults.py --help` describes a different,
-explicit archival operation. Its apply archives **both pristine and edited
-recognized defaults** and revokes/deactivates their grants. Definition preimages
-and historical progress are retained for recovery; archived edited courses are
-not preserved as active courses. Custom and unknown courses are not retirement
-targets. Do not use retirement merely to activate shared learning storage.
-
-If retirement is actually wanted, stop writers, back up and rehearse on a copy.
-Review the read-only preview's classifications and exact targets:
-
-```bash
-python3 scripts/retire_treehouse_defaults.py preview --db /actual/treehouse.sqlite3 --output /private/recovery/retirement-preview.json
-python3 scripts/retire_treehouse_defaults.py apply --db /actual/treehouse.sqlite3 --preview /private/recovery/retirement-preview.json --backup /private/recovery/treehouse-before-retirement.sqlite3 --output /private/recovery/retirement-receipt.json
-python3 scripts/retire_treehouse_defaults.py verify --db /actual/treehouse.sqlite3 --output /private/recovery/retirement-verify.json
-```
-
-Check integrity and compare verification `logicalDigest` with the receipt's
-`outputDigest`. Keep those artifacts private. Retirement restore uses its own
-backup and receipt, refuses newer writes and is not interchangeable with
-schema-only activation recovery:
-
-```bash
-python3 scripts/retire_treehouse_defaults.py restore --db /actual/treehouse.sqlite3 --backup /private/recovery/treehouse-before-retirement.sqlite3 --receipt /private/recovery/retirement-receipt.json
-```
+Achievements keeps equivalent launch, chat and theme awards. The first
+confirmed file save in the Orb earns the new milestone. Retired awards
+stay out of the count and notifications.
 
 ## Deployment-specific boundaries and rollback
 

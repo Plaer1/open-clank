@@ -21,7 +21,7 @@ pub async fn run_decay(
     // Tenant predicates are applied in SQL before ORDER/LIMIT. Never fetch a
     // global corpus and filter it after another tenant has occupied the page.
     let all_records = store
-        .search_curated_fts_scoped("", 1000, Some(owner), Some(workspace_id))
+        .search_curated_fts_scoped("", DECAY_LIMIT, Some(owner), Some(workspace_id))
         .await;
     let records_selected = all_records.len();
 
@@ -30,50 +30,20 @@ pub async fn run_decay(
     for scored in &all_records {
         let r = &scored.record;
 
-        // Skip already archived
-        if r.archived || r.kind == MemoryKind::Unknown {
-            continue;
-        }
-
-        // Source-type exemptions
-        if r.source_type == SourceType::Human || r.source_type == SourceType::Procedural {
-            continue;
-        }
-
-        // High importance exemption
-        if r.importance_score >= config.exempt_importance_threshold {
-            continue;
-        }
-
-        // Exempt from decay flag
-        if r.exempt_from_decay {
-            continue;
-        }
-
-        let decay_score = calculate_decay_score(
-            r.last_accessed_at.as_deref().unwrap_or(&r.updated_at),
-            r.importance_score,
-            config,
-        );
-
-        if decay_score < config.decay_threshold {
-            if r.confidence_score >= config.confidence_alert_threshold {
-                alerts.push(format!(
-                    "ALERT: record {} (confidence={:.2}) should be reviewed before archiving",
-                    r.id, r.confidence_score
-                ));
-            } else {
-                // Archive
+        match decision(r, config, now) {
+            Some(DecayDecision::Review) => alerts.push(format!(
+                "ALERT: record {} (confidence={:.2}) should be reviewed before archiving",
+                r.id, r.confidence_score
+            )),
+            Some(DecayDecision::Archive(score)) => {
                 let mut updated = r.clone();
                 updated.archived = true;
                 updated.updated_at = now.to_rfc3339();
                 plan.expected.push(r.clone());
                 plan.upserts.push(updated);
-                info!(
-                    "decay planned archive {} (decay_score={:.3}, dry_run={dry_run})",
-                    r.id, decay_score
-                );
+                info!("decay planned archive {} (decay_score={score:.3}, dry_run={dry_run})", r.id);
             }
+            None => {}
         }
     }
 
@@ -104,17 +74,81 @@ pub async fn run_decay(
     }
 }
 
+const DECAY_LIMIT: usize = 1000;
+
+enum DecayDecision {
+    Archive(f64),
+    Review,
+}
+
+fn decision(record: &MemoryRecord, config: &DecayConfig, now: DateTime<Utc>) -> Option<DecayDecision> {
+    if record.archived || record.kind == MemoryKind::Unknown
+        || matches!(record.source_type, SourceType::Human | SourceType::Procedural)
+        || record.importance_score >= config.exempt_importance_threshold || record.exempt_from_decay
+    {
+        return None;
+    }
+    let score = calculate_decay_score(
+        record.last_accessed_at.as_deref().unwrap_or(&record.updated_at),
+        record.importance_score,
+        config,
+        now,
+    );
+    (score < config.decay_threshold).then(|| {
+        if record.confidence_score >= config.confidence_alert_threshold {
+            DecayDecision::Review
+        } else {
+            DecayDecision::Archive(score)
+        }
+    })
+}
+
+/// Read a forecast with the live scan's limit, exemptions and UTC policy.
+pub async fn preview_decay(
+    store: &SqliteStore, config: &DecayConfig, owner: &str, workspace_id: &str, horizon: i64,
+) -> Result<serde_json::Value, String> {
+    if ![0, 7, 30, 90].contains(&horizon) {
+        return Err("unsupported decay horizon".into());
+    }
+    let now = Utc::now();
+    if !store.legacy_maintenance_available()? {
+        return Ok(serde_json::json!({"state": "unsupported", "as_of": now.to_rfc3339(), "horizon_days": horizon}));
+    }
+    let records = store.search_curated_fts_scoped("", DECAY_LIMIT, Some(owner), Some(workspace_id)).await;
+    let at = now + chrono::Duration::days(horizon);
+    let mut archive = 0;
+    let mut review = 0;
+    let mut examples = Vec::new();
+    for hit in &records {
+        let record = &hit.record;
+        let action = match decision(record, config, at) {
+            Some(DecayDecision::Archive(_)) => { archive += 1; "archive" }
+            Some(DecayDecision::Review) => { review += 1; "review" }
+            None => continue,
+        };
+        if examples.len() < 3 {
+            examples.push(serde_json::json!({"id": record.id, "action": action}));
+        }
+    }
+    Ok(serde_json::json!({
+        "state": "available", "coverage": "bounded_native_curated", "as_of": now.to_rfc3339(),
+        "horizon_days": horizon, "examined": records.len(), "scan_limit": DECAY_LIMIT,
+        "archive": archive, "review": review, "examples": examples,
+    }))
+}
+
 fn calculate_decay_score(
     last_accessed_at: &str,
     importance_score: f32,
     config: &DecayConfig,
+    now: DateTime<Utc>,
 ) -> f64 {
     let last_accessed = match DateTime::parse_from_rfc3339(last_accessed_at) {
         Ok(dt) => dt.with_timezone(&Utc),
         Err(_) => return 1.0, // Invalid timestamp = no decay
     };
 
-    let age_days = (Utc::now() - last_accessed).num_days().max(0) as f64;
+    let age_days = (now - last_accessed).num_days().max(0) as f64;
     let half_life = if importance_score >= config.importance_threshold {
         config.half_life_important_days
     } else {
@@ -172,7 +206,18 @@ mod tests {
             assert!(store.upsert_curated(&record, None).await);
         }
 
-        let dry = run_decay(&store, &DecayConfig::default(), "alice", "ws-a", true).await;
+        let configured = DecayConfig::default();
+        let started = std::time::Instant::now();
+        let preview = preview_decay(&store, &configured, "alice", "ws-a", 0).await.unwrap();
+        let elapsed_preview = started.elapsed();
+        let started = std::time::Instant::now();
+        let dry = run_decay(&store, &configured, "alice", "ws-a", true).await;
+        eprintln!("current dry run {:?}; Now preview {elapsed_preview:?}", started.elapsed());
+        assert_eq!(preview["archive"], dry.records_archived);
+        assert_eq!(preview["examined"], dry.records_selected);
+        assert_eq!(preview["review"], dry.alerts.len());
+        let future = preview_decay(&store, &configured, "alice", "ws-a", 90).await.unwrap();
+        assert_eq!(future["archive"], preview["archive"]);
         assert_eq!(dry.records_archived, 2);
         assert_eq!(dry.records_selected, 3);
         assert_eq!(dry.records_changed, 2);
@@ -233,6 +278,29 @@ mod tests {
         // 30 days with importance < 0.3 => half-life 30 => score ~0.5
         let score = calculate_decay_score_from_days(30, 0.2, &config);
         assert!((score - 0.5).abs() < 0.01);
+    }
+
+    #[test]
+    fn forecast_uses_one_clock_and_keeps_review_separate() {
+        let now = DateTime::parse_from_rfc3339("2026-12-17T12:00:00Z").unwrap().with_timezone(&Utc);
+        let config = DecayConfig {
+            half_life_normal_days: 30.0,
+            decay_threshold: 0.5,
+            ..DecayConfig::default()
+        };
+        let mut record = stale_record("one", "alice", "ws");
+        record.last_accessed_at = None;
+        record.updated_at = (now - chrono::Duration::days(30)).to_rfc3339();
+        assert!(decision(&record, &config, now).is_none());
+        let later = now + chrono::Duration::days(7);
+        assert!(matches!(decision(&record, &config, later), Some(DecayDecision::Archive(_))));
+        record.confidence_score = 1.0;
+        assert!(matches!(decision(&record, &config, later), Some(DecayDecision::Review)));
+        record.exempt_from_decay = true;
+        assert!(decision(&record, &config, later).is_none());
+        record.exempt_from_decay = false;
+        record.last_accessed_at = Some("invalid".into());
+        assert!(decision(&record, &config, later).is_none());
     }
 
     fn calculate_decay_score_from_days(

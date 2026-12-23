@@ -430,6 +430,28 @@ export function createCanvas2DBackend({ canvas, limits }) {
       }
     },
 
+    /** Apply each alpha once while keeping the sprite order and the caller's state. */
+    drawSprites(commands, start, end) {
+      if (!alive()) return;
+      const previousAlpha = ctx.globalAlpha;
+      try {
+        for (let i = start; i < end; i += 1) {
+          const { source, x, y, width, height, alpha, tint } = commands[i];
+          const requestedAlpha = Number(alpha);
+          const opacity = Math.max(0, Math.min(1, Number.isFinite(requestedAlpha) ? requestedAlpha : 1));
+          ctx.globalAlpha = previousAlpha * opacity;
+          try {
+            if (!tint || !paintTintedImage(source, x, y, width, height, tint)) {
+              if (width == null) ctx.drawImage(source, x, y);
+              else ctx.drawImage(source, x, y, width, height);
+            }
+          } catch (_) { /* The source may have been retired before painting. */ }
+        }
+      } finally {
+        ctx.globalAlpha = previousAlpha;
+      }
+    },
+
     endFrame() {
       if (!alive()) return;
       ctx.restore();

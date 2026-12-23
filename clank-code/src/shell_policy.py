@@ -29,6 +29,12 @@ class ShellApprovalError(RuntimeError):
     pass
 
 
+SHELL_ELEVATION_UNAVAILABLE = (
+    "Admin authentication is unavailable in chat. Review and run this operation "
+    "yourself in a trusted local terminal or your operating system’s admin interface."
+)
+
+
 _ENV_ALLOW = {
     "PATH",
     "LANG",
@@ -79,6 +85,16 @@ _REDACTIONS = (
 _SHELL_PUNCTUATION = ";&|()<>\n"
 _COMMAND_BOUNDARY_CHARS = ";&|()\n"
 _COMMAND_PREFIXES = {"!", "{", "}", "if", "then", "elif", "else", "do", "while", "until"}
+_LOOKUP_SHELLS = {"bash", "bash.exe", "dash", "ksh", "sh", "zsh"}
+_LOOKUP_NAME = re.compile(r"[A-Za-z0-9_./:+][A-Za-z0-9_./:+-]*")
+_OUTPUT_REDIRECTS = {">", ">>", ">|", "<>", ">&", "&>", "&>>"}
+_REDIRECTS = _OUTPUT_REDIRECTS | {"<", "<&", "<<", "<<<"}
+_EFFECT_TARGET_ROLES = {
+    "remove": {"remove_target", "remove_search_root"},
+    "overwrite": {"overwrite_destination"},
+    "truncate-file": {"truncate_target"},
+    "filesystem-format": {"format_target"},
+}
 _INDIRECT_COMMANDS = {
     "alias",
     "builtin",
@@ -290,29 +306,12 @@ class _PendingShellApproval:
     binding: str
     future: asyncio.Future[str]
     account_id: str = ""
+    options: tuple[str, ...] = ("once", "chat", "workspace", "always", "reject")
     claimed: list[bool] = field(default_factory=lambda: [False], compare=False, repr=False)
 
 
 _PENDING_SHELL_APPROVALS: dict[str, _PendingShellApproval] = {}
 _PENDING_SHELL_APPROVALS_LOCK = threading.Lock()
-
-
-@dataclass(frozen=True)
-class _PendingSudoPassword:
-    request_id: str
-    owner: str
-    session_id: str
-    binding: str
-    future: asyncio.Future[tuple[str, str]]
-
-
-_PENDING_SUDO_PASSWORDS: dict[str, _PendingSudoPassword] = {}
-_PENDING_SUDO_PASSWORDS_LOCK = threading.Lock()
-# binding -> (secret, expiry_epoch). Single-use: popped by the bash handler when
-# it wires the askpass environment, and never written to logs, specs, or audit.
-_SUDO_SECRETS: dict[str, tuple[str, float]] = {}
-_SUDO_SECRETS_LOCK = threading.Lock()
-_SUDO_SECRET_TTL_S = 300.0
 
 
 def minimal_shell_env(
@@ -365,20 +364,34 @@ class StreamingRedactor:
         *,
         source_env: Optional[Mapping[str, str]] = None,
         holdback: int = 512,
+        terminal_lines: bool = False,
     ):
         self._source_env = source_env
         self._holdback = max(0, holdback)
+        self._terminal_lines = terminal_lines
         self._max_buffer = max(64 * 1024, self._holdback * 2)
         self._pending = ""
         self._in_pem = False
         self._dropping_long_token = False
 
+    def _redact(self, value: str) -> str:
+        if self._terminal_lines and "\r" in value:
+            joined = re.sub(r"\r(?!\n)", "", value)
+            safe = redact_text(joined, source_env=self._source_env)
+            if safe != joined:
+                return safe
+        return redact_text(value, source_env=self._source_env)
+
     def feed(self, value: object, *, final: bool = False) -> str:
         self._pending += str(value or "")
         output: list[str] = []
         while self._pending:
+            if self._terminal_lines and "\r" in self._pending:
+                joined = re.sub(r"\r(?!\n)", "", self._pending)
+                if self._in_pem or "-----" in joined:
+                    self._pending = joined
             if self._dropping_long_token:
-                boundary = re.search(r"[ \t\r\n]", self._pending)
+                boundary = re.search(r"\n" if self._terminal_lines else r"[ \t\r\n]", self._pending)
                 if boundary is None:
                     self._pending = ""
                     if final:
@@ -403,12 +416,7 @@ class StreamingRedactor:
 
             begin = _PEM_BEGIN.search(self._pending)
             if begin is not None:
-                output.append(
-                    redact_text(
-                        self._pending[:begin.start()],
-                        source_env=self._source_env,
-                    )
-                )
+                output.append(self._redact(self._pending[:begin.start()]))
                 output.append("<redacted-pem-block>")
                 self._pending = self._pending[begin.end():]
                 self._in_pem = True
@@ -419,12 +427,7 @@ class StreamingRedactor:
             if partial >= 0:
                 fragment = self._pending[partial:]
                 if marker.startswith(fragment) or fragment.startswith(marker):
-                    output.append(
-                        redact_text(
-                            self._pending[:partial],
-                            source_env=self._source_env,
-                        )
-                    )
+                    output.append(self._redact(self._pending[:partial]))
                     self._pending = fragment
                     if final:
                         output.append("<redacted-pem-block>")
@@ -436,16 +439,14 @@ class StreamingRedactor:
                     break
 
             if final:
-                output.append(redact_text(self._pending, source_env=self._source_env))
+                output.append(self._redact(self._pending))
                 self._pending = ""
                 break
             target = len(self._pending) - self._holdback
             if target <= 0:
                 break
-            split = max(
-                self._pending.rfind(char, 0, target + 1)
-                for char in (" ", "\t", "\r", "\n")
-            )
+            delimiters = "\n" if self._terminal_lines else " \t\r\n"
+            split = max(self._pending.rfind(char, 0, target + 1) for char in delimiters)
             if split < 0:
                 if len(self._pending) > self._max_buffer:
                     output.append("<redacted-long-token>")
@@ -453,9 +454,7 @@ class StreamingRedactor:
                     self._dropping_long_token = True
                 break
             split += 1
-            output.append(
-                redact_text(self._pending[:split], source_env=self._source_env)
-            )
+            output.append(self._redact(self._pending[:split]))
             self._pending = self._pending[split:]
         return "".join(output)
 
@@ -498,24 +497,79 @@ def _active_dynamic_shell(source: str) -> bool:
     return False
 
 
+class _ShellOperator(str):
+    """Unquoted punctuation emitted by shlex."""
+
+
+def _without_shell_comments(command: str) -> str:
+    # shlex treats embedded '#' as a comment and discards the following
+    # newline. Shell comments start at a word boundary and end before it.
+    parts: list[str] = []
+    quote = ""
+    word_start = True
+    index = 0
+    while index < len(command):
+        char = command[index]
+        if char == "\\" and quote != "'" and index + 1 < len(command):
+            following = command[index + 1]
+            if following != "\n":
+                parts.append(command[index:index + 2])
+                word_start = False
+            index += 2
+            continue
+        if not quote and char == "#" and word_start:
+            newline = command.find("\n", index)
+            if newline < 0:
+                break
+            index = newline
+            continue
+        if char == quote:
+            quote = ""
+            word_start = False
+        elif not quote and char in {"'", '"'}:
+            quote = char
+            word_start = False
+        else:
+            word_start = not quote and char in _SHELL_PUNCTUATION + " \t\r"
+        parts.append(char)
+        index += 1
+    return "".join(parts)
+
+
 def _shell_tokens(command: str) -> list[str]:
+    source = _without_shell_comments(command)
     lexer = shlex.shlex(
-        command,
+        source,
         posix=True,
         punctuation_chars=_SHELL_PUNCTUATION,
     )
     # Preserve newlines as command boundaries, including inside quoted words.
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
-    return list(lexer)
+    lexer.commenters = ""
+    tokens: list[str] = []
+    start = 0
+    for token in lexer:
+        # shlex reads one character ahead when it meets punctuation. Its
+        # decoded token alone cannot distinguish '|' from a pipeline.
+        end = lexer.instream.tell() - len(lexer._pushback_chars)
+        if (
+            token
+            and all(char in _SHELL_PUNCTUATION for char in token)
+            and source[start:end].strip(lexer.whitespace) == token
+        ):
+            token = _ShellOperator(token)
+        tokens.append(token)
+        start = end
+    return tokens
 
 
 def _simple_commands(tokens: Sequence[str]) -> Iterable[list[str]]:
     words: list[str] = []
     for token in tokens:
         if (
-            token
-            and all(char in _SHELL_PUNCTUATION for char in token)
+            isinstance(token, _ShellOperator)
+            and token not in _REDIRECTS
             and any(char in _COMMAND_BOUNDARY_CHARS for char in token)
         ):
             if words:
@@ -539,7 +593,7 @@ def _command_index(words: Sequence[str]) -> Optional[int]:
         if word in _COMMAND_PREFIXES or _ASSIGNMENT.match(word):
             index += 1
             continue
-        if word and all(char in "<>" for char in word):
+        if isinstance(word, _ShellOperator) and word in _REDIRECTS:
             index += 2
             continue
         return index
@@ -602,8 +656,103 @@ def _opaque_executable(command_word: str) -> bool:
     return True
 
 
-def _classify_simple_command(words: Sequence[str]) -> set[str]:
+def _command_lookup_names(arguments: Sequence[str]) -> tuple[str, ...]:
+    """Recognize a literal lookup without interpreting shell expansions."""
+    if not arguments:
+        return ()
+    # Redirections are separate shell operations. Only accept a simple
+    # trailing sequence here, leaving other operand orders for review.
+    end = next(
+        (
+            offset for offset, word in enumerate(arguments)
+            if isinstance(word, _ShellOperator) and word in _REDIRECTS
+        ),
+        len(arguments),
+    )
+    redirects = arguments[end:]
+    if len(redirects) % 2 or any(
+        not isinstance(redirects[offset], _ShellOperator)
+        or redirects[offset] not in _REDIRECTS
+        or redirects[offset] in {"<<", "<<<"}
+        or isinstance(redirects[offset + 1], _ShellOperator)
+        for offset in range(0, len(redirects), 2)
+    ):
+        return ()
+    operands = list(arguments[:end])
+    if not operands:
+        return ()
+    flags: list[str] = []
+    while operands and operands[0].startswith("-") and operands[0] != "--":
+        flag = operands.pop(0)
+        if flag == "-":
+            return ()
+        flags.extend(flag[1:])
+    if operands and operands[0] == "--":
+        operands.pop(0)
+    if sorted(flags) not in (["v"], ["V"], ["p", "v"], ["V", "p"]):
+        return ()
+    if not operands or not all(_LOOKUP_NAME.fullmatch(word) for word in operands):
+        return ()
+    return tuple(operands)
+
+
+def _findmnt_inventory(arguments: Sequence[str]) -> bool:
+    # The default columns include mount options. Require an explicit list of
+    # inventory columns and omit options that read a caller-selected table.
+    columns = None
+    remaining = iter(arguments)
+    for word in remaining:
+        if word in {"-o", "--output"} or word.startswith("--output="):
+            if columns is not None:
+                return False
+            columns = word.split("=", 1)[1] if "=" in word else next(remaining, "")
+        elif word not in {"-r", "-n", "-rn", "-nr", "--raw", "--noheadings"}:
+            return False
+    return bool(columns) and set(columns.split(",")) <= {"TARGET", "SOURCE", "FSTYPE"}
+
+
+def _literal_inspection(words: Sequence[str]) -> bool:
+    """Identify inventory commands limited to static, read-only operands."""
+    program, *arguments = words
+    if program == "findmnt":
+        return _findmnt_inventory(arguments)
+    if program == "head":
+        if len(arguments) == 1:
+            return bool(re.fullmatch(r"(?:-|--lines=)[0-9]+", arguments[0]))
+        return (
+            len(arguments) == 2
+            and arguments[0] in {"-n", "--lines"}
+            and bool(re.fullmatch(r"[0-9]+", arguments[1]))
+        )
+    if program == "grep":
+        return (
+            len(arguments) == 2
+            and arguments[0] in {"-E", "-F", "--extended-regexp", "--fixed-strings"}
+            and bool(re.fullmatch(r"[A-Za-z0-9_./^()+| ][A-Za-z0-9_./^()+| -]*", arguments[1]))
+        )
+    if program != "df":
+        return False
+    if arguments and arguments[0] in {"-h", "--human-readable"}:
+        arguments = arguments[1:]
+    from src.permission_mode import sensitive_file_path
+
+    return all(
+        path.startswith("/") and _LOOKUP_NAME.fullmatch(path) and not sensitive_file_path(path)
+        for path in arguments
+    )
+
+
+def _classify_simple_command(
+    words: Sequence[str],
+    *,
+    command_lookup: bool = False,
+) -> set[str]:
     actions: set[str] = set()
+    if any(
+        isinstance(word, _ShellOperator) and word in _OUTPUT_REDIRECTS
+        for word in words
+    ):
+        actions.add("overwrite")
     index = _command_index(words)
     if index is None:
         return actions
@@ -641,11 +790,14 @@ def _classify_simple_command(words: Sequence[str]) -> set[str]:
     }:
         actions.add("filesystem-format")
 
-    if program in {"sudo", "doas", "pkexec", "su"}:
+    if program in {"sudo", "sudo.exe", "doas", "pkexec", "su", "runas", "runas.exe"} or (
+        program in {"start-process", "saps"}
+        and any(pair == ("-verb", "runas") for pair in zip(lowered_arguments, lowered_arguments[1:]))
+    ):
         actions.add("privilege")
     if program in {"eval", "source", ".", "trap"}:
         actions.add("dynamic-shell")
-    if program in _INDIRECT_COMMANDS:
+    if program in _INDIRECT_COMMANDS and not command_lookup:
         actions.add("indirect-command")
     if _is_shell_interpreter(program) and not _inspection_only(program, arguments):
         actions.add("dynamic-shell")
@@ -675,8 +827,6 @@ def _classify_simple_command(words: Sequence[str]) -> set[str]:
     ):
         actions.add("archive-extract")
     if program == "git" and "apply" in lowered_arguments:
-        actions.add("overwrite")
-    if any(">" in argument for argument in arguments):
         actions.add("overwrite")
     if program in _REMOTE_CONTROL_COMMANDS:
         actions.add("remote-control")
@@ -756,41 +906,123 @@ def _classify_simple_command(words: Sequence[str]) -> set[str]:
     return actions
 
 
-def destructive_actions(command: str) -> list[str]:
-    """Classify approval-worthy shell actions without executing expansions.
+@dataclass(frozen=True)
+class ShellEffect:
+    stage: int | None
+    action: str | None
+    reason: str
+    target: str | None
+    certainty: str
+
+
+@dataclass(frozen=True)
+class ShellClassification:
+    effects: tuple[ShellEffect, ...]
+
+    @property
+    def actions(self) -> list[str]:
+        return sorted({effect.action for effect in self.effects if effect.action is not None})
+
+
+def classify_shell_command(command: str, *, shell: str | None = None) -> ShellClassification:
+    """Describe matched approval rules and any stages left unclassified.
 
     Shell quoting and escaping are normalized by ``shlex``. Execution-bearing
     substitutions and indirect evaluators escalate conservatively instead of
-    being guessed safe.
+    being guessed safe. A stage without a rule match carries no read authority.
     """
     source = normalize_shell_command(command)
-    actions: set[str] = set()
+    shell_name = ntpath.basename(shell or ("cmd.exe" if _IS_WINDOWS else "bash"))
+    effects: list[ShellEffect] = []
     if _active_dynamic_shell(source):
-        actions.add("dynamic-shell")
+        effects.append(ShellEffect(None, "dynamic-shell", "shell-substitution", None, "uncertain"))
     try:
-        for words in _simple_commands(_shell_tokens(source)):
-            actions.update(_classify_simple_command(words))
-    except ValueError:
-        actions.add("opaque-shell-syntax")
-    return sorted(actions)
-
-
-def command_needs_sudo_password(command: str) -> bool:
-    """True when an approved command invokes ``sudo`` in command position.
-
-    Uses the same shlex-based tokenization as the policy classifier so quoted
-    text (``echo "sudo x"``) does not trigger a spurious password prompt.
-    """
-    if _IS_WINDOWS:
-        return False
-    try:
-        for words in _simple_commands(_shell_tokens(normalize_shell_command(command))):
+        for stage, words in enumerate(_simple_commands(_shell_tokens(source)), 1):
             index = _command_index(words)
-            if index is not None and _program_name(words[index]) == "sudo":
-                return True
+            executable = words[index] if index is not None else None
+            names = (
+                _command_lookup_names(words[index + 1:])
+                if executable == "command" and shell_name in _LOOKUP_SHELLS
+                else ()
+            )
+            actions = _classify_simple_command(words, command_lookup=bool(names))
+            if executable == "git" and len(words) > index + 1:
+                verb = words[index + 1]
+                if verb == "push":
+                    effects.append(ShellEffect(stage, None, "git-remote-write", verb, "matched"))
+                elif verb in {"add", "am", "branch", "checkout", "cherry-pick", "clean", "commit", "merge",
+                              "rebase", "reset", "restore", "revert", "stash", "switch", "tag", "worktree"}:
+                    effects.append(ShellEffect(stage, None, "git-local-change", verb, "matched"))
+            specs = _simple_target_specs(words) if actions else []
+            for action in sorted(actions):
+                roles = _EFFECT_TARGET_ROLES.get(action, ())
+                targets = tuple(dict.fromkeys(target for role, target in specs if role in roles))
+                certainty = (
+                    "uncertain"
+                    if action in {"dynamic-shell", "dynamic-code", "indirect-command"}
+                    else "matched"
+                )
+                effects.extend(
+                    ShellEffect(stage, action, "matched-shell-rule", target, certainty)
+                    for target in targets or (executable,)
+                )
+            if names:
+                effects.extend(
+                    ShellEffect(stage, None, "builtin-command-lookup", name, "matched")
+                    for name in names
+                )
+            elif not actions:
+                if shell_name in _LOOKUP_SHELLS and _literal_inspection(words):
+                    effects.append(ShellEffect(stage, None, "literal-shell-inspection", executable, "matched"))
+                else:
+                    effects.append(ShellEffect(stage, None, "unclassified-stage", executable, "uncertain"))
     except ValueError:
-        return False
-    return False
+        effects.append(ShellEffect(None, "opaque-shell-syntax", "tokenization-failed", None, "uncertain"))
+    return ShellClassification(tuple(effects))
+
+
+def destructive_actions(command: str, *, shell: str | None = None) -> list[str]:
+    """Return the compatibility projection of approval-worthy actions."""
+    return classify_shell_command(command, shell=shell).actions
+
+
+def shell_review_categories(classification: ShellClassification) -> tuple[str, ...]:
+    actions = set(classification.actions)
+    reasons = {effect.reason for effect in classification.effects}
+    categories = ["shell_inspect" if classification.effects and all(
+        effect.reason in {"builtin-command-lookup", "literal-shell-inspection"} for effect in classification.effects
+    ) else "shell_execute"]
+    if "git-remote-write" in reasons or "git-force" in actions:
+        categories.append("git_remote")
+    if "git-local-change" in reasons or any(action.startswith("git-") and action != "git-force" for action in actions):
+        categories.append("git_local")
+    if "remove" in actions:
+        categories.append("file_delete")
+    if "privilege" in actions:
+        categories.append("elevation")
+    if "network" in actions:
+        categories.append("network_send")
+    if "credential" in actions:
+        categories.append("credential_change")
+    return tuple(categories)
+
+
+def shell_execution_review(
+    owner: str,
+    classification: ShellClassification,
+    *,
+    fail_on_interaction: bool = False,
+    preferences: tuple[dict, str] | None = None,
+):
+    from src.permission_mode import evaluate_review
+
+    actions = set(classification.actions)
+    return evaluate_review(owner, shell_review_categories(classification), legacy_prompt=bool(actions),
+        forced_review="privilege" in actions,
+        fail_on_interaction=fail_on_interaction,
+        reusable_scope=(not bool({"network", "privilege", "credential"} & actions)
+                        and all(effect.certainty == "matched" for effect in classification.effects)),
+        preferences=preferences)
 
 
 def normalize_shell_command(command: str) -> str:
@@ -846,12 +1078,6 @@ def _named_option_values(
 
 
 def _simple_target_specs(words: Sequence[str]) -> list[tuple[str, str]]:
-    index = _command_index(words)
-    if index is None:
-        return []
-    program = _program_name(words[index])
-    arguments = list(words[index + 1:])
-    lowered = [argument.lower() for argument in arguments]
     specs: list[tuple[str, str]] = []
 
     def add(role: str, values: Iterable[str]) -> None:
@@ -860,6 +1086,22 @@ def _simple_target_specs(words: Sequence[str]) -> list[tuple[str, str]]:
             for value in values
             if value and value != "-"
         )
+
+    redirects = [
+        words[offset + 1]
+        for offset, word in enumerate(words[:-1])
+        if isinstance(word, _ShellOperator)
+        and word in _OUTPUT_REDIRECTS
+        and not isinstance(words[offset + 1], _ShellOperator)
+        and not (word == ">&" and (words[offset + 1].isdigit() or words[offset + 1] == "-"))
+    ]
+    index = _command_index(words)
+    if index is None:
+        add("overwrite_destination", redirects)
+        return specs
+    program = _program_name(words[index])
+    arguments = list(words[index + 1:])
+    lowered = [argument.lower() for argument in arguments]
 
     removers = {
         "rm", "rmdir", "unlink", "shred", "del", "erase", "rd",
@@ -1014,11 +1256,7 @@ def _simple_target_specs(words: Sequence[str]) -> list[tuple[str, str]]:
         ):
             add("repository", ["."])
 
-    for offset, argument in enumerate(words):
-        if argument and all(char == ">" for char in argument):
-            if offset + 1 < len(words):
-                add("overwrite_destination", [words[offset + 1]])
-
+    add("overwrite_destination", redirects)
     return specs
 
 
@@ -1176,6 +1414,7 @@ async def _require_shell_approval_grant(
     cwd: str,
     containment: str,
     network: str = "enabled",
+    shell: str | None = None,
 ) -> str:
     """Ask before a destructive native command and return its bound grant hash.
 
@@ -1190,7 +1429,8 @@ async def _require_shell_approval_grant(
     from src.openclank.operation_approvals import canonical_workspace_id
     authority_workspace_id = canonical_workspace_id(owner, authority_workspace_id)
     workspace = os.path.realpath(str(ctx.get("workspace") or cwd))
-    actions = destructive_actions(command)
+    classification = classify_shell_command(command, shell=shell)
+    actions = classification.actions
     target_facts = destructive_target_facts(
         command,
         cwd=cwd,
@@ -1204,7 +1444,15 @@ async def _require_shell_approval_grant(
         workspace=workspace,
         target_facts=target_facts,
     )
-    if not actions:
+    def review():
+        return shell_execution_review(
+            owner, classification,
+            fail_on_interaction=ctx.get("interaction_policy") == "fail_on_interaction",
+        )
+    decision = review()
+    if decision.action == "deny":
+        raise ShellApprovalError(decision.reason)
+    if not actions and decision.action == "allow":
         return binding
 
     if not session_id or not workspace:
@@ -1236,7 +1484,7 @@ async def _require_shell_approval_grant(
     try:
         from src.openclank.operation_approvals import match_operation_approval
 
-        if match_operation_approval(
+        if decision.action == "scoped" and match_operation_approval(
             owner=owner,
             permission_type=_SHELL_APPROVAL_PERMISSION,
             resource=binding,
@@ -1248,16 +1496,9 @@ async def _require_shell_approval_grant(
             return binding
     except Exception:
         pass
-    # Owner permission mode (yolo/auto): approve with once semantics — no
-    # durable grant is written, but the audit record stands.
-    try:
-        from src.permission_mode import auto_approves
-
-        if auto_approves(owner):
-            audit("approval_auto_permission_mode")
-            return binding
-    except Exception:
-        pass
+    if decision.action == "allow":
+        audit("approval_auto_permission_mode")
+        return binding
 
     progress_cb = ctx.get("progress_cb")
     if not callable(progress_cb):
@@ -1278,6 +1519,7 @@ async def _require_shell_approval_grant(
         binding=binding,
         future=future,
         account_id=str(ctx.get("approval_account_id") or ""),
+        options=decision.choices(authority_workspace_id),
     )
     with _PENDING_SHELL_APPROVALS_LOCK:
         _PENDING_SHELL_APPROVALS[request_id] = pending
@@ -1286,7 +1528,7 @@ async def _require_shell_approval_grant(
         "data": {
             "request_id": request_id,
             "session_id": session_id,
-            "permission_type": f"bash destructive command · exact {binding[:12]}",
+            "permission_type": f"bash {'destructive command' if actions else 'command'} · exact {binding[:12]}",
             "detail": {
                 "command": redact_text(normalize_shell_command(command)),
                 "workdir": active_cwd,
@@ -1295,8 +1537,17 @@ async def _require_shell_approval_grant(
                 "network": network_policy(network),
                 "destructive_actions": actions,
                 "target_facts": target_facts,
+                "review_reason": decision.reason,
+                "review_code": decision.code,
+                "binding": binding,
+                "effects": [
+                    {"stage": effect.stage, "action": effect.action, "reason": effect.reason,
+                     "target": redact_text(effect.target) if effect.target else None,
+                     "certainty": effect.certainty}
+                    for effect in classification.effects
+                ],
             },
-            "options": ["once", "chat", "workspace", "always", "reject"],
+            "options": list(pending.options),
             "always_pattern": "*",
         },
     }
@@ -1304,6 +1555,13 @@ async def _require_shell_approval_grant(
         audit("approval_requested")
         await progress_cb(payload)
         option_id = await future
+        latest = review()
+        if latest.action == "deny":
+            raise ShellApprovalError(latest.reason)
+        if option_id not in payload["data"]["options"]:
+            raise ShellApprovalError("invalid shell approval option")
+        if latest.action == "ask" and option_id in {"chat", "workspace", "always"}:
+            option_id = "once"
         current = ctx.get("approval_current")
         if current is not None:
             if not callable(current) or not await current():
@@ -1368,22 +1626,31 @@ async def require_shell_stdin_approval(*, ctx: Mapping[str, object], binding: st
         raise ShellApprovalError('shell input approval unavailable')
     current=ctx.get('approval_current')
     if not callable(current) or not await current(): raise ShellApprovalError('shell input authority changed')
-    from src.permission_mode import auto_approves
-    if auto_approves(owner):
+    from src.permission_mode import evaluate_review
+    def review():
+        return evaluate_review(owner, "shell_input", legacy_prompt=True,
+                               fail_on_interaction=ctx.get("interaction_policy") == "fail_on_interaction")
+    decision = review()
+    if decision.action == "deny":
+        raise ShellApprovalError(decision.reason)
+    if decision.action == "allow":
         if not await current(): raise ShellApprovalError('shell input authority changed')
         return
     callback=ctx.get('progress_cb')
     if not callable(callback): raise ShellApprovalError('shell input approval unavailable')
     loop=asyncio.get_running_loop();request_id='shell_perm_'+uuid.uuid4().hex[:20];future=loop.create_future()
     pending=_PendingShellApproval(request_id=request_id,owner=owner,session_id=session_id,workspace=workspace,
-        authority_workspace_id=workspace_id,binding=binding,future=future,account_id=str(ctx.get('approval_account_id') or ''))
+        authority_workspace_id=workspace_id,binding=binding,future=future,account_id=str(ctx.get('approval_account_id') or ''),
+        options=('once','reject'))
     with _PENDING_SHELL_APPROVALS_LOCK: _PENDING_SHELL_APPROVALS[request_id]=pending
     try:
         await callback({'type':'permission_request','data':{'request_id':request_id,'session_id':session_id,
             'permission_type':f'shell input · exact {binding[:12]}','detail':{'input_sha256_binding':binding,'length':length,
+            'review_reason':decision.reason,
+            'review_code':decision.code,
             'notice':'Non-secret text is sent to the existing shell input.'},'options':['once','reject']}})
         choice=await future
-        if choice!='once' or not await current(): raise ShellApprovalError('shell input approval unavailable')
+        if choice!='once' or not await current() or review().action == "deny": raise ShellApprovalError('shell input approval unavailable')
     finally:
         with _PENDING_SHELL_APPROVALS_LOCK: _PENDING_SHELL_APPROVALS.pop(request_id,None)
 
@@ -1395,138 +1662,23 @@ async def require_shell_approval(
     cwd: str,
     containment: str,
     network: str = "enabled",
+    shell: str | None = None,
 ) -> str:
-    """Approve a destructive command, then collect a sudo password if needed.
-
-    The grant and the credential are separate prompts: the owner first approves
-    the exact execution tuple, and only then is asked for the sudo password the
-    approved command will need. Declining the password prompt is not a veto —
-    the command still runs and sudo fails non-interactively, exactly as before.
-    """
+    """Approve a native shell operation using its exact execution tuple."""
     if os.name == "nt" and ctx.get("owner") and ctx.get("workspace"):
         from src.constants import FM_DB_PATH
         from src.openclank.windows_shell_worker import native_policy_active, CONTAINMENT
         if native_policy_active(workspace=str(ctx["workspace"]), owner=str(ctx["owner"]), db_path=FM_DB_PATH):
             containment = CONTAINMENT
-    binding = await _require_shell_approval_grant(
+            shell = "powershell.exe"
+    return await _require_shell_approval_grant(
         command,
         ctx=ctx,
         cwd=cwd,
         containment=containment,
         network=network,
+        shell=shell,
     )
-    if command_needs_sudo_password(command) and ctx.get("suppress_sudo_prompt") is not True:
-        await _request_sudo_password(command, binding, ctx=ctx)
-    return binding
-
-
-async def _request_sudo_password(
-    command: str,
-    binding: str,
-    *,
-    ctx: Mapping[str, object],
-) -> None:
-    """Ask the owner for the sudo password and stash it single-use per binding.
-
-    The secret lives only in ``_SUDO_SECRETS`` (TTL ``_SUDO_SECRET_TTL_S``) and
-    is popped by the bash handler when it builds the askpass environment. It is
-    never logged, audited, or written to the worker spec.
-    """
-    owner = str(ctx.get("owner") or "")
-    session_id = str(ctx.get("session_id") or "")
-    progress_cb = ctx.get("progress_cb")
-    if not callable(progress_cb):
-        return
-    loop = asyncio.get_running_loop()
-    request_id = "sudo_perm_" + uuid.uuid4().hex[:20]
-    future: asyncio.Future[tuple[str, str]] = loop.create_future()
-    pending = _PendingSudoPassword(
-        request_id=request_id,
-        owner=owner,
-        session_id=session_id,
-        binding=binding,
-        future=future,
-    )
-    with _PENDING_SUDO_PASSWORDS_LOCK:
-        _PENDING_SUDO_PASSWORDS[request_id] = pending
-    payload = {
-        "type": "sudo_password_request",
-        "data": {
-            "request_id": request_id,
-            "session_id": session_id,
-            "sudo_password": True,
-            "permission_type": f"sudo password · exact {binding[:12]}",
-            "detail": {
-                "command": redact_text(normalize_shell_command(command)),
-            },
-            "options": ["once", "reject"],
-        },
-    }
-    try:
-        await progress_cb(payload)
-        option_id, secret = await future
-        if option_id == "once" and secret:
-            with _SUDO_SECRETS_LOCK:
-                _SUDO_SECRETS[binding] = (secret, time.time() + _SUDO_SECRET_TTL_S)
-    finally:
-        with _PENDING_SUDO_PASSWORDS_LOCK:
-            _PENDING_SUDO_PASSWORDS.pop(request_id, None)
-
-
-def resolve_sudo_password(
-    request_id: str,
-    option_id: str,
-    *,
-    secret: str = "",
-    owner: str,
-    session_id: str,
-) -> bool:
-    """Resolve only an exact pending owner/session sudo-password request."""
-    if option_id not in {"once", "reject"}:
-        return False
-    with _PENDING_SUDO_PASSWORDS_LOCK:
-        pending = _PENDING_SUDO_PASSWORDS.get(str(request_id))
-        if (
-            pending is None
-            or pending.owner != str(owner or "")
-            or pending.session_id != str(session_id or "")
-            or pending.future.done()
-        ):
-            return False
-        future = pending.future
-
-    def finish() -> None:
-        if not future.done():
-            future.set_result((option_id, str(secret or "")))
-
-    future.get_loop().call_soon_threadsafe(finish)
-    return True
-
-
-def pop_sudo_secret(binding: str) -> Optional[str]:
-    """Consume the single-use sudo password stashed for an approval binding."""
-    with _SUDO_SECRETS_LOCK:
-        entry = _SUDO_SECRETS.pop(str(binding or ""), None)
-    if entry is None:
-        return None
-    secret, expiry = entry
-    if time.time() >= expiry:
-        return None
-    return secret
-
-
-_SUDO_IN_POSITION = re.compile(r"(^|&&|\|\||[|;])(\s*)sudo(?=\s)")
-
-
-def inject_sudo_askpass(command: str) -> str:
-    """Rewrite command-position ``sudo`` to ``sudo -A`` so it reads SUDO_ASKPASS.
-
-    Text-level rewrite (quoted ``sudo`` occurrences are rewritten too — harmless
-    in practice because this only runs on commands that actually invoke sudo).
-    Only applies when the worker environment carries SUDO_ASKPASS; the approval
-    binding is always computed on the original command.
-    """
-    return _SUDO_IN_POSITION.sub(lambda m: f"{m.group(1)}{m.group(2)}sudo -A", command)
 
 
 def current_shell_approval(request_id: str, *, owner: str, session_id: str, account_id: str):
@@ -1560,6 +1712,7 @@ def resolve_shell_approval(
             or pending.owner != str(owner or "")
             or pending.session_id != str(session_id or "")
             or (pending.account_id and pending.account_id != str(account_id or ""))
+            or option_id not in pending.options
             or pending.claimed[0]
             or pending.future.done()
         ):
@@ -1663,6 +1816,38 @@ def shell_command_argv(shell: str, command: str) -> list[str]:
     if name in {"cmd", "cmd.exe"}:
         return [shell, "/d", "/s", "/c", command]
     return [shell, "--noprofile", "--norc", "-c", command]
+
+
+_SHELL_OUTCOMES = frozenset({"exited", "cancelled", "timeout", "launch_refused",
+                             "output_incomplete", "reconciliation"})
+
+
+def write_shell_outcome(exit_path, *, cause, child_exit_code, output_complete, tree_empty=False):
+    """Private worker receipt. Publish before the legacy integer exit marker."""
+    from core.atomic_io import atomic_write_json
+
+    atomic_write_json(f"{exit_path}.result.json", {
+        "version": 1,
+        "cause": cause,
+        "child_exit_code": child_exit_code,
+        "output_complete": output_complete,
+        "tree_empty": tree_empty,
+    })
+
+
+def read_shell_outcome(exit_path):
+    try:
+        with open(f"{exit_path}.result.json", "rb") as receipt:
+            row = json.loads(receipt.read(512))
+    except (OSError, ValueError):
+        return {}
+    if (not isinstance(row, dict) or row.get("version") != 1
+            or not isinstance(row.get("cause"), str) or row["cause"] not in _SHELL_OUTCOMES
+            or (row.get("child_exit_code") is not None and type(row["child_exit_code"]) is not int)
+            or type(row.get("output_complete")) is not bool or type(row.get("tree_empty")) is not bool):
+        return {}
+    return {"outcome": row["cause"], "child_exit_code": row["child_exit_code"],
+            "output_complete": row["output_complete"], "tree_empty": row["tree_empty"]}
 
 
 @functools.lru_cache(maxsize=1)

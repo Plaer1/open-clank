@@ -165,6 +165,39 @@ def setup_stats_routes(*, session_factory=SessionLocal) -> APIRouter:
         except StatsQueryError as exc:
             raise HTTPException(422, str(exc)) from exc
 
+    @router.post("/clankshop")
+    async def clankshop(request: Request, body: dict = Body(...)):
+        from routes.prefs_routes import binder_owner
+        from services.stats.clankshop import shop_progression, shop_tool_totals
+
+        user, account = binder_owner(request)
+        owner = _owner(request)
+        if user != owner or body != {"expected_account_id": account}:
+            raise HTTPException(409, "The authenticated account changed")
+        scope = parse_scope(owner=owner, period="all", timezone_name="UTC")
+
+        def run(cancel_event, deadline):
+            db = session_factory()
+            try:
+                admitted = admitted_events(db, scope, cancel_event=cancel_event, deadline=deadline)
+                usage = query_summary(db, scope, page_size=1, admitted=admitted,
+                                      cancel_event=cancel_event, deadline=deadline)
+                report = shop_tool_totals(db, scope, admitted,
+                                          cancel_event=cancel_event, deadline=deadline)
+            finally:
+                db.close()
+            report["progression"] = shop_progression(request, owner, account, report["tools"])
+            if report["progression"] is None:
+                raise HTTPException(409, "The authenticated account changed")
+            report["account_id"] = account
+            report["usage"] = {key: usage[key] for key in ("totals", "coverage", "operation_counts", "freshness")}
+            return report
+
+        try:
+            return JSONResponse(await _run_bounded(run), headers={"Cache-Control": "no-store"})
+        except TimeoutError as exc:
+            raise HTTPException(504, str(exc)) from exc
+
     @router.get("/export.csv")
     async def export(request: Request, period: str = "7d", timezone: str = "UTC",
                      start: str | None = None, end: str | None = None,

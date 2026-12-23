@@ -1,0 +1,2831 @@
+{
+  "categories": [
+    {
+      "id": "treehouse:openclank",
+      "title": "Open Clank",
+      "groups": [
+        {
+          "id": "ai:openclank-admin",
+          "title": "Settings, evidence and recovery",
+          "topics": [
+            {
+              "id": "ai:openclank-admin:account-system",
+              "title": "Accounts and roles",
+              "related": [
+                "ai:openclank-admin:permissions"
+              ]
+            },
+            {
+              "id": "ai:openclank-admin:appearance",
+              "title": "Appearance and accessibility",
+              "related": [
+                "ai:openclank-files:windows-shortcuts",
+                "ai:openclank-admin:permissions"
+              ]
+            },
+            {
+              "id": "ai:openclank-admin:external-clients",
+              "title": "Connected clients",
+              "related": [
+                "ai:openclank-admin:permissions",
+                "ai:openclank-chat:connection-methods",
+                "ai:agents:tools-and-authority",
+                "ai:connections:api-subscription"
+              ]
+            },
+            {
+              "id": "ai:openclank-admin:general-hexes",
+              "title": "General Hexes",
+              "related": [
+                "ai:openclank-admin:permissions",
+                "ai:openclank-admin:hexes"
+              ]
+            },
+            {
+              "id": "ai:openclank-admin:hexes",
+              "title": "Workspace Hexes",
+              "related": [
+                "ai:openclank-admin:history-recovery",
+                "ai:openclank-admin:permissions",
+                "ai:openclank-admin:general-hexes"
+              ]
+            },
+            {
+              "id": "ai:openclank-admin:history-recovery",
+              "title": "History and recovery",
+              "related": [
+                "ai:memory:artifacts",
+                "ai:openclank-admin:permissions",
+                "ai:openclank-files:editor-save"
+              ]
+            },
+            {
+              "id": "ai:openclank-admin:integrations",
+              "title": "Integrations",
+              "related": [
+                "ai:connections:api-subscription",
+                "ai:connections:credentials",
+                "ai:openclank-admin:permissions",
+                "ai:openclank-native:discovery"
+              ]
+            },
+            {
+              "id": "ai:openclank-admin:logging",
+              "title": "Logs",
+              "related": [
+                "ai:evaluation:limits",
+                "ai:openclank-admin:permissions",
+                "ai:openclank-admin:usage"
+              ]
+            },
+            {
+              "id": "ai:openclank-admin:permissions",
+              "title": "File and tool permissions",
+              "related": [
+                "ai:agents:tools-and-authority",
+                "ai:openclank-admin:integrations",
+                "ai:openclank-admin:history-recovery",
+                "ai:openclank-admin:usage",
+                "ai:openclank-admin:logging",
+                "ai:openclank-admin:appearance",
+                "ai:openclank-admin:account-system",
+                "ai:openclank-admin:hexes",
+                "ai:openclank-admin:general-hexes",
+                "ai:openclank-admin:external-clients",
+                "ai:openclank-chat:sessions",
+                "ai:openclank-native:discovery",
+                "ai:openclank-chat:modes"
+              ]
+            },
+            {
+              "id": "ai:openclank-admin:usage",
+              "title": "Usage",
+              "related": [
+                "ai:evaluation:task-cost",
+                "ai:cache:measure",
+                "ai:openclank-admin:permissions",
+                "ai:openclank-chat:model-roles",
+                "ai:openclank-admin:logging",
+                "ai:openclank-research:compare-workflow"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:openclank-chat",
+          "title": "Chat and model roles",
+          "topics": [
+            {
+              "id": "ai:openclank-chat:connection-methods",
+              "title": "Provider connections",
+              "related": [
+                "ai:openclank-chat:sessions",
+                "ai:openclank-admin:external-clients",
+                "ai:connections:api-subscription",
+                "ai:openclank-chat:model-roles",
+                "ai:openclank-chat:endpoint-diagnosis",
+                "ai:openclank-chat:credential-scope",
+                "ai:openclank-chat:cookbook-lifecycle"
+              ]
+            },
+            {
+              "id": "ai:openclank-chat:cookbook-lifecycle",
+              "title": "Cookbook",
+              "related": [
+                "ai:connections:local-runtime",
+                "ai:openclank-chat:sessions",
+                "ai:openclank-chat:connection-methods"
+              ]
+            },
+            {
+              "id": "ai:openclank-chat:credential-scope",
+              "title": "Shared credentials",
+              "related": [
+                "ai:connections:credentials",
+                "ai:openclank-chat:sessions",
+                "ai:openclank-chat:connection-methods",
+                "ai:openclank-chat:model-sharing"
+              ]
+            },
+            {
+              "id": "ai:openclank-chat:endpoint-diagnosis",
+              "title": "Connection errors",
+              "related": [
+                "ai:connections:endpoints",
+                "ai:openclank-chat:sessions",
+                "ai:openclank-chat:connection-methods"
+              ]
+            },
+            {
+              "id": "ai:openclank-chat:group-discussion",
+              "title": "Group chats",
+              "related": [
+                "ai:openclank-chat:sessions",
+                "ai:openclank-chat:prompt-reuse",
+                "ai:openclank-research:compare-workflow"
+              ]
+            },
+            {
+              "id": "ai:openclank-chat:model-roles",
+              "title": "Model roles",
+              "related": [
+                "ai:connections:api-subscription",
+                "ai:models:modalities",
+                "ai:openclank-chat:sessions",
+                "ai:openclank-admin:usage",
+                "ai:openclank-media:vision",
+                "ai:openclank-chat:connection-methods"
+              ]
+            },
+            {
+              "id": "ai:openclank-chat:model-sharing",
+              "title": "Model sharing",
+              "related": [
+                "ai:openclank-chat:sessions",
+                "ai:openclank-chat:credential-scope"
+              ]
+            },
+            {
+              "id": "ai:openclank-chat:modes",
+              "title": "Agent and chat modes",
+              "related": [
+                "ai:agents:tools-and-authority",
+                "ai:openclank-chat:sessions",
+                "ai:openclank-admin:permissions"
+              ]
+            },
+            {
+              "id": "ai:openclank-chat:nobody",
+              "title": "Nobody mode",
+              "related": [
+                "ai:openclank-chat:sessions"
+              ]
+            },
+            {
+              "id": "ai:openclank-chat:prompt-reuse",
+              "title": "Prompts and personas",
+              "related": [
+                "ai:openclank-chat:sessions",
+                "ai:openclank-chat:group-discussion"
+              ]
+            },
+            {
+              "id": "ai:openclank-chat:sessions",
+              "title": "Chat history",
+              "related": [
+                "ai:agents:harness",
+                "ai:openclank-chat:modes",
+                "ai:openclank-chat:model-roles",
+                "ai:openclank-chat:connection-methods",
+                "ai:openclank-chat:endpoint-diagnosis",
+                "ai:openclank-chat:credential-scope",
+                "ai:openclank-chat:cookbook-lifecycle",
+                "ai:openclank-chat:nobody",
+                "ai:openclank-chat:model-sharing",
+                "ai:openclank-chat:prompt-reuse",
+                "ai:openclank-chat:group-discussion",
+                "ai:openclank-files:files",
+                "ai:openclank-admin:permissions"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:openclank-files",
+          "title": "Files and editing",
+          "topics": [
+            {
+              "id": "ai:openclank-files:attached-media",
+              "title": "Attachments",
+              "related": [
+                "ai:openclank-files:files",
+                "ai:openclank-files:editor-save"
+              ]
+            },
+            {
+              "id": "ai:openclank-files:editor-save",
+              "title": "Saving changes",
+              "related": [
+                "ai:openclank-files:files",
+                "ai:openclank-admin:history-recovery",
+                "ai:openclank-learning:learning-work",
+                "ai:openclank-files:attached-media"
+              ]
+            },
+            {
+              "id": "ai:openclank-files:files",
+              "title": "File operations",
+              "related": [
+                "ai:openclank-admin:permissions",
+                "ai:openclank-files:editor-save",
+                "ai:openclank-files:source-editor",
+                "ai:openclank-files:templates-tables",
+                "ai:openclank-files:windows-shortcuts",
+                "ai:openclank-files:template-sections",
+                "ai:openclank-files:typed-table",
+                "ai:openclank-files:attached-media",
+                "ai:openclank-chat:sessions",
+                "ai:openclank-knowledge:wiki-links",
+                "ai:openclank-media:image-projects",
+                "ai:openclank-learning:learning-work"
+              ]
+            },
+            {
+              "id": "ai:openclank-files:source-editor",
+              "title": "Text editing",
+              "related": [
+                "ai:openclank-files:editor-save",
+                "ai:openclank-files:files",
+                "cs:testing:boundaries"
+              ]
+            },
+            {
+              "id": "ai:openclank-files:template-sections",
+              "title": "Template sections",
+              "related": [
+                "ai:openclank-files:files",
+                "ai:openclank-files:templates-tables"
+              ]
+            },
+            {
+              "id": "ai:openclank-files:templates-tables",
+              "title": "Templates",
+              "related": [
+                "ai:openclank-files:editor-save",
+                "ai:openclank-files:files",
+                "ai:openclank-files:template-sections",
+                "ai:openclank-files:typed-table"
+              ]
+            },
+            {
+              "id": "ai:openclank-files:typed-table",
+              "title": "Typed tables and formulas",
+              "related": [
+                "ai:openclank-files:files",
+                "ai:openclank-files:templates-tables"
+              ]
+            },
+            {
+              "id": "ai:openclank-files:windows-shortcuts",
+              "title": "Windows and shortcuts",
+              "related": [
+                "ai:openclank-files:editor-save",
+                "ai:openclank-files:files"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:openclank-knowledge",
+          "title": "Knowledge and navigation",
+          "topics": [
+            {
+              "id": "ai:openclank-knowledge:bases",
+              "title": "Bases",
+              "related": [
+                "ai:openclank-knowledge:wiki-links"
+              ]
+            },
+            {
+              "id": "ai:openclank-knowledge:code-graph",
+              "title": "Code indexing",
+              "related": [
+                "ai:openclank-knowledge:graphs",
+                "ai:openclank-knowledge:wiki-links"
+              ]
+            },
+            {
+              "id": "ai:openclank-knowledge:graphs",
+              "title": "Graph navigation",
+              "related": [
+                "ai:openclank-knowledge:wiki-links"
+              ]
+            },
+            {
+              "id": "ai:openclank-knowledge:memory-trust",
+              "title": "Memory selection",
+              "related": [
+                "ai:memory:retrieval",
+                "ai:memory:layers",
+                "ai:openclank-knowledge:wiki-links",
+                "ai:openclank-knowledge:retrieval-workflow"
+              ]
+            },
+            {
+              "id": "ai:openclank-knowledge:retrieval-workflow",
+              "title": "Source retrieval",
+              "related": [
+                "ai:openclank-knowledge:wiki-links",
+                "ai:memory:retrieval",
+                "ai:openclank-knowledge:memory-trust"
+              ]
+            },
+            {
+              "id": "ai:openclank-knowledge:skills",
+              "title": "Skills",
+              "related": [
+                "ai:agents:tools-and-authority",
+                "ai:openclank-knowledge:memory-trust",
+                "ai:openclank-knowledge:wiki-links"
+              ]
+            },
+            {
+              "id": "ai:openclank-knowledge:wiki-links",
+              "title": "Wiki links",
+              "related": [
+                "ai:openclank-files:editor-save",
+                "ai:openclank-knowledge:bases",
+                "ai:openclank-knowledge:graphs",
+                "ai:openclank-knowledge:code-graph",
+                "ai:openclank-knowledge:memory-trust",
+                "ai:openclank-knowledge:skills",
+                "ai:openclank-knowledge:retrieval-workflow",
+                "ai:openclank-files:files",
+                "ai:openclank-research:search"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:openclank-learning",
+          "title": "Sharing and feedback",
+          "topics": [
+            {
+              "id": "ai:openclank-learning:author-preview",
+              "title": "Previewing drafts",
+              "related": [
+                "ai:openclank-learning:learning-work",
+                "ai:openclank-learning:package-sharing",
+                "ai:openclank-learning:author-share"
+              ]
+            },
+            {
+              "id": "ai:openclank-learning:author-share",
+              "title": "Ownership and sharing",
+              "related": [
+                "ai:openclank-learning:learning-work",
+                "ai:openclank-learning:author-preview",
+                "ai:openclank-learning:package-sharing"
+              ]
+            },
+            {
+              "id": "ai:openclank-learning:learning-work",
+              "title": "Feedback",
+              "related": [
+                "ai:evaluation:criteria",
+                "ai:openclank-learning:author-share",
+                "ai:openclank-learning:progress-achievements",
+                "ai:openclank-learning:author-preview",
+                "ai:openclank-learning:package-sharing",
+                "ai:openclank-files:files",
+                "ai:openclank-files:editor-save"
+              ]
+            },
+            {
+              "id": "ai:openclank-learning:package-sharing",
+              "title": "Package access",
+              "related": [
+                "ai:openclank-learning:learning-work",
+                "ai:openclank-learning:author-preview",
+                "ai:openclank-learning:author-share"
+              ]
+            },
+            {
+              "id": "ai:openclank-learning:progress-achievements",
+              "title": "Achievements",
+              "related": [
+                "ai:openclank-learning:learning-work"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:openclank-life",
+          "title": "Mail, contacts and calendar",
+          "topics": [
+            {
+              "id": "ai:openclank-life:contacts-calendar",
+              "title": "Contacts and calendars",
+              "related": [
+                "ai:openclank-life:email",
+                "ai:openclank-planning:reminders"
+              ]
+            },
+            {
+              "id": "ai:openclank-life:email",
+              "title": "Email",
+              "related": [
+                "ai:connections:credentials",
+                "ai:openclank-life:contacts-calendar",
+                "ai:openclank-research:search",
+                "ai:openclank-planning:tasks-timeline"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:openclank-media",
+          "title": "Images and audio",
+          "topics": [
+            {
+              "id": "ai:openclank-media:image-projects",
+              "title": "Editable images",
+              "related": [
+                "ai:openclank-files:files",
+                "ai:openclank-media:vision",
+                "ai:openclank-media:speech",
+                "games:procgen:learned-and-mixed-initiative",
+                "games:production:measure-and-test"
+              ]
+            },
+            {
+              "id": "ai:openclank-media:speech",
+              "title": "Speech and transcription",
+              "related": [
+                "ai:models:modalities",
+                "ai:openclank-media:vision",
+                "ai:openclank-media:image-projects"
+              ]
+            },
+            {
+              "id": "ai:openclank-media:vision",
+              "title": "Image descriptions",
+              "related": [
+                "ai:models:modalities",
+                "ai:openclank-media:image-projects",
+                "ai:openclank-chat:model-roles"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:openclank-native",
+          "title": "Native capability boundaries",
+          "topics": [
+            {
+              "id": "ai:openclank-native:delegates-jobs",
+              "title": "Workers and jobs",
+              "related": [
+                "ai:delegation:reuse",
+                "ai:openclank-native:discovery",
+                "ai:openclank-native:goals-evidence",
+                "ai:delegation:scope",
+                "ai:openclank-native:session-controls"
+              ]
+            },
+            {
+              "id": "ai:openclank-native:discovery",
+              "title": "Available tools",
+              "related": [
+                "ai:openclank-chat:modes",
+                "ai:openclank-native:session-controls",
+                "ai:openclank-native:goals-evidence",
+                "ai:openclank-native:delegates-jobs",
+                "ai:openclank-native:tool-script-trace",
+                "ai:openclank-admin:permissions",
+                "ai:openclank-admin:integrations"
+              ]
+            },
+            {
+              "id": "ai:openclank-native:goals-evidence",
+              "title": "Goals and evidence",
+              "related": [
+                "ai:openclank-native:discovery",
+                "ai:openclank-native:delegates-jobs",
+                "ai:openclank-native:session-controls"
+              ]
+            },
+            {
+              "id": "ai:openclank-native:session-controls",
+              "title": "Session recovery",
+              "related": [
+                "ai:openclank-native:discovery",
+                "ai:context:compaction",
+                "ai:openclank-native:goals-evidence",
+                "ai:openclank-native:delegates-jobs"
+              ]
+            },
+            {
+              "id": "ai:openclank-native:tool-script-trace",
+              "title": "Tool activity",
+              "related": [
+                "ai:openclank-native:discovery",
+                "ai:agents:tools-and-authority"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:openclank-planning",
+          "title": "Tasks and schedules",
+          "topics": [
+            {
+              "id": "ai:openclank-planning:reminders",
+              "title": "Reminders",
+              "related": [
+                "ai:openclank-planning:tasks-timeline"
+              ]
+            },
+            {
+              "id": "ai:openclank-planning:tasks-timeline",
+              "title": "Tasks and Timeline",
+              "related": [
+                "ai:openclank-knowledge:bases",
+                "ai:openclank-planning:reminders",
+                "ai:openclank-life:email"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:openclank-research",
+          "title": "Research and capture",
+          "topics": [
+            {
+              "id": "ai:openclank-research:browser-evidence",
+              "title": "Browser captures",
+              "related": [
+                "ai:evaluation:limits",
+                "ai:openclank-research:search"
+              ]
+            },
+            {
+              "id": "ai:openclank-research:compare-workflow",
+              "title": "Compare",
+              "related": [
+                "ai:openclank-research:search",
+                "ai:openclank-chat:group-discussion",
+                "ai:evaluation:compare",
+                "ai:openclank-admin:usage"
+              ]
+            },
+            {
+              "id": "ai:openclank-research:research-jobs",
+              "title": "Research jobs",
+              "related": [
+                "ai:openclank-research:search"
+              ]
+            },
+            {
+              "id": "ai:openclank-research:search",
+              "title": "Search results",
+              "related": [
+                "ai:memory:retrieval",
+                "ai:openclank-research:research-jobs",
+                "ai:openclank-research:browser-evidence",
+                "ai:openclank-research:compare-workflow",
+                "ai:openclank-knowledge:wiki-links",
+                "ai:openclank-life:email"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "treehouse:ai",
+      "title": "AI",
+      "groups": [
+        {
+          "id": "ai:agents",
+          "title": "Agents, tools and authority",
+          "topics": [
+            {
+              "id": "ai:agents:harness",
+              "title": "Harnesses",
+              "related": [
+                "ai:agents:tools-and-authority",
+                "ai:models:identity",
+                "ai:connections:api-subscription",
+                "ai:agents:request-recovery",
+                "ai:agents:loops"
+              ]
+            },
+            {
+              "id": "ai:agents:loops",
+              "title": "Agent loops",
+              "related": [
+                "ai:agents:harness",
+                "games:runtime:npc-decisions-and-navigation",
+                "ai:delegation:scope",
+                "ai:evaluation:criteria"
+              ]
+            },
+            {
+              "id": "ai:agents:request-recovery",
+              "title": "Request recovery",
+              "related": [
+                "ai:agents:harness",
+                "ai:agents:tools-and-authority",
+                "ai:memory:retrieval",
+                "ai:delegation:handoff",
+                "ai:evaluation:task-cost"
+              ]
+            },
+            {
+              "id": "ai:agents:tools-and-authority",
+              "title": "Tool permissions",
+              "related": [
+                "cs:security:trust-boundaries",
+                "ai:connections:credentials",
+                "ai:agents:request-recovery",
+                "ai:openclank-admin:permissions",
+                "ai:agents:harness",
+                "ai:connections:api-subscription",
+                "ai:openclank-admin:external-clients"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:cache",
+          "title": "Computation reuse",
+          "topics": [
+            {
+              "id": "ai:cache:cache-layout",
+              "title": "Cache layout",
+              "related": [
+                "ai:cache:kv-and-prefix",
+                "ai:delegation:system-choice"
+              ]
+            },
+            {
+              "id": "ai:cache:kv-and-prefix",
+              "title": "Key and value caches",
+              "related": [
+                "ai:memory:layers",
+                "ai:cache:cache-layout",
+                "ai:cache:measure"
+              ]
+            },
+            {
+              "id": "ai:cache:measure",
+              "title": "Cache costs",
+              "related": [
+                "ai:cache:kv-and-prefix",
+                "ai:evaluation:task-cost"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:connections",
+          "title": "Connections and access",
+          "topics": [
+            {
+              "id": "ai:connections:api-subscription",
+              "title": "API access and subscriptions",
+              "related": [
+                "ai:agents:tools-and-authority",
+                "ai:agents:harness",
+                "ai:evaluation:task-cost",
+                "ai:openclank-admin:integrations",
+                "ai:openclank-chat:connection-methods",
+                "ai:connections:endpoints",
+                "ai:connections:local-runtime"
+              ]
+            },
+            {
+              "id": "ai:connections:credentials",
+              "title": "Credentials",
+              "related": [
+                "ai:connections:endpoints",
+                "ai:agents:tools-and-authority",
+                "ai:openclank-chat:credential-scope"
+              ]
+            },
+            {
+              "id": "ai:connections:endpoints",
+              "title": "Endpoints",
+              "related": [
+                "ai:connections:api-subscription",
+                "cs:security:network-protocols",
+                "ai:models:modalities",
+                "ai:openclank-chat:endpoint-diagnosis",
+                "ai:connections:credentials"
+              ]
+            },
+            {
+              "id": "ai:connections:local-runtime",
+              "title": "Local models",
+              "related": [
+                "ai:connections:api-subscription",
+                "ai:openclank-chat:cookbook-lifecycle"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:context",
+          "title": "Context and compaction",
+          "topics": [
+            {
+              "id": "ai:context:budget",
+              "title": "Context budgets",
+              "related": [
+                "ai:context:tokens",
+                "ai:context:tokenization",
+                "ai:context:compaction"
+              ]
+            },
+            {
+              "id": "ai:context:compaction",
+              "title": "Compaction",
+              "related": [
+                "ai:context:budget",
+                "ai:memory:artifacts",
+                "ai:delegation:system-choice",
+                "ai:context:selective-context"
+              ]
+            },
+            {
+              "id": "ai:context:selective-context",
+              "title": "Selective retrieval",
+              "related": [
+                "ai:context:compaction",
+                "ai:memory:retrieval"
+              ]
+            },
+            {
+              "id": "ai:context:tokenization",
+              "title": "Tokenization",
+              "related": [
+                "ai:context:tokens",
+                "ai:models:embeddings",
+                "ai:context:budget",
+                "cs:values:encoding"
+              ]
+            },
+            {
+              "id": "ai:context:tokens",
+              "title": "Tokens",
+              "related": [
+                "ai:models:language-generation",
+                "cs:values:encoding",
+                "ai:evaluation:task-cost",
+                "ai:context:tokenization",
+                "ai:context:budget",
+                "ai:memory:layers"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:delegation",
+          "title": "Delegation and continuity",
+          "topics": [
+            {
+              "id": "ai:delegation:handoff",
+              "title": "Handoffs",
+              "related": [
+                "ai:delegation:reuse",
+                "ai:delegation:scope",
+                "ai:agents:request-recovery"
+              ]
+            },
+            {
+              "id": "ai:delegation:reuse",
+              "title": "State reuse",
+              "related": [
+                "ai:memory:artifacts",
+                "ai:delegation:system-choice",
+                "ai:openclank-native:delegates-jobs",
+                "ai:delegation:handoff"
+              ]
+            },
+            {
+              "id": "ai:delegation:scope",
+              "title": "Delegation scope",
+              "related": [
+                "ai:agents:loops",
+                "ai:openclank-native:delegates-jobs",
+                "ai:delegation:tradeoffs",
+                "ai:delegation:handoff"
+              ]
+            },
+            {
+              "id": "ai:delegation:system-choice",
+              "title": "Worker selection",
+              "related": [
+                "ai:cache:cache-layout",
+                "ai:memory:retrieval",
+                "ai:context:compaction",
+                "ai:delegation:reuse",
+                "ai:evaluation:model-choice"
+              ]
+            },
+            {
+              "id": "ai:delegation:tradeoffs",
+              "title": "Parallel work and cost",
+              "related": [
+                "ai:delegation:scope",
+                "ai:evaluation:model-choice",
+                "ai:evaluation:compare"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:evaluation",
+          "title": "Evidence, costs and model choice",
+          "topics": [
+            {
+              "id": "ai:evaluation:compare",
+              "title": "Model comparison",
+              "related": [
+                "ai:evaluation:criteria",
+                "ai:delegation:tradeoffs",
+                "games:production:measure-and-test",
+                "ai:evaluation:model-choice",
+                "ai:openclank-research:compare-workflow"
+              ]
+            },
+            {
+              "id": "ai:evaluation:criteria",
+              "title": "Success criteria",
+              "related": [
+                "ai:agents:loops",
+                "cs:testing:boundaries",
+                "ai:evaluation:model-choice",
+                "ai:evaluation:limits",
+                "ai:evaluation:compare"
+              ]
+            },
+            {
+              "id": "ai:evaluation:limits",
+              "title": "Evidence limits",
+              "related": [
+                "ai:evaluation:criteria",
+                "ai:openclank-admin:logging"
+              ]
+            },
+            {
+              "id": "ai:evaluation:model-choice",
+              "title": "Model choice",
+              "related": [
+                "ai:delegation:tradeoffs",
+                "ai:evaluation:criteria",
+                "ai:evaluation:compare",
+                "ai:delegation:system-choice"
+              ]
+            },
+            {
+              "id": "ai:evaluation:task-cost",
+              "title": "Task costs",
+              "related": [
+                "ai:context:tokens",
+                "ai:connections:api-subscription",
+                "ai:agents:request-recovery",
+                "ai:cache:measure",
+                "ai:openclank-admin:usage"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:memory",
+          "title": "Memory and retrieval",
+          "topics": [
+            {
+              "id": "ai:memory:artifacts",
+              "title": "Records",
+              "related": [
+                "ai:memory:layers",
+                "ai:context:compaction",
+                "ai:delegation:reuse"
+              ]
+            },
+            {
+              "id": "ai:memory:layers",
+              "title": "Memory layers",
+              "related": [
+                "ai:context:tokens",
+                "ai:memory:retrieval",
+                "ai:memory:artifacts",
+                "ai:cache:kv-and-prefix"
+              ]
+            },
+            {
+              "id": "ai:memory:retrieval",
+              "title": "Retrieval and citations",
+              "related": [
+                "ai:memory:layers",
+                "ai:models:embeddings",
+                "ai:agents:request-recovery",
+                "ai:delegation:system-choice",
+                "ai:context:selective-context",
+                "ai:openclank-knowledge:memory-trust",
+                "ai:openclank-knowledge:retrieval-workflow"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai:models",
+          "title": "Models and learning",
+          "topics": [
+            {
+              "id": "ai:models:attention",
+              "title": "Attention",
+              "related": [
+                "ai:models:locality-and-sequence",
+                "ai:models:encoder-decoder"
+              ]
+            },
+            {
+              "id": "ai:models:axes",
+              "title": "Model attributes",
+              "related": [
+                "ai:models:identity",
+                "ai:models:trees-and-layers",
+                "ai:models:locality-and-sequence",
+                "ai:models:graphs-and-experts",
+                "ai:models:modalities"
+              ]
+            },
+            {
+              "id": "ai:models:embeddings",
+              "title": "Embeddings",
+              "related": [
+                "ai:memory:retrieval",
+                "ai:context:tokenization"
+              ]
+            },
+            {
+              "id": "ai:models:encoder-decoder",
+              "title": "Encoders and decoders",
+              "related": [
+                "ai:models:attention",
+                "ai:models:language-generation"
+              ]
+            },
+            {
+              "id": "ai:models:generative-families",
+              "title": "Generative models",
+              "related": [
+                "ai:models:training-inference",
+                "games:procgen:learned-and-mixed-initiative",
+                "ai:models:latent-and-denoising"
+              ]
+            },
+            {
+              "id": "ai:models:graphs-and-experts",
+              "title": "Graph networks and experts",
+              "related": [
+                "ai:models:axes",
+                "cs:structures:graphs",
+                "ai:models:neighborhood-routing"
+              ]
+            },
+            {
+              "id": "ai:models:identity",
+              "title": "Architecture and checkpoints",
+              "related": [
+                "ai:agents:harness",
+                "cs:values:representation",
+                "ai:models:axes",
+                "ai:models:training-inference"
+              ]
+            },
+            {
+              "id": "ai:models:language-generation",
+              "title": "Language generation",
+              "related": [
+                "ai:models:encoder-decoder",
+                "ai:context:tokens"
+              ]
+            },
+            {
+              "id": "ai:models:latent-and-denoising",
+              "title": "Latent space and denoising",
+              "related": [
+                "ai:models:generative-families"
+              ]
+            },
+            {
+              "id": "ai:models:learning-regimes",
+              "title": "Learning signals",
+              "related": [
+                "ai:models:training-inference"
+              ]
+            },
+            {
+              "id": "ai:models:local-filter",
+              "title": "Convolution",
+              "related": [
+                "ai:models:locality-and-sequence"
+              ]
+            },
+            {
+              "id": "ai:models:locality-and-sequence",
+              "title": "Local and sequential patterns",
+              "related": [
+                "ai:models:axes",
+                "cs:control:state",
+                "ai:models:local-filter",
+                "ai:models:sequence-state",
+                "ai:models:attention"
+              ]
+            },
+            {
+              "id": "ai:models:modalities",
+              "title": "Input and output types",
+              "related": [
+                "ai:models:axes",
+                "ai:connections:endpoints",
+                "ai:openclank-media:speech"
+              ]
+            },
+            {
+              "id": "ai:models:neighborhood-routing",
+              "title": "Expert routing",
+              "related": [
+                "ai:models:graphs-and-experts"
+              ]
+            },
+            {
+              "id": "ai:models:sequence-state",
+              "title": "Sequence state",
+              "related": [
+                "ai:models:locality-and-sequence"
+              ]
+            },
+            {
+              "id": "ai:models:training-inference",
+              "title": "Training and inference",
+              "related": [
+                "ai:models:identity",
+                "ai:models:learning-regimes",
+                "ai:models:generative-families"
+              ]
+            },
+            {
+              "id": "ai:models:trees-and-layers",
+              "title": "Decision trees and layers",
+              "related": [
+                "ai:models:axes",
+                "cs:discrete:probability"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "treehouse:programming",
+      "title": "Programming",
+      "groups": [
+        {
+          "id": "cs:algorithms",
+          "title": "Algorithms and cost",
+          "topics": [
+            {
+              "id": "cs:algorithms:amortized",
+              "title": "Amortized cost",
+              "related": [
+                "cs:algorithms:complexity"
+              ]
+            },
+            {
+              "id": "cs:algorithms:complexity",
+              "title": "Complexity",
+              "related": [
+                "cs:algorithms:stable-merge"
+              ]
+            },
+            {
+              "id": "cs:algorithms:dynamic-programming",
+              "title": "Dynamic programming",
+              "related": [
+                "cs:algorithms:complexity"
+              ]
+            },
+            {
+              "id": "cs:algorithms:graph-search",
+              "title": "Breadth-first and depth-first search",
+              "related": [
+                "cs:algorithms:complexity",
+                "cs:structures:linear",
+                "games:puzzles:shortest-path-and-cost"
+              ]
+            },
+            {
+              "id": "cs:algorithms:greedy-backtracking",
+              "title": "Greedy search and backtracking",
+              "related": [
+                "cs:algorithms:complexity"
+              ]
+            },
+            {
+              "id": "cs:algorithms:insertion-prefix",
+              "title": "Insertion sort",
+              "related": [
+                "cs:testing:invariants",
+                "cs:algorithms:stable-merge",
+                "cs:structures:heap-operations"
+              ]
+            },
+            {
+              "id": "cs:algorithms:recurrences",
+              "title": "Recurrences",
+              "related": [
+                "cs:algorithms:complexity",
+                "cs:functions:recursion",
+                "cs:algorithms:stable-merge"
+              ]
+            },
+            {
+              "id": "cs:algorithms:search-sort",
+              "title": "Binary search",
+              "related": [
+                "cs:algorithms:complexity",
+                "cs:algorithms:stable-merge"
+              ]
+            },
+            {
+              "id": "cs:algorithms:stable-merge",
+              "title": "Stable merges",
+              "related": [
+                "cs:algorithms:search-sort",
+                "cs:algorithms:recurrences",
+                "cs:algorithms:complexity",
+                "cs:algorithms:insertion-prefix",
+                "cs:values:collections"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cs:binary-analysis",
+          "title": "Binary analysis",
+          "topics": [
+            {
+              "id": "cs:binary-analysis:debugger",
+              "title": "Debuggers",
+              "related": [
+                "cs:binary-analysis:static-dynamic",
+                "cs:systems:process-memory"
+              ]
+            },
+            {
+              "id": "cs:binary-analysis:decompilation",
+              "title": "Decompilation",
+              "related": [
+                "cs:binary-analysis:static-dynamic",
+                "cs:systems:compile-link-load",
+                "cs:binary-analysis:disassembly",
+                "cs:binary-analysis:trace-reconstruction"
+              ]
+            },
+            {
+              "id": "cs:binary-analysis:disassembly",
+              "title": "Disassembly",
+              "related": [
+                "cs:binary-analysis:static-dynamic",
+                "cs:systems:compile-link-load",
+                "cs:binary-analysis:decompilation"
+              ]
+            },
+            {
+              "id": "cs:binary-analysis:emulation",
+              "title": "Emulation",
+              "related": [
+                "cs:binary-analysis:static-dynamic"
+              ]
+            },
+            {
+              "id": "cs:binary-analysis:instrumentation",
+              "title": "Instrumentation",
+              "related": [
+                "cs:binary-analysis:static-dynamic"
+              ]
+            },
+            {
+              "id": "cs:binary-analysis:memory",
+              "title": "Memory inspection",
+              "related": [
+                "cs:binary-analysis:static-dynamic"
+              ]
+            },
+            {
+              "id": "cs:binary-analysis:static-dynamic",
+              "title": "Static and dynamic analysis",
+              "related": [
+                "cs:testing:debugging",
+                "cs:binary-analysis:trace-reconstruction"
+              ]
+            },
+            {
+              "id": "cs:binary-analysis:trace-reconstruction",
+              "title": "Trace reconstruction",
+              "related": [
+                "cs:binary-analysis:decompilation",
+                "cs:binary-analysis:static-dynamic",
+                "cs:functions:contracts"
+              ]
+            },
+            {
+              "id": "cs:binary-analysis:uncertainty",
+              "title": "Interpretation limits",
+              "related": [
+                "cs:binary-analysis:static-dynamic"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cs:control",
+          "title": "State and control",
+          "topics": [
+            {
+              "id": "cs:control:branching",
+              "title": "Branches and errors",
+              "related": [
+                "cs:control:state"
+              ]
+            },
+            {
+              "id": "cs:control:feedback",
+              "title": "Feedback and stability",
+              "related": [
+                "cs:control:state",
+                "cs:optimization:objectives",
+                "games:systems:local-rules-and-emergence"
+              ]
+            },
+            {
+              "id": "cs:control:iteration",
+              "title": "Loops",
+              "related": [
+                "cs:control:state"
+              ]
+            },
+            {
+              "id": "cs:control:state",
+              "title": "State transitions",
+              "related": [
+                "cs:functions:parameters-scope"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cs:discrete",
+          "title": "Mathematical tools",
+          "topics": [
+            {
+              "id": "cs:discrete:bayes-update",
+              "title": "Bayes’ rule",
+              "related": [
+                "cs:discrete:probability",
+                "games:game-theory:beliefs-and-signals"
+              ]
+            },
+            {
+              "id": "cs:discrete:bijections",
+              "title": "Bijections",
+              "related": [
+                "cs:discrete:sets-relations"
+              ]
+            },
+            {
+              "id": "cs:discrete:counting",
+              "title": "Counting",
+              "related": [
+                "cs:discrete:sets-relations",
+                "cs:discrete:finite-generating-functions"
+              ]
+            },
+            {
+              "id": "cs:discrete:finite-generating-functions",
+              "title": "Generating functions",
+              "related": [
+                "cs:discrete:counting"
+              ]
+            },
+            {
+              "id": "cs:discrete:induction",
+              "title": "Induction",
+              "related": [
+                "cs:functions:recursion"
+              ]
+            },
+            {
+              "id": "cs:discrete:information",
+              "title": "Information and compression",
+              "related": [
+                "cs:discrete:sets-relations",
+                "cs:discrete:probability"
+              ]
+            },
+            {
+              "id": "cs:discrete:linear-algebra",
+              "title": "Linear algebra",
+              "related": [
+                "cs:discrete:sets-relations",
+                "games:rendering:geometry-and-spaces"
+              ]
+            },
+            {
+              "id": "cs:discrete:logic",
+              "title": "Logic",
+              "related": [
+                "cs:discrete:sets-relations",
+                "cs:functions:contracts",
+                "cs:discrete:proof-methods"
+              ]
+            },
+            {
+              "id": "cs:discrete:modular-arithmetic",
+              "title": "Modular arithmetic",
+              "related": [
+                "cs:discrete:sets-relations",
+                "cs:structures:maps-hashing"
+              ]
+            },
+            {
+              "id": "cs:discrete:probability",
+              "title": "Probability",
+              "related": [
+                "cs:discrete:sets-relations",
+                "games:game-theory:mixing-and-minimax",
+                "cs:discrete:bayes-update",
+                "ai:models:trees-and-layers"
+              ]
+            },
+            {
+              "id": "cs:discrete:probability-processes",
+              "title": "Random processes",
+              "related": [
+                "cs:discrete:sets-relations"
+              ]
+            },
+            {
+              "id": "cs:discrete:proof-methods",
+              "title": "Proof methods",
+              "related": [
+                "cs:discrete:proofs",
+                "cs:discrete:logic"
+              ]
+            },
+            {
+              "id": "cs:discrete:proofs",
+              "title": "Counterexamples",
+              "related": [
+                "cs:discrete:sets-relations",
+                "cs:testing:invariants",
+                "cs:formal-models:proof-systems",
+                "cs:discrete:proof-methods"
+              ]
+            },
+            {
+              "id": "cs:discrete:relation-properties",
+              "title": "Relation properties",
+              "related": [
+                "cs:structures:graphs"
+              ]
+            },
+            {
+              "id": "cs:discrete:sets-relations",
+              "title": "Sets and relations",
+              "related": [
+                "cs:structures:graphs",
+                "cs:discrete:bijections",
+                "cs:formal-models:machine-product"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cs:formal-models",
+          "title": "Models and limits",
+          "topics": [
+            {
+              "id": "cs:formal-models:complexity-classes",
+              "title": "Complexity classes",
+              "related": [
+                "cs:formal-models:finite-state",
+                "cs:algorithms:complexity",
+                "cs:formal-models:concrete-reduction"
+              ]
+            },
+            {
+              "id": "cs:formal-models:computability",
+              "title": "Computability",
+              "related": [
+                "cs:formal-models:finite-state",
+                "cs:formal-models:concrete-reduction"
+              ]
+            },
+            {
+              "id": "cs:formal-models:concrete-reduction",
+              "title": "Reductions",
+              "related": [
+                "cs:formal-models:complexity-classes",
+                "cs:structures:graphs",
+                "cs:formal-models:computability"
+              ]
+            },
+            {
+              "id": "cs:formal-models:finite-state",
+              "title": "Finite-state machines",
+              "related": [
+                "cs:formal-models:machine-product"
+              ]
+            },
+            {
+              "id": "cs:formal-models:grammars",
+              "title": "Grammars",
+              "related": [
+                "cs:formal-models:finite-state"
+              ]
+            },
+            {
+              "id": "cs:formal-models:logic-extensions",
+              "title": "Logic extensions",
+              "related": [
+                "cs:formal-models:finite-state",
+                "cs:control:feedback"
+              ]
+            },
+            {
+              "id": "cs:formal-models:machine-product",
+              "title": "Product automata",
+              "related": [
+                "cs:formal-models:finite-state",
+                "cs:discrete:sets-relations"
+              ]
+            },
+            {
+              "id": "cs:formal-models:proof-systems",
+              "title": "Proof systems",
+              "related": [
+                "cs:discrete:proofs"
+              ]
+            },
+            {
+              "id": "cs:formal-models:sat-smt",
+              "title": "Constraint solvers",
+              "related": [
+                "cs:formal-models:finite-state"
+              ]
+            },
+            {
+              "id": "cs:formal-models:symbolic-execution",
+              "title": "Symbolic execution",
+              "related": [
+                "cs:formal-models:finite-state",
+                "cs:control:branching"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cs:functions",
+          "title": "Functions and abstraction",
+          "topics": [
+            {
+              "id": "cs:functions:contracts",
+              "title": "Function contracts",
+              "related": [
+                "cs:testing:boundaries",
+                "cs:testing:invariants",
+                "cs:testing:parser-contract-tests",
+                "cs:binary-analysis:trace-reconstruction"
+              ]
+            },
+            {
+              "id": "cs:functions:modules",
+              "title": "Modules",
+              "related": [
+                "cs:functions:contracts",
+                "cs:structures:interfaces"
+              ]
+            },
+            {
+              "id": "cs:functions:parameters-scope",
+              "title": "Parameters and scope",
+              "related": [
+                "cs:functions:contracts"
+              ]
+            },
+            {
+              "id": "cs:functions:recursion",
+              "title": "Recursion",
+              "related": [
+                "cs:functions:contracts",
+                "cs:functions:parameters-scope",
+                "cs:discrete:induction",
+                "cs:algorithms:recurrences"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cs:languages",
+          "title": "Languages and runtimes",
+          "topics": [
+            {
+              "id": "cs:languages:java-classes",
+              "title": "Java objects and interfaces",
+              "related": [
+                "cs:languages:runtime-models",
+                "games:minecraft:recipe-and-sides",
+                "cs:languages:jvm-build"
+              ]
+            },
+            {
+              "id": "cs:languages:javascript-first-program",
+              "title": "JavaScript",
+              "related": [
+                "cs:languages:runtime-models",
+                "cs:web:semantic-html"
+              ]
+            },
+            {
+              "id": "cs:languages:jvm-build",
+              "title": "Java bytecode",
+              "related": [
+                "cs:languages:runtime-models",
+                "cs:languages:java-classes"
+              ]
+            },
+            {
+              "id": "cs:languages:paradigms",
+              "title": "Programming paradigms",
+              "related": [
+                "cs:languages:runtime-models"
+              ]
+            },
+            {
+              "id": "cs:languages:python-first-program",
+              "title": "Python",
+              "related": [
+                "cs:languages:runtime-models",
+                "cs:values:values-types",
+                "cs:languages:type-systems"
+              ]
+            },
+            {
+              "id": "cs:languages:runtime-models",
+              "title": "Runtime models",
+              "related": [
+                "ai:agents:harness",
+                "cs:languages:python-first-program",
+                "cs:languages:javascript-first-program",
+                "cs:rust:ownership"
+              ]
+            },
+            {
+              "id": "cs:languages:type-systems",
+              "title": "Type systems",
+              "related": [
+                "cs:languages:runtime-models",
+                "cs:values:values-types",
+                "cs:values:type-families",
+                "cs:languages:python-first-program"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cs:optimization",
+          "title": "Optimization and tradeoffs",
+          "topics": [
+            {
+              "id": "cs:optimization:constrained-depth",
+              "title": "Constraints",
+              "related": [
+                "cs:optimization:objectives"
+              ]
+            },
+            {
+              "id": "cs:optimization:convexity",
+              "title": "Convexity",
+              "related": [
+                "cs:optimization:objectives",
+                "cs:discrete:linear-algebra"
+              ]
+            },
+            {
+              "id": "cs:optimization:objectives",
+              "title": "Objectives",
+              "related": [
+                "cs:algorithms:greedy-backtracking"
+              ]
+            },
+            {
+              "id": "cs:optimization:tradeoffs",
+              "title": "Tradeoffs",
+              "related": [
+                "cs:optimization:objectives",
+                "cs:discrete:probability"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cs:rust",
+          "title": "Rust foundations",
+          "topics": [
+            {
+              "id": "cs:rust:cargo-tests",
+              "title": "Cargo and tests",
+              "related": [
+                "cs:rust:values-control",
+                "cs:testing:boundaries"
+              ]
+            },
+            {
+              "id": "cs:rust:enums-errors",
+              "title": "Enums and errors",
+              "related": [
+                "cs:rust:values-control"
+              ]
+            },
+            {
+              "id": "cs:rust:ownership",
+              "title": "Ownership and borrowing",
+              "related": [
+                "cs:rust:values-control",
+                "cs:values:mutation-aliasing",
+                "games:rust-games:entities-components-systems",
+                "cs:languages:runtime-models"
+              ]
+            },
+            {
+              "id": "cs:rust:traits-collections",
+              "title": "Traits and collections",
+              "related": [
+                "cs:rust:values-control"
+              ]
+            },
+            {
+              "id": "cs:rust:values-control",
+              "title": "Bindings and expressions",
+              "related": []
+            }
+          ]
+        },
+        {
+          "id": "cs:security",
+          "title": "Secure engineering",
+          "topics": [
+            {
+              "id": "cs:security:crypto-primitives",
+              "title": "Cryptographic primitives",
+              "related": [
+                "cs:security:trust-boundaries"
+              ]
+            },
+            {
+              "id": "cs:security:network-protocols",
+              "title": "Network protocols",
+              "related": [
+                "cs:security:trust-boundaries",
+                "cs:values:serialization"
+              ]
+            },
+            {
+              "id": "cs:security:password-storage",
+              "title": "Password storage",
+              "related": [
+                "cs:security:trust-boundaries"
+              ]
+            },
+            {
+              "id": "cs:security:scope-disclosure",
+              "title": "Responsible reporting",
+              "related": [
+                "cs:security:trust-boundaries"
+              ]
+            },
+            {
+              "id": "cs:security:secure-development",
+              "title": "Secure development",
+              "related": [
+                "cs:security:trust-boundaries"
+              ]
+            },
+            {
+              "id": "cs:security:threat-model",
+              "title": "Threat modeling",
+              "related": [
+                "cs:security:trust-boundaries"
+              ]
+            },
+            {
+              "id": "cs:security:trust-boundaries",
+              "title": "Trust boundaries",
+              "related": [
+                "cs:functions:contracts",
+                "ai:agents:tools-and-authority"
+              ]
+            },
+            {
+              "id": "cs:security:weakness-impact",
+              "title": "Vulnerability impact",
+              "related": [
+                "cs:security:trust-boundaries"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cs:structures",
+          "title": "Data structures",
+          "topics": [
+            {
+              "id": "cs:structures:graphs",
+              "title": "Graphs",
+              "related": [
+                "cs:structures:interfaces",
+                "cs:algorithms:graph-search",
+                "ai:memory:retrieval",
+                "games:procgen:constraints-and-connectivity",
+                "cs:discrete:relation-properties",
+                "cs:formal-models:concrete-reduction",
+                "ai:models:graphs-and-experts",
+                "games:systems:networks-and-spread"
+              ]
+            },
+            {
+              "id": "cs:structures:heap-operations",
+              "title": "Heap operations",
+              "related": [
+                "cs:structures:trees-heaps",
+                "cs:testing:invariants",
+                "cs:algorithms:insertion-prefix"
+              ]
+            },
+            {
+              "id": "cs:structures:interfaces",
+              "title": "Interfaces",
+              "related": [
+                "cs:values:collections"
+              ]
+            },
+            {
+              "id": "cs:structures:linear",
+              "title": "Lists, stacks and queues",
+              "related": [
+                "cs:structures:interfaces"
+              ]
+            },
+            {
+              "id": "cs:structures:maps-hashing",
+              "title": "Maps and hashing",
+              "related": [
+                "cs:structures:interfaces",
+                "cs:discrete:modular-arithmetic"
+              ]
+            },
+            {
+              "id": "cs:structures:trees-heaps",
+              "title": "Trees and heaps",
+              "related": [
+                "cs:structures:interfaces",
+                "cs:structures:heap-operations"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cs:systems",
+          "title": "Execution and systems",
+          "topics": [
+            {
+              "id": "cs:systems:binary-formats",
+              "title": "Binary formats",
+              "related": [
+                "cs:systems:compile-link-load",
+                "cs:values:collections"
+              ]
+            },
+            {
+              "id": "cs:systems:compile-link-load",
+              "title": "Compilation and linking",
+              "related": [
+                "cs:languages:runtime-models",
+                "cs:binary-analysis:disassembly",
+                "games:game-analysis:owned-build-trace"
+              ]
+            },
+            {
+              "id": "cs:systems:concurrency",
+              "title": "Concurrency",
+              "related": [
+                "cs:systems:compile-link-load"
+              ]
+            },
+            {
+              "id": "cs:systems:process-memory",
+              "title": "Process memory",
+              "related": [
+                "cs:systems:compile-link-load",
+                "cs:binary-analysis:debugger"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cs:testing",
+          "title": "Debugging and testing",
+          "topics": [
+            {
+              "id": "cs:testing:boundaries",
+              "title": "Boundary testing",
+              "related": [
+                "ai:evaluation:criteria",
+                "cs:testing:parser-contract-tests"
+              ]
+            },
+            {
+              "id": "cs:testing:debugging",
+              "title": "Debugging",
+              "related": [
+                "cs:testing:boundaries"
+              ]
+            },
+            {
+              "id": "cs:testing:fuzzing",
+              "title": "Fuzzing",
+              "related": [
+                "cs:testing:boundaries",
+                "cs:testing:parser-contract-tests"
+              ]
+            },
+            {
+              "id": "cs:testing:invariants",
+              "title": "Invariants",
+              "related": [
+                "cs:testing:boundaries",
+                "cs:control:iteration",
+                "cs:functions:contracts",
+                "cs:discrete:proofs",
+                "cs:algorithms:insertion-prefix",
+                "cs:structures:heap-operations"
+              ]
+            },
+            {
+              "id": "cs:testing:parser-contract-tests",
+              "title": "Parser tests",
+              "related": [
+                "cs:functions:contracts",
+                "cs:testing:boundaries",
+                "cs:values:collections",
+                "cs:testing:fuzzing"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cs:values",
+          "title": "Values and representation",
+          "topics": [
+            {
+              "id": "cs:values:collections",
+              "title": "Collections",
+              "related": [
+                "cs:structures:interfaces",
+                "cs:values:mutation-aliasing",
+                "cs:systems:binary-formats",
+                "cs:values:serialization",
+                "cs:algorithms:stable-merge",
+                "cs:testing:parser-contract-tests"
+              ]
+            },
+            {
+              "id": "cs:values:encoding",
+              "title": "Text encoding",
+              "related": [
+                "cs:values:values-types",
+                "ai:context:tokens",
+                "ai:context:tokenization"
+              ]
+            },
+            {
+              "id": "cs:values:mutation-aliasing",
+              "title": "Mutation and aliases",
+              "related": [
+                "cs:values:values-types",
+                "cs:values:collections"
+              ]
+            },
+            {
+              "id": "cs:values:representation",
+              "title": "Bits and numeric limits",
+              "related": [
+                "cs:values:values-types",
+                "cs:values:type-families"
+              ]
+            },
+            {
+              "id": "cs:values:serialization",
+              "title": "Serialization",
+              "related": [
+                "cs:values:values-types",
+                "cs:values:type-families",
+                "cs:values:collections"
+              ]
+            },
+            {
+              "id": "cs:values:type-families",
+              "title": "Type families",
+              "related": [
+                "cs:languages:type-systems",
+                "cs:values:representation",
+                "cs:values:serialization"
+              ]
+            },
+            {
+              "id": "cs:values:values-types",
+              "title": "Values and expressions",
+              "related": [
+                "cs:control:state",
+                "cs:languages:python-first-program"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cs:web",
+          "title": "Accessible web pages",
+          "topics": [
+            {
+              "id": "cs:web:accessibility",
+              "title": "Accessibility",
+              "related": [
+                "cs:web:semantic-html",
+                "cs:languages:paradigms",
+                "cs:web:responsive-layout",
+                "cs:web:card-repair"
+              ]
+            },
+            {
+              "id": "cs:web:box-layout",
+              "title": "Flexbox and Grid",
+              "related": [
+                "cs:web:semantic-html",
+                "cs:web:css-cascade",
+                "cs:web:responsive-layout"
+              ]
+            },
+            {
+              "id": "cs:web:card-repair",
+              "title": "Navigation links",
+              "related": [
+                "cs:web:semantic-html",
+                "cs:web:accessibility",
+                "cs:web:responsive-layout"
+              ]
+            },
+            {
+              "id": "cs:web:css-cascade",
+              "title": "CSS cascade",
+              "related": [
+                "cs:web:semantic-html",
+                "cs:web:box-layout"
+              ]
+            },
+            {
+              "id": "cs:web:responsive-layout",
+              "title": "Responsive layout",
+              "related": [
+                "cs:web:box-layout",
+                "cs:web:accessibility",
+                "cs:web:card-repair"
+              ]
+            },
+            {
+              "id": "cs:web:semantic-html",
+              "title": "Semantic HTML",
+              "related": [
+                "cs:values:encoding",
+                "cs:languages:javascript-first-program",
+                "cs:web:css-cascade",
+                "cs:web:card-repair"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "treehouse:games",
+      "title": "Games",
+      "groups": [
+        {
+          "id": "games:asset-pipeline",
+          "title": "Game asset production",
+          "topics": [
+            {
+              "id": "games:asset-pipeline:box-to-gltf",
+              "title": "Blender and glTF",
+              "related": [
+                "games:asset-pipeline:mesh-bake-and-import"
+              ]
+            },
+            {
+              "id": "games:asset-pipeline:budget-and-captured-assets",
+              "title": "Asset budgets",
+              "related": []
+            },
+            {
+              "id": "games:asset-pipeline:formats-and-tool-choice",
+              "title": "File formats",
+              "related": []
+            },
+            {
+              "id": "games:asset-pipeline:icon-to-game",
+              "title": "Game icons",
+              "related": [
+                "games:asset-pipeline:source-and-delivery",
+                "games:godot:collision-score-and-restart"
+              ]
+            },
+            {
+              "id": "games:asset-pipeline:mesh-bake-and-import",
+              "title": "Mesh imports",
+              "related": [
+                "games:asset-pipeline:budget-and-captured-assets"
+              ]
+            },
+            {
+              "id": "games:asset-pipeline:rights-and-provenance",
+              "title": "Rights and attribution",
+              "related": [
+                "games:modding:package-maintain-and-preserve",
+                "ai:openclank-media:image-projects"
+              ]
+            },
+            {
+              "id": "games:asset-pipeline:source-and-delivery",
+              "title": "Editable and exported assets",
+              "related": [
+                "games:asset-pipeline:mesh-bake-and-import",
+                "games:asset-pipeline:formats-and-tool-choice",
+                "games:asset-pipeline:rights-and-provenance",
+                "games:procgen:seeds-and-reproducibility"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "games:design",
+          "title": "Rules and player experience",
+          "topics": [
+            {
+              "id": "games:design:choice-and-feedback",
+              "title": "Player choices and feedback",
+              "related": [
+                "games:design:difficulty-and-motivation",
+                "games:design:prototype-and-playtest",
+                "games:game-theory:payoffs-and-best-responses",
+                "games:visual-art:grouping-and-semantics"
+              ]
+            },
+            {
+              "id": "games:design:difficulty-and-motivation",
+              "title": "Difficulty",
+              "related": []
+            },
+            {
+              "id": "games:design:prototype-and-playtest",
+              "title": "Prototyping and playtesting",
+              "related": [
+                "games:production:measure-and-test"
+              ]
+            },
+            {
+              "id": "games:design:rules-and-state",
+              "title": "Rules and turns",
+              "related": [
+                "games:design:choice-and-feedback",
+                "games:design:space-and-narrative",
+                "games:runtime:entities-and-events",
+                "cs:control:state"
+              ]
+            },
+            {
+              "id": "games:design:space-and-narrative",
+              "title": "Space and narrative",
+              "related": [
+                "games:systems:stocks-and-feedback"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "games:game-analysis",
+          "title": "Game analysis",
+          "topics": [
+            {
+              "id": "games:game-analysis:owned-build-trace",
+              "title": "Movement traces",
+              "related": [
+                "games:game-analysis:static-versus-runtime-evidence",
+                "cs:systems:compile-link-load"
+              ]
+            },
+            {
+              "id": "games:game-analysis:resource-format-and-parser",
+              "title": "Save formats",
+              "related": [
+                "cs:testing:boundaries"
+              ]
+            },
+            {
+              "id": "games:game-analysis:static-versus-runtime-evidence",
+              "title": "Runtime evidence",
+              "related": [
+                "games:game-analysis:resource-format-and-parser",
+                "cs:binary-analysis:decompilation"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "games:game-theory",
+          "title": "Strategic interaction",
+          "topics": [
+            {
+              "id": "games:game-theory:balance-and-counterplay",
+              "title": "Matchups and counterplay",
+              "related": [
+                "games:design:choice-and-feedback",
+                "games:design:prototype-and-playtest",
+                "games:game-theory:payoffs-and-best-responses"
+              ]
+            },
+            {
+              "id": "games:game-theory:beliefs-and-signals",
+              "title": "Beliefs and signals",
+              "related": [
+                "games:game-theory:information-and-correlation",
+                "cs:discrete:bayes-update"
+              ]
+            },
+            {
+              "id": "games:game-theory:coalitions-and-bargaining",
+              "title": "Coalitions",
+              "related": []
+            },
+            {
+              "id": "games:game-theory:future-cooperation",
+              "title": "Repeated cooperation",
+              "related": [
+                "games:game-theory:sequence-and-repetition"
+              ]
+            },
+            {
+              "id": "games:game-theory:incentives-and-metagames",
+              "title": "Incentives",
+              "related": []
+            },
+            {
+              "id": "games:game-theory:information-and-correlation",
+              "title": "Private information",
+              "related": []
+            },
+            {
+              "id": "games:game-theory:mixing-and-minimax",
+              "title": "Mixed strategies",
+              "related": [
+                "games:game-theory:information-and-correlation",
+                "cs:discrete:probability"
+              ]
+            },
+            {
+              "id": "games:game-theory:payoffs-and-best-responses",
+              "title": "Payoffs",
+              "related": [
+                "games:game-theory:mixing-and-minimax",
+                "games:game-theory:sequence-and-repetition",
+                "games:game-theory:coalitions-and-bargaining",
+                "games:game-theory:incentives-and-metagames"
+              ]
+            },
+            {
+              "id": "games:game-theory:sequence-and-repetition",
+              "title": "Sequential choices",
+              "related": []
+            },
+            {
+              "id": "games:game-theory:strategy-frequencies",
+              "title": "Strategy frequencies",
+              "related": [
+                "games:game-theory:incentives-and-metagames"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "games:godot",
+          "title": "Godot",
+          "topics": [
+            {
+              "id": "games:godot:collision-score-and-restart",
+              "title": "Collision and scoring",
+              "related": [
+                "games:godot:project-and-scenes",
+                "games:runtime:entities-and-events"
+              ]
+            },
+            {
+              "id": "games:godot:input-and-movement",
+              "title": "Input and movement",
+              "related": [
+                "games:godot:collision-score-and-restart",
+                "games:godot:project-and-scenes",
+                "games:runtime:fixed-step-and-frame"
+              ]
+            },
+            {
+              "id": "games:godot:project-and-scenes",
+              "title": "Scenes",
+              "related": [
+                "games:godot:collision-score-and-restart"
+              ]
+            },
+            {
+              "id": "games:godot:test-and-export",
+              "title": "Builds and exports",
+              "related": [
+                "games:godot:collision-score-and-restart"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "games:minecraft",
+          "title": "Minecraft mods",
+          "topics": [
+            {
+              "id": "games:minecraft:edition-and-toolchain",
+              "title": "Java and Fabric",
+              "related": [
+                "games:minecraft:package-and-port",
+                "cs:languages:jvm-build"
+              ]
+            },
+            {
+              "id": "games:minecraft:item-and-resource-identity",
+              "title": "Items and artwork",
+              "related": [
+                "games:minecraft:edition-and-toolchain",
+                "cs:languages:java-classes"
+              ]
+            },
+            {
+              "id": "games:minecraft:package-and-port",
+              "title": "Packaging and ports",
+              "related": [
+                "games:minecraft:recipe-and-sides"
+              ]
+            },
+            {
+              "id": "games:minecraft:recipe-and-sides",
+              "title": "Crafting recipes",
+              "related": [
+                "games:minecraft:item-and-resource-identity",
+                "games:multiplayer:authority-and-topology"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "games:modding",
+          "title": "Mod contracts and packaging",
+          "topics": [
+            {
+              "id": "games:modding:load-order-and-patches",
+              "title": "Load order",
+              "related": [
+                "games:modding:package-maintain-and-preserve"
+              ]
+            },
+            {
+              "id": "games:modding:package-maintain-and-preserve",
+              "title": "Mod packaging",
+              "related": []
+            },
+            {
+              "id": "games:modding:surfaces-and-contracts",
+              "title": "Mod interfaces",
+              "related": [
+                "games:modding:load-order-and-patches",
+                "games:minecraft:item-and-resource-identity",
+                "games:game-analysis:resource-format-and-parser"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "games:multiplayer",
+          "title": "Multiplayer state",
+          "topics": [
+            {
+              "id": "games:multiplayer:authority-and-topology",
+              "title": "Network authority",
+              "related": [
+                "games:multiplayer:messages-and-budgets",
+                "games:multiplayer:prediction-and-reconciliation"
+              ]
+            },
+            {
+              "id": "games:multiplayer:connect-and-diagnose",
+              "title": "Connection diagnostics",
+              "related": [
+                "cs:security:network-protocols"
+              ]
+            },
+            {
+              "id": "games:multiplayer:delay-and-arrival",
+              "title": "Latency",
+              "related": [
+                "games:multiplayer:messages-and-budgets",
+                "games:multiplayer:snapshots-and-interpolation"
+              ]
+            },
+            {
+              "id": "games:multiplayer:messages-and-budgets",
+              "title": "Message delivery",
+              "related": [
+                "games:multiplayer:snapshots-and-interpolation",
+                "games:multiplayer:connect-and-diagnose",
+                "cs:values:serialization"
+              ]
+            },
+            {
+              "id": "games:multiplayer:prediction-and-reconciliation",
+              "title": "Prediction",
+              "related": [
+                "games:multiplayer:rollback-and-fairness"
+              ]
+            },
+            {
+              "id": "games:multiplayer:rollback-and-fairness",
+              "title": "Rollback",
+              "related": []
+            },
+            {
+              "id": "games:multiplayer:session-services",
+              "title": "Matchmaking",
+              "related": [
+                "games:multiplayer:connect-and-diagnose",
+                "games:multiplayer:authority-and-topology"
+              ]
+            },
+            {
+              "id": "games:multiplayer:snapshots-and-interpolation",
+              "title": "Interpolation",
+              "related": []
+            }
+          ]
+        },
+        {
+          "id": "games:procgen",
+          "title": "Procedural worlds",
+          "topics": [
+            {
+              "id": "games:procgen:constraints-and-connectivity",
+              "title": "Map connectivity",
+              "related": [
+                "games:procgen:search-and-evaluation",
+                "games:puzzles:klotski-state-and-moves",
+                "cs:structures:graphs"
+              ]
+            },
+            {
+              "id": "games:procgen:constructive-rules",
+              "title": "Procedural rules",
+              "related": [
+                "games:procgen:constraints-and-connectivity"
+              ]
+            },
+            {
+              "id": "games:procgen:fields-noise-and-warp",
+              "title": "Noise and height maps",
+              "related": []
+            },
+            {
+              "id": "games:procgen:learned-and-mixed-initiative",
+              "title": "Assisted generation",
+              "related": [
+                "ai:models:generative-families"
+              ]
+            },
+            {
+              "id": "games:procgen:local-compatibility",
+              "title": "Tile compatibility",
+              "related": [
+                "games:procgen:constraints-and-connectivity"
+              ]
+            },
+            {
+              "id": "games:procgen:local-field-samples",
+              "title": "Field sampling",
+              "related": [
+                "games:procgen:fields-noise-and-warp"
+              ]
+            },
+            {
+              "id": "games:procgen:search-and-evaluation",
+              "title": "Map evaluation",
+              "related": [
+                "games:procgen:learned-and-mixed-initiative",
+                "ai:evaluation:criteria"
+              ]
+            },
+            {
+              "id": "games:procgen:seeds-and-reproducibility",
+              "title": "Random seeds",
+              "related": [
+                "games:procgen:fields-noise-and-warp",
+                "games:procgen:constructive-rules",
+                "games:godot:collision-score-and-restart"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "games:production",
+          "title": "Testing and release decisions",
+          "topics": [
+            {
+              "id": "games:production:accessibility-and-recovery",
+              "title": "Accessibility and recovery",
+              "related": []
+            },
+            {
+              "id": "games:production:engine-and-release-decisions",
+              "title": "Engine choice",
+              "related": []
+            },
+            {
+              "id": "games:production:measure-and-test",
+              "title": "Testing and release",
+              "related": [
+                "games:production:accessibility-and-recovery",
+                "games:production:engine-and-release-decisions",
+                "cs:testing:invariants",
+                "ai:evaluation:compare"
+              ]
+            },
+            {
+              "id": "games:production:project-route",
+              "title": "Project planning",
+              "related": [
+                "games:godot:project-and-scenes",
+                "games:rust-games:pinned-project",
+                "games:minecraft:edition-and-toolchain"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "games:puzzles",
+          "title": "Puzzle states and search",
+          "topics": [
+            {
+              "id": "games:puzzles:bounded-search-and-layout",
+              "title": "State search",
+              "related": [
+                "games:puzzles:klotski-state-and-moves"
+              ]
+            },
+            {
+              "id": "games:puzzles:klotski-state-and-moves",
+              "title": "Legal moves",
+              "related": []
+            },
+            {
+              "id": "games:puzzles:shortest-path-and-cost",
+              "title": "Shortest paths",
+              "related": [
+                "games:puzzles:bounded-search-and-layout",
+                "games:puzzles:klotski-state-and-moves",
+                "cs:algorithms:graph-search"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "games:rendering",
+          "title": "Rendering and shaders",
+          "topics": [
+            {
+              "id": "games:rendering:geometry-and-spaces",
+              "title": "Coordinate systems",
+              "related": [
+                "games:rendering:raster-depth-and-sampling",
+                "games:visual-art:depth-light-and-style",
+                "cs:discrete:linear-algebra"
+              ]
+            },
+            {
+              "id": "games:rendering:gpu-work-and-platforms",
+              "title": "GPU workloads",
+              "related": []
+            },
+            {
+              "id": "games:rendering:materials-light-and-color",
+              "title": "Materials and light",
+              "related": [
+                "games:rendering:passes-transparency-and-post",
+                "games:asset-pipeline:mesh-bake-and-import"
+              ]
+            },
+            {
+              "id": "games:rendering:passes-transparency-and-post",
+              "title": "Render passes",
+              "related": [
+                "games:rendering:gpu-work-and-platforms"
+              ]
+            },
+            {
+              "id": "games:rendering:raster-depth-and-sampling",
+              "title": "Rasterization and depth",
+              "related": [
+                "games:rendering:shader-inputs-and-output"
+              ]
+            },
+            {
+              "id": "games:rendering:sampling-and-history",
+              "title": "Temporal sampling",
+              "related": [
+                "games:rendering:passes-transparency-and-post",
+                "games:rendering:raster-depth-and-sampling"
+              ]
+            },
+            {
+              "id": "games:rendering:shader-inputs-and-output",
+              "title": "Shaders",
+              "related": [
+                "games:rendering:materials-light-and-color"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "games:runtime",
+          "title": "Simulation and game behavior",
+          "topics": [
+            {
+              "id": "games:runtime:animation-and-audio",
+              "title": "Animation and audio",
+              "related": [
+                "games:asset-pipeline:source-and-delivery"
+              ]
+            },
+            {
+              "id": "games:runtime:collision-and-response",
+              "title": "Collision response",
+              "related": [
+                "games:godot:collision-score-and-restart"
+              ]
+            },
+            {
+              "id": "games:runtime:entities-and-events",
+              "title": "Entities and events",
+              "related": [
+                "games:runtime:animation-and-audio",
+                "games:runtime:npc-decisions-and-navigation",
+                "games:rust-games:entities-components-systems",
+                "cs:functions:contracts"
+              ]
+            },
+            {
+              "id": "games:runtime:fixed-step-and-frame",
+              "title": "Simulation timing",
+              "related": [
+                "games:runtime:entities-and-events",
+                "games:runtime:collision-and-response",
+                "games:multiplayer:rollback-and-fairness"
+              ]
+            },
+            {
+              "id": "games:runtime:npc-decisions-and-navigation",
+              "title": "Character navigation",
+              "related": [
+                "ai:models:axes"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "games:rust-games",
+          "title": "Rust games",
+          "topics": [
+            {
+              "id": "games:rust-games:assets-and-build",
+              "title": "Bevy builds",
+              "related": [
+                "games:rust-games:entities-components-systems"
+              ]
+            },
+            {
+              "id": "games:rust-games:entities-components-systems",
+              "title": "Entities, components and systems",
+              "related": [
+                "games:rust-games:pinned-project"
+              ]
+            },
+            {
+              "id": "games:rust-games:pinned-project",
+              "title": "Dependencies",
+              "related": [
+                "cs:rust:cargo-tests"
+              ]
+            },
+            {
+              "id": "games:rust-games:time-and-borrowing",
+              "title": "Timing and borrowing",
+              "related": [
+                "games:rust-games:assets-and-build",
+                "games:rust-games:entities-components-systems",
+                "cs:rust:ownership"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "games:systems",
+          "title": "Game economies and feedback",
+          "topics": [
+            {
+              "id": "games:systems:local-rules-and-emergence",
+              "title": "Cellular automata",
+              "related": [
+                "games:procgen:constructive-rules",
+                "cs:control:feedback"
+              ]
+            },
+            {
+              "id": "games:systems:networks-and-spread",
+              "title": "Networks and propagation",
+              "related": [
+                "games:systems:stocks-and-feedback",
+                "games:procgen:constraints-and-connectivity",
+                "cs:structures:graphs"
+              ]
+            },
+            {
+              "id": "games:systems:observation-and-adaptation",
+              "title": "Adaptive difficulty",
+              "related": []
+            },
+            {
+              "id": "games:systems:risk-and-tradeoffs",
+              "title": "Risk and tradeoffs",
+              "related": [
+                "cs:optimization:tradeoffs",
+                "cs:optimization:convexity"
+              ]
+            },
+            {
+              "id": "games:systems:stocks-and-feedback",
+              "title": "Economies and feedback",
+              "related": [
+                "games:systems:risk-and-tradeoffs",
+                "games:systems:observation-and-adaptation",
+                "cs:control:feedback"
+              ]
+            },
+            {
+              "id": "games:systems:theorycraft-and-information",
+              "title": "Information value",
+              "related": [
+                "games:systems:risk-and-tradeoffs",
+                "games:game-theory:beliefs-and-signals"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "games:visual-art",
+          "title": "Visual organization",
+          "topics": [
+            {
+              "id": "games:visual-art:color-and-context",
+              "title": "Color and contrast",
+              "related": []
+            },
+            {
+              "id": "games:visual-art:depth-light-and-style",
+              "title": "Depth and lighting",
+              "related": []
+            },
+            {
+              "id": "games:visual-art:grouping-and-semantics",
+              "title": "Grouping",
+              "related": []
+            },
+            {
+              "id": "games:visual-art:shape-value-and-hierarchy",
+              "title": "Visual hierarchy",
+              "related": [
+                "games:visual-art:grouping-and-semantics",
+                "games:visual-art:color-and-context",
+                "games:visual-art:depth-light-and-style"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "aliases": {
+    "house-collaborate.models-brief": "ai:openclank-chat:model-roles",
+    "house-collaborate.chat-identity": "ai:openclank-chat:sessions",
+    "house-collaborate.tool-activity": "ai:openclank-native:tool-script-trace",
+    "house-collaborate.durable-goals": "ai:openclank-native:goals-evidence",
+    "house-collaborate.scheduled-work": "ai:openclank-planning:reminders",
+    "house-collaborate.menmery-and-lore": "ai:openclank-knowledge:memory-trust",
+    "house-collaborate": "ai:openclank-chat",
+    "house-documents.new-documents": "ai:openclank-files:templates-tables",
+    "house-documents.tabs-and-splits": "ai:openclank-files:windows-shortcuts",
+    "house-documents.rich-markdown": "ai:openclank-files:source-editor",
+    "house-documents.typed-tables": "ai:openclank-files:typed-table",
+    "house-documents.wiki-within": "ai:openclank-knowledge:wiki-links",
+    "house-documents.images-attached": "ai:openclank-files:attached-media",
+    "house-documents": "ai:openclank-files",
+    "house-connections.links": "ai:openclank-knowledge:wiki-links",
+    "house-connections.graph-modes": "ai:openclank-knowledge:graphs",
+    "house-connections.filters-camera": "ai:openclank-knowledge:graphs",
+    "house-connections.bases": "ai:openclank-knowledge:bases",
+    "house-connections.tasks-timeline": "ai:openclank-planning:tasks-timeline",
+    "house-connections.research-compare": "ai:openclank-research:compare-workflow",
+    "house-connections": "ai:openclank-knowledge",
+    "house-making.files-workspaces": "ai:openclank-files:files",
+    "house-making.clipboard-media": "ai:openclank-files:attached-media",
+    "house-making.imps-layers": "ai:openclank-media:image-projects",
+    "house-making.project-export": "ai:openclank-media:image-projects",
+    "house-making.lore-restore": "ai:openclank-admin:history-recovery",
+    "house-making.scoped-exports": "ai:openclank-files:files",
+    "house-making": "ai:openclank-files",
+    "house-stewardship.official-docs": "ai:openclank-knowledge:retrieval-workflow",
+    "house-stewardship.theme-effects": "ai:openclank-admin:appearance",
+    "house-stewardship.app-links": "ai:openclank-knowledge:wiki-links",
+    "house-stewardship.email-calendar": "ai:openclank-life:contacts-calendar",
+    "house-stewardship.teach-a-class": "ai:openclank-learning:author-share",
+    "house-stewardship.progress-secrets": "ai:openclank-learning:progress-achievements",
+    "house-stewardship": "ai:openclank-knowledge",
+    "fg-operations": "ai:openclank-admin",
+    "fg-settings": "ai:openclank-admin",
+    "fg-assistant": "ai:openclank-chat",
+    "fg-models": "ai:openclank-chat",
+    "fg-editor": "ai:openclank-files",
+    "fg-files": "ai:openclank-files",
+    "fg-wiki": "ai:openclank-knowledge",
+    "fg-continuity": "ai:openclank-knowledge",
+    "fg-connections": "ai:openclank-knowledge",
+    "fg-bases": "ai:openclank-knowledge",
+    "fg-communications": "ai:openclank-life",
+    "fg-automation": "ai:openclank-planning",
+    "fg-tasks": "ai:openclank-planning",
+    "fg-timeline": "ai:openclank-planning",
+    "fg-research-media": "ai:openclank-research"
+  }
+}

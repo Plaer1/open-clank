@@ -514,34 +514,24 @@ async def test_prompt_once_resolves_and_writes_no_grant(tmp_path):
     assert store.list() == []
 
 
-async def test_prompt_always_writes_subtree_grant_and_skips_next_prompt(tmp_path):
-    store = GrantStore(str(tmp_path / "app.db"))
-    handler = PermissionHandler(grant_store=store)
-    surfaced: list[PermissionRequest] = []
-
-    async def on_req(req):
-        surfaced.append(req)
-
-    handler.on_request(on_req)
-    task = asyncio.ensure_future(
-        handler.handle(_params(title="edit", raw_input={"filepath": "/home/x/proj/f.txt"}))
+async def test_permission_request_offers_scoped_choices_and_resolves_once():
+    request = PermissionRequest(
+        "edit-request", {}, {"filepath": "/home/x/proj/f.txt"}, _params()["options"], "edit",
+        odysseus_session_id="chat-a", authority_workspace_id="workspace-a", remember=True,
     )
-    while not surfaced:
-        await asyncio.sleep(0.01)
-    handler.resolve(surfaced[0].request_id, "always")
-    result = await task
-    assert result["outcome"]["optionId"] == "always"
-    assert store.match("edit", filepath="/home/x/proj/other.txt")
-
-    # second request in the same subtree: no prompt at all
-    result2 = await handler.handle(
-        _params(title="edit", raw_input={"filepath": "/home/x/proj/deeper/g.txt"})
-    )
-    assert result2["outcome"]["optionId"] == "always"
-    assert len(surfaced) == 1
+    assert request.choices == [
+        {"id": "once"},
+        {"id": "chat", "scope": "edit · /home/x/proj/**"},
+        {"id": "workspace", "scope": "edit · /home/x/proj/**"},
+        {"id": "always", "scope": "edit · /home/x/proj/**"},
+        {"id": "reject"},
+    ]
+    assert request.resolve("workspace")
+    assert not request.resolve("reject")
+    assert await request.wait() == "workspace"
 
 
-async def test_prompt_always_on_non_file_type_writes_wildcard_grant(tmp_path):
+async def test_prompt_rejects_remembered_wildcard_approval(tmp_path):
     store = GrantStore(str(tmp_path / "app.db"))
     handler = PermissionHandler(grant_store=store)
     surfaced = []
@@ -555,9 +545,10 @@ async def test_prompt_always_on_non_file_type_writes_wildcard_grant(tmp_path):
     )
     while not surfaced:
         await asyncio.sleep(0.01)
-    handler.resolve(surfaced[0].request_id, "always")
-    await task
-    assert store.match("bash")
+    assert not handler.resolve(surfaced[0].request_id, "always")
+    assert handler.resolve(surfaced[0].request_id, "once")
+    assert (await task)["outcome"]["optionId"] == "once"
+    assert not store.match("bash")
 
 
 async def test_prompt_reject_writes_no_grant(tmp_path):
@@ -626,30 +617,21 @@ async def test_surface_callback_error_fails_safe_to_reject():
 # ── Bridge surfacing: permission request rides the turn's SSE stream ──
 
 
-class _FakeClient:
-    def __init__(self):
-        self.callbacks = {}
-
-    def register_callback(self, method, fn):
-        self.callbacks[method] = fn
-
-    def on_session_update(self, fn):
-        self._on_update = fn
-
-
 async def test_bridge_emits_permission_request_sse(tmp_path):
     import json
     from src.openclank.acp_bridge import ACPBridge, _TurnState
 
     handler = PermissionHandler(grant_store=GrantStore(str(tmp_path / "a.db")))
-    bridge = ACPBridge(_FakeClient(), cwd="/tmp", permission_handler=handler)
+    bridge = ACPBridge.__new__(ACPBridge)
+    handler.on_request(bridge._surface_permission)
 
     # simulate an active turn for the mimo session
     q: asyncio.Queue = asyncio.Queue()
-    bridge._queues["mimo_sess_1"] = q
+    bridge._queues = {"mimo_sess_1": q}
 
     task = asyncio.ensure_future(
-        handler.handle(_params(raw_input={"filepath": "/home/x/proj/f.txt"}))
+        handler.handle(_params(raw_input={"filepath": "/home/x/proj/f.txt",
+                                         "command": "AUTH_TOKEN=sample-test-secret printf hi"}))
     )
     update = await asyncio.wait_for(q.get(), timeout=2.0)
 
@@ -662,6 +644,8 @@ async def test_bridge_emits_permission_request_sse(tmp_path):
     assert data["request_id"]
     assert data["always_pattern"] == "/home/x/proj"
     assert {o["optionId"] for o in data["options"]} == {"once", "always", "reject"}
+    assert data["choices"] == [{"id": "once"}, {"id": "reject"}]
+    assert data["detail"]["command"] == "AUTH_TOKEN=<redacted> printf hi"
 
     handler.resolve(data["request_id"], "reject")
     await task

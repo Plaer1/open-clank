@@ -8,8 +8,8 @@
   "runtime_available": true,
   "expected_kitchen": 148218,
   "available_kitchen": 148218,
-  "pack_bytes": 453985280,
-  "pack_sha256": "189e825b3564d7ffb12faceb2ab2c067f3ebcb5d5b4368b322d505b54b9ba41c",
+  "pack_bytes": 395116544,
+  "pack_sha256": "445a3af27d2ca2c4c5ffb113b4005932d1d72623957b9898f5ea15fcc7debc1e",
   "kitchen_format": "mixed",
   "exceptions": [],
   "runtime_identity_sha256": "78d9f41fba9720e3ae56aa6444838169b49d07831422140b7e896fe953579c6e",
@@ -29,5 +29,18 @@
     "google_pairs": 146983,
     "restored_pairs": 17,
     "family_pairs": 1218
+  },
+  "indexed_profile": {
+    "palette": 48,
+    "max_channel_error": 20,
+    "rms_limit": 3.0,
+    "pillow": "13.0.0",
+    "webp": "1.6.0",
+    "version": 1,
+    "source_sha256": "189e825b3564d7ffb12faceb2ab2c067f3ebcb5d5b4368b322d505b54b9ba41c",
+    "converted": 111754,
+    "max_rms": 2.9999859447582145,
+    "sqlite": "3.55.0",
+    "source_bytes": 453985280
   }
 }

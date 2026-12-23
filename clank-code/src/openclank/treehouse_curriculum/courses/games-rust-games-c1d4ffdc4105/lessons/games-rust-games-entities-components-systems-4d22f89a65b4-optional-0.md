@@ -1,1 +1,0 @@
-Identify the player’s position component, the shared round resource, and the system that changes the round when the shapes touch. Compare those roles with the movement, one scoring change, and reset you saw during your run.

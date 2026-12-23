@@ -13,7 +13,7 @@ import * as ManagedProvider from "@/acp/managed-provider"
 import type { ActorRoutePreflightResult, ActorOptionCandidate } from "@/acp/openclank-protocol"
 import type { InputHandoffClaim, InputHandoffDisposition } from "@/actor/registry"
 import { TaskRegistry } from "@/task/registry"
-import { bindWorkflowTaskAssignment, releaseWorkflowTaskAssignment } from "@/session/workflow-source"
+import { bindWorkflowTaskAssignment, releaseWorkflowTaskAssignment, workflowTaskRef } from "@/session/workflow-source"
 import { Agent } from "@/agent/agent"
 import { Permission } from "@/permission"
 import type { Actor, SpawnMode, ContextMode, ToolWhitelist, Lifecycle, ActorHostContext } from "@/actor/schema"
@@ -460,6 +460,9 @@ export const layer = Layer.effect(
       let preflightRoute = input.preflightRoute
       let preflightExpectedExecutionRevision: number | undefined
       let operationRelease = input.managedOperationRelease
+      let plannedStart: ((taskRef: unknown) => Promise<string>) | undefined
+      let plannedVerify: (() => Promise<void>) | undefined
+      let plannedAssignment: string | undefined
       let executionHostContext = input.hostContext
       let installedKey: string | undefined
       let installedRevision: number | undefined
@@ -608,6 +611,8 @@ export const layer = Layer.effect(
             sessionID: input.sessionID, actorID: row.actorID, executionRevision: row.executionRevision,
             tools, model: row.effectiveModel,
           }))
+          plannedStart = close.plannedStart
+          plannedVerify = close.plannedVerify
           operationRelease = Effect.promise(close)
         }
         // Upstream's ActorExecution owns this run in-process from here to the
@@ -763,6 +768,13 @@ export const layer = Layer.effect(
         const work = Effect.gen(function* () {
           // A cancel that won before the work started (upstream's flag).
           if (execution.cancelled) return yield* Effect.interrupt
+          if (plannedStart) {
+            const start = plannedStart
+            const assigned = workflowTaskRef(input.sessionID, input.actorID, executionRevision)
+            plannedAssignment = yield* Effect.promise(() => start(assigned?.task ?? null)).pipe(
+              Effect.ensuring(Effect.sync(() => assigned?.release())),
+            )
+          }
           let finalText: string | undefined
           let structured: unknown | undefined
           let iteration = 0
@@ -779,7 +791,9 @@ export const layer = Layer.effect(
               runAgentLoop({
                 ...input,
                 ...(ManagedProvider.enabled() && !input.receiptOnly ? { variant: preflightRoute?.modelRequestOptions?.options.reasoning_effort ?? null } : {}),
-                task: reentryDecision ? reentryDecision.reason : input.task,
+                task: reentryDecision ? reentryDecision.reason : plannedAssignment
+                  ? "Approved workflow assignment (scoped plan data)\n" + plannedAssignment + "\n\nLocal delegation instructions\n" + input.task
+                  : input.task,
                 receiptOnly: Boolean(input.receiptOnly && iteration === 0 && !reentryDecision),
                 executionRevision,
                 source: reentryDecision ? "hook" : "spawn",
@@ -846,6 +860,7 @@ export const layer = Layer.effect(
             }
           }
 
+          if (plannedVerify) yield* Effect.promise(plannedVerify)
           return { finalText, structured }
         }).pipe(
           Effect.flatMap(({ finalText, structured }) =>
@@ -1086,7 +1101,7 @@ export const layer = Layer.effect(
                   rootOperationID:turnOptions.rootOperationID,taskID:input.task_id!},started)
               })
             }
-            return yield* boundWork.pipe(Effect.ensuring(Effect.sync(() => releaseWorkflowTaskAssignment(input.sessionID,input.actorID,executionRevision))))
+          return yield* boundWork.pipe(Effect.ensuring(Effect.sync(() => releaseWorkflowTaskAssignment(input.sessionID,input.actorID,executionRevision))))
           })
         const key = executionKey
         installedKey = key

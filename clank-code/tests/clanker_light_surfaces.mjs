@@ -58,7 +58,7 @@ function apiStub(extra) {
     if (from) {
       const file = path.resolve(from, `.${p}`);
       if (!file.startsWith(path.resolve(from, 'static') + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return true; }
-      res.setHeader('content-type', file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.json') ? 'application/json' : 'application/octet-stream');
+      res.setHeader('content-type', file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.json') ? 'application/json' : file.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream');
       res.end(fs.readFileSync(file)); return true;
     }
     if (!p.startsWith('/api/')) return false;
@@ -102,13 +102,13 @@ const SHELL_READY = `document.readyState === 'complete' && !!window.__openClankS
 // `css` is appended after every sheet; tests use it to break one rule on purpose.
 const extra = css => css ? `<style data-clanker-light-test>${css}</style>` : '';
 
-export async function withShell({ theme = 'clanker-light', pattern = 'none', width = 1280, height = 800, media = [], css = '' } = {}, run) {
+export async function withShell({ theme = 'clanker-light', pattern = 'none', width = 1280, height = 800, media = [], css = '', softwareWebGL = false } = {}, run) {
   const seed = `<script>(() => { const t = { name:${JSON.stringify(theme)}, bgPattern:${JSON.stringify(pattern)} };
     localStorage.clear();
     localStorage.setItem('openclank-auth-user', 'fixture'); localStorage.setItem('openclank-auth-owner', 'fixture');
     localStorage.setItem('openclank-theme:scope:fixture', JSON.stringify(t)); localStorage.setItem('openclank-theme', JSON.stringify(t)); })();</script>`;
   const page = fs.readFileSync(pageFile('index.html'), 'utf8').replace('<head>', `<head>${seed}`).replace('</body>', `${extra(css)}</body>`);
-  await withCopalBrowser({ page, cdpTimeoutMs:60000, request:apiStub() }, async ctx => {
+  await withCopalBrowser({ page, disableGpu:!softwareWebGL, softwareWebGL, cdpTimeoutMs:60000, request:apiStub() }, async ctx => {
     await extend(ctx, width, height);
     if (media.length) await ctx.cdp('Emulation.setEmulatedMedia', { features:media });
     await ctx.cdp('Page.addScriptToEvaluateOnNewDocument', { source:AUDIT_SOURCE });
@@ -173,7 +173,7 @@ export const SURFACES = [
   { id:'menu-plus', group:3, open:click('#overflow-plus-btn') },
   { id:'menu-mode', group:3, open:click('#chat-mode-picker-btn') },
   { id:'menu-permission', group:3, open:click('#permission-mode-btn') },
-  ...['services', 'ai', 'tokenomics', 'logging', 'file-access', 'history', 'hexes', 'memery', 'work-import', 'integrations',
+  ...['services', 'ai', 'tokenomics', 'logging', 'file-access', 'history', 'hexes', 'memery', 'integrations',
     'reminders', 'buddy', 'appearance', 'shortcuts', 'help', 'advanced', 'account', 'tools', 'users', 'system']
     .map(tab => ({ id:`settings-${tab}`, group:4, open:settings(tab) })),
   { id:'customizer', group:4, open:`${settings('appearance')}; await new Promise(r => setTimeout(r, 500)); ${click('[data-tab="theme-tab-customize"]')}` },

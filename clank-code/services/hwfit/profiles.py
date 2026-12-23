@@ -16,16 +16,10 @@ whether it even loads) is what's computed from real numbers.
 """
 
 from services.hwfit.models import (
-    QUANT_BPP,
     params_b,
-    _active_params_b,
     is_prequantized,
+    memory_breakdown,
 )
-
-# GGUF KV-cache cost per token, in bytes-per-active-billion-param, by cache type.
-# q4_0 is ~half of q8_0 is ~half of f16. The 8e-6 base in estimate_memory_gb is
-# the q8_0-ish figure; scale from there.
-_KV_FACTOR = {"q4_0": 0.5, "q8_0": 1.0, "f16": 2.0}
 
 # Quant ladder from highest quality/size down. A profile that wants "best quant
 # that fits fully on GPU" walks this until one fits.
@@ -36,15 +30,7 @@ def _weights_gb(model, quant, fixed_gb=None):
     """VRAM for the full weights. When fixed_gb is given (serving a specific GGUF
     file already on disk), use its real size — the quant is whatever the file is,
     not something we get to pick."""
-    if fixed_gb and fixed_gb > 0:
-        return float(fixed_gb)
-    return params_b(model) * QUANT_BPP.get(quant, 0.58)
-
-
-def _kv_gb(model, ctx, kv_type):
-    """KV-cache VRAM at a context length and cache type."""
-    kv_params = _active_params_b(model)
-    return 0.000008 * kv_params * ctx * _KV_FACTOR.get(kv_type, 1.0)
+    return memory_breakdown(model, quant, 0, weights_gib=fixed_gb)["weights_gib"]
 
 
 def _n_layers(model):
@@ -106,7 +92,17 @@ def compute_serve_profiles(system, model, serve_weights_gb=None, serve_quant=Non
     if not isinstance(system, dict) or not isinstance(model, dict):
         return []
 
+    unified = system.get("unified_memory") or system.get("backend") in {"metal", "mps", "apple"}
+    group = system.get("active_group") or (system.get("gpu_groups") or [{}])[0]
+    count = max(1, system.get("gpu_count") or 1)
     vram = float(system.get("gpu_vram_gb") or 0)
+    if unified:
+        ram = system.get("available_ram_gb")
+        vram = min(vram, ram) if ram is not None else vram
+    elif group:
+        vram = group["vram_each"]
+    else:
+        vram /= count
     if vram <= 0:
         return []
 
@@ -131,7 +127,7 @@ def compute_serve_profiles(system, model, serve_weights_gb=None, serve_quant=Non
         or "vl" in str(model.get("name", "")).lower()
     )
     headroom = 1.1 if is_vision else 0.4
-    budget = max(vram - headroom, 1.0)
+    budget = max(vram - headroom, 0)
 
     # Prequantized (AWQ/GPTQ/FP8) served via GGUF fallback use a fixed ~Q4 quant;
     # GGUF models can pick their quant. Pick a sensible per-profile quant.
@@ -198,9 +194,13 @@ def compute_serve_profiles(system, model, serve_weights_gb=None, serve_quant=Non
         # manual flags even though the model fits the GPU trivially.
         ctx_floor = min(8192, model_ctx_max)
         while cur_ctx >= ctx_floor:
-            kv = _kv_gb(model, cur_ctx, kv_type)
+            memory = memory_breakdown(model, quant, cur_ctx, weights_gib=serve_weights_gb,
+                                      kv_type=kv_type, reserve_gib=headroom, compute_gib=0.6)
+            kv = memory["kv_cache_gib"]
             n_cpu_moe, fits = _cpu_moe_for_budget(model, quant, kv, budget, fixed_gb=serve_weights_gb)
-            est = _weights_gb(model, quant, serve_weights_gb) + kv + 0.6
+            est = memory["required_gib"] - headroom
+            can_offload = bool(not unified and n_cpu_moe and kv + 0.6 <= budget
+                               and (system.get("available_ram_gb") or 0) >= est - budget)
             # If a non-MoE model can't fit even fully offloaded, try less context.
             if model.get("is_moe") or fits or cur_ctx <= ctx_floor:
                 profiles.append({
@@ -218,8 +218,9 @@ def compute_serve_profiles(system, model, serve_weights_gb=None, serve_quant=Non
                     "est_vram_gb": round(min(est, budget), 1),
                     # For MoE we treat it as fitting via offload; report whether
                     # it fit WITHOUT offload as the "clean" flag.
-                    "fits": fits or bool(model.get("is_moe")),
-                    "offloads": n_cpu_moe > 0,
+                    "fits": fits or can_offload,
+                    "offloads": can_offload,
+                    "memory": {**memory, "available_gib": vram, "headroom_gib": vram - memory["required_gib"]},
                     "note": note,
                 })
                 break

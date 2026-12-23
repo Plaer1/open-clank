@@ -6,13 +6,13 @@ Use Minimal to run the Open Clank server in a separate Linux environment. Open i
 
 Install `min` using [Minimal’s Linux instructions](https://github.com/gominimal/minimal#installation). The first activation needs internet access to download the packages pinned in the blueprint. Use a local filesystem that supports Minimal's user-namespace mounts for its state. A removable volume mounted with `nosuid,nodev` can fail to start the box.
 
-From the Open Clank repository root, run the block below. Set `image` to your downloaded Beta 4 AppImage. Keep its provided `.sha256` file alongside it. The commands verify the AppImage, extract and verify the server payload, then activate the box with the blueprint, launcher and payload.
+From the Open Clank repository root, run the block below. Set `image` to your downloaded Beta 4.20 AppImage. Keep its provided `.sha256` file alongside it. The commands verify the AppImage, extract and verify the server payload, then activate the box with the blueprint, launcher and payload.
 
 ```sh
 (
   set -eu
   umask 077
-  image="/path/to/Open-Clank-Beta-4-linux-x86_64-no-emoji.AppImage"
+  image="/path/to/Open-Clank-Beta-4.20-linux-x86_64-no-emoji.AppImage"
   (cd "$(dirname "$image")" && sha256sum -c "$(basename "$image").sha256")
   chmod u+x "$image"
   stage="$HOME/open-clank-box"

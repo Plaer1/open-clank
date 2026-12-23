@@ -200,6 +200,7 @@ async def guarded_recall_for_turn(*, attempt, invocation, workspace):
             return False
         evidence = S07ContextEvidence(
             owner, proof.account_id, source[0], target, invocation, selected, s07_features(ordinals, selected),
+            selection.counts,
         )
         return await publish_s07_context(
             provider=provider, authority=fence.authority, evidence=evidence, receipt=receipt, current=current_publication,
@@ -258,3 +259,149 @@ async def recall_for_turn(*, proof, owner, chat, root, query, workspace):
         raise ValueError("Native memory authority changed")
     card = untrusted_context_message("saved memory: relevant context", "\n".join(rows))["content"] if rows else ""
     return NativeRecall(card, current)
+
+
+def _read_context_selection(path, owner, source):
+    """Resolve one complete delivery receipt from the source-scoped v2 index."""
+    import hashlib
+    import json
+    import sqlite3
+    from contextlib import closing
+    from dataclasses import asdict
+    from pathlib import Path
+
+    from src.memory_provider import MemoryRevisionRef, RecallInvocation
+    source_identity = [source.version, source.account_id, source.chat_id, source.actor_id,
+                       source.message_id, source.part_id]
+    encoded = json.dumps(source_identity, ensure_ascii=False, separators=(",", ":")).encode()
+    source_id = "hostpart_" + hashlib.sha256(encoded).hexdigest()
+    groups = {}
+    uri = Path(path).resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True, timeout=0.1)) as db:
+        db.set_progress_handler(lambda: 1, 20_000)
+        rows = db.execute(
+            """
+            SELECT admitted.operation_metadata_json, admitted.content_hash,
+                   found.operation_metadata_json, found.content_hash
+            FROM fm_v2_change_sets AS admitted
+            JOIN fm_v2_change_sets AS found
+              ON found.owner_id = admitted.owner_id
+             AND found.source_event_id = admitted.source_event_id
+             AND found.change_set_id = json_extract(admitted.operation_metadata_json, '$.request.found_event_id')
+             AND found.reason = 's06.found.v1'
+            WHERE admitted.owner_id = ? AND admitted.source_event_id = ?
+              AND admitted.reason IN ('s06.observation-origin.v1','s06.found.v1','s06.observation-rebind.v2','s06.admitted.v1')
+              AND admitted.reason = 's06.admitted.v1'
+              AND json_extract(admitted.operation_metadata_json, '$.version') = 's06.context-admitted.v1'
+              AND length(admitted.operation_metadata_json) <= 16000
+              AND length(found.operation_metadata_json) <= 16000
+            LIMIT 21
+            """,
+            (owner, source_id),
+        ).fetchall()
+    if len(rows) > 20:
+        return None
+    workspace = None
+    for raw, checksum, found_raw, found_checksum in rows:
+        if any(hashlib.sha256(value.encode()).hexdigest() != expected
+               for value, expected in ((raw, checksum), (found_raw, found_checksum))):
+            return None
+        admitted = json.loads(raw)["request"]
+        found = json.loads(found_raw)["observation"]
+        invocation = found["invocation"]
+        if (found["source"] != asdict(source) or invocation["actor_id"] != "main"
+                or invocation["root_operation_id"] != source.message_id or invocation["inner_turn_id"] != source.message_id):
+            continue
+        workspace = admitted["workspace_id"]
+        key = tuple(admitted[k] for k in ("dispatch_id", "attestation_id", "body_sha256", "context_part_id"))
+        groups.setdefault(key, []).append((admitted, found))
+    if len(groups) != 1:
+        return None
+    entries = next(iter(groups.values()))
+    if not 1 <= len(entries) <= 3 or any("selection" not in item for item, _ in entries):
+        return None
+    ordered = sorted(entries, key=lambda entry: entry[0]["selection"]["index"])
+    summary = ordered[-1][0]["selection"]
+    invocation = RecallInvocation(**ordered[0][1]["invocation"])
+    selected = tuple((item["selection"]["curated_id"], MemoryRevisionRef(**found["memory"]))
+                     for item, found in ordered)
+    if not (
+        all(item["selection"]["version"] == 1 and item["selection"]["index"] == index
+            and item["selection"]["count"] == len(entries) and asdict(invocation) == found["invocation"]
+            for index, (item, found) in enumerate(ordered))
+        and all(type(summary[k]) is int and 0 <= summary[k] <= 20 for k in ("duplicate", "budget"))
+        and sum(summary[k] for k in ("duplicate", "budget")) + len(selected) <= 20
+        and all(ref.owner == owner and ref.workspace_id == workspace for _, ref in selected)
+    ):
+        return None
+    return invocation, selected, {"match": "direct", "selected": len(selected),
+                                  "duplicate": summary["duplicate"], "budget": summary["budget"]}
+
+
+async def inspect_recall_selection(request, owner, chat):
+    """Safe reasons only, after checking the historical delivery and current exact revisions."""
+    import asyncio
+
+    from sqlalchemy import text
+    from core.database import SessionLocal
+    from src.memery_external_sources import CurrentHostUserSource, SourceRef
+    from src.openclank.chat_source_bridge import canonical_source_provider
+    from src.openclank.conversation_archive import get_conversation_archive
+    from src.openclank.memory_job_admission import SingleHostProfile
+    from src.openclank.memory_policy import STORE
+
+    unknown = {"match": "unknown"}
+    try:
+        state = request.app.state
+        auth = state.auth_manager
+        account = auth.account_id(owner)
+        provider = canonical_source_provider(state)
+        profile = state.s05_profile
+        if not account or type(profile) is not SingleHostProfile or profile.provider is not provider:
+            return unknown
+        prepared = provider._guarded_preparation
+        memory_owner = provider._scope(owner).owner
+        verifier = CurrentHostUserSource(
+            owner=owner, auth_manager=auth, session_factory=SessionLocal,
+            archive=get_conversation_archive(), workspace_repository=getattr(state, "files_policy_repository", None),
+            policy_store=STORE, guarded_preparation=prepared,
+        )
+
+        def current_source():
+            if (state.auth_manager is not auth or auth.account_id(owner) != account
+                    or auth.username_for_account_id(account) != owner or state.s05_profile is not profile
+                    or canonical_source_provider(state) is not provider
+                    or auth.get_privileges(owner).get("can_manage_memory") is not True):
+                return None
+            profile.assert_current()
+            with SessionLocal() as db:
+                row = db.execute(text(
+                    "SELECT m.id,m.source_body_revision,m.source_body_hash,s.workspace_id "
+                    "FROM chat_messages m JOIN sessions s ON s.id=m.session_id "
+                    "WHERE m.session_id=:chat AND m.role='user' AND s.owner=:owner "
+                    "ORDER BY m.timestamp DESC,m.id DESC LIMIT 1"
+                ), {"chat": chat, "owner": owner}).first()
+            if row is None or row[1] != 1:
+                return None
+            root, revision, checksum, workspace = row
+            source = SourceRef(2 if workspace is None else 1, "host_user_body", account, chat, "main",
+                               root, "body", revision, checksum, workspace, None)
+            return source if verifier.verify_feedback_origin(source).get("state") == "available" else None
+
+        source = await asyncio.to_thread(current_source)
+        if source is None:
+            return None
+        receipt = await asyncio.to_thread(
+            _read_context_selection, provider._local_db_path(), memory_owner, source,
+        )
+        if receipt is None:
+            return unknown
+        invocation, selected, reasons = receipt
+        if (not await provider._s07_revalidate_candidates(
+                owner=memory_owner, workspace_id=provider._workspace_id, invocation=invocation,
+                selected=selected, deadline=asyncio.get_running_loop().time() + 0.2,
+        ) or await asyncio.to_thread(current_source) != source):
+            return unknown
+        return reasons
+    except Exception:
+        return unknown

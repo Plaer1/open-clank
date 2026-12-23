@@ -23,7 +23,7 @@ export function buildClankerDriftScene({ width, height, size, safeBounds }) {
     baseCount,
     themeEmojiAssetPool: null,
     shards: Array.from({ length: count }, (_, index) => {
-      const seed = index * 47 + 11;
+      const seed = index * 67 + 11;
       return {
         x: safeBounds.left + clankerNoise(seed) * safeBounds.width,
         y: safeBounds.top + clankerNoise(seed + 5) * safeBounds.height,
@@ -32,8 +32,8 @@ export function buildClankerDriftScene({ width, height, size, safeBounds }) {
         stretch: .7 + clankerNoise(seed + 13) * .55,
         rotation: clankerNoise(seed + 17) * Math.PI * 2,
         angle: 0,
-        color: index % 6,
-        shape: index % 4,
+        color: Math.floor(clankerNoise(seed + 7) * 6),
+        shape: Math.floor(clankerNoise(seed + 15) * 4),
         phase: clankerNoise(seed + 23) * Math.PI * 2,
         drift: (3 + clankerNoise(seed + 29) * 9) * size,
         driftSpeedNoise: clankerNoise(seed + 43),

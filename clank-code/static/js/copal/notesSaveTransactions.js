@@ -1,63 +1,15 @@
 import { achievementOwner, recordPresentation } from '../achievementProducer.js';
 import { styledConfirm } from '../dialogPrimitives.js';
-import { LANGUAGE_REGISTRY } from '../editor/languageRegistry.js';
 import { filesFacadeClient } from '../filesFacadeClient.js';
 import { sameSaveScope } from './documentSave.js';
 import { workspaceLeaves } from './notesWorkspace.js';
 import { cloneEnvelope, normalizeResourceHandle, sameResourceKey, snapshotEnvelope } from './resourceModel.js';
-import { evaluateFormula, parseTable } from './tableModel.js';
 
 export function createNotesSaveTransactions({
   api, state, context, bufferScope, currentScope, buffers, workspaceDocuments, saveDocument,
   documentContexts, ownsSessionDocuments, flushPendingSourceEdits, flushScheduledJournalSave, scheduleJournalSave,
   setLeafSaveState, syncDocumentEditors, transitionRevision, isHostDocument
 }) {
-  async function recordSavedEvidence(docId, draft, receipt) {
-    const revision = receipt?.revision?.value || receipt?.revision;
-    if (receipt?.outcome !== 'applied' || !revision || draft.scope !== currentScope()) return;
-    const accountId = achievementOwner(), workspaceId = state.workspace;
-    const text = String(draft.envelope?.text ?? draft.value ?? '');
-    const options = { accountId, workspaceId, kind:'R', occurrenceId:`${docId}:${revision}` };
-    const cache = [...(context()?.noteLeafViews?.values() || [])].find(item => item.docId === docId && item.editor?.getValue?.() === text);
-    const grammarId = cache?.editor?.getStatus?.()?.language?.id;
-    if (grammarId && LANGUAGE_REGISTRY.some(item => item.id === grammarId) && cache?.editor?.getCommentSourceMapAsync) {
-      try {
-        const regions = await cache.editor.getCommentSourceMapAsync();
-        if (draft.scope !== currentScope() || cache.editor.getValue() !== text) return;
-        const region = regions.find(item => ['comment', 'docstring'].includes(item.kind) && item.markdown?.trim());
-        if (region) await recordPresentation('document.rich-region.saved', {
-          documentId:docId, revisionId:String(revision), grammarId, regionKind:region.kind, supportedGrammar:true, markdownNonempty:true,
-        }, options);
-      } catch (_) { /* Changed source / unavailable syntax cannot prove a region. */ }
-    }
-    const lines = text.split('\n');
-    let fence = null;
-    for (let line = 0; line < lines.length; line++) {
-      const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(lines[line]);
-      if (marker) { if (!fence) fence = marker[1]; else if (marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = null; continue; }
-      if (fence) continue;
-      // Start at genuine headers; include immediately preceding metadata.
-      if (!lines[line].includes('|') || !/^\s*\|?\s*:?-{3,}/.test(lines[line + 1] || '')) continue;
-      let from = line;
-      if (line > 0 && lines[line - 1].trim().endsWith('-->')) {
-        for (let candidate = line - 1; candidate >= 0; candidate--) {
-          if (lines[candidate].includes('<!-- clank-table')) { from = candidate; break; }
-          if (lines[candidate].includes('<!--')) break;
-        }
-      }
-      const table = parseTable(lines.slice(from).join('\n'), from);
-      if (table.valid && table.metadata?.columns?.some(column => ['date', 'currency'].includes(column.type))) {
-        const formulas = table.rows.slice(1).flatMap(row => row.cells).filter(cell => typeof cell === 'string' && cell.startsWith('='));
-        const results = formulas.map(formula => evaluateFormula(formula, table));
-        const tableId = table.metadata.id || `${docId}:${line}`;
-        if (formulas.length && results.every(result => !result.error)) await recordPresentation('table.revision.saved', {
-          tableId, revisionId:String(revision), hasTypedDateOrCurrency:true, formulaEvaluated:true, formulaErrors:0,
-        }, { ...options, occurrenceId:`${docId}:${revision}:${tableId}` });
-      }
-      if (table.valid) line = Math.max(line, table.blockRange?.to || line);
-    }
-  }
-
   function detachSaveStatus(current) {
     current?.noteSaveStatus?.observer?.disconnect();
     if (current) current.noteSaveStatus = null;
@@ -110,6 +62,7 @@ export function createNotesSaveTransactions({
     const targetKey = `${docId}:${target.localRevision}`;
     let run = current.noteSaveTargets.get(targetKey);
     if (!run) {
+      const accountId = achievementOwner(), workspaceId = state.workspace;
       const previous = current.noteSaveRuns.get(docId);
       run = (async () => {
         if (buffer?.journalRecovery) {
@@ -160,7 +113,7 @@ export function createNotesSaveTransactions({
           }
         }
         if (receipt?.outcome === 'applied') {
-          void recordSavedEvidence(docId, draft, receipt).catch(() => {});
+          void recordPresentation('document.saved', { confirmed:true }, { kind:'R', occurrenceId:target.actionId, accountId, workspaceId }).catch(() => {});
           for (const evidence of draft.savedEvidence || []) void recordPresentation(evidence.type, { ...evidence.fields, revisionId:String(receipt.revision?.value || '') }, { ...evidence.options, occurrenceId:`${docId}:${receipt.revision?.value || ''}` }).catch(() => {});
         }
         setLeafSaveState(docId, clean ? 'saved' : 'unsaved');

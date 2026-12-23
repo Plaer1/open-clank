@@ -284,7 +284,7 @@ class _CappedFetch:
 
 
 def _get_public_url(url: str, headers: dict, timeout: int, max_redirects: int = 5,
-                    max_bytes: int = None, route=None) -> "_CappedFetch":
+                    max_bytes: int = None, route=None, *, headers_only_statuses=()) -> "_CappedFetch":
     """Capped streaming GET with SSRF-guarded, DNS-pinned manual redirects.
 
     Each hop is resolved once, validated as public, and then the actual TCP
@@ -297,6 +297,7 @@ def _get_public_url(url: str, headers: dict, timeout: int, max_redirects: int = 
         if route is not None:
             route.remaining_timeout()
         ips = _resolve_public_ips(current)
+        hop_timeout = min(timeout, route.remaining_timeout()) if route is not None else timeout
 
         # Force identity transfer-encoding. With gzip/deflate the wire bytes
         # and Content-Length can be a small fraction of the decoded body, so a
@@ -308,7 +309,7 @@ def _get_public_url(url: str, headers: dict, timeout: int, max_redirects: int = 
 
         with httpx.Client(
             headers=req_headers,
-            timeout=timeout,
+            timeout=hop_timeout,
             follow_redirects=False,
             transport=_PinnedTransport(ips[0]),
         ) as client:
@@ -322,6 +323,10 @@ def _get_public_url(url: str, headers: dict, timeout: int, max_redirects: int = 
                                             False, None, response.encoding, str(response.url))
                     current = urljoin(str(response.url), location)
                     continue
+
+                if response.status_code in headers_only_statuses:
+                    return _CappedFetch(response.status_code, response.headers, b"",
+                                        False, None, response.encoding, str(response.url))
 
                 # A server can ignore the identity request and still return a
                 # compressed body; httpx.iter_bytes would then decode it, and a
@@ -348,6 +353,8 @@ def _get_public_url(url: str, headers: dict, timeout: int, max_redirects: int = 
                 read = 0
                 truncated = False
                 for chunk in response.iter_bytes():
+                    if route is not None:
+                        route.remaining_timeout()
                     read += len(chunk)
                     if read > cap:
                         keep = cap - (read - len(chunk))

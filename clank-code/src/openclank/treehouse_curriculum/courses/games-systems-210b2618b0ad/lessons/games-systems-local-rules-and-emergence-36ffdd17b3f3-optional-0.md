@@ -1,1 +1,0 @@
-The ring gives 01001, then 10110. The line gives 01000, then 10100. Resetting cell 2 each tick gives 01001, then 10010. Each update uses the old row for every cell. Updating the first box in place would let the next box see the future early. The whole-row pattern comes from local rules. That observation alone cannot establish chaos or realism.

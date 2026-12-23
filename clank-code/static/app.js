@@ -1,3 +1,4 @@
+import { uiMessage } from './js/util/uiMessage.js';
 import { bindChatPrint } from './js/chatPrint.js';
 import { uiIcon, mountUiIcons } from './js/uiIcons.js';
 // ============================================
@@ -207,7 +208,7 @@ initForegroundActivityHeartbeat();
 
 function initRailHoverLabels() {
   const labels = {
-    'rail-search-btn': 'Search',
+    'rail-search-btn': 'Magic Box',
     'rail-new-session': 'New',
     'rail-delete-session': 'Delete',
     'rail-chats': 'Chat',
@@ -309,7 +310,17 @@ async function _createDirectChatFromPreferredModel() {
     return true;
   }
 
+  const navigation = sessionModule.getSessionNavigationToken();
+  const account = document.body.dataset.accountId;
+  const draft = document.getElementById('message')?.value;
   const dc = await _refreshDefaultChat();
+  // A picker click, another navigation or a send owns the new draft now.
+  // Return handled so the caller cannot reset that chat to the welcome view.
+  if (navigation !== sessionModule.getSessionNavigationToken() ||
+      account !== document.body.dataset.accountId ||
+      pending !== sessionModule.getPendingChat() ||
+      draft !== document.getElementById('message')?.value ||
+      (!sessionModule.getCurrentSessionId() && window.__odysseusChatBusy)) return true;
   if (dc) {
     sessionModule.createDirectChat(dc.endpoint_url, dc.model, dc.endpoint_id, 'default');
     return true;
@@ -1959,7 +1970,7 @@ function initializeEventListeners() {
     files:() => filesModule.open(),
     settings:() => settingsModule.open(),
     appearance:() => settingsModule.open('appearance'),
-    chatSearch:() => searchChatModule.openSearch(),
+    chatSearch:() => searchChatModule.openSearch('@ '),
     help:(captured) => openHelp({ surface:captured.modal?.classList.contains('copal-notes-window') ? 'editor' : captured.modal?.classList.contains('files-window') ? 'files' : 'assistant' }),
     docs:async (captured) => {
       const presentation = captured.modal?.classList.contains('copal-wiki-window') ? 'wiki' : 'copal';
@@ -3153,23 +3164,58 @@ function initializeEventListeners() {
       }
   }
 
-  bindBuddyLauncher([el('buddy-launcher'), el('rail-buddy')], async (element, owner, selection) => {
+  const openBuddyChat = async (element, owner, selection, onAccepted) => {
     const input = el('message');
     const sameAccount = () => (document.body?.dataset.accountId || window.currentAccountId) === owner;
-    if (!sameAccount() || !input) return;
+    if (!sameAccount() || !input) return false;
     if (compareModule?.isActive() || groupModule?.isActive() || el('incognito-toggle')?.checked) {
       uiModule.showToast('Return to a regular chat to ask Buddy.');
-      return;
+      return false;
     }
     if (input.value.trim() || fileHandlerModule.getPendingCount() || getPendingAssistantContext()) {
       uiModule.showToast('Finish your current draft, then ask Buddy again.');
-      return;
+      return false;
     }
     const navigation = sessionModule.getSessionNavigationToken();
     await _handleNewChatAction({preferModel:false,focus:false});
-    if (!sameAccount() || sessionModule.getSessionNavigationToken() !== navigation+1 || sessionModule.getCurrentSessionId()) return;
-    await chatModule.sendBuddyExplanation(element, selection);
-  });
+    if (!sameAccount() || sessionModule.getSessionNavigationToken() !== navigation+1 || sessionModule.getCurrentSessionId()) return false;
+    let accepted = false;
+    await chatModule.sendBuddyExplanation(element, selection, () => {
+      accepted = true;
+      onAccepted?.();
+    });
+    return accepted;
+  };
+  bindBuddyLauncher([el('buddy-launcher'), el('rail-buddy')], openBuddyChat);
+  let handoff = 0;
+  async function checkPhoneExplanation() {
+    const match = /^#phone-explain=([A-Za-z0-9_-]{43})$/.exec(location.hash);
+    if (!match) return;
+    // Take the single-use ticket out of history before session routing runs.
+    // init.js resolves the signed-in account asynchronously on a cold launch.
+    history.replaceState(history.state, '', location.pathname + location.search);
+    const attempt = ++handoff;
+    const previous = document.body.dataset.accountId;
+    try {
+      // app.js may run at readyState=interactive, before init.js has even
+      // installed its promise. All deferred modules precede DOMContentLoaded.
+      if (!window.__odysseusAuthContextPromise && document.readyState !== 'complete') {
+        await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, {once:true}));
+      }
+      const [, devices] = await Promise.all([window.__odysseusAuthContextPromise, import('./js/devices.js')]);
+      if (attempt !== handoff) return;
+      const owner = document.body.dataset.accountId;
+      if (!owner || (previous && previous !== owner) || !devices.trusted) {
+        uiModule.showToast(uiMessage('Sign in on the paired site, then select the text or area again.'));
+        return;
+      }
+      await devices.phoneExplanation(match[1], (text, accepted) => openBuddyChat('Selected text', owner, text, accepted));
+    } catch {
+      uiModule.showToast(uiMessage('Could not open the phone selection. Check the connection and select it again.'));
+    }
+  }
+  window.addEventListener('hashchange', checkPhoneExplanation);
+  checkPhoneExplanation();
 
   // New session button on icon rail
   const railNewSession = el('rail-new-session');
@@ -3538,7 +3584,7 @@ function startOdysseusApp() {
   // Permission mode has its own lifecycle/error boundary and must not depend
   // on the monolithic listener initializer below succeeding.
   try {
-    initPermissionModeControl({ showToast: uiModule?.showToast });
+    initPermissionModeControl({ showToast: uiModule?.showToast, openReview: () => settingsModule.open('file-access') });
   } catch (e) {
     console.error('Permission mode init error:', e);
   }

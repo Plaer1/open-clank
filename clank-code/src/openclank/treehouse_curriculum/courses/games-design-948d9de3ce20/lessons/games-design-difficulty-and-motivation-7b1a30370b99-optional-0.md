@@ -1,1 +1,0 @@
-A wider timing window helps with input. A visible sequence of symbols helps someone work out the rule. Restarting at the door reduces the cost of a failed attempt. Check which part of the puzzle you still want the player to solve.

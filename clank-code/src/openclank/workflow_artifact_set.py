@@ -19,6 +19,50 @@ from src.plan_approval import (bind_artifact_association, bind_artifact_member,
 from src.plan_files import metaplan_relpath, plan_documents, refresh_plan_document
 
 
+async def apply_decision(*, request, operation, identity, supervisor):
+    """Append through the existing ledger CAS and operation settlement."""
+    from src.openclank.workflow_decisions import append, task_page
+
+    args = {**request, "role": "ledger", "name": None}
+    if operation != "write":
+        return await _apply_member(**args, settle_original=operation == "status")
+    context = args["context"]
+    chat = args["chat_id"]
+    operation_id = args["operation_id"]
+    plan = get_mimo_state(chat, owner=context.owner_username).get("plan_state") or {}
+    expected = (plan.get("revision"), plan.get("digest"), plan.get("status"))
+    ledger = (plan.get("artifact_association") or {}).get("members", {}).get("ledger")
+    if not isinstance(ledger, dict) or not args["expected_revision"]:
+        return {"state": "unavailable", "operationID": operation_id, "reason": "No bound writable ledger"}
+    pending = ledger.get("pending_write")
+    if isinstance(pending, dict):
+        original = pending["operation_id"]
+        settled = await _apply_member(**{**args, "operation_id": original, "text": None, "status": True}, settle_original=True)
+        return {**settled, "reason": "Reconcile the original ledger operation"}
+    found = await _apply_member(**{**args, "text": None, "read": True, "expected_plan": expected})
+    if found.get("state") != "found":
+        return {"state": "unavailable", "operationID": operation_id, "reason": "Ledger read unavailable"}
+    if found["revision"] != args["expected_revision"]:
+        return {"state": "conflict", "operationID": operation_id}
+    tasks, coverage = await task_page(supervisor, owner=context.owner_username, chat=chat,
+                                      engine_session=identity["sessionID"], current=args["current_sync"])
+    try:
+        changed = append(found["text"], payload=args["text"], plan=plan, context=context, chat=chat,
+                         identity=identity, operation=operation_id, tasks=tasks, coverage=coverage)
+    except (ValueError, UnicodeError, RecursionError) as exc:
+        return {"state": "unavailable", "operationID": operation_id, "reason": str(exc)}
+    if changed == found["text"]:
+        return {"state": "complete", "operationID": operation_id, "revision": found["revision"], "resourceRef": found["resourceRef"]}
+
+    def current_sync():
+        latest = get_mimo_state(chat, owner=context.owner_username).get("plan_state") or {}
+        return ((latest.get("revision"), latest.get("digest"), latest.get("status")) == expected
+                and latest.get("workflow_assignments") == plan.get("workflow_assignments")
+                and args["current_sync"]() is True)
+
+    return await _apply_member(**{**args, "text": changed, "expected_plan": expected, "current_sync": current_sync})
+
+
 async def apply(**request):
     """A root plan save completes only after its linked Files members are bound."""
     if (request['role'] != 'metaplan' or request.get('initial_plan_allowed') is not True
@@ -110,7 +154,7 @@ async def apply(**request):
 
 async def _apply_member(*, facade, context, chat_id: str, workspace_root: str, subject: Mapping,
                 role: str, name: str | None, operation_id: str, text: str | None,
-                expected_revision: Mapping | None, status: bool, current, current_sync, history_identity, writer_session_id: str, client_factory, history_root_id: str, history_root_path: str, task_ref=None, read: bool = False, initial_plan_allowed: bool = False, writer_identity=None, expected_plan=None, file_text=None, initial_path=None, prepare_parent=False):
+                expected_revision: Mapping | None, status: bool, current, current_sync, history_identity, writer_session_id: str, client_factory, history_root_id: str, history_root_path: str, task_ref=None, read: bool = False, initial_plan_allowed: bool = False, writer_identity=None, expected_plan=None, file_text=None, initial_path=None, prepare_parent=False, settle_original=False):
     """Execute an already authenticated invocation or query its original status.
 
     `current_sync` is the exact Host account/turn/plan transaction fence;
@@ -283,7 +327,8 @@ async def _apply_member(*, facade, context, chat_id: str, workspace_root: str, s
                 pending_artifact_write(chat_id,context.owner_username,artifact_set_id=set_id,role=role,name=name,
                     operation_id=operation_id,expected_revision=revision,expected_digest=digest,writer_authority=current_sync,current_authority=current_sync)
         result=await workflow_status(**args) if status else await workflow_replace(**args,expected_revision=expected_revision,text=file_text if file_text is not None else text,workflow_origin=workflow_origin)
-        if not status and result.get('state')=='complete':
+        settle_status = settle_original and status and member.get('pending_write') == {'operation_id': operation_id}
+        if (not status or settle_status) and result.get('state')=='complete':
             if not await guard(): return {'state':'unknown','operationID':operation_id}
             tag=await object_tag(result['revision'])
             if tag is None: return {'state':'unknown','operationID':operation_id}

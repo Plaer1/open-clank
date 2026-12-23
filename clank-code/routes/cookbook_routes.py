@@ -21,6 +21,7 @@ from src.auth_helpers import effective_user, require_user
 from src.constants import COOKBOOK_STATE_FILE
 from pydantic import BaseModel
 from src.openclank.chat_routing import normalized_provider_owner
+from src.openclank.cookbook_local_swap import SwapError, local_swaps_for
 from src.openclank.provider_control import (
     ManagedProviderEngineControl,
     ProviderEngineControlError,
@@ -389,6 +390,7 @@ def setup_cookbook_routes(
     provider_store = provider_store or ProviderStore()
     provider_control = provider_control or ManagedProviderEngineControl()
     _cookbook_state_path = Path(COOKBOOK_STATE_FILE)
+    local_swaps = local_swaps_for(_cookbook_state_path)
     _state_get_cache = {"ts": 0.0, "mtime": 0.0, "value": None}
     _tasks_status_cache = {"ts": 0.0, "value": None}
     _tasks_status_inflight = {"task": None}
@@ -1708,6 +1710,76 @@ def setup_cookbook_routes(
         except ProviderNotFound as exc:
             raise HTTPException(404, str(exc)) from exc
         except ProviderStoreError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    class ManagedLocalServe(BaseModel):
+        model: str
+        path: str
+        context: int
+        parallel: int = 1
+        expected_revision: int
+
+    def _check_swap_binding(owner, record):
+        binding = record.get("binding") or {}
+        try:
+            connection = provider_store.get_connection(owner=owner, connection_id=binding["id"])
+            route = provider_store.get_model_route(owner=owner, model_route_id=binding["route_id"])
+        except (KeyError, ProviderStoreError) as exc:
+            raise SwapError("The managed provider binding is unavailable") from exc
+        if (not connection.enabled or not route.enabled
+                or connection.kind != "local" or connection.billing_lane != "local"
+                or connection.normalized_url != f"http://127.0.0.1:{record['port']}/v1"
+                or int(connection.revision) != binding["revision"]
+                or int(route.revision) != binding["route_revision"]
+                or route.connection_id != connection.id or route.provider_model_id != record["route_model"]):
+            raise SwapError("The managed provider binding changed")
+
+    @router.get("/api/cookbook/local-serve")
+    async def managed_local_serve_status(request: Request):
+        require_admin(request)
+        return local_swaps.status(_cookbook_provider_owner(request))
+
+    @router.post("/api/cookbook/local-serve", status_code=202)
+    async def managed_local_serve_swap(request: Request, body: ManagedLocalServe):
+        require_admin(request)
+        owner = _cookbook_provider_owner(request)
+        model = _provider_model_id(body.model)
+
+        async def register(url, route_model):
+            try:
+                result = await _ensure_cookbook_provider_connection(
+                    request=request, url=url, model_id=route_model,
+                    label="Cookbook Managed Local", model_type="llm",
+                )
+                route = provider_store.get_model_route(owner=owner, model_route_id=result["model_route_id"])
+                return {"id": result["id"], "route_id": route.id, "revision": result["revision"],
+                        "route_revision": int(route.revision)}
+            except (HTTPException, ProviderEngineControlError, ProviderStoreError) as exc:
+                raise SwapError("Could not register the managed provider binding") from exc
+
+        try:
+            return await local_swaps.request_swap(
+                owner, body.expected_revision, model, body.path, body.context, body.parallel,
+                register, lambda record: _check_swap_binding(owner, record),
+            )
+        except SwapError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @router.post("/api/cookbook/local-serve/cancel")
+    async def managed_local_serve_cancel(request: Request, operation_id: str):
+        require_admin(request)
+        try:
+            return local_swaps.cancel(_cookbook_provider_owner(request), operation_id)
+        except SwapError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @router.delete("/api/cookbook/local-serve", status_code=202)
+    async def managed_local_serve_stop(request: Request, expected_revision: int):
+        require_admin(request)
+        owner = _cookbook_provider_owner(request)
+        try:
+            return await local_swaps.stop(owner, expected_revision, lambda record: _check_swap_binding(owner, record))
+        except SwapError as exc:
             raise HTTPException(409, str(exc)) from exc
 
     async def _auto_register_image_provider(

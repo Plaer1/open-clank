@@ -1,6 +1,8 @@
 import asyncio
 from types import SimpleNamespace
 
+import pytest
+
 from src import bg_monitor
 
 
@@ -88,10 +90,45 @@ def test_followup_rejects_owner_mismatch(monkeypatch):
     assert handled is True
 
 
+def test_detached_native_job_does_not_restart_browser_turn(monkeypatch):
+    sess = SimpleNamespace(id="s1", owner="alice")
+    monkeypatch.setattr("src.ai_interaction.get_session_manager",
+                        lambda: SimpleNamespace(get_session=lambda _: sess))
+    seen = []
+    def tracked(chat, owner, root):
+        seen.append((chat, owner, root))
+        return True
+    monkeypatch.setattr("src.openclank.native_browser_recovery.is_tracked", tracked)
+    monkeypatch.setattr(bg_monitor, "_drain_agent", lambda *_a, **_k: pytest.fail("unexpected agent turn"))
+    assert asyncio.run(bg_monitor._run_followup({
+        "id": "job1", "session_id": "s1", "owner": "alice", "workspace": "/workspace",
+        "run_id": "root_1", "tool_id": "bash",
+    }))
+    assert seen == [("s1", "alice", "root_1")]
+
+
+@pytest.mark.parametrize(("event", "reason"), [
+    ('event: error\ndata: {"error":"The model is offline","code":"UNAVAILABLE"}', "The model is offline"),
+    ('event: error\ndata: {"code":"OCCUPANCY_UNAVAILABLE"}', "original account"),
+    ('data: {"delta":"partial reply"}', "closed before confirming"),
+])
+def test_followup_keeps_failure_reason(monkeypatch, event, reason):
+    async def stream(*args, **kwargs):
+        yield event
+    monkeypatch.setattr("src.model_dispatch.stream_agent_target", stream)
+    monkeypatch.setattr("src.openclank.chat_routing.resolve_chat_route",
+                        lambda **_: SimpleNamespace(runtime_model="conn/model", connection_id="conn",
+                            capabilities={}, model_route_id="pmr-1", provider_grant_id=None))
+    with pytest.raises(RuntimeError, match=reason):
+        asyncio.run(bg_monitor._drain_agent(SimpleNamespace(id="s1", owner="alice"), [],
+                                           workspace="/workspace", root_operation_id="bg-followup:job1"))
+
+
 def test_followup_reuses_recorded_workspace(monkeypatch):
     seen = {}
 
     async def fake_drain(_sess, _messages, *, workspace, root_operation_id):
+        assert _messages[-1]["metadata"]["root_operation_id"] == root_operation_id
         seen["workspace"] = workspace
         seen["root_operation_id"] = root_operation_id
         return "continued", []

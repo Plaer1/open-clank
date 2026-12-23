@@ -39,7 +39,10 @@ def prepare_memery_database(database_path: str | None = None) -> str:
     env.pop('FM_STORE_PROFILE', None)
     result = subprocess.run(
         [command, "--prepare-database"], env=env, capture_output=True, text=True,
-        timeout=60, check=False,
+        # A cold multi-GB store can take over a minute to validate. Killing
+        # preparation mid-check makes the next startup repeat recovery.
+        timeout=300 if os.path.isfile(path) and os.path.getsize(path) >= 1 << 30 else 60,
+        check=False,
     )
     if result.returncode:
         raise RuntimeError(f"Memery current-schema preparation failed: {result.stderr.strip()}")

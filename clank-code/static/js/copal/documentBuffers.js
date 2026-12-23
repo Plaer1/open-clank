@@ -1,14 +1,4 @@
-import { normalizeResourceHandle, resourceKeyId, snapshotEnvelope, cloneEnvelope, normalizeRevision } from './resourceModel.js';
-
-function copy(value) {
-  // Source strings are immutable. Clone native fields without copying the
-  // entire body again for every local edit/history notification.
-  if (value && !Array.isArray(value) && typeof value === 'object' && typeof value.text === 'string') {
-    const { text, ...fields } = value;
-    return { ...cloneEnvelope(fields), text };
-  }
-  return cloneEnvelope(value);
-}
+import { normalizeResourceHandle, resourceKeyId, snapshotEnvelope, cloneEnvelope as copy, normalizeRevision } from './resourceModel.js';
 
 // DTO object field order is not a document edit. Arrays retain their order.
 function valueEquivalent(left, right) {

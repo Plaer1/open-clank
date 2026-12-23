@@ -4,7 +4,7 @@ export const PROVIDER_STORE_VERSION = 1 as const
 export const OPERATION_ROUTER_VERSION = 1 as const
 export const SCHEMA_VERSION = 2 as const
 export const SCHEMA_ID = "https://openclank.dev/contracts/managed-provider/v2" as const
-export const SCHEMA_HASH = "f1283e6c5b3de80772d884c106a8e15433b9f4be3a20edff7d051d0b826ffa97" as const
+export const SCHEMA_HASH = "86108b8726ceb5ae77f576dfe8ca921d4c1bc2d88d517d786da3e93ccbf26f8f" as const
 export const PROVIDER_ENDPOINT_POLICIES = {
   "xiaomi": {
     "metered_api": "mimo-metered-api-v1",

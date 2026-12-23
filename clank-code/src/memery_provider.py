@@ -480,6 +480,7 @@ class _HostContextAdmittedObservation:
     text_sha256: str
     dispatch_id: str
     body_sha256: str
+    selection: Optional[dict] = None
 
 
 @dataclass(frozen=True)
@@ -2634,7 +2635,7 @@ class MemeryProvider(MemoryProvider):
         from src.openclank.memory_context_admission import Selection
         hits=[SimpleNamespace(memory=SimpleNamespace(id=identities[(c.revision.block_id,c.revision.revision,c.revision.value_sha256)]),candidate=c) for c in selection.candidates]
         ranked=await self._rank_fused_recall(hits,owner=owner,workspace=workspace,deadline=deadline)
-        return Selection(selection.policy,tuple(hit.candidate for hit in ranked))
+        return Selection(selection.policy,tuple(hit.candidate for hit in ranked),selection.counts)
 
     async def recall(
         self,
@@ -7300,8 +7301,20 @@ class MemeryProvider(MemoryProvider):
             'dispatch_id':request.dispatch_id, 'body_sha256':request.body_sha256}
         material=json.dumps([origin.owner,request.found_event_id],ensure_ascii=False,separators=(',',':')).encode()
         expected='cs_s06context_'+hashlib.sha256(material).hexdigest()
-        result=await self._host_candidate_request(origin.owner,origin.workspace_id,
-            {'phase':'context_admitted_observation','request':payload},require_live=True)
+        result = None
+        if request.selection is not None:
+            try:
+                result = await self._host_candidate_request(
+                    origin.owner, origin.workspace_id,
+                    {'phase': 'context_admitted_observation', 'request': {**payload, 'selection': request.selection}},
+                    require_live=True,
+                )
+            except MemoryRequestRejectedError:
+                # Workers built before selection receipts reject the extra field.
+                pass
+        if result is None:
+            result = await self._host_candidate_request(origin.owner, origin.workspace_id,
+                {'phase': 'context_admitted_observation', 'request': payload}, require_live=True)
         if type(result) is not dict or set(result)!={'version','event_id'} or result['version']!=1 or result['event_id']!=expected:
             raise MemoryRequestRejectedError('admitted observation receipt unavailable')
         return expected
@@ -12585,6 +12598,37 @@ class MemeryProvider(MemoryProvider):
                 "new_owner": new_owner,
             },
         )
+
+    async def health_preview(self, owner: str, workspace: str, horizon_days: int) -> dict:
+        scope = self._scope(owner)
+        if not owner or scope.owner != owner or scope.workspace_id != workspace or horizon_days not in (0, 7, 30, 90):
+            raise MemoryRequestRejectedError("Memory health scope unavailable")
+        snapshot = await self._call_tool_transport("memory_health", {
+            "owner": owner, "workspace_id": workspace, "horizon_days": horizon_days,
+        }, _ready_only=True)
+        nodes, edges, forecast = snapshot.get("nodes"), snapshot.get("edges"), snapshot.get("forecast")
+        node_id = lambda value: type(value) is str and 0 < len(value) <= 512
+        if (type(nodes) is not list or len(nodes) > 250 or not all(map(node_id, nodes))
+                or type(edges) is not list or len(edges) > 1000
+                or any(type(edge) is not list or len(edge) != 2 or not all(map(node_id, edge)) for edge in edges)
+                or type(snapshot.get("partial")) is not bool or type(forecast) is not dict
+                or forecast.get("horizon_days") != horizon_days
+                or forecast.get("state") not in ("available", "unsupported")):
+            raise MemoryRequestRejectedError("Memory health reply unavailable")
+        if forecast["state"] == "available":
+            keys = ("examined", "archive", "review")
+            examples = forecast.get("examples")
+            if (forecast.get("scan_limit") != 1000
+                    or any(type(forecast.get(k)) is not int or not 0 <= forecast[k] <= 1000 for k in keys)
+                    or forecast["archive"] + forecast["review"] > forecast["examined"]
+                    or type(examples) is not list or len(examples) > 3
+                    or any(type(item) is not dict or set(item) != {"id", "action"}
+                           or not node_id(item["id"]) or item["action"] not in ("archive", "review") for item in examples)):
+                raise MemoryRequestRejectedError("Memory forecast reply unavailable")
+            forecast = {k: forecast[k] for k in ("state", "as_of", "horizon_days", "scan_limit", "examples", *keys)}
+        else:
+            forecast = {"state": "unsupported"}
+        return {**snapshot, "forecast": forecast}
 
     async def groom(
         self,

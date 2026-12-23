@@ -1,3 +1,4 @@
+import { backgroundRandom } from './backgrounds/shared.js';
 // LCARS scanner renderer.  It is deliberately self-contained: theme.js owns
 // the canvas, animation loop, persistence and control UI; this module only
 // turns a bounded scene state into Canvas2D commands.
@@ -54,27 +55,15 @@ function controlValues(input = {}) {
   };
 }
 
-// A compact deterministic hash keeps the decorative pool stable without using
-// Math.random() or a per-frame allocation.
-function seed(index, salt) {
-  let value = (index + 1) * 0x9e3779b1 + salt * 0x85ebca6b;
-  value ^= value >>> 16;
-  value = Math.imul(value, 0x7feb352d);
-  value ^= value >>> 15;
-  value = Math.imul(value, 0x846ca68b);
-  value ^= value >>> 16;
-  return (value >>> 0) / 0x100000000;
-}
-
 function createContact(index) {
   return {
     id: index + 1,
-    x: .04 + seed(index, 1) * .92,
-    y: .12 + seed(index, 2) * .76,
-    strength: .12 + seed(index, 3) * .88,
-    depth: .05 + seed(index, 4) * .95,
-    anomaly: seed(index, 5),
-    tint: Math.floor(seed(index, 6) * 6),
+    x: .04 + backgroundRandom() * .92,
+    y: .12 + backgroundRandom() * .76,
+    strength: .12 + backgroundRandom() * .88,
+    depth: .05 + backgroundRandom() * .95,
+    anomaly: backgroundRandom(),
+    tint: Math.floor(backgroundRandom() * 6),
     discoveredAt: -Infinity,
     lastBeamX: -1,
   };

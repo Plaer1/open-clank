@@ -1062,6 +1062,19 @@ pub struct ContextAdmittedObservation {
     pub version:u32, pub owner:String, pub workspace_id:String, pub found_event_id:String,
     pub authority:ObservationOriginAuthority, pub attestation_id:String, pub context_part_id:String,
     pub text_sha256:String, pub dispatch_id:String, pub body_sha256:String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection: Option<ContextSelectionReceipt>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ContextSelectionReceipt {
+    pub version: u32,
+    pub index: u32,
+    pub curated_id: String,
+    pub count: u32,
+    pub duplicate: Option<u32>,
+    pub budget: Option<u32>,
 }
 
 /// Host-authenticated explicit outcome; the caller supplies no model authority.
@@ -5071,6 +5084,19 @@ impl<'a> V2Repository<'a> {
         let found=Self::read_found_in_transaction(&tx,&request.owner,&request.workspace_id,&request.found_event_id,&request.authority)?;
         let (_,_,_,head)=read_knowledge_identity(&tx,&request.owner,&found.memory.block_id)?;
         if head!=found.memory.revision {return Err(RepositoryError::Validation("admitted memory revision changed".into()));}
+        if let Some(selection) = &request.selection {
+            let counts_match = match (selection.duplicate, selection.budget) {
+                (Some(duplicate), Some(budget)) => selection.index == selection.count.saturating_sub(1)
+                    && duplicate.saturating_add(budget).saturating_add(selection.count) <= 20,
+                (None, None) => selection.index < selection.count.saturating_sub(1),
+                _ => false,
+            };
+            if selection.version != 1 || !(1..=3).contains(&selection.count)
+                || selection.curated_id.is_empty() || selection.curated_id.len() > 512 || !counts_match
+            {
+                return Err(RepositoryError::Validation("context selection unavailable".into()));
+            }
+        }
         let source_id=host_archive_source_id(&found.source)?;
         let event_id=format!("cs_s06context_{}",sha256_hex(&serde_json::to_vec(&(&request.owner,&request.found_event_id))?));
         let raw=serde_json::to_string(&json!({"version":"s06.context-admitted.v1","source_id":source_id,"request":request}))?;

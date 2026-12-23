@@ -1,3 +1,43 @@
+@import url('../css/orbAudio.css');
+/* Image actions live in the pane tab strip. Keep the canvas in its flexing grid row. */
+.copal-notes-window .orb-image-leaf > .copal-note-view-header { display:none; }
+.copal-notes-window .orb-image-leaf > .copal-note-leaf-content { grid-row:2; }
+.copal-notes-window .orb-image-menu:has(.orb-photo-actions:empty) { display:none; }
+.copal-notes-window .copal-tab-group-controls > .copal-leaf-menu {
+  align-self:stretch;
+  height:auto;
+margin:0;
+border:0;
+border-radius:0;
+background:transparent;
+overflow:visible;
+}
+.copal-notes-window .copal-tab-group-controls > .copal-leaf-menu > summary {
+  box-sizing:border-box;
+height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:0;
+  padding:0 8px;
+  font-size:12px;
+  line-height:1;
+  border:0;
+  border-inline-start:1px solid var(--orb-divider);
+  border-radius:0;
+  color:var(--fg);
+  background:transparent;
+}
+.copal-notes-window .orb-image-menu > summary .copal-file-kind { display:none; }
+.copal-notes-window .copal-tab-group-controls > .copal-leaf-menu > summary:is(:hover, :focus-visible),
+.copal-notes-window .copal-tab-group-controls > .copal-leaf-menu[open] > summary {
+  color:var(--orb-accent);
+  background:var(--orb-selection);
+}
+.copal-notes-window .orb-photo-actions { overflow:auto; }
+.copal-notes-window .orb-photo-actions button { text-align:start; white-space:normal; overflow-wrap:anywhere; }
+.copal-notes-window .copal-popover-menu[popover] { margin:0; inset:auto; color:var(--fg); }
+.copal-notes-window .copal-popover-menu[popover]:not(:popover-open) { display:none; }
 /* Applet-local menu chrome: title, menu and content share one window box. */
 .workbench-menubar {
   position: relative;
@@ -226,3 +266,97 @@
   flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 5px 12px;
 }
 .copal-notes-workspace .copal-status-details > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+
+/* Respond to the applet and each pane, including a narrow window on desktop. */
+.copal-notes-window .copal-note-group { container: orb-pane / inline-size; }
+.copal-notes-window .copal-note-tab.active {
+  box-shadow: inset 0 -2px var(--orb-divider, var(--border));
+}
+.copal-notes-window .active-group > .copal-note-tabs .copal-note-tab.active {
+  box-shadow: inset 0 -2px var(--orb-accent, var(--accent));
+  background: var(--bg);
+}
+.copal-notes-window .copal-editor-activity-rail [data-orb-sidebar-toggle] {
+  flex: none;
+  order: -1;
+}
+.copal-notes-window [data-orb-sidebar-toggle][aria-expanded=true] {
+  background: var(--orb-selection);
+  color: var(--fg);
+}
+.copal-notes-window .copal-notes-main:has(> .orb-pane-picker) { flex-direction: column; }
+.copal-notes-window .orb-pane-picker {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding-inline: 8px;
+  font: inherit;
+  color: var(--fg);
+  background: var(--orb-toolbar, var(--panel));
+  border: 0;
+  border-bottom: 1px solid var(--orb-divider, var(--border));
+  border-radius: 0;
+}
+.copal-notes-window .copal-view > .copal-notes-workspace.narrow > .copal-notes-explorer,
+.copal-notes-window .copal-notes-workspace:is(.narrow,.compact) > .copal-notes-sidebar {
+  display: flex;
+  position: absolute;
+  z-index: 21;
+  inset-block: 0;
+  max-width: calc(100% - 32px);
+  background: var(--panel);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 30%);
+}
+.copal-notes-window .copal-view > .copal-notes-workspace.narrow > .copal-notes-explorer {
+  inset-inline: 0 auto;
+  width: min(320px, 100%);
+}
+.copal-notes-window .copal-notes-workspace:is(.narrow,.compact) > .copal-notes-sidebar {
+  inset-inline: auto 0;
+  width: min(340px, 100%);
+}
+.copal-notes-window .copal-notes-workspace.narrow .copal-sidebar-resize,
+.copal-notes-window .copal-notes-workspace.compact .copal-notes-sidebar .copal-sidebar-resize { display: none; }
+.copal-notes-window .copal-notes-workspace .copal-shell-scrim {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+.copal-notes-window .copal-view:has(> .copal-notes-workspace.narrow) .copal-editor-activity-rail {
+  padding-inline: 1px;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+.copal-notes-window .copal-view:has(> .copal-notes-workspace.narrow) .copal-editor-activity-rail button {
+  flex-shrink: 0;
+  height: 40px;
+  width: 38px;
+}
+@container orb-pane (max-width: 530px) {
+  .copal-notes-window .orb-image-menu > summary .copal-file-kind { display:flex; }
+  .copal-notes-window .orb-image-menu > summary > span:last-child { display:none; }
+  .copal-notes-window .copal-note-tab .copal-note-tab-close { width:32px; opacity:1; font-size:16px; }
+  .copal-notes-window .copal-notes-workspace .copal-note-view-header {
+    flex-wrap: wrap;
+    padding: 4px 6px;
+    gap: 4px;
+    min-height: 34px;
+  }
+  .copal-note-view-header .copal-note-breadcrumb { flex: 1 1 110px; }
+  .copal-notes-workspace .copal-note-header-actions { gap: 4px; }
+  .copal-notes-workspace .copal-note-header-actions > .copal-btn { min-height: 32px; }
+  .copal-notes-workspace .copal-note-editing-surface.side-by-side { grid-template-columns: minmax(0, 1fr); }
+  .copal-notes-workspace .copal-note-tab { min-width: 100px; }
+  .copal-notes-workspace .copal-tab-group-controls .copal-btn { min-width: 32px; }
+  .copal-notes-workspace .copal-note-status { font-size: 11px; gap: 3px 6px; }
+  .copal-notes-workspace .copal-status-details { gap: 2px 6px; }
+  .copal-notes-window .copal-text-start-actions { flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  .copal-notes-window .workbench-menubar { min-height: 38px; }
+  .copal-notes-window .workbench-menu-trigger { min-height: 36px; }
+  .copal-notes-window .copal-workspace-status:not(.error) { display: none; }
+  .copal-notes-window .copal-modal-content { max-width: 100vw; max-height: 100dvh; }
+  .copal-notes-window .copal-editor-activity-rail { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+}

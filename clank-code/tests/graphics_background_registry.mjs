@@ -44,7 +44,6 @@ test('every stored pattern id is registered once, with derived class and canvas 
     assert.ok(entry.label && typeof entry.label === 'string', entry.id);
     if (!entry.create) continue;
     assert.equal(typeof entry.create, 'function', entry.id);
-    assert.ok(entry.frameBudget >= 10 && entry.frameBudget <= 60, `${entry.id} frame budget ${entry.frameBudget}`);
     assert.ok(entry.surfaceBudget in BACKGROUND_SURFACE_BUDGETS, `${entry.id} surface budget ${entry.surfaceBudget}`);
     assert.ok(entry.layer === 0 || entry.layer === -1, entry.id);
     assert.equal(BACKGROUND_EFFECT_CONTROLS.get(entry.id), entry.controls);

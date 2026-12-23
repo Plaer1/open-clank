@@ -58,10 +58,14 @@ export class SelectionRequest extends Schema.Class<SelectionRequest>("ProviderAc
   grantID: Schema.optional(Schema.String),
 }) {}
 
-export const SelectionSource = Schema.Literals(["round_robin", "preferred", "inherited", "failover", "keyless"])
+export const SelectionSource = Schema.Literals(["round_robin", "preferred", "pinned", "inherited", "failover", "keyless"])
 export type SelectionSource = Schema.Schema.Type<typeof SelectionSource>
 
 export class Binding extends Schema.Class<Binding>("ProviderAccountBinding")({
+  retryBlock: Schema.optional(Schema.Struct({
+    reason: Schema.Literals(["cooldown", "recovery_in_flight", "retry_budget", "stale_admission", "unconfirmed"]),
+    waitMs: Schema.Number,
+  })),
   pendingCrossModel: Schema.optional(Schema.Struct({version:Schema.Literal(1),coordinatorRevision:Schema.Literal(1)})),
   crossModelAttempt: Schema.optional(Schema.Struct({version:Schema.Literal(1),attemptID:Schema.String,attemptGeneration:Schema.Literal(1),coordinatorRevision:Schema.Number,accounting:Schema.optional(Schema.Literal('unavailable'))})),
   methodPolicy: Schema.optional(MethodPolicy),

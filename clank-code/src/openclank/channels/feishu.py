@@ -34,6 +34,12 @@ class FeishuAdapter:
         self._seen: list[str] = []
         self._parts: dict[str, tuple[float, int, dict[int, bytes]]] = {}
 
+    @property
+    def installation(self):
+        if self._bot_open_id:
+            return f"{self._domain()}|{self._app_id()}|{self._bot_open_id}"
+        return None
+
     def __repr__(self) -> str:
         return "FeishuAdapter()"
 
@@ -153,18 +159,22 @@ class FeishuAdapter:
         except ValueError:
             return None
         text, attachments = "", ()
-        mid = str(message.get("message_id"))
+        mid = message.get("message_id")
+        if not isinstance(mid, str) or not mid or message.get("thread_id") or message.get("root_id"):
+            return None
+        timestamp = str(message.get("create_time") or "")
+        event_time = int(timestamp) / 1000 if timestamp.isdigit() and len(timestamp) <= 16 else None
         if mtype == "text":
             text = str(content.get("text") or "")
         elif mtype == "image" and content.get("image_key"):
-            attachments = (Attachment("image.png", "image/png", None, self._resource(mid, str(content["image_key"]), "image")),)
+            attachments = (Attachment("image.png", "image/png", None, self._resource(mid, str(content["image_key"]), "image"), str(content["image_key"])),)
         elif mtype == "file" and content.get("file_key"):
-            attachments = (Attachment(str(content.get("file_name") or "file"), "application/octet-stream", None, self._resource(mid, str(content["file_key"]), "file")),)
+            attachments = (Attachment(str(content.get("file_name") or "file"), "application/octet-stream", None, self._resource(mid, str(content["file_key"]), "file"), str(content["file_key"])),)
         else:
             return None
         mentions = [str(((m.get("id") or {}).get("open_id"))) for m in message.get("mentions") or []]
         return Inbound(channel="feishu", conv_id=str(message.get("chat_id")), sender_id=sender_id, text=text, message_id=mid, is_direct=message.get("chat_type") == "p2p",
-                       sender_is_bot=sender.get("sender_type") not in (None, "user"), mentioned=bool(self._bot_open_id) and self._bot_open_id in mentions, attachments=attachments)
+                       sender_is_bot=sender.get("sender_type") not in (None, "user"), mentioned=bool(self._bot_open_id) and self._bot_open_id in mentions, attachments=attachments, event_time=event_time)
 
     def _resource(self, message_id: str, key: str, kind: str):
         async def fetch() -> bytes:

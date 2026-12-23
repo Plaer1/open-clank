@@ -62,3 +62,33 @@
   .usage-overview > .usage-card:has(.usage-calendar-scroll),
   .usage-overview .usage-card:has(.usage-hour-heatmap) { grid-column:span 2; }
 }
+
+/* Keep labels in theme ink and use the full palette for data and boundaries. */
+.usage-app .usage-metric {
+  border-block-start: 3px solid var(--metric-color,var(--accent));
+  background: color-mix(in srgb, var(--metric-color,var(--accent)) 8%, var(--panel));
+  overflow-wrap: anywhere;
+}
+.usage-app .usage-metric strong { white-space: normal; font-variant-numeric: tabular-nums; }
+.usage-app .usage-card-heading { border-inline-start: 3px solid var(--clanker-sky,#62C7E8); padding-inline-start: 8px; }
+.usage-app .usage-card:nth-child(even) > .usage-card-heading { border-color: var(--clanker-lilac,#B7A7E8); }
+.usage-app .usage-card:nth-child(3n) > .usage-card-heading { border-color: var(--clanker-lime,#A8DE53); }
+.usage-price-note { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; line-height:1.5; }
+.usage-price-note span { flex:1 1 28em; min-width:0; }
+.usage-price-note a { color:inherit; text-decoration:underline; }
+.usage-price-note summary { cursor:pointer; }
+.usage-app .usage-legend-item:focus-visible { outline:2px solid var(--series-color); outline-offset:2px; }
+@container (max-width: 390px) {
+ .usage-app .usage-metrics-page > .usage-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+.usage-app .usage-calendar-day { --accent:var(--clanker-lime,#A8DE53); }
+.usage-app .usage-hour-heatmap span { --accent:var(--clanker-sky,#62C7E8); }
+.usage-recent-tools { display:flex; gap:12px; flex-wrap:wrap; }
+.usage-recent-tools details { max-height:12rem; overflow:auto; }
+.usage-recent-tools summary { cursor:pointer; padding:6px; }
+.usage-recent-tools button { display:block; margin:4px; }
+.usage-review { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap:.7rem; align-items:start }
+.usage-review details { border:1px solid var(--border-color); border-radius:6px; max-height:20rem; overflow:auto; padding:.6rem }
+.usage-review summary { cursor:pointer; font-weight:600; margin-bottom:.25rem }
+.usage-review button { display:flex; width:100%; gap:.5rem; align-items:center; justify-content:space-between; flex-wrap:wrap; text-align:start; padding:.4rem }
+.usage-review button span { font-size:.85em }

@@ -2,7 +2,7 @@
 
 Identity metaplan rulings R10/R12/R13/R15 (2026-07-16):
 
-- R10: the default persona is REAL — name "Open Clank" plus an editable
+- R10: the default persona is real — name "clank" plus an editable
   system prompt; the persona modal must not pretend the default is blank.
 - R12: the preset store (data/presets.json) is the canonical vehicle; the
   record lives there under "default_personas", keyed by owner.
@@ -29,11 +29,15 @@ from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
-# Factory seed (reset target). The prompt is the pre-fork product default —
-# upstream Open Clank's legacy baseline persona — kept verbatim per Slice 03
-# ("capture the existing built-in persona as a golden fixture").
-FACTORY_NAME = "Open Clank"
+FACTORY_NAME = "clank"
 FACTORY_PROMPT = (
+    "Write quietly. Include all required information. Remove filler, hype, repetition "
+    "and unnecessary framing. Preserve precision, uncertainty and the user's voice. "
+    "Prefer semicolons to em dashes where they fit."
+)
+
+LEGACY_FACTORY_NAME = "Open Clank"
+LEGACY_FACTORY_PROMPT = (
     "You are a helpful, balanced assistant. Match your response style to "
     "the user's needs."
 )
@@ -280,7 +284,45 @@ def _get_default_persona_with_origin(owner: str = "", preset_manager=None):
     return _resolve_default_persona(owner,preset_manager,_with_origin=True)
 
 
+def inherits_legacy_assistant_voice(crew) -> bool:
+    """Identify an old seeded assistant using both fields and canonical origin."""
+    if (not crew.is_default_assistant
+            or (crew.name, crew.personality) != (LEGACY_FACTORY_NAME, LEGACY_FACTORY_PROMPT)):
+        return False
+    try:
+        _, origin = _get_default_persona_with_origin(crew.owner or "")
+    except RuntimeError:
+        return False
+    return origin is not None
+
+
 _persona_write_lock = threading.RLock()
+
+
+def _save_persona_record(manager, owner, record):
+    presets = dict(manager.presets)
+    stored = presets.get(_STORE_KEY)
+    records = dict(stored) if isinstance(stored, dict) else {}
+    if record is None:
+        records.pop(owner or "", None)
+    else:
+        records[owner or ""] = record
+    presets[_STORE_KEY] = records
+    if manager.save(presets) is False:
+        raise OSError("Could not save the default persona")
+
+
+def _invalidate_principal_name(owner, old_name, new_name):
+    if old_name == new_name:
+        return
+    # The principal bootstrap memo keys on the resolved label.
+    try:
+        from services.memory.principal_context import invalidate_principal_cache
+
+        invalidate_principal_cache(owner)
+    except Exception:
+        logger.debug("principal cache invalidation unavailable", exc_info=True)
+
 
 
 class PersonaConflict(ValueError):
@@ -314,23 +356,8 @@ def set_default_persona(
             ).strip()
             or FACTORY_PROMPT,
         }
-        presets = dict(manager.presets)
-        store = presets.get(_STORE_KEY)
-        if not isinstance(store, dict):
-            store = {}
-        presets[_STORE_KEY] = {**store, owner or "": record}
-        if manager.save(presets) is False:
-            raise OSError("Could not save the default persona")
-
-        if record["name"] != current["name"]:
-            # The principal bootstrap memo keys on the resolved label; drop the
-            # owner's entry so the next read re-syncs the assistant entity.
-            try:
-                from services.memory.principal_context import invalidate_principal_cache
-
-                invalidate_principal_cache(owner)
-            except Exception:
-                logger.debug("principal cache invalidation unavailable", exc_info=True)
+        _save_persona_record(manager, owner, record)
+        _invalidate_principal_name(owner, current["name"], record["name"])
 
         if sync_assistant:
             _push_to_assistant(owner, record)
@@ -338,13 +365,15 @@ def set_default_persona(
 
 
 def reset_default_persona(owner: str, *, preset_manager=None) -> Dict[str, Any]:
-    """Restore the factory seed (and sync it out like any edit)."""
-    return set_default_persona(
-        owner,
-        name=FACTORY_NAME,
-        system_prompt=FACTORY_PROMPT,
-        preset_manager=preset_manager,
-    )
+    """Restore factory inheritance and refresh the linked assistant copy."""
+    with _persona_write_lock:
+        manager = _manager(preset_manager)
+        current = get_default_persona(owner, preset_manager=manager)
+        record = factory_default()
+        _save_persona_record(manager, owner, None)
+        _invalidate_principal_name(owner, current["name"], record["name"])
+        _push_to_assistant(owner, record)
+        return {**record, "is_factory": True}
 
 
 def rename_default_persona_owner(

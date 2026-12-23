@@ -300,6 +300,7 @@ class BrowserControlService:
         self._scope_locks: dict[str, Any] = {}
         self._turn_policies: dict[str, dict[str, Any]] = {}
         self._managed_turn_policies: dict[tuple, dict[str, Any]] = {}
+        self.paired_targets = {}
         self._ui_generations: dict[str, tuple[int, float]] = {}
 
     def admit_ui_generation(self, *, owner: str, client_id: str, generation: int) -> bool:
@@ -892,6 +893,11 @@ class BrowserControlService:
         return True
 
     async def close_all(self) -> None:
+        from .devices.local_mcp import Desktop
+        for target in self.paired_targets.values():
+            if isinstance(target, Desktop):
+                target.close()
+        self.paired_targets.clear()
         for key in tuple(self._connections):
             async with self._scope_lock(key):
                 await self._close_scope_locked(key)

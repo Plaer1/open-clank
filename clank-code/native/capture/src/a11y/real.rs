@@ -154,6 +154,24 @@ impl A11yBus for Real {
         let a = self.proxy(o, "org.a11y.atspi.Action").await?;
         bounded(a.call("DoAction", &(index as i32,))).await
     }
+    async fn window_signature(&mut self, o: &ObjRef) -> Result<(String, String), BusErr> {
+        let accessible = self.proxy(o, ACC).await?;
+        let name = bounded(accessible.get_property::<String>("Name")).await?;
+        let role = bounded(accessible.call::<_, _, String>("GetRoleName", &())).await?.to_lowercase();
+        Ok((role, name))
+    }
+    async fn checkbox_state(&mut self, o: &ObjRef) -> Result<Option<bool>, BusErr> {
+        const CHECKED: u32 = 4;
+        const DEFUNCT: u32 = 6;
+        const STALE: u32 = 27;
+        const INDETERMINATE: u32 = 32;
+        const CHECKABLE: u32 = 41;
+        let accessible = self.proxy(o, ACC).await?;
+        let states: Vec<u32> = bounded(accessible.call("GetState", &())).await?;
+        let known = states.len() == 2 && has_state(&states, CHECKABLE)
+            && ![DEFUNCT, STALE, INDETERMINATE].iter().any(|&state| has_state(&states, state));
+        Ok(known.then(|| has_state(&states, CHECKED)))
+    }
     async fn set_text(&mut self, o: &ObjRef, text: &str) -> Result<bool, BusErr> {
         let e = self.proxy(o, "org.a11y.atspi.EditableText").await?;
         bounded(e.call("SetTextContents", &(text,))).await

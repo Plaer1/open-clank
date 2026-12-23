@@ -8,6 +8,44 @@ from fastapi.testclient import TestClient
 import routes.prefs_routes as prefs_routes
 
 
+def test_shell_review_preview_compares_saved_and_draft_without_running(tmp_path, monkeypatch):
+    monkeypatch.setattr(prefs_routes, "PREFS_FILE", str(tmp_path / "prefs.json"))
+    monkeypatch.setattr(prefs_routes, "binder_owner", lambda _request: ("alice", "account-a"))
+    monkeypatch.setenv("OPEN_CLANK_SHELL", "/bin/bash")
+    app = FastAPI()
+    app.state.auth_manager = SimpleNamespace(users={"alice": {}}, is_admin=lambda _: True,
+                                             is_account_lifecycle_fenced=lambda _: False)
+    app.include_router(prefs_routes.setup_prefs_routes())
+    client = TestClient(app)
+    url = "/api/prefs/permission-review/preview"
+    saved = {"version": 1, "profile": "routine", "overrides": {}}
+    assert client.put("/api/prefs/permission_review",
+                      json={"value": saved, "expected_account_id": "account-a"}).status_code == 200
+    draft = {"version": 1, "profile": "strict", "overrides": {}}
+    data = {"command": "command -v grep", "value": draft, "expected_account_id": "account-a"}
+
+    response = client.post(url, json=data)
+    assert response.status_code == 200
+    outcome = response.json()
+    assert (outcome["saved"]["action"], outcome["saved"]["rule"]) == ("allow", "routine-allow")
+    assert (outcome["draft"]["action"], outcome["draft"]["rule"]) == ("ask", "strict-review")
+
+    marker = tmp_path / "preview-must-not-delete"
+    marker.write_text("untouched")
+    draft["overrides"] = {"file_delete": "deny"}
+    response = client.post(url, json={**data, "command": f"command -v rm && rm '{marker}'"})
+    assert response.status_code == 200
+    outcome = response.json()
+    assert outcome["draft"]["action"] == "deny" and outcome["draft"]["rule"] == "override-deny"
+    assert outcome["draft"]["matched_categories"]
+    assert any(effect["stage"] == 2 and effect["action"] == "remove" for effect in outcome["effects"])
+    assert str(marker) not in response.text
+    assert marker.read_text() == "untouched"
+    assert prefs_routes._load_for_user("alice")["permission_review"] == saved
+    assert client.post(url, json={**data, "expected_account_id": "other"}).status_code == 409
+    assert client.post(url, json={**data, "value": {**draft, "version": 42}}).status_code == 422
+
+
 def test_account_theme_migration_and_public_login_projection(tmp_path, monkeypatch):
     monkeypatch.setattr(prefs_routes, "PREFS_FILE", str(tmp_path / "prefs.json"))
     active = {"user": "alice", "account": "install-owner"}
@@ -113,7 +151,9 @@ def test_background_allow_list_and_bounds_come_from_the_browser_registry():
     assert kept("clanker-routefield", gridDensity=50, speed=250) == {"gridDensity": 50, "speed": 250}
     assert kept("clanker-routefield", gridDensity=49.9, speed=250.1, activity="100") == {}
     assert kept("clanker-starfield", heading=345, flightTilt=-90, orientation=180) == {"heading": 345, "flightTilt": -90, "orientation": 180}
-    assert kept("clanker-starfield", heading=350, flightTilt=-92, orientation=7.5) == {}
+    assert kept("clanker-starfield", heading=350, flightTilt=-92, orientation=7.5) == {"heading": 350}
+    assert kept("clanker-starfield", heading=359) == {"heading": 359}
+    assert kept("clanker-starfield", heading=360) == {}
     assert kept("clanker-lcars", visualMode="status-sweep", statusSweepDirection="rtl") == {"visualMode": "status-sweep", "statusSweepDirection": "rtl"}
     assert kept("clanker-lcars", visualMode="classic ", showReadouts=1) == {}
     assert kept("clanker-emoji-drift", driftSpeed=0, useOneEmojiPool=False) == {"driftSpeed": 0, "useOneEmojiPool": False}
@@ -132,13 +172,19 @@ def test_agent_theme_patterns_follow_the_registry():
     assert {"clanker-sweep", "clanker-blueprint"} <= background_registry.SELECTABLE_PATTERN_IDS - set(background_registry.LISTED_PATTERN_IDS)
 
 
-def test_load_ignores_non_object_prefs_file(tmp_path, monkeypatch):
+def test_load_refuses_non_object_prefs_file(tmp_path, monkeypatch):
     prefs_file = tmp_path / "user_prefs.json"
     prefs_file.write_text(json.dumps(["not", "a", "prefs", "object"]), encoding="utf-8")
     monkeypatch.setattr(prefs_routes, "PREFS_FILE", str(prefs_file))
 
-    assert prefs_routes._load() == {}
-    assert prefs_routes._load_for_user("alice") == {}
+    original = prefs_file.read_bytes()
+    with pytest.raises(ValueError, match="Invalid preference store"):
+        prefs_routes._load()
+    with pytest.raises(ValueError, match="Invalid preference store"):
+        prefs_routes._load_for_user("alice")
+    with pytest.raises(ValueError, match="Invalid preference store"):
+        prefs_routes._update_for_user("alice", {"prefer_cheapest_provider_account": True})
+    assert prefs_file.read_bytes() == original
 
 
 def test_flat_prefs_require_explicit_migration_for_authenticated_user(tmp_path, monkeypatch):
@@ -201,3 +247,71 @@ def test_memory_trust_preferences_require_real_booleans(tmp_path, monkeypatch):
         "/api/prefs/memory_trust_auto_kinds",
         json={"value": {"fact": True}},
     ).json()["value"] == {"fact": True}
+
+
+def test_vibe_check_prefs_are_strict_and_account_scoped(tmp_path, monkeypatch):
+    monkeypatch.setattr(prefs_routes, "PREFS_FILE", str(tmp_path / "prefs.json"))
+    active = {"user": "alice", "account": "alice-id", "fenced": False}
+    monkeypatch.setattr(prefs_routes, "binder_owner", lambda _request: (active["user"], active["account"]))
+    app = FastAPI()
+    app.state.auth_manager = SimpleNamespace(is_account_lifecycle_fenced=lambda _user: active["fenced"])
+    app.include_router(prefs_routes.setup_prefs_routes())
+    http = TestClient(app)
+
+    def read(key):
+        response = http.get(f"/api/prefs/vibe_check_{key}")
+        assert response.status_code == 200
+        assert response.json()["account_id"] == active["account"]
+        return response.json()["value"]
+
+    def save(key, value, account="alice-id"):
+        return http.put(f"/api/prefs/vibe_check_{key}", json={"value": value, "expected_account_id": account})
+
+    assert http.get("/api/prefs/vibe_check_enabled").status_code == 404
+    assert read("phrases") is False
+    assert read("suggest") is False
+    assert read("intensity") == "roast"
+    assert not (tmp_path / "prefs.json").exists()
+    prefs_routes._update_for_user("alice", {"vibe_check_enabled": "true", "vibe_check_intensity": []})
+    assert http.get("/api/prefs/vibe_check_enabled").status_code == 404
+    assert read("intensity") == "roast"
+    assert save("phrases", 1).status_code == 422
+    assert save("intensity", {}).status_code == 422
+    assert save("phrases", True).status_code == 200
+    assert save("suggest", True).status_code == 200
+    assert save("intensity", "direct").status_code == 200
+    assert save("enabled", False).status_code == 404
+    assert read("phrases") is True
+    assert read("suggest") is True
+
+    active.update(user="bob", account="bob-id")
+    assert http.get("/api/prefs/vibe_check_enabled").status_code == 404
+    assert read("intensity") == "roast"
+    assert save("intensity", "light").status_code == 409
+    active["fenced"] = True
+    assert save("suggest", True, "bob-id").status_code == 409
+    active.update(user="alice", account="alice-id", fenced=False)
+    assert read("intensity") == "direct"
+
+
+def test_price_order_is_opt_in_and_account_bound(tmp_path, monkeypatch):
+    monkeypatch.setattr(prefs_routes, "PREFS_FILE", str(tmp_path / "prefs.json"))
+    user = "alice"
+    monkeypatch.setattr(prefs_routes, "binder_owner", lambda _: (user, user + "-id"))
+    app = FastAPI()
+    app.include_router(prefs_routes.setup_prefs_routes())
+    client = TestClient(app)
+    path = "/api/prefs/prefer_cheapest_provider_account"
+
+    def save(value):
+        return client.put(path, json={"value": value, "expected_account_id": "alice-id"})
+
+    assert client.get(path).json()["value"] is False
+    assert save("true").status_code == 422
+    assert save(True).status_code == 200
+    assert client.get(path).json()["value"] is True
+    user = "bob"
+    assert save(False).status_code == 409
+    assert client.get(path).json()["value"] is False
+    user = "alice"
+    assert client.get(path).json()["value"] is True

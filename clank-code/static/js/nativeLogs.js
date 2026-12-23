@@ -131,7 +131,7 @@ export function mountNativeLogs(root, scope, options = {}) {
   }
   const initialLinkedSession = new URLSearchParams(location.search).get('log_session');
   function showDashboard({ preserveLink = false } = {}) {
-    invalidateDetail(); state.focusPart = null; state.focusSession = null; root.classList.remove('usage-has-session', 'usage-vitals-open');
+    invalidateDetail(); state.reviewSession = null; state.focusPart = null; state.focusSession = null; root.classList.remove('usage-has-session', 'usage-vitals-open');
     panels.querySelector('.usage-session-vitals')?.remove();
     if (!preserveLink) { const params = new URLSearchParams(location.search); params.delete('log_session'); history.replaceState(history.state, '', `${location.pathname}?${params}`); }
     if (!preserveLink) options.onSessionChange?.(null);
@@ -284,6 +284,7 @@ export function mountNativeLogs(root, scope, options = {}) {
   function selectSession(item, cursor = null) {
     invalidateExport();
     state.inspectorController?.abort(); state.inspectorController = null;
+    if (state.reviewSession !== item.handle) state.reviewSession = null;
     state.selected = item; root.classList.remove('usage-rail-open'); root.classList.add('usage-has-session'); options.onSessionChange?.(item.handle); for (const row of sessions.querySelectorAll('[data-session-handle]')) row.classList.toggle('is-selected', row.dataset.sessionHandle === item.handle); state.attemptController?.abort(); state.attemptGeneration++;
     const params = new URLSearchParams(location.search); params.set('log_session', item.handle); history.replaceState(history.state, '', `${location.pathname}?${params}`);
     state.attemptCursor = null; state.attemptPrior = [];
@@ -292,7 +293,14 @@ export function mountNativeLogs(root, scope, options = {}) {
   async function openSession(item, cursor = null, background = false, seekPages = 0) {
     if (background && state.detailPending) return;
     state.inspectorController?.abort(); state.inspectorController = null;
-    const params = getQuery({ ...filters(), limit: '50' }); if (cursor) params.set('cursor', cursor);
+    const params = getQuery({ ...filters(), limit: '50' });
+    if (state.reviewSession === item.handle) {
+      // Quality spans every identity. Retain its dates, even with saved session filters.
+      for (const key of [...params.keys()]) {
+        if (!['period', 'timezone', 'start', 'end', 'limit'].includes(key)) params.delete(key);
+      }
+    }
+    if (cursor) params.set('cursor', cursor);
     const result = await detailRequest('/sessions/' + encodeURIComponent(item.handle) + '?' + params);
     if (!result || state.selected?.handle !== item.handle) return; const { data } = result;
     if (state.focusPart && state.focusSession === item.handle && !(data.items || []).some(part => part.part_id === state.focusPart) && data.page?.next_cursor && seekPages < 100) return openSession(item, data.page.next_cursor, false, seekPages + 1);
@@ -319,7 +327,7 @@ export function mountNativeLogs(root, scope, options = {}) {
     for (const actor of data.actors?.items || []) actors.append(el('p', `${actor.actor_id} ← ${actor.parent_actor_id || 'root'} · ${actor.status || actor.state || 'observed'}`), button('Filter this actor', () => { state.filters.actor_id = actor.actor_id; state.pinnedFilters = null; state.cursor = null; invalidateScope(); query(); }));
     if (!data.actors?.items?.length) actors.append(el('p', data.actors?.coverage?.reason || 'Actor history is unavailable.'));
     detail.append(actors); actors.classList.add('usage-actor-tree');
-    if (advanced) {
+    {
       // Explicit, bounded, local-only: nothing is stored or sent. Editing, copy and download stay in this panel.
       const similar = el('details', '', 'logs-similar'); const similarOut = el('div', '', 'settings-hint');
       similar.append(el('summary', 'Similar sessions and issue draft'),
@@ -361,7 +369,7 @@ export function mountNativeLogs(root, scope, options = {}) {
             }));
           } catch (error) { if (live()) similarOut.replaceChildren(el('p', 'Issue draft is unavailable.')); }
         }), similarOut);
-      detail.append(similar);
+      if (advanced) detail.append(similar); else actions.append(similar);
     }
     if (advanced) {
       const inspector = el('details'); const facts = el('div', '', 'settings-hint');
@@ -593,6 +601,12 @@ export function mountNativeLogs(root, scope, options = {}) {
   };
   for (const control of [search.control, tool.control, completion.control]) control.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); invalidateScope(); state.pinnedFilters = null; state.cursor = null; state.prior = []; query(); } });
   const dispose = () => { document.removeEventListener('odysseus:session-selected', onCurrentSessionChange); state.currentMcpController?.abort(); document.removeEventListener('openclank:auth-context-changed', onAuthChange); window.removeEventListener('openclank:auth-context-changed', onAuthChange); invalidateExport(); state.disposed = true; state.catalogGeneration++; state.catalogController?.abort(); downloadStatus._releaseDownload?.(); invalidateDetail(); state.generation++; state.controller?.abort(); state.attemptGeneration++; state.attemptController?.abort(); };
-  active = { root, refresh, update: refresh, showDashboard, openSession: handle => selectSession(typeof handle === 'string' ? { handle, name: 'Saved conversation' } : handle), dispose }; initialize(); return active;
+  active = { root, refresh, update: refresh, showDashboard, openSession: (handle, part = null) => {
+    state.focusPart = part;
+    state.focusSession = part ? handle : null;
+    state.reviewSession = state.focusSession;
+    if (!state.ready && initialLinkedSession === handle) return;
+    return selectSession(typeof handle === 'string' ? { handle, name: 'Saved conversation' } : handle);
+  }, dispose }; initialize(); return active;
 }
 export function refreshNativeLogs(scope, options = {}) { return active?.refresh(scope, options); }

@@ -85,7 +85,7 @@
       "properties": {
         "id": { "const": "https://openclank.dev/contracts/managed-provider/v2" },
         "version": { "const": 2 },
-        "sha256": { "const": "f1283e6c5b3de80772d884c106a8e15433b9f4be3a20edff7d051d0b826ffa97" }
+        "sha256": { "const": "86108b8726ceb5ae77f576dfe8ca921d4c1bc2d88d517d786da3e93ccbf26f8f" }
       }
     },
     "source": {

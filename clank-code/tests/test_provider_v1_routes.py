@@ -24,7 +24,7 @@ from core.provider_models import (
 from routes.provider_v1_routes import setup_provider_v1_routes
 import routes.provider_v1_routes as provider_v1_module
 from src import secret_storage
-from src.openclank.provider_store import AccountSelector, ModelSelector, ProviderStore
+from src.openclank.provider_store import AccountSelector, ModelSelector, ProviderStore, ShareDenied
 from src.openclank.provider_control import OAuthHostFlow, OAuthHostFlowStore
 
 
@@ -2434,6 +2434,58 @@ def test_direct_model_share_is_immediate_attributed_revocable_and_secret_free(
         "model": route.provider_model_id,
     }
 
+    bob = {"x-test-user": "bob"}
+    carol = {"x-test-user": "carol"}
+    personal = store.create_connection(
+        owner="bob", family_id="ollama", adapter_id="ollama",
+        kind="local_server", billing_lane="local", label="Personal",
+    )
+    personal_route = _seed_route(store, personal.id, owner="bob")
+    other_grant = store.create_share_grant(
+        owner="alice", recipient="carol", connection_id=connection["id"],
+        account_selector=AccountSelector.all_live(), model_selector=ModelSelector.all_live(),
+    )
+    received_model = received_grant["models"][0]
+    toggle_url = f"/api/v1/providers/shares/received/{grant['id']}/models/{received_model['slot_id']}"
+    assert client.put(toggle_url, headers=carol, json={"enabled": False}).status_code == 403
+    assert client.put(toggle_url, headers=bob, json={"enabled": "false"}).status_code == 422
+    for _ in range(2):
+        opted_out = client.put(toggle_url, headers=bob, json={"enabled": False})
+        assert opted_out.status_code == 200
+        assert opted_out.json() == {"recipient_enabled": False}
+    after_opt_out = client.get("/api/models", headers=bob).json()
+    assert after_opt_out["default_chat_unavailable"] is True
+    assert "default_chat" not in after_opt_out
+    assert [item["endpoint_id"] for item in after_opt_out["items"]] == [personal.id]
+    assert after_opt_out["items"][0]["models"] == [personal_route.provider_model_id]
+    assert client.get("/api/default-chat", headers=bob).status_code == 503
+    assert client.get(
+        f"/api/v1/providers/shares/received/{grant['id']}", headers=bob,
+    ).json()["models"][0]["recipient_enabled"] is False
+    assert client.get("/api/models", headers=carol).json()["items"][0]["share_id"] == other_grant.id
+    assert store.get_model_route(owner="alice", model_route_id=route.id).enabled
+    with pytest.raises(ShareDenied, match="disabled by the recipient"):
+        store.bind_account(
+            owner="bob", root_operation_id="disabled-model",
+            connection_id=connection["id"], model_route_id=route.id, grant_id=grant["id"],
+        )
+    owner_connection = store.get_connection(owner="alice", connection_id=connection["id"])
+    owner_disabled = store.update_connection(
+        owner="alice", connection_id=connection["id"],
+        expected_revision=owner_connection.revision, enabled=False,
+    )
+    disabled_model = client.get(
+        f"/api/v1/providers/shares/received/{grant['id']}", headers=bob,
+    ).json()["models"][0]
+    assert (disabled_model["recipient_enabled"], disabled_model["owner_enabled"]) == (False, False)
+    assert client.put(toggle_url, headers=bob, json={"enabled": True}).status_code == 403
+    store.update_connection(
+        owner="alice", connection_id=connection["id"],
+        expected_revision=owner_disabled.revision, enabled=True,
+    )
+    assert client.put(toggle_url, headers=bob, json={"enabled": True}).status_code == 200
+    assert client.get("/api/default-chat", headers=bob).json() == selected_default.json()
+
     retired_accept = client.post(
         f"/api/v1/providers/shares/{grant['id']}/accept",
         headers={"x-test-user": "bob"},
@@ -2458,10 +2510,11 @@ def test_direct_model_share_is_immediate_attributed_revocable_and_secret_free(
         "/api/v1/providers/shares/received",
         headers={"x-test-user": "bob"},
     ).json() == {"shares": []}
+    assert client.put(toggle_url, headers=bob, json={"enabled": True}).status_code == 403
     assert client.get(
         "/api/models",
         headers={"x-test-user": "bob"},
-    ).json()["items"] == []
+    ).json()["items"][0]["endpoint_id"] == personal.id
 
 
 def test_shared_catalog_uses_authoritative_family_for_bare_duplicate_models(provider_api):

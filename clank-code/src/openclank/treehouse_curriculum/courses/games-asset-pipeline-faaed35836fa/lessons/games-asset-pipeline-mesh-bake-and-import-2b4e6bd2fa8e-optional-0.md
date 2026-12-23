@@ -1,1 +1,0 @@
-Compare the imported size and marked face with the source. Look for a pattern stretched across a seam, a different material on the marked face, and a rotation that no longer ends where expected. A normal map can change shading but cannot round the outline of the box.

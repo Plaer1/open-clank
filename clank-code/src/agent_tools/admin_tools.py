@@ -443,12 +443,22 @@ async def do_manage_tokens(content: str, owner: Optional[str] = None) -> Dict:
         return {"error": "Invalid JSON arguments", "exit_code": 1}
 
     action = args.get("action", "list")
+    owner = str(owner or "").strip().lower()
+    if not owner:
+        return {"error": "API token management requires an authenticated owner.", "exit_code": 1}
+    if action in {"create", "delete"}:
+        from src.permission_mode import HOST_REVIEW, evaluate_review
+
+        decision = evaluate_review(owner, "credential_change", legacy_prompt=False, reusable_scope=False)
+        scope = ("credential_change", owner, action, args.get("token_id"), args.get("name"))
+        if decision.action == "deny" or (decision.action != "allow" and HOST_REVIEW.get() != scope):
+            return {"error": decision.reason, "blocked": True, "exit_code": 1}
     db = SessionLocal()
     try:
+        tokens = db.query(ApiToken).filter(ApiToken.owner == owner, ApiToken.client_kind == "api")
         if action == "list":
-            tokens = db.query(ApiToken).all()
             items = [{"id": t.id, "name": t.name, "token_prefix": t.token_prefix + "...",
-                       "is_active": t.is_active} for t in tokens]
+                       "is_active": t.is_active} for t in tokens.all()]
             return {"response": f"{len(items)} API tokens", "tokens": items, "exit_code": 0}
 
         elif action == "create":
@@ -458,7 +468,7 @@ async def do_manage_tokens(content: str, owner: Optional[str] = None) -> Dict:
             raw_token = secrets.token_urlsafe(32)
             token_hash = bcrypt.hashpw(raw_token.encode(), bcrypt.gensalt()).decode()
             tid = str(_uuid.uuid4())[:8]
-            t = ApiToken(id=tid, name=name, token_hash=token_hash,
+            t = ApiToken(id=tid, owner=owner, name=name, token_hash=token_hash,
                          token_prefix=raw_token[:8], is_active=True,
                          created_at=datetime.utcnow(), updated_at=datetime.utcnow())
             db.add(t)
@@ -467,7 +477,7 @@ async def do_manage_tokens(content: str, owner: Optional[str] = None) -> Dict:
 
         elif action == "delete":
             tid = args.get("token_id", "")
-            t = db.query(ApiToken).filter(ApiToken.id == tid).first()
+            t = tokens.filter(ApiToken.id == tid).first()
             if not t:
                 return {"error": f"Token {tid} not found", "exit_code": 1}
             name = t.name

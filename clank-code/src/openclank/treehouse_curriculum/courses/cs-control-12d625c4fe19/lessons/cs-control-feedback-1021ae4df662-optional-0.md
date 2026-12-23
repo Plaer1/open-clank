@@ -1,1 +1,0 @@
-Starting at 8 and multiplying by 0.5 gives 4, then 2, then 1. Each step halves the distance from zero. Starting again at 8 and multiplying by −1.5 gives −12, then 18. The sign alternates and the distance from zero grows. A real controller might have a maximum output that this formula leaves out.

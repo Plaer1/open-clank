@@ -2,6 +2,7 @@
 // sliced out of the source text and evaluated with minimal stubs.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { approvalChoices, approvalReview, exactOperationDetails, hasAdditionalOperationDetails } from '../../static/js/operationExplanation.js'
 
 const slice = (file, name) => {
   const src = readFileSync(new URL(`../../static/js/${file}`, import.meta.url), 'utf8')
@@ -37,7 +38,10 @@ assert.equal(controlView({ permission_type: 'lifetools_control_desktop' }), null
 
 // card rendering with a minimal DOM
 class El {
-  constructor(t) { this.tag = t; this.children = []; this.dataset = {}; this.style = {}; this.attrs = {}; this.L = {}; this.className = ''; this._t = '' }
+  constructor(t) {
+    this.tag = t; this.children = []; this.dataset = {}; this.style = {}; this.attrs = {}; this.L = {}; this.className = ''; this._t = ''
+    this.classList = { add: name => { this.className += ` ${name}` } }
+  }
   set textContent(x) { this._t = String(x); this.children = [] }
   get textContent() { return this._t + this.children.map(c => c.textContent).join('') }
   appendChild(c) { c.parent = this; this.children.push(c); return c }
@@ -58,15 +62,22 @@ class El {
   scrollIntoView() {}
   focus() { focused = this }
   all(p, o = []) { if (p(this)) o.push(this); this.children.forEach(c => c.all(p, o)); return o }
-  querySelectorAll(sel) { return this.all(e => e.tag === 'button') }
+  querySelectorAll(sel) {
+    return this.all(e => sel.includes('data-request-id') ?
+      e.dataset.requestId && e.className.includes('permission-card') : ['button', 'input'].includes(e.tag))
+  }
   querySelector(sel) { const id = /\[data-option-id="(.+)"\]/.exec(sel)?.[1]; return this.all(e => e.dataset.optionId === id)[0] || null }
 }
 let focused = null
 const chat = new El('div')
 const doc = { getElementById: () => chat, createElement: t => new El(t), dispatchEvent() {} }
-const render = new Function('document', 'exactOperationDetails', 'hasAdditionalOperationDetails', 'verifiedOperationExplanation', 'window', 'console', 'FormData',
-  `${helperSrc}; ${cardSrc}; return renderPermissionCard`)(doc,
-  (d, format) => (d && typeof d.filepath === 'string' ? [format('File target', d.filepath)] : []), () => false, async () => null, {}, console, class { append() {} })
+const renderer = (fetch, watchControlStop) => new Function('document', 'exactOperationDetails',
+  'hasAdditionalOperationDetails', 'verifiedOperationExplanation', 'window', 'console', 'FormData',
+  'approvalChoices', 'approvalReview', 'fetch', 'watchControlStop', 'CustomEvent',
+  `${helperSrc}; ${cardSrc}; return renderPermissionCard`)(doc, exactOperationDetails,
+  hasAdditionalOperationDetails, async () => null, {}, console, class { append() {} },
+  approvalChoices, approvalReview, fetch, watchControlStop, class {})
+const render = renderer()
 const buttons = c => c.all(e => e.tag === 'button')
 
 const card = render({ request_id: 'r1', permission_type: T, detail: { summary: text256, args: {} } }, 's1')
@@ -83,9 +94,9 @@ const none = render({ request_id: 'r3', permission_type: T, detail: {} }, 's1')
 assert.deepEqual(buttons(none).map(b => b.textContent), ['Reject'])
 assert.ok(none.textContent.includes('Details unavailable'))
 
-// other types unchanged: five fixed options, generic title
+// Old cards lacking server limits never gain remembered choices on restore.
 const other = render({ request_id: 'r4', permission_type: 'edit', detail: { filepath: '/a/b' } }, 's1')
-assert.deepEqual(buttons(other).map(b => b.textContent.replace(/Until.*|Shared.*|all .*/, '')), ['Allow once', 'Allow in this chat', 'Allow in this workspace', 'Always allow', 'Reject'])
+assert.deepEqual(buttons(other).map(b => b.textContent), ['Allow once', 'Reject'])
 assert.ok(other.textContent.includes('Agent requests permission: edit'))
 assert.ok(!other.textContent.includes('Effect details unavailable'))
 
@@ -93,8 +104,43 @@ const skill = { request_id: 'native_perm_skill', permission_type: 'skill', once_
   remember_skill: 'compose.verify', approval_account: 'alice', detail: { tool: 'skill', patterns: ['compose.verify'] } }
 const persistent = render(skill, 's1')
 assert.deepEqual(buttons(persistent).map(b => b.textContent),
-  ['Allow once', 'Allow alwaysalice · skill · compose.verify', 'Reject'])
-assert.deepEqual(buttons(render(skill, 's1', { onceOrReject: true })).map(b => b.textContent), ['Allow once', 'Reject'])
+  ['Allow once', 'Always allowalice · skill · compose.verify · Across this account until revoked', 'Reject'])
+assert.deepEqual(buttons(render({...skill, request_id: 'native_perm_shop'}, 's1', { onceOrReject: true })).map(b => b.textContent), ['Allow once', 'Reject'])
+
+const mixed = {
+  request_id: 'shell_perm_mixed', session_id: 's1', permission_type: 'shell',
+  detail: {
+    command: 'printf example | rm report.txt', workdir: '/work', binding: 'a'.repeat(64),
+    review_reason: 'Your Strict profile requires approval.',
+    effects: [{ stage: 2, action: 'remove', target: 'report.txt', certainty: 'matched' }],
+  },
+  options: ['once', 'reject'],
+}
+const reviewCard = render(mixed, 's1', { restored: true })
+assert.equal(render(mixed, 's1'), reviewCard, 'restored plus live delivery produces one card')
+assert.equal(render(mixed, 'other'), null, 'card cannot be attached to a different chat')
+assert.deepEqual(buttons(reviewCard).map(b => b.dataset.optionId), ['once', 'reject'])
+assert.ok(reviewCard.textContent.includes('Command segment 2 · Delete files or directories: report.txt'))
+assert.ok(reviewCard.textContent.includes(mixed.detail.review_reason))
+const disclosure = reviewCard.all(e => e.tag === 'details')
+assert.equal(disclosure.length, 1)
+assert.ok(disclosure[0].textContent.includes(mixed.detail.command))
+assert.ok(disclosure[0].textContent.includes(mixed.detail.binding))
+
+const scoped = render({
+  ...mixed, request_id: 'shell_perm_scoped', options: ['once', 'chat', 'always', 'reject'],
+}, 's1')
+assert.deepEqual(buttons(scoped).map(b => b.dataset.optionId), ['once', 'chat', 'always', 'reject'])
+assert.ok(buttons(scoped)[1].textContent.includes('Exact operation · aaaaaaaaaaaa'))
+const sudo = render({ ...mixed, request_id: 'sudo_perm_1', sudo_password: true }, 's1')
+assert.equal(sudo, null)
+const elevated = render({
+  ...mixed, request_id: 'shell_perm_elevated',
+  detail: { ...mixed.detail, destructive_actions: ['privilege'] },
+  options: ['once', 'chat', 'always', 'reject'],
+}, 's1')
+assert.deepEqual(buttons(elevated).map(b => b.dataset.optionId), ['once', 'reject'])
+assert.ok(elevated.textContent.includes('trusted local terminal'))
 
 
 // settings rule
@@ -115,7 +161,7 @@ const settle = () => new Promise(r => setTimeout(r, 5))
 const makeStop = () => {
   stopChat = new El('div'); tick = null; calls = []
   return new Function('document', 'window', 'setInterval', 'clearInterval', `let controlStopCard = null, controlStopTimer = null, controlStopQuiet = 0, controlStopLimit = 3; ${stopSrc}; return { controlStopVisible, watchControlStop, checkControlStopOnLoad }`)(
-    { getElementById: () => stopChat, createElement: t => new El(t) }, { sessionModule: { getCurrentSessionId: () => 's1' } }, f => { tick = f; return 1 }, () => { tick = null })
+    { dispatchEvent(event) { assert.equal(event.type, "openclank:desktop-control-stopped") }, getElementById: () => stopChat, createElement: t => new El(t) }, { sessionModule: { getCurrentSessionId: () => 's1' } }, f => { tick = f; return 1 }, () => { tick = null })
 }
 let api = makeStop()
 assert.equal(api.controlStopVisible(null), false)
@@ -159,10 +205,20 @@ assert.equal(tick, null); assert.equal(buttons(stopChat).length, 0)
 
 // the Allow answer on a control card restarts the watch with the long window; Reject does not
 const spy = []
-const renderSpy = new Function('document', 'exactOperationDetails', 'hasAdditionalOperationDetails', 'verifiedOperationExplanation', 'window', 'console', 'FormData', 'fetch', 'watchControlStop',
-  `${helperSrc}; ${cardSrc}; return renderPermissionCard`)(doc, () => [], () => false, async () => null, {}, console, class { append() {} }, async () => ({ ok: true, status: 200, json: async () => ({}) }), (f, n) => spy.push(n))
+const renderSpy = renderer(async () => ({ ok: true, status: 200, json: async () => ({}) }), (f, n) => spy.push(n))
 const ac = renderSpy({ request_id: 'r9', permission_type: T, detail: { summary: 'Click left at (1, 2)' } }, 's9')
 assert.deepEqual(spy, [undefined], 'card render starts the watch')
 const allow = buttons(ac).find(b => b.textContent.includes('Allow once')); allow.L.click(); await settle()
 assert.deepEqual(spy, [undefined, 15])
+let resolveCalls = 0
+const renderStale = renderer(async () => {
+  resolveCalls++
+  return { ok: false, status: 409 }
+})
+const stale = renderStale({ ...mixed, request_id: 'shell_perm_stale' }, 's1')
+const once = buttons(stale)[0]
+once.L.click(); once.L.click(); await settle()
+assert.equal(resolveCalls, 1, 'a pending answer suppresses duplicate clicks')
+assert.ok(stale.textContent.includes('This approval is unavailable'))
+assert.deepEqual(buttons(stale), [])
 console.log('control_approval_card ok')

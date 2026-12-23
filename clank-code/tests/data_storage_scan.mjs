@@ -43,6 +43,12 @@ function resolve(expression, text, depth = 0) {
   const member = /^(?:[A-Za-z_$][\w$]*\.)?KEYS\.([A-Z_]+)$/.exec(expression);
   if (member) return { kind: 'member', key: member[1] };
   if (depth > 2) return { kind: 'unresolved', key: expression };
+  // Scoped keys assembled from a named prefix and an encoded account id.
+  const concat = /^([A-Za-z_$][\w$]*)\s*\+\s*encodeURIComponent\(/.exec(expression);
+  if (concat) {
+    const stem = resolve(concat[1], text, depth + 1);
+    if (stem.kind === 'exact') return { kind: 'prefix', key: stem.key };
+  }
   // Names too generic to trace by text (a parameter called `key`) stay unresolved.
   const name = /^([A-Za-z_$][\w$]*)$/.exec(expression)?.[1];
   if (name && !/^(key|k|name|id|identity|scoped)$/.test(name)) {
@@ -55,6 +61,11 @@ function resolve(expression, text, depth = 0) {
   }
   const call = /^([A-Za-z_$][\w$]*)\(/.exec(expression)?.[1];
   if (call) {
+    if (expression === call + '()') {
+      const pattern = "function\\s+" + call.replace(/\$/g, '\\$') + "\\(\\)\\s*\\{\\s*return\\s+`([^`$]+)\\$\\{";
+      const stem = new RegExp(pattern).exec(text);
+      if (stem) return { kind: 'prefix', key: stem[1] };
+    }
     // A key-building function called with a literal: the literal is the key's stem.
     const inner = firstArgument(expression, call.length + 1);
     const fromArgument = inner ? resolve(inner, text, depth + 1) : null;

@@ -6,7 +6,7 @@ const UNAVAILABLE = Object.freeze({ status:'unavailable', reason:'image_runtime_
 
 /** Capture one save per distinct dirty session, independently of later focus. */
 export async function saveDistinctImageSessions(sessions) {
-  const targets = [...new Set(sessions)].filter(session => session?.isDirty?.());
+  const targets = [...new Set(sessions)].filter(session => session?.isDirty?.() && !session.getPersistenceController?.()?.isPhotoCraft);
   const results = [];
   for (const session of targets) {
     try {
@@ -145,7 +145,7 @@ function sessionFrom(recovery, onDispose, onBind, newlyOpened) {
       };
     },
     capabilities(viewId) { return selectRuntime(viewId)?.capabilities() || Object.freeze({ runtime:false, save:false, saveCopy:false, undo:false, redo:false, reason:runtimes.size > 1 && viewId == null ? 'image_view_required' : 'image_runtime_pending' }); },
-    isDirty() { requireLive(); return sceneAuthority?.dirty ?? selectRuntime()?.isDirty?.() ?? null; },
+    isDirty() { requireLive(); return sceneAuthority?.dirty ?? (persistenceController?.isPhotoCraft ? persistenceController.dirty : selectRuntime()?.isDirty?.()) ?? null; },
     async save(viewId) { requireLive(); if (!saved.sourceKey && !persistenceController?.canSaveHostOriginal && !persistenceController?.canSaveRecoveredCopy && !persistenceController?.needsHostSaveDestination) return {status:'unavailable',reason:'This image has no original. Use Save as copy.'}; if (viewId != null && !runtimes.has(viewId)) return UNAVAILABLE; if (persistenceController?.saveCurrent) return persistenceController.saveCurrent(); const runtime=selectRuntime(viewId); return runtime?.save ? runtime.save() : UNAVAILABLE; },
     async saveCopy(viewId) { requireLive(); if (viewId != null && !runtimes.has(viewId)) return UNAVAILABLE; if (persistenceController?.saveCopyCurrent) return persistenceController.saveCopyCurrent(); const runtime=selectRuntime(viewId); return runtime?.exportToGallery ? runtime.exportToGallery() : UNAVAILABLE; },
     async retrySaveCopy() { requireLive(); return persistenceController?.retryCopy ? persistenceController.retryCopy() : UNAVAILABLE; },

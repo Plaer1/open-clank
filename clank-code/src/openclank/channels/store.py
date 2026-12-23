@@ -5,9 +5,11 @@ which only the runner and adapters call. The conversation map is bounded: 200 en
 from __future__ import annotations
 import json
 import os
+import secrets
 import threading
 import time
 from typing import Any, Callable
+from dataclasses import dataclass, field
 
 from core.atomic_io import atomic_write_json
 from core.platform_compat import safe_chmod
@@ -16,6 +18,20 @@ MAX_CONVERSATIONS = 200
 MAX_ALLOWED = 50
 MAX_NOTIFIED = 200
 REQUIRED = {"telegram": ("token",), "matrix": ("homeserver", "access_token"), "discord": ("token",), "feishu": ("app_id", "app_secret"), "wecom": ("bot_id", "bot_secret")}   # settings names that must be present
+
+
+@dataclass(frozen=True)
+class ChannelConnection:
+    name: str
+    secret_values: dict[str, str | None] = field(repr=False)
+    settings: dict[str, str]
+    revision: int
+
+    def secret(self, channel: str, key: str):
+        return self.secret_values.get(key) if channel == self.name else None
+
+    def setting(self, channel: str, key: str):
+        return self.settings.get(key) if channel == self.name else None
 
 
 class ChannelStore:
@@ -51,12 +67,25 @@ class ChannelStore:
     def owner(self) -> str | None:
         return self._data.get("owner")
 
-    def set_owner(self, owner: str) -> None:
+    def owner_account(self) -> str | None:
+        return self._data.get("owner_account")
+
+    def set_owner(self, owner: str, account: str | None = None) -> None:
         with self._lock:
-            if self._data.get("owner") not in (None, owner):
-                raise PermissionError("channels belong to another owner")
-            self._data["owner"] = owner
+            if self.owner() not in (None, owner) or self.owner_account() not in (None, account):
+                raise PermissionError("channels belong to another account")
+            if self.owner() != owner or self.owner_account() != account:
+                self._data["owner"] = owner
+                self._data["owner_account"] = account
+                self._save()
+
+    def erase_owner(self, owner: str, account: str) -> bool:
+        with self._lock:
+            if self.owner() != owner or self.owner_account() not in (None, account):
+                return False
+            self._data = {"version": 1, "owner": None, "token": None, "channels": {}, "bindings": {}, "notified": []}
             self._save()
+            return True
 
     def token(self) -> str | None:
         raw = self._data.get("token")
@@ -78,7 +107,11 @@ class ChannelStore:
 
     def set_secret(self, name: str, key: str, value: str) -> None:
         with self._lock:
-            self._channel(name)["secrets"][key] = self._enc(value) if value else None
+            cfg = self._channel(name)
+            if (self.secret(name, key) or "") == value:
+                return
+            cfg["secrets"][key] = self._enc(value) if value else None
+            cfg["connection_revision"] = cfg.get("connection_revision", 0) + 1
             self._save()
 
     def secret(self, name: str, key: str) -> str | None:
@@ -87,11 +120,48 @@ class ChannelStore:
 
     def set_setting(self, name: str, key: str, value: str) -> None:
         with self._lock:
-            self._channel(name)["settings"][key] = str(value)[:512]
+            cfg = self._channel(name)
+            value = str(value)[:512]
+            if cfg["settings"].get(key) == value:
+                return
+            cfg["settings"][key] = value
+            if key in ("homeserver", "app_id", "domain", "bot_id"):
+                cfg["connection_revision"] = cfg.get("connection_revision", 0) + 1
             self._save()
 
     def setting(self, name: str, key: str) -> str | None:
         return self._data["channels"].get(name, {}).get("settings", {}).get(key)
+
+    def receipt_key(self) -> bytes:
+        with self._lock:
+            if not self._data.get("receipt_key"):
+                self._data["receipt_key"] = self._enc(secrets.token_hex(32))
+                self._save()
+            return bytes.fromhex(self._dec(self._data["receipt_key"]))
+
+    def connection(self, name: str) -> ChannelConnection:
+        with self._lock:
+            cfg = self._channel(name)
+            return ChannelConnection(name, {key: self.secret(name, key) for key in cfg["secrets"]},
+                                     dict(cfg["settings"]), cfg.get("connection_revision", 0))
+
+    def connection_revision(self, name: str) -> int:
+        return self._data["channels"].get(name, {}).get("connection_revision", 0)
+
+    def installation(self, name: str) -> str | None:
+        return self._data["channels"].get(name, {}).get("installation")
+
+    def observe_installation(self, name: str, identity: str) -> bool:
+        with self._lock:
+            cfg = self._channel(name)
+            prior = cfg.get("installation")
+            if prior == identity:
+                return bool(cfg["enabled"])
+            if prior is not None:
+                cfg.update(enabled=False, senders=[], groups=[], pending=[], approve_in_chat=None)
+            cfg["installation"] = identity
+            self._save()
+            return prior is None and bool(cfg["enabled"])
 
     def configured(self, name: str) -> bool:
         """True when every required value is present. Secrets are never revealed, only counted."""
@@ -170,6 +240,10 @@ class ChannelStore:
         with self._lock:
             self._data["bindings"].pop(key, None)
             self._save()
+
+    def is_bound(self, session_id: str) -> bool:
+        with self._lock:
+            return any(entry["session_id"] == session_id for entry in self._data["bindings"].values())
 
     def binding_count(self) -> int:
         return len(self._data["bindings"])

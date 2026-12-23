@@ -918,6 +918,8 @@ class ManagedOperationRouter:
                         )
                     continue
                 if grant is not None:
+                    from src.openclank.provider_store import received_model_disabled
+
                     if connection.id != grant.connection_id:
                         raise ManagedOperationDenied(
                             "shared model route escaped its fixed connection"
@@ -930,6 +932,8 @@ class ManagedOperationRouter:
                         raise ManagedOperationDenied(
                             "shared model route is outside the grant selector"
                         )
+                    if received_model_disabled(grant.recipient, grant.id, model_route.id):
+                        raise ManagedOperationDenied("shared model is disabled by the recipient")
                 routes.append(
                     OperationRoute(
                         connection_id=connection.id,

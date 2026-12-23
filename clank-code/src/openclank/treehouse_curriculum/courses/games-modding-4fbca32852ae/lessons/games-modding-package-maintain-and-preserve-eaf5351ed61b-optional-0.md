@@ -1,1 +1,0 @@
-Someone using your record should be able to reproduce the speed change and get the original speed back after removal. List the mod's own files, any dependency, and any permission still to check. Leave unrelated base-game files out of the release.

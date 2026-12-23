@@ -121,6 +121,33 @@ describe("Permission skip-all runtime toggle", () => {
   )
 
   it.live(
+    "host review survives wildcard allow and enabling skip-all mid-request",
+    provideTmpdirInstance(() =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const perm = yield* Permission.Service
+          const request = buildRequest({
+            ruleset: [{ permission: "*", pattern: "*", action: "allow" }],
+            hostReview: { file_edit: "ask" },
+          })
+          const fiber = yield* perm.ask(request).pipe(Effect.forkScoped)
+          let waiting = yield* perm.list()
+          while (waiting.length === 0) {
+            yield* Effect.promise(() => Bun.sleep(10))
+            waiting = yield* perm.list()
+          }
+          yield* perm.setSkipAll(true)
+          expect(yield* perm.list()).toEqual(waiting)
+          yield* perm.reply({ requestID: waiting[0]!.id, reply: "once" })
+          expect((yield* Fiber.await(fiber))._tag).toBe("Success")
+          const background = yield* perm.ask({...request, interactive: false}).pipe(Effect.exit)
+          expect(background._tag).toBe("Failure")
+        }),
+      ),
+    ),
+  )
+
+  it.live(
     "disabling skip-all restores blocking behavior",
     provideTmpdirInstance(() =>
       Effect.gen(function* () {

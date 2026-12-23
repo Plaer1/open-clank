@@ -51,6 +51,15 @@ class TreeHouseRepositoryError(RuntimeError):
         self.details = details or {}
 
 
+class _OwnedConnection(sqlite3.Connection):
+    """Close owned handles once the SQLite transaction has finished."""
+    def __exit__(self, *args):
+        try:
+            return super().__exit__(*args)
+        finally:
+            self.close()
+
+
 class _AchievementConnection:
     """Borrow the ingest transaction without nested commits or BEGINs."""
     def __init__(self, connection): self.connection = connection
@@ -87,7 +96,7 @@ class TreeHouseRepository:
         borrowed = getattr(self._achievement_connection, "current", None)
         if borrowed is not None:
             return borrowed
-        connection = sqlite3.connect(str(self.path), timeout=30, isolation_level=None)
+        connection = sqlite3.connect(str(self.path), timeout=30, isolation_level=None, factory=_OwnedConnection)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA busy_timeout=30000")
         connection.execute("PRAGMA journal_mode=WAL")
@@ -1197,7 +1206,7 @@ class TreeHouseRepository:
             raise ValueError('award references unavailable')
         with closing(sqlite3.connect(self.path.resolve().as_uri() + '?mode=ro', uri=True, timeout=0.1)) as db:
             rows = db.execute('SELECT achievement_id FROM treehouse_achievement_awards WHERE account_id=? ORDER BY achievement_id LIMIT 65', (account_id,)).fetchall()
-        ids = [row[0] for row in rows]
+        ids = [row[0] for row in rows if row[0] in BY_ID]
         if len(ids) > 64 or any(type(value) is not str or value not in BY_ID for value in ids) or ids != sorted(set(ids)):
             raise ValueError('award references unavailable')
         return ids
@@ -1361,11 +1370,14 @@ class TreeHouseRepository:
         return {"outboxId": outbox_id, "state": "pending", "inserted": True}
 
     def list_pending_notifications(self, account_id: str, *, limit: int = 50) -> list[dict[str, Any]]:
+        from src.openclank.treehouse_achievements import BY_ID
+        ids = ",".join("?" for _ in BY_ID)
         with self._connect() as db:
             rows = db.execute(
                 "SELECT outbox_id,account_id,achievement_id,batch_id,state,created_at,delivered_at "
-                "FROM treehouse_achievement_outbox WHERE account_id=? AND state='pending' AND (delivered_at IS NULL OR delivered_at<?) ORDER BY created_at LIMIT ?",
-                (account_id, time.time(), int(limit)),
+                f"FROM treehouse_achievement_outbox WHERE account_id=? AND achievement_id IN ({ids}) "
+                "AND state='pending' AND (delivered_at IS NULL OR delivered_at<?) ORDER BY created_at LIMIT ?",
+                (account_id, *BY_ID, time.time(), int(limit)),
             ).fetchall()
         return [dict(row) for row in rows]
 

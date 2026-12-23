@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   artwork:
-    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/tags/v1.0.3-beta.4')
+    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/beta-4' || github.ref == 'refs/tags/v1.4.20-beta.4.20')
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     strategy:

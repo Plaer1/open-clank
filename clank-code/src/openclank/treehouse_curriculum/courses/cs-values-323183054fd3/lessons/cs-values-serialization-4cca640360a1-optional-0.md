@@ -1,1 +1,0 @@
-For a game that allows scores from 0 to 100, check that both player and score are present, player is text and score is an integer. Then check that the integer lies in that range. A tuple saved as a JSON array can return to Python as a list, so the original tuple type is lost.

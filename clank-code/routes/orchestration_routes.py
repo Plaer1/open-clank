@@ -246,15 +246,37 @@ async def capture_guarded_o08_policy(
         from src.openclank.native_agent_intercepts import NATIVE_AGENT_FILE_MUTATORS, NATIVE_AGENT_INTERCEPTS, NativeAgentIntercepts
 
         intercepts = None
+        background_route = model_route if getattr(runtime, "managed_job_continuation", False) else None
         barrier = getattr(state, "account_request_barrier", None)
         if mode == "agent" and permission_prefix and barrier and getattr(runtime, "managed_o08_intercepts", False):
-            intercepts = NativeAgentIntercepts(state, auth, barrier, owner, account, chat, workspace or None, workspace_id)
+            intercepts = NativeAgentIntercepts(state, auth, barrier, owner, account, chat, workspace or None, workspace_id,
+                                               background_route=background_route)
         if intercepts is None:
             supported = supported - NATIVE_AGENT_INTERCEPTS
         if not getattr(runtime, "managed_o08_mutators", False):
             supported = supported - NATIVE_AGENT_FILE_MUTATORS - {"bash"}
         browser = None
-        if {"browser_status", "browser_observe", "browser_control"} & required and workspace_id:
+        paired = None
+        discovery = None
+        browser_names = {"browser_status", "browser_observe", "browser_control"}
+        if (permission_prefix and allowed is None and mode in {"agent", "chat"}
+                and not frozen["turnPolicy"].get("incognito")
+                and getattr(state, "browser_control_service", None) is not None):
+            from src.openclank.devices.adapter import PhoneDiscovery, capture_selection
+            paired = await asyncio.to_thread(
+                capture_selection, request, state.browser_control_service, owner, account, chat, workspace_id, current_owner,
+            )
+            if isinstance(paired, PhoneDiscovery):
+                discovery, paired = paired, None
+                if discovery.stale:
+                    # A lost phone grant must never redirect commands to the local browser.
+                    required = required - browser_names
+            elif paired:
+                required = (required - browser_names) | {
+                    name for name in browser_names & supported
+                    if NativeO08Turn._permits(initial, name) and paired.available(name)
+                }
+        if paired is None and browser_names & required and workspace_id:
             from routes.browser_control_routes import _assert_binding, resolve_browser_chat_binding
             from routes.session_routes import _validated_session_workspace
             from src.openclank.browser_control_service import configured_browser_control_service
@@ -285,18 +307,27 @@ async def capture_guarded_o08_policy(
                                     browser_image_route(model_route.adapter_id, model_route.capabilities)))
         for descriptor in chat_tool_schemas(required & supported, canonical=True, mode=mode):
             name = descriptor["name"]
-            browser_tool = name in {"browser_status", "browser_observe", "browser_control"}
-            if browser_tool and (browser is None or not browser.permits(name)):
+            browser_tool = name in browser_names
+            if browser_tool and paired is None and (browser is None or not browser.permits(name)):
                 continue
             host[name] = NativeHostToolBinding(
                 name, owner, account, chat, root, workspace or None, workspace_id,
                 frozenset(initial["disabledTools"]) | frozenset(initial["hiddenTools"]), current_owner,
                 copal_workspace=copal_workspace,
                 permission_name=f"{permission_prefix}_{name}" if permission_prefix else None,
-                browser=browser if browser_tool else None,
+                browser=browser if browser_tool else None, paired=paired if browser_tool else None,
                 desktop_opener=getattr(state, "agent_open_on_host", None) if name == "control_desktop" else None,
                 intercepts=intercepts if name in NATIVE_AGENT_INTERCEPTS else None, mode=mode,
+                background_route=background_route if name == "manage_bg_jobs" else None,
             )
+        if discovery and NativeO08Turn._permits(initial, "browser_status"):
+            discovery.browser_status = host.get("browser_status")
+            host["browser_status"] = NativeHostToolBinding(
+                "browser_status", owner, account, chat, root, workspace or None, workspace_id,
+                frozenset(initial["disabledTools"]) | frozenset(initial["hiddenTools"]), current_owner,
+                permission_name=f"{permission_prefix}_browser_status", paired=discovery, mode=mode,
+            )
+            required = required | {"browser_status"}
         workflow_enabled = (workspace_id and workspace and mode in {"agent", "plan"} and permission_prefix
                             and NativeO08Turn._permits(initial, "workflow_artifact")
                             and callable(getattr(state, "files_facade_factory", None))
@@ -1075,6 +1106,58 @@ def _feedback_queue_proof(receipt):
 def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_resolver=None) -> APIRouter:
     router = APIRouter(prefix="/api/orchestration", tags=["orchestration"])
 
+    @router.api_route("/workflow-limits", methods=["GET", "PATCH"])
+    async def workflow_limits(request: Request):
+        from fastapi.responses import JSONResponse
+        from routes.prefs_routes import _mutate_user, binder_owner
+        from src.openclank.workflow_delegation import limits, preferences
+
+        if (not getattr(request.state, "authenticated", False) or getattr(request.state, "api_token", False)
+                or getattr(request.state, "internal_tool_authenticated", False)):
+            raise HTTPException(403, "Workflow limits require a signed-in browser")
+        owner, account = binder_owner(request)
+        state = request.app.state
+        auth = getattr(state, "auth_manager", None)
+        barrier = getattr(state, "account_request_barrier", None)
+        capture = getattr(state, "capture_original_credential", None)
+        if not auth or not barrier or not callable(capture) or (effective_user(request) or owner) != owner:
+            raise HTTPException(403, "Workflow limit account unavailable")
+        credential = capture(request, owner, account)
+
+        def current():
+            return (callable(credential) and credential() is True and state.auth_manager is auth
+                    and state.account_request_barrier is barrier and state.capture_original_credential is capture
+                    and auth.account_id(owner) == account and auth.username_for_account_id(account) == owner)
+
+        async with barrier.admitted(owner):
+            if not current():
+                raise HTTPException(403, "Workflow limit account changed")
+            try:
+                if request.method == "PATCH":
+                    import json
+
+                    body = bytearray()
+                    async for chunk in request.stream():
+                        if len(body) + len(chunk) > 1024:
+                            raise HTTPException(413, "Workflow limit settings are too large")
+                        body.extend(chunk)
+                    selected = limits(json.loads(body))
+
+                    def apply(saved):
+                        if not current():
+                            raise PermissionError("Workflow limit account changed")
+                        return {**saved, "planned_workflow_limits": {"account": account, "limits": selected}}, None
+
+                    await asyncio.to_thread(_mutate_user, owner, apply, before_save=current)
+                selected = await asyncio.to_thread(preferences, owner, account)
+            except PermissionError as exc:
+                raise HTTPException(403, str(exc)) from exc
+            except (ValueError, TypeError) as exc:
+                raise HTTPException(422, str(exc)) from exc
+            if not current():
+                raise HTTPException(403, "Workflow limit account changed")
+            return JSONResponse(selected, headers={"Cache-Control": "private, no-store"})
+
     @router.get('/{host_chat_id}/workload-jobs/{source}')
     async def workload_jobs(request: Request, host_chat_id: str, source: str,
                             workspace_id: str | None = None, cursor: str | None = None, limit: int = 50):
@@ -1269,12 +1352,9 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
         except Exception:
             return JSONResponse({'error':'memory job observation unavailable'},status_code=503,headers=headers)
 
-    @router.get('/{host_chat_id}/background-jobs')
-    async def bound_background_jobs(request: Request, host_chat_id: str, job_id: str | None = None,
-                                    cursor: int = 0, limit: int = 32):
+    def background_job_scope(request, host_chat_id):
         from routes.session_routes import _verify_session_owner, _validated_session_workspace
-        from src import bg_jobs
-        owner=await asyncio.to_thread(_verify_session_owner,request,host_chat_id,session_manager)
+        owner=_verify_session_owner(request,host_chat_id,session_manager)
         auth=getattr(request.app.state,'auth_manager',None)
         account=auth.account_id(owner) if auth else None
         session=session_manager.get_session(host_chat_id)
@@ -1282,25 +1362,76 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
         if (not account or auth.username_for_account_id(account)!=owner or not session or session.owner!=owner
                 or getattr(session,'incognito',False) or getattr(session,'archived',False) or not workspace_id):
             raise HTTPException(404,'Background jobs unavailable')
-        workspace=await asyncio.to_thread(_validated_session_workspace,request,owner,workspace_id)
-        scope=dict(account_id=account,owner=owner,session_id=host_chat_id,workspace_id=workspace_id,workspace=workspace.path)
+        workspace=_validated_session_workspace(request,owner,workspace_id)
+        if (auth.account_id(owner)!=account or auth.username_for_account_id(account)!=owner
+                or session_manager.get_session(host_chat_id) is not session or session.owner!=owner
+                or getattr(session,'workspace_id',None)!=workspace_id or getattr(session,'incognito',False)
+                or getattr(session,'archived',False)):
+            raise HTTPException(404,'Background jobs unavailable')
+        return dict(account_id=account,owner=owner,session_id=host_chat_id,workspace_id=workspace_id,workspace=workspace.path)
+
+    @router.get('/{host_chat_id}/background-jobs')
+    async def bound_background_jobs(request: Request, host_chat_id: str, job_id: str | None = None,
+                                    cursor: int = 0, limit: int = 32):
+        from src import bg_jobs
         try:
+            scope=await asyncio.to_thread(background_job_scope,request,host_chat_id)
             if job_id is None:
-                result={'items':await asyncio.to_thread(bg_jobs.bound_shell_page,**scope,limit=limit)}
+                result={'items':await asyncio.to_thread(bg_jobs.bound_shell_page,**scope,limit=limit,recent=True)}
             else:
                 result=await asyncio.to_thread(bg_jobs.bound_shell_tail,job_id,**scope,cursor=cursor,limit=limit)
-            await asyncio.to_thread(_verify_session_owner,request,host_chat_id,session_manager)
-            current=await asyncio.to_thread(_validated_session_workspace,request,owner,workspace_id)
-            if (auth.account_id(owner)!=account or auth.username_for_account_id(account)!=owner
-                    or session_manager.get_session(host_chat_id) is not session or session.owner!=owner
-                    or getattr(session,'workspace_id',None)!=workspace_id or getattr(session,'incognito',False)
-                    or getattr(session,'archived',False) or current.path!=workspace.path):
+            if await asyncio.to_thread(background_job_scope,request,host_chat_id) != scope:
                 raise ValueError('scope changed')
             from fastapi.responses import JSONResponse
             return JSONResponse(result,headers={'Cache-Control':'private, no-store'})
         except Exception as exc:
             if isinstance(exc, HTTPException): raise
             raise HTTPException(503,'Background jobs unavailable') from exc
+
+    @router.post('/{host_chat_id}/background-jobs/{job_id}/control')
+    async def control_bound_background_job(request: Request, host_chat_id: str, job_id: str, body: dict):
+        from core.session_manager import _await_guarded_writer
+        from fastapi.responses import JSONResponse
+        from src import bg_jobs
+        from src.auth_helpers import require_user
+        if getattr(request.state,'api_token',None) or getattr(request.state,'internal_tool_authenticated',False):
+            raise HTTPException(403,'Interactive human authentication required')
+        if (request.headers.get('content-type','').split(';',1)[0].strip().lower() != 'application/json'
+                or request.headers.get('sec-fetch-site') in ('cross-site','same-site')):
+            raise HTTPException(403,'Same-origin job control required')
+        owner=require_user(request)
+        action=body.get('action')
+        workspace_id=body.get('workspaceID')
+        previous=body.get('expectedMode')
+        mode=body.get('mode')
+        modes=('continue','status_only')
+        if (not re.fullmatch(r'[A-Za-z0-9_-]{1,128}',job_id)
+                or type(workspace_id) is not str or not workspace_id or len(workspace_id)>256
+                or not ((action=='stop' and set(body)=={'action','workspaceID'})
+                        or (action=='cancel' and previous in modes and set(body)=={'action','workspaceID','expectedMode'})
+                        or (action=='mode' and mode in modes and previous in modes
+                            and set(body)=={'action','workspaceID','mode','expectedMode'}))):
+            raise HTTPException(422,'Invalid background job control')
+        barrier=getattr(request.app.state,'account_request_barrier',None)
+        if barrier is None:
+            raise HTTPException(503,'Background jobs unavailable')
+
+        def apply_control():
+            scope=background_job_scope(request,host_chat_id)
+            if scope['owner'] != owner or scope['workspace_id'] != workspace_id:
+                raise HTTPException(409,'Background job scope changed')
+            if action == 'stop':
+                return bg_jobs.stop_bound_shell_from_chat(job_id,**scope)
+            if action == 'cancel':
+                return bg_jobs.cancel_bound_watch(job_id,expected_mode=previous,**scope)
+            return bg_jobs.set_bound_watch_mode(job_id,mode,expected_mode=previous,**scope)
+
+        try:
+            async with barrier.admitted(owner):
+                result=await _await_guarded_writer(apply_control)
+            return JSONResponse({'outcome':result},headers={'Cache-Control':'private, no-store'})
+        except bg_jobs.JobStoreError as exc:
+            raise HTTPException(409,'Background job changed or is unavailable') from exc
 
     def get_binding(request: Request, host_chat_id: str, map_revision: int | None):
         return _get_observation_binding(request, host_chat_id, map_revision, session_manager, owner_verifier)
@@ -2370,6 +2501,60 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
                 raise HTTPException(502, "Invalid context selection response")
             return {"preview": preview, "applied": "expected" in body}
 
+    @router.get("/{host_chat_id}/work-attention")
+    async def work_attention(request: Request, host_chat_id: str):
+        from fastapi.responses import JSONResponse
+        from routes.session_routes import _verify_session_owner
+        from src.openclank.foreground_admission import native_foreground_supervisor
+        from src.openclank.transcript_projection import get_mimo_state
+        from src.openclank.work_attention import live_requests, plan_review
+
+        verify_owner = owner_verifier or _verify_session_owner
+        owner = verify_owner(request, host_chat_id, session_manager)
+        state = request.app.state
+        auth = getattr(state, "auth_manager", None)
+        account = auth.account_id(owner) if auth else None
+        if not account or auth.username_for_account_id(account) != owner:
+            raise HTTPException(403, "Account scope unavailable")
+        primary = getattr(state, "mimo_supervisor", None)
+        foreground = native_foreground_supervisor(state)
+        supervisors = [primary]
+        if foreground is not primary:
+            supervisors.append(foreground)
+        try:
+            privileges = getattr(auth, "get_privileges", lambda _: {})(owner)
+            rows, coverage = ([], "unavailable") if privileges.get("can_use_agent") is False else (
+                live_requests(supervisors, owner, host_chat_id)
+            )
+        except Exception:
+            rows, coverage = [], "unavailable"
+        try:
+            plan = plan_review(get_mimo_state(host_chat_id, owner=owner))
+        except (KeyError, ValueError):
+            plan = None
+        if plan:
+            rows.append(plan)
+        if (auth.account_id(owner) != account or auth.username_for_account_id(account) != owner
+                or verify_owner(request, host_chat_id, session_manager) != owner):
+            raise HTTPException(409, "Account scope changed")
+        return JSONResponse({"scope": "current_chat", "coverage": coverage, "items": rows},
+                            headers={"Cache-Control": "private, no-store"})
+
+    @router.get("/{host_chat_id}/recall-selection")
+    async def recall_selection(request: Request, host_chat_id: str):
+        from fastapi.responses import JSONResponse
+        from routes.session_routes import _verify_session_owner
+        from src.openclank.native_chat_memory import inspect_recall_selection
+
+        user = effective_user(request)
+        if not getattr(request.state, "authenticated", False) or not user:
+            raise HTTPException(401, "Authentication required")
+        verify_owner = owner_verifier or _verify_session_owner
+        verify_owner(request, host_chat_id, session_manager)
+        result = await inspect_recall_selection(request, user, host_chat_id)
+        verify_owner(request, host_chat_id, session_manager)
+        return JSONResponse({"selection": result}, headers={"Cache-Control": "private, no-store"})
+
     @router.get("/{host_chat_id}/context-observations")
     async def context_observations(request: Request, host_chat_id: str, limit: int = 5, cursor: str | None = None):
         if not 1 <= limit <= 20:
@@ -2619,14 +2804,21 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
         except ProjectionError as exc:
             raise HTTPException(502, {"code": exc.code, "message": str(exc)}) from exc
 
-    @router.get('/{host_chat_id}/task-contributions')
-    async def task_contributions(request: Request, host_chat_id: str, workspace_id: str):
+    @router.api_route('/{host_chat_id}/task-contributions', methods=["GET", "PATCH"])
+    async def task_contributions(request: Request, host_chat_id: str, workspace_id: str,
+                                 resume: bool = False, review: bool = False, offset: int = 0):
         """Bounded qualified workflow-report evidence for the selected chat."""
         from fastapi.responses import JSONResponse
         from src.auth_helpers import is_internal_tool_identity, require_user
         from src.openclank.files_facade import ProviderContext
         from src.openclank.files_principal import files_principal
+        from src.openclank.native_browser_interaction import browser_native_interaction
+        from src.openclank.native_turn_state import native_actor_input_binding
         from src.openclank.workflow_contributions import qualified_progress
+        from src.openclank.workflow_checks import observe
+        from src.openclank.workflow_delegation import status as workflow_delegation_status
+        from src.openclank import workflow_decisions
+        from src.openclank.transcript_projection import get_mimo_state
         from src.openclank.workspace_policy_service import resolve_owned_workspace
         from routes.session_routes import _verify_session_owner
         if (not workspace_id or len(workspace_id)>256 or getattr(request.state,'api_token',False)
@@ -2646,9 +2838,22 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
                 raise ValueError('authority changed')
             credential=credential_factory(request,owner,account)
             async with barrier.admitted(owner):
-                found_owner,supervisor,binding,mapping=get_binding(request,host_chat_id,None)
-                if found_owner!=owner or getattr(state,'mimo_supervisor',None) is not supervisor:
-                    raise ValueError('authority changed')
+                def native_session():
+                    return native_actor_input_binding(owner=owner, account=account, session_id=host_chat_id)
+
+                native = await asyncio.to_thread(native_session)
+                if native is not None:
+                    from src.openclank.orchestration_projection import SessionBinding
+
+                    supervisor, native_current = browser_native_interaction(request, owner)
+                    if supervisor is None or not native_current():
+                        raise ValueError("Native workflow authority changed")
+                    binding = SessionBinding(host_chat_id, native["engine_session_id"], 1, 1)
+                    mapping = None
+                else:
+                    found_owner,supervisor,binding,mapping=get_binding(request,host_chat_id,None)
+                    if found_owner!=owner or getattr(state,'mimo_supervisor',None) is not supervisor:
+                        raise ValueError('authority changed')
                 session=await asyncio.to_thread(session_manager.get_session,host_chat_id)
                 selected_workspace=getattr(session,'workspace_id',None) if session else None
                 if (not session or session.owner!=owner or getattr(session,'incognito',False) or getattr(session,'archived',False)
@@ -2663,15 +2868,21 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
                         raise ValueError('workspace changed')
                     return bound
                 bound=await asyncio.to_thread(workspace)
+                if native is not None and (native["workspace_id"] != selected_workspace or native["workspace_directory"] != bound.path):
+                    raise ValueError("Native workflow workspace changed")
                 context=ProviderContext(account,owner,generation,admin,workspace_id)
                 facade=files_factory(request,context)
                 def current_sync():
                     try:
-                        ensure_current(mapping,owner,host_chat_id,binding)
+                        if native is None:
+                            ensure_current(mapping,owner,host_chat_id,binding)
+                            supervisor_current = state.mimo_supervisor is supervisor
+                        else:
+                            supervisor_current = native_current() and native_session() == native
                         return (credential() is True and require_user(request)==owner and (effective_user(request) or owner)==owner
                                 and state.auth_manager is auth and state.account_request_barrier is barrier
                                 and state.files_policy_repository is store and state.files_facade_factory is files_factory
-                                and state.capture_original_credential is credential_factory and state.mimo_supervisor is supervisor
+                                and state.capture_original_credential is credential_factory and supervisor_current
                                 and auth.account_id(owner)==account and auth.username_for_account_id(account)==owner
                                 and session_manager.get_session(host_chat_id) is session and session.owner==owner
                                 and not getattr(session,'incognito',False) and not getattr(session,'archived',False)
@@ -2680,8 +2891,60 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
                         return False
                 async def current():
                     return current_sync() and await asyncio.to_thread(workspace)==bound and current_sync()
+                plan = (await asyncio.to_thread(get_mimo_state, host_chat_id, owner=owner)).get("plan_state") or {}
+                tasks, coverage = {}, "unavailable"
+                if plan.get("workflow_assignments") or review:
+                    tasks, coverage = await workflow_decisions.task_page(supervisor, owner=owner,
+                        chat=host_chat_id, engine_session=binding.engine_session_id, current=current_sync)
                 result=await qualified_progress(owner=owner,account=account,workspace=workspace_id,chat=host_chat_id,
                     repository=store,context=context,facade=facade,root=bound.path,current=current)
+                result["verification"] = await observe(plan=plan, owner=owner, account=account, workspace=workspace_id,
+                    chat=host_chat_id, repository=store, context=context, facade=facade, root=bound.path,
+                    current=current, auth=auth, session=session, tasks=tasks)
+                if result["verification"]["status"] == "current":
+                    result["delegation"] = workflow_delegation_status(plan, account, workspace_id, binding.engine_session_id, tasks)
+                if resume or review or request.method == "PATCH":
+                    from src.openclank import workflow_resume
+
+                    async def plan_current():
+                        latest = (await asyncio.to_thread(get_mimo_state, host_chat_id, owner=owner)).get("plan_state") or {}
+                        return latest == plan and await current()
+
+                    if review:
+                        if not 0 <= offset <= 160:
+                            raise HTTPException(422, "Invalid plan review offset")
+                        if (plan.get("artifact_association") or {}).get("account_id") == account and (
+                                plan.get("artifact_association") or {}).get("workspace_id") == workspace_id:
+                            result["review"] = await workflow_decisions.review(plan=plan, facade=facade, context=context,
+                                root=bound.path, current=plan_current, tasks=tasks, coverage=coverage,
+                                verification=result["verification"], engine_session=binding.engine_session_id, offset=offset)
+                        else:
+                            result["review"] = {"version": 1, "state": "unavailable", "items": [], "nextOffset": None}
+                    if resume or request.method == "PATCH":
+                        selected = await workflow_resume.observe(plan=plan, owner=owner, account=account, workspace=workspace_id,
+                            chat=host_chat_id, engine_session=binding.engine_session_id, facade=facade, context=context,
+                            root=bound.path, current=plan_current, tasks=tasks, coverage=coverage,
+                            progress=result["items"], verification=result["verification"])
+                        result["resume"] = selected
+                    if not await plan_current():
+                        raise HTTPException(409, "Plan changed")
+                    if request.method == "PATCH":
+                        import json
+
+                        if (not getattr(request.state, "authenticated", False)
+                                or selected["state"] not in {"current", "paused", "blocked"}):
+                            raise HTTPException(409, "Active assignment unavailable")
+                        body = bytearray()
+                        async for chunk in request.stream():
+                            if len(body) + len(chunk) > 12288:
+                                raise HTTPException(413, "Checkpoint is too large")
+                            body.extend(chunk)
+                        if not await plan_current():
+                            raise HTTPException(409, "Plan changed")
+                        checkpoint = await asyncio.to_thread(workflow_resume.park, plan=plan, owner=owner, account=account,
+                            workspace=workspace_id, chat=host_chat_id, body=json.loads(body), selected=selected, current=current_sync)
+                        result["resume"] = {**selected, "state": "paused", "checkpoint": checkpoint,
+                                            "checkpointRevision": checkpoint["revision"]}
                 await asyncio.to_thread(_verify_session_owner,request,host_chat_id,session_manager)
                 if not await current():
                     raise ValueError('authority changed')

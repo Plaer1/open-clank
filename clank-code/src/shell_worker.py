@@ -30,10 +30,10 @@ from src.shell_policy import (
     ShellApprovalError,
     append_shell_audit,
     contained_argv,
-    inject_sudo_askpass,
     minimal_shell_env,
     redact_text,
     shell_approval_binding,
+    write_shell_outcome,
     shell_command_argv,
     StreamingRedactor,
 )
@@ -761,7 +761,7 @@ def _load_spec(path: Path) -> dict:
             pass
 
 
-def _run_bound_terminate_pump(job_id, nonce, child, stop, child_lock):
+def _run_bound_terminate_pump(job_id, nonce, child, stop, child_lock, stop_requested):
     """Consume controls only while this worker retains the original child."""
     from src.bg_jobs import claim_bound_shell_terminate, ack_bound_shell_terminate
     while not stop.wait(0.1):
@@ -772,6 +772,7 @@ def _run_bound_terminate_pump(job_id, nonce, child, stop, child_lock):
             with child_lock:
                 if child.poll() is None:
                     child.terminate()
+                    stop_requested.set()
                     state = 'requested'
                 else:
                     state = 'not_needed'
@@ -896,10 +897,7 @@ def run(spec_path: str) -> int:
         )
         stdin_handle = subprocess.PIPE
     atomic_write_text(str(stdin_ready_path), "ready")
-    # The approval binding below is computed on `command` exactly as the owner
-    # approved it; the askpass rewrite only shapes the argv we execute.
-    exec_command = inject_sudo_askpass(command) if spec.get("sudo_askpass") else command
-    base_argv = shell_command_argv(shell, exec_command)
+    base_argv = shell_command_argv(shell, command)
     snapshot_context = None
     snapshot = None
     overlay_context = None
@@ -998,8 +996,16 @@ def run(spec_path: str) -> int:
     bound_child_lock = threading.RLock()
     input_thread: Optional[threading.Thread] = None
     input_stop = threading.Event()
+    timeout_reached = threading.Event()
+    stop_requested = threading.Event()
+    drained = False
+    output_complete = False
+    child_exit = None
+    outcome = "reconciliation"
 
     def stop_child(_signum=None, _frame=None):
+        if _signum is not None:
+            stop_requested.set()
         if child is not None and "bound_shell_nonce" in spec:
             with bound_child_lock:
                 if child.poll() is None:
@@ -1027,12 +1033,6 @@ def run(spec_path: str) -> int:
             shell_capture._state("prepared")
         try:
             child_env = minimal_shell_env(cwd=workspace)
-            # Askpass delivery (sudo escalation): the launcher puts these in the
-            # worker's own environment; forward them to the child shell. The
-            # StreamingRedactor masks the secret's exact value in the job log.
-            for name in ("SUDO_ASKPASS", "OPEN_CLANK_SUDO_SECRET"):
-                if os.environ.get(name):
-                    child_env[name] = os.environ[name]
             child = subprocess.Popen(
                 argv,
                 stdin=stdin_handle,
@@ -1084,12 +1084,13 @@ def run(spec_path: str) -> int:
         if "bound_shell_nonce" in spec:
             owned_child=child
             bound_control_thread = threading.Thread(target=_run_bound_terminate_pump,
-                args=(str(spec['job_id']),str(spec['bound_shell_nonce']),owned_child,bound_control_stop,bound_child_lock),
+                args=(str(spec['job_id']),str(spec['bound_shell_nonce']),owned_child,bound_control_stop,bound_child_lock,stop_requested),
                 name='open-clank-bound-control',daemon=True)
             bound_control_thread.start()
             from src.bg_jobs import open_bound_shell_terminate
             open_bound_shell_terminate(str(spec['job_id']),str(spec['bound_shell_nonce']))
             def expire_bound_child():
+                timeout_reached.set()
                 try:
                     with bound_child_lock:
                         if owned_child.poll() is None: owned_child.terminate()
@@ -1103,32 +1104,43 @@ def run(spec_path: str) -> int:
             bound_timeout.start()
         written = 0
         capped = False
-        redactor = StreamingRedactor()
-        decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+        windows_output = None
+        if os.name == "nt":
+            from src.openclank.shell_output import WindowsShellOutput
+
+            windows_output = WindowsShellOutput()
+            decode_output = windows_output.feed
+        else:
+            redactor = StreamingRedactor()
+            decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+
+            def decode_output(chunk, *, final=False):
+                return redactor.feed(decoder.decode(chunk, final=final), final=final)
+
         log_path.parent.mkdir(parents=True, exist_ok=True)
         with open(log_path, "wb") as log:
             assert child.stdout is not None
+            read_chunk = child.stdout.read1 if windows_output is not None else child.stdout.read
             while True:
-                chunk = child.stdout.read(8192)
+                chunk = read_chunk(8192)
                 if not chunk:
                     break
-                safe = redactor.feed(
-                    decoder.decode(chunk)
-                ).encode("utf-8")
-                remaining = max(0, _MAX_LOG_BYTES - written)
+                safe = decode_output(chunk).encode("utf-8")
+                remaining = 0 if capped else max(0, _MAX_LOG_BYTES - written)
                 keep = safe[:remaining]
+                if windows_output is not None and len(keep) < len(safe):
+                    keep = keep.decode("utf-8", errors="ignore").encode("utf-8")
                 if keep:
                     log.write(keep)
                     log.flush()
                     written += len(keep)
                 if len(keep) < len(safe):
                     capped = True
-            decoded_tail = decoder.decode(b"", final=True)
-            final = (
-                redactor.feed(decoded_tail) + redactor.finish()
-            ).encode("utf-8")
-            remaining = max(0, _MAX_LOG_BYTES - written)
+            final = decode_output(b"", final=True).encode("utf-8")
+            remaining = 0 if capped else max(0, _MAX_LOG_BYTES - written)
             keep = final[:remaining]
+            if windows_output is not None and len(keep) < len(final):
+                keep = keep.decode("utf-8", errors="ignore").encode("utf-8")
             if keep:
                 log.write(keep)
                 written += len(keep)
@@ -1138,7 +1150,10 @@ def run(spec_path: str) -> int:
                 log.write(_TRUNCATED)
             log.flush()
             os.fsync(log.fileno())
+        drained = True
+        output_complete = not capped and (windows_output is None or windows_output.complete)
         code = _wait_bound_child(child,bound_child_lock) if 'bound_shell_nonce' in spec else child.wait()
+        child_exit = code
         if "bound_shell_nonce" in spec:
             bound_child_exit = code
         elif 'legacy_cleanup_nonce' in spec:
@@ -1159,6 +1174,7 @@ def run(spec_path: str) -> int:
                     + str(capture_result.get("error") or capture_result.get("capture_phase"))
                 )
         legacy_reconciled = True
+        outcome = "exited"
     except BaseException as exc:
         stop_child()
         if "bound_shell_nonce" in spec and child is not None and bound_child_exit is None:
@@ -1176,8 +1192,15 @@ def run(spec_path: str) -> int:
             except Exception:
                 pass
         code = 1
+        if child is None and isinstance(exc, OSError):
+            outcome = "launch_refused"
+            detail = "shell runtime unavailable; check the configured shell and workspace"
+        else:
+            if child_started and not drained:
+                outcome = "output_incomplete"
+            detail = redact_text(exc)
         error = (
-            "\nworker error: " + redact_text(exc) + "\n"
+            "\nworker error: " + detail + "\n"
         ).encode("utf-8")[:4096]
         with open(log_path, "a+b") as log:
             log.seek(0, os.SEEK_END)
@@ -1231,6 +1254,14 @@ def run(spec_path: str) -> int:
             stdin_ready_path.unlink()
         except FileNotFoundError:
             pass
+    if timeout_reached.is_set():
+        outcome = "timeout"
+    elif stop_requested.is_set():
+        outcome = "cancelled"
+    if outcome in {"timeout", "cancelled"} and code == 0:
+        code = 1
+    write_shell_outcome(exit_path, cause=outcome, child_exit_code=child_exit,
+                        output_complete=output_complete)
     atomic_write_text(str(exit_path), str(code))
     append_shell_audit(
         command=command,
@@ -1244,8 +1275,9 @@ def run(spec_path: str) -> int:
     )
     if "bound_shell_nonce" in spec and bound_control_joined:
         from src.bg_jobs import settle_bound_shell
+        waited = drained and bound_child_exit is not None
         settle_bound_shell(str(spec["job_id"]), str(spec["bound_shell_nonce"]), raw_command,
-            child_waited=bound_child_exit is not None, child_exit_code=bound_child_exit, worker_exit_code=code)
+            child_waited=waited, child_exit_code=bound_child_exit if waited else None, worker_exit_code=code)
     elif 'legacy_cleanup_nonce' in spec and legacy_reconciled and legacy_child_exit is not None:
         from src.bg_jobs import settle_legacy_cleanup
         settle_legacy_cleanup(str(spec['job_id']),str(spec['legacy_cleanup_nonce']),child_exit_code=legacy_child_exit,worker_exit_code=code)

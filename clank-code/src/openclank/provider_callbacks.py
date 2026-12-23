@@ -42,7 +42,7 @@ from src.openclank.generated.managed_provider_contract import (
     SESSION_METHODS,
     LOGGING_METHODS,
 )
-from src.openclank.provider_store import AccountSelector, ModelSelector
+from src.openclank.provider_store import AccountSelector, ModelSelector, received_model_disabled
 from src.openclank.artifacts import ArtifactError, ArtifactStore
 from src.openclank.local_executor import LocalExecutorBroker, LocalExecutorError
 from src.openclank.operation_journal import (
@@ -2263,6 +2263,8 @@ class ManagedProviderCallbacks:
                 raise ManagedProviderRouteError(
                     "managed model route is outside the active grant"
                 )
+            if grant_id and received_model_disabled(grant.recipient, grant.id, route.id):
+                raise ManagedProviderRouteError("shared model is disabled by the recipient")
             operations = set(route.operations or ())
             if not {"chat.stream", "chat.complete"}.intersection(operations):
                 raise ManagedProviderRouteError(

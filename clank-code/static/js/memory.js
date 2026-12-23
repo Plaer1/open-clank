@@ -2448,6 +2448,113 @@ export function memoryQualityLine(quality) {
   return parts.length ? parts.join(' · ') : 'Memory quality unavailable.';
 }
 
+function mountHealthPreview(anchor, current) {
+  document.getElementById('memory-health-preview')?.remove();
+  const panel = document.createElement('details');
+  panel.id = 'memory-health-preview';
+  const title = document.createElement('summary');
+  title.textContent = 'Memory health · If nothing changes';
+  const label = document.createElement('label');
+  label.textContent = 'Forecast ';
+  const horizon = document.createElement('select');
+  horizon.replaceChildren(...[0, 7, 30, 90].map(days => new Option(days ? `In ${days} days` : 'Now', days)));
+  label.append(horizon);
+  const content = document.createElement('div');
+  content.setAttribute('role', 'status');
+  panel.append(title, label, content);
+  anchor.after(panel);
+  let epoch = 0;
+  let controller;
+  const valid = revision => current() && panel.isConnected && panel.open && revision === epoch;
+  async function load() {
+    controller?.abort();
+    controller = new AbortController();
+    const revision = ++epoch;
+    content.textContent = 'Reading memory health…';
+    try {
+      const response = await fetch(`/api/memory/health-preview?horizon_days=${horizon.value}`, {
+        credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
+      });
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      if (!valid(revision)) return;
+      content.replaceChildren();
+      const row = text => {
+        const p = document.createElement('p');
+        p.textContent = text;
+        content.append(p);
+      };
+      if (data.state !== 'available') {
+        row('Memory health is unavailable for this provider.');
+        return;
+      }
+      const graph = data.graph;
+      row(`Visible native graph · ${graph.nodes} nodes · ${graph.groups} groups · largest group ${graph.largest}`);
+      row(graph.coverage === 'partial'
+        ? 'Partial graph snapshot. Isolation is unknown.'
+        : `${graph.isolated} isolated nodes in the visible graph.`);
+      row('Coverage includes native graph rows. Guarded knowledge and evidence links are outside this snapshot.');
+      for (const [index, id] of graph.examples.entries()) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = `Inspect graph example ${index + 1}`;
+        button.addEventListener('click', async () => {
+          if (!valid(revision)) return;
+          button.disabled = true;
+          try {
+            const params = new URLSearchParams({op: 'fetch', node: id});
+            const response = await fetch('/api/memory/graph?' + params, {credentials: 'same-origin', cache: 'no-store'});
+            const result = response.ok ? await response.json() : null;
+            if (result?.node?.id !== id) throw Error();
+            if (valid(revision)) {
+              const details = document.createElement('p');
+              details.textContent = [result.node.label || result.node.name, result.node.kind].filter(Boolean).join(' · ');
+              button.replaceWith(details);
+            }
+          } catch {
+            if (valid(revision)) button.textContent = 'Graph example no longer available';
+          }
+        });
+        content.append(button);
+      }
+      const forecast = data.forecast;
+      if (forecast.state !== 'available') {
+        row('This store does not support the native decay action.');
+        return;
+      }
+      row(data.maintenance_configured ? 'Automatic maintenance interval is configured.' : 'Automatic maintenance is disabled.');
+      row(`As of ${new Date(forecast.as_of).toLocaleString()} · ${forecast.examined} native records examined (limit ${forecast.scan_limit}).`);
+      row(`${forecast.archive} archive candidates · ${forecast.review} review alerts`);
+      for (const record of forecast.examples) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = record.action === 'review' ? 'Inspect review example' : 'Inspect archive example';
+        button.addEventListener('click', async () => {
+          if (!valid(revision)) return;
+          button.disabled = true;
+          try {
+            const result = await fetch(`/api/memory/${encodeURIComponent(record.id)}`, {credentials: 'same-origin', cache: 'no-store'});
+            if (!result.ok) throw Error();
+            const {memory} = await result.json();
+            if (!memory) throw Error();
+            if (valid(revision)) button.replaceWith(_buildMemoryDetails(memory));
+          } catch {
+            if (valid(revision)) button.textContent = 'Example no longer available';
+          }
+        });
+        content.append(button);
+      }
+    } catch {
+      if (valid(revision)) content.textContent = 'Memory health is unavailable. Reopen to retry.';
+    }
+  }
+  panel.addEventListener('toggle', () => {
+    if (panel.open && current()) void load();
+    else { epoch++; controller?.abort(); horizon.value = '0'; content.replaceChildren(); }
+  });
+  horizon.addEventListener('change', () => { if (panel.open && current()) void load(); });
+}
+
 export async function loadMemoryInspect({ isCurrent = () => true } = {}) {
   if (!isCurrent()) return;
   const tier = document.getElementById('memory-inspect-tier')?.value || 'raw';
@@ -2482,6 +2589,7 @@ export async function loadMemoryInspect({ isCurrent = () => true } = {}) {
     && (!['candidate','history'].includes(tier) || (statusSelect?.value || '')===status);
   if (list) list.textContent = 'Loading…';
   const qualityEl=document.getElementById('memory-quality');
+  if (qualityEl) mountHealthPreview(qualityEl, loadCurrent);
   if (qualityEl) qualityEl.textContent='Memory quality pending…';
   if (qualityEl && !document.getElementById('memory-journal-coverage')) { const box=document.createElement('div'); box.id='memory-journal-coverage'; qualityEl.after(box); mountJournalCoverage(box,()=>sessionModule?.getCurrentSessionId?.()||''); }
   if (qualityEl && !document.getElementById('memory-shadow-ranking')) { const box=document.createElement('div'); box.id='memory-shadow-ranking'; qualityEl.after(box); mountShadowRanking(box); }
@@ -3666,6 +3774,7 @@ for (const type of ['workspace-change', 'openclank:auth-context-changed', 'pageh
 }
 function _retirePairedInspect(event) {
   memoryInspectGeneration++;
+  document.getElementById('memory-health-preview')?.remove();
   pairedInspect=null; inspectedMemories=inspectedMemories.filter(item=>item.review_kind !== 'assistant_interpretation');
   if (event.type !== 'pagehide') renderMemoryInspect();
 }
@@ -6709,10 +6818,10 @@ async function openMemoryReference(id) {
 }
 
 const memoryModule = {
-  async openImportedBatch(batchId, account) {
+  async openImportedBatch(batchId, account, signal) {
     const scope = _pairedScope();
     if (!scope || scope.owner !== account || !batchId || !document.getElementById('memory-suggestions-body')) return false;
-    return _openImportBatchReview(batchId, () => _pairedCurrent(scope));
+    return _openImportBatchReview(batchId, () => !signal?.aborted && _pairedCurrent(scope));
   },
   mountLearningSettings,
   openReference: openMemoryReference,

@@ -1580,7 +1580,7 @@ class MimoSupervisor:
                                           source: str, limit: int, after: str | None, *, owner: str,
                                           timeout: float = 20.0) -> httpx.Response:
         """Read one page from an already-running mapped worker without admitting a session."""
-        if source not in {"task", "actor", "context"} or type(limit) is not int or not 1 <= limit <= 100:
+        if source not in {"task", "task-history", "actor", "context"} or type(limit) is not int or not 1 <= limit <= 100:
             raise ValueError("invalid observation source or page limit")
         if source == "context" and limit > 20:
             raise ValueError("invalid context observation page limit")
@@ -1592,6 +1592,8 @@ class MimoSupervisor:
         root_id = bridge.mapped_session_id(host_chat_id)
         root_workspace = bridge.mapped_session_workspace(host_chat_id)
         target = target_session_id or root_id
+        if source == "task-history" and (target != root_id or limit > 32):
+            raise ValueError("task history scope unavailable")
         async with self.internal_http_client(timeout=timeout) as client:
             workspace = root_workspace
             if target != root_id:

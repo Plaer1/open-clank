@@ -5,6 +5,11 @@ import { NativeChildIngress, NativeDetachedChildIngress, nativeIngressForActor, 
 import { credentialIngressHash } from "./credential-callback"
 import { createO08ToolBridge, type O08CheckpointRevision } from "./o08-tool-bridge"
 
+type StopNativeActor = (() => Promise<void>) & {
+  plannedStart?: (taskRef: unknown) => Promise<string>
+  plannedVerify?: () => Promise<void>
+}
+
 export function checkpointActor(sessionID: string, childSessionID: string, expectedRevision: O08CheckpointRevision) {
   const parent = nativeIngressForActor(sessionID, "main")
   const source = parent?.o08
@@ -77,7 +82,7 @@ export function delegatedActor(sessionID: string, parentActorID: string, callID:
   const messageID = MessageID.ascending()
   return {
     rootOperationID, messageID, remoteTools: source.remoteTools.filter(({ name }) => workflow || name !== "workflow_artifact"), detached,
-    async start(child: { sessionID: string; actorID: string; executionRevision: number; tools?: ToolWhitelist; model?: { providerID: string; modelID: string } }) {
+    async start(child: { sessionID: string; actorID: string; executionRevision: number; tools?: ToolWhitelist; model?: { providerID: string; modelID: string } }): Promise<StopNativeActor> {
       parent.signal.throwIfAborted()
       const model = child.model ?? parent.model
       const provider = model.providerID
@@ -88,7 +93,7 @@ export function delegatedActor(sessionID: string, parentActorID: string, callID:
       const identity = { sessionID: child.sessionID, actorID: child.actorID, executionRevision: child.executionRevision,
         rootOperationID, innerTurnID: randomUUID() }
       const reply = await source.registerActor(callID, identity, selected, provider + "/" + id)
-      if (!reply.accepted) throw new Error("Native actor registration was denied")
+      if (!reply.accepted) throw new Error(typeof reply.reason === "string" ? reply.reason : "Native actor registration was denied")
       const proof = (detached ? NativeDetachedChildIngress : NativeChildIngress).safeParse(reply.ingress)
       if (!proof.success) {
         const raw = reply.ingress
@@ -118,7 +123,7 @@ export function delegatedActor(sessionID: string, parentActorID: string, callID:
         const cancel = () => cancelWorker?.(identity.actorID)
         parentAbort.addEventListener("abort", cancel, { once: true })
         let closed = false
-        return async () => {
+        const close: StopNativeActor = async () => {
           if (closed) return
           closed = true
           parentAbort.removeEventListener("abort", cancel)
@@ -133,6 +138,21 @@ export function delegatedActor(sessionID: string, parentActorID: string, callID:
             release()
           }
         }
+        if (reply.planned === true) {
+          close.plannedStart = async (taskRef) => {
+            const result = await source.startPlannedActor(ingress.ingress_id, identity, taskRef)
+            if (result.accepted !== true || !result.assignment)
+              throw new Error(typeof result.reason === "string" ? result.reason : "Planned assignment is unavailable")
+            const block = JSON.stringify(result.assignment)
+            if (Buffer.byteLength(block, "utf8") > 16_384) throw new Error("Planned assignment exceeds the context budget")
+            return block
+          }
+          close.plannedVerify = async () => {
+            const result = await bridge.checkPlannedActor()
+            if (result.accepted !== true) throw new Error("The planned assignment is no longer current")
+          }
+        }
+        return close
       } catch (error) {
         if (!parent.signal.aborted) await releaseHost()
         throw error

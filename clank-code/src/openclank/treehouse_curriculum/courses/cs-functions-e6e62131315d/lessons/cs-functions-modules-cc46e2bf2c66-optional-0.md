@@ -1,1 +1,0 @@
-One interface offers push(item), pop() and is_empty(). You could specify that pop() on an empty stack raises a documented error. After pushing A and then B, pop() returns B. Callers need no array index or storage layout to use that promise.

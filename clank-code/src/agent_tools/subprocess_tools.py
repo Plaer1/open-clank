@@ -3,22 +3,29 @@ import codecs
 import hashlib
 import os
 import re
+import shlex
+import shutil
 import sys
 import time
 import collections
+from contextlib import ExitStack
+from pathlib import Path
 from typing import Optional, Callable, Awaitable, Tuple, Dict
-from core.platform_compat import find_bash, kill_process_tree
+from core.platform_compat import kill_process_tree, workspace_shell
 from src.constants import MAX_OUTPUT_CHARS
 from src.shell_policy import (
     ShellApprovalError,
     ShellContainmentError,
     append_shell_audit,
+    classify_shell_command,
     contained_argv,
     destructive_actions,
     minimal_shell_env,
-    pop_sudo_secret,
+    redact_text,
     require_shell_approval,
+    shell_approval_binding,
     shell_command_argv,
+    shell_execution_review,
     StreamingRedactor,
 )
 from src.openclank.history_capture import declared_root_baseline
@@ -39,29 +46,6 @@ def _declared_root_receipt(workspace: str) -> dict:
     if configured.strip():
         roots.extend(item for item in configured.split(os.pathsep) if item.strip())
     return declared_root_baseline(roots)
-
-_ASKPASS_BODY = "#!/bin/sh\nprintf '%s\\n' \"$OPEN_CLANK_SUDO_SECRET\"\n"
-_askpass_path: Optional[str] = None
-
-
-def _sudo_askpass_env(secret: str) -> Dict[str, str]:
-    """Environment that lets the approved command's sudo read the password once.
-
-    The helper script is written lazily (mode 0700) and contains no secret —
-    the password only travels in the worker's environment, never in the command
-    line, the job spec, or the audit log.
-    """
-    global _askpass_path
-    if _askpass_path is None:
-        from src.constants import BG_JOBS_DIR
-
-        path = os.path.join(BG_JOBS_DIR, "sudo-askpass.sh")
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as handle:
-            handle.write(_ASKPASS_BODY)
-        os.chmod(path, 0o700)
-        _askpass_path = path
-    return {"SUDO_ASKPASS": _askpass_path, "OPEN_CLANK_SUDO_SECRET": secret}
 
 
 def _tmux_session_name(session_id: Optional[str]) -> str:
@@ -404,6 +388,42 @@ def _bounded_text(value: str, max_bytes: int = MAX_OUTPUT_CHARS) -> str:
     return capture.text()
 
 
+def _standalone_exit_one(command: str, shell: str) -> Optional[str]:
+    # A compound script exposes only its final status, even when it runs grep.
+    if os.name == "nt" or os.path.basename(shell) != "bash" or re.search(r"[\r\n|&;()<>`$\\]", command):
+        return None
+    try:
+        args = shlex.split(command, comments=True)
+    except ValueError:
+        return None
+    if not args or args[0] not in {
+        "/bin/grep", "/usr/bin/grep", "/bin/diff", "/usr/bin/diff", "/bin/cmp", "/usr/bin/cmp",
+    }:
+        return None
+    return "No matching lines." if os.path.basename(args[0]) == "grep" else "Inputs differ."
+
+
+def _shell_finish(row, code):
+    """Project the durable outcome without interpreting stdout as evidence."""
+    cause = row.get("outcome")
+    if row.get("timed_out") or cause == "timeout":
+        return "timed_out", "timeout", "Runtime limit reached. Check the job before retrying.", False
+    if row.get("killed") or cause == "cancelled":
+        return "cancelled", "cancelled", "Stop was requested. Check the job for settlement.", False
+    if cause == "launch_refused":
+        return "failed", cause, "Shell runtime unavailable. Check the configured shell and workspace.", False
+    if cause == "output_incomplete":
+        return "unknown", cause, "Output drain did not complete. Inspect the retained output.", False
+    if cause == "reconciliation":
+        return "failed", cause, "Shell job reconciliation failed. Check the job before retrying.", False
+    if row.get("died") or row.get("status") == "unknown" or type(code) is not int:
+        return "unknown", "missing_result", "No terminal shell result is available. Check the job before retrying.", False
+    if row.get("status") == "failed" and code == 0:
+        return "failed", "reconciliation", "Shell exited with status 0, but job reconciliation failed.", False
+    complete = row.get("output_complete", True)
+    return ("done", "exited", None, complete) if code == 0 else ("failed", "nonzero_exit", None, complete)
+
+
 class BashTool:
     async def execute(self, content: str, ctx: dict) -> dict:
         from src import bg_jobs
@@ -414,6 +434,7 @@ class BashTool:
             network = content.get("network", network)
             content = str(content.get("command") or content.get("cmd") or content.get("code") or "")
         progress_cb = ctx.get("progress_cb")
+        foreground_only = ctx.get("shell_foreground_only") is True
         cwd = agent_cwd()
         workspace = os.path.realpath(str(ctx.get("workspace") or cwd))
         owner = str(ctx.get("owner") or "")
@@ -423,38 +444,63 @@ class BashTool:
                 "error": "bash: an authenticated owner and chat session are required",
                 "exit_code": 1,
             }
-        shell = (
-            os.getenv("OPEN_CLANK_SHELL")
-            or find_bash()
-            or (os.environ.get("ComSpec", "cmd.exe") if os.name == "nt" else "/bin/bash")
-        )
+        if "\0" in content:
+            return {"error": "bash: command contains an embedded NUL. Remove it and try again.",
+                    "exit_code": 126, "state": "launch_refused"}
+        shell = workspace_shell()
         baseline_before = _declared_root_receipt(workspace)
         base_argv = shell_command_argv(shell, content)
         try:
-            argv, containment = contained_argv(
+            _, containment = contained_argv(
                 base_argv,
                 workspace=workspace,
                 cwd=cwd,
                 network=network,
             )
         except ShellContainmentError as exc:
-            return {"error": f"bash: {exc}", "exit_code": 1}
+            return {"error": f"bash: {redact_text(exc)}", "exit_code": 1, "state": "launch_refused"}
         network_mode = str(network or os.getenv("OPEN_CLANK_SHELL_NETWORK", "enabled")).lower()
-        actions = destructive_actions(content)
+        actions = destructive_actions(content, shell=shell)
         try:
+            foreground_wait_s = max(0.0, min(float(ctx.get("shell_foreground_wait_s", 30.0)), 300.0))
+        except (TypeError, ValueError):
+            foreground_wait_s = 30.0
+        try:
+            pool = ctx.get("native_shell_pool")
+            key = ctx.get("native_shell_key")
+            if (
+                pool is not None and key and foreground_wait_s > 0
+                and sys.platform == "linux" and containment in {"off", "bwrap"}
+                and os.path.basename(shell) == "bash"
+                and os.path.realpath(shutil.which(shell) or shell) == os.path.realpath("/bin/bash")
+                and ctx.get("interaction_policy") == "interactive"
+                and "privilege" not in actions
+            ):
+                from src.permission_mode import _load_review
+
+                review, review_mode = _load_review(owner)
+                # A retained Bash can resolve functions, aliases and commands differently.
+                # Use a fresh interpreter wherever shell review depends on those distinctions.
+                if review["profile"] == "legacy" and review_mode in {"yolo", "auto"}:
+                    return await self._persistent(
+                        pool, (*key, workspace, network_mode, containment, str(review["version"]), review_mode),
+                        content, ctx, workspace, owner, session_id, shell, containment, network_mode,
+                        actions, baseline_before, review, review_mode,
+                    )
             approval_binding = await require_shell_approval(
                 content,
                 ctx=ctx,
                 cwd=cwd,
                 containment=containment,
                 network=network_mode,
+                shell=shell,
             )
             execution_current = ctx.get("execution_current")
             if execution_current is not None and (not callable(execution_current) or not await execution_current()):
                 raise ShellApprovalError("shell execution authority changed")
-            sudo_secret = pop_sudo_secret(approval_binding)
             rec = bg_jobs.launch(
                 content,
+                foreground_wait_s=DEFAULT_BASH_TIMEOUT if foreground_only else foreground_wait_s,
                 session_id=session_id,
                 owner=owner,
                 workspace=workspace,
@@ -462,132 +508,144 @@ class BashTool:
                 max_runtime_s=DEFAULT_BASH_TIMEOUT,
                 network=network_mode,
                 approval_binding=approval_binding,
-                extra_env=_sudo_askpass_env(sudo_secret) if sudo_secret else None,
                 history_context=bg_jobs.history_context_mapping(ctx.get("history_context")),
                 run_id=str(ctx.get("run_id") or ""),
                 task_id=str(ctx.get("task_id") or ""),
                 tool_id="bash",
             )
         except ShellApprovalError as exc:
-            return {"error": f"bash: {exc}", "exit_code": 126}
-        except (ShellContainmentError, ValueError) as exc:
-            return {"error": f"bash: {exc}", "exit_code": 1}
+            return {"error": f"bash: {redact_text(exc)}", "exit_code": 126, "state": "launch_refused"}
+        except FileNotFoundError:
+            return {"error": "bash: shell runtime unavailable. Check the configured shell and workspace.",
+                    "exit_code": 126, "state": "launch_refused"}
+        except (ShellContainmentError, bg_jobs.JobStoreError, ValueError) as exc:
+            return {"error": f"bash: {redact_text(exc)}", "exit_code": 1, "state": "launch_refused"}
 
-        try:
-            foreground_wait_s = max(
-                0.0,
-                min(float(ctx.get("shell_foreground_wait_s", 30.0)), 300.0),
-            )
-        except (TypeError, ValueError):
-            foreground_wait_s = 30.0
         deadline = time.monotonic() + foreground_wait_s
         cursor = 0
         capture = _BoundedCapture(TOOL_RESULT_PREVIEW_BYTES)
+        preview = None
+        if os.name == "nt" and progress_cb:
+            from src.openclank.shell_output import WindowsShellPreview
+
+            preview = WindowsShellPreview(lines=PROGRESS_TAIL_LINES)
         current = rec
-        while True:
-            current = bg_jobs.get_scoped(
-                rec["id"],
-                session_id=session_id,
-                owner=owner,
-                workspace=workspace,
-            )
-            if current is None:
-                return {
-                    "error": "bash: durable shell session left its authenticated scope",
-                    "exit_code": 1,
-                }
-            frame = bg_jobs.tail(
-                rec["id"],
-                cursor=cursor,
-                limit=64 * 1024,
-                session_id=session_id,
-                owner=owner,
-                workspace=workspace,
-            )
-            cursor = frame["next_cursor"]
-            if frame["output"]:
-                capture.append_chunk(frame["output"])
-                if progress_cb:
-                    try:
-                        await progress_cb(
-                            {
-                                "elapsed_s": round(
-                                    time.time() - rec["started_at"],
-                                    1,
-                                ),
-                                "tail": "\n".join(
-                                    frame["output"].splitlines()[-PROGRESS_TAIL_LINES:]
-                                ),
-                                "shell_session": rec["id"],
-                            }
-                        )
-                    except Exception:
-                        pass
-            if not bg_jobs.is_active(current) and frame["eof"]:
-                break
-            if bg_jobs.is_active(current) and time.monotonic() >= deadline:
-                partial = capture.text()
-                return {
-                    "output": (
-                        partial + "\n\n" if partial else ""
-                    ) + (
-                        f"Command is still running in shell session `{rec['id']}`. "
-                        "Use manage_bg_jobs to poll, write, wait, tail, or terminate it."
-                    ),
-                    "exit_code": None,
-                    "state": "running",
-                    "job_id": rec["id"],
-                    "promoted": True,
-                    "cursor": cursor,
-                    "containment": containment,
-                    "network": network_mode,
-                    "destructive_actions": actions,
-                    "output_capture": {
-                        **capture.metadata(source_complete=False),
-                        "artifact": {"kind": "durable_shell_session", "job_id": rec["id"]},
-                    },
-                    "coverage": {
-                        "kind": "DeclaredRootsBaseline",
-                        "before": baseline_before,
-                        "after": None,
-                        "capture_gate": "S03_command_mutation_capture_required",
-                        "honest_limit": "informational root baseline; arbitrary direct writes are not captured",
-                    },
-                }
-            await asyncio.sleep(0 if not frame["eof"] else 0.1)
+        def stop_foreground():
+            bg_jobs.kill(rec["id"], session_id=session_id, owner=owner, workspace=workspace)
+            bg_jobs.mark_followed_up(rec["id"])
+
+        with bg_jobs.job_wakeup(rec["id"]) as wakeup, ExitStack() as lifecycle:
+            if foreground_only:
+                lifecycle.callback(stop_foreground)
+            while True:
+                wakeup.clear()
+                current = bg_jobs.get_scoped(
+                    rec["id"],
+                    session_id=session_id,
+                    owner=owner,
+                    workspace=workspace,
+                )
+                if current is None:
+                    return {
+                        "error": "bash: durable shell session left its authenticated scope",
+                        "exit_code": 1,
+                    }
+                try:
+                    frame = bg_jobs.tail(
+                        rec["id"],
+                        cursor=cursor,
+                        limit=64 * 1024,
+                        session_id=session_id,
+                        owner=owner,
+                        workspace=workspace,
+                    )
+                except KeyError:
+                    return {"error": "bash: durable shell session left its authenticated scope",
+                            "exit_code": 1}
+                cursor = frame["next_cursor"]
+                if frame["output"]:
+                    capture.append_chunk(frame["output"])
+                    if progress_cb:
+                        if preview is not None:
+                            preview.feed(frame["output"])
+                        try:
+                            await progress_cb(
+                                {
+                                    "elapsed_s": round(
+                                        time.time() - rec["started_at"],
+                                        1,
+                                    ),
+                                    "tail": redact_text(preview.text()) if preview is not None else "\n".join(
+                                        frame["output"].splitlines()[-PROGRESS_TAIL_LINES:]
+                                    ),
+                                    "shell_session": rec["id"],
+                                }
+                            )
+                        except Exception:
+                            pass
+                if frame["status"] != current.get("status"):
+                    continue
+                if not bg_jobs.is_active(current) and frame["eof"]:
+                    bg_jobs.mark_followed_up(rec["id"])
+                    lifecycle.pop_all()
+                    break
+                if not foreground_only and bg_jobs.is_active(current) and time.monotonic() >= deadline:
+                    partial = capture.text()
+                    return {
+                        "output": (
+                            partial + "\n\n" if partial else ""
+                        ) + (
+                            f"Shell session `{rec['id']}` is {current.get('status', 'running')}. "
+                            "Use manage_bg_jobs to poll, write, wait, tail, or terminate it."
+                        ),
+                        "exit_code": None,
+                        "state": current.get("status", "running"),
+                        "job_id": rec["id"],
+                        "promoted": True,
+                        "cursor": cursor,
+                        "containment": containment,
+                        "network": network_mode,
+                        "destructive_actions": actions,
+                        "output_capture": {
+                            **capture.metadata(source_complete=False),
+                            "artifact": {"kind": "durable_shell_session", "job_id": rec["id"]},
+                        },
+                        "coverage": {
+                            "kind": "DeclaredRootsBaseline",
+                            "before": baseline_before,
+                            "after": None,
+                            "capture_gate": "S03_command_mutation_capture_required",
+                            "honest_limit": "informational root baseline; arbitrary direct writes are not captured",
+                        },
+                    }
+                if frame["eof"]:
+                    remaining = deadline - time.monotonic()
+                    await bg_jobs.wait_for_job_hint(
+                        wakeup, remaining if not foreground_only and bg_jobs.is_active(current)
+                        else bg_jobs.JOB_REPAIR_INTERVAL_S,
+                        repair_s=0.5 if progress_cb else bg_jobs.JOB_REPAIR_INTERVAL_S,
+                    )
+                else:
+                    await asyncio.sleep(0)
 
         output = capture.text()
         rc = current.get("exit_code")
-        if current.get("timed_out"):
-            return {
-                "error": f"bash: timed out after {DEFAULT_BASH_TIMEOUT}s — process tree killed",
-                "exit_code": 124,
-                "stdout": output,
-                "containment": containment,
-                "network": network_mode,
-                "job_id": rec["id"],
-                "output_capture": {
-                    **capture.metadata(),
-                    "artifact": {"kind": "durable_shell_session", "job_id": rec["id"]},
-                },
-                "coverage": {
-                    "kind": "DeclaredRootsBaseline",
-                    "before": baseline_before,
-                    "after": _declared_root_receipt(workspace),
-                    "capture_gate": "S03_command_mutation_capture_required",
-                    "honest_limit": "informational root baseline; arbitrary direct writes are not captured",
-                },
-            }
-        return {
-            "output": output or "(no output)",
-            "exit_code": rc or 0,
-            "state": current.get("status"),
+        state, cause, message, complete = _shell_finish(current, rc)
+        started_at = current.get("started_at")
+        ended_at = current.get("ended_at")
+        elapsed = (round(max(0, (ended_at or time.time()) - started_at), 1)
+                   if type(started_at) in (int, float) else None)
+        result = {
+            "exit_code": rc if message is None else None,
+            "state": state,
+            "cause": cause,
+            "elapsed_s": elapsed,
             "job_id": rec["id"],
             "containment": containment,
             "network": network_mode,
             "destructive_actions": actions,
             "output_capture": {
-                **capture.metadata(),
+                **capture.metadata(source_complete=complete),
                 "artifact": {"kind": "durable_shell_session", "job_id": rec["id"]},
             },
             "coverage": {
@@ -598,6 +656,144 @@ class BashTool:
                 "honest_limit": "informational root baseline; arbitrary direct writes are not captured",
             },
         }
+        if message:
+            if type(current.get("child_exit_code")) is int:
+                result["child_exit_code"] = current["child_exit_code"]
+            elif rc == 0 and cause == "reconciliation":
+                result["child_exit_code"] = rc
+            if current.get("tree_empty") is True:
+                result["tree_empty"] = True
+            result.update(error=f"bash: {message} Shell session `{rec['id']}`.", stdout=output)
+        else:
+            result["output"] = output or "(no output)"
+            if rc == 1 and (note := _standalone_exit_one(content, shell)):
+                result["note"] = note
+        return result
+
+    async def _persistent(
+        self, pool, key, content, ctx, workspace, owner, session_id,
+        shell, containment, network, actions, baseline_before, review, review_mode,
+    ):
+        from src.openclank.persistent_shell import ShellError
+        from src.permission_mode import _load_review
+
+        if len(content.encode("utf-8")) > 1024 * 1024:
+            raise ValueError("shell command exceeds 1 MiB")
+        execution_current = ctx["execution_current"]
+        classification = classify_shell_command(content, shell=shell)
+        async def persistent_current():
+            return await execution_current() and _load_review(owner) == (review, review_mode)
+
+        shell_argv = ["/bin/bash", "--noprofile", "--norc"]
+        launch_argv, mode = contained_argv(shell_argv, workspace=workspace, cwd=workspace, network=network)
+        if mode != containment:
+            raise ShellContainmentError("shell containment changed before execution")
+        key = (*key, hashlib.sha256(os.fsencode("\0".join(launch_argv))).hexdigest())
+
+        def sandboxed_bash(output_dir):
+            command_start = len(launch_argv) - len(shell_argv) - 1
+            path = str(output_dir)
+            return [*launch_argv[:command_start], "--ro-bind", path, path, *launch_argv[command_start:]]
+
+        async def before_run(active_cwd):
+            if not await persistent_current():
+                raise ShellApprovalError("shell execution authority changed")
+            cwd = str(active_cwd)
+            active_argv, active_containment = contained_argv(
+                shell_argv, workspace=workspace, cwd=workspace, network=network,
+            )
+            if active_containment != containment or active_argv != launch_argv:
+                raise ShellContainmentError("shell containment changed before execution")
+            if os.path.commonpath([workspace, cwd]) != workspace:
+                raise ShellContainmentError("shell cwd must stay inside the active workspace")
+            binding = await require_shell_approval(
+                content, ctx=ctx, cwd=cwd, containment=containment, network=network, shell=shell,
+            )
+            if not await persistent_current() or os.path.realpath(cwd) != cwd:
+                raise ShellApprovalError("shell execution authority changed")
+            decision = shell_execution_review(owner, classification, preferences=(review, review_mode))
+            if decision.action == "deny":
+                raise ShellApprovalError(decision.reason)
+            if (actions or decision.action != "allow") and binding != shell_approval_binding(
+                content, cwd=cwd, containment=containment, network=network, workspace=workspace,
+            ):
+                raise ShellApprovalError("shell execution tuple changed before launch")
+            append_shell_audit(
+                command=content, owner=owner, session_id=session_id, workspace=workspace,
+                containment=containment, network=network, actions=actions,
+            )
+
+        capture = _BoundedCapture(TOOL_RESULT_PREVIEW_BYTES)
+        redactor = StreamingRedactor(terminal_lines=True)
+        started_at = time.monotonic()
+        next_progress_at = started_at + PROGRESS_INTERVAL_S
+        progress_cb = ctx.get("progress_cb")
+
+        async def on_output(chunk):
+            nonlocal next_progress_at
+            if safe := redactor.feed(chunk):
+                capture.append_chunk(safe)
+                now = time.monotonic()
+                if progress_cb and now >= next_progress_at:
+                    next_progress_at = now + PROGRESS_INTERVAL_S
+                    await progress_cb({
+                        "elapsed_s": round(now - started_at, 1),
+                        "tail": "\n".join(capture.text().splitlines()[-PROGRESS_TAIL_LINES:]),
+                    })
+
+        rc = None
+        message = None
+        try:
+            invocation = asyncio.create_task(pool.run(
+                key=key, command=content, cwd=Path(workspace), env=minimal_shell_env(cwd=workspace),
+                timeout=DEFAULT_BASH_TIMEOUT, before_run=before_run, on_output=on_output,
+                argv_factory=sandboxed_bash if containment == "bwrap" else None,
+            ))
+            try:
+                while not invocation.done():
+                    done, _ = await asyncio.wait((invocation,), timeout=2.0)
+                    if not done and not await persistent_current():
+                        raise ShellApprovalError("shell execution authority changed")
+                completed = invocation.result()
+                if not await persistent_current():
+                    await pool.discard(key)
+                    raise ShellApprovalError("shell execution authority changed")
+            finally:
+                if not invocation.done():
+                    invocation.cancel()
+                await asyncio.gather(invocation, return_exceptions=True)
+        except TimeoutError:
+            state, cause, message = (
+                "timed_out", "timeout", "Foreground runtime limit reached. Use #!bg for long commands.",
+            )
+        except (ShellError, OSError):
+            state, cause, message = "unknown", "missing_result", "Persistent shell ended before reporting a result."
+        else:
+            rc = completed.returncode
+            state, cause = ("done", "exited") if rc == 0 else ("failed", "nonzero_exit")
+        if safe := redactor.finish():
+            capture.append_chunk(safe)
+        output = capture.text()
+        result = {
+            "exit_code": rc, "state": state, "cause": cause,
+            "elapsed_s": round(time.monotonic() - started_at, 1),
+            "containment": containment, "network": network, "destructive_actions": actions,
+            "output_capture": capture.metadata(source_complete=message is None),
+            "coverage": {
+                "kind": "DeclaredRootsBaseline",
+                "before": baseline_before,
+                "after": _declared_root_receipt(workspace),
+                "capture_gate": "S03_command_mutation_capture_required",
+                "honest_limit": "informational root baseline; arbitrary direct writes are not captured",
+            },
+        }
+        if message:
+            result.update(error=f"bash: {message}", stdout=output)
+        else:
+            result["output"] = output or "(no output)"
+            if rc == 1 and (note := _standalone_exit_one(content, shell)):
+                result["note"] = note
+        return result
 
 class PythonTool:
     async def execute(self, content: str, ctx: dict) -> dict:

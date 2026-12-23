@@ -14,7 +14,7 @@ import uuid
 from src.openclank import native_browser_recovery as recovery
 
 
-_CASES = ("checkpoint", "replay", "lost", "pending", "foreign", "acp", "stopped", "error", "forged", "edited")
+_CASES = ("checkpoint", "replay", "lost", "pending", "foreign", "acp", "stopped", "error", "forged", "edited", "replay_error", "legacy_error")
 _CHAT = {name: f"native-{name}" for name in _CASES}
 _ROOT = {name: "root_" + f"{i + 1:032x}" for i, name in enumerate(_CASES)}
 _MARKER = {name: str(uuid.UUID(int=(4 << 76) + (2 << 62) + i)) for i, name in enumerate(_CASES)}
@@ -58,7 +58,10 @@ async def _seed():
                                                scope=identity, item=_event(name, 15, "run_completed"))
     assert recovery.checkpoint(_CHAT["checkpoint"], "alice", _ROOT["checkpoint"], "done", "already exact")
     assert recovery.checkpoint(_CHAT["stopped"], "alice", _ROOT["stopped"], "stopped", "confirmed partial")
-    assert recovery.checkpoint(_CHAT["error"], "alice", _ROOT["error"], "error", "")
+    assert recovery.checkpoint(_CHAT["legacy_error"], "alice", _ROOT["legacy_error"], "error", "")
+    transcript = recovery.TerminalText(_ROOT["error"])
+    assert recovery.checkpoint(_CHAT["error"], "alice", _ROOT["error"],
+                               *transcript.accept(_event("error", 15, "error_upsert")))
     assert recovery.checkpoint(_CHAT["edited"], "alice", _ROOT["edited"], "done", "must not attach")
     with SessionLocal() as db:
         db.query(ChatMessage).filter_by(id=_ROOT["edited"]).one().content = "a changed user message"
@@ -77,6 +80,9 @@ async def _seed():
 
 def _event(name, seq, op, *, text=None, offset=0, turn=None):
     payload = json.dumps({"text": text} if text is not None else {}).encode()
+    if op == "error_upsert":
+        payload = json.dumps({"safe_message": "Skill reference missing.", "code": "skill_missing",
+                              "raw": "private trace"}).encode()
     return {
         "type": "event", "owner_subject_id": _ACCOUNT, "session_id": _CHAT[name],
         "runtime_id": "runtime", "runtime_epoch": _RUNTIME_EPOCH.hex(), "runtime_generation": 9,
@@ -114,7 +120,7 @@ async def _recover(*, daemon_present):
 
     async def attach_semantic(*, session, since_seq, semantic_epoch, grade, **identity):
         name = session.session_id.removeprefix("native-")
-        assert daemon_present and name in {"replay", "lost", "pending", "forged"}
+        assert daemon_present and name in {"replay", "lost", "pending", "forged", "replay_error"}
         assert identity == _IDENTITY
         assert (since_seq, semantic_epoch, grade) == (12, _EPOCH, "delta")
         calls.append(name)
@@ -123,6 +129,8 @@ async def _recover(*, daemon_present):
             return
         yield _event(name, 13, "run_completed", turn="other-root")
         yield _event(name, 14, "text_append", text="🙂")
+        if name == "replay_error":
+            yield _event(name, 15, "error_upsert")
         if name == "replay":
             yield _event(name, 15, "text_append", text=" exact", offset=4)
             yield _event(name, 16, "run_completed")
@@ -175,12 +183,19 @@ async def _recover(*, daemon_present):
                     assert native["host_text"]["assistant_sha256"] == hashlib.sha256(body.encode()).hexdigest()
                 else:
                     assert "host_text" not in native
-        for name in ("stopped", "error"):
+        for name in ("stopped", "error", "replay_error", "legacy_error"):
             result = (await status(name)).json()
-            assert (result["status"], result["run_id"]) == (name, _ROOT[name])
+            assert (result["status"], result["run_id"]) == ("stopped" if name == "stopped" else "error", _ROOT[name]), result
             with SessionLocal() as db:
                 row = db.query(ChatMessage).filter_by(session_id=_CHAT[name], role="assistant").one()
-                assert row.content == ("confirmed partial" if name == "stopped" else "The native turn failed.")
+                if name == "stopped":
+                    assert row.content == "confirmed partial"
+                elif name == "legacy_error":
+                    assert "No error details were saved" in row.content
+                else:
+                    assert row.content == ("🙂\n\n" if name == "replay_error" else "") + "Skill reference missing."
+                    assert json.loads(row.meta_data)["error"]["code"] == "skill_missing"
+                    assert "private trace" not in row.meta_data
         assert (await status("forged")).json()["status"] == "native_unknown"
         assert (await status("edited")).json()["status"] == "native_unknown"
         assert (await status("lost")).json()["status"] == "native_unknown"
@@ -189,7 +204,7 @@ async def _recover(*, daemon_present):
         })).status_code == 404
         assert (await status("pending")).json()["status"] == ("native_pending" if daemon_present else "native_unknown")
 
-    assert sorted(calls) == (["forged", "lost", "pending", "replay"] if daemon_present else [])
+    assert sorted(calls) == (["forged", "lost", "pending", "replay", "replay_error"] if daemon_present else [])
 
 
 def test_browser_run_survives_disposable_host_restart(tmp_path):
@@ -212,3 +227,13 @@ if __name__ == "__main__":
         asyncio.run(_seed())
     else:
         asyncio.run(_recover(daemon_present=sys.argv[1] == "replay"))
+
+
+def test_public_driver_reason_preserves_detail_and_ignores_private_error():
+    failure = {"safe_message": "Provider returned HTTP 429", "code": "provider_error", "error": "private"}
+    message = recovery.driver_message(failure)
+    assert "429" in message and "quota" in message and "private" not in message
+    failure["safe_message"] = "A specific tool result failed validation."
+    assert recovery.driver_message(failure) == failure["safe_message"]
+    del failure["safe_message"]
+    assert "provider_error" in recovery.driver_message(failure) and "private" not in recovery.driver_message(failure)

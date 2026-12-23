@@ -73,12 +73,13 @@ export function normalizeGraphSettings(input={}) {
 export function resolveGraphSettings(input={},mode='map'){const s=normalizeGraphSettings(input);return {...GRAPH_DEFAULTS,...s.common,...(s.modes[mode]||{})};}
 const FAMILY_FIELDS = {
   memery: ['documentItems','documentEdges','documentConnections','documentZoomMin','documentZoomMax'],
+  guide: ['documentItems','documentEdges','documentConnections','documentZoomMin','documentZoomMax'],
   journal: ['documentItems','documentEdges','documentConnections','documentZoomMin','documentZoomMax','journalDiskCache'],
   wiki: ['documentItems','documentEdges','documentConnections','documentZoomMin','documentZoomMax','journalDiskCache'],
   structure: ['structureItems','structureDepth','documentZoomMin','documentZoomMax'],
   galaxy: ['galaxyItems','galaxyEdges','documentConnections','documentZoomMin','documentZoomMax'],
 };
-const FAMILY_LABELS = {code:'Code', journal:'Journal', wiki:'Wiki', structure:'Structure', galaxy:'Galaxy',memery:'Memery'};
+const FAMILY_LABELS = {code:'Code', guide:'Open Clank guide', journal:'Journal', wiki:'Wiki', structure:'Structure', galaxy:'Galaxy',memery:'Memery'};
 const NOTE_FIELDS = new Set(Object.values(FAMILY_FIELDS).flat());
 const NETWORK_FIELDS = new Set(['grouping','groupDepth','clusterSpacing','linkDistance','linkStrength','containmentStrength','repulsion','gravity','damping','collisionPadding','iterations']);
 function normalizedPhysicsSets(input) {
@@ -266,7 +267,7 @@ export function mountGraphSettings(root, {read, write, mode='map', family='code'
     const {signal} = painted;
     const opened = new Set([...controls.querySelectorAll('details[open]')].map(section=>section.dataset.group));
     const firstPaint = !controls.childElementCount;
-    const initialOpen = ['code','journal','wiki','galaxy','structure','memery'].includes(family) ? [] : ['camera','capacity'];
+    const initialOpen = ['code','guide','journal','wiki','galaxy','structure','memery'].includes(family) ? [] : ['camera','capacity'];
     controls.replaceChildren();
     const values = resolve();
     if (family==='code') refreshBudget(values);
@@ -308,7 +309,7 @@ export function mountGraphSettings(root, {read, write, mode='map', family='code'
       },signal));
       controls.append(section);
     }
-    if(['code','journal','wiki','galaxy','structure','memery'].includes(family)&&scope.value!=='map'){
+    if(['code','guide','journal','wiki','galaxy','structure','memery'].includes(family)&&scope.value!=='map'){
       const presets=mountPhysicsSets(signal);
       presets.open=opened.has(presets.dataset.group);
       controls.append(presets);
@@ -318,7 +319,7 @@ export function mountGraphSettings(root, {read, write, mode='map', family='code'
     if (isCurrent()) window.settingsModule?.open?.('system');
   }, aborter.signal);
   scope.addEventListener('change', paint, {signal:aborter.signal});
-  if (['code','journal','wiki','galaxy','structure','memery'].includes(family)) header.append(scopeLabel);
+  if (['code','guide','journal','wiki','galaxy','structure','memery'].includes(family)) header.append(scopeLabel);
   panel.append(header,controls,...(family==='code' ? [budget,indexSettings] : []),status);
   root.replaceChildren(panel);
   paint();

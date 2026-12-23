@@ -1,1 +1,0 @@
-Set B aside because its exit cannot be reached. A has the shorter working route, while C offers more branches. A map's listed length and branch count still leave open whether players can tell where to go.

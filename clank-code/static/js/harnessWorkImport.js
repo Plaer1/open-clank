@@ -15,11 +15,13 @@ const formats = {
   'Pi': 'Choose a session JSONL file.',
 };
 
-export function mountWorkImport(root) {
+export function mountWorkImport(root, template) {
   if (!root || root.dataset.mounted) return;
+  const memory = root.dataset.workImport === 'memory';
+  root.append(template.content.cloneNode(true));
   root.dataset.mounted = '1';
   const get = selector => root.querySelector(selector);
-  const harness = get('[name=harness]'), kind = get('[name=kind]'), file = get('[type=file]');
+  const harness = get('[name=harness]'), file = get('[type=file]');
   const preview = get('[data-preview]'), apply = get('[data-confirm]'), review = get('[data-review]');
   const status = get('[data-status]'), rows = get('[data-items]'), notice = get('[data-disclosure]');
   const fields = get('fieldset');
@@ -44,7 +46,7 @@ export function mountWorkImport(root) {
       'Empryo': ' You can also select an exported memories-table JSON file.',
       'Pi': ' A Pi JSONL session can supply its latest compaction summary.',
     };
-    const parts = kind.value === 'memory'
+    const parts = memory
       ? ['Choose a Markdown or plain-text note.', nativeMemory[harness.value]]
       : [formats[harness.value], 'You can also use a transcript with User: and Assistant: headings.'];
     get('[data-format]').replaceChildren(...parts.filter(Boolean).map((part, i) => {
@@ -52,7 +54,7 @@ export function mountWorkImport(root) {
       span.textContent = (i ? ' ' : '') + part.trim();
       return span;
     }));
-    file.accept = kind.value === 'memory' ? '.md,.markdown,.txt,.json,.jsonl' : '.json,.jsonl,.ndjson,.md,.markdown,.txt' + (harness.value === 'OpenClaw' ? ',.html,.htm' : '');
+    file.accept = memory ? '.md,.markdown,.txt,.json,.jsonl' : '.json,.jsonl,.ndjson,.md,.markdown,.txt' + (harness.value === 'OpenClaw' ? ',.html,.htm' : '');
   }
   function showText(container, label, text, complete = false) {
     const detail = document.createElement('details'), summary = document.createElement('summary');
@@ -69,9 +71,9 @@ export function mountWorkImport(root) {
     container.append(detail);
   }
   function syncApply() {
-    apply.disabled = kind.value === 'chat' && !entries.some(entry => entry.check.checked && !entry.done);
+    apply.disabled = memory ? !prepared : !entries.some(entry => entry.check.checked && !entry.done);
   }
-  harness.onchange = kind.onchange = () => reset();
+  harness.onchange = () => reset();
   file.onchange = () => reset(false);
   get('[data-clear]').onclick = () => reset();
   root.addEventListener('work-import-reset', () => reset());
@@ -79,7 +81,6 @@ export function mountWorkImport(root) {
     reset(false);
     const {signal} = controller;
     const chosen = file.files[0];
-    const memory = kind.value === 'memory';
     const mib = memory ? 10 : 8;
     if (!chosen || !chosen.size || chosen.size > mib * 1024 * 1024) {
       status.textContent = 'Select a nonempty export of ' + mib + ' MiB or less.';
@@ -128,6 +129,7 @@ export function mountWorkImport(root) {
     }
   };
   apply.onclick = async () => {
+    if (apply.disabled || apply.hidden) return;
     const {signal} = controller;
     fields.disabled = apply.disabled = true;
     for (const entry of entries) entry.check.disabled = true;
@@ -188,7 +190,9 @@ export function mountWorkImport(root) {
     }
   };
   review.onclick = async () => {
-    try { await openHarnessMemoryReview(batchId,owner); } catch (error) { status.textContent = error.message; }
+    const {signal} = controller;
+    try { await openHarnessMemoryReview(batchId, owner, signal); }
+    catch (error) { if (!signal.aborted) status.textContent = error.message; }
   };
   reset();
 }

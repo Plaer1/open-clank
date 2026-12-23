@@ -9,6 +9,7 @@ import time
 import logging
 import uuid
 from datetime import datetime
+from dataclasses import replace
 from typing import Dict, Any, AsyncGenerator, List, Optional
 
 from fastapi import APIRouter, Request, Response, HTTPException, Form, Query
@@ -633,9 +634,7 @@ async def _revalidate_active_copal_help_context(
             "resourceKind": context.get("resourceKind"),
             "resourceId": resource_id,
         }
-        # TreeHouse lessons are part of the published state rather than a
-        # document. Validate their parent state without treating a lesson id
-        # as a document path or a write capability.
+        # Only published topic identifiers are valid TreeHouse context.
         if context["surface"] == "treehouse":
             try:
                 result = await read_copal(
@@ -643,9 +642,14 @@ async def _revalidate_active_copal_help_context(
                     owner=owner,
                     bridge=bridge,
                 )
-                state = ((result or {}).get("data") or {}).get("state") or {}
-                activities = (state.get("activities") or {}) if isinstance(state, dict) else {}
-                return resource_id in activities, resource_id
+                topics = result["data"]
+                target = topics["aliases"].get(resource_id, resource_id)
+                return any(
+                    target == category["id"] or any(
+                        target == group["id"] or any(target == topic["id"] for topic in group["topics"])
+                        for group in category["groups"]
+                    ) for category in topics["categories"]
+                ), target
             except Exception:
                 return False, None
         try:
@@ -1335,6 +1339,9 @@ def setup_chat_routes(
     skills_manager=None,
 ) -> APIRouter:
     router = APIRouter(tags=["chat"])
+    from routes.vibe_check_routes import install as install_review_routes
+
+    install_review_routes(router, _verify_session_owner, session_manager)
 
     def _model_option_view(session_id: str, request: Request):
         _verify_session_owner(request, session_id)
@@ -1461,6 +1468,9 @@ def setup_chat_routes(
     from src.openclank.browser_followups import BrowserFollowups
     followups = BrowserFollowups(chat_stream, _verify_session_owner, session_manager)
     followups.install(router)
+    lifecycle_context = getattr(session_manager, 'lifecycle_context', None)
+    if lifecycle_context is not None:
+        lifecycle_context.browser_followups = followups
 
     async def _chat_stream(request: Request) -> StreamingResponse:
         # This handler is entered inside the middleware's account admission.
@@ -1480,13 +1490,18 @@ def setup_chat_routes(
                 raise HTTPException(403, 'Connector turn unavailable')
         _channel_guard = None
         if getattr(request.state, 'api_token', False) and getattr(request.state, 'api_token_client_kind', None) == 'channel':
-            from src.openclank.channels.turn_guard import ChannelTurnGuard
+            from dataclasses import replace
+            from src.openclank.channels.turn_guard import ChannelTurnGuard, current_channel_turn
             _channel_owner = effective_user(request)
             _auth = getattr(request.app.state, 'auth_manager', None)
             _account = _auth.account_id(_channel_owner) if _auth and _channel_owner else None
             try:
+                _claimed = current_channel_turn.get()
+                if (type(_claimed) is not ChannelTurnGuard or _claimed.owner != _channel_owner
+                        or _claimed.account != _account):
+                    raise PermissionError("Channel event origin unavailable")
                 _current = request.app.state.capture_original_credential(request, _channel_owner, _account)
-                _channel_guard = ChannelTurnGuard(_channel_owner, _account, _current)
+                _channel_guard = replace(_claimed, credential_current=_current)
                 _channel_guard.assert_current()
             except Exception as exc:
                 raise HTTPException(403, 'Channel credential unavailable') from exc
@@ -1510,7 +1525,8 @@ def setup_chat_routes(
                 raise HTTPException(503, {"code": "native_foreground_startup_unavailable",
                                           "message": native_status["error"]})
         _input_owner = (_connector_guard.owner if _connector_guard is not None else
-                        _tui_guard.owner if _tui_guard is not None else getattr(request.state, 'current_user', None))
+                        _tui_guard.owner if _tui_guard is not None else
+                        _channel_guard.owner if _channel_guard is not None else getattr(request.state, 'current_user', None))
         _input_account = None
         from src.openclank.account_request_barrier import _current_admission
         _input_admission = _current_admission.get()
@@ -1704,6 +1720,9 @@ def setup_chat_routes(
             if _tui_guard is not None and (session != _tui_guard.session_id or owner != _tui_guard.owner
                     or incognito or compare_mode or _tui_guard.current() is not True):
                 raise HTTPException(403, 'Original TUI turn changed')
+            if _channel_guard is not None and (session != _channel_guard.session or owner != _channel_guard.owner
+                    or incognito or compare_mode):
+                raise HTTPException(403, "Original channel turn changed")
             if schedule is not None and (schedule.chat != session or owner != schedule.owner or chat_mode != "chat"
                                      or incognito or compare_mode or not schedule.current()):
                 raise HTTPException(403, "Scheduled Chat destination changed")
@@ -1863,8 +1882,10 @@ def setup_chat_routes(
         # message metadata by build_chat_context; a session ID is never used
         # as an operation ID because sessions contain many independent roots.
         root_operation_id = (_connector_guard.root_id if _connector_guard is not None else
-                             _tui_guard.root_id if _tui_guard is not None else browser_root or f"root_{uuid.uuid4().hex}")
+                             _tui_guard.root_id if _tui_guard is not None else
+                             _channel_guard.root_id if _channel_guard is not None else browser_root or f"root_{uuid.uuid4().hex}")
         _style_turn = None
+        _review_prior = {}
         if not incognito and _input_account and _input_owner == owner:
             # Capture the canonical row once for this root, under its original named account.
             from src.default_persona import capture_style_turn
@@ -1872,7 +1893,8 @@ def setup_chat_routes(
                 _style_row = _style_db.query(DBSession).filter(DBSession.id == session, DBSession.owner == owner).first()
                 if _style_row is None:
                     raise HTTPException(409, 'Chat style is unavailable')
-                _style_turn = capture_style_turn(owner=owner, account_id=_input_account, chat_id=session,
+                _review_prior = (_style_row.mimo_state or {}).get("guided_review_v1") or {}
+            _style_turn = capture_style_turn(owner=owner, account_id=_input_account, chat_id=session,
                     root_operation_id=root_operation_id, mode=_style_row.response_style, revision=_style_row.response_style_revision)
 
         # Check for research_pending BEFORE mode persist overwrites it
@@ -1897,6 +1919,57 @@ def setup_chat_routes(
         if buddy_help and image_generation_session:
             raise HTTPException(400, "Buddy needs a chat model to explain this.")
         no_memory = bool(buddy_help) or str(form_data.get("no_memory") or (body or {}).get("no_memory") or (body or {}).get("noMemory") or "").lower() == "true"
+        _turn_memory_prefs = _load_prefs_for_user(owner) or {}
+        review_turn = None
+        review_active = False
+        temporary_review = sess if incognito else None
+        review_workspace = "" if incognito else selected_workspace_id or ""
+        if incognito:
+            _review_prior = getattr(sess, "guided_review_v1", None) or {}
+        if ((browser_root or (incognito and not compare_mode)) and _input_account and _input_owner == owner
+                and _original_credential_current and not buddy_help and not workspace_rejected
+                and not request.headers.get("X-OpenClank-Replayed-Input")
+                and not any((_connector_guard, _channel_guard, _tui_guard, schedule))
+                and isinstance(message, str)):
+            from src.openclank import treehouse_tutor, vibe_check
+
+            course_request = treehouse_tutor.parse_request(message)
+            vibe_enabled = not incognito
+            review_running = _review_prior.get("status") in vibe_check.RUNNING
+            revision_header = request.headers.get("X-OpenClank-Review-Revision")
+            expected = int(revision_header) if revision_header and re.fullmatch(r"[0-9]{1,15}", revision_header) else None
+            if expected is not None and (not review_running or not (vibe_enabled or _review_prior.get("kind") == "course")):
+                raise HTTPException(409, {"code": "review_conflict", "message": "The review ended before this reply. Check the current chat status."})
+            if (course_request or vibe_check.explicit(message)
+                    or (review_running and _review_prior.get("kind") == "course")
+                    or vibe_enabled and (review_running
+                        or (_turn_memory_prefs.get("vibe_check_suggest") is True and not do_research and not image_generation_session)
+                        or (_turn_memory_prefs.get("vibe_check_phrases") is True and vibe_check.phrase_topic(message)))):
+                if image_generation_session:
+                    raise HTTPException(409, {"code": "review_conflict", "message": "Choose a chat model for this review."})
+                review_prefs = {} if incognito else _turn_memory_prefs
+                if do_research:
+                    review_prefs = {**review_prefs, "vibe_check_suggest": False}
+                try:
+                    review_turn = vibe_check.prepare(
+                        chat=session, owner=owner, account=_input_account, workspace=review_workspace,
+                        root=root_operation_id, text=message, prefs=review_prefs,
+                        current=_original_credential_current, expected=expected, course_request=course_request,
+                        course_workspace=(active_copal_context or {}).get("workspace") or "default",
+                        temporary=temporary_review,
+                    )
+                except vibe_check.ReviewConflict as exc:
+                    raise HTTPException(409, {"code": "review_conflict", "message": str(exc)}) from exc
+                review_active = bool(review_turn and review_turn.active)
+                if review_active:
+                    do_research = False
+                    use_web = False
+                    use_rag = False
+                    no_memory = True
+                    _explicit_web_intent = False
+                    _explicit_browser_intent = False
+                    _tool_intent = None
+                    approved_plan = None
         turn_policy_snapshot = normalize_turn_policy_snapshot({
             "version": 1,
             "mode": chat_mode,
@@ -1933,7 +2006,6 @@ def setup_chat_routes(
                     TargetAuthority(auth_manager=_seed_auth,supervisor=_seed_pool).resolve,_seed_account), timeout=0.05)
             except Exception:
                 _seed_account = _seed_target = _seed_pool = None
-        _turn_memory_prefs = _load_prefs_for_user(owner) or {}
         memory_read_allowed = _agent_memory_read_allowed(
             _turn_memory_prefs,
             incognito=incognito,
@@ -1942,12 +2014,12 @@ def setup_chat_routes(
         pre_context_tool_policy = build_effective_tool_policy(
             last_user_message=message,
         )
-        allow_tool_preprocessing = not buddy_help and not incognito and not pre_context_tool_policy.block_all_tool_calls and _connector_guard is None and _channel_guard is None
+        allow_tool_preprocessing = not review_active and not buddy_help and not incognito and not pre_context_tool_policy.block_all_tool_calls and _connector_guard is None and _channel_guard is None
 
         if (_connector_guard is not None or _channel_guard is not None) and memory_manager.process_inline_memory_command(message)[0]:
             raise HTTPException(409, 'Inline memory commands are unavailable for this external turn')
         memory_response = None
-        if not pre_context_tool_policy.blocks("manage_memory"):
+        if not review_active and not pre_context_tool_policy.blocks("manage_memory"):
             is_memory_cmd, _ = memory_manager.process_inline_memory_command(message)
             if is_memory_cmd:
                 from src.auth_helpers import require_privilege
@@ -2057,7 +2129,7 @@ def setup_chat_routes(
             disabled_tools.update(BROWSER_TOOL_NAMES)
 
         _nonmode_policy = build_effective_tool_policy(disabled_tools=disabled_tools, last_user_message=message)
-        _theme_status_only = bool(not buddy_help and (chat_mode in ('plan','chat') or compare_mode) and not incognito
+        _theme_status_only = bool(not review_active and not buddy_help and (chat_mode in ('plan','chat') or compare_mode) and not incognito
             and not _nonmode_policy.block_all_tool_calls and not _nonmode_policy.blocks('theme_emoji_assets'))
         _theme_native_resolution = resolve_turn_policy(turn_policy_snapshot, disabled_tools=disabled_tools,
             last_user_message=message, memory_read_allowed=memory_read_allowed, theme_status_only=True) if _theme_status_only else None
@@ -2069,6 +2141,9 @@ def setup_chat_routes(
         )
         allowed_tools = [] if buddy_help else (set(policy_resolution.allowed_tools) if policy_resolution.allowed_tools is not None else None)
         tool_policy = policy_resolution.policy
+        if review_active:
+            allowed_tools = []
+            tool_policy = replace(tool_policy, block_all_tool_calls=True, disable_mcp=True, mode="guide_only")
         disabled_tools = tool_policy.all_disabled_names()
         research_blocked_by_policy = bool(
             tool_policy.blocks("trigger_research")
@@ -2128,7 +2203,7 @@ def setup_chat_routes(
                         # the explicit signal. We just log the mismatch and
                         # re-bind the doc to the current session so future
                         # turns find it via the session-fallback path too.
-                        if doc_session and doc_session != session:
+                        if not review_active and doc_session and doc_session != session:
                             logger.info(
                                 "[doc-inject] cross-session active_doc_id %s (was session %s, now %s) — accepting and rebinding",
                                 active_doc_id, doc_session, session,
@@ -2193,12 +2268,12 @@ def setup_chat_routes(
             (body or {}).get("native_guarded_foreground") is True
             if body is not None else form_data.get("native_guarded_foreground") == "true"
         )
-        _native_file_requested = (
+        _native_file_requested = not review_active and (
             (body or {}).get("native_files_read") is True
             if body is not None
             else form_data.get("native_files_read") == "true"
         )
-        _native_question_requested = (
+        _native_question_requested = not review_active and (
             (body or {}).get("native_manual_question") is True
             if body is not None else form_data.get("native_manual_question") == "true"
         )
@@ -2206,11 +2281,11 @@ def setup_chat_routes(
 
         # Choose the guarded secondary before admission. Specialized requests
         # keep their explicit policy contracts; a native failure is terminal.
-        copal_intent = bool(active_copal_context or active_copal_help_context) or bool(re.search(
+        copal_intent = not review_active and (bool(active_copal_context or active_copal_help_context) or bool(re.search(
             r"\b(?:copal|timeline|wiki|galaxy|graph|mind|bases?|treehouse|meatbag tasks)\b",
             str(message or ""),
             re.IGNORECASE,
-        ))
+        )))
         tool_free = (allowed_tools is not None and not allowed_tools) or (
             model_target.capabilities.get("tools") is False or tool_policy.block_all_tool_calls
             or (chat_mode == "chat" and model_target.capabilities.get("tools") is None)
@@ -2257,7 +2332,7 @@ def setup_chat_routes(
         ordinary_native = bool(
             (client_turn_id or require_native_chat) and regular_native_mode and model_target.transport == "acp"
             and (tool_free or native_tool_names or guarded_o08_candidate)
-            and (chat_mode != "plan" or guarded_o08_candidate)
+            and (chat_mode != "plan" or guarded_o08_candidate or review_active)
             and _input_owner == owner and _original_credential_current is not None
             and not any((incognito, compare_mode, do_research, effective_do_research,
                          approved_plan and chat_mode != "agent", _connector_guard, _tui_guard,
@@ -2494,7 +2569,7 @@ def setup_chat_routes(
             # Skills index only ships when the model can actually call
             # manage_skills (agent mode). In plain chat or incognito the
             # index would be useless / unwanted noise.
-            agent_mode=(chat_mode == "agent"),
+            agent_mode=(chat_mode == "agent" and not review_active),
             allow_tool_preprocessing=allow_tool_preprocessing,
             structured_resources=model_target.transport == "acp",
             native_document_mode=native_document_mode,
@@ -2522,7 +2597,8 @@ def setup_chat_routes(
         _effective_mode = 'research' if effective_do_research else chat_mode
         set_session_mode(session, _effective_mode)
 
-        _bind_run_admission = bool(not compare_mode and (_native_plain_run or _native_file_read or _connector_guard is not None or _tui_guard is not None or (
+        _bind_run_admission = bool(not compare_mode and (_native_plain_run or _native_file_read or _connector_guard is not None or _tui_guard is not None
+            or _channel_guard is not None or (
             _provider_policy_admission is not None and _original_credential_current is not None
             and model_target.transport == 'acp' and not incognito and not do_research
             and not getattr(sess, 'provider_grant_id', None) and model_request_options is not None
@@ -2866,6 +2942,16 @@ def setup_chat_routes(
                 _insert_acp_resource_context(messages, "approved plan", approved_plan,
                                              native_context=foreground_context)
 
+            if review_turn:
+                review_prefs = _load_prefs_for_user(_user) or {}
+                if review_active and not vibe_check.still_current(
+                        review_turn, chat=session, owner=_user, account=_input_account,
+                        workspace=review_workspace, current=_original_credential_current, temporary=temporary_review):
+                    raise HTTPException(409, "The review changed before this round.")
+                if (not review_turn.suggestion or review_prefs.get("vibe_check_suggest") is True):
+                    if model_target.transport != "acp":
+                        messages.insert(0, {"role": "system", "content": review_turn.prompt})
+
             # Auto-compact notification
             if ctx.was_compacted:
                 yield f"data: {json.dumps({'type': 'compacted', 'context_length': ctx.context_length, 'observed_at': int(time.time()*1000)})}\n\n"
@@ -3011,6 +3097,11 @@ def setup_chat_routes(
                 for _ek in ("image_url", "image_id", "image_prompt", "image_model", "image_size", "image_quality"):
                     if _img_result.get(_ek):
                         _ev[_ek] = _img_result[_ek]
+                if _channel_guard is not None:
+                    from src.openclank.channels.bridge import GENERATED_IMAGE
+                    _channel_image = _img_result.get("image_url")
+                    if isinstance(_channel_image, str) and GENERATED_IMAGE.fullmatch(_channel_image):
+                        _channel_guard.images.append(_channel_image)
                 save_assistant_response(
                     sess,
                     session_manager,
@@ -3019,6 +3110,7 @@ def setup_chat_routes(
                     {"model": sess.model},
                     tool_events=[_ev],
                     incognito=incognito,
+                    **({"channel_guard": _channel_guard} if _channel_guard is not None and "error" not in _img_result else {}),
                 )
                 yield f'data: {json.dumps({"type": "metrics", "data": {"total_time": 0}})}\n\n'
                 yield "data: [DONE]\n\n"
@@ -3053,22 +3145,12 @@ def setup_chat_routes(
                         _max_rounds = _DEFAULT_ROUNDS
                     _max_rounds = max(1, min(_max_rounds, 200))
 
-                    _forced_tools = intent_tools or None
+                    # Intent is a hint for legacy tool selection. Native turns already have
+                    # a policy-filtered roster. A word like "click" cannot require browser
+                    # control or abort an already accepted turn when that tool is unavailable.
+                    _forced_tools = None if _native_plain_run else (intent_tools or None)
                     if copal_intent and not _native_plain_run:
                         _forced_tools = set(_forced_tools or ()) | {"read_copal"}
-                    if _native_plain_run and _forced_tools:
-                        # The exact Host-approved roster already owns this native turn's tool availability.
-                        qualified = (guarded_o08.known_tools | guarded_o08.host_tools.keys() | guarded_o08.mcp_tools.keys()
-                                     if guarded_o08 is not None else set(native_tool_names))
-                        requested = _forced_tools if _explicit_web_intent else _forced_tools - WEB_TOOL_NAMES
-                        unavailable = {name for name in requested if name not in qualified
-                                       and not (name == "web_fetch" and "webfetch" in qualified)
-                                       and not (name == "web_search" and ctx.web_lookup_prepared)}
-                        if unavailable:
-                            raise HTTPException(409, {"code": "native_chat_intent_tools_unavailable",
-                                "message": "Native Chat cannot supply the requested tools: " + ", ".join(sorted(unavailable))})
-                        _forced_tools = None
-
                     # Approval remains the plan owner's revision/digest decision.
                     # The admitted workflow owns artifact creation separately.
                     if approved_plan and workspace:
@@ -3163,6 +3245,8 @@ def setup_chat_routes(
                         if (_native_browser_root == getattr(request.state, 'browser_claim_root', None)
                                 and getattr(request.state, 'fresh_browser_runtime', None) is not None):
                             _agent_envelope["_private_fresh_browser_runtime"] = request.state.fresh_browser_runtime
+                    if review_turn and (not review_turn.suggestion or review_prefs.get("vibe_check_suggest") is True):
+                        vibe_check.apply_guidance(_agent_envelope, review_turn)
                     if buddy_help:
                         _agent_envelope["system_prompt"] = buddy_system_prompt
                         _agent_envelope["interaction_policy"] = "guide_only"
@@ -3245,6 +3329,12 @@ def setup_chat_routes(
                     if not turn_cwd and _native_plain_run:
                         from src.openclank.mimo_supervisor import personal_chat_directory
                         turn_cwd = str(personal_chat_directory(_user))
+                    if model_target.transport == "acp" and ctx.preset.system_prompt:
+                        # ACP carries the original persona in the authoritative envelope,
+                        # including when turn-specific guidance or style extends it.
+                        messages = [item for item in messages if not (
+                            item.get("role") == "system" and item.get("content") == ctx.preset.system_prompt
+                        )]
                     _chunk_source = stream_agent_target(
                         model_target,
                         messages,
@@ -3316,11 +3406,17 @@ def setup_chat_routes(
                                             "id": data.get("id") or raw.get("toolCallId") or raw.get("tool_call_id"),
                                             "round": max(1, _agent_rounds or 1),
                                             "tool": data.get("tool") or raw.get("title") or "tool",
-                                            "command": json.dumps(raw_input, ensure_ascii=False) if raw_input else "",
+                                            "command": data.get("action_description") or (
+                                                json.dumps(raw_input, ensure_ascii=False) if raw_input else ""
+                                            ),
                                             "output": data.get("output") or "",
-                                            "exit_code": 0 if data.get("status") == "completed" else 1,
+                                            "exit_code": data.get(
+                                                "exit_code", 0 if data.get("status") == "completed" else 1,
+                                            ),
                                             "structured": raw,
                                         }
+                                        if isinstance(data.get("action_description"), str):
+                                            event["action_description"] = data["action_description"]
                                         # This field is attached by the Host callback/event owner;
                                         # imported rows are never trusted by the Files resolver.
                                         if isinstance(data.get("resourceResult"), dict):
@@ -3333,7 +3429,12 @@ def setup_chat_routes(
                                                 }
                                                 break
                                         _agent_tool_events.append(event)
-                                    elif data.get("type") == "ask_user":
+                                    elif data.get("type") in ("permission_request", "ask_user") and _channel_guard is not None:
+                                        try:
+                                            await _channel_guard.notice()
+                                        except Exception:
+                                            logger.debug("Channel request notice unavailable")
+                                    if data.get("type") == "ask_user":
                                         _agent_tool_events.append({
                                             "id": data.get("id") or (data.get("data") or {}).get("id"),
                                             "round": max(1, _agent_rounds or 1),
@@ -3467,9 +3568,21 @@ def setup_chat_routes(
                                     tool_events=_agent_tool_events or None,
                                     incognito=incognito,
                                     **({"native_reply": native_reply} if native_reply is not None else {}),
+                                    **({"channel_guard": _channel_guard} if _channel_guard is not None
+                                        and not _metrics_to_save.get("stopped") and not _metrics_to_save.get("error") else {}),
                                 )
                                 _terminal_saved = bool(_saved_id)
                                 _user_body_candidate = None
+                                if (_saved_id or temporary_review is not None) and review_turn and not _metrics_to_save.get("stopped"):
+                                    try:
+                                        vibe_check.complete(
+                                            review_turn, chat=session, owner=_user, account=_input_account,
+                                            workspace=review_workspace, text=full_response, temporary=temporary_review,
+                                            current=_original_credential_current, prefs=_load_prefs_for_user(_user) or {},
+                                        )
+                                    except Exception as exc:
+                                        logger.warning("Guided review could not record its completed round: %s", type(exc).__name__)
+                                        yield f'data: {json.dumps({"delta": "\n\nThe review could not save this round. Your reply remains in the chat."})}\n\n'
                                 if _saved_id:
                                     if origin_admission is not None and len(_capture_privacy) == 1 and not _capture_privacy[0] and not _metrics_to_save.get("stopped") and not _metrics_to_save.get("error"):
                                         try:
@@ -3779,12 +3892,12 @@ def setup_chat_routes(
             return record["status"], record.get("assistant_id")
         checkpoint = record.get("checkpoint")
         if checkpoint:
-            status, reply = checkpoint["status"], checkpoint["reply"]
+            status, reply, failure = checkpoint["status"], checkpoint["reply"], checkpoint.get("error")
         else:
             from src.openclank.foreground_admission import native_foreground_supervisor
 
             supervisor = native_foreground_supervisor(request.app.state)
-            status, reply = await native_browser_recovery.passive_status(
+            status, reply, failure = await native_browser_recovery.passive_status(
                 supervisor, session_id, owner, root, record, current=current,
             )
         if not current():
@@ -3799,7 +3912,14 @@ def setup_chat_routes(
         if fresh != record or status in {"pending", "unknown"}:
             return ("unknown" if fresh != record else status), None
         if status == "error":
-            reply = "\n\n".join(filter(None, [reply, "The native turn failed."]))
+            failure = dict(failure or {})
+            if not failure.get("error"):
+                code = failure.get("code")
+                failure["error"] = (
+                    f"The agent stopped ({code}). The saved event has no further details." if code else
+                    "The agent stopped before finishing. No error details were saved for this turn."
+                )
+            reply = "\n\n".join(filter(None, [reply, failure["error"]]))
         if reply or status == "stopped":
             if not native_browser_recovery.at_transcript_tail(session_id, owner, root):
                 return "unknown", None
@@ -3812,7 +3932,8 @@ def setup_chat_routes(
                 if status == "stopped":
                     metrics["stopped"] = True
                 if status == "error":
-                    metrics["error"] = {"error": "The native turn failed."}
+                    metrics["error"] = failure
+                    metrics["agent_status"] = "error"
                 native_reply = native_browser_recovery.NativeBrowserReply(owner, root, status, current, recovered=True)
                 saved = save_assistant_response(sess, session_manager, session_id, reply, metrics, native_reply=native_reply)
             except (ArchiveUnavailableError, SessionNotFoundError, KeyError, RuntimeError, SQLAlchemyError, ValueError):
@@ -3883,6 +4004,7 @@ def setup_chat_routes(
 
     @router.post("/api/chat/stop/{session_id}")
     async def chat_stop(request: Request, session_id: str) -> Dict[str, Any]:
+        from src import bg_jobs
         from src.openclank.foreground_admission import native_foreground_supervisor
         from src.openclank.mapped_chat_workers import mapped_chat_workers
 
@@ -3902,9 +4024,39 @@ def setup_chat_routes(
             # Eviction after completion doesn't change the target. A new run does.
             return latest is run or latest is None
 
+        ready = asyncio.Event()
+        waits_checked = False
+        waits_cancelled = 0
+        root = run.root_operation_id if run and not workers_only else None
+        auth = getattr(request.app.state, 'auth_manager', None)
+        account = auth.account_id(owner) if auth else None
+
+        async def invalidate_watches(roots):
+            nonlocal waits_checked, waits_cancelled
+            if not current():
+                raise HTTPException(409, "The selected run is no longer current.")
+            if roots:
+                if not account or auth.account_id(owner) != account or auth.username_for_account_id(account) != owner:
+                    raise HTTPException(409, "The chat account changed.")
+                try:
+                    waits_cancelled = await asyncio.to_thread(bg_jobs.invalidate_bound_watches, account_id=account,
+                                                              owner=owner, session_id=session_id, root_operation_ids=roots)
+                except bg_jobs.JobStoreError as exc:
+                    raise HTTPException(503, "Stop could not confirm background waits were cancelled.") from exc
+            waits_checked = True
+            ready.set()
+
+        async def stop_mapped():
+            try:
+                return await mapped_chat_workers(request, session_id, owner, stop=True, current=current,
+                                                 root_operation_id=root, before_stop=invalidate_watches)
+            finally:
+                ready.set()
+
         async def stop_native():
+            await ready.wait()
             cancel = getattr(native_foreground_supervisor(request.app.state), "cancel_active_turn", None)
-            if not callable(cancel) or not current():
+            if not waits_checked or not callable(cancel) or not current():
                 return False
             if workers_only:
                 return await cancel(session_id, owner=owner, workers_only=True)
@@ -3917,13 +4069,12 @@ def setup_chat_routes(
                 # can close when the pinned main stream is interrupted.
                 native, mapped = await asyncio.wait_for(asyncio.gather(
                     stop_native(),
-                    mapped_chat_workers(request, session_id, owner, stop=True, current=current,
-                                        root_operation_id=run.root_operation_id if run and run.status == "running" and not workers_only else None),
+                    stop_mapped(),
                     return_exceptions=True), timeout=8)
             except asyncio.TimeoutError as exc:
                 raise HTTPException(503, "Worker cancellation timed out. Check activity and retry.") from exc
             finally:
-                if run and not workers_only:
+                if run and not workers_only and waits_checked:
                     main = agent_runs.stop(session_id, expected_run_id=run.run_id)
                     try:
                         settled = await asyncio.wait_for(asyncio.shield(run.settled), timeout=4)
@@ -3931,6 +4082,13 @@ def setup_chat_routes(
                         raise HTTPException(503, "Main turn cleanup timed out. Check activity and retry.") from exc
                     if not settled:
                         raise HTTPException(503, "Main turn cleanup could not be confirmed. Check activity and retry.")
+                    # A worker failure must not strand a confirmed pre-dispatch main stop.
+                    if (expected == run.run_id == run.root_operation_id
+                            and run.client_turn_id and run.status == "stopped"):
+                        await asyncio.to_thread(
+                            native_browser_recovery.settle_browser_stop_before_dispatch, session_id, owner,
+                            run.run_id, marker=run.client_turn_id, current=current,
+                        )
             for result in (native, mapped):
                 if isinstance(result, HTTPException):
                     raise result
@@ -3939,7 +4097,7 @@ def setup_chat_routes(
                 if isinstance(result, Exception):
                     logger.warning("Chat worker cancellation could not be confirmed", exc_info=result)
                     raise HTTPException(503, "Stop could not confirm all workers had stopped. Check activity and retry.")
-            return {"stopped": bool(main or native or mapped), "run_id": run.run_id if run else None}
+            return {"stopped": bool(main or native or mapped or waits_cancelled), "run_id": run.run_id if run else None}
 
     # ------------------------------------------------------------------ #
     # POST /api/session/{session_id}/permission — resolve a pending mimo
@@ -3991,15 +4149,16 @@ def setup_chat_routes(
         session_id: str,
         request_id: str = Form(...),
         option_id: str = Form(...),
-        secret: str = Form(""),
     ) -> Dict[str, Any]:
+        if getattr(request.state, "api_token_client_kind", None) == "channel":
+            raise HTTPException(403, "Respond to this request in Open Clank")
         _verify_session_owner(request, session_id)
         if option_id not in ("once", "chat", "workspace", "always", "reject"):
             raise HTTPException(400, "option_id must be once|chat|workspace|always|reject")
         owner = effective_user(request) or ""
         if request_id.startswith("native_perm_"):
             supervisor, current = browser_native_interaction(request, owner)
-            if option_id not in ("once", "always", "reject") or secret or supervisor is None:
+            if option_id not in ("once", "always", "reject") or supervisor is None:
                 raise HTTPException(409, "permission request stale, foreign, or already answered")
             handler = supervisor.native_permission_handler_for(owner)
             if handler is None or not await handler.resolve(
@@ -4008,23 +4167,9 @@ def setup_chat_routes(
                 raise HTTPException(409, "permission request stale, foreign, or already answered")
             return {"ok": True}
         if request_id.startswith("sudo_perm_"):
-            # Sudo credential prompts are a native-shell concern: the secret is
-            # handed straight to shell_policy's single-use stash and never
-            # touches the supervisor, the grant store, logs, or the response.
-            if option_id not in ("once", "reject"):
-                raise HTTPException(400, "sudo password requests accept once|reject")
-            from src.shell_policy import resolve_sudo_password
+            from src.shell_policy import SHELL_ELEVATION_UNAVAILABLE
 
-            resolved = resolve_sudo_password(
-                request_id,
-                option_id,
-                secret=secret,
-                owner=owner,
-                session_id=session_id,
-            )
-            if not resolved:
-                raise HTTPException(409, "permission request is stale, foreign, or already answered")
-            return {"ok": True}
+            raise HTTPException(410, SHELL_ELEVATION_UNAVAILABLE)
         sup = getattr(request.app.state, "mimo_supervisor", None)
         if sup and hasattr(sup, "permission_handler_for"):
             handler = sup.permission_handler_for(

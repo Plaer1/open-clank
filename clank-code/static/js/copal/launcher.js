@@ -6,7 +6,7 @@ export function createCopalLauncher({
   refreshJournalPolicy, openEditorManual,
 }) {
   const ENTRY_VIS_KEY = 'copal_entry_visibility';
-  const COPAL_LAUNCHER_IDS = ['journal', 'notes', 'files', 'timeline', 'treehouse', 'clankshop', 'achievements', 'todo', 'calendar'];
+  const COPAL_LAUNCHER_IDS = ['journal', 'notes', 'images', 'files', 'timeline', 'treehouse', 'clankshop', 'achievements', 'todo', 'calendar'];
   let visibility = null;
   let visibilityError = null;
   let visibilityLoad = null;
@@ -102,6 +102,11 @@ export function createCopalLauncher({
     document.querySelectorAll('[data-copal-view]').forEach((link) => link.addEventListener('click', (event) => { event.preventDefault();
       const view = link.dataset.copalView;
       void open(view, true, {textLanding:view === 'notes'}); }, options));
+    document.querySelectorAll('[data-copal-launcher="images"]').forEach(link => link.addEventListener('click', event => {
+      if (link.tagName === 'A' && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+      event.preventDefault();
+      void open('notes', true, {imageLanding:true});
+    }, options));
     document.querySelectorAll('[data-copal-launcher="code"], [data-copal-launcher="files"]').forEach((link) => link.addEventListener('click', (event) => {
       if (link.tagName === 'A') return;
       event.preventDefault(); window.location.href = link.dataset.copalLauncher === 'code' ? '/code' : appletPath('files');

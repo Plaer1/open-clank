@@ -10,6 +10,7 @@ from src.openclank.theme_emoji_assets import (
     get_google_catalog,
     get_kitchen_catalog_text,
     get_packaged_asset,
+    get_packaged_batch,
 )
 
 router = APIRouter(prefix="/api/theme-emoji", tags=["theme-emoji"])
@@ -64,6 +65,24 @@ async def google_catalog():
         return JSONResponse(await asyncio.to_thread(get_google_catalog), headers=_CATALOG_HEADERS)
     except _ERRORS as error:
         raise _unavailable() from error
+
+
+@router.get("/batch")
+async def batch(ids: str):
+    # Sparse scenes sample across the whole catalogue. Send just the selected
+    # transparent sprites, without unrelated atlas cells or base64 expansion.
+    if len(ids) > 3072:
+        raise HTTPException(status_code=413, detail="Emoji batch too large")
+    try:
+        data = await asyncio.to_thread(get_packaged_batch, ids.split(","))
+    except KeyError as error:
+        raise HTTPException(status_code=404, detail="Invalid or unavailable emoji selection") from error
+    except OverflowError as error:
+        raise HTTPException(status_code=413, detail="Emoji batch too large") from error
+    except _ERRORS as error:
+        raise _unavailable() from error
+    return Response(data, media_type="application/vnd.openclank.emoji-batch",
+                    headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
 
 async def _image(asset_id: str, kind: str, request: Request):

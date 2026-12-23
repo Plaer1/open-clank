@@ -18,7 +18,7 @@ PLAN_UPDATE_DESCRIPTOR = {
     },
 }
 
-_ROOT_WORKFLOW_ROLES = ("metaplan", "ledger", "concern", "slice")
+_ROOT_WORKFLOW_ROLES = ("metaplan", "ledger", "concern", "slice", "decision")
 _WORKFLOW_REVISION = r"^sha256:[a-f0-9]{64}:(0|[1-9][0-9]*)$"
 _WORKFLOW_OPERATION = r"^workflowop_[a-f0-9]{64}$"
 WORKFLOW_ARTIFACT_DESCRIPTOR = {
@@ -59,7 +59,11 @@ def workflow_tool_descriptor(*, delegated_role=None):
                                    "name": {"type": "null"}, "expectedRevision": {"type": "null"},
                                    "text": {"type": "string", "minLength": 1, "maxLength": 512}}}
         return {**descriptor,
-                "description": descriptor["description"] + " Write one question for the owner in the chat Homework section using role homework, name null and expectedRevision null.",
+                "description": descriptor["description"] + " Write one question for the owner in the chat Homework section using role homework, name null and expectedRevision null. "
+                "For an approved assigned slice, role decision (name null) appends to its ledger. Read the revision first. "
+                "Write JSON with slice, criterion, kind, change, reason, followUpTaskID, supersedes and reconstructed. "
+                "Kinds are deferral, shortcut, redeferral, correction, supersession, scope_request and check_skipped. "
+                "Use an existing open task for a deferral or shortcut. Use null for absent references and false for a contemporaneous report.",
                 "parameters": {**descriptor["parameters"], "oneOf": [*operations, question]}}
     return {**descriptor, "description": f"Read, write or check the admitted workflow {delegated_role} artifact.",
             "parameters": {**descriptor["parameters"], "oneOf": [
@@ -169,6 +173,51 @@ class NativeWorkspacePlanWriter:
             return None
         return self._snapshot_revision(plan)
 
+    async def planned_scope(self, path, current):
+        """Re-read only the approved metaplan and assigned canonical slice."""
+        from src.openclank.files_facade import ProviderContext
+        from src.openclank.transcript_projection import get_mimo_state
+        from src.openclank.workflow_checks import approved_scope, requirements
+        from src.openclank.workflow_memory_links import read_current_member
+        from src.openclank.workspace_policy_service import resolve_owned_workspace
+
+        plan = get_mimo_state(self.chat, owner=self.owner).get("plan_state") or {}
+        entries = requirements(plan)
+        if not entries:
+            return None
+        scope = approved_scope(plan, self.account, self.workspace_id)
+        name = path.rsplit("/", 1)[-1].removesuffix(".md")
+        if scope is None or name not in entries:
+            raise ValueError("Approved workflow assignment unavailable")
+        state = self.state
+        auth, repository = state.auth_manager, state.files_policy_repository
+        factory = state.files_facade_factory
+        generation = repository.generation()
+        context = ProviderContext(self.account, self.owner, generation, bool(auth.is_admin(self.owner)), self.workspace_id)
+        facade = factory(SimpleNamespace(app=SimpleNamespace(state=state)), context)
+        selected = resolve_owned_workspace(repository, workspace_id=self.workspace_id, owner_username=self.owner,
+                    auth_manager=auth, purpose="agent_workspace", observation_only=True)
+        members = plan["artifact_association"]["members"]
+        keys = ("metaplan", "slice:" + name)
+
+        async def valid():
+            latest = get_mimo_state(self.chat, owner=self.owner).get("plan_state") or {}
+            latest_members = (latest.get("artifact_association") or {}).get("members") or {}
+            return (current() is True and selected.path == self.workspace and state.files_policy_repository is repository
+                    and state.auth_manager is auth and state.files_facade_factory is factory and repository.generation() == generation
+                    and auth.account_id(self.owner) == self.account and auth.username_for_account_id(self.account) == self.owner
+                    and approved_scope(latest, self.account, self.workspace_id) == scope
+                    and all(latest_members.get(key) == members[key] for key in keys))
+
+        if members["slice:" + name].get("relative_path") != path:
+            raise ValueError("Approved workflow slice changed")
+        for key in keys:
+            await read_current_member(host=facade._providers["host"], facade=facade, files=context, root=self.workspace,
+                                      member=members[key], current=valid, max_bytes=24 * 1024)
+        if not await valid():
+            raise ValueError("Approved workflow plan changed")
+        return plan, scope
+
     async def invoke(self, arguments, identity, current, *, retain_authority=None, task_ref=None, message_id=None,
                      checkpoint_source=None, checkpoint_revision=None, checkpoint_plan=None):
         from jsonschema import Draft7Validator
@@ -188,7 +237,10 @@ class NativeWorkspacePlanWriter:
             task = ["openclank.workflow.task-ref.v1", task_ref["sessionID"], task_ref["taskID"], task_ref["assignmentEventID"]]
             name = "task-" + hashlib.sha256(json.dumps(task, separators=(",", ":")).encode()).hexdigest()
         try:
-            if role != "homework":
+            if role == "decision":
+                if name is not None:
+                    return None
+            elif role != "homework":
                 validate_workflow_member_name(role, name)
         except ValueError:
             return None
@@ -338,6 +390,19 @@ class NativeWorkspacePlanWriter:
             association = initial.get("artifact_association") or {}
             member = (association.get("members") or {}).get("metaplan") or {}
             expected_revision = member.get("revision")
+        artifact_arguments = dict(facade=facade, context=context, chat_id=self.chat, workspace_root=self.workspace,
+            subject={"kind": "root_operation", "ref": identity["rootOperationID"]}, role=role, name=name,
+            operation_id=operation_id, text=text, expected_revision=expected_revision, status=operation == "status",
+            current=current_scope, current_sync=current_sync, history_identity=history_identity,
+            writer_session_id=identity["sessionID"], client_factory=client_factory, history_root_id=root["root_id"],
+            history_root_path=root["root"], initial_plan_allowed=role == "metaplan",
+            writer_identity=identity, expected_plan=expected, read=operation == "read", task_ref=task_ref)
+        if role == "decision":
+            from src.openclank.foreground_admission import native_foreground_supervisor
+            from src.openclank.workflow_artifact_set import apply_decision
+
+            return await apply_decision(request=artifact_arguments, operation=operation, identity=identity,
+                                        supervisor=native_foreground_supervisor(state))
         progress_source = None
         if task_ref is not None and operation == "write":
             from src.openclank.workflow_contributions import record_progress
@@ -350,13 +415,7 @@ class NativeWorkspacePlanWriter:
                                 task_ref=task_ref, source=progress_source, operation=operation_id, current=current_sync)
             except (KeyError, RuntimeError, ValueError):
                 return unavailable
-        result = await apply(facade=facade, context=context, chat_id=self.chat, workspace_root=self.workspace,
-            subject={"kind": "root_operation", "ref": identity["rootOperationID"]}, role=role, name=name,
-            operation_id=operation_id, text=text, expected_revision=expected_revision, status=operation == "status",
-            current=current_scope, current_sync=current_sync, history_identity=history_identity,
-            writer_session_id=identity["sessionID"], client_factory=client_factory, history_root_id=root["root_id"],
-            history_root_path=root["root"], initial_plan_allowed=role == "metaplan",
-            writer_identity=identity, expected_plan=expected, read=operation == "read", task_ref=task_ref)
+        result = await apply(**artifact_arguments)
         if await current_scope():
             if progress_source is not None:
                 try:
@@ -383,6 +442,14 @@ class NativeWorkspacePlanWriter:
                                     **identity, "operationID": operation_id, "artifactSetID": association["artifact_set_id"],
                                     "planRevision": plan["revision"], "planDigest": plan["digest"],
                                     "role": role, "name": name, "revision": result["revision"]}
+                    if role == "concern" and "openclank-workflow-v1" in plan.get("plan", ""):
+                        from src.openclank.workflow_checks import remember_output
+                        try:
+                            remember_output(owner=self.owner, workspace=self.workspace_id, selector=selector,
+                                            current=current_sync)
+                        except (KeyError, RuntimeError, ValueError):
+                            # Advisory verification can remain unavailable after the Files write settles.
+                            pass
                 retain_authority(current_scope, selector)
             return result
         return {"state": "unknown", "operationID": operation_id} if operation == "write" else unavailable

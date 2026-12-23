@@ -1,1 +1,0 @@
-If the other player cooperates, defecting earns 5 instead of 3. If the other defects, defecting earns 1 instead of 0. That holds for either player, so defection is strictly dominant. Both defecting is an equilibrium worth 2 points together. Both cooperating would earn 6 together.

@@ -90,7 +90,7 @@ async function loadDefaultPersona() {
   } catch (e) { /* factory fallbacks apply */ }
 }
 
-function _defaultPersonaName() { return (defaultPersona && defaultPersona.name) || 'Open Clank'; }
+function _defaultPersonaName() { return defaultPersona?.name || 'clank'; }
 function _defaultPersonaPrompt() { return (defaultPersona && defaultPersona.system_prompt) || ''; }
 
 // Branding follows the GLOBAL default persona only (e's ruling: the
@@ -632,22 +632,6 @@ export async function loadPresets(showError) {
     presets = await res.json();
 
     const custom = presets.custom;
-    if (custom && custom.enabled === undefined) {
-      const legacyPrompt = "You are a helpful, balanced assistant. Match your response style to the user's needs.";
-      if (
-        custom.name === 'Custom'
-        && !custom.character_name
-        && custom.system_prompt === legacyPrompt
-      ) {
-        custom.enabled = false;
-        custom.system_prompt = '';
-        custom.temperature = 1.0;
-        custom.max_tokens = 0;
-        custom.inject_prefix = custom.inject_prefix || '';
-        custom.inject_suffix = custom.inject_suffix || '';
-      }
-    }
-
     // Auto-activate custom preset if enabled and has content
     if (custom && custom.enabled !== false && (custom.character_name || custom.system_prompt)) {
       selectedPreset = 'custom';

@@ -30,8 +30,7 @@ def test_treehouse_media_resolves_with_provenance_and_file_integrity():
     import hashlib
     from src.openclank.official_docs_assets import ASSETS
     from src.openclank.official_docs_content import ARTICLE_ASSETS
-    active = ARTICLE_ASSETS["openclank-docs-treehouse"]
-    assert active
+    active = ARTICLE_ASSETS.get("openclank-docs-treehouse", ())
     body = article_by_id("openclank-docs-treehouse")["body"]
     for asset_id in active:
         asset = ASSETS[asset_id]
@@ -46,13 +45,12 @@ def test_treehouse_media_resolves_with_provenance_and_file_integrity():
             assert provenance.get("source_digest") or provenance.get("source")
         assert next(item["url"] for item in asset["variants"] if item["role"] == "image") in body
 
-    readme = (Path(__file__).resolve().parents[2] / "README.md").read_text()
-    assert any(
-        item["url"].lstrip("/") in readme
-        for asset_id in active
-        for item in ASSETS[asset_id]["variants"]
-        if item["role"] in {"image", "image-960"}
-    ), "the README illustration must resolve to a current handbook asset"
+    # The topic list has no course screenshots. Keep validating the files and
+    # provenance of any new illustration when one is attached to this guide.
+    assert "/static/docs/media/treehouse-" not in body
+    assert "/static/docs/media/manual-treehouse-" not in body
+    if not active:
+        assert "/static/docs/media/" not in body
     for asset_id in active:
         asset = ASSETS[asset_id]
         for item in asset["masters"] + asset["variants"]:
@@ -62,47 +60,42 @@ def test_treehouse_media_resolves_with_provenance_and_file_integrity():
     assert 'treehouse-player-20261007' not in body
 
 
-def test_four_root_guidance_distinguishes_draft_submission_and_practical_evidence():
+def test_topic_search_and_achievements_match_the_shipped_guide():
     body = article_by_id("openclank-docs-treehouse")["body"]
-    intro = body.split("## Explore a Quest", 1)[0]
-    for name in ("Programming", "Games", "AI", "Open Clank"):
-        assert name in intro
-    assert "all-global reset includes the three" not in body
-    for control in ("Save draft", "Submit response", "Save attempt", "I achieved the stated outcome", "Previous answer"):
-        assert f"**{control}**" in body
-    assert "blocked or failed attempt stays pending" in body
-    assert "Self-reported work keeps that status until reviewed or verified" in body
-    assert "earlier three-Main-Quest source candidate" not in body
+    topics, awards = body.split("## Achievements")
+    assert "[TreeHouse](clank://treehouse)" in topics
+    for name in ("Programming", "Games", "AI", "Open Clank", "**All topics**"):
+        assert name in topics
+    for action in ("search", "Expand a topic", "Clear the search"):
+        assert action in topics
+    for label in ("**Copal → Achievements**", "**Settings → Advanced → Achievements**",
+                  "first launch", "first chat reply", "first saved theme", "first file saved", "once per account"):
+        assert label in awards
+    for retired in ("Explore Quests", "Save draft", "Submit response", "Completion evidence",
+                    "Save attempt", "Recheck shared quests", "Search learning"):
+        assert retired not in body
 
 
-def test_storage_activation_guidance_is_separate_from_retiring_edited_defaults():
+def test_topic_list_upgrade_preserves_old_learning_records_without_activation():
     from pathlib import Path
-    import subprocess
-    import sys
-    body = article_by_id("openclank-docs-treehouse")["body"]
     guide = Path("docs/upgrading.md").read_text()
-    assert "Recheck shared quests" in body and "private learning stays available" in body
-    assert "docs/upgrading.md" in body
-    assert "schema-only activation" in guide
-    assert "both pristine and edited\nrecognized defaults" in guide
-    assert "revokes/deactivates their grants" in guide
-    assert "only recognized pristine defaults" not in guide
-    assert "not preserved as active courses" in guide
-    for mode in ("preview", "apply", "verify", "restore"):
-        assert f"scripts/activate_treehouse_storage.py {mode} --db" in guide
-    assert "--writers-stopped" in guide and "does not stop processes" in guide
-    assert "availability.status: ready" in guide and "outputDigest" in guide
-    help_text = subprocess.run([sys.executable, "scripts/activate_treehouse_storage.py", "--help"], capture_output=True, text=True, check=True).stdout
-    for flag in ("--db", "--operation-id", "--preview", "--backup", "--receipt", "--output", "--writers-stopped"):
-        assert flag in help_text and flag in guide
+    section = guide.split("## TreeHouse catalogue and old defaults")[1].split("## ")[0]
+    instructions = " ".join(section.split())
+    assert "Existing courses, drafts and progress stay on disk" in instructions
+    assert "TREEHOUSE_REPOSITORY_PATH" in instructions
+    assert "requires no course migration, activation or retirement command" in instructions
+    assert "Retired awards stay out of the count and notifications" in instructions
+    for retired in ("activate_treehouse_storage.py", "retire_treehouse_defaults.py"):
+        assert retired not in instructions
 
 
-def test_current_learner_discovery_and_solo_navigation_guidance():
-    body = article_by_id("openclank-docs-treehouse")["body"]
-    for label in ("Explore Quests", "Connected lessons", "Skills", "Library → Search learning", "Records",
-                  "Copal → Achievements", "Completion evidence", "How to earn it", "Author → Open source"):
-        assert f"**{label}**" in body
-    for obsolete in ("Explore topics", "Explore subject", "Resume subject", "Reset this subject", "Discuss & board"):
-        assert obsolete not in body
-    assert "Eligible courses offer completion records" in body
-    assert "Course sharing uses separate grants" in body
+def test_released_manual_translations_use_topics_and_keep_the_launcher_link():
+    from pathlib import Path
+    catalogs = Path("static/i18n")
+    locales = json.loads((catalogs / "registry.json").read_text())["released_locales"]
+    for locale in locales:
+        messages = json.loads((catalogs / f"{locale}.json").read_text())
+        body = messages["docs.openclank-docs-treehouse.body"]
+        assert "[TreeHouse](clank://treehouse)" in body, locale
+        assert "Copal" in body and "Orb" in body, locale
+        assert "/static/docs/media/treehouse-" not in body, locale

@@ -31,6 +31,25 @@ def _line_counts(observed):
     return {"added": len(after) - shared, "removed": len(before) - shared}
 
 
+def _review_context(scope, origin, current):
+    from src.agent_tools.filesystem_tools import FileApprovalAuthority, current_file_approval
+
+    approval = FileApprovalAuthority(scope.owner, scope.account, scope.chat, scope.workspace_id,
+                                    tuple(origin.items()), current)
+
+    async def progress(payload):
+        data = payload.get("data", {})
+        pending = current_file_approval(data.get("request_id"), owner=scope.owner, session_id=scope.chat,
+                                        account_id=scope.account)
+        if pending is None or pending.authority is not approval:
+            raise ValueError("Files approval unavailable")
+        await scope._progress(payload, current)
+
+    return {"owner": scope.owner, "session_id": scope.chat, "workspace": scope.workspace,
+            "authority_workspace_id": scope.workspace_id, "file_approval_authority": approval,
+            "progress_cb": progress, "interaction_policy": getattr(scope, "interaction_policy", "interactive")}
+
+
 async def write_or_edit(scope, tool, arguments, *, origin, digest, repository, generation, current, source_current_sync):
     factory = getattr(scope.state, "files_facade_factory", None)
     history = getattr(scope.state, "history_supervisor", None)
@@ -73,6 +92,15 @@ async def write_or_edit(scope, tool, arguments, *, origin, digest, repository, g
             account=scope.account, workspace=receipt_scope, origin=origin, invocation_digest=digest, path=path,
             expected=observed["expected"], content=observed["content"],
         )
+    from src.agent_tools.filesystem_tools import _require_file_approval
+
+    category = "file_create" if create else "file_edit" if action == "edit" else "file_overwrite"
+    try:
+        await _require_file_approval(category, ctx=_review_context(scope, origin, authorized),
+            owner=scope.owner, workspace=workspace, source=path, source_fingerprint=request_digest,
+            legacy_prompt=False)
+    except PermissionError as error:
+        return {"error": str(error), "exit_code": 1}
     loop = asyncio.get_running_loop()
     live = True
     if not await authorized():
@@ -138,25 +166,12 @@ async def write_or_edit(scope, tool, arguments, *, origin, digest, repository, g
 
 
 async def manage_files(scope, arguments, *, origin, current):
-    from src.agent_tools.filesystem_tools import FileApprovalAuthority, ManageFilesTool, current_file_approval
+    from src.agent_tools.filesystem_tools import ManageFilesTool
     from src.tool_execution import _active_workspace
 
     if arguments["action"] == "restore":
         return {"error": "Restore from the Files trash so the Host can bind the exact retained entry.", "exit_code": 1}
-    approval = FileApprovalAuthority(scope.owner, scope.account, scope.chat, scope.workspace_id,
-                                    tuple(origin.items()), current)
-
-    async def progress(payload):
-        data = payload.get("data", {})
-        pending = current_file_approval(data.get("request_id"), owner=scope.owner, session_id=scope.chat,
-                                        account_id=scope.account)
-        if pending is None or pending.authority is not approval:
-            raise ValueError("Files approval unavailable")
-        await scope._progress(payload, current)
-
-    context = {"owner": scope.owner, "session_id": scope.chat, "workspace": scope.workspace,
-               "authority_workspace_id": scope.workspace_id, "file_approval_authority": approval,
-               "progress_cb": progress}
+    context = _review_context(scope, origin, current)
     if not await current():
         return None
     token = _active_workspace.set(scope.workspace)

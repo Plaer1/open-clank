@@ -2442,3 +2442,192 @@ def test_typed_attempt_evidence_roundtrip_keeps_cooldown_distinct(provider_store
         health = db.query(ProviderAccountHealth).filter_by(account_id=account.id).one()
         assert row.attempts[-1]["evidence"] == evidence
         assert health.cooldown_until is not None and health.quota_reset_at is None
+
+
+def test_managed_pressure_rejects_retries_then_admits_one_recovery(provider_store):
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from urllib.error import HTTPError
+    from urllib.request import urlopen
+
+    store, _ = provider_store
+    connection = _connection(store)
+    route = _route(store, connection_id=connection.id)
+    first = _account(store, connection_id=connection.id, account_id="overload", sort_order=0, key="one")
+    second = _account(store, connection_id=connection.id, account_id="unaffected", sort_order=10, key="two")
+    for account in (first, second):
+        _entitle(store, account_id=account.id, route_id=route.id)
+    holder = "pwg_" + "a" * 32
+    calls = []
+    statuses = iter([503, 503, 503, 429, 503, 503, 200, 200, 200])
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            status = next(statuses)
+            calls.append(status)
+            self.send_response(status)
+            self.end_headers()
+
+        def log_message(self, *_args):
+            pass
+
+    def bind(root, account=first, now=NOW):
+        return store.bind_account(owner="alice", root_operation_id=root, connection_id=connection.id,
+                                  model_route_id=route.id, inherited_account_id=account.id, now=now)
+
+    def admit(binding, now):
+        return store.lease_credential(owner="alice", holder_id=holder, binding_id=binding.binding_id,
+                                      expected_binding_revision=binding.binding_revision,
+                                      expected_credential_revision=binding.credential_version, now=now)
+
+    def send_and_finish(binding, now):
+        try:
+            with urlopen(url, timeout=2) as response:
+                status = response.status
+        except HTTPError as error:
+            status = error.code
+            error.close()
+        return store.record_account_attempt(
+            owner="alice", binding_id=binding.binding_id, expected_revision=binding.binding_revision,
+            account_id=binding.account_id, outcome="transient" if status >= 400 else "success",
+            evidence=({"version": 1, "kind": "throttle" if status == 429 else "transient", "httpStatus": status}
+                      if status >= 400 else None),
+            pressure_holder_id=holder, now=now,
+        )
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        url = f"http://127.0.0.1:{server.server_port}"
+        try:
+            first_turn = bind("trial-0")
+            for _ in range(3):
+                admit(first_turn, NOW)
+                first_turn = send_and_finish(first_turn, NOW)
+            throttled = bind("soft-throttle")
+            admit(throttled, NOW)
+            assert send_and_finish(throttled, NOW).retry_block is None
+            for root, reason, delay in (("trial-1", "retry_budget", 10_000), ("trial-2", "cooldown", 30_000)):
+                turn = bind(root)
+                admit(turn, NOW)
+                assert send_and_finish(turn, NOW).retry_block == (reason, delay)
+                with pytest.raises(ProviderRevisionConflict):
+                    store.record_account_attempt(
+                        owner="alice", binding_id=turn.binding_id, expected_revision=turn.binding_revision,
+                        account_id=turn.account_id, outcome="transient", pressure_holder_id=holder, now=NOW,
+                    )
+            with pytest.raises(NoEligibleAccount, match="retry after 30000 ms"):
+                admit(bind("blocked"), NOW)
+            unaffected = bind("independent", second)
+            admit(unaffected, NOW)
+            send_and_finish(unaffected, NOW)
+            assert calls == [503, 503, 503, 429, 503, 503, 200]
+
+            recovery = NOW + timedelta(seconds=30)
+            probes = [bind(f"probe-{index}", now=recovery) for index in range(4)]
+
+            def try_probe(probe):
+                try:
+                    admit(probe, recovery)
+                except NoEligibleAccount as error:
+                    assert "recovery in flight" in str(error)
+                    return None
+                return probe
+
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                admitted = [item for item in pool.map(try_probe, probes) if item is not None]
+            assert len(admitted) == 1
+            send_and_finish(admitted[0], recovery)
+            turn = bind("recovered", now=recovery)
+            admit(turn, recovery)
+            send_and_finish(turn, recovery)
+            assert calls == [503, 503, 503, 429, 503, 503, 200, 200, 200]
+        finally:
+            server.shutdown()
+            thread.join(timeout=2)
+
+
+def test_metered_order_preserves_legacy_inheritance_and_incomparable_prices(provider_store, monkeypatch):
+    from routes import prefs_routes
+    from src.openclank.provider_price_order import PREFERENCE
+
+    store, _ = provider_store
+    prefs = {}
+    monkeypatch.setattr(prefs_routes, "_load_for_user", lambda owner: dict(prefs))
+    monkeypatch.setattr(prefs_routes, "_update_for_user", lambda owner, values: prefs.update(values))
+    connection = _connection(store)
+    route = _route(store, connection_id=connection.id)
+    first = _account(store, connection_id=connection.id, account_id="higher", sort_order=0, key="one")
+    second = _account(store, connection_id=connection.id, account_id="lower", sort_order=10, key="two")
+    for account in (first, second):
+        _entitle(store, account_id=account.id, route_id=route.id)
+
+    def price(account, amount, currency="USD"):
+        return store.account_metered_price(
+            owner="alice", account_id=account.id, route_id=route.id, expected_revision=account.revision,
+            value={"currency": currency, "input_per_million": amount,
+                   "output_per_million": amount, "valid_through": "2026-08-10"},
+        )
+
+    def choose(root, **kwargs):
+        return store.bind_account(owner="alice", root_operation_id=root, connection_id=connection.id,
+                                  model_route_id=route.id, **kwargs).account_id
+
+    price(first, "5")
+    price(second, "1")
+    assert [choose(f"legacy-{i}") for i in range(2)] == [first.id, second.id]
+    prefs[PREFERENCE] = True
+    assert [choose(f"priced-{i}") for i in range(2)] == [second.id, second.id]
+    assert choose("inherited", inherited_account_id=first.id) == first.id
+    grant = store.create_share_grant(
+        owner="alice", recipient="bob", connection_id=connection.id,
+        account_selector=AccountSelector.explicit([first.id, second.id]),
+        model_selector=ModelSelector.explicit([route.id]),
+    )
+    assert [store.bind_account(
+        owner="bob", root_operation_id=f"shared-{i}", connection_id=connection.id,
+        model_route_id=route.id, grant_id=grant.id,
+    ).account_id for i in range(2)] == [first.id, second.id]
+
+    for index in range(5):
+        turn = store.bind_account(
+            owner="alice", root_operation_id=f"outage-{index}", connection_id=connection.id,
+            model_route_id=route.id, inherited_account_id=second.id,
+        )
+        store.lease_credential(owner="alice", holder_id="owner", binding_id=turn.binding_id,
+                               expected_credential_revision=turn.credential_version)
+        store.record_account_attempt(
+            owner="alice", binding_id=turn.binding_id, expected_revision=turn.binding_revision,
+            account_id=turn.account_id, outcome="transient", pressure_holder_id="owner",
+            evidence={"version": 1, "kind": "transient", "httpStatus": 503},
+        )
+    assert choose("outage") == first.id
+    recovered = NOW + timedelta(seconds=30)
+    price(second, "1", "EUR")
+    assert set(choose(f"mixed-{i}", now=recovered) for i in range(2)) == {first.id, second.id}
+    price(second, "1")
+    expired = NOW + timedelta(days=3)
+    assert set(choose(f"stale-{i}", now=expired) for i in range(2)) == {first.id, second.id}
+    price(second, "5")
+    assert set(choose(f"tied-{i}", now=recovered) for i in range(2)) == {first.id, second.id}
+    connection = store.get_connection(owner="alice", connection_id=connection.id)
+    store.update_connection(
+        owner="alice", connection_id=connection.id, expected_revision=connection.revision,
+        account_pool_policy={"version": 1, "mode": "pinned", "account_id": first.id, "same_model_fallback": False},
+    )
+    price(second, "1")
+    assert choose("pinned", now=recovered) == first.id
+
+    shared = store.bind_account(owner="bob", root_operation_id="revoked-during-backoff", connection_id=connection.id,
+                                model_route_id=route.id, grant_id=grant.id)
+    store.lease_credential(owner="bob", holder_id="recipient", binding_id=shared.binding_id,
+                           expected_credential_revision=shared.credential_version)
+    retry = store.record_account_attempt(
+        owner="bob", binding_id=shared.binding_id, expected_revision=shared.binding_revision,
+        account_id=shared.account_id, outcome="transient", pressure_holder_id="recipient",
+        evidence={"version": 1, "kind": "transient", "httpStatus": 503},
+    )
+    assert retry.retry_block is None
+    store.revoke_share_grant(owner="alice", grant_id=grant.id, expected_revision=grant.revision)
+    with pytest.raises(ShareDenied, match="share grant is unavailable"):
+        store.lease_credential(owner="bob", holder_id="recipient", binding_id=retry.binding_id,
+                               expected_credential_revision=retry.credential_version)

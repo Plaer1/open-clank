@@ -3559,9 +3559,15 @@ def setup_memory_routes(
     from routes.memory.markdown_export import register_markdown_export
     register_markdown_export(router, require_human=_require_human_candidate_review, capture_context=_paired_review_context,
                              owned=_owned, provider=memory_provider, as_record=_provider_record)
+    from routes.memory.health import register_memory_health
+    register_memory_health(router, require_human=_require_human_candidate_review,
+                           capture_context=_paired_review_context, owned=_owned, provider=memory_provider)
     from routes.memory.explorer import register_memory_explorer
     register_memory_explorer(router, require_human=_require_human_candidate_review, capture_context=_paired_review_context,
                              owned=_owned, provider=memory_provider)
+    from routes.memory.visual_recall import register_visual_recall
+    register_visual_recall(router, require_human=_require_human_candidate_review, capture_context=_paired_review_context,
+                           owned=_owned, media_store=_media_store, provider=memory_provider)
     from routes.memory.native_ops_read import register_native_ops_read
     register_native_ops_read(router, require_human=_require_human_candidate_review, capture_context=_paired_review_context,
                              owned=_owned, provider=memory_provider)

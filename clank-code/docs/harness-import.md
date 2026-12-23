@@ -1,6 +1,6 @@
 # Import work and memories
 
-Open **Settings → Import work & memories**. Choose the harness, the kind of import, and a file from your computer. Preview it and confirm the entries you want under the current Open Clank account.
+Open **Settings → Integrations → Import work** for conversations or **Settings → Memery → Import memory** for memory notes. Choose the harness and a file from your computer, then preview the file before confirming the import under your account.
 
 ## Conversations
 

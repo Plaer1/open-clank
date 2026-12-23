@@ -29,6 +29,13 @@ def _has_unbound_history(db, chat, state, current_turn_id: str | None) -> bool:
     if _history_owned(state.get(_STATE_KEY)):
         return False
     prior = db.query(ChatMessage.id).filter(ChatMessage.session_id == chat.id)
+    stopped_roots = [
+        root for root, record in (state.get("native_browser_v1") or {}).items()
+        if isinstance(record, dict) and record.get("status") == "stopped"
+        and record.get("stopped_before_dispatch") is True
+    ]
+    if stopped_roots:
+        prior = prior.filter((~ChatMessage.id.in_(stopped_roots)) | (ChatMessage.role != "user"))
     if current_turn_id:
         # Ingress has already persisted the current user row. Ignore only its
         # exact ID and role, never an arbitrary last message or caller history.
@@ -52,6 +59,39 @@ def native_history_owned(*, owner: str, session_id: str) -> bool:
     with SessionLocal() as db:
         chat = db.query(Session).filter_by(id=session_id, owner=owner).first()
         return chat is not None and _history_owned((chat.mimo_state or {}).get(_STATE_KEY))
+
+
+def native_bound_completion_source(*, owner, account, chat, workspace_id, workspace, root, terminal=True):
+    """Return the exact saved native root binding if it still owns this chat."""
+    from core.database import Session, SessionLocal
+
+    with SessionLocal() as db:
+        session = db.query(Session).filter_by(id=chat, owner=owner, archived=False).first()
+        return bound_source_engine(session, account=account, workspace_id=workspace_id,
+                                   workspace=workspace, root=root, terminal=terminal)
+
+
+def bound_source_engine(session, *, account, workspace_id, workspace, root, terminal=True):
+    """Validate the source against a session already held in a host transaction."""
+    if session is None or session.workspace_id != workspace_id:
+        return None
+    state = session.mimo_state or {}
+    if state.get('directory_retired_by') or state.get('managed_binding') or session.mimo_session_id:
+        return None
+    native = state.get(_STATE_KEY) or {}
+    binding = native.get('binding') or {}
+    source = (native.get('turns') or {}).get(root) or {}
+    engine_id = binding.get('engine_session_id')
+    if (type(engine_id) is not str or not engine_id or binding.get('workspace_id') != workspace_id
+            or binding.get('workspace_directory') != workspace or source.get('account_id') != account
+            or source.get('engine_session_id') != engine_id or source.get('workspace_id') != workspace_id):
+        return None
+    if terminal:
+        if source.get('state') != 'terminal_observed' or (source.get('terminal') or {}).get('status') != 'completed':
+            return None
+    elif source.get('state') != 'submitted':
+        return None
+    return engine_id
 
 
 def native_history_source_boundary(*, owner: str, account: str, session_id: str, expected_binding: dict,

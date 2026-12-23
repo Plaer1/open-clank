@@ -25,7 +25,7 @@ from services.stats.quality import QualityError, capability, project_quality
 from services.stats.trends import TrendError, project_trends
 from services.stats.query import _install_progress_handler, StatsQueryError
 from services.stats.query import admitted_events, parse_scope
-from services.stats.tool_evidence import load_evidence, quality_events
+from services.stats.tool_evidence import load_evidence, quality_events, review_history
 from services.stats.privacy import identity_handle
 
 _ANALYSIS_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="stats-analysis")
@@ -106,7 +106,8 @@ class DatabaseStatsAnalysisLoader:
                 truncated = True
             truncated = truncated or ordinary["coverage"].get("state") == "partial"
             return events, {"covered": len(events), "total": len(events) + int(truncated),
-                            "truncated": truncated, "ordinary_evidence": ordinary["coverage"]}
+                            "truncated": truncated, "ordinary_evidence": ordinary["coverage"],
+                            "review": review_history(owner, ordinary["facts"])}
         finally:
             if raw is not None:
                 raw.set_progress_handler(None, 0)
@@ -215,6 +216,8 @@ def setup_stats_analysis_routes(*, allow_test_owner_state: bool = False) -> APIR
                 internal_events = [dict(event, owner=owner) if isinstance(event, Mapping) and "owner" not in event else event for event in events]
                 result = project_quality(internal_events, owner=owner, coverage=coverage,
                                          cancel_event=cancel_event, deadline=deadline)
+                if isinstance(loader, DatabaseStatsAnalysisLoader):
+                    result["review"] = coverage.get("review", {})
                 if isinstance(coverage, Mapping):
                     result["coverage"]["truncated"] = bool(coverage.get("truncated"))
                 if isinstance(coverage, Mapping) and coverage.get("truncated"):

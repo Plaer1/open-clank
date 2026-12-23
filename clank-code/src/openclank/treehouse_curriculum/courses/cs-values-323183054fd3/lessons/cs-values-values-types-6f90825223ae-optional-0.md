@@ -1,1 +1,0 @@
-The expression `4 + 2` adds integers and gives integer 6. The expression `"4" + "2"` joins strings and gives the string "42". Converting "4" to an integer first makes `int("4") + 2` give integer 6. The text "pear" cannot be read as an integer, so Python raises ValueError unless the program handles it.

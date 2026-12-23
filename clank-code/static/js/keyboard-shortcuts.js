@@ -6,7 +6,7 @@ import { IS_MAC, isAltGrEvent } from './platform.js';
 import { activeEditorFilesPane, foregroundToolWindow } from './editor/filesPaneContext.js';
 
 const _defaultKeybinds = {
-  search: 'ctrl+k', toggle_sidebar: 'ctrl+alt+b', new_session: 'ctrl+alt+n',
+  search: 'ctrl+k', magic_box: 'f2', toggle_sidebar: 'ctrl+alt+b', new_session: 'ctrl+alt+n',
   fav_session: 'ctrl+alt+f', delete_session: 'ctrl+alt+d',
   cancel: 'escape', tts: 'alt+shift+t',
   incognito: 'ctrl+alt+i', settings: 'ctrl+,', focus_input: 'ctrl+/',
@@ -140,13 +140,18 @@ export function initKeyboardShortcuts(modules) {
   document.addEventListener('keydown', (e) => {
     const kb = window._odysseusKeybinds;
 
-    if (_matchesCombo(e, kb.search)) {
+    if (_matchesCombo(e, kb.search) || _matchesCombo(e, kb.magic_box)) {
+      if (e.defaultPrevented || e.isComposing || e.repeat || e.keyCode === 229 ||
+          document.querySelector('.shortcut-key.listening, dialog:modal:not(#search-overlay)')) return;
+      // Preserve native rename and editor-local shortcuts.
+      if (e.key === 'F2' && e.target.closest?.('input:not(#search-input), textarea:not(#message), [contenteditable=true], .cm-editor, .files-shell, [role=tree], [role=treeitem]')) return;
       e.preventDefault();
       if (searchChatModule) {
         searchChatModule.isOpen() ? searchChatModule.closeSearch() : searchChatModule.openSearch();
       }
       return;
     }
+    if (searchChatModule?.isOpen()) return;
     if (_matchesCombo(e, kb.toggle_sidebar)) {
       e.preventDefault();
       var sb = document.getElementById('sidebar');

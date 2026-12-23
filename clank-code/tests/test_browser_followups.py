@@ -49,6 +49,8 @@ async def test_disconnected_fifo(tmp_path, monkeypatch, serve):
     from src.openclank import native_turn_state
     engine = create_engine("sqlite:///" + str(tmp_path / "profile.db"))
     database.Session.__table__.create(engine)
+    database.BrowserTurnReceipt.__table__.create(engine)
+    database.ChatMessage.__table__.create(engine)
     sessions = sessionmaker(engine)
     monkeypatch.setattr(database, "SessionLocal", sessions)
     with engine.begin() as conn:
@@ -100,6 +102,19 @@ async def test_disconnected_fifo(tmp_path, monkeypatch, serve):
                 second_started.set()
                 await second_released.wait()
             if marker == revoked:
+                from src.openclank import native_browser_recovery as recovery
+                root = agent_runs.get_run("chat").run_id
+                with sessions.begin() as db:
+                    db.add(database.BrowserTurnReceipt(session_id="chat", marker=marker, request_hash="a"*64, root_id=root))
+                    db.add(database.ChatMessage(id=root, session_id="chat", role="user", content="fail",
+                        meta_data=json.dumps({"root_operation_id":root,"client_turn_id":marker})))
+                    db.add(database.ChatMessage(id="reply", session_id="chat", role="assistant", content="private",
+                        meta_data=json.dumps({"error":{"error":"The skill reference is missing.", "raw":"private"}})))
+                assert recovery.claim("chat", "alice", root, account="account1")
+                assert recovery.bind("chat", "alice", root, {"username": "alice", "subject_id": "account1", "auth_generation": 1},
+                                     SimpleNamespace(session_id="chat", SerializeToString=lambda: b"binding"), b"x"*16, 0)
+                with sessions.begin() as db:
+                    recovery.NativeBrowserReply("alice", root, "error", lambda: True).settle(db, db.get(database.Session, "chat"), "reply")
                 failed.set()
                 yield "event: error\ndata: {}\n\n"
             yield "data: [DONE]\n\n"
@@ -158,6 +173,17 @@ async def test_disconnected_fifo(tmp_path, monkeypatch, serve):
         await asyncio.wait_for(failed.wait(),3)
         if service.jobs.get("chat"):
             await service.jobs["chat"]
+        failure = next(r for r in (await restored.get(url)).json()["receipts"] if r["requestID"] == revoked)
+        assert failure["failureReason"] == "The skill reference is missing.", failure
+        for chat, owner, account, run in [
+            ("other", "alice", "account1", None), ("chat", "bob", "account1", None),
+            ("chat", "alice", "account2", None), ("chat", "alice", "account1", "another-run")
+        ]:
+            assert queue._saved_turn(chat, owner, account, revoked, run) is None
+        with engine.begin() as conn:
+            conn.exec_driver_sql("UPDATE browser_followups SET state='running', epoch='old' WHERE marker=?", (revoked,))
+        replayed = next(r for r in (await restored.get(url)).json()["receipts"] if r["requestID"] == revoked)
+        assert replayed == failure
         old = str(uuid.uuid4())
         with engine.begin() as conn:
             payload = dict(ask(old,"restart"),modelOptions=None,workspaceId="",routeId="route")

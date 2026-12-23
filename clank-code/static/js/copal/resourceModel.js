@@ -92,7 +92,12 @@ export function normalizeResourceHandle(value = {}) {
 }
 
 export function cloneEnvelope(value) {
-  if (value === undefined) return undefined;
+  if (value == null || typeof value !== 'object') return value;
+  // Text is immutable. Only mutable envelope fields need a fresh copy.
+  if (!Array.isArray(value) && typeof value.text === 'string') {
+    const { text, ...fields } = value;
+    return { ...cloneEnvelope(fields), text };
+  }
   if (typeof structuredClone === 'function') return structuredClone(value);
   return JSON.parse(JSON.stringify(value));
 }

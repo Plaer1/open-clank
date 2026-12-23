@@ -1,4 +1,5 @@
 // Clanker Emoji Drift: theme emoji artwork drifting across the viewport.
+import { backgroundRandom } from './shared.js';
 import { preloadThemeEmojiAssets } from '../../themeEmojiAssets.js';
 import { invalidateBackground } from '../background-canvas.js';
 import { nativeDriftSprite, releaseNativeSprites } from '../drift-sprites.js';
@@ -68,8 +69,8 @@ function ensureDriftEmojiAssets(scene, count, size, controls, time, width, heigh
     pool.entries[index] = asset.id;
     const insetX = Math.min(width / 2, shard.driftHalfWidth || 32);
     const insetY = Math.min(height / 2, shard.driftHalfHeight || 32);
-    shard.x = insetX + Math.random() * (width - insetX * 2);
-    shard.y = insetY + Math.random() * (height - insetY * 2);
+    shard.x = insetX + backgroundRandom() * (width - insetX * 2);
+    shard.y = insetY + backgroundRandom() * (height - insetY * 2);
     shard.renderX = shard.x;
     shard.renderY = shard.y;
     shard.driftDeparted = false;
@@ -88,7 +89,7 @@ function ensureDriftEmojiAssets(scene, count, size, controls, time, width, heigh
   let id = null;
   const santa = pool.santa.length && santaDriftSlot(index) ? pool.santa : null;
   for (let attempt = 0; attempt < 24; attempt += 1) {
-    const candidate = santa ? santa[Math.floor(Math.random() * santa.length)] : pickThemeEmojiAssetId(pool.refreshPool);
+    const candidate = santa ? santa[Math.floor(backgroundRandom() * santa.length)] : pickThemeEmojiAssetId(pool.refreshPool);
     if (candidate && !assigned.has(candidate)) { id = candidate; break; }
   }
   if (!id) {
@@ -149,7 +150,7 @@ export function create() {
         if (!artwork) shard.nativeEmojiFadeAt = null;
         const nativeAlpha = !artwork ? 1 : reduced || shard.nativeEmojiFadeAt == null
           ? 0 : Math.max(0, 1 - (now - shard.nativeEmojiFadeAt) / 220);
-        const native = previewSlot && nativeAlpha > 0 ? nativeDriftSprite(scene.nativeSprites, index) : null;
+        const native = previewSlot && nativeAlpha > 0 ? nativeDriftSprite(scene.nativeSprites, index / previewStride) : null;
         const asset = artwork || native;
         if (!asset?.image || !asset.width || !asset.height) continue;
         const moving = !reduced && !scene.driftResizePending && controls.driftSpeed > 0;

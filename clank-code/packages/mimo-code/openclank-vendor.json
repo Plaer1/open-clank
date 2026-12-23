@@ -65,13 +65,13 @@
     "id": "https://openclank.dev/contracts/managed-provider/v2",
     "version": 2,
     "repository_path": "contracts/openclank/managed-provider-v2.schema.json",
-    "sha256": "f1283e6c5b3de80772d884c106a8e15433b9f4be3a20edff7d051d0b826ffa97"
+    "sha256": "86108b8726ceb5ae77f576dfe8ca921d4c1bc2d88d517d786da3e93ccbf26f8f"
   },
   "build": {
     "contract_version": 1,
     "source_date_epoch": 1795798812,
     "source_hash_algorithm": "openclank-tree-sha256-v1",
-    "source_sha256": "374f40d0dde8d7a1c2cec7016780893def4632e4c9650bd4245f7e00ac4397ba",
+    "source_sha256": "8f28c771a4240d5ffc8c107599dd271488cdf8e7817188d7918533b0d8a3af9f",
     "tier_1_targets": [
       "linux-x64",
       "linux-arm64",

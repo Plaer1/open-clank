@@ -1182,7 +1182,7 @@ export function updateModelPicker() {
     ? selectedCatalogEntry(s.model, s.endpoint_url, s.endpoint_id)
     : selectedCatalogEntry(_pendingChat?.modelId, _pendingChat?.url, _pendingChat?.endpointId);
   if (!currentSessionId) document.dispatchEvent(new Event('openclank:draft-model-updated'));
-  const modelId = selection?.mid;
+  const modelId = selection?.mid || s?.model || _pendingChat?.modelId;
   // Deliberately do not turn the first account-scoped favorite into a default.
   // Favorites are picker organization, not an authoritative route for a new
   // server session. With no session model or pending pick, keep the explicit
@@ -1198,12 +1198,12 @@ export function updateModelPicker() {
     _ensureDefaultPendingChat();
   }
 
-  const displayName = selection ? modelDisplayName(modelId, selection.displayName) : 'Select model';
+  const displayName = modelId ? modelDisplayName(modelId, selection?.displayName) : 'Select model';
   // The header indicator clips long names with ellipsis; show the full model
   // identifier on hover (#1982). No tooltip on the "Select model" placeholder.
   label.toggleAttribute('data-i18n-skip', Boolean(modelId));
   label.title = modelId || '';
-  const logo = modelId ? providerLogo(modelId, selection.providerFamilyId) : null;
+  const logo = modelId ? providerLogo(modelId, selection?.providerFamilyId) : null;
   if (logo) {
     const icon = document.createElement('span');
     icon.className = 'model-picker-logo';

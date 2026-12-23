@@ -95,8 +95,12 @@ export async function nativeActorInput(request: Pick<DriverEnvelope, "owner_subj
       service.pageBySession!({sessionID, limit: op.arguments.limit, after: op.arguments.before})))
     const roster = { items: page.items.filter(workerInChat).map(workerSummary), nextCursor: page.nextCursor ?? null }
     if (op.arguments.before) return roster
-    const tasks = Database.use(db => db.all<{title:string; status:string}>(sql`
-      SELECT substr(summary,1,512) AS title, status FROM task WHERE session_id=${sessionID}
+    const tasks = Database.use(db => db.all<{title:string; status:string; id:string; session_id:string; owner:string | null;
+      cleanup_after:number | null; ended_at:number | null; assignment_event_id:number | null}>(sql`
+      SELECT substr(summary,1,512) AS title, status, id, session_id, owner, cleanup_after, ended_at,
+        (SELECT MAX(event.id) FROM task_event event
+          WHERE event.session_id=task.session_id AND event.task_id=task.id AND event.kind='started') AS assignment_event_id
+      FROM task WHERE session_id=${sessionID}
       ORDER BY last_event_at DESC, id LIMIT 51`))
     const todos = Database.use(db => db.all<{title:string; status:string}>(sql`
       SELECT substr(content,1,512) AS title, status FROM todo WHERE session_id=${sessionID}

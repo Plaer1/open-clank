@@ -1,1 +1,0 @@
-In the original table Bruiser earns more against Guard and Scout earns more against Raider. Raising Scout’s Guard score from 2 to 4 narrows the gap from 4 points to 2, keeping both matchups. Raising it to 8 makes Scout best against both. Players may find one character easier to play, or meet one opponent more often. Check which characters they choose and what they actually score.

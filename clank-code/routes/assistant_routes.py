@@ -143,10 +143,13 @@ def setup_assistant_routes(task_scheduler) -> APIRouter:
                 CrewMember.is_default_assistant == True,  # noqa: E712
             ).first()
             if crew:
-                return crew
+                from src.default_persona import inherits_legacy_assistant_voice
+
+                if not inherits_legacy_assistant_voice(crew):
+                    return crew
         finally:
             db.close()
-        # Seed lazily. This is the same code the startup hook runs for each
+        # Seed or upgrade lazily. This is the same code the startup hook runs for each
         # user — safe to call again, it's idempotent.
         await task_scheduler.ensure_assistant_defaults(owner)
         db = SessionLocal()

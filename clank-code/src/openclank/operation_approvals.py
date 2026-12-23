@@ -87,6 +87,11 @@ class ReadOnlyAuthSnapshot:
         record = self._users.get(str(username or "").strip().lower())
         return bool((record or {}).get("is_admin") is True)
 
+    def routine_review_default(self, username: str) -> bool:
+        record = self._users.get(str(username or "").strip().lower()) or {}
+        version = record.get("review_preference_version")
+        return self.is_admin(username) and type(version) is int and version == 1
+
     def regular_agent_enabled(self, username: str) -> bool:
         from core.auth import regular_agent_access
 

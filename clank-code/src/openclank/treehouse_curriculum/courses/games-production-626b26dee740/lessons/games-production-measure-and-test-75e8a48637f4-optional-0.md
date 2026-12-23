@@ -1,1 +1,0 @@
-For each case, give an action and a result you can observe. Record the build and device used. A frame-time spike can show a performance problem. Learning whether a player understood the rule requires observing play.

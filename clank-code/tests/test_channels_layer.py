@@ -70,6 +70,7 @@ class FakeApp:
 def bridge_for(tmp_path, app=None, clock=None):
     clock = clock or Clock()
     store = make_store(tmp_path, clock); app = app or FakeApp()
+    store.set_owner("owner"); store.set_enabled("fake", True)
     store.set_setting("fake", "endpoint_id", "ep1"); store.set_setting("fake", "model", "m1")      # sessions need an authorized provider route
     client = httpx.AsyncClient(transport=httpx.MockTransport(app.handler), base_url="http://channel.local")
     slept = []

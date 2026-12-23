@@ -243,12 +243,19 @@ export function createDrawBatch() {
           backend.drawGlyphs(glyphRun);
           glyphRun = [];
         };
-        for (const command of glyphCommands) {
+        for (let index = 0; index < glyphCommands.length; index += 1) {
+          const command = glyphCommands[index];
           if (command.type === 'glyph') {
             glyphRun.push(command.value);
             continue;
           }
           flushGlyphRun();
+          if (typeof backend.drawSprites === 'function') {
+            const start = index;
+            while (glyphCommands[index + 1]?.type === 'sprite') index += 1;
+            backend.drawSprites(glyphCommands, start, index + 1);
+            continue;
+          }
           if (typeof backend.drawImage === 'function') {
             const { source, x, y, width, height, alpha, tint } = command;
             if (tint) backend.drawImage(source, x, y, width, height, alpha, null, tint);

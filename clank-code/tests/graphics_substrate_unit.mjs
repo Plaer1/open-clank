@@ -735,6 +735,23 @@ test('canvas2d backend exposes the shared adapter surface and draws without thro
   assert.equal(backend.disposed, true);
 });
 
+test('Canvas2D sprite runs preserve paint order and caller alpha', () => {
+  const canvas = mockCanvas2d();
+  const ctx = canvas.getContext('2d');
+  Object.defineProperty(ctx, 'globalAlpha', { value: .8, writable: true });
+  const draws = [];
+  ctx.drawImage = source => draws.push([source.name, ctx.globalAlpha]);
+  const backend = createCanvas2DBackend({ canvas, limits: DEFAULT_LIMITS });
+  const batch = createDrawBatch();
+  batch.sprite({name:'first'}, 0, 0, 4, 4, .5);
+  batch.sprite({name:'second'}, 1, 1, 4, 4, .25);
+  batch.flush(backend);
+  assert.deepEqual(draws, [['first', .4], ['second', .2]]);
+  assert.equal(ctx.globalAlpha, .8);
+  assert.equal(batch.size, 0);
+  backend.dispose();
+});
+
 test('webgl2 backend: missing context throws so callers can fall back', () => {
   const canvas = mockCanvas2d();
   assert.throws(() => createWebGL2Backend({ canvas }), /webgl2 context unavailable/);

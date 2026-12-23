@@ -1,1 +1,0 @@
-The example is version 1, with 5 coins and room 2. A five-byte file fails the length check. Replacing the last byte with 04 gives the full length but fails the room check. A different version or missing identifying letters would need a different error.

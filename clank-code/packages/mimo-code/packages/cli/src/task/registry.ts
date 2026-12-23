@@ -1,5 +1,6 @@
 import { Context, Effect, Layer } from "effect"
-import { Database, and, eq, isNull, or, gt, type SQL } from "@/storage"
+import { Database, and, eq, isNull, or, gt, sql, type SQL } from "@/storage"
+import { getTableColumns } from "drizzle-orm"
 import { Bus } from "../bus"
 import { Config } from "../config"
 import type { SessionID } from "../session/schema"
@@ -79,7 +80,7 @@ export interface Interface {
   }) => Effect.Effect<Task[]>
 
   /** Bounded live observation ordered by immutable native ID; not a snapshot. */
-  readonly pageBySession?: (input: { session_id: SessionID; limit: number; after?: string }) => Effect.Effect<{ items: Task[]; nextCursor?: string }>
+  readonly pageBySession?: (input: { session_id: SessionID; limit: number; after?: string; include_archived?: boolean }) => Effect.Effect<{ items: Task[]; nextCursor?: string }>
 
   readonly get: (input: { session_id: SessionID; id: string }) => Effect.Effect<Task | undefined>
 
@@ -209,15 +210,23 @@ export const layer: Layer.Layer<Service, never, Bus.Service | Config.Service> = 
       return rows.map(fromTaskRow)
     })
 
-    const pageBySession = Effect.fn("TaskRegistry.pageBySession")(function* (input: { session_id: SessionID; limit: number; after?: string }) {
+    const pageBySession = Effect.fn("TaskRegistry.pageBySession")(function* (input: { session_id: SessionID; limit: number; after?: string; include_archived?: boolean }) {
       if (!Number.isSafeInteger(input.limit) || input.limit < 1 || input.limit > 100) throw new Error("observation page limit is invalid")
       const now = Date.now()
-      const rows = yield* Effect.sync(() => Database.use((db) => db.select().from(TaskTable).where(and(
+      const assignment = input.include_archived ? sql<number | null>`(
+        SELECT MAX(event.id) FROM task_event event
+        WHERE event.session_id = task.session_id AND event.task_id = task.id AND event.kind = 'started'
+      )` : sql<null>`NULL`
+      const rows = yield* Effect.sync(() => Database.use((db) => db.select({
+        ...getTableColumns(TaskTable), assignment_event_id: assignment,
+      }).from(TaskTable).where(and(
         eq(TaskTable.session_id, input.session_id),
         ...(input.after ? [gt(TaskTable.id, input.after)] : []),
-        or(isNull(TaskTable.cleanup_after), gt(TaskTable.cleanup_after, now)),
+        ...(input.include_archived ? [] : [or(isNull(TaskTable.cleanup_after), gt(TaskTable.cleanup_after, now))]),
       )).orderBy(TaskTable.id).limit(input.limit + 1).all()))
-      const items = rows.slice(0, input.limit).map(fromTaskRow)
+      const items = rows.slice(0, input.limit).map(row => ({
+        ...fromTaskRow(row), ...(input.include_archived ? { assignment_event_id: row.assignment_event_id } : {}),
+      }))
       return { items, ...(rows.length > input.limit && items.length ? { nextCursor: items[items.length - 1]!.id } : {}) }
     })
 

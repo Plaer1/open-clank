@@ -7,16 +7,21 @@ from fastapi import HTTPException
 from src.openclank.orchestration_projection import session_http_path
 
 
-async def mapped_chat_workers(request, chat, owner, *, stop=False, current=lambda: True, root_operation_id=None):
+async def mapped_chat_workers(request, chat, owner, *, stop=False, current=lambda: True,
+                              root_operation_id=None, before_stop=None):
     """Return active count on read, or number of confirmed cancellations on Stop."""
     state = request.app.state
     supervisor = getattr(state, "mimo_supervisor", None)
     if getattr(supervisor, "backend_name", None) != "acp":
+        if stop and before_stop is not None:
+            await before_stop({root_operation_id} if root_operation_id else set())
         return 0
     pool = supervisor.owner_lifecycle_pool()
     worker = pool.worker_for_owner(owner)
     bridge = getattr(worker, "_bridge", None)
     if not bridge or bridge._owner != owner or not worker.is_alive():
+        if stop and before_stop is not None:
+            await before_stop({root_operation_id} if root_operation_id else set())
         return 0
     auth = state.auth_manager
     account = auth.account_id(owner)
@@ -41,6 +46,8 @@ async def mapped_chat_workers(request, chat, owner, *, stop=False, current=lambd
                 and entry.get("actorID") != "main"]
 
     if not holder:
+        if stop and before_stop is not None:
+            await before_stop({root_operation_id} if root_operation_id else set())
         return 0
     async with bridge._managed_execution_lock:
         validate()
@@ -52,6 +59,8 @@ async def mapped_chat_workers(request, chat, owner, *, stop=False, current=lambd
             if root_operation_id:
                 roots.add(root_operation_id)
             bridge._stopped_chat_roots.update((holder, chat, root_id) for root_id in roots)
+            if before_stop is not None:
+                await before_stop(roots)
     if not stop or not targets:
         return len(targets)
 

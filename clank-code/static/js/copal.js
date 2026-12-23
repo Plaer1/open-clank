@@ -43,7 +43,7 @@ const state = {
   filter: '', reading: false, saveTimers: new Map(),
   windows: new Map(),
   root: null, content: null, body: null,
-  treehouseSection: 'courses', treehouseLesson: null,
+
   title: null, status: null, search: null, ignoreEventsUntil: 0, documentLoadToken: 0,
   documentWriteVersion:0, documentWriteVersions:new Map(), journalCatalog:null,
   projectedPlanningHead: null, projectingPlanning: null,
@@ -324,13 +324,15 @@ function pendingSourceLoad(planning) {
 
 function updateDocumentViewStatus(view) {
   const mode = view === 'graph' ? getGraphView().mode : null;
-  if (mode === 'code' || mode === 'memery') return;
+  if (mode === 'guide' || mode === 'code' || mode === 'memery') return;
   const planning = view === 'timeline' || mode === 'galaxy';
   const failure = planning ? state.planningLoadError : state.documentLoadError;
   if (failure) {
     setViewStatus(view, `${planning ? 'Planning' : 'Documents'} unavailable · ${failure.message}`, true);
   } else if (planning && state.planning.migrationRequired) {
     setViewStatus(view, 'Saved Timeline notes need explicit workspace migration; source preserved.', true);
+  } else if (view === 'timeline') {
+    setViewStatus(view, '');
   } else if (!['achievements', 'treehouse'].includes(view)) {
     const count = isDocumentGraph(mode) ? state.docs.filter(doc => graphCorpus(doc) === mode).length : state.docs.length;
     setViewStatus(view, `${count} documents`);
@@ -344,10 +346,10 @@ function refreshDocumentSources({ scope, render, watchedDocuments, current }) {
     const active = state.view;
     for (const [view] of visibleViewEntries()) {
       const mode = view === 'graph' ? getGraphView().mode : null;
-      if (mode === 'code' || mode === 'memery') continue;
+      if (mode === 'guide' || mode === 'code' || mode === 'memery') continue;
       if (planning !== (view === 'timeline' || mode === 'galaxy')) continue;
       const hadSnapshot = planning ? state.planningLoaded : state.documentsLoaded;
-      if (result.status === 'fulfilled' || (!hadSnapshot && view === 'graph')) renderView(view);
+      if (result.status === 'fulfilled' || (!hadSnapshot && (view === 'graph' || view === 'timeline'))) renderView(view);
       updateDocumentViewStatus(view);
     }
     activateView(active, { navigation:false });
@@ -434,10 +436,10 @@ export function openResolvedRoute(resolved) {
   }
   const legacyGraph = resolved.view === 'graph' && ['mind', 'galaxy'].includes(resolved.mode);
   const view = resolved.openBases ? 'bases' : legacyGraph ? resolved.mode : resolved.view || 'notes';
-  return open(view, false, { mode:resolved.mode, doc:resolved.doc });
+  return open(view, false, { mode:resolved.mode, doc:resolved.doc, imageLanding:resolved.openImages });
 }
 
-async function open(view = 'notes', push = true, { mode = null, doc = null, focusRail = false, textLanding = false, deferDocumentIndex = false } = {}) {
+async function open(view = 'notes', push = true, { mode = null, doc = null, focusRail = false, textLanding = false, imageLanding = false, deferDocumentIndex = false } = {}) {
   const navigationTicket=++editorNavigationTicket;
   // A launcher can recover an earlier failed /status without using an
   // unscoped preference key. Concurrent opens share the same scope lookup.
@@ -470,15 +472,19 @@ async function open(view = 'notes', push = true, { mode = null, doc = null, focu
   }
   const scope = saveScope();
   const context = ensureViewWindow(view);
-  if (textLanding && view === 'notes') {
+  if ((textLanding || imageLanding) && view === 'notes') {
     context.window.show(document.activeElement);
     const shownTicket = editorNavigationTicket;
     if (!context.noteWorkspace && !state.documentsLoaded) {
       await (pendingDocumentLoad || loadDocuments(false));
     }
     if (!sameSaveScope(scope, saveScope()) || !context.window.visible || shownTicket !== editorNavigationTicket) return;
-    notesFeature.openViewTab('text');
-    if (push) updateAppletRoute('notes');
+    if (imageLanding) {
+      try {
+        if (!notesFeature.focusOpenImage()) notesFeature.openBlankImage();
+      } catch (error) { context.window.setStatus(error.message, true); return; }
+    } else notesFeature.openViewTab('text');
+    if (push) updateAppletRoute(imageLanding ? 'images' : 'notes');
     return;
   }
   const graphMode = view === 'graph' ? getGraphView().mode : null;
@@ -845,6 +851,13 @@ function allPlanningTasks(data = planningData()) {
 }
 
 function renderTimeline(body = state.body) {
+  if (!state.planningLoaded) {
+    const failure = state.planningLoadError;
+    const status = h('div',{class:'copal-empty',role:'status',text:failure ? failure.message : 'Loading…'});
+    if (failure) status.append(h('button',{type:'button',class:'copal-btn',text:'Retry',onclick:()=>loadDocuments(true)}));
+    body.replaceChildren(status);
+    return;
+  }
   return usePlanningFeature(body, feature => feature.renderTimeline(body));
 }
 
@@ -911,12 +924,7 @@ async function renderTodo() {
 let treeHouse, clankshop;
 async function loadTreeHouse() {
   const {createTreeHouseFeature} = await import('./copal/treehouse.js');
-  if (!treeHouse) {
-    treeHouse = createTreeHouseFeature({h, api, setStatus, renderMarkdown, openDocument, openResource});
-    if (state.storageNamespace) treeHouse.loadState();
-    const owner = state.windows.get('treehouse');
-    if (owner) treeHouse.setNavigationWindow(owner.window);
-  }
+  treeHouse ??= createTreeHouseFeature({ h, api });
   return treeHouse;
 }
 
@@ -1088,7 +1096,7 @@ const {
 } = graphSurface;
 
 const launcher = createCopalLauncher({
-  labels:{ ...LABELS, journal:'Journal', files:'Files', calendar:'Calendar' },
+  labels:{ ...LABELS, journal:'Journal', images:'Images', files:'Files', calendar:'Calendar' },
   saveScope, init:ensureAccount, open, openResolvedRoute, openConfiguredJournal, manageJournals,
   refreshJournalPolicy, openEditorManual,
 });
@@ -1101,7 +1109,7 @@ const sourceEvents = createCopalSourceEvents({
 });
 const { init, retire:retireCopalScope, listen:listenForAccountChanges } = createCopalAccountScope({
   state, api, suspendCopalScope, bindSidebar:launcher.bindSidebar, navigationTicket, handleContextObjectCommand,
-  loadTreeHouseState:() => treeHouse?.loadState(), connectEvents:sourceEvents.connect, openResolvedRoute,
+  loadTreeHouseState:() => treeHouse?.suspendScope(), connectEvents:sourceEvents.connect, openResolvedRoute,
 });
 const {
   createEditorActivityRail, dockEditorSidebar, syncEditorRailSelection, showEditorMode,
@@ -1162,8 +1170,8 @@ function showForm(title, fields, submit) {
 }
 
 function createDocument() {
-  const defaultKind = state.view === 'wiki' ? 'wiki' : state.view === 'treehouse' ? 'lesson' : 'note';
-  showForm('New document', [['name', 'Name', state.view === 'treehouse' ? 'TreeHouse/New Lesson.md' : 'Untitled'], ['content', 'Starting text', '', 'textarea']], async ({ name, content }) => {
+  const defaultKind = state.view === 'wiki' ? 'wiki' : 'note';
+  showForm('New document', [['name', 'Name', 'Untitled'], ['content', 'Starting text', '', 'textarea']], async ({ name, content }) => {
     const result = await api('/documents', { method: 'POST', body: JSON.stringify({ name, kind: defaultKind, content }) });
     invalidateJournalDocuments();
     state.selected = result.doc.id; await loadDocuments();
@@ -1224,11 +1232,11 @@ function ensureViewWindow(view) {
     icon: { wiki:'book', timeline:'timeline', treehouse:'treehouse', clankshop:'clankshop', achievements:'check', todo:'tasks' }[view] || 'document',
     titleEmoji: view === 'notes' ? '🔮' : '',
     subtitle:'Open Clank',
-    navigationChrome:view !== 'achievements' && view !== 'clankshop',
+    navigationChrome:!['treehouse', 'achievements', 'clankshop'].includes(view),
     chatVisibleMaximize:view === 'notes',
     focusTarget:() => view === 'notes' ? getViewContext(state.windows.get('notes')?.editorMode)?.window.body : null,
-    minWidth:view === 'timeline' ? 720 : 560,
-    minHeight:420,
+    minWidth:['notes','timeline','todo'].includes(view) ? 300 : 560,
+    minHeight:['notes','timeline','todo'].includes(view) ? 240 : 420,
     sizeKey:copalStorageKey(`openclank-copal-${view}-window-size`),
     className:`copal-view-window copal-${view}-window`,
     onActivate:() => {
@@ -1236,7 +1244,6 @@ function ensureViewWindow(view) {
       const active = view === 'notes' ? state.windows.get(view).editorMode || 'notes' : view;
       const changed = state.view !== active;
       activateView(active, {navigation:changed});
-      if (view === 'treehouse') treeHouse?.refreshEngagement();
       markActive();
       localStorage.setItem(copalStorageKey('openclank-copal-view'), active);
       if (changed && resolveAppletLocation(location.pathname, location.search)?.target === 'editor') updateRoute(active, true);
@@ -1247,7 +1254,6 @@ function ensureViewWindow(view) {
     return wikiFeature.beforeWindowClose();
   },
   onClosed:() => {
-    if (view === 'treehouse') treeHouse?.stopEngagement();
     if (view === 'clankshop') clankshop?.destroy();
     if (view === 'notes') {
       showEditorMode('notes', true);
@@ -1284,7 +1290,6 @@ function ensureViewWindow(view) {
       } else notesFeature.render();
     }, {signal:state.navigationEvents?.signal});
   }
-  if(view==='treehouse'&&treeHouse)treeHouse.setNavigationWindow(windowApi);
   search.addEventListener('input', () => { activateView(view); context.filter = search.value; state.filter = search.value; renderView(view); });
   const activate = (callback) => (...args) => { activateView(view); return callback(...args); };
   if (['notes', 'wiki'].includes(view)) {
@@ -1294,11 +1299,10 @@ function ensureViewWindow(view) {
     );
     windowApi.actions.append(context.documentActions);
   } else if (['achievements', 'treehouse', 'clankshop'].includes(view)) {
-    // Learning actions live inside TreeHouse; achievements update from events.
     // Keep shared navigation adapters available to other window consumers.
   } else {
     windowApi.actions.append(search);
-    if (['wiki','treehouse'].includes(view)) windowApi.actions.append(h('button', { class:'copal-btn primary', icon:'add', text:'New', onclick:activate(createDocument) }));
+    if (view === 'wiki') windowApi.actions.append(h('button', { class:'copal-btn primary', icon:'add', text:'New', onclick:activate(createDocument) }));
     windowApi.actions.append(
       h('button', { class:'copal-btn copal-header-secondary', icon:'download', text:'Import', title:'Import Obsidian vault', onclick:activate(importVault) }),
       h('button', { class:'copal-btn copal-header-secondary', icon:'upload', text:'Export', title:'Export for Obsidian', onclick:() => { window.location.href = `/api/copal/export/obsidian?workspace=${encodeURIComponent(state.workspace)}`; } }),
@@ -1345,6 +1349,7 @@ function suspendCopalScope() {
   for (const timer of state.saveTimers.values()) clearTimeout(timer);
   state.saveTimers.clear();
   for (const context of state.windows.values()) {
+    context.graphMode?.inspectorSize?.disconnect();
     context.graphMode?.graphMenu.dispose();
     context.graphMode?.window.body.querySelector('.copal-graph-wrap')?._copalDestroy?.();
     context.window.destroy();

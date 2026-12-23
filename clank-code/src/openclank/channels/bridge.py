@@ -10,14 +10,17 @@ import logging
 import mimetypes
 import posixpath
 import re
-import time
+from weakref import WeakValueDictionary
+import hashlib
 from typing import Awaitable, Callable
 from urllib.parse import urlparse
 
 import httpx
 
 from src.openclank.channels.access import Access
-from src.openclank.channels.base import ChannelAdapter, Inbound
+from src.openclank.channels.base import ChannelAdapter, DeliveryDeferred, DestinationUnavailable, Inbound
+from src.openclank.channels.journal import Source
+from src.openclank.channels.turn_guard import ChannelTurnGuard, current_channel_turn
 from src.openclank.channels.chunking import split_text
 
 log = logging.getLogger(__name__)
@@ -42,6 +45,22 @@ def _sniff_channel_attachment(data: bytes):
     return None, ''
 
 
+def _valid_id(value):
+    return isinstance(value, str) and 0 < len(value) <= 512 and value not in ("None", "null", "undefined")
+
+
+def _installation(adapter):
+    identity = getattr(adapter, "installation", None)
+    if not _valid_id(identity):
+        return None
+    return hashlib.sha256((adapter.name + "|" + identity).encode()).hexdigest()
+
+
+def _binding(account, installation, channel, conversation, topic):
+    canonical = json.dumps([account, installation, channel, conversation, topic or ""], separators=(",", ":"))
+    return channel + ":" + hashlib.sha256(canonical.encode()).hexdigest()
+
+
 class ChannelError(RuntimeError):
     pass
 
@@ -51,19 +70,37 @@ class ModelNotChosen(ChannelError):
 
 
 class ChannelBridge:
-    def __init__(self, store, access: Access, client: httpx.AsyncClient, *, sleep: Callable[[float], Awaitable] = asyncio.sleep):
+    def __init__(self, store, access: Access, client: httpx.AsyncClient, *, sleep: Callable[[float], Awaitable] = asyncio.sleep,
+                 journal=None, account_id=lambda owner: owner, global_enabled=lambda: True):
         self.store, self.access, self.client, self._sleep = store, access, client, sleep
-        self._locks: dict[str, asyncio.Lock] = {}
+        self.journal, self._account_id, self._global = journal, account_id, global_enabled
+        self._locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
         self._seen: dict[str, list[str]] = {}
         self._approvals: dict[str, tuple[str, asyncio.Future]] = {}
+        self._tasks: dict[str, set[asyncio.Task]] = {}
+        self._delivery_slots: dict[str, asyncio.Semaphore] = {}
 
     @staticmethod
     def key(inbound: Inbound) -> str:
         return f"{inbound.channel}|{inbound.conv_id}|{inbound.thread_id or ''}"
 
-    async def handle(self, adapter: ChannelAdapter, inbound: Inbound) -> None:
+    async def handle(self, adapter: ChannelAdapter, inbound: Inbound, *, background: bool = False) -> None:
         owner = self.store.owner()
-        if not owner or not self.store.enabled(inbound.channel): return
+        if not owner or not self._global() or not self.store.enabled(inbound.channel): return
+        if not all(_valid_id(value) for value in (inbound.conv_id, inbound.sender_id, inbound.message_id)):
+            return
+        if inbound.thread_id is not None and (not _valid_id(inbound.thread_id)
+                or not getattr(adapter, "supports_topics", False)):
+            return
+        if self.journal is not None:
+            if getattr(adapter, "connection_revision", 0) != self.store.connection_revision(inbound.channel):
+                return
+            installation = _installation(adapter)
+            account = self._account_id(owner)
+            if adapter.name != inbound.channel or not _valid_id(installation) or not account:
+                return
+            if not self.store.observe_installation(inbound.channel, installation):
+                return
         decision = self.access.decide(inbound)
         send = lambda text: adapter.send_text(inbound.conv_id, inbound.thread_id, text)
         if decision.kind == "ignore":
@@ -73,6 +110,29 @@ class ChannelBridge:
             return
         if decision.kind == "encrypted_notice":
             await send("Encrypted rooms are not supported. I will not reply here.")
+            return
+        if self.journal is not None:
+            key = _binding(account, installation, inbound.channel, inbound.conv_id, inbound.thread_id)
+            source = Source(owner, account, installation, inbound.channel, inbound.conv_id,
+                            inbound.thread_id or "", inbound.sender_id, inbound.is_direct, key)
+            tasks = self._tasks.setdefault(adapter.name, set())
+            if background and not getattr(adapter, "callback_only", False) and len(tasks) >= 32:
+                await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            if not self._current(inbound, owner) or _installation(adapter) != source.installation:
+                return
+            root, disposition = self.journal.claim(source, inbound, self.store.receipt_key())
+            if disposition != "new":
+                return
+            if background and not getattr(adapter, "callback_only", False):
+                task = asyncio.create_task(self._receive_durable(adapter, inbound, source, root))
+                tasks.add(task)
+                def finished(done):
+                    tasks.discard(done)
+                    if not done.cancelled() and (failure := done.exception()) is not None:
+                        log.warning("channel admission unsettled: %s", type(failure).__name__)
+                task.add_done_callback(finished)
+            else:
+                await self._receive_durable(adapter, inbound, source, root)
             return
         key = self.key(inbound)
         waiting = self._approvals.get(key)
@@ -96,10 +156,141 @@ class ChannelBridge:
                     log.warning("channel notice failed: %s", type(inner).__name__)
 
     def _current(self, inbound: Inbound, owner: str) -> bool:
-        if self.store.owner() != owner or not self.store.enabled(inbound.channel) or inbound.sender_is_bot or inbound.encrypted:
+        if not self._global() or self.store.owner() != owner or not self.store.enabled(inbound.channel) or inbound.sender_is_bot or inbound.encrypted:
             return False
         if inbound.is_direct: return inbound.sender_id in self.store.senders(inbound.channel)
         return inbound.conv_id in self.store.groups(inbound.channel) and inbound.mentioned
+
+    def _source_current(self, source: Source, adapter, session: str) -> bool:
+        if (not self._global() or self.store.owner() != source.owner or self._account_id(source.owner) != source.account
+                or not self.store.enabled(source.channel) or self.store.installation(source.channel) != source.installation
+                or _installation(adapter) != source.installation
+                or getattr(adapter, "connection_revision", 0) != self.store.connection_revision(source.channel)
+                or self.store.binding(source.binding) != session
+                or bool(source.topic) and not getattr(adapter, "supports_topics", False)):
+            return False
+        if source.direct:
+            return source.sender in self.store.senders(source.channel)
+        return source.conversation in self.store.groups(source.channel)
+
+    async def stop_channel(self, name: str):
+        tasks = tuple(self._tasks.pop(name, ()))
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+    async def _receive_durable(self, adapter, inbound, source: Source, root: str):
+        async with self._locks.setdefault(source.binding, asyncio.Lock()):
+            try:
+                if (not self._current(inbound, source.owner) or self._account_id(source.owner) != source.account
+                        or _installation(adapter) != source.installation
+                        or getattr(adapter, "connection_revision", 0) != self.store.connection_revision(source.channel)):
+                    return
+                session = await self._session(inbound, source.binding)
+                current = lambda: self._source_current(source, adapter, session) and self._current(inbound, source.owner)
+                if not current() or not self.journal.mark(root, "claimed", "submitted", session=session):
+                    return
+                ids = await self._attachments(adapter, inbound, session, source.owner, current=current)
+                message = inbound.text if inbound.text.strip() else "(sent an attachment)" if ids else ""
+                if not message or not current():
+                    return
+                form = {"message": message, "session": session, "allow_bash": "false"}
+                if ids:
+                    form["attachments"] = json.dumps(ids)
+                if not inbound.is_direct:
+                    form["no_memory"] = "true"
+                async def notice():
+                    if current():
+                        await adapter.send_text(source.conversation, source.topic or None,
+                                                "Open this conversation in Open Clank to respond.")
+                guard = ChannelTurnGuard(self.journal, source, root, session, adapter.limits, current, notice=notice)
+                marker = current_channel_turn.set(guard)
+                try:
+                    async with self.client.stream("POST", "/api/chat_stream", data=form, timeout=None) as response:
+                        response.raise_for_status()
+                        async for _ in response.aiter_lines():
+                            pass
+                finally:
+                    current_channel_turn.reset(marker)
+                await self.flush(adapter, only_root=root)
+            except ModelNotChosen:
+                if self._current(inbound, source.owner):
+                    await adapter.send_text(source.conversation, source.topic or None,
+                                            "Choose a model for this channel in the Open Clank settings first.")
+            except Exception as exc:
+                log.warning("channel turn failed: %s", type(exc).__name__)
+            finally:
+                for phase in ("claimed", "submitted", "admitted"):
+                    self.journal.mark(root, phase, "unresolved")
+
+    async def flush(self, adapter, *, only_root: str | None = None):
+        owner = self.store.owner()
+        installation = _installation(adapter)
+        account = self._account_id(owner) if owner else None
+        if (self.journal is None or not self._global() or not account or not installation
+                or not self.store.enabled(adapter.name) or self.store.installation(adapter.name) != installation
+                or (getattr(adapter, "callback_only", False) and only_root is None)):
+            return
+        slots = self._delivery_slots.setdefault(adapter.name, asyncio.Semaphore(4))
+        while True:
+            async with slots:
+                part = self.journal.start_delivery(account, installation, adapter.name, only_root=only_root)
+                if part is None:
+                    return
+                state, delay = await self._deliver_part(adapter, part)
+            if only_root and state == "sent" and delay:
+                await self._sleep(delay)
+
+    async def _deliver_part(self, adapter, part):
+        source = Source(**{key: part[key] for key in Source.__annotations__})
+        target = source.conversation, source.topic or None
+        state, delay = "uncertain", 0
+        try:
+            current = lambda: self._source_current(source, adapter, part["session_id"]) and self.journal.delivery_current(part)
+            check_destination = getattr(adapter, "destination_current", None)
+            authorized = current()
+            if authorized and check_destination is not None:
+                authorized = await check_destination(*target, source.sender, bool(source.direct)) and current()
+            if not authorized:
+                state = "withdrawn"
+            elif part["image"]:
+                async def image_current():
+                    return current() and (check_destination is None or (
+                        await check_destination(*target, source.sender, bool(source.direct)) and current()))
+                state = await self._deliver_image(adapter, target, part["image"], image_current)
+            else:
+                body = part["content"][part["start_at"]:part["end_at"]]
+                delivery_text = getattr(adapter, "send_delivery_text", None)
+                if delivery_text is None:
+                    await adapter.send_text(*target, body)
+                else:
+                    await delivery_text(*target, body, f"{part['root']}-{part['part']}")
+                state, delay = "sent", part["gap"]
+        except DestinationUnavailable:
+            state = "withdrawn"
+        except DeliveryDeferred as exc:
+            state = "deferred" if part["attempt"] < 5 and not getattr(adapter, "callback_only", False) else "failed"
+            delay = max(1, min(600, exc.seconds))
+        except Exception as exc:
+            log.warning("channel reply unsettled: %s", type(exc).__name__)
+        finally:
+            self.journal.finish_delivery(part, state, delay=delay)
+        return state, delay
+
+    async def _deliver_image(self, adapter, target, url, current):
+        if not GENERATED_IMAGE.fullmatch(url):
+            return "failed"
+        response = await self.client.get(url)
+        if not await current():
+            return "withdrawn"
+        if response.status_code != 200 or len(response.content) > adapter.limits.max_file_bytes:
+            return "failed"
+        name = posixpath.basename(urlparse(url).path) or "file"
+        mime = response.headers.get("content-type", "").split(";")[0] or mimetypes.guess_type(name)[0] or "application/octet-stream"
+        send_file = getattr(adapter, "send_delivery_file", adapter.send_file)
+        await send_file(*target, name, response.content, mime)
+        return "sent"
 
     # -- session
     async def _session(self, inbound: Inbound, key: str) -> str:
@@ -162,9 +353,10 @@ class ChannelBridge:
         for url in images[:4]:
             await self._send_generated(adapter, inbound, url)
 
-    async def _attachments(self, adapter: ChannelAdapter, inbound: Inbound, session: str, owner: str) -> list[str]:
+    async def _attachments(self, adapter: ChannelAdapter, inbound: Inbound, session: str, owner: str, *, current=None) -> list[str]:
         """Photos and documents go through the existing upload route (its size, type and image limits and the media input
         policy apply there). Off unless the channel's setting allows it; images and plain documents only."""
+        current = current or (lambda: self._current(inbound, owner))
         if not inbound.attachments:
             return []
         if self.store.setting(inbound.channel, "attachments_in") != "true":
@@ -178,10 +370,10 @@ class ChannelBridge:
             if (mime not in ALLOWED_ATTACHMENTS and not wecom_cipher) or (att.size is not None and att.size > cap):
                 await adapter.send_text(inbound.conv_id, inbound.thread_id, f"I skipped {att.name[:60]}: only images and plain documents under {cap // (1024 * 1024)} MB are accepted.")
                 continue
-            if not self._current(inbound, owner) or self.store.setting(inbound.channel, "attachments_in") != "true":
+            if not current() or self.store.setting(inbound.channel, "attachments_in") != "true":
                 raise ChannelError("channel attachment authorization changed")
             data = await att.fetch()
-            if not self._current(inbound, owner) or self.store.setting(inbound.channel, "attachments_in") != "true":
+            if not current() or self.store.setting(inbound.channel, "attachments_in") != "true":
                 raise ChannelError("channel attachment authorization changed")
             if wecom_cipher:
                 mime, suffix = _sniff_channel_attachment(data)

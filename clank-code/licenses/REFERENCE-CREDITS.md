@@ -7,14 +7,21 @@ We thank the people behind the projects, papers and interfaces we studied. Each 
 | [2swap’s Klotski graph viewer](https://github.com/2swap/Klotski-Webpage) | TreeHouse puzzle and graph exploration study |
 | [Agentic Codebase](https://github.com/agentralabs/agentic-codebase) | Code maps, symbol indexes and evidence navigation |
 | [agentmemory](https://github.com/rohitg00/agentmemory) | Memory capture, review, graph relationships, and retrieval comparisons |
+| [AgentShell](https://github.com/EncryptidSystems/AgentShell) | Unattended commands and exit reporting |
 | [AgentsView](https://github.com/kenn-io/agentsview) | Usability studies for Usage and logging |
 | [Agora](https://github.com/yifanzhang-pro/Agora) | Memory capture, review, graph relationships, and retrieval comparisons |
+| [agy-cua](https://github.com/saariuslystoned/agy-cua) | Desktop target selection and action checks |
+| [Anti-AI Slop Writing](https://github.com/jalaalrd/anti-ai-slop-writing) | Concise writing defaults |
+| [Anti-slop](https://github.com/miqdadbadjuber/anti-slop) | Concise writing defaults |
+| [ApexOS-RS](https://github.com/buckster123/ApexOS-RS) | Delegation and task continuity |
+| [ApexRouter-RS](https://github.com/buckster123/ApexRouter-RS) | Provider availability and local model selection |
 | [Beads](https://github.com/gastownhall/beads) | Harness and workflow research |
 | [Ben Brandt’s text-splitter](https://github.com/benbrandt/text-splitter) | Document splitting evaluation |
 | [BetterDiscord](https://github.com/BetterDiscord/BetterDiscord) | Mod tooling comparisons |
 | [Bitterbot Desktop](https://github.com/Bitterbot-AI/bitterbot-desktop) | Project history, reusable skills, and the [skill marketplace](https://github.com/Bitterbot-AI/bitterbot-desktop/tree/420cea3aef4b27f3ac004a9d2d10f50607727790/docs/marketplace) |
 | [Carto](https://github.com/theanshsonkar/carto) | Memory capture, review, graph relationships, and retrieval comparisons |
 | [Caveman](https://github.com/JuliusBrussee/caveman) | Token and tool-output studies |
+| [CerebroCortex-RS](https://github.com/buckster123/CerebroCortex-RS) | Recall explanations and memory graph review |
 | [Chunkr](https://github.com/lumina-ai-inc/chunkr) | Memory capture, review, graph relationships, and retrieval comparisons |
 | [Claude Desktop](https://claude.com/download) | Desktop assistant interface and computer-use controls |
 | [Claude-Office](https://github.com/W17ant/Claude-Office) | Clankshop activity and office layout study |
@@ -37,6 +44,7 @@ We thank the people behind the projects, papers and interfaces we studied. Each 
 | [DESIGN.md](https://github.com/google-labs-code/design.md) | Design vocabulary and portable design specifications |
 | [Doclang](https://github.com/doclang-project/doclang) | Note models, document formats and authoring workflows |
 | [Dolt](https://github.com/dolthub/dolt) | Versioning and data history comparisons |
+| [dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype) | Channel conversations and background work |
 | [Empryo](https://github.com/proxysoul/Empryo) | Graph and companion research, desktop settings and worker interactions. [Desktop publisher](https://empryo.com/download) |
 | [Engram](https://github.com/Gentleman-Programming/engram) | Memory capture, review, graph relationships, and retrieval comparisons |
 | [Fabric Loader](https://github.com/FabricMC/fabric-loader) | Mod tooling comparisons |
@@ -48,16 +56,23 @@ We thank the people behind the projects, papers and interfaces we studied. Each 
 | [GCF Proxy](https://github.com/blackwell-systems/gcf-proxy) | Token and tool-output studies |
 | [Google Antigravity CLI](https://github.com/google-antigravity/antigravity-cli) | CLI behavior for the optional search and research integration |
 | [Google Cloud Knowledge Catalog](https://github.com/GoogleCloudPlatform/knowledge-catalog) | Code maps, symbol indexes and evidence navigation |
+| [goose-deuce](https://github.com/SnoobieJunes/goose-deuce) | Plan decisions and work handoff |
 | [Graphify](https://github.com/Graphify-Labs/graphify) | Code maps, symbol indexes and evidence navigation |
 | [Graphiti](https://github.com/getzep/graphiti) | Memory capture, review, graph relationships, and retrieval comparisons |
 | [Greplica](https://github.com/Autoloops/greplica) | Code maps, symbol indexes and evidence navigation |
+| [harness2](https://github.com/google-research/harness2) | Repeatable skill trials |
 | [Headroom](https://github.com/headroomlabs-ai/headroom) | Token and tool-output studies |
 | [Henxels](https://github.com/benquemax/henxels) | Harness and workflow research |
 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | Memory capture, review, graph relationships, and retrieval comparisons |
 | [Hierarchical navigable small world](https://en.wikipedia.org/wiki/Hierarchical_navigable_small_world) | Wikipedia contributors’ explanation of layered nearest-neighbor search |
 | [Hindsight](https://github.com/vectorize-io/hindsight) | Memory review and retrieval, including how to page through large memory collections |
+| [iii](https://github.com/iii-hq/iii) | Observation and dispatch |
+| [iii CLI](https://github.com/iii-hq/iii-cli) | Component provenance |
+| [iii harness-e2e](https://github.com/iii-hq/harness-e2e) | Wakeup verification |
+| [iii workers](https://github.com/iii-hq/workers) | Durable waits and job completion |
 | [Improve](https://github.com/shadcn/improve) | Harness and workflow research |
 | [Interactive Buddy Desktop Rust](https://github.com/Irrational-Soup/Interactive-Buddy-Desktop-Rust) | Companion research. License grant unverified |
+| [Jane Street agent skills](https://github.com/janestreet/agent_skills) | Questioning and course design |
 | [Jiminy CLI](https://github.com/Plaer1/jiminy-cli) | Quiet and headless harness operation |
 | [Jujutsu](https://github.com/jj-vcs/jj) | Versioning and data history comparisons |
 | [Junction](https://github.com/Plaer1/junction) | Client and host integration study |
@@ -72,6 +87,7 @@ We thank the people behind the projects, papers and interfaces we studied. Each 
 | [Logseq](https://github.com/logseq/logseq) | Note models, document formats and authoring workflows |
 | [Lumina Note](https://github.com/blueberrycongee/Lumina-Note) | Note models, document formats and authoring workflows |
 | [MAGMA](https://github.com/FredJiang0324/MAGMA) | Using several relationship graphs for memory retrieval. [Paper](https://arxiv.org/html/2601.03236v2) |
+| [Matt Pocock’s skills](https://github.com/mattpocock/skills) | Vibe Check and concise writing defaults |
 | [mem0](https://github.com/mem0ai/mem0) | Memory capture, review, graph relationships, and retrieval comparisons |
 | [Memoir](https://github.com/zhangfengcdt/memoir) | Memory capture, review, graph relationships, and retrieval comparisons |
 | [Memory is Reconstructed, Not Retrieved](https://arxiv.org/html/2606.06036v1) | Shuo Ji, Yibo Li and Bryan Hooi’s work on reconstructing memories from a graph |
@@ -83,6 +99,8 @@ We thank the people behind the projects, papers and interfaces we studied. Each 
 | [Neo4j Agent Memory](https://github.com/neo4j-labs/agent-memory) | Memory capture, review, graph relationships, and retrieval comparisons |
 | [Neo4j Community](https://github.com/neo4j/neo4j) | Graph stores and retrieval benchmarks |
 | [Obsidian](https://obsidian.md/) | Linked notes, backlinks and graph navigation in the Journal |
+| [Octopus-SI-OS](https://github.com/miuuyy/Octopus-SI-OS) | Task evidence and workspace events |
+| [Oh My Harness](https://github.com/iii-hq/oh-my-harness) | Agent workflow study |
 | [OntoIndex](https://github.com/ontograph/ontoindex) | Code maps, symbol indexes and evidence navigation |
 | [Open Code Review](https://github.com/alibaba/open-code-review) | Code maps, symbol indexes and evidence navigation |
 | [Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format) | Note models, document formats and authoring workflows |
@@ -97,6 +115,7 @@ We thank the people behind the projects, papers and interfaces we studied. Each 
 | [Qdrant](https://github.com/qdrant/qdrant) | Graph stores and retrieval benchmarks |
 | [REA](https://github.com/morluto/rea) | Mod tooling comparisons |
 | [Repo Graph](https://github.com/James-Chahwan/repo-graph) | Code maps, symbol indexes and evidence navigation |
+| [Rossmann Group writing rules](https://github.com/realrossmanngroup/no_ai_slop_writing_rules) | Concise writing defaults |
 | [RTK](https://github.com/rtk-ai/rtk) | Token and tool-output studies |
 | [s-means](https://github.com/suayptalha/s-means) | Clustering and similarity research |
 | [Semble](https://github.com/MinishLab/semble) | Graph stores and retrieval benchmarks |

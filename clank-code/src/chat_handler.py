@@ -124,7 +124,9 @@ class ChatHandler:
                 from src.default_persona import get_default_persona
                 persona = get_default_persona(owner or "")
         except Exception:
-            return temperature, max_tokens, None, ""
+            from src.default_persona import factory_default
+
+            persona = factory_default()
         prompt = f"Your name is {persona['name']}. {persona['system_prompt']}"
         return temperature, max_tokens, prompt, persona["name"]
 

@@ -1,4 +1,5 @@
 // Minimal receipts reuse the authenticated event owner and its idempotent ledger.
+const milestones = new Set(['theme.preference.saved', 'document.saved']);
 let owner = '';
 let delivery = null;
 const volatile = new Map();
@@ -45,6 +46,7 @@ export async function queueReceipt(id, body, { accountId = owner, url = null } =
   return flushAchievementReceipts();
 }
 export async function recordPresentation(family, facts, { occurrenceId = crypto.randomUUID(), accountId = owner, workspaceId = null, kind = 'U' } = {}) {
+  if (!milestones.has(family)) return false;
   const id = `ui:${occurrenceId}:${family}`;
   return queueReceipt(id, { accountId, events:[{ source_event_id:id, event_family:family,
     kind, result:kind === 'R' ? 'committed' : 'acknowledged', actor_kind:'user',
@@ -61,6 +63,7 @@ export async function visiblePresentation(element) {
   return document.visibilityState === 'visible' && !!element?.isConnected && !!element.getClientRects().length;
 }
 export function acknowledgeVisible(element, family, facts, options = {}) {
+  if (!milestones.has(family)) return;
   const accountId = options.accountId || owner;
   void visiblePresentation(element).then(visible => visible && recordPresentation(family, facts, { ...options, accountId }));
 }

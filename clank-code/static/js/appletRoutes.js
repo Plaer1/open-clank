@@ -63,7 +63,8 @@ const SEGMENTS = {
   notes:     { target: 'editor', view: 'notes' },
   code:      { target: 'editor', view: 'notes' },
   imps:      { target: 'editor', view: 'notes' },
-  'image-editor': { target: 'editor', view: 'notes' },
+  'image-editor': { target: 'editor', view: 'notes', openImages:true },
+  images: { target:'editor', view:'notes', openImages:true },
   bases:     { target: 'editor', view: 'notes', openBases: true },
   wiki:      { target: 'editor', view: 'wiki' },
   timeline:  { target: 'editor', view: 'timeline' },
@@ -160,6 +161,7 @@ export function appletPath(name, opts = {}) {
   for (const token of ONE_SHOT_QUERY_TOKENS) params.delete(token);
   if (opts.doc) params.set('doc', String(opts.doc));
   if (seg.openBases) params.set('open', 'bases');
+  if (seg.openImages) params.set('open', 'images');
   const mode = opts.mode || seg.mode;
   if (seg.view === 'wiki') params.set('view', 'wiki');
   if (seg.view === 'graph') {
@@ -237,11 +239,13 @@ export function resolveAppletLocation(pathname, search) {
   const openBases = !!seg.openBases
     || (seg.view === 'notes' && (params.get('open') || '').toLowerCase() === 'bases');
 
+  const openImages = seg.openImages || (seg.view === 'notes' && params.get('open') === 'images' && !doc);
   let canonicalPath;
   if (seg.target === 'editor') {
     const view = seg.view || 'notes';
     const q = new URLSearchParams(params);
     if (openBases) q.set('open', 'bases');
+    if (openImages) q.set('open', 'images');
     if (doc) q.set('doc', doc);
     if (view === 'wiki') q.set('view', 'wiki');
     if (view === 'graph') {
@@ -263,6 +267,7 @@ export function resolveAppletLocation(pathname, search) {
     doc,
     panel: settingsPanel,
     openBases,
+    ...(openImages ? {openImages:true} : {}),
     legacy,
     canonicalPath,
   };

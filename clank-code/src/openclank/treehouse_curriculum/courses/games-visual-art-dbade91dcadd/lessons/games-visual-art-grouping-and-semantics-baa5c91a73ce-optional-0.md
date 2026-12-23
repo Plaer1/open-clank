@@ -1,1 +1,0 @@
-A selected button could gain a check mark and the word Selected. Inspect the states without relying on their colors. The spacing should make clear which button the check mark belongs to.

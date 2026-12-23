@@ -1931,6 +1931,78 @@ async function reorder(connection, orderedIds) {
   }
 }
 
+function renderAccountPriceForm(connection, account, actions) {
+  const open = button('Edit price estimates');
+  const models = modelsFor(connection.id).filter(model => model.enabled !== false
+    && (state.eligibility.get(model.id) || []).some(entry => entry.account_id === account.id && entry.entitled));
+  if (!models.length) return;
+  open.addEventListener('click', () => {
+    const form = element('form', { class: 'provider-control-form', 'data-provider-account-form': 'prices' });
+    actions.querySelectorAll('[data-provider-account-form]').forEach(item => item.remove());
+    const model = element('select', { class: 'settings-input' });
+    for (const item of models) model.append(element('option', { value: item.id }, item.display_name || item.model_id));
+    const currency = element('input', { class: 'settings-input', required: true, maxLength: 3, placeholder: 'USD' });
+    const input = element('input', { class: 'settings-input', required: true, inputMode: 'decimal' });
+    const output = element('input', { class: 'settings-input', required: true, inputMode: 'decimal' });
+    const valid = element('input', { class: 'settings-input', type: 'date', required: true });
+    const save = button('Save estimate', 'admin-btn-add');
+    save.type = 'submit';
+    const clear = button('Clear estimate');
+    const cancel = button('Cancel');
+    cancel.addEventListener('click', () => form.remove());
+    const path = () => `/accounts/${encodeURIComponent(account.id)}/prices/${encodeURIComponent(model.value)}`;
+    let loadCount = 0;
+    const loadPrice = async () => {
+      const requestId = ++loadCount;
+      save.disabled = clear.disabled = true;
+      currency.value = input.value = output.value = valid.value = '';
+      try {
+        const { price } = await request(path());
+        if (requestId !== loadCount || !form.isConnected) return;
+        currency.value = price?.currency || '';
+        input.value = price?.input_per_million || '';
+        output.value = price?.output_per_million || '';
+        valid.value = price?.valid_through || '';
+        save.disabled = false;
+        clear.disabled = !price;
+      } catch (error) {
+        if (requestId === loadCount && form.isConnected) setStatus(error.message, true);
+      }
+    };
+    const savePrice = async price => {
+      model.disabled = save.disabled = clear.disabled = true;
+      try {
+        await request(path(), { method: 'PUT', revision: account.revision, body: { price } });
+        if (form.isConnected) {
+          form.remove();
+          setStatus(price ? 'Price estimate saved.' : 'Price estimate cleared.');
+        }
+      } catch (error) {
+        if (form.isConnected) {
+          setStatus(error.message, true);
+          model.disabled = save.disabled = clear.disabled = false;
+        }
+      }
+    };
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      void savePrice({
+        currency: currency.value.trim().toUpperCase(), input_per_million: input.value.trim(),
+        output_per_million: output.value.trim(), valid_through: valid.value,
+      });
+    });
+    clear.addEventListener('click', () => { void savePrice(null); });
+    model.addEventListener('change', () => { void loadPrice(); });
+    const buttons = element('div', { class: 'provider-control-actions' });
+    buttons.append(save, clear, cancel);
+    form.append(field('Model', model), field('Currency', currency), field('Input price per million tokens', input),
+      field('Output price per million tokens', output), field('Valid through (UTC)', valid), buttons);
+    actions.append(form);
+    void loadPrice();
+  });
+  actions.append(open);
+}
+
 function renderAccount(connection, account, index, accounts) {
   const row = element('div', { class: 'provider-control-account' });
   const identity = Object.values(account.identity || {}).filter(Boolean).join(' · ');
@@ -1945,6 +2017,9 @@ function renderAccount(connection, account, index, accounts) {
     `${account.auth_class || 'provider'}${identity ? ` · ${identity}` : ''}${healthDetail ? ` · ${healthDetail}` : ''}`,
   );
   const actions = element('div', { class: 'provider-control-actions' });
+  if (connection.billing_lane === 'metered_api' && account.auth_class === 'metered') {
+    renderAccountPriceForm(connection, account, actions);
+  }
   if (accounts.length > 1) {
     const up = button('Move up');
     const down = button('Move down');
@@ -3361,14 +3436,51 @@ function renderReceivedShareConnection(share) {
       const modelName = modelDisplayName(model.model_id, model.display_name) || 'Shared model';
       const providerModelId = model.model_id && model.model_id !== modelName ? model.model_id : '';
       const row = element('div', { class: 'provider-control-model provider-control-shared-model' });
-      row.append(
-        element('span', { class: 'adm-check-dot provider-control-model-dot', 'aria-hidden': 'true' }),
-        element('span', { class: 'provider-control-model-copy' }, ''),
-      );
-      row.children[1].append(
-        element('strong', { 'data-i18n-skip': modelName ? '' : false }, modelName),
-        element('span', { class: 'admin-toggle-sub' }, [providerModelId, 'Available'].filter(Boolean).join(' · ')),
-      );
+      const copy = element('span', { class: 'provider-control-model-copy' });
+      const readiness = () => {
+        if (model.owner_enabled === false) return 'Disabled by owner';
+        if (model.recipient_enabled === false) return 'Disabled for you';
+        if (model.cooling_down) return 'Cooling down';
+        return 'Enabled for you';
+      };
+      const status = element('span', { class: 'admin-toggle-sub', role: 'status' }, readiness());
+      copy.append(element('strong', { 'data-i18n-skip': '' }, modelName));
+      const detail = [providerModelId, share.grant_ids.length > 1 && model.grant_label].filter(Boolean).join(' · ');
+      if (detail) copy.append(element('span', { class: 'admin-toggle-sub', 'data-i18n-skip': '' }, detail));
+      copy.append(status);
+      const toggle = element('input', {
+        type: 'checkbox', role: 'switch', checked: model.recipient_enabled !== false,
+        'aria-label': modelName,
+        'data-provider-focus-key': `received-model:${model.grant_id}:${model.slot_id}`,
+      });
+      const control = element('label', { class: 'admin-switch' });
+      control.append(toggle, element('span', { class: 'admin-slider', 'aria-hidden': 'true' }));
+      row.append(copy, control);
+      let pending = null;
+      toggle.addEventListener('change', async () => {
+        if (pending !== null) {
+          toggle.checked = pending;
+          return;
+        }
+        const enabled = toggle.checked;
+        pending = enabled;
+        toggle.setAttribute('aria-disabled', 'true');
+        try {
+          const grant = encodeURIComponent(model.grant_id);
+          const slot = encodeURIComponent(model.slot_id);
+          await request(`/shares/received/${grant}/models/${slot}`, { method: 'PUT', body: { enabled } });
+          model.recipient_enabled = enabled;
+          status.textContent = readiness();
+          await changed(enabled ? 'Enabled for you' : 'Disabled for you');
+        } catch (error) {
+          toggle.checked = model.recipient_enabled !== false;
+          status.textContent = 'Could not update shared model. Try again.';
+          setStatus(error.message, true);
+        } finally {
+          pending = null;
+          toggle.removeAttribute('aria-disabled');
+        }
+      });
       contents.append(row);
     }
   }
@@ -3391,12 +3503,19 @@ function groupedReceivedShares() {
     }
     const group = groups.get(key);
     group.grant_ids.push(share.id);
-    const known = new Set(group.models.map(model => String(model.model_id || model.display_name || '')));
+    const now = Date.now();
+    const healthBySlot = new Map();
+    for (const account of share.accounts || []) {
+      for (const health of account.health || []) {
+        if (!healthBySlot.has(health.model_slot_id)) healthBySlot.set(health.model_slot_id, []);
+        healthBySlot.get(health.model_slot_id).push(health);
+      }
+    }
     for (const model of Array.isArray(share.models) ? share.models : []) {
-      const identity = String(model.model_id || model.display_name || '');
-      if (!identity || known.has(identity)) continue;
-      known.add(identity);
-      group.models.push(model);
+      const health = healthBySlot.get(model.slot_id) || [];
+      const coolingDown = health.length > 0 && health.every(item => !item.eligible) && health.some(item =>
+        Date.parse(item.account_cooldown_until) > now || Date.parse(item.model_cooldown_until) > now);
+      group.models.push({ ...model, grant_id: share.id, grant_label: share.label, cooling_down: coolingDown });
     }
   }
   return [...groups.values()].sort((left, right) =>
@@ -3441,6 +3560,46 @@ function addedConnections() {
     connection.billing_lane !== 'subscription' || connection.account_count !== 0 || modelsFor(connection.id).length > 0);
 }
 
+function renderPricePreference(host) {
+  const owner = document.body?.dataset?.accountId;
+  const existing = host.querySelector('[data-provider-price-preference]');
+  if (existing && existing.dataset.providerPricePreference === owner) return existing;
+  const wrapper = element('div', { 'data-provider-price-preference': owner || '' });
+  const checkbox = element('input', { type: 'checkbox', disabled: true });
+  wrapper.append(field('Prefer the lowest estimated price in metered account pools', checkbox));
+  const endpoint = '/api/prefs/prefer_cheapest_provider_account';
+  const read = async (method, value) => {
+    const response = await fetch(endpoint, {
+      method, credentials: 'same-origin', cache: 'no-store',
+      ...(method === 'PUT' ? {
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value, expected_account_id: owner }),
+      } : {}),
+    });
+    if (!response.ok) throw new Error('Could not save or load price ordering.');
+    const prefs = await response.json();
+    if (document.body?.dataset?.accountId === owner && wrapper.isConnected) {
+      checkbox.checked = prefs.value === true;
+      checkbox.disabled = false;
+    }
+  };
+  checkbox.addEventListener('change', async () => {
+    const value = checkbox.checked;
+    checkbox.disabled = true;
+    try {
+      await read('PUT', value);
+    } catch (error) {
+      if (wrapper.isConnected) {
+        checkbox.checked = !value;
+        checkbox.disabled = false;
+        setStatus(error.message, true);
+      }
+    }
+  });
+  void read('GET').catch(error => { if (wrapper.isConnected) setStatus(error.message, true); });
+  return wrapper;
+}
+
 function renderConnections(options = {}) {
   const host = byId('provider-control-connections');
   if (!host) return;
@@ -3482,7 +3641,8 @@ function renderConnections(options = {}) {
       ? existing
       : renderReceivedShareConnection(share);
   };
-  const groups = [];
+  const groups = added.some(connection => connection.billing_lane === 'metered_api')
+    ? [renderPricePreference(host)] : [];
   for (const [id, label] of [
     ['local', 'Local'], ['subscription', 'Subscriptions'], ['api', 'API'], ['other', 'Other'],
   ]) {

@@ -754,7 +754,7 @@ FUNCTION_TOOL_SCHEMAS = [
                     "task_type": {"type": "string", "enum": ["llm", "research", "action"],
                                   "description": "llm = AI runs your prompt; research = runs the deep-research pipeline on the prompt as a question; action = direct built-in function"},
                     "action_name": {"type": "string", "enum": [
-                        "tidy_sessions", "consolidate_memory", "tidy_research",
+                        "consolidate_memory", "tidy_research",
                         "summarize_emails", "draft_email_replies", "extract_email_events",
                         "classify_events", "learn_sender_signatures",
                         "test_skills", "audit_skills", "check_email_urgency"
@@ -1514,7 +1514,7 @@ FUNCTION_TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "inspect_desktop",
-            "description": "Read the accessibility tree of an application window on the user's REAL Linux desktop (element names, roles, actions and values; secret-looking values are hidden, but that filter is not a guarantee). Use it for requested window inspection. The handshake reports whether inspection is available. Shell process management and reading local files do not require desktop accessibility. Each read (list_apps, list_windows, app_state) needs the user's approval, shown as plain text; handshake needs none and tells whether it can work. app_state returns a snapshot_id and element ids ('root' or dotted child numbers) that control_desktop element actions use. A field_purpose=file_location marks the unique source-backed GTK3.24 C/C.UTF-8 chooser location candidate; the user may need to reveal the location field first, and other profiles are unavailable. Password managers are never listed. A snapshot expires after two minutes or when the window changes; read again instead of guessing.",
+            "description": "Read the accessibility tree of an application window on the user's desktop through an available accessibility backend (element names, roles, actions and values; secret-looking values are hidden, but that filter is not a guarantee). Use it for requested window inspection. The handshake reports whether inspection is available. Shell process management and reading local files do not require desktop accessibility. For list_apps, list_windows and app_state, the host requests approval in chat when needed; handshake needs none and tells whether it can work. app_state returns a snapshot_id and element ids ('root' or dotted child numbers) that control_desktop element actions use. A field_purpose=file_location marks the unique source-backed GTK3.24 C/C.UTF-8 chooser location candidate; the user may need to reveal the location field first, and other profiles are unavailable. Password managers are never listed. A snapshot expires after two minutes or when the window changes; read again instead of guessing.",
             "parameters": {
                 "type": "object",
                 "additionalProperties": False,
@@ -1532,12 +1532,12 @@ FUNCTION_TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "control_desktop",
-            "description": "This controls the user's REAL desktop. Use it only when the user asked for it. Every call needs the user's approval, shown to them as plain text, and a rejected or unanswered call does nothing. Three paths. FILE actions: open_resource opens a Files resource the person chose in an application they approve (never a path); hand_over_file can enter one selected Files resource into a currently observed GTK3.24 file chooser in C or C.UTF-8 locale. The user may need to reveal its location field first; take a fresh app_state and use the unique node marked field_purpose=file_location. Provide direction=upload, resource_ref, its exact expected_revision, snapshot_id, element and target. Other fields, toolkits and locales are unavailable; the marker is a source-backed heuristic, not widget-class proof. An entered result proves field readback only, not selection or opening. A sandboxed chooser may not access the temporary snapshot. Download and other platforms are unavailable. ELEMENT actions (click_element, secondary, set_value, type_element, select_text) act on one element of a snapshot from inspect_desktop app_state through the application's accessibility interface; pass snapshot_id, the element id and a target {app, window, role, name} copied exactly from that snapshot; a stale element or changed window is refused, never retargeted. PIXEL actions need begin first (the system then asks the user to share a screen), then capture_desktop and look at a FRESH same-control-stream frame; an independent screenshot does not establish the control target. Pass that frame's width and height and the capture's observation_id (an old or reused observation is refused: capture again); move only moves the pointer; coordinates are pixels inside the frame: click, key/hotkey (key NAMES: printable ASCII, Return, Tab, Escape, BackSpace, Delete, arrows, Home, End, Page_Up, Page_Down, F1-F12, with optional Control, Shift, Alt; not Control+Alt, Alt+F4, Alt+Tab, Super), type (1-256 characters), scroll (up/down/left/right, 1-20 steps), drag (from, to) and paste (requires clipboard=replace at begin and paste; the previous clipboard is replaced and not restored; availability is session-scoped). A result of 'sent' or 'performed' means the input was handed over, not that it had the effect you wanted: look again to check. An action is never repeated automatically; never retry one whose outcome is unknown without looking first. Use control_desktop_status stop to end the session.",
+            "description": "This controls the user's REAL desktop. Use it only when the user asked for it. The host checks desktop settings and asks in chat when required. A rejected or unanswered request does nothing. Check control_desktop_status for support on the current host. FILE actions: open_resource opens a Files resource the person chose in an application they approve (never a path); hand_over_file can enter one selected Files resource into a currently observed GTK3.24 file chooser in C or C.UTF-8 locale. The user may need to reveal its location field first; take a fresh app_state and use the unique node marked field_purpose=file_location. Provide direction=upload, resource_ref, its exact expected_revision, snapshot_id, element and target. Other fields, toolkits and locales are unavailable; the marker is a source-backed heuristic, not widget-class proof. An entered result proves field readback only, not selection or opening. A sandboxed chooser may not access the temporary snapshot. Download and other platforms are unavailable. ELEMENT actions (click_element, secondary, set_value, type_element, select_text, set_checkbox) act on one element of a snapshot from inspect_desktop app_state through the application's accessibility interface; pass snapshot_id, the element id and a target {app, window, role, name} copied exactly from that snapshot; a stale element or changed window is refused, never retargeted. set_checkbox requires checked (a boolean). It touches only a bound checkbox and returns checkbox_verified only if that state is read back or already present. begin_checkbox_sequence shows an ordered plan of 2–4 distinct checkbox targets from one snapshot and asks to run step one. After step_verified, call advance_checkbox_sequence with sequence_id, next_step as step_number, and the exact next checkbox in a one-item steps list for separate approval. Stop on any refusal or uncertain step. Background behavior is unqualified. PIXEL actions are global input and need begin first (the system may ask the user to share a screen), then capture_desktop and look at a FRESH same-control-stream frame; an independent screenshot does not establish the control target. Pass that frame's width and height and the capture's observation_id (an old or reused observation is refused: capture again); move only moves the pointer; coordinates are pixels inside the frame: click, key/hotkey (key NAMES: printable ASCII, Return, Tab, Escape, BackSpace, Delete, arrows, Home, End, Page_Up, Page_Down, F1-F12, with optional Control, Shift, Alt; not Control+Alt, Alt+F4, Alt+Tab, Super), type (1-256 characters), scroll (up/down/left/right, 1-20 steps), drag (from, to) and paste (requires clipboard=replace at begin and paste; the previous clipboard is replaced and not restored; availability is session-scoped). A result of 'sent' or 'performed' means the input was handed over, not that it had the effect you wanted: look again to check. An action is never repeated automatically; never retry one whose outcome is unknown without looking first. Use control_desktop_status stop to end the session.",
             "parameters": {
                 "type": "object",
                 "additionalProperties": False,
                 "properties": {
-                    "action": {"type": "string", "enum": ["begin", "click", "move", "key", "hotkey", "type", "scroll", "drag", "paste", "click_element", "secondary", "set_value", "type_element", "select_text", "open_resource", "hand_over_file"]},
+                    "action": {"type": "string", "enum": ["begin", "click", "move", "key", "hotkey", "type", "scroll", "drag", "paste", "click_element", "secondary", "set_value", "type_element", "select_text", "set_checkbox", "begin_checkbox_sequence", "advance_checkbox_sequence", "open_resource", "hand_over_file"]},
                     "clipboard": {"type": "string", "enum": ["replace"], "description": "Optional for begin to request clipboard replacement; required for paste. Previous clipboard is not restored."},
                     "observation": {"type": "string", "pattern": "^[0-9a-f]{16}$", "description": "Pixel actions (everything except begin and the element/file actions) must name the observation_id of the capture_desktop result they were planned from; it is valid for about 30 seconds, backs one action, and must be newer than the last Stop."},
                     "start": {"type": "integer", "minimum": 0, "description": "select_text: first character"},
@@ -1563,7 +1563,21 @@ FUNCTION_TOOL_SCHEMAS = [
                                "properties": {"app": {"type": "string", "maxLength": 200}, "window": {"type": "string", "maxLength": 200}, "role": {"type": "string", "maxLength": 200}, "name": {"type": "string", "maxLength": 200}},
                                "description": "What the element is, copied exactly from the snapshot; shown to the user and checked."},
                     "action_name": {"type": "string", "minLength": 1, "maxLength": 64, "description": "secondary: the element's action name"},
-                    "value": {"type": "string", "minLength": 1, "maxLength": 4096, "description": "set_value"}
+                    "value": {"type": "string", "minLength": 1, "maxLength": 4096, "description": "set_value"},
+                "checked": {"type": "boolean", "description": "Desired checkbox state for set_checkbox."},
+                "sequence_id": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+                "step_number": {"type": "integer", "minimum": 2, "maximum": 4},
+                "steps": {"type": "array", "minItems": 1, "maxItems": 4, "items": {
+                    "type": "object", "additionalProperties": False,
+                    "required": ["snapshot_id", "element", "target", "checked"],
+                    "properties": {
+                        "snapshot_id": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+                        "element": {"type": "string", "maxLength": 400},
+                        "target": {"type": "object", "additionalProperties": False, "required": ["app", "window", "role", "name"],
+                            "properties": {field: {"type": "string", "maxLength": 200} for field in ("app", "window", "role", "name")}},
+                        "checked": {"type": "boolean"}
+                    }
+                }}
                 },
                 "required": ["action"]
             }
@@ -1573,7 +1587,7 @@ FUNCTION_TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "control_desktop_status",
-            "description": "Desktop control readiness per capability (readiness), ask the system portal what it offers without any dialog (probe), or end the control session immediately (stop). Never needs approval.",
+            "description": "Check desktop control readiness by capability, probe the active platform backend without opening a dialog, or stop the control session immediately. These calls need no approval.",
             "parameters": {
                 "type": "object",
                 "additionalProperties": False,
@@ -1604,8 +1618,7 @@ _COPAL_READ_ACTION_FIELDS = {
     "bases.list": {"query": {"type": "string", "maxLength": 512}, "cursor": {"type": "string", "maxLength": 512}, "limit": {"type": "integer", "minimum": 1, "maximum": 100}},
     "bases.get": {"id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$"}},
     "bases.query": {"id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$"}, "section": {"type": "string", "maxLength": 64}, "limit": {"type": "integer", "minimum": 1, "maximum": 100}},
-    "treehouse.get": {"section": {"type": "string", "enum": ["overview", "courses", "course", "skills", "assignments", "submissions", "evidence", "badges", "quests", "progress", "analytics"]}},
-    "treehouse.integrity": {},
+    "treehouse.get": {"section": {"type": "string", "enum": ["overview", "categories"]}},
     "todo.list": {"query": {"type": "string", "maxLength": 512}, "cursor": {"type": "string", "maxLength": 512}, "limit": {"type": "integer", "minimum": 1, "maximum": 100}},
     "maintenance.status": {},
     "maintenance.operations": {"cursor": {"type": "string", "maxLength": 512}, "limit": {"type": "integer", "minimum": 1, "maximum": 100}},
@@ -1695,7 +1708,6 @@ _COPAL_MANAGE_ACTIONS = (
     "mind.heading.add", "mind.heading.rename", "mind.heading.move", "mind.heading.reparent", "mind.heading.delete",
     "todo.create", "todo.update", "todo.complete", "todo.trash",
     "bases.row.update",
-    "treehouse.command", "treehouse.detail",
     "maintenance.bulk_trash.preview", "maintenance.bulk_trash.apply",
     "maintenance.bulk_restore.preview", "maintenance.bulk_restore.apply", "maintenance.calendar_reconcile",
     "maintenance.import.preview", "maintenance.import.apply", "maintenance.export.preview", "maintenance.export.apply",
@@ -1728,13 +1740,6 @@ _COPAL_MANAGE_FIELDS = {
     "graph.link": _S(id={"type": "string"}, patch={"type": "object"}), "graph.unlink": _S(id={"type": "string"}, patch={"type": "object"}),
     "todo.create": _S(event={"type": "object"}), "todo.update": _S(id={"type": "string"}, patch={"type": "object"}), "todo.complete": _S(id={"type": "string"}), "todo.trash": _S(id={"type": "string"}),
     "bases.row.update": _S(id={"type": "string"}, patch={"type": "object"}),
-    "treehouse.detail": _S(courseId={"type":"string"}, activityId={"type":"string"}, assignmentId={"type":"string"}),
-    "treehouse.command": _S(command={"type": "object", "properties": {"type": {"type": "string", "enum": [
-        "profile.create", "profile.update", "course.create", "course.update", "course.publish", "course.archive", "course.author.add", "course.reorder_modules", "course.delete",
-        "module.create", "module.update", "module.reorder_items", "module.delete", "activity.create", "activity.update", "activity.complete", "activity.delete",
-        "enrollment.enroll", "enrollment.unenroll", "assignment.create", "assignment.update", "assignment.publish", "assignment.delete", "submission.submit", "submission.grade",
-        "skill.create", "skill.update", "skill.delete", "evidence.submit", "evidence.review", "badge.create", "badge.update", "badge.delete", "quest.create", "quest.update", "quest.delete",
-    ]}}, "required": ["type"]}, commandId={"type": "string"}, expectedRevision={"type": "integer", "minimum": 0}),
     "maintenance.bulk_trash.preview": _S(ids={"type": "array", "items": {"type": "string"}}), "maintenance.bulk_trash.apply": _S(ids={"type": "array", "items": {"type": "string"}}, previewToken={"type": "string"}),
     "maintenance.bulk_restore.preview": _S(ids={"type": "array", "items": {"type": "string"}}), "maintenance.bulk_restore.apply": _S(ids={"type": "array", "items": {"type": "string"}}, previewToken={"type": "string"}),
     "maintenance.import.preview": _S(attachmentId={"type": "string", "maxLength": 256}, corpus={"type": "string", "enum": ["notes", "wiki"]}),

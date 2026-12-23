@@ -155,7 +155,8 @@ async def dispatch(bridge, params):
                 if action == 'move': tool_args['destination'] = args['destination']
                 if args['expectedFingerprint'] is not None: tool_args['expected_fingerprint'] = args['expectedFingerprint']
                 ctx = {'owner':owner,'session_id':chat,'workspace':workspace,'authority_workspace_id':workspace_id,
-                       'file_approval_authority':authority,'progress_cb':progress}
+                       'file_approval_authority':authority,'progress_cb':progress,
+                       'interaction_policy':(bridge._session_context.get(root) or {}).get('interaction_policy')}
                 token = _active_workspace.set(workspace)
                 try:
                     result = await ManageFilesTool().execute(json.dumps(tool_args,ensure_ascii=False),ctx)

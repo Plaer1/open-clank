@@ -28,11 +28,16 @@ export function createEditorDock({
         if (!featureFor('notes').focusOpenImage()) void openBlankImage().catch(error => editor.window.setStatus(error.message, true));
       },
     });
+    const navigation = h('button', {type:'button', icon:'menu', title:'Toggle Editor sidebar',
+      'aria-label':'Toggle Editor sidebar', 'aria-controls':'copal-notes-left-sidebar',
+      'aria-expanded':'false', 'data-orb-sidebar-toggle':'',
+      onclick:() => featureFor('notes').toggleViewSidebar(),
+    });
     const documentControls = h('div', { class:'copal-editor-document-activity' });
     const rail = h('nav', { class:'copal-notes-ribbon copal-editor-activity-rail', 'aria-label':'Editor activity' },
       h('div', { class:'copal-editor-mode-buttons', role:'group', 'aria-label':'Editor modes' }, files, buttons.notes, journal, images, buttons.graph, buttons.wiki),
-      documentControls);
-    editor.activityRail = { rail, buttons:{ ...buttons, files, journal, image:images }, documentControls, journalVisible:false };
+      navigation, documentControls);
+    editor.activityRail = { rail, navigation, buttons:{ ...buttons, files, journal, image:images }, documentControls, journalVisible:false };
     editor.window.root.dataset.editorMode = editor.editorMode = 'notes';
     editor.window.body.prepend(rail);
   }
@@ -40,6 +45,8 @@ export function createEditorDock({
   function dockEditorSidebar(editor) {
     const shell = editor.window.body.querySelector(':scope > .copal-notes-workspace');
     const aside = shell?.querySelector(':scope > [data-editor-sidebar]');
+    editor.activityRail.navigation.setAttribute('aria-expanded',
+      String(Boolean(shell?.querySelector(':scope > .copal-notes-explorer'))));
     const slot = aside?.querySelector('[data-editor-sidebar-body]');
     const browser = featureFor('notes')?.getActiveFilesBrowser();
     if (editor.dockedFilesBrowser && editor.dockedFilesBrowser !== browser) {

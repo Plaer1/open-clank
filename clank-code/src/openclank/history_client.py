@@ -484,6 +484,7 @@ class HistoryServiceSupervisor:
         )
         set_history_credential_provider(self.credential_token)
         deadline = time.monotonic() + self.startup_timeout
+        probe_failure = None
         while time.monotonic() < deadline:
             if self.process.poll() is not None:
                 detail = ""
@@ -518,7 +519,16 @@ class HistoryServiceSupervisor:
                             }
                         }
                     )
-                except Exception:
+                except Exception as exc:
+                    # Never include credential-bearing frames in startup diagnostics.
+                    probe_failure = type(exc).__name__
+                    if isinstance(exc, HistoryClientError) and str(exc) in (
+                        "history worker returned no response", "history worker transport unavailable",
+                        "history worker returned an invalid response",
+                    ):
+                        probe_failure = str(exc)
+                    if exc.__cause__ is not None:
+                        probe_failure += f" ({type(exc.__cause__).__name__})"
                     await asyncio.sleep(0.02)
                     continue
                 health_body = health.get("Health")
@@ -528,6 +538,8 @@ class HistoryServiceSupervisor:
                 return
             await asyncio.sleep(0.02)
         await self._cleanup_failed_start()
+        if probe_failure is not None:
+            raise HistoryClientError(f"history worker health check failed ({probe_failure})")
         raise HistoryClientError("history worker did not create its private socket")
 
     async def stop(self) -> None:

@@ -16,6 +16,7 @@ import os from "os"
 import { evaluate as evalRule } from "./evaluate"
 import { PermissionID } from "./schema"
 import { forwardRef } from "./permission-forward-ref"
+import { currentHostReview, hostReviewAction } from "./host-review"
 import { inboxServiceRef } from "@/inbox/inbox-ref"
 import { TuiEvent } from "@/cli/cmd/tui/event"
 
@@ -128,6 +129,7 @@ export const AskInput = Schema.Struct({
   ...Request.fields,
   id: Schema.optional(PermissionID),
   ruleset: Ruleset,
+  hostReview: Schema.optional(Schema.Record(Schema.String, Schema.Literals(["ask", "deny"]))),
   // Independent current authorities whose normal precedence must each be
   // evaluated before intersecting their decisions (used by immutable forks).
   rulesets: Schema.optional(Schema.Array(Ruleset)),
@@ -272,16 +274,25 @@ export const layer = Layer.effect(
     const ask = Effect.fn("Permission.ask")(function* (input: AskInput, abortSignal?: AbortSignal) {
       const s = yield* InstanceState.get(state)
       const { approved, pending } = s
-      const { ruleset, rulesets, ...request } = input
+      const { ruleset, rulesets, hostReview, ...original } = input
+      const host = currentHostReview(original.sessionID, input.inherit?.parentSessionID, hostReview)
+      const restriction = hostReviewAction(host, original.permission, original.patterns, original.metadata)
+      const request = restriction?.action === "ask"
+        ? { ...original, metadata: {
+          ...original.metadata, openclankReviewCategory: restriction.category,
+          ...(original.permission === "read" && original.patterns.length === 1 && original.patterns[0]!.length <= 1024
+            ? { filepath: original.patterns[0] } : {}),
+        } }
+        : original
       const authorities: Ruleset[] = [...(rulesets?.length ? rulesets : [ruleset])]
-      let needsAsk = false
+      let needsAsk = restriction?.action === "ask"
 
       // Publish all independent current rulesets so nested full-context actors
       // inherit the same intersection. Approvals remain a separate phase: they
       // may upgrade asks, never a deny from any source/destination ruleset.
       forwardRef.setParentGrants(request.sessionID, { rulesets: authorities, approved })
 
-      const forced = FORCED_ASK.has(request.permission) || CONTROL_DESKTOP_ASK.test(request.permission)
+      const forced = restriction?.action === "ask" || FORCED_ASK.has(request.permission) || CONTROL_DESKTOP_ASK.test(request.permission)
 
       for (const pattern of request.patterns) {
         // Evaluate the ruleset ALONE first. An explicit deny here must win
@@ -317,7 +328,8 @@ export const layer = Layer.effect(
       // had a chance to reject the request. Scope is the named delete case
       // only — bash_destructive and any other FORCED_ASK class stay human-only
       // under this toggle (see DELETE_FORCED_ASK).
-      if (needsAsk && forced && s.autoApproveDelete && DELETE_FORCED_ASK.has(request.permission)) {
+      if (restriction?.action === "deny") return yield* new DeniedError({ ruleset: [] })
+      if (!restriction && needsAsk && forced && s.autoApproveDelete && DELETE_FORCED_ASK.has(request.permission)) {
         log.info("auto-approve-delete active, auto-allowing", {
           permission: request.permission,
           patterns: request.patterns,
@@ -392,7 +404,7 @@ export const layer = Layer.effect(
       // grant for this child (pre-authorized → resolve allow immediately, no human
       // round-trip), or record the pending forward so `session approve` can find
       // it and race a bounded deny-timeout below.
-      if (input.forward) {
+      if (input.forward && !restriction) {
         const parentSessionID = input.forward.parentSessionID
         if (forwardRef.grantAllowed(parentSessionID, info.sessionID)) {
           yield* Deferred.succeed(deferred, void 0)
@@ -559,7 +571,7 @@ export const layer = Layer.effect(
       // list, the promise of "human must confirm every time" trumps it.
       // Treating "always" as "once" for these keeps the UI reply path a no-op
       // instead of writing a rule that ask() would just ignore next call.
-      if (FORCED_ASK.has(existing.info.permission)) return
+      if (FORCED_ASK.has(existing.info.permission) || existing.info.metadata.openclankReviewCategory) return
 
       for (const pattern of existing.info.always) {
         approved.push({
@@ -581,6 +593,7 @@ export const layer = Layer.effect(
 
       for (const [id, item] of pending.entries()) {
         if (item.info.sessionID !== existing.info.sessionID) continue
+        if (item.info.metadata.openclankReviewCategory) continue
         const ok = item.info.patterns.every(
           (pattern) => evaluate(item.info.permission, pattern, approved).action === "allow",
         )
@@ -612,7 +625,7 @@ export const layer = Layer.effect(
       // pendings stay: they must always be answered by a human).
       if (!enabled) return
       for (const [id, item] of s.pending.entries()) {
-        if (FORCED_ASK.has(item.info.permission)) continue
+        if (FORCED_ASK.has(item.info.permission) || item.info.metadata.openclankReviewCategory) continue
         s.pending.delete(id)
         yield* bus.publish(Event.Replied, {
           sessionID: item.info.sessionID,

@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import re
 import shlex
@@ -44,6 +45,8 @@ def _apply_manual_hardware(system, manual_mode="", manual_gpu_count="", manual_v
         override_ram_gb = float(manual_ram_gb) if manual_ram_gb else 0
     except ValueError:
         override_ram_gb = 0
+    if not math.isfinite(override_ram_gb):
+        override_ram_gb = 0
     override_ram_gb = max(0.0, override_ram_gb)
     if override_ram_gb:
         # Replace RAM, don't add. The number in the field is the
@@ -72,6 +75,8 @@ def _apply_manual_hardware(system, manual_mode="", manual_gpu_count="", manual_v
     try:
         vram_each = float(manual_vram_gb) if manual_vram_gb else 8.0
     except ValueError:
+        vram_each = 8.0
+    if not math.isfinite(vram_each):
         vram_each = 8.0
     count = max(1, min(count, 16))
     vram_each = max(1.0, vram_each)
@@ -155,6 +160,16 @@ def _inspect_model_path(model_path: str, host: str = "", ssh_port: str = "") -> 
             cfg = json.loads(raw_config)
         except Exception:
             cfg = {}
+        if not isinstance(cfg, dict):
+            cfg = {}
+        text_cfg = cfg.get("text_config")
+        if isinstance(text_cfg, dict):
+            cfg = {**cfg, **text_cfg}
+        out["attention_geometry"] = {
+            key: cfg[key] for key in (
+                "model_type", "num_hidden_layers", "num_key_value_heads", "head_dim", "kv_lora_rank",
+            ) if key in cfg
+        }
         for key in ("context_length", "max_position_embeddings", "n_ctx_train", "model_max_length", "max_seq_len"):
             value = cfg.get(key)
             if isinstance(value, (int, float)) and value > 0:
@@ -191,7 +206,7 @@ def setup_hwfit_routes():
         return detect_system(host=host, ssh_port=ssh_port, platform=platform, fresh=fresh)
 
     @router.get("/models")
-    def get_models(use_case: str = "", sort: str = "newest", limit: int = 50, search: str = "", host: str = "", quant: str = "", ctx: str = "", gpu_count: str = "", gpu_group: str = "", ssh_port: str = "", platform: str = "", fresh: bool = False, refresh_catalog: bool = False, manual_mode: str = "", manual_gpu_count: str = "", manual_vram_gb: str = "", manual_ram_gb: str = "", manual_backend: str = "", ignore_detected_gpu: bool = False, ignore_detected_ram: bool = False, fit_only: bool = False):
+    def get_models(use_case: str = "", sort: str = "newest", limit: int = 50, search: str = "", host: str = "", quant: str = "", ctx: str = "", gpu_count: str = "", gpu_group: str = "", ssh_port: str = "", platform: str = "", fresh: bool = False, refresh_catalog: bool = False, manual_mode: str = "", manual_gpu_count: str = "", manual_vram_gb: str = "", manual_ram_gb: str = "", manual_backend: str = "", ignore_detected_gpu: bool = False, ignore_detected_ram: bool = False, fit_only: bool = False, engine: str = "", parallel: int | None = None):
         """Rank LLM models against detected hardware and return scored results.
         gpu_count: override GPU count (0 = CPU only, 1-N = simulate N GPUs of the
             active group). gpu_group: index into system.gpu_groups (the homogeneous
@@ -251,7 +266,8 @@ def setup_hwfit_routes():
         def _apply_group(g, n):
             n = max(1, min(n, g["count"]))
             system["gpu_count"] = n
-            system["gpu_vram_gb"] = round(g["vram_each"] * n, 1)
+            if not system.get("unified_memory"):
+                system["gpu_vram_gb"] = round(g["vram_each"] * n, 1)
             system["gpu_name"] = g["name"]
             system["active_group"] = {**g, "use_count": n}
 
@@ -290,7 +306,8 @@ def setup_hwfit_routes():
         except ValueError:
             target_context = None
         if target_context is not None:
-            target_context = max(1024, min(target_context, 1000000))
+            if not 0 < target_context <= 1_048_576:
+                raise HTTPException(422, "ctx must be between 1 and 1048576 tokens")
 
         rank_kwargs = {
             "use_case": use_case or None,
@@ -299,6 +316,8 @@ def setup_hwfit_routes():
             "sort": sort,
             "quant": quant or None,
             "fit_only": fit_only,
+            "engine": engine,
+            "parallel": parallel if parallel and 0 < parallel <= 1024 else None,
         }
         if target_context is not None:
             rank_kwargs["target_context"] = target_context
@@ -316,7 +335,7 @@ def setup_hwfit_routes():
         return payload
 
     @router.get("/profiles")
-    def get_serve_profiles(model: str = "", model_path: str = "", host: str = "", ssh_port: str = "", platform: str = "", fresh: bool = False, serve_weights_gb: float = 0.0, serve_quant: str = ""):
+    def get_serve_profiles(model: str = "", model_path: str = "", host: str = "", ssh_port: str = "", platform: str = "", fresh: bool = False, serve_weights_gb: float = 0.0, serve_quant: str = "", ctx: int = 0, engine: str = "", parallel: int | None = None, kv_type: str = "", cpu_only: bool = False, gpu_count: int | None = None, devices: str = "", gpu_fraction: float | None = None):
         """Compute llama.cpp serve profiles (Quality/Balanced/Speed) for `model`
         against the detected hardware on `host` (or local). Returns concrete
         flags (n_gpu_layers, n_cpu_moe, cache_type, ctx) the serve UI can apply.
@@ -326,6 +345,7 @@ def setup_hwfit_routes():
         entry isn't possible here, so we return [] and the UI keeps manual flags.
         """
         from services.hwfit.hardware import detect_system
+        from services.hwfit.fit import _native_quant, assess_configuration
         from services.hwfit.models import get_models
         from services.hwfit.profiles import compute_serve_profiles
         host, ssh_port = _validate_detection_target(host, ssh_port)
@@ -389,24 +409,59 @@ def setup_hwfit_routes():
                 break
         path_ctx_max = int(path_meta.get("model_ctx_max") or 0)
         if path_ctx_max > 0:
-            model_ctx_max = max(model_ctx_max, path_ctx_max)
+            model_ctx_max = path_ctx_max
         model_weights_gb = float(path_meta.get("model_weights_gb") or 0)
+        exact_weights_gib = serve_weights_gb if math.isfinite(serve_weights_gb) and serve_weights_gb > 0 else None
+        if not exact_weights_gib and engine in {"vllm", "sglang", "mlx"}:
+            exact_weights_gib = model_weights_gb or None
         if model_weights_gb <= 0:
             for k in ("min_vram_gb", "required_gb", "size_gb", "recommended_ram_gb", "min_ram_gb"):
                 v = m.get(k)
                 if isinstance(v, (int, float)) and v > 0:
                     model_weights_gb = float(v)
                     break
+        assessment = {}
+        m = {**m, **path_meta.get("attention_geometry", {}), "context_length": model_ctx_max}
+        if 0 < ctx <= 1_048_576:
+            fit_system = dict(system)
+            if cpu_only:
+                fit_system.update(has_gpu=False, gpu_vram_gb=0, gpu_count=0, gpus=[], gpu_groups=[])
+            else:
+                wanted = {int(i) for i in devices.split(",") if i.strip().isdigit()}
+                for group in fit_system.get("gpu_groups") or []:
+                    indices = [i for i in group["indices"] if not wanted or i in wanted]
+                    n = gpu_count or len(indices)
+                    if indices and n <= len(indices) and (not wanted or wanted.issubset(indices)):
+                        fit_system["active_group"] = {**group, "indices": indices, "use_count": n}
+                        break
+                if (wanted or gpu_count) and fit_system.get("gpu_groups") and "active_group" not in fit_system:
+                    fit_system.update(has_gpu=False, gpu_vram_gb=0, gpu_count=0, gpus=[], gpu_groups=[])
+            quant = serve_quant or _native_quant(m)
+            fit_settings = dict(
+                quant=quant, engine=engine, parallel=parallel if parallel and 0 < parallel <= 1024 else None,
+                kv_type=kv_type, weights_gib=exact_weights_gib or None,
+                gpu_fraction=gpu_fraction if gpu_fraction is not None and 0 < gpu_fraction <= 1 else None,
+            )
+            assessment["requested"] = assess_configuration(m, fit_system, context=ctx, **fit_settings)
+            candidate = min(model_ctx_max or ctx, ctx)
+            while candidate > 0:
+                proposed = assess_configuration(m, fit_system, context=candidate, **fit_settings)
+                if proposed["reason"] != "over_budget" or candidate < 2048:
+                    if candidate != ctx and proposed["status"] != "does_not_fit":
+                        assessment["proposed"] = proposed
+                    break
+                candidate //= 2
         return {
             "system": system,
             "profiles": compute_serve_profiles(
                 system, m,
-                serve_weights_gb=(serve_weights_gb or None),
+                serve_weights_gb=(exact_weights_gib or None),
                 serve_quant=(serve_quant or None),
             ),
             "model_ctx_max": model_ctx_max,
             "model_weights_gb": model_weights_gb,
             "model_probe_error": path_meta.get("model_probe_error") or "",
+            **assessment,
         }
 
     @router.get("/image-models")

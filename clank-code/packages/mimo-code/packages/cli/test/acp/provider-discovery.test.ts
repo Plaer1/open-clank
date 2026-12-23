@@ -125,3 +125,11 @@ test("Claude discovery request profile pins URL and leased bearer without API-ke
   expect(headers.has("x-api-key")).toBe(false)
   expect(headers.has("api-key")).toBe(false)
 })
+
+test("Codex account tools preserve explicit restrictions", () => {
+  const { models } = parseCodexCatalog({ models: [
+    { slug: "account-model" }, { slug: "text-only", supports_tools: false },
+    { slug: "nested", capabilities: { supports: { tool_calls: false } } },
+  ] })
+  expect(models.map(row => row.capabilities.tool_call)).toEqual([true, false, false])
+})

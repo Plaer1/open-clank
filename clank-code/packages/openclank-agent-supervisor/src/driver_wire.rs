@@ -492,7 +492,7 @@ fn valid_question(payload: &Value) -> bool {
                     && bounded(&item["question"], 1024)
                     && item.get("multiple").is_none_or(Value::is_boolean)
                     && item["options"].as_array().is_some_and(|options| {
-                        (2..=8).contains(&options.len())
+                        options.len() <= 8
                             && options.iter().all(|option| {
                                 bounded(&option["label"], 128)
                                     && option["description"]

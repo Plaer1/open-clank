@@ -963,3 +963,20 @@ def test_browser_receipt_upgrade_and_concurrent_claim(tmp_path, monkeypatch):
         chat_routes._claim_browser_turn("beta", "alice", marker[:-1]+"d", {}, form)
     assert foreign.value.status_code == 404
     engine.dispose()
+
+
+def test_codex_discovery_tools_admission_matches_runtime():
+    from src.openclank.native_managed_provider import _stored_model_tools, supports_foreground_route
+    route = SimpleNamespace(family_id="openai", provider_id="openai", adapter_id="openai-responses",
+                            connection_kind="subscription", billing_lane="subscription",
+                            operations=("chat.stream",))
+    for catalog, flags, expected in [
+        ("codex-account-models", {"subscription": True}, True),
+        ("codex-account-models", {"subscription": True, "tool_call": False}, False),
+        ("other", {"subscription": True}, False),
+        ("other", {"tool_call": True}, True),
+    ]:
+        route.catalog_source, route.capabilities = catalog, flags
+        stored = SimpleNamespace(provenance={"catalog": catalog}, capabilities=flags)
+        assert supports_foreground_route(route, tools=True) is expected
+        assert _stored_model_tools(stored, route, {"adapter_id": route.adapter_id}) is expected

@@ -1,1 +1,0 @@
-The circle should stay visible at each edge and move diagonally without gaining speed. Halving the speed should roughly double the time for the same route. Multiplying by elapsed seconds converts the speed into the distance for this update. Compare with your run.

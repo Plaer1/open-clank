@@ -4,6 +4,7 @@ import json
 import logging
 import re
 import secrets
+import sqlite3
 import uuid
 from datetime import datetime
 from typing import Optional, Dict, Any
@@ -26,7 +27,7 @@ from src.task_action_policy import (
     is_admin_only_task_action,
     owner_has_admin_task_privileges,
 )
-from src.task_scheduler import compute_next_run, HOUSEKEEPING_DEFAULTS
+from src.task_scheduler import compute_next_run, HOUSEKEEPING_DEFAULTS, RETIRED_ACTIONS
 from routes.prefs_routes import _load_for_user, _save_for_user
 
 logger = logging.getLogger(__name__)
@@ -176,6 +177,18 @@ def _maybe_cascade_calendar_event(task) -> None:
         logger.warning(f"task delete: cascade fallback scan failed: {e}")
 
 
+class NoticeCreate(BaseModel):
+    kind: str
+    workspace: str | None = None
+    resource_ref: str | None = None
+    url: str | None = None
+    interval: int = 86400
+    source: str | None = None
+    comparison: str | None = None
+    threshold: float | None = None
+    cooldown: int = 1800
+
+
 class TaskCreate(BaseModel):
     name: Optional[str] = None
     prompt: Optional[str] = None
@@ -241,6 +254,27 @@ def _display_task_name(t: ScheduledTask) -> str:
     return t.name
 
 
+_PROGRESS_ONLY = frozenset({
+    "Starting…", "Starting...", "_Running…_", "_Running..._",
+    "Queued — waiting for a free slot…", "Queued — waiting for Open Clank to be idle…",
+    "Waiting for user answer…", "Resuming…", "Resuming after answer…",
+})
+
+
+def _run_result(run: TaskRun):
+    # Older stopped runs retain the last scheduler progress message in result.
+    # Project the terminal reason without rewriting history or losing partial work.
+    if run.status == "aborted":
+        reason = run.error or "Stopped"
+        partial = (run.result or "").strip()
+        if not partial or partial in _PROGRESS_ONLY or partial == reason:
+            return reason
+        return f"{reason}\n\n{partial}"
+    if run.status in {"skipped", "error", "failed"} and (run.result or "").strip() in _PROGRESS_ONLY:
+        return run.error or run.status
+    return run.result
+
+
 def _task_to_dict(t: ScheduledTask, include_last_run_result: bool = False) -> dict:
     defs = HOUSEKEEPING_DEFAULTS.get(t.action) if t.action else None
     d = {
@@ -300,7 +334,7 @@ def _task_to_dict(t: ScheduledTask, include_last_run_result: bool = False) -> di
     if include_last_run_result and t.runs:
         last = t.runs[0]  # ordered desc by started_at
         d["last_run_status"] = last.status
-        d["last_run_result"] = (last.result or last.error or "")[:500]
+        d["last_run_result"] = (_run_result(last) or last.error or "")[:500]
     return d
 
 
@@ -311,7 +345,7 @@ def _run_to_dict(r: TaskRun) -> dict:
         "started_at": r.started_at.isoformat() + "Z" if r.started_at else None,
         "finished_at": r.finished_at.isoformat() + "Z" if r.finished_at else None,
         "status": r.status,
-        "result": r.result,
+        "result": _run_result(r),
         "error": r.error,
         "tokens_used": r.tokens_used,
         "model": r.model,
@@ -608,7 +642,7 @@ def setup_task_routes(task_scheduler) -> APIRouter:
             if status:
                 q = q.filter(ScheduledTask.status == status)
             tasks = q.order_by(ScheduledTask.created_at.desc()).all()
-            return {"tasks": [_task_to_dict(t, include_last_run_result=include_last_run) for t in tasks]}
+            return {"tasks": [_task_to_dict(t, include_last_run_result=include_last_run) for t in tasks if t.action not in RETIRED_ACTIONS]}
         finally:
             db.close()
 
@@ -654,7 +688,8 @@ def setup_task_routes(task_scheduler) -> APIRouter:
             try:
                 page = scheduler_observations(db, owner=owner, source=source, limit=limit, cursor=cursor,
                                               workspace_id=canonical_workspace, account_id=account,
-                                              policy_generation=generation)
+                                              policy_generation=generation,
+                                              live_wait=getattr(task_scheduler, "_task_live_pending", None))
             except ProjectionError as exc:
                 raise HTTPException(exc.status, {"code": exc.code, "message": str(exc)}) from exc
             finally:
@@ -734,6 +769,8 @@ def setup_task_routes(task_scheduler) -> APIRouter:
         return owner_has_admin_task_privileges(user)
 
     def _require_admin_for_task_action(user: str | None, task_type: str | None, action: str | None) -> None:
+        if action in RETIRED_ACTIONS:
+            raise HTTPException(410, "This scheduled action has been retired")
         if is_admin_only_task_action(task_type, action) and not _is_admin(user):
             raise HTTPException(403, f"Action '{action}' requires admin privileges")
 
@@ -887,6 +924,171 @@ def setup_task_routes(task_scheduler) -> APIRouter:
         finally:
             db.close()
 
+    @router.get("/notices")
+    async def list_change_notices(request: Request):
+        from src.openclank.change_notices import SENSORS, WatchRevoked, file_scope
+        owner, account = await _task_scope(request)
+        state = request.app.state
+        store = task_scheduler.notice_store
+        watches = []
+        for row in store.list(account) if store.path.exists() else []:
+            config = row['config']
+            item = {key: row[key] for key in ('id', 'status', 'changed')}
+            item['can_resume'] = row['status'] in {'paused', 'revoked'}
+            item.update(kind=config['kind'], interval=config['interval'], cooldown=config['cooldown'],
+                        has_baseline=row['baseline'] is not None)
+            if config['kind'] == 'file':
+                try:
+                    file_scope(getattr(state, 'files_policy_repository', None), state.auth_manager,
+                               account, owner, config)
+                    item.update(label=config['relative'], workspace=config['workspace_name'], can_open=True)
+                except WatchRevoked:
+                    item.update(label='Workspace file', status='revoked')
+            elif config['kind'] == 'web':
+                item.update(label=config['url'])
+            elif config['kind'] == 'sensor':
+                label, unit, *_ = SENSORS[config['source']]
+                item.update(label=label, unit=unit, source=config['source'],
+                            comparison=config['comparison'], threshold=config['threshold'])
+            watches.append(item)
+        return JSONResponse({'watches': watches, 'notices': store.notices(account) if watches else []},
+                            headers={'Cache-Control': 'private, no-store'})
+
+    @router.get("/notices/sensors")
+    async def list_notice_sensors(request: Request):
+        import asyncio
+        from src.openclank.change_notices import SENSORS, sensor_reading
+        owner, account = await _task_scope(request)
+        if not request.app.state.auth_manager.is_admin(owner):
+            raise HTTPException(403, "Device sensor access is unavailable")
+        sensors = []
+        for source, (label, unit, low, high, _) in SENSORS.items():
+            value = await asyncio.to_thread(sensor_reading, source)
+            sensors.append({'source': source, 'label': label, 'unit': unit, 'minimum': low, 'maximum': high,
+                            'available': value is not None})
+        if await _task_scope(request) != (owner, account) or not request.app.state.auth_manager.is_admin(owner):
+            raise HTTPException(403, "Device sensor access is unavailable")
+        return JSONResponse({'sensors': sensors}, headers={'Cache-Control': 'private, no-store'})
+
+    def notice_file_context(request, owner, account, token=None):
+        from src.openclank.files_facade import ProviderContext
+        from src.openclank.resource_refs import resolve_resource_ref
+        state = request.app.state
+        repository = getattr(state, 'files_policy_repository', None)
+        factory = getattr(state, 'files_facade_state_factory', None)
+        if repository is None or not callable(factory):
+            raise HTTPException(503, "Files access is unavailable")
+        generation = repository.generation()
+        workspace = 'default'
+        if token:
+            reference = resolve_resource_ref(token, expected_owner_subject_id=account,
+                                             current_policy_generation=generation)
+            workspace = reference.workspace_id or workspace
+        auth = state.auth_manager
+        broad = auth.filesystem_access_eligible(owner, account) and repository.full_filesystem_access(account)['human']
+        return repository, factory(workspace), ProviderContext(account, owner, generation, bool(broad), workspace)
+
+    @router.post("/notices")
+    async def create_change_notice(body: NoticeCreate, request: Request):
+        import asyncio
+        from src.openclank.change_notices import file_config, file_scope, sensor_config
+        from src.openclank.files_facade import FilesFacadeError
+        from src.openclank.resource_refs import ResourceRefError
+        owner, account = await _task_scope(request)
+        auth = request.app.state.auth_manager
+        try:
+            if body.kind == 'file' and body.workspace and body.resource_ref:
+                if len(body.workspace) > 256 or len(body.resource_ref) > 16384:
+                    raise ValueError("Invalid file selection")
+                repository, facade, context = notice_file_context(request, owner, account, body.resource_ref)
+                target = await facade.workspace_target(context, resource_ref=body.resource_ref)
+                config = await asyncio.to_thread(file_config, repository, auth, account, owner, body.workspace, target)
+                file_scope(repository, auth, account, owner, config)
+                if repository.generation() != context.policy_generation:
+                    raise ValueError("Files access changed. Choose the file again.")
+            elif body.kind == 'web':
+                from src.openclank.web_notice import web_config
+                config = web_config(body.url, body.interval)
+            elif body.kind == 'sensor':
+                if not auth.is_admin(owner):
+                    raise HTTPException(403, "Device sensor access is unavailable")
+                config = sensor_config(body.source, body.comparison, body.threshold, body.cooldown)
+            else:
+                raise ValueError("Choose a notice source")
+            if await _task_scope(request) != (owner, account):
+                raise HTTPException(409, "Task account changed")
+            return {'id': task_scheduler.notice_store.create(account, config)}
+        except (FilesFacadeError, ResourceRefError, WorkspacePolicyServiceError, OSError):
+            raise HTTPException(400, "The selected file is unavailable") from None
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
+
+    @router.post("/notices/{watch_id}/open-file")
+    async def open_watched_file(watch_id: str, request: Request):
+        import asyncio
+        from pathlib import Path
+        from src.openclank.change_notices import WatchRevoked, file_fingerprint, file_scope
+        from src.openclank.files_facade import FilesFacadeError
+        owner, account = await _task_scope(request)
+        store = task_scheduler.notice_store
+        row = store.get(account, watch_id) if store.path.exists() else None
+        if not row or row['config']['kind'] != 'file':
+            raise HTTPException(404, "File watch is unavailable")
+        config = row['config']
+        auth = request.app.state.auth_manager
+        try:
+            repository, facade, context = notice_file_context(request, owner, account)
+            binding, epoch = file_scope(repository, auth, account, owner, config)
+            if str(Path(binding.path).resolve(strict=True)) != config['root'] or context.policy_generation != epoch:
+                raise WatchRevoked("File access changed")
+            await asyncio.to_thread(file_fingerprint, config['root'], config['relative'],
+                                    expected_root=config['root_identity'])
+            resource = await facade.host_resource_for_path(context, path=str(Path(config['root'], config['relative'])))
+            current = store.get(account, watch_id)
+            if (resource.get('kind') != 'file' or await _task_scope(request) != (owner, account)
+                    or not current or current['generation'] != row['generation']
+                    or file_scope(repository, auth, account, owner, config) != (binding, epoch)):
+                raise WatchRevoked("File access changed")
+            return JSONResponse({'ref': resource['ref']}, headers={'Cache-Control': 'private, no-store'})
+        except (FilesFacadeError, OSError, ValueError):
+            raise HTTPException(404, "The watched file is unavailable") from None
+
+    @router.put("/notices/{watch_id}/sensor")
+    async def edit_sensor_notice(watch_id: str, body: NoticeCreate, request: Request):
+        from src.openclank.change_notices import sensor_config
+        owner, account = await _task_scope(request)
+        if not request.app.state.auth_manager.is_admin(owner):
+            raise HTTPException(403, "Device sensor access is unavailable")
+        store = task_scheduler.notice_store
+        row = store.get(account, watch_id) if store.path.exists() else None
+        if not row or row['config']['kind'] != 'sensor':
+            raise HTTPException(404, "Sensor watch is unavailable")
+        try:
+            config = sensor_config(row['config']['source'], body.comparison, body.threshold, body.cooldown)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
+        if not store.edit_sensor(row, config):
+            raise HTTPException(409, "The sensor watch changed. Refresh and try again.")
+        return {'ok': True}
+
+    @router.patch("/notices/{watch_id}/{operation}")
+    async def change_notice_watch(watch_id: str, operation: str, request: Request):
+        owner, account = await _task_scope(request)
+        store = task_scheduler.notice_store
+        if operation not in {'pause', 'resume', 'remove'}:
+            raise HTTPException(404, "Watch operation is unavailable")
+        if not store.path.exists() or not store.change(account, watch_id, operation):
+            raise HTTPException(404, "Watch is unavailable")
+        return {'ok': True}
+
+    @router.delete("/notices/{watch_id}/{generation}/{sequence}")
+    async def acknowledge_change_notice(watch_id: str, generation: int, sequence: int, request: Request):
+        owner, account = await _task_scope(request)
+        store = task_scheduler.notice_store
+        if store.path.exists():
+            store.acknowledge(account, watch_id, generation, sequence)
+        return {'ok': True}
+
     @router.get("/notifications")
     async def get_notifications(request: Request, include_wait_badge: bool = False):
         """Return and clear pending task-run notifications for the
@@ -904,34 +1106,43 @@ def setup_task_routes(task_scheduler) -> APIRouter:
         result = {"notifications": notes}
         if include_wait_badge:
             result["wait_pending"] = bool(_task_waits(user, account, first_only=True))
+            store = getattr(task_scheduler, "notice_store", None)
+            try:
+                result["notice_pending"] = store.has_unread(account) if store and store.path.exists() else False
+            except (OSError, RuntimeError, sqlite3.Error):
+                logger.warning("Could not read task notice badge", exc_info=True)
         return result
 
     @router.get("/waits")
-    async def list_task_waits(request: Request):
+    async def list_task_waits(request: Request, wait_id: str | None = None):
         """List pending task wait requests for the current user (S12).
 
         Surfaces waiting questions/permissions so the toast/badge can open
         the original task chat and the user can answer there.
         """
         user, account = await _task_scope(request)
-        return {"waits": _task_waits(user, account)}
+        if wait_id is not None and (not wait_id or len(wait_id) > 512):
+            raise HTTPException(400, "Invalid task request")
+        return {"waits": _task_waits(user, account, wait_id=wait_id)}
 
-    def _task_waits(user, account, *, first_only=False):
+    def _task_waits(user, account, *, first_only=False, wait_id=None):
         if not user:
             return []
         try:
             from core.database import SessionLocal as _SL, TaskWaitRequest
             db = _SL()
             try:
-                rows = (
+                query = (
                     db.query(TaskWaitRequest)
                     .join(ScheduledTask, ScheduledTask.id == TaskWaitRequest.task_id)
                     .join(TaskRun, (TaskRun.id == TaskWaitRequest.run_id) & (TaskRun.task_id == ScheduledTask.id))
                     .filter(TaskWaitRequest.owner == user, TaskWaitRequest.state == "waiting",
                             ScheduledTask.owner == user, ScheduledTask.host_account_id == account)
                     .order_by(TaskWaitRequest.created_at.desc())
-                    .all()
                 )
+                if wait_id is not None:
+                    query = query.filter(TaskWaitRequest.id == wait_id).limit(1)
+                rows = query.all()
                 import json as _json
                 waits = []
                 for r in rows:
@@ -1360,7 +1571,7 @@ def setup_task_routes(task_scheduler) -> APIRouter:
             for r, t in rows:
                 if (t.action or "") == "check_email_urgency":
                     ts = r.started_at.replace(second=0, microsecond=0) if r.started_at else None
-                    text = (r.result or r.error or "").strip()
+                    text = (_run_result(r) or r.error or "").strip()
                     key = (ts, r.status or "", text)
                     if key in seen_urgency_rows:
                         continue
@@ -1382,6 +1593,7 @@ def setup_task_routes(task_scheduler) -> APIRouter:
                 "runs": [
                     {
                         **_clip_run(r),
+                    "retired": t.action in RETIRED_ACTIONS,
                         "task_name": _display_task_name(t),
                         "task_type": t.task_type or "llm",
                         "action": t.action,

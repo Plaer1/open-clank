@@ -121,3 +121,32 @@ test("only a settled successful plan save suppresses final-text persistence", as
   expect(bridge.planSaved()).toBe(true)
   expect(authorized).toBe(2)
 })
+
+test("failed admitted calls settle a safe result alongside successful calls, never on stop", async () => {
+  const controller = new AbortController()
+  const results: object[] = []
+  const bridge = createO08ToolBridge({
+    policy: { skill: true, task: true, question: true }, registryTools: ["skill", "task", "question"], mcpTools: [], hostTools: [],
+    identity: { sessionID: "ses_fixture", rootOperationID: "root", executionRevision: 1 },
+    ingressID: "fixture", ingressHash: "a".repeat(64), signal: controller.signal, limit: 0,
+    callback: { async o08(_id, _hash, method, payload) {
+      if (method === "admit") return { allowed: true, receiptID: "f".repeat(32) }
+      results.push(payload)
+      return { accepted: true }
+    } },
+  })
+  const failure = await bridge.invoke("skill", { name: "openclank-docs", reference: "reference/guide.md" },
+    "missing", async () => { throw new Error("private detail") })
+  expect(failure.output).toContain("without a reference")
+  expect(failure.output).not.toContain("private detail")
+  expect(results[0]).toMatchObject({ status: "rejected", outputSHA256: o08SHA256(failure.output) })
+  await bridge.invoke("task", {}, "ok", async () => ({ output: "done" }))
+  expect(bridge.pending().map(item => item.toolCallID)).toEqual(["missing", "ok"])
+  bridge.consume(bridge.pending())
+  const dismissed = await bridge.invoke("question", {}, "dismissed", async () => { throw new Error("dismissed") })
+  expect(dismissed.output).toContain("Do not assume consent")
+  bridge.consume(bridge.pending())
+  await expect(bridge.invoke("skill", {}, "stopped", async () => { controller.abort(); throw new Error() })).rejects.toThrow()
+  expect(bridge.pending()).toEqual([])
+  expect(results).toHaveLength(3)
+})

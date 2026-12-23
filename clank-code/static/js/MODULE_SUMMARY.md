@@ -135,7 +135,7 @@ The largest and most central subsystem. Chat submission → backend SSE → prog
 
 | Module | Responsibility |
 |---|---|
-| **`files.js`** / **`imps.js`** | Files-owned image browsing and the Imps canvas editor entry point. |
+| **`files.js`** / **`editor/photoCraft.js`** | Image browsing in Files and the Orb’s on-demand image editor. |
 | **`emailInbox.js`** / **`emailLibrary.js`** | Email inbox reader and library modal. Sub-modules handle signatures, reply recipients, state, and signature folding. |
 | **`calendar.js`** / **`calendar/utils.js`** / **`calendar/reminders.js`** | Calendar views, event forms, reminders. |
 | **`tasks.js`** | Scheduled task/recurring LLM job UI. |

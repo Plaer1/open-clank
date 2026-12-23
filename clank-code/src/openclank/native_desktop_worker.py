@@ -33,6 +33,37 @@ def settings(owner):
     )}
 
 
+def required_settings(tool, call):
+    from src.openclank.computer_control import protocol
+    if tool == "inspect_desktop":
+        return () if call["action"] == "handshake" else ("accessibility",)
+    if (call["action"] in protocol.ELEMENT_ACTIONS + protocol.SEQUENCE_ACTIONS
+            or (call["action"] == "hand_over_file" and call.get("direction") == "upload"
+                and "expected_revision" in call)):
+        return ("control", "accessibility")
+    return ("control",)
+
+
+def standing_consent(owner, tool, needs):
+    """A general Agent entitlement is not a standing grant to read windows."""
+    from src.permission_mode import DESKTOP_REVIEW_CATEGORIES, _load_review
+    if not needs:
+        return True
+    review, _ = _load_review(owner)
+    if review["profile"] == "strict" or review["overrides"].get(DESKTOP_REVIEW_CATEGORIES[tool]) in ("ask", "deny"):
+        return False
+    enabled = settings(owner)
+    if not all(enabled.get(key) is True for key in needs):
+        return False
+    if "accessibility" in needs and owner:
+        from routes.prefs_routes import _load_for_user
+        try:
+            return _load_for_user(owner).get("desktop_accessibility_enabled") is True
+        except (OSError, ValueError):
+            return False
+    return True
+
+
 class NativeDesktopWorker:
     def __init__(self, owner, account, identity, current):
         self.owner, self.account = owner, account
@@ -97,7 +128,7 @@ class NativeDesktopWorker:
                 self.active["future"].set_exception(RuntimeError("Desktop worker disconnected"))
             self.close()
 
-    async def invoke(self, name, arguments, current, consume, opener):
+    async def invoke(self, name, arguments, current, consume, opener, *, once=()):
         async with self.lock:
             if self.closed or not self.current() or not await current():
                 return None
@@ -114,7 +145,11 @@ class NativeDesktopWorker:
             self.active = {"future": future, "current": current, "consume": consume, "opener": opener,
                            "approved": False, "args": arguments}
             try:
-                await self._send({"tool": name, "args": arguments, "settings": settings(self.owner)})
+                allowed = settings(self.owner)
+                # One call only. Never write account preferences or change capture/logging.
+                allowed.update(dict.fromkeys(once, True))
+                allowed["standing_consent"] = name in CONFIRMED and not once
+                await self._send({"tool": name, "args": arguments, "settings": allowed})
                 return await asyncio.wait_for(future, timeout=150)
             except (OSError, ValueError, RuntimeError, TimeoutError, asyncio.CancelledError):
                 self.close()

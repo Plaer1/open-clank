@@ -505,6 +505,15 @@
         "committed"
       ],
       "properties": {
+        "retryBlock": {
+          "type": "object",
+          "required": ["reason", "waitMs"],
+          "properties": {
+            "reason": { "enum": ["cooldown", "recovery_in_flight", "retry_budget", "stale_admission", "unconfirmed"] },
+            "waitMs": { "type": "integer", "minimum": 0, "maximum": 2592000000 }
+          },
+          "additionalProperties": false
+        },
         "bindingID": { "type": "string", "minLength": 1 },
         "bindingRevision": { "type": "number", "minimum": 1 },
         "rootOperationID": { "type": "string", "minLength": 1 },
@@ -515,7 +524,7 @@
         "credentialRequired": { "type": "boolean" },
         "accountID": { "type": "string", "minLength": 1 },
         "credentialRevision": { "type": "number", "minimum": 1 },
-        "source": { "enum": ["round_robin", "preferred", "inherited", "failover", "keyless"] },
+        "source": { "enum": ["round_robin", "preferred", "pinned", "inherited", "failover", "keyless"] },
         "attempt": { "type": "number", "minimum": 1 },
         "committed": { "type": "boolean" }
       },
@@ -529,7 +538,7 @@
             "required": ["accountID", "credentialRevision"],
             "properties": {
               "source": {
-                "enum": ["round_robin", "preferred", "inherited", "failover"]
+              "enum": ["round_robin", "preferred", "pinned", "inherited", "failover"]
               }
             }
           },

@@ -6,10 +6,10 @@ import { buildReferenceIndex, resolveReference } from './markdownResources.js';
 // structure projection keeps its own local tree selection/camera state while
 // sharing this mode envelope.  `mind` is a legacy saved-state alias that
 // normalizes to `structure`; it is not a separate product identity.
-export const GRAPH_MODES = ['journal', 'wiki', 'structure', 'galaxy', 'code', 'memery'];
+export const GRAPH_MODES = ['guide', 'journal', 'wiki', 'structure', 'galaxy', 'code', 'memery'];
 export const LEGACY_MODE_ALIAS = { mind:'structure', documents:'journal' };
-const DEFAULT_MODE = 'journal';
-export const isDocumentGraph = mode => mode === 'journal' || mode === 'wiki';
+const DEFAULT_MODE = 'guide';
+export const isDocumentGraph = mode => mode === 'guide' || mode === 'journal' || mode === 'wiki';
 export function graphCorpus(doc) {
   if (doc.kind === 'wiki' || doc.recordKind === 'wikiArticle') return 'wiki';
   return ['note','markdown'].includes(doc.kind) ? 'journal' : null;
@@ -338,7 +338,7 @@ export function normalizeGraphState(source = {}) {
   // Legacy `mind` saved state projects onto structure mode so older entry
   // points keep their camera/selection instead of losing the workspace.
   const savedModes = source?.modes || {};
-  const journalDefault = ![4, 5].includes(source?.version);
+  const journalDefault = ![4, 5, 6].includes(source?.version);
   const oldDocuments = savedModes.documents;
   const legacyGraph = oldDocuments?.filters?.kinds?.length === 1 && oldDocuments.filters.kinds[0] === 'wiki' ? 'wiki' : 'journal';
   const legacyMind = savedModes.mind || null;
@@ -385,7 +385,7 @@ export function normalizeGraphState(source = {}) {
   // structure projection switch and can explicitly describe an unavailable source.
   const sharedSource = source?.source && typeof source.source === 'object' ? cloneEnvelope(source.source) : null;
   const requestedMode = journalDefault ? DEFAULT_MODE : source.mode === 'documents' ? legacyGraph : LEGACY_MODE_ALIAS[source?.mode] || source?.mode;
-  return { version:5, settings:normalizeGraphSettings(source?.settings), mode:GRAPH_MODES.includes(requestedMode) ? requestedMode : DEFAULT_MODE, source:sharedSource, modes };
+  return { version:6, settings:normalizeGraphSettings(source?.settings), mode:GRAPH_MODES.includes(requestedMode) ? requestedMode : DEFAULT_MODE, source:sharedSource, modes };
 }
 
 /**

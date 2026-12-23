@@ -1,4 +1,7 @@
+import { navigationDrawer } from './navigationDrawer.js';
+import { showDevices, hideDevices } from './devices.js';
 import { uiIcon, setUiIconText, mountUiIcons } from './uiIcons.js';
+import { approvalReview } from './operationExplanation.js';
 // static/js/settings.js — Settings panel module (ES6)
 // User-facing preferences: AI models, search, appearance
 
@@ -11,7 +14,7 @@ import { sortModelIds } from './modelSort.js';
 import { providerLogo } from './providers.js';
 import { catalogEntries } from './modelCatalog.js';
 import { isAltGrEvent } from './platform.js';
-import { bindMenuDismiss } from './escMenuStack.js';
+import { bindMenuDismiss, registerMenuDismiss } from './escMenuStack.js';
 import providerControl from './providerControl.js';
 import { getWorkspaceId } from './workspace.js';
 import { mountGeneralHexLibrary } from './generalHexLibrary.js';
@@ -21,6 +24,9 @@ import { mountNativeSettingsReference, nativeReferenceCatalogEntries, nativeRefe
 import { refreshReadyNativeCommands } from './nativeCatalogRefresh.js';
 import { mountSkeletonKey } from './skeletonKey.js';
 import { mountCodeIndexSettings } from './codeIndexSettings.js';
+import { mountInstallerUpdate } from './installerUpdate.js';
+import { mountWorkflowLimits } from './workflowLimits.js';
+import { uiMessage } from './util/uiMessage.js';
 import { mountRenderingSettings } from './graphics/renderingSettings.js';
 import { mountBuddyAppearance } from './interactiveBuddy.js';
 import { mountAnnotatorSettings } from './annotator.js';
@@ -33,6 +39,7 @@ function refreshReadyNativeCatalog() {
 
 let initialized = false;
 let modalEl = null;
+let installerUpdate = null;
 let _authPolicy = { password_min_length: 8 };
 let _fullAccessEligible = null;
 let _copalModule = null;
@@ -59,8 +66,15 @@ function focusSettingsControl(control) {
     if (parent.tagName === 'DETAILS') parent.open = true;
   }
   control.scrollIntoView({block:'center'});
-  if (!control.disabled) control.focus();
-  else control.closest('.settings-row')?.querySelector('[data-native-inherit]:not(:disabled)')?.focus();
+  if (!control.matches(':disabled')) {
+    control.focus();
+    return;
+  }
+  const inherit = control.closest('.settings-row')?.querySelector('[data-native-inherit]:not(:disabled)');
+  const destination = inherit || control.closest('section, [data-settings-panel]');
+  if (!destination) return;
+  if (!inherit) destination.tabIndex = -1;
+  destination.focus({preventScroll:true});
 }
 function esc(s) { return uiModule.esc(s); }
 let accountSettingsRead = null;
@@ -86,29 +100,26 @@ function safeRasterDataUrl(raw) {
 
 /* ── Tab switching ── */
 const SETTINGS_OWNERSHIP = Object.freeze({
-  services: { scope: 'per-user', api: '/api/v1/providers', consumer: 'provider connections, model routing and web search' },
-  // The Persona card inside this panel is per-user too, served by
-  // /api/presets/default-persona (chat default, assistant, reminder voice,
-  // background work — one synced record, ruling R13).
-  ai: { scope: 'per-user', api: '/api/auth/settings', consumer: 'new sessions and auxiliary model dispatch' },
-  tokenomics: { scope: 'per-user', api: '/api/auth/settings', consumer: 'structured tool result representation' },
-  logging: { scope: 'per-user', api: '/api/logging/v1/policy', consumer: 'Open Clank capture, storage and display preferences' },
-  integrations: { scope: 'per-user', api: '/api/auth/integrations', consumer: 'Open Clank services and approved agent integrations' },
-  reminders: { scope: 'per-user', api: '/api/auth/settings', consumer: 'reminder delivery' },
-  hexes: { scope: 'per-user', api: '/api/hexes', consumer: 'saved General defaults and the current Workspace contract' },
-  'work-import': { scope: 'per-user', api: '/api/harness-work/chats', consumer: 'imported chat history and memory review' },
-  memery: { scope: 'per-user', api: '/api/prefs/memery-settings', consumer: 'Memery recall and learning preferences' },
-  history: { scope: 'shared-policy', api: '/api/history/settings', consumer: 'Lore history usage and retention budgets' },
-  buddy: { scope: 'browser-local', api: 'localStorage', consumer: 'this account’s buddy visibility and look in this browser' },
-  appearance: { scope: 'browser-local', api: 'localStorage', consumer: 'this browser' },
-  shortcuts: { scope: 'browser-local', api: 'localStorage', consumer: 'this browser' },
-  help: { scope: 'shared-content', api: '/api/copal/official/docs', consumer: 'Open Clank handbook and documentation' },
-  advanced: { scope: 'per-user', api: '/api/copal/treehouse/achievements/reset', consumer: 'your achievement progress and unlocks' },
-  account: { scope: 'per-user', api: '/api/auth', consumer: 'current account lifecycle' },
-  tools: { scope: 'global-admin', api: '/api/settings', consumer: 'Open Clank effective tool policy' },
-  'file-access': { scope: 'shared-policy', api: '/api/file-policy/state + /api/file-policy/locations + /api/file-policy/people', consumer: 'Locations, People access, and separate agent approvals' },
-  users: { scope: 'global-admin', api: '/api/auth/users', consumer: 'account and capability policy' },
-  system: { scope: 'global-admin', api: '/api/admin', consumer: 'server lifecycle and diagnostics' },
+  devices: { label: 'Devices', icon: 'computer', group: 'workspace', links: [['Pair a device', 'device-pair']], scope: 'per-user', api: '/api/devices/list', consumer: 'Gribble pairing, browser access and Android alarms' },
+  services: { label: 'Provider/Model Management', icon: 'add', group: 'models', links: [['Connected models', 'settings-connected-models'], ['Web search', 'settings-web-search']], scope: 'per-user', api: '/api/v1/providers', consumer: 'provider connections, model routing and web search' },
+  ai: { label: 'AI Defaults', icon: 'sliders', group: 'models', links: [['Chat model', 'set-defaultModelSelect'], ['Assistant name', 'default-persona-name'], ['Vibe Check', 'vibe-check-preferences']], scope: 'per-user', api: '/api/auth/settings', consumer: 'new sessions and auxiliary model dispatch' },
+  'file-access': { label: 'Permissions', icon: 'shield', group: 'models', links: [['Agent review', 'settings-permission-review'], ['Operation approvals and resets', 'odysseus-permission-resets'], ['Desktop permissions', 'settings-desktop-permissions']], scope: 'shared-policy', api: '/api/file-policy/state + /api/file-policy/locations + /api/file-policy/people', consumer: 'Locations, People access, and separate agent approvals' },
+  hexes: { label: 'Hexes', icon: 'hex', group: 'models', links: [['Workspace Hex review', 'workspace-hex-review']], scope: 'per-user', api: '/api/hexes', consumer: 'saved General defaults and the current Workspace contract' },
+  memery: { label: 'Memery', icon: 'book', group: 'workspace', links: [['Import memory', 'settings-import-memory'], ['Recall in chat', 'settings-memery-recall']], scope: 'per-user', api: '/api/prefs/memery-settings', consumer: 'Memery recall and learning preferences' },
+  integrations: { label: 'Integrations', icon: 'link', group: 'workspace', links: [['Import work', 'settings-import-work'], ['Email settings', 'set-email-open-library-settings']], scope: 'per-user', api: '/api/auth/integrations', consumer: 'Open Clank services and approved agent integrations' },
+  history: { label: 'Lore History', icon: 'restore', group: 'workspace', scope: 'shared-policy', api: '/api/history/settings', consumer: 'Lore history usage and retention budgets' },
+  tokenomics: { label: 'Tokenomics', icon: 'sliders', group: 'workspace', scope: 'per-user', api: '/api/auth/settings', consumer: 'structured tool result representation' },
+  appearance: { label: 'Appearance', icon: 'hue', group: 'personal', scope: 'browser-local', api: 'localStorage', consumer: 'this browser' },
+  buddy: { label: 'Buddy', icon: 'buddy', group: 'personal', links: [['Show buddy', 'settings-show-buddy']], scope: 'browser-local', api: 'localStorage', consumer: 'this account’s buddy visibility and look in this browser' },
+  shortcuts: { label: 'Shortcuts', icon: 'keyboard', group: 'personal', scope: 'browser-local', api: 'localStorage', consumer: 'this browser' },
+  reminders: { label: 'Reminders', icon: 'bell', group: 'personal', scope: 'per-user', api: '/api/auth/settings', consumer: 'reminder delivery' },
+  account: { label: 'Account', icon: 'contact', group: 'support', scope: 'per-user', api: '/api/auth', consumer: 'current account lifecycle' },
+  logging: { label: 'Logging', icon: 'activity', group: 'support', scope: 'per-user', api: '/api/logging/v1/policy', consumer: 'Open Clank capture, storage and display preferences' },
+  help: { label: 'Help', icon: 'help', group: 'support', links: [['Installed build details', 'settings-installation-details']], scope: 'shared-content', api: '/api/copal/official/docs', consumer: 'Open Clank handbook and documentation' },
+  advanced: { label: 'Advanced', icon: 'settings', group: 'support', links: [['Show FPS', 'settings-show-fps']], scope: 'per-user', api: '/api/copal/treehouse/achievements/reset', consumer: 'your achievement progress and unlocks' },
+  tools: { label: 'Agent Tools', icon: 'agents', group: 'admin', scope: 'global-admin', api: '/api/settings', consumer: 'Open Clank effective tool policy' },
+  users: { label: 'Users', icon: 'agents', group: 'admin', scope: 'global-admin', api: '/api/auth/users', consumer: 'account and capability policy' },
+  system: { label: 'System', icon: 'computer', group: 'admin', scope: 'global-admin', api: '/api/admin', consumer: 'server lifecycle and diagnostics' },
 });
 const SETTINGS_SCOPE_CAPTIONS = Object.freeze({
   'per-user': 'Changes apply to this account.',
@@ -145,7 +156,12 @@ const PANEL_ALIASES = Object.freeze({
   lore: 'history',
   'lore history': 'history',
   backup: 'history',
-  'import work': 'work-import', 'import memories': 'work-import', 'import work & memories': 'work-import',
+  ...Object.fromEntries(['work-import', 'import-work', 'import work', 'import work & memories']
+    .map(alias => [alias, {panel:'integrations', field:'settings-import-work'}])),
+  ...Object.fromEntries(['memory-import', 'import-memory', 'import memory', 'import memories']
+    .map(alias => [alias, {panel:'memery', field:'settings-import-memory'}])),
+  'vibe-check': {panel:'ai', field:'vibe-check-preferences'},
+  'vibe check': {panel:'ai', field:'vibe-check-preferences'},
   memory: 'memery',
   learning: 'memery',
   recall: 'memery',
@@ -177,7 +193,7 @@ export function normalizeSettingsPanel(name) {
   const key = String(name || '').trim().toLowerCase();
   if (!key) return null;
   if (SETTINGS_OWNERSHIP[key]) return key;
-  return PANEL_ALIASES[key] || null;
+  return PANEL_ALIASES[key]?.panel || PANEL_ALIASES[key] || null;
 }
 
 // Lazy activation runs once per panel per page load so finder, deep-link and
@@ -260,27 +276,135 @@ async function loadMemerySettings() {
   }
 }
 
+const VIBE_EXAMPLES = {
+  light: 'We can simplify this. What is the smallest useful step?',
+  direct: 'The plan skips the hardest part. How will you handle it?',
+  roast: 'The plan is a beautifully formatted list of guesses. Which one are we testing first?',
+  relentless: 'You have four justifications and zero evidence. Pick a claim we can test now.',
+};
+let vibeSettingsSession;
+
+function resetVibeCheckPreferences() {
+  vibeSettingsSession?.controller.abort();
+  vibeSettingsSession = null;
+  const card = el('vibe-check-preferences');
+  if (!card) return;
+  card.querySelector('fieldset').disabled = true;
+  for (const input of card.querySelectorAll('input')) input.checked = false;
+  card.querySelector('select').value = 'roast';
+  card.querySelector('[role="status"]').textContent = '';
+  card.querySelector('[data-vibe-example]').textContent = '';
+}
+
+async function loadVibeCheckPreferences() {
+  const card = el('vibe-check-preferences');
+  const owner = document.body.dataset.accountId;
+  if (!card || !owner || vibeSettingsSession?.owner === owner) return;
+  resetVibeCheckPreferences();
+  const controller = new AbortController();
+  const { signal } = controller;
+  vibeSettingsSession = { owner, controller };
+
+  const fieldset = card.querySelector('fieldset');
+  const fields = [...card.querySelectorAll('[name^="vibe_check_"]')];
+  const intensity = fieldset.querySelector('select');
+  const status = card.querySelector('[role="status"]');
+  const endpoint = field => '/api/prefs/' + field.name;
+  const current = result => !signal.aborted && result.account_id === owner && document.body.dataset.accountId === owner;
+  const install = (field, value) => {
+    if (field.type === 'checkbox') field.checked = value === true;
+    else field.value = Object.hasOwn(VIBE_EXAMPLES, value) ? value : 'roast';
+  };
+  const describe = () => {
+    card.querySelector('[data-vibe-example]').textContent = VIBE_EXAMPLES[intensity.value];
+  };
+  const saved = new Map();
+  status.textContent = 'Loading Vibe Check preferences…';
+  try {
+    const preferences = await Promise.all(fields.map(async field => {
+      const response = await checkedFetch(endpoint(field), { cache:'no-store', signal });
+      return response.json();
+    }));
+    if (!preferences.every(current)) {
+      if (!signal.aborted) resetVibeCheckPreferences();
+      return;
+    }
+    for (const [index, field] of fields.entries()) {
+      const {value} = preferences[index];
+      install(field, value);
+      saved.set(field, value);
+      field.onchange = async () => {
+        if (signal.aborted || document.body.dataset.accountId !== owner) return;
+        const value = field.type === 'checkbox' ? field.checked : field.value;
+        fieldset.disabled = true;
+        describe();
+        try {
+          const response = await checkedFetch(endpoint(field), {
+            method:'PUT', signal, headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({value, expected_account_id:owner}),
+          });
+          const result = await response.json();
+          if (!current(result)) {
+            if (!signal.aborted) resetVibeCheckPreferences();
+            return;
+          }
+          install(field, result.value);
+          saved.set(field, result.value);
+          document.dispatchEvent(new CustomEvent('openclank:vibe-check-preference-saved', {detail:result}));
+          status.textContent = 'Vibe Check preference saved.';
+        } catch {
+          if (signal.aborted) return;
+          install(field, saved.get(field));
+          status.textContent = 'Could not save the Vibe Check preference.';
+        } finally {
+          if (!signal.aborted) {
+            describe();
+            fieldset.disabled = false;
+          }
+        }
+      };
+    }
+    describe();
+    fieldset.disabled = false;
+    status.textContent = '';
+  } catch {
+    if (!signal.aborted) {
+      vibeSettingsSession = null;
+      status.textContent = 'Vibe Check preferences are unavailable.';
+    }
+  }
+}
 document.addEventListener('openclank:auth-context-changed', () => {
   resetWorkImport();
+  resetVibeCheckPreferences();
+  dismissSettingsFinder();
+  syncAdminVisibility();
+  if (modalEl && !modalEl.classList.contains('hidden') && !settingsShowCategories && settingsSelectedPanel === 'ai') {
+    void loadVibeCheckPreferences();
+  }
   memerySettingsRequest?.abort();
   const panel = modalEl?.querySelector('[data-settings-panel="memery"]');
-  if (panel && !panel.classList.contains('hidden')) void loadMemerySettings();
+  if (panel && !modalEl.classList.contains('hidden') && !settingsShowCategories &&
+      !panel.classList.contains('hidden')) void loadMemerySettings();
 });
 function scrollToProviderSection(view) {
   modalEl.querySelector(`[data-provider-section="${view}"]`)?.scrollIntoView({block:'start'});
 }
-function resetWorkImport() {
-  modalEl?.querySelector('[data-work-import]')?.dispatchEvent(new Event('work-import-reset'));
+function resetWorkImport(exceptPanel) {
+  for (const form of modalEl?.querySelectorAll('[data-work-import]') || []) {
+    if (form.closest('[data-settings-panel]').dataset.settingsPanel !== exceptPanel) {
+      form.dispatchEvent(new Event('work-import-reset'));
+    }
+  }
 }
+let settingsSelectedPanel = 'services';
 function activatePanel(tab) {
-  if (tab === 'work-import') {
-    void import('./harnessWorkImport.js').then(({mountWorkImport}) => {
-      const panel = modalEl?.querySelector('[data-settings-panel="work-import"]');
-      if (panel && !panel.classList.contains('hidden')) mountWorkImport(panel.querySelector('[data-work-import]'));
-    });
-  } else resetWorkImport();
+  if (!tab || (ADMIN_ONLY_TABS.has(tab) && !window._isAdmin)) return;
+  resetWorkImport(tab);
+  settingsSelectedPanel = tab;
+  settingsShowCategories = false;
+  syncSettingsLayout();
   if (tab !== 'system') modalEl?.querySelector('[data-skeleton-key]')?.dispatchEvent(new Event('skeleton-reset'));
-  if (!tab) return;
   if (tab === 'memery') {
     void loadMemerySettings();
     modalEl.querySelector('[data-open-memery-models]').onclick = () => {
@@ -298,8 +422,24 @@ function activatePanel(tab) {
   } else memerySettingsRequest?.abort();
   if (tab === 'history') modalEl.querySelector('[data-open-memery]').onclick = () => activatePanel('memery');
   if (tab !== 'logging') modalEl?.querySelector('[data-logging-settings]')?._storageHide?.();
-  modalEl?.querySelectorAll('[data-settings-tab]').forEach(b => b.classList.toggle('active', b.dataset.settingsTab === tab));
+  for (const button of modalEl.querySelectorAll('.settings-sidebar [data-settings-tab]')) {
+    const active = button.dataset.settingsTab === tab;
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  }
   modalEl?.querySelectorAll('[data-settings-panel]').forEach(p => p.classList.toggle('hidden', p.dataset.settingsPanel !== tab));
+  if (tab === 'devices') showDevices();
+  else hideDevices();
+  const importForm = modalEl.querySelector(`[data-settings-panel="${tab}"] [data-work-import]`);
+  if (importForm && !importForm.dataset.mounted) {
+    void import('./harnessWorkImport.js').then(({mountWorkImport}) => {
+      if (!modalEl.classList.contains('hidden') && settingsSelectedPanel === tab && !settingsShowCategories) {
+        mountWorkImport(importForm, el('settings-import-form'));
+      }
+    });
+  }
+  if (tab === 'ai') void loadVibeCheckPreferences();
   document.body.classList.toggle('settings-appearance-open', tab === 'appearance');
   syncAppearanceOpacity(tab === 'appearance');
   if (tab === 'appearance') {
@@ -310,9 +450,18 @@ function activatePanel(tab) {
     mountBuddyAppearance(buddyPanel);
     if (window._isAdmin) mountBuddyDiagnostics(buddyPanel);
   } else clearBuddyDiagnostics(buddyPanel);
+  if (tab === 'tools' && window._isAdmin) {
+    mountWorkflowLimits(modalEl?.querySelector('[data-workflow-limits-host]'), uiMessage);
+  }
+  if (tab !== 'system' || !window._isAdmin) {
+    installerUpdate?.dispose();
+    installerUpdate = null;
+  }
   if (tab === 'system') {
     if (window._isAdmin) {
       initAndroidSdkReadback();
+      const updateHost = modalEl?.querySelector('[data-installer-update-host]');
+      if (updateHost) installerUpdate ??= mountInstallerUpdate(updateHost);
       mountSkeletonKey(modalEl?.querySelector('[data-skeleton-key]'));
     }
     mountCodeIndexSettings(modalEl?.querySelector('[data-code-index-settings]'));
@@ -456,23 +605,150 @@ function initHelpLinks() {
   }
 }
 
-function initTabs() {
-  for (const button of modalEl.querySelectorAll('[data-provider-view]')) button.onclick = () => scrollToProviderSection(button.dataset.providerView);
-  modalEl.querySelectorAll('[data-settings-tab]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const tab = btn.dataset.settingsTab;
-      if (ADMIN_ONLY_TABS.has(tab) && !window._isAdmin) return;
-      // Lazy-init admin when first clicking an admin tab
-      if (ADMIN_MODULE_TABS.has(tab) && window._isAdmin && window.adminModule && typeof window.adminModule.open === 'function') {
-        window.adminModule.open(tab);
-        return;
-      }
-      // One activation path shared with open()/finder/deep-link.
-      activatePanel(tab);
-    });
-  });
+const SETTINGS_GROUPS = [
+  ['models', 'Models and agents'],
+  ['workspace', 'Workspace and data'],
+  ['personal', 'Personalization'],
+  ['support', 'Account and support'],
+  ['admin', 'Administration'],
+];
+const SETTINGS_VIEW_PREF = 'openclank.settings.wide-view';
+let settingsWidth = 0;
+let settingsShowCategories = false;
+let settingsDrawer;
+let settingsFinderOpen = false;
+let unregisterSettingsFinder;
+
+function settingsText(source) {
+  return window.openClankI18n?.t(source) || source;
 }
 
+function availableSettings() {
+  return Object.entries(SETTINGS_OWNERSHIP).filter(([tab]) => !ADMIN_ONLY_TABS.has(tab) || window._isAdmin);
+}
+
+function settingsNavButton(tab, label, icon, field) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'settings-nav-item';
+  button.dataset.settingsTab = tab;
+  button.dataset.settingsScope = SETTINGS_OWNERSHIP[tab].scope;
+  if (field) button.dataset.settingsField = field;
+  else if (tab === settingsSelectedPanel) {
+    button.classList.add('active');
+    button.setAttribute('aria-current', 'true');
+  }
+  if (icon) button.innerHTML = uiIcon(icon, 16);
+  const text = document.createElement('span');
+  text.textContent = label;
+  button.append(text);
+  return button;
+}
+
+function renderSettingsNavigation() {
+  const rail = el('settings-sidebar');
+  const categories = el('settings-categories');
+  rail.querySelectorAll('.settings-nav-group').forEach(group => group.remove());
+  categories.replaceChildren();
+  for (const [group, label] of SETTINGS_GROUPS) {
+    const tabs = availableSettings().filter(([, item]) => item.group === group);
+    if (!tabs.length) continue;
+    const listGroup = document.createElement('section');
+    const tileGroup = document.createElement('section');
+    const tiles = document.createElement('div');
+    listGroup.className = 'settings-nav-group';
+    tiles.className = 'settings-tiles';
+    for (const section of [listGroup, tileGroup]) {
+      const heading = document.createElement('h2');
+      heading.textContent = label;
+      section.append(heading);
+    }
+    for (const [tab, item] of tabs) {
+      listGroup.append(settingsNavButton(tab, item.label, item.icon));
+      const tile = document.createElement('div');
+      tile.className = 'settings-tile';
+      tile.append(settingsNavButton(tab, item.label, item.icon));
+      for (const [title, field] of item.links || []) {
+        tile.append(settingsNavButton(tab, title, null, field));
+      }
+      tiles.append(tile);
+    }
+    tileGroup.append(tiles);
+    rail.append(listGroup);
+    categories.append(tileGroup);
+  }
+}
+
+function syncSettingsLayout() {
+  if (!modalEl) return;
+  const content = modalEl.querySelector('.settings-modal-content');
+  const narrow = settingsWidth <= 620;
+  const wide = settingsWidth >= 820;
+  const categories = wide && settingsShowCategories;
+  const panels = content.querySelector('.settings-panels');
+  const viewToggle = content.querySelector('.settings-view-toggle');
+
+  content.dataset.settingsLayout = narrow ? 'narrow' : 'list';
+  settingsDrawer?.sync(narrow, categories);
+  viewToggle.hidden = !wide;
+  viewToggle.setAttribute('aria-pressed', String(categories));
+  const viewLabel = categories ? 'List' : 'Categories';
+  if (viewToggle.dataset.label !== viewLabel) {
+    viewToggle.dataset.label = viewLabel;
+    viewToggle.querySelector('span').textContent = viewLabel;
+  }
+  panels.hidden = categories;
+  if (categories) hideDevices();
+  el('settings-categories').hidden = !categories;
+}
+
+function dismissSettingsFinder() {
+  unregisterSettingsFinder?.();
+  unregisterSettingsFinder = null;
+  settingsFinderOpen = false;
+  const results = el('settings-search-results');
+  if (results) results.hidden = true;
+}
+
+function initTabs() {
+  const content = modalEl.querySelector('.settings-modal-content');
+  const drawer = el('settings-sidebar');
+  const menu = content.querySelector('.settings-navigation-toggle');
+
+  settingsDrawer = navigationDrawer({
+    menu, sidebar:drawer,
+    backdrop:content.querySelector('.settings-drawer-backdrop'),
+    panels:[el('settings-finder'), content.querySelector('.settings-panels')],
+    beforeOpen:dismissSettingsFinder,
+  });
+  new ResizeObserver(([entry]) => {
+    const width = entry.contentBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
+    if (!width) return;
+    settingsWidth = width;
+    syncSettingsLayout();
+  }).observe(content);
+  for (const button of modalEl.querySelectorAll('[data-provider-view]')) {
+    button.onclick = () => scrollToProviderSection(button.dataset.providerView);
+  }
+  modalEl.addEventListener('click', event => {
+    const button = event.target.closest('[data-settings-tab]');
+    if (button) open(button.dataset.settingsTab, { field: button.dataset.settingsField, focusPanel: true });
+    else if (!event.target.closest('.settings-toolbar')) dismissSettingsFinder();
+  });
+  content.querySelector('.settings-view-toggle').onclick = () => {
+    const categories = !settingsShowCategories;
+    try { localStorage.setItem(SETTINGS_VIEW_PREF, categories ? 'categories' : 'list'); } catch {}
+    if (!categories) activatePanel(settingsSelectedPanel);
+    else {
+      resetWorkImport();
+      settingsShowCategories = true;
+      document.body.classList.remove('settings-appearance-open');
+      syncAppearanceOpacity(false);
+      syncSettingsLayout();
+    }
+    dismissSettingsFinder();
+  };
+}
 /* ── Settings finder ── */
 function namedSettingsControls() {
   return [
@@ -504,55 +780,68 @@ function namedSettingsControls() {
 
 function initSettingsFinder() {
   const input = el('settings-finder');
-  if (!input) return;
-  const applyFilter = () => {
-    const q = input.value.trim().toLowerCase();
-    const items = modalEl.querySelectorAll('[data-settings-tab]');
-    items.forEach((btn) => {
-      const tab = btn.dataset.settingsTab;
-      const label = (btn.textContent || '').toLowerCase();
-      const owner = SETTINGS_OWNERSHIP[tab] || {};
-      const panel = modalEl.querySelector('[data-settings-panel="' + CSS.escape(tab) + '"]');
-      const keys = panel ? [...panel.querySelectorAll('[data-native-setting], [data-ui-key]')].map(node => node.dataset.nativeSetting || node.dataset.uiKey).join(' ') : '';
-      const aliases = Object.entries(PANEL_ALIASES).filter(([, target]) => target === tab).map(([alias]) => alias).join(' ');
-      const reference = tab === 'ai' ? nativeReferenceSearchTerms() : '';
-      const controls = namedSettingsControls().filter(control => control.panel === tab)
-        .map(control => [control.label, ...control.aliases].join(' ')).join(' ');
-      const hay = `${tab} ${label} ${owner.consumer || ''} ${owner.scope || ''} ${aliases} ${panel?.textContent || ''} ${keys} ${reference} ${controls}`.toLowerCase();
-      const match = !q || hay.includes(q);
-      btn.classList.toggle('settings-finder-hidden', !match);
-    });
-    // Hide divider/label chrome while filtering so the list stays readable.
-    modalEl.querySelectorAll('.settings-sidebar-divider, .settings-sidebar-label').forEach((node) => {
-      node.classList.toggle('settings-finder-hidden', !!q);
-    });
-  };
-  input.addEventListener('input', applyFilter);
-  input.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-    const query = input.value.trim().toLowerCase();
-    const matched = namedSettingsControls().find(control => query &&
-        [control.label, ...control.aliases].some(term => term.toLowerCase().includes(query)));
-    if (matched) {
-      if (matched.availability !== 'available') {
-        uiModule.showToast(matched.panel === 'hexes' ? 'Select an authorized workspace first.' : matched.help);
-        return;
-      }
-      open(matched.panel, { field: matched.field });
+  const results = el('settings-search-results');
+  const search = () => {
+    const query = input.value.trim().toLocaleLowerCase();
+    if (!query) {
+      dismissSettingsFinder();
+      results.replaceChildren();
       return;
     }
-    // Enter activates the first visible, authorized panel match.
-    const first = [...modalEl.querySelectorAll('[data-settings-tab]:not(.settings-finder-hidden)')]
-      .find(button => !ADMIN_ONLY_TABS.has(button.dataset.settingsTab) || window._isAdmin);
-    if (first) {
-      first.click();
-      const q = input.value.trim().toLowerCase();
-      const panel = modalEl.querySelector('[data-settings-panel="' + CSS.escape(first.dataset.settingsTab) + '"]');
-      const field = panel && [...panel.querySelectorAll('input[data-native-setting], select[data-native-setting], textarea[data-native-setting], input[data-ui-key]')].find(node => (node.dataset.nativeSetting || node.dataset.uiKey).includes(q) || (node.closest('.settings-row, label')?.textContent || '').toLowerCase().includes(q));
-      focusSettingsControl(field);
-      if (!field && first.dataset.settingsTab === 'ai' && q) focusNativeSettingsReference(q);
+    if (!unregisterSettingsFinder) {
+      unregisterSettingsFinder = registerMenuDismiss(() => {
+        input.focus();
+        dismissSettingsFinder();
+      });
     }
+    settingsFinderOpen = Boolean(query);
+    results.hidden = !settingsFinderOpen;
+    results.replaceChildren();
+    const controls = namedSettingsControls().filter(item => item.availability === 'available');
+    for (const [tab, item] of availableSettings()) {
+      const links = (item.links || []).map(([label, field]) => ({label, field, aliases: []}));
+      const named = new Map(links.map(link => [link.field, link]));
+      for (const control of controls.filter(control => control.panel === tab)) {
+        named.set(control.field, control);
+      }
+      let match = false;
+      const includes = terms => terms.some(term =>
+        term.toLocaleLowerCase().includes(query) || settingsText(term).toLocaleLowerCase().includes(query));
+      for (const {label, aliases, field} of named.values()) {
+        if (!includes([label, ...aliases])) continue;
+        results.append(settingsNavButton(tab, label, item.icon, field));
+        match = true;
+      }
+      if (match) continue;
+      const aliases = Object.keys(PANEL_ALIASES).filter(alias => normalizeSettingsPanel(alias) === tab);
+      const panel = modalEl.querySelector(`[data-settings-panel="${tab}"]`);
+      const fields = [...(panel?.querySelectorAll('[data-native-setting], [data-ui-key]') || [])]
+        .filter(node => window._isAdmin || !node.closest('.admin-only, [data-settings-scope="global-admin"]'));
+      const field = fields.find(node => includes([
+        node.dataset.nativeSetting || node.dataset.uiKey,
+        node.closest('.settings-row, label')?.textContent || '',
+      ]));
+      if (field || includes([tab, item.label, item.consumer, ...aliases])) {
+        results.append(settingsNavButton(tab, item.label, item.icon, field?.dataset.nativeSetting || field?.dataset.uiKey));
+      } else if (tab === 'ai' && window._isAdmin && includes([nativeReferenceSearchTerms()])) {
+        results.append(settingsNavButton(tab, item.label, item.icon, 'reference:' + query));
+      }
+    }
+    if (!results.childElementCount) {
+      const empty = document.createElement('p');
+      empty.textContent = 'No settings found.';
+      results.append(empty);
+    }
+  };
+  input.addEventListener('input', search);
+  input.addEventListener('focus', search);
+  input.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    if (!settingsFinderOpen) search();
+    const first = results.querySelector('button');
+    if (event.key === 'Enter') first?.click();
+    else first?.focus();
   });
 }
 
@@ -627,6 +916,16 @@ function initClose() {
   });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || !modalEl || modalEl.classList.contains('hidden')) return;
+    if (settingsDrawer?.open || settingsFinderOpen) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (settingsDrawer?.open) settingsDrawer?.close();
+      else {
+        el('settings-finder').focus();
+        dismissSettingsFinder();
+      }
+      return;
+    }
     // Bail when a transient popover inside the modal is open — Esc should
     // dismiss just that, not the whole modal. Same-document listeners fire
     // in registration order regardless of capture/bubble, so the popover's
@@ -1190,11 +1489,11 @@ async function loadDefaultPersonaPanel() {
         });
         const out = await res.json();
         if (out && out.success) {
-          _personaState.defaultRecord = { name: out.name, system_prompt: out.system_prompt, is_factory: false };
+          _personaState.defaultRecord = { name: out.name, system_prompt: out.system_prompt, is_factory: out.is_factory === true };
           nameEl.value = out.name; promptEl.value = out.system_prompt;
           setStatus('Factory default restored');
           window.dispatchEvent(new CustomEvent('default-persona-changed', {
-            detail: { name: out.name, system_prompt: out.system_prompt, is_factory: false },
+            detail: { name: out.name, system_prompt: out.system_prompt, is_factory: out.is_factory === true },
           }));
           await renderSelect(); selectEl.value = '__default__';
         } else setStatus('Reset failed');
@@ -1222,22 +1521,37 @@ async function initDefaultChat() {
   function fillModels(model) {
     const endpoint = endpoints.find(item => item.id === epSel.value);
     _fillModelSelect(modelSel, _endpointCatalog(endpoint), model, false);
+    if (_ownerModelCatalogSnapshot?.default_chat_unavailable && endpoint) {
+      modelSel.prepend(new Option('Choose a replacement model', ''));
+      modelSel.value = '';
+    }
   }
 
   function render(next) {
     endpoints = next;
     const selected = _ownerModelCatalogSnapshot?.default_chat;
+    const unavailable = _ownerModelCatalogSnapshot?.default_chat_unavailable;
     _fillEndpointSelect(epSel, endpoints, selected?.endpoint_id || epSel.value, false);
+    if (unavailable) {
+      epSel.prepend(new Option('Choose a replacement provider', ''));
+      epSel.value = '';
+    }
     fillModels(selected?.model || modelSel.value);
-    epSel.disabled = modelSel.disabled = !endpoints.length;
-    msg.textContent = endpoints.length ? '' : (_ownerModelCatalogSnapshot?.access_restricted
+    epSel.disabled = !endpoints.length;
+    modelSel.disabled = !epSel.value;
+    msg.textContent = unavailable ? 'The saved chat model is unavailable. Choose a replacement model.'
+      : endpoints.length ? '' : (_ownerModelCatalogSnapshot?.access_restricted
       ? 'Model access is restricted for this account.'
       : 'Connect a provider in Provider/Model Management.');
   }
 
   epSel.disabled = modelSel.disabled = true;
   msg.textContent = 'Loading models…';
-  epSel.addEventListener('change', () => { fillModels(''); void saveDefault(); });
+  epSel.addEventListener('change', () => {
+    fillModels('');
+    modelSel.disabled = !epSel.value;
+    void saveDefault();
+  });
   modelSel.addEventListener('change', saveDefault);
   _registerAiEndpointRefresh(render);
   try {
@@ -1254,7 +1568,11 @@ async function initDefaultChat() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ default_endpoint_id: selection.endpoint_id, default_model: selection.model })
       });
-      if (_ownerModelCatalogSnapshot) _ownerModelCatalogSnapshot.default_chat = selection;
+      if (_ownerModelCatalogSnapshot) {
+        _ownerModelCatalogSnapshot.default_chat = selection;
+        delete _ownerModelCatalogSnapshot.default_chat_unavailable;
+      }
+      render(endpoints);
       window.dispatchEvent(new CustomEvent('openclank:default-chat-changed', {
         detail: { endpointId: selection.endpoint_id, modelId: selection.model }
       }));
@@ -1270,13 +1588,10 @@ async function initUtilityModel() {
   var modelSel = el('set-utilityModelSelect');
   var msg = el('set-utilityChatMsg');
   var _endpoints = [];
+  let savedEndpoint = '';
+  let savedModel = '';
   if (epSel && epSel.options[0]) epSel.options[0].textContent = 'Same as chat';
   if (modelSel && modelSel.options[0]) modelSel.options[0].textContent = 'Same as chat';
-
-  try {
-    _endpoints = await _fetchModelEndpoints();
-    _fillEndpointSelect(epSel, _endpoints, epSel.value, true);
-  } catch (e) { console.warn('Failed to load endpoints for utility model', e); }
 
   function refreshModels(selectedModel) {
     var epId = epSel.value;
@@ -1284,37 +1599,50 @@ async function initUtilityModel() {
     _fillModelSelect(modelSel, _endpointCatalog(ep), selectedModel, true);
   }
 
+  function render(endpoints) {
+    _endpoints = endpoints;
+    _fillEndpointSelect(epSel, _endpoints, savedEndpoint, true);
+    refreshModels(savedModel);
+    msg.textContent = savedEndpoint && savedModel && (!epSel.value || !modelSel.value)
+      ? 'The saved utility model is unavailable. Choose a replacement model.' : '';
+  }
+
   try {
     var settings = await readAccountSettings();
-    if (settings.utility_endpoint_id) epSel.value = settings.utility_endpoint_id;
-    refreshModels(settings.utility_model || '');
+    savedEndpoint = settings.utility_endpoint_id || '';
+    savedModel = settings.utility_model || '';
+    render(await _fetchModelEndpoints());
   } catch (e) { console.warn('Failed to load utility model settings', e); }
 
   // Persist whatever's currently selected. Empty endpoint or model → backend
   // transparently falls back to the chat model (mirrors the teacher panel:
   // no toggle, "—" means "unset, use chat").
   async function saveUtility() {
+    const model = modelSel.value || '';
+    const endpoint = model ? epSel.value : '';
     try {
       await checkedFetch('/api/auth/settings', { method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          utility_endpoint_id: epSel.value || '',
-          utility_model: modelSel.value || ''
+          utility_endpoint_id: endpoint,
+          utility_model: model
         })
       });
+      savedEndpoint = endpoint;
+      savedModel = model;
+      render(_endpoints);
       msg.textContent = 'Saved'; msg.style.color = 'var(--fg)';
       setTimeout(function() { msg.textContent = ''; }, 1500);
     } catch (e) { msg.textContent = 'Failed to save'; msg.style.color = 'var(--red)'; }
   }
 
-  epSel.addEventListener('change', function() { refreshModels(''); saveUtility(); });
+  epSel.addEventListener('change', function() {
+    refreshModels('');
+    if (!epSel.value) saveUtility();
+  });
   modelSel.addEventListener('change', saveUtility);
 
-  _registerAiEndpointRefresh(function(endpoints) {
-    _endpoints = endpoints;
-    _fillEndpointSelect(epSel, _endpoints, epSel.value, true);
-    refreshModels(modelSel.value);
-  });
+  _registerAiEndpointRefresh(render);
 }
 
 /* ── Memory work-kind choices: configuration only, no job activation. ── */
@@ -1497,40 +1825,51 @@ async function initMemoryModel() {
   var modelSel = el('set-memoryModelSelect');
   var msg = el('set-memoryChatMsg');
   var _endpoints = [];
+  let savedEndpoint = '';
+  let savedModel = '';
   if (!epSel || !modelSel) return;
   void initMemoryWorkKinds();
   void initMemoryRatings();
   if (epSel.options[0]) epSel.options[0].textContent = 'Same as Utility';
   if (modelSel.options[0]) modelSel.options[0].textContent = 'Same as Utility';
 
-  try {
-    _endpoints = await _fetchModelEndpoints();
-    _fillEndpointSelect(epSel, _endpoints, epSel.value, true);
-  } catch (e) { console.warn('Failed to load endpoints for memory model', e); }
-
   function refreshModels(selectedModel) {
     var ep = _endpoints.find(function(e) { return e.id === epSel.value; });
     _fillModelSelect(modelSel, _endpointCatalog(ep), selectedModel, true);
   }
 
+  function render(endpoints) {
+    _endpoints = endpoints;
+    _fillEndpointSelect(epSel, _endpoints, savedEndpoint, true);
+    refreshModels(savedModel);
+    msg.textContent = savedEndpoint && savedModel && (!epSel.value || !modelSel.value)
+      ? 'The saved memory model is unavailable. Choose a replacement model.' : '';
+  }
+
   try {
     var settings = await readAccountSettings();
-    if (settings.memory_endpoint_id) epSel.value = settings.memory_endpoint_id;
-    refreshModels(settings.memory_model || '');
+    savedEndpoint = settings.memory_endpoint_id || '';
+    savedModel = settings.memory_model || '';
+    render(await _fetchModelEndpoints());
   } catch (e) { console.warn('Failed to load memory model settings', e); }
 
   async function saveMemory() {
+    const model = modelSel.value || '';
+    const endpoint = model ? epSel.value : '';
     try {
       await checkedFetch('/api/auth/settings', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          memory_endpoint_id: epSel.value || '',
-          memory_model: modelSel.value || '',
+          memory_endpoint_id: endpoint,
+          memory_model: model,
         }),
       });
-      msg.textContent = epSel.value && modelSel.value ? 'Saved' : 'Using Utility';
+      savedEndpoint = endpoint;
+      savedModel = model;
+      render(_endpoints);
+      msg.textContent = endpoint && model ? 'Saved' : 'Using Utility';
       msg.style.color = 'var(--fg)';
       setTimeout(function() { msg.textContent = ''; }, 1800);
     } catch (e) {
@@ -1539,14 +1878,13 @@ async function initMemoryModel() {
     }
   }
 
-  epSel.addEventListener('change', function() { refreshModels(''); saveMemory(); });
+  epSel.addEventListener('change', function() {
+    refreshModels('');
+    if (!epSel.value) saveMemory();
+  });
   modelSel.addEventListener('change', saveMemory);
 
-  _registerAiEndpointRefresh(function(endpoints) {
-    _endpoints = endpoints;
-    _fillEndpointSelect(epSel, _endpoints, epSel.value, true);
-    refreshModels(modelSel.value);
-  });
+  _registerAiEndpointRefresh(render);
 }
 
 /* ── Teacher Model ── */
@@ -1760,6 +2098,64 @@ function initAndroidSdkReadback() {
   }
 }
 
+function initDisplayIsolationReadback(card) {
+  if (!card || card.querySelector('[data-display-isolation-readback]')) return;
+  const section = document.createElement('section');
+  section.className = 'admin-only';
+  section.dataset.displayIsolationReadback = '';
+  const check = document.createElement('button');
+  check.type = 'button';
+  check.className = 'admin-btn-sm';
+  check.textContent = 'Check desktop isolation';
+  const status = document.createElement('p');
+  status.className = 'admin-toggle-sub';
+  status.setAttribute('role', 'status');
+  section.append(check, status);
+  card.append(section);
+
+  const reasons = {
+    virtual_display_lifecycle_unverified: 'The macOS virtual display lifecycle has not been qualified.',
+    gamescope_missing: 'Gamescope is unavailable on this host.',
+    xwayland_missing: 'Xwayland is required for Gamescope input and capture.',
+    nested_worker_unavailable: 'This build does not include the Gamescope worker.',
+    nested_launch_required: 'Gamescope and Xwayland were found. The isolated app session needs a launch check.',
+  };
+  let gamescopeMounted = false;
+  let generation = 0;
+  document.addEventListener('openclank:auth-context-changed', () => {
+    generation++;
+    status.textContent = '';
+    check.disabled = false;
+  });
+  check.addEventListener('click', async () => {
+    const account = document.body.dataset.accountId;
+    if (!account || !window._isAdmin) return;
+    const request = ++generation;
+    const current = () => section.isConnected && request === generation
+      && document.body.dataset.accountId === account && window._isAdmin;
+    check.disabled = true;
+    status.textContent = 'Checking desktop isolation…';
+    try {
+      const response = await checkedFetch('/api/desktop-control/display-isolation', { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) throw new Error();
+      const { mac_virtual_display: mac, gamescope } = await response.json();
+      if (!current()) return;
+      const reason = mac.reason === 'unsupported_platform' ? gamescope.reason : mac.reason;
+      status.textContent = Object.hasOwn(reasons, reason) ? reasons[reason] : 'Desktop isolation is unavailable on this host.';
+      if (reason === 'nested_launch_required' && !gamescopeMounted) {
+        const { mountGamescopePanel } = await import('./gamescopePanel.js');
+        if (current() && !gamescopeMounted) {
+          mountGamescopePanel(section, checkedFetch);
+          gamescopeMounted = true;
+        }
+      }
+    } catch (_) {
+      if (current()) status.textContent = 'Desktop isolation status is unavailable.';
+    } finally {
+      if (current()) check.disabled = false;
+    }
+  });
+}
 async function initDesktopSettings() {
   const capture = el('set-desktopCaptureToggle');
   const control = el('set-desktopControlToggle');
@@ -1767,10 +2163,9 @@ async function initDesktopSettings() {
   const msg = el('set-desktopSettingsMsg');
   if (!capture || !control || capture.dataset.bound) return;
   capture.dataset.bound = 'true';
+  initDisplayIsolationReadback(el('settings-desktop-permissions'));
   // Control no longer needs capture; correct the static sentence, and add the accessibility opt-in row beside it.
   const row = control.closest('label') && control.closest('label').parentElement;
-  const sub = row && row.querySelector('.admin-toggle-sub');
-  if (sub) sub.textContent = 'Off by default. The system asks you to share the screen each time, and you approve every single click, key press and typed text. Linux Wayland only.';
   let access = el('set-desktopAccessibilityToggle');
   if (!access && row) {
     const copy = row.cloneNode(true);
@@ -1780,7 +2175,7 @@ async function initDesktopSettings() {
     const label = copy.querySelector('.settings-label');
     label.setAttribute('for', 'set-desktopAccessibilityToggle'); label.textContent = 'Allow the assistant to read application windows (experimental)';
     const text = copy.querySelectorAll('.admin-toggle-sub');
-    text[0].textContent = 'Off by default. An application window\'s element tree can reveal names, text you typed and other content visible in that window, such as messages, document text or account details. Secret-looking values are hidden, but that filter is not a guarantee. You approve every read.';
+    text[0].textContent = 'Off by default. An application window\'s element tree can reveal names, text you typed and other content visible in that window, such as messages, document text or account details. Secret-looking values are hidden, but that filter is not a guarantee. When off, the assistant must ask before each read. When on, your review rules still apply.';
     for (let i = 1; i < text.length; i++) text[i].remove();
     row.parentElement.insertBefore(copy, row.nextSibling);
     access = input;
@@ -1862,7 +2257,7 @@ async function initDesktopSettings() {
     const settings = await readAccountSettings();
     capture.checked = settings.desktop_capture_enabled === true;
     control.checked = settings.desktop_control_enabled === true;
-    if (access) access.checked = settings.desktop_accessibility_enabled === true;
+    if (access) access.checked = settings.desktop_window_read_consent === true;
     if (logToggle) logToggle.checked = settings.desktop_action_log_enabled === true;
     if (recordingToggle) recordingToggle.checked = settings.desktop_control_recording_enabled === true;
     if (multiToggle) multiToggle.checked = settings.desktop_multi_agent_same_app_enabled === true;
@@ -1873,7 +2268,7 @@ async function initDesktopSettings() {
       await checkedFetch('/api/auth/settings', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ [key]: box.checked }) });
       msg.textContent = 'Saved'; msg.style.color = 'var(--fg)'; setTimeout(() => { msg.textContent = ''; }, 2000);
-    } catch (e) { msg.textContent = 'Failed to save'; msg.style.color = 'var(--red)'; }
+    } catch (e) { box.checked = !box.checked; syncControl(); msg.textContent = 'Failed to save'; msg.style.color = 'var(--red)'; }
   }
   capture.addEventListener('change', function() { syncControl(); save('desktop_capture_enabled', capture); });
   control.addEventListener('change', function() { save('desktop_control_enabled', control); });
@@ -2996,6 +3391,7 @@ function syncPrivacyCheckboxes() {
 
 const SHORTCUT_DEFAULTS = {
   search:         'ctrl+k',
+  magic_box:      'f2',
   toggle_sidebar: 'ctrl+b',
   new_session:    'ctrl+alt+n',
   fav_session:    'ctrl+alt+f',
@@ -3020,7 +3416,8 @@ const SHORTCUT_DEFAULTS = {
 };
 
 const SHORTCUT_ICONS = {
-  search:         uiIcon("search",14,{"role":"inherit"}),
+  search:         uiIcon("sparkles",14,{"role":"inherit"}),
+  magic_box:      uiIcon("sparkles",14,{"role":"inherit"}),
   toggle_sidebar: uiIcon("menu",14,{"role":"inherit"}),
   new_session:    uiIcon("add",14,{"role":"inherit"}),
   fav_session:    uiIcon("bookmark",14,{"role":"inherit"}),
@@ -3043,7 +3440,8 @@ const SHORTCUT_ICONS = {
 };
 
 const SHORTCUT_LABELS = {
-  search:         'Search conversations',
+  search:         'Magic Box',
+  magic_box:      'Magic Box (alternate)',
   toggle_sidebar: 'Toggle sidebar',
   new_session:    'New session',
   fav_session:    'Favorite session',
@@ -3066,7 +3464,7 @@ const SHORTCUT_LABELS = {
 };
 
 const SHORTCUT_CATEGORIES = [
-  { name: 'Navigation', keys: ['search', 'toggle_sidebar', 'focus_input', 'settings'] },
+  { name: 'Navigation', keys: ['search', 'magic_box', 'toggle_sidebar', 'focus_input', 'settings'] },
   { name: 'Sessions', keys: ['new_session', 'fav_session', 'delete_session'] },
   { name: 'Tools', keys: ['incognito', 'tts', 'cancel'] },
   { name: 'Open Tools', keys: ['open_calendar', 'open_compare', 'open_cookbook', 'open_research', 'open_library', 'open_memory', 'open_notes', 'open_tasks', 'open_theme', 'open_usage'] },
@@ -3726,7 +4124,13 @@ function initAll() {
       // The AI model cards are lazy. Until somebody opens that tab there are
       // no controls to refresh, and fetching their endpoint projection here
       // would duplicate providerControl's own connection/model reload.
-      await Promise.all([picker, _aiSettingsInitialized && refreshAiModelEndpoints()]);
+      const settings = Promise.allSettled([
+        _aiEndpointRefreshInFlight, _modelEndpointFetchInFlight, _ownerModelCatalogFetchInFlight,
+      ]).then(() => {
+        _modelEndpointSnapshotAt = _ownerModelCatalogSnapshotAt = 0;
+        if (_aiSettingsInitialized || _aiEndpointRefreshers.size) return refreshAiModelEndpoints();
+      });
+      await Promise.all([picker, settings]);
     },
   });
   initDrag();
@@ -7379,6 +7783,11 @@ async function initUnifiedIntegrations() {
 function syncAdminVisibility() {
   if (!modalEl) return;
   const isAdmin = !!window._isAdmin;
+  if (modalEl.dataset.settingsAdmin !== String(isAdmin)) {
+    modalEl.dataset.settingsAdmin = String(isAdmin);
+    renderSettingsNavigation();
+    if (!isAdmin && ADMIN_ONLY_TABS.has(settingsSelectedPanel)) activatePanel('ai');
+  }
   modalEl.querySelectorAll('.admin-only').forEach(el => {
     el.style.display = isAdmin ? '' : 'none';
   });
@@ -7394,7 +7803,8 @@ const _fileAccessSaves = new Map();
 const fileAccessOwner = () => document.body?.dataset?.accountId || '';
 const fileAccessPanel = () => modalEl?.querySelector('[data-settings-panel="file-access"]');
 const fileAccessVisible = () => !!modalEl && !modalEl.classList.contains('hidden')
-  && !modalEl.classList.contains('modal-minimized') && !!fileAccessPanel() && !fileAccessPanel().classList.contains('hidden');
+  && !modalEl.classList.contains('modal-minimized') && !!fileAccessPanel() && !fileAccessPanel().classList.contains('hidden')
+  && !fileAccessPanel().closest('[hidden]');
 const fileAccessReadLists = ['odysseus-file-visible-to-me-list','odysseus-file-roots','odysseus-file-visibility-assignments',
   'file-policy-workspaces','file-policy-agent-access','odysseus-agent-grants'];
 
@@ -7407,6 +7817,7 @@ function cancelFileAccessRead() {
 
 function clearFileAccessAuthority() {
   _fileAccessState = null;
+  el('permission-review-categories')?.replaceChildren();
   const panel = fileAccessPanel();
   for (const id of fileAccessReadLists) el(id)?.replaceChildren();
   for (const card of panel?.querySelectorAll('.admin-card') || []) {
@@ -7567,10 +7978,22 @@ function filePolicyRow(titleText, metaText, { inactive = false } = {}) {
   info.className = 'file-policy-info';
   const title = document.createElement('div');
   title.className = 'file-policy-title';
-  title.textContent = titleText;
+  const fill = (element, value) => {
+    if (!Array.isArray(value)) {
+      element.textContent = value;
+      return;
+    }
+    for (const [index, label] of value.entries()) {
+      if (index) element.append(' · ');
+      const span = document.createElement('span');
+      span.textContent = label;
+      element.append(span);
+    }
+  };
+  fill(title, titleText);
   const meta = document.createElement('div');
   meta.className = 'admin-toggle-sub';
-  meta.textContent = metaText;
+  fill(meta, metaText);
   info.append(title, meta);
   row.append(info);
   return row;
@@ -7994,6 +8417,8 @@ function initFileAccessControls() {
   document.addEventListener('openclank:auth-context-changed', () => {
     _fileAccessEpoch++;
     _fileAccessSaves.clear();
+    const command = el('permission-review-command');
+    if (command) { command.value = ''; command.oninput?.(); }
     cancelFileAccessRead();
     clearFileAccessAuthority();
     if (fileAccessVisible()) void loadFileAccessSettings();
@@ -8047,6 +8472,159 @@ function initFileAccessControls() {
   bindReset('odysseus-permissions-reset-all', 'all_agent', () => ({}), 'All agent permissions');
 }
 
+function renderPermissionReview(settings, owner, epoch) {
+  const profile = el('permission-review-profile'), recipe = el('permission-review-recipe');
+  const fields = el('permission-review-categories'), status = el('permission-review-status');
+  const description = el('permission-review-description'), save = el('permission-review-save');
+  const routine = el('permission-review-routine');
+  if (!profile || settings.account_id !== owner) return;
+  const current = () => fileAccessVisible() && owner === fileAccessOwner() && epoch === _fileAccessEpoch;
+  const draft = structuredClone(settings.value);
+  const command = el('permission-review-command');
+  const test = el('permission-review-test');
+  const result = el('permission-review-result');
+  let previewRequest = null;
+  const clearPreview = () => {
+    previewRequest?.abort();
+    previewRequest = null;
+    result.replaceChildren();
+    test.disabled = !command.value.trim();
+  };
+  const selectedReview = () => ({ ...draft, overrides: draft.profile === 'legacy' ? {} : draft.overrides });
+  command.disabled = false;
+  command.oninput = clearPreview;
+  test.onclick = async () => {
+    if (!current() || !command.value.trim()) return;
+    const controller = new AbortController();
+    previewRequest = controller;
+    test.disabled = true;
+    result.textContent = 'Comparing review decisions…';
+    try {
+      const response = await checkedFetch('/api/prefs/permission-review/preview', {
+        method: 'POST', credentials: 'same-origin',
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: command.value, value: selectedReview(), expected_account_id: owner }),
+      });
+      const preview = await response.json();
+      if (!current() || previewRequest !== controller || preview.account_id !== owner) return;
+      const outcomes = { allow: 'Allow under review policy', ask: 'Ask every time',
+        scoped: 'Use a matching approval or ask', deny: 'Block' };
+      const row = (label, decision) => {
+        const name = decision.profile === 'legacy' ? 'Existing permission mode' :
+          decision.profile === 'routine' ? 'Routine' : 'Strict';
+        const item = filePolicyRow([label, name, outcomes[decision.action]],
+          [decision.reason, ...decision.matched_categories]);
+        item.dataset.reviewRule = decision.rule;
+        return item;
+      };
+      const effects = approvalReview({ detail: { effects: preview.effects } }, { showMatches: true }).effects;
+      result.replaceChildren(row('Saved', preview.saved), row('Preview', preview.draft),
+        filePolicyRow('Shell rules', preview.categories),
+        ...effects.map(effect => filePolicyRow([effect.segment, effect.actionLabel], '')));
+    } catch (error) {
+      if (current() && previewRequest === controller) {
+        result.textContent = error.message || 'Could not preview the command.';
+      }
+    } finally {
+      if (current() && previewRequest === controller) {
+        test.disabled = false;
+        previewRequest = null;
+      }
+    }
+  };
+  clearPreview();
+  const choices = { ask: 'Ask every time', deny: 'Block', allow: 'Allow when authorized' };
+  const render = () => {
+    profile.value = draft.profile;
+    recipe.disabled = false;
+    const profileDescription = document.createElement('span');
+    profileDescription.textContent = {
+      legacy: `Current mode is ${settings.legacy_mode}. Routine permits authorized inspection and ordinary edits and asks about higher-impact operations.`,
+      routine: 'Allow authorized inspection and ordinary edits. Ask about higher-impact operations.',
+      strict: 'Require review for supported operations unless you set a routine exception.',
+    }[draft.profile];
+    const adminNotice = document.createElement('span');
+    adminNotice.textContent = 'Admin authentication is unavailable in chat. Use a trusted local terminal or your operating system’s admin interface.';
+    description.replaceChildren(profileDescription, ' ', adminNotice);
+    fields.replaceChildren();
+    routine.hidden = settings.value.profile !== 'legacy';
+    if (draft.profile === 'legacy') return;
+    for (const [category, name] of Object.entries(settings.categories)) {
+      const row = document.createElement('div');
+      row.className = 'settings-row';
+      const label = document.createElement('label');
+      const select = document.createElement('select');
+      select.id = `permission-review-${category}`;
+      select.className = 'settings-select';
+      label.htmlFor = select.id;
+      label.textContent = name;
+      select.add(new Option('Use profile', ''));
+      for (const [value, text] of Object.entries(choices)) {
+        if (value !== 'allow' || settings.allow_categories.includes(category)) select.add(new Option(text, value));
+      }
+      select.value = draft.overrides[category] || '';
+      select.onchange = () => {
+        if (select.value) draft.overrides[category] = select.value;
+        else delete draft.overrides[category];
+        clearPreview();
+        status.textContent = 'Unsaved review settings.';
+      };
+      row.append(label, select);
+      fields.append(row);
+    }
+  };
+  const commit = async value => {
+    if (save.disabled || !current()) return;
+    clearPreview();
+    const card = el('settings-permission-review');
+    card.inert = true;
+    status.textContent = 'Saving review settings…';
+    try {
+      const response = await checkedFetch('/api/prefs/permission_review', {
+        method: 'PUT', credentials: 'same-origin', signal: AbortSignal.timeout(12000),
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({value, expected_account_id: owner}),
+      });
+      const result = await response.json();
+      if (!current() || result.account_id !== owner) return;
+      renderPermissionReview({...settings, value: result.value}, owner, epoch);
+      status.textContent = 'Review settings saved.';
+      document.dispatchEvent(new Event('openclank:permission-review-changed'));
+    } catch {
+      if (current()) status.textContent = 'Could not save review settings.';
+    } finally {
+      if (owner === fileAccessOwner() && epoch === _fileAccessEpoch) card.inert = false;
+    }
+  };
+  profile.disabled = save.disabled = false;
+  profile.onchange = () => {
+    draft.profile = profile.value;
+    clearPreview();
+    render();
+    status.textContent = 'Unsaved review settings.';
+  };
+  recipe.replaceChildren(new Option('Choose a recipe…', ''),
+    ...Object.keys(settings.recipes).map(name => new Option(name, name)));
+  recipe.onchange = () => {
+    const selected = settings.recipes[recipe.value];
+    if (!selected) return;
+    const conflicts = [];
+    draft.profile = selected.profile;
+    for (const [category, action] of Object.entries(selected.overrides)) {
+      if (draft.overrides[category] && draft.overrides[category] !== action) conflicts.push(settings.categories[category]);
+      else draft.overrides[category] = action;
+    }
+    recipe.value = '';
+    clearPreview();
+    render();
+    status.textContent = conflicts.length ? `Kept your choices for ${conflicts.join(', ')}. Review and save.` : 'Recipe preview. Review and save.';
+  };
+  save.onclick = () => void commit(selectedReview());
+  routine.onclick = () => void commit({version: draft.version, profile: 'routine', overrides: {}});
+  render();
+}
+
 function loadFileAccessSettings({force = false} = {}) {
   initFileAccessControls();
   if (!fileAccessVisible()) return Promise.resolve(null);
@@ -8070,6 +8648,25 @@ function loadFileAccessSettings({force = false} = {}) {
       _fileAccessNeedsRetry = false;
       const panel = fileAccessPanel();
       for (const card of panel.querySelectorAll('.admin-card')) card.inert = false;
+      const review = el('settings-permission-review');
+      if (review) {
+        review.inert = true;
+        const reviewStatus = el('permission-review-status');
+        reviewStatus.textContent = 'Loading review settings…';
+        const reviewCurrent = () => _fileAccessState === state && fileAccessVisible()
+          && owner === fileAccessOwner() && epoch === _fileAccessEpoch;
+        void checkedFetch('/api/prefs/permission_review', {
+          credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(12000),
+        }).then(response => response.json()).then(settings => {
+          if (!reviewCurrent()) return;
+          if (settings.account_id !== owner) throw new Error('Account changed');
+          renderPermissionReview(settings, owner, epoch);
+          reviewStatus.textContent = '';
+          review.inert = false;
+        }).catch(() => {
+          if (reviewCurrent()) reviewStatus.textContent = 'Could not read review settings.';
+        });
+      }
       panel.querySelectorAll('.admin-only').forEach(control => { control.style.display = state.is_admin ? '' : 'none'; });
       renderFullFilesystemAccess(state);
       renderCurrentAppFilesystemAccess(state);
@@ -8116,6 +8713,8 @@ function loadFileAccessSettings({force = false} = {}) {
    ═══════════════════════════════════════════ */
 export function open(tab, options = {}) {
   const requested = String(tab || '').trim().toLowerCase();
+  const destination = PANEL_ALIASES[requested]?.field;
+  if (destination && !options.field) options = {...options, field:destination};
   const legacyTarget = {desktop:'settings-desktop-permissions','desktop permissions':'settings-desktop-permissions','added-models':'settings-connected-models','added models':'settings-connected-models','model management':'settings-connected-models',search:'settings-web-search','web search':'settings-web-search',email:'set-email-open-library-settings',mail:'set-email-open-library-settings',logging:'settings-logging-section',logs:'settings-logging-section','advanced logging':'settings-logging-section','deep research':'settings-deep-research'}[requested];
   if (tab) {
     const normalized = normalizeSettingsPanel(tab);
@@ -8128,24 +8727,46 @@ export function open(tab, options = {}) {
   syncAppearanceCheckboxes();
   syncCopalNotesSettings();
   if (tab === 'appearance' || !tab) initCopalAppearanceControls();
-  if (modalEl.classList.contains('hidden')) {
-    resetWindowPlacement();
-  }
+  const wasClosed = modalEl.classList.contains('hidden');
+  if (wasClosed) resetWindowPlacement();
   modalEl.classList.remove('hidden');
+  settingsWidth = modalEl.querySelector('.settings-modal-content').clientWidth;
   syncAdminVisibility();
+  settingsDrawer?.close({restoreFocus:false});
+  dismissSettingsFinder();
+  if (wasClosed) {
+    const heading = modalEl.querySelector('.modal-header h4');
+    heading.tabIndex = -1;
+    heading.focus({preventScroll:true});
+  }
   if (tab) {
     if (ADMIN_ONLY_TABS.has(tab) && !window._isAdmin) tab = 'ai';
   }
   // Auto-init admin data if showing an admin tab
-  let activeTab = tab || (modalEl.querySelector('[data-settings-tab].active') || {}).dataset?.settingsTab || 'services';
+  let activeTab = tab || settingsSelectedPanel;
   if (ADMIN_ONLY_TABS.has(activeTab) && !window._isAdmin) {
     activeTab = 'ai';
   }
   // One activation path shared with nav clicks / finder / deep-link.
+  let preferCategories = true;
+  try { preferCategories = localStorage.getItem(SETTINGS_VIEW_PREF) !== 'list'; } catch {}
+  if (wasClosed && !tab && settingsWidth >= 820 && preferCategories) {
+    settingsShowCategories = true;
+    syncSettingsLayout();
+    return;
+  }
   activatePanel(activeTab);
+  const panel = modalEl.querySelector(`[data-settings-panel="${activeTab}"]`);
+  if (options.focusPanel || options.field) {
+    const panels = modalEl.querySelector('.settings-panels');
+    panels.scrollTop = 0;
+    panel.tabIndex = -1;
+    panel.focus({preventScroll:true});
+  }
   if (legacyTarget && el(legacyTarget)?.getClientRects().length) el(legacyTarget).scrollIntoView({block:'start'});
   if (options.field) {
     Promise.resolve(window.__agentSettingsReady).then(() => {
+      if (modalEl.classList.contains('hidden') || settingsShowCategories || settingsSelectedPanel !== activeTab) return;
       if (options.field.startsWith('reference:')) {
         if (!focusNativeSettingsReference(options.field.slice(10))) uiModule.showToast('Unknown native settings reference');
         return;
@@ -8158,8 +8779,11 @@ export function open(tab, options = {}) {
       }
       const field = el(options.field) || [...modalEl.querySelectorAll('input,select,textarea')]
         .find(node => node.dataset.nativeSetting === options.field || node.dataset.uiKey === options.field);
-      if (field && !field.closest('[hidden]')) focusSettingsControl(field);
-      else uiModule.showToast('This setting is not available: ' + options.field);
+      if (field && panel.contains(field) && !field.closest('[hidden], .hidden') &&
+          (window._isAdmin || !field.closest('.admin-only, [data-settings-scope="global-admin"]'))) {
+        if (!field.matches('input, select, button, textarea, [tabindex]')) field.tabIndex = -1;
+        focusSettingsControl(field);
+      } else uiModule.showToast('This setting is not available: ' + options.field);
     });
   }
   if (ADMIN_MODULE_TABS.has(activeTab) && window._isAdmin && window.adminModule && !window.adminModule._initialized) {
@@ -8199,6 +8823,12 @@ export async function openFileLocationWizard({ suggestedPath = '', showSettings 
 
 export function close() {
   if (!modalEl) return;
+  hideDevices();
+  installerUpdate?.dispose();
+  installerUpdate = null;
+  modalEl.querySelector('[data-workflow-limits-host]')?.replaceChildren();
+  settingsDrawer?.close({restoreFocus:false});
+  dismissSettingsFinder();
   resetWorkImport();
   modalEl.querySelector('[data-skeleton-key]')?.dispatchEvent(new Event('skeleton-reset'));
   cancelFileAccessRead();
@@ -8290,12 +8920,11 @@ export function close() {
 })();
 
 export function getCommandCatalogEntries() {
-  const panels = Object.entries(SETTINGS_OWNERSHIP).map(([panel, item]) => ({
+  const panels = availableSettings().map(([panel, item]) => ({
     identity: 'settings:' + panel, token: 'settings ' + panel, aliases: [],
     help: item.consumer, category: 'Settings', origin: 'host', executor: 'settings',
     scope: item.scope, destination: {panel},
-    availability: ADMIN_ONLY_TABS.has(panel) && !window._isAdmin ? 'unavailable' : 'available',
-    reason: ADMIN_ONLY_TABS.has(panel) && !window._isAdmin ? 'Administrator access required' : '',
+    availability: 'available',
   }));
   const root = modalEl || document.getElementById('settings-modal');
   const presentation = [...(root?.querySelectorAll('[data-ui-key]') || [])].map(control => ({
@@ -8304,7 +8933,12 @@ export function getCommandCatalogEntries() {
     category:'Settings', origin:'host', executor:'settings', scope:'browser-local',
     destination:{panel:'appearance',field:control.dataset.uiKey}, availability:'available',
   }));
-  const named = namedSettingsControls().map(control => ({
+  const importAndVibe = [
+    {panel:'integrations', field:'settings-import-work', label:'Import work', aliases:['work-import','import-work','import work & memories'], help:'Import a conversation export into chat history', availability:'available'},
+    {panel:'memery', field:'settings-import-memory', label:'Import memory', aliases:['memory-import', 'import-memory','import memories'], help:'Preview a memory export and send it for review', availability:'available'},
+    {panel:'ai', field:'vibe-check-preferences', label:'Vibe Check', aliases:['vibe-check'], help:'Configure your Vibe Check preferences', availability:'available'},
+  ];
+  const named = namedSettingsControls().concat(importAndVibe).map(control => ({
     identity: 'setting:' + control.field, token: 'settings ' + control.label.toLowerCase(),
     aliases: control.aliases, help: control.help, category: 'Settings', origin: 'host', executor: 'settings',
     scope: SETTINGS_OWNERSHIP[control.panel].scope, destination: {panel: control.panel, field: control.field},

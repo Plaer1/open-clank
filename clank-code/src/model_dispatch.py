@@ -21,6 +21,7 @@ from src.openclank.agent_supervisor import (
     AgentSupervisorAdmissionError as SupervisorAdmissionError,
 )
 from src.openclank.foreground_admission import (
+    _issue_native_bound_completion,
     _issue_native_foreground_proof,
     assert_foreground_account,
     foreground_account_context,
@@ -49,6 +50,7 @@ class AgentRunRequest:
     direct_account_only: bool = False
     provider_policy_selection: Any = None
     provider_policy_intent: Any = None
+    bound_completion: Any = None
 
 
 @dataclass(frozen=True)
@@ -385,6 +387,7 @@ async def stream_agent_target(
     foreground_account_context = kwargs.pop("_foreground_account_context", None)
     direct_settlement_callback = kwargs.pop("_direct_settlement_callback", None)
     direct_account_only = kwargs.pop("_direct_account_only", False) is True
+    bound_completion = kwargs.pop("_bound_completion", None)
     provider_policy_selection = kwargs.pop('_provider_policy_selection', None)
     provider_policy_intent = kwargs.pop('_provider_policy_intent', None)
     turn_envelope = _agent_turn_envelope(
@@ -408,6 +411,7 @@ async def stream_agent_target(
         direct_account_only=direct_account_only,
         provider_policy_selection=provider_policy_selection,
         provider_policy_intent=provider_policy_intent,
+        bound_completion=bound_completion,
     )
     async for chunk in run_agent(request):
         yield chunk
@@ -474,12 +478,32 @@ async def run_agent(request: AgentRunRequest) -> AsyncGenerator[str, None]:
     direct_admission = None
     direct_attachment = None
     direct_bridge = None
+    completion_proof = None
     issued = False
     try:
         from src.openclank.native_chat_memory import native_recall_chat
         native_runtime = getattr(pool, "backend_name", None) == "rust"
         envelope = dict(request.turn_envelope or {})
         envelope.pop("_native_foreground_proof", None)
+        envelope.pop("_native_bound_completion_proof", None)
+        if request.bound_completion is not None:
+            if (not native_runtime or not getattr(pool, "_managed_provider", False)
+                    or not (guarded_native or getattr(pool, "_legacy_foreground", False))
+                    or foreground_runtime is not None or request.direct_account_only
+                    or request.execution_proof_callback is not None
+                    or request.provider_policy_intent is not None or request.provider_policy_selection is not None
+                    or request.messages or target.lifecycle != "persistent"):
+                raise SupervisorAdmissionError("NATIVE_CAPABILITY_UNAVAILABLE", "Native job continuation is unavailable",
+                    phase="admission", retryable=False)
+            completion_proof = await _issue_native_bound_completion(
+                owner=request.owner, chat_id=request.session_id, context=request.foreground_account_context,
+                envelope=envelope, completion=request.bound_completion, model=runtime_model, workspace=request.cwd,
+            )
+            envelope = {
+                "_native_bound_completion_proof": completion_proof, "root_operation_id": completion_proof.root_operation_id,
+                "authority_workspace_id": completion_proof.workspace_id, "mode": "chat", "allowed_tools": [],
+                "no_memory": True, "memory_read_allowed": False, "interaction_policy": "fail_on_interaction",
+            }
         if native_runtime and (
             foreground_runtime is not None or request.direct_account_only
             or (guarded_native and (envelope.get("native_manual_question")
@@ -510,7 +534,7 @@ async def run_agent(request: AgentRunRequest) -> AsyncGenerator[str, None]:
                 "NATIVE_CAPABILITY_UNAVAILABLE", "Native runtime cannot admit this authority",
                 phase="admission", retryable=False,
             )
-        if native_runtime:
+        if native_runtime and completion_proof is None:
             envelope["_native_foreground_proof"] = await _issue_native_foreground_proof(
                 owner=request.owner, chat_id=request.session_id, envelope=envelope,
                 context=request.foreground_account_context,
@@ -664,11 +688,15 @@ async def run_agent(request: AgentRunRequest) -> AsyncGenerator[str, None]:
                             logger.warning("Agent worker cleanup unavailable")
                     except Exception:
                         logger.warning("Agent worker cleanup unavailable")
+                if completion_proof is not None:
+                    direct_settled = completion_proof.settled
+                    completion_proof.revoke()
                 callback=getattr(request,'direct_settlement_callback',None)
                 if callable(callback):
                     evidence={'direct_settled':direct_settled,'model_terminal':model_terminal,
                         'session_closed':bool(session_lease is not None and getattr(session_lease,'_closed',False) and not session_lease.cleanup_failed),
-                        'worker_released':bool(worker_lease is not None and getattr(worker_lease,'_released',False))}
+                        'worker_released':(direct_settled if completion_proof is not None else
+                            bool(worker_lease is not None and getattr(worker_lease,'_released',False)))}
                     try:
                         outcome=callback(evidence)
                         if inspect.isawaitable(outcome):

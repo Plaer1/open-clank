@@ -191,6 +191,8 @@ export function parseCodexCatalog(value: unknown): ParsedDiscovery {
     seen.add(id)
     models.push(route(id, item.name ?? item.display_name ?? id, "codex-account-models", {
       subscription: true,
+      tool_call: ![item.tool_call, item.supports_tools, item.supports_tool_calls, item.tools,
+        copilotCapabilities(item.capabilities).tool_call].includes(false),
       ...codexReasoningCapabilities(item),
     }))
   }

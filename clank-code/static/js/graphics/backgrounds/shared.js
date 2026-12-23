@@ -1,8 +1,31 @@
-// Small deterministic helpers shared by several background renderers.
+// A single 4 KiB buffer amortizes browser entropy calls across all effects.
+// Non-browser previews can still render without Web Crypto.
+const words = new Uint32Array(1024);
+let cursor = words.length;
+export function backgroundRandom() {
+  if (cursor === words.length) {
+    if (!globalThis.crypto?.getRandomValues) return Math.random();
+    globalThis.crypto.getRandomValues(words);
+    cursor = 0;
+  }
+  return words[cursor++] / 0x100000000;
+}
 
-/** Stable pseudo-random value in [0, 1) for a seed: the same scene on every build. */
+export function shuffleBackground(items, random = backgroundRandom) {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    const tmp = items[i];
+    items[i] = items[j];
+    items[j] = tmp;
+  }
+  return items;
+}
+
+const noiseOffset = backgroundRandom() * 65536;
+
+/** Stable pseudo-random value in [0, 1) for each seed during this page lifetime. */
 export function clankerNoise(seed) {
-  const value = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  const value = Math.sin(seed * 12.9898 + noiseOffset) * 43758.5453;
   return value - Math.floor(value);
 }
 

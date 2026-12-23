@@ -28,15 +28,7 @@ from src.openclank.copal_planning import (
     planning_projection,
     track_registry_from_document,
 )
-from src.openclank.copal_treehouse import (
-    compute_treehouse_projections,
-    new_treehouse_state,
-    public_treehouse_snapshot,
-    state_fingerprint,
-    validate_treehouse_state,
-)
-from src.openclank.copal_treehouse_repository import TreeHouseRepository
-from src.constants import DATA_DIR
+from src.openclank.treehouse_topics import topic_catalogue
 
 
 VIEWS = ("notes", "wiki", "timeline", "galaxy", "graph", "mind", "bases", "treehouse", "todo")
@@ -46,7 +38,7 @@ READ_ACTIONS = (
     "timeline.get", "timeline.event.get", "timeline.track.get",
     "galaxy.get", "graph.get", "mind.get_outline",
     "bases.list", "bases.get", "bases.query",
-    "treehouse.get", "treehouse.integrity", "todo.list",
+    "treehouse.get", "todo.list",
     "maintenance.status", "maintenance.operations",
 )
 _WORKSPACE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -60,7 +52,7 @@ _ACTION_FIELDS = {
     "timeline.get": {"action", "workspace", "cursor", "limit"}, "timeline.event.get": {"action", "workspace", "id"}, "timeline.track.get": {"action", "workspace", "id"},
     "galaxy.get": {"action", "workspace", "limit"}, "graph.get": {"action", "workspace", "query", "limit"}, "mind.get_outline": {"action", "workspace", "id"},
     "bases.list": {"action", "workspace", "query", "cursor", "limit"}, "bases.get": {"action", "workspace", "id"}, "bases.query": {"action", "workspace", "id", "section", "limit"},
-    "treehouse.get": {"action", "workspace", "section"}, "treehouse.integrity": {"action", "workspace"}, "todo.list": {"action", "workspace", "query", "cursor", "limit"},
+    "treehouse.get": {"action", "workspace", "section"}, "todo.list": {"action", "workspace", "query", "cursor", "limit"},
     "maintenance.status": {"action", "workspace"}, "maintenance.operations": {"action", "workspace", "cursor", "limit"},
 }
 
@@ -144,7 +136,7 @@ def _strict_args(arguments: Any) -> dict[str, Any]:
         raise CopalReadError(f"{action} does not accept id", code="extra_field")
     if action in {"notes.get", "notes.history", "wiki.get", "wiki.history", "timeline.event.get", "timeline.track.get", "bases.get", "mind.get_outline"} and any(key in arguments for key in ("query", "section", "cursor")):
         raise CopalReadError(f"{action} accepts only action, workspace, and id", code="extra_field")
-    if action == "treehouse.get" and arguments.get("section") not in (None, "overview", "courses", "course", "skills", "assignments", "submissions", "evidence", "badges", "quests", "progress", "analytics"):
+    if action == "treehouse.get" and arguments.get("section") not in (None, "overview", "categories"):
         raise CopalReadError("treehouse section is not supported", code="invalid_section")
     if action == "bases.query" and not arguments.get("id"):
         raise CopalReadError("bases.query requires the Base definition id", code="missing_id")
@@ -207,7 +199,8 @@ async def read_copal(arguments: Any, *, owner: str | None = None, account_id: st
     action, workspace = args["action"], args["workspace"]
     if action == "maintenance.operations" and not admin:
         raise CopalReadError("maintenance.operations requires an admin execution", code="forbidden")
-    supplied_bridge = bridge is not None
+    if action == "treehouse.get":
+        return _envelope(action, workspace, topic_catalogue(), kind="treehouse")
     bridge = bridge or configured_bridge()
     if action == "graph.get":
         from src.openclank.document_journeys import catalogue
@@ -312,92 +305,6 @@ async def read_copal(arguments: Any, *, owner: str | None = None, account_id: st
         definition, diagnostics = parse_base_definition(str(doc.get("text") or ""))
         result = query_base(definition, [_doc_view(item) for item in docs], page=1, page_size=args["limit"])
         return _envelope(action, workspace, {"definition": definition, "diagnostics": diagnostics, "result": result}, kind="base-query", resource=doc, projection=True, sources=[str(item.get("id")) for item in bases])
-    if action.startswith("treehouse."):
-        # Authenticated agent callers use the same account keyed repository
-        # as HTTP.  The bridge document is retained only for local legacy
-        # fixtures and migration compatibility.
-        configured_repository = os.environ.get("TREEHOUSE_REPOSITORY_PATH")
-        repository = TreeHouseRepository(Path(configured_repository) if configured_repository else Path(DATA_DIR) / "treehouse.sqlite3")
-        repository_owner = str(account_id or owner or "")
-        if repository_owner not in {"", "local"} and not account_id and not supplied_bridge:
-            raise CopalReadError("TreeHouse requires an immutable account identity", code="identity_unavailable")
-        repository_state, repository_revision = repository.get_catalogue(repository_owner, workspace)
-        state_doc = next((doc for doc in docs if doc.get("kind") == "treehouse-state" and doc.get("name") == ".copal/treehouse-state.json"), None)
-        refs = repository.accessible_course_refs(repository_owner, workspace) if repository_owner not in {"", "local"} else []
-        if refs:
-            # The recipient index contains references only.  Re-read each
-            # owner catalogue and project the granted course, so a tool read
-            # cannot accidentally expose the owner's unrelated lessons,
-            # drafts, learners, or events.
-            state = new_treehouse_state(repository_owner)
-            state["profiles"]["owner"] = {**state["profiles"]["owner"], "id": repository_owner, "displayName": str(owner or repository_owner)}
-            state["profiles"][repository_owner] = state["profiles"].pop("owner")
-            for ref in refs:
-                source, source_revision = repository.get_catalogue(ref["ownerAccountId"], workspace)
-                if not source:
-                    continue
-                course_id = ref["courseId"]
-                course = (source.get("courses") or {}).get(course_id)
-                if not course or course.get("deletedAt"):
-                    continue
-                state["courses"][course_id] = copy.deepcopy(course)
-                modules = {key: value for key, value in (source.get("modules") or {}).items() if key in set(course.get("moduleIds") or []) and not value.get("deletedAt")}
-                state["modules"].update(copy.deepcopy(modules))
-                activity_ids = {item_id for module in modules.values() for item_id in module.get("activityIds", [])}
-                assignment_ids = {item_id for module in modules.values() for item_id in module.get("assignmentIds", [])}
-                state["activities"].update(copy.deepcopy({key: value for key, value in (source.get("activities") or {}).items() if key in activity_ids and value.get("status") == "published" and not value.get("deletedAt")}))
-                state["assignments"].update(copy.deepcopy({key: value for key, value in (source.get("assignments") or {}).items() if key in assignment_ids and value.get("status") == "published" and not value.get("deletedAt")}))
-                if ref["ownerAccountId"] == repository_owner:
-                    state["activities"].update(copy.deepcopy({key: value for key, value in (source.get("activities") or {}).items() if key in activity_ids and value.get("status") != "published" and not value.get("deletedAt")}))
-                    state["assignments"].update(copy.deepcopy({key: value for key, value in (source.get("assignments") or {}).items() if key in assignment_ids and value.get("status") != "published" and not value.get("deletedAt")}))
-                skill_ids = {skill_id for item in (*state["activities"].values(), *state["assignments"].values()) if item.get("courseId") == course_id for skill_id in item.get("skillIds", [])}
-                state["skills"].update(copy.deepcopy({key: value for key, value in (source.get("skills") or {}).items() if key in skill_ids and not value.get("deletedAt")}))
-                visible_activity_ids = {key for key in state["activities"] if key in activity_ids}
-                visible_assignment_ids = {key for key in state["assignments"] if key in assignment_ids}
-                quest_ids = {key for key, value in (source.get("quests") or {}).items() if (set(value.get("activityIds") or []) & visible_activity_ids) or (set(value.get("assignmentIds") or []) & visible_assignment_ids)}
-                state["quests"].update(copy.deepcopy({key: value for key, value in (source.get("quests") or {}).items() if key in quest_ids and not value.get("deletedAt")}))
-                state["badges"].update(copy.deepcopy({key: value for key, value in (source.get("badges") or {}).items() if not value.get("deletedAt") and (value.get("criteria", {}).get("courseId") == course_id or value.get("criteria", {}).get("skillId") in skill_ids or value.get("criteria", {}).get("questId") in quest_ids)}))
-                if ref["ownerAccountId"] != repository_owner:
-                    grant = repository.active_grant(repository_owner, workspace, ref["ownerAccountId"], course_id)
-                    if grant:
-                        state["courseGrants"][grant["grant_id"]] = {
-                            "id": grant["grant_id"],
-                            "grantId": grant["grant_id"],
-                            "ownerId": ref["ownerAccountId"],
-                            "ownerAccountId": ref["ownerAccountId"],
-                            "recipientId": repository_owner,
-                            "courseId": course_id,
-                            "capability": grant["role"],
-                            "acceptedAt": grant["accepted_at"],
-                            "revokedAt": grant["revoked_at"],
-                        }
-                progress, progress_revision = repository.get_progress(repository_owner, ref["ownerAccountId"], workspace, course_id)
-                if progress:
-                    for key in ("profiles", "enrollments", "submissions", "evidence", "events", "processedCommands", "progressResets"):
-                        value = progress.get(key)
-                        if isinstance(value, dict): state[key].update(copy.deepcopy(value))
-                        elif isinstance(value, list): state[key].extend(copy.deepcopy(value))
-                state["revision"] = max(int(state.get("revision", 0)), int(source_revision), int(progress_revision))
-            state_doc = {"id": None, "head": str(state.get("revision", 0)), "kind": "treehouse-state"}
-        elif repository_state is not None:
-            state = repository_state
-            state_doc = {"id": None, "head": str(repository_revision), "kind": "treehouse-state"}
-        elif state_doc:
-            try:
-                state = json.loads(str(state_doc.get("text") or "{}"))
-                validate_treehouse_state(state)
-            except (json.JSONDecodeError, ValueError) as exc:
-                raise CopalReadError("TreeHouse state is corrupt", code="corrupt_state") from exc
-        else:
-            state = new_treehouse_state(owner or "local")
-            state_doc = {"id": None, "head": None, "kind": "treehouse-state"}
-        if action == "treehouse.integrity":
-            projection = compute_treehouse_projections(state)
-            return _envelope(action, workspace, {"schemaVersion": state["schemaVersion"], "revision": state["revision"], "eventCount": len(state["events"]), "projectionLearners": len(projection["learners"]), "fingerprint": state_fingerprint(state)}, kind="treehouse", resource=state_doc)
-        snapshot = public_treehouse_snapshot(state, repository_owner if refs else "owner")
-        section = args.get("section")
-        data = snapshot if not section or section == "overview" else {section: snapshot.get(section)}
-        return _envelope(action, workspace, data, kind="treehouse", resource=state_doc)
     if action == "todo.list":
         tasks = []
         for doc in docs:

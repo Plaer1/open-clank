@@ -37,6 +37,10 @@ pub struct NativeProvider {
 }
 
 impl NativeProvider {
+    pub async fn decay_preview(&self, owner: &str, workspace: &str, horizon: i64) -> Result<serde_json::Value, String> {
+        let store = self.store.as_sqlite().ok_or_else(|| "SQLite maintenance is unavailable".to_string())?;
+        curate::decay::preview_decay(store, &self.config.decay, owner, workspace, horizon).await
+    }
     pub fn s02_private(&self,phase:&str,request:&serde_json::Value,current:Option<&serde_json::Value>)->Result<serde_json::Value,String>{
         use crate::repository::s02_policy::{S02ApplyRequest,S02SnapshotRequest,S02ConfigRequest,S02OverrideRequest};
         let sqlite=self.store.as_sqlite().ok_or("S02 unavailable")?;let mut conn=sqlite.conn.lock().map_err(|_|"S02 unavailable")?;

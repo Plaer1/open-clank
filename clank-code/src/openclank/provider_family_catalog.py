@@ -38,9 +38,9 @@ class ProviderFamilyCatalogError(RuntimeError):
 _CATALOG_SCHEMA_VERSION = 1
 _FAMILY_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 _MODEL_CATALOG_SHA256 = "3595f259b98f5dff524317aee8acfce4bd8944129b7767bf38a7ff9ad49b8c7a"
-_ENGINE_SOURCE_SHA256 = "0e2ff136b19cef76f025561ff9cf27656cc36212be94fe6de867394e5068b988"
+_ENGINE_SOURCE_SHA256 = "1c79c211ec3b8ddd987c3cd1885004abac0a9184f0d3fa066a7701c15b5d9bdf"
 _MANAGED_SCHEMA_VERSION = 2
-_MANAGED_SCHEMA_SHA256 = "f1283e6c5b3de80772d884c106a8e15433b9f4be3a20edff7d051d0b826ffa97"
+_MANAGED_SCHEMA_SHA256 = "86108b8726ceb5ae77f576dfe8ca921d4c1bc2d88d517d786da3e93ccbf26f8f"
 _MANAGED_ADAPTERS = {
     "@ai-sdk/openai-compatible": "models-dev-openai-compatible",
     "@ai-sdk/anthropic": "models-dev-anthropic",

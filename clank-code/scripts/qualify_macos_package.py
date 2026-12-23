@@ -237,7 +237,7 @@ def qualify(bundle, target, output, parts=None, emoji_pack=None):
             base, cookies, bundle / 'Contents/Resources/runtime/_internal/static/vendor/google-emoji/bundle-manifest.json',
             work / 'data/assets/google-emoji/emoji-assets.pack')
         checks.append(CHECK)
-        from scripts.qualify_treehouse import qualify_treehouse
+        from scripts.qualify_treehouse import qualify_treehouse, RESTART_CHECK as TREEHOUSE_RESTART_CHECK
         treehouse = qualify_treehouse(base, opener, bundle / 'Contents/Resources/runtime/_internal', detailed=True)
         receipt['treehouse'] = treehouse.receipt
         checks.extend(treehouse.receipt['checks'])
@@ -306,7 +306,7 @@ def qualify(bundle, target, output, parts=None, emoji_pack=None):
         # The first business request after restart is the instructor's cold
         # submitted-file read, before Files or Treehouse snapshots are mounted.
         treehouse.verify_restart()
-        checks.append('installed-treehouse-learning-and-stats-persist-after-restart')
+        checks.append(TREEHOUSE_RESTART_CHECK)
         if reopened['payload']['text'] != after:
             raise RuntimeError('Saved Editor content changed')
         reopened_again = request('/api/files-v1/open-resource', {'resource_ref': opened['resource']['ref']})

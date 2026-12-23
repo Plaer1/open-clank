@@ -356,3 +356,12 @@ body.theme-clanker-light .bound-buddy:not(.openclank-annotator) .bound-buddy-art
 }
 .bound-buddy-selection [data-buddy-selection-edge][hidden] { display: none; }
 .bound-buddy-selection.bound-buddy-adjusting [data-buddy-selection-edge] { pointer-events: none; }
+
+.buddy-widget-launcher {
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 8px;
+  cursor: pointer;
+}

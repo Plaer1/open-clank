@@ -1,1 +1,0 @@
-Measure the largest rise between steps, then try the player controller on the actual stairs. An artist can decide whether to revise the visible steps or their placement. A convincing picture alone leaves both measurements open.

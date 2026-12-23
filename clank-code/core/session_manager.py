@@ -179,7 +179,36 @@ class SessionManager:
             logger.warning('Bound shell publication unavailable')
             return 'unknown' if getattr(proof, '_insert_used', [False])[0] else 'unavailable'
 
-    def _publish_bound_shell_locked(self, proof, current):
+    async def publish_native_bound_shell(self, proof, *, admission, current):
+        """Publish under the host run and live account admission, without an ACP mapping."""
+        from src.bg_jobs import BoundShellPublication, native_bound_publication_current
+        if type(proof) is not BoundShellPublication or proof.privacy != 'normal':
+            return 'unavailable'
+        try:
+            state = self.lifecycle_context
+            auth = state.auth_manager
+            barrier = state.account_request_barrier
+            barrier.assert_live_admission(proof.owner, admission)
+            scope = await _await_guarded_writer(native_bound_publication_current, proof, read_scope=True)
+
+            def validate():
+                # The worker runs off-loop. The caller holds admission until it drains.
+                if (admission.released or current() is not True
+                        or auth.account_id(proof.owner) != proof.account_id
+                        or auth.username_for_account_id(proof.account_id) != proof.owner
+                        or auth.get_privileges(proof.owner).get('can_use_agent') is not True
+                        or native_bound_publication_current(proof, read_scope=True) != scope):
+                    raise ValueError('native publication authority changed')
+
+            result = await _await_guarded_writer(
+                self._publish_bound_shell_locked, proof, validate, native_scope=scope)
+            barrier.assert_live_admission(proof.owner, admission)
+            return result
+        except Exception:
+            logger.warning('Native shell publication unavailable')
+            return 'unknown' if proof._insert_used[0] else 'unavailable'
+
+    def _publish_bound_shell_locked(self, proof, current, *, native_scope=None):
         from src.openclank.conversation_archive import get_conversation_archive
         from src.openclank.chat_source_bridge import available, enqueue_new, deliver
         archive = get_conversation_archive()
@@ -200,6 +229,13 @@ class SessionManager:
                 if (parent is None or parent.owner != proof.owner or parent.workspace_id != proof.workspace_id
                         or parent.archived):
                     return 'unavailable'
+                if native_scope is not None:
+                    from src.openclank.native_turn_state import bound_source_engine
+                    engine = bound_source_engine(
+                        parent, account=proof.account_id, workspace_id=proof.workspace_id,
+                        workspace=proof.workspace, root=native_scope['root_operation_id'])
+                    if not engine or engine != native_scope['engine_session_id']:
+                        return 'unavailable'
                 existing = db.query(DbChatMessage).filter(DbChatMessage.id == proof.message_id).first()
                 if existing is not None:
                     if (existing.session_id != proof.session_id or existing.role != 'assistant'
@@ -609,7 +645,9 @@ class SessionManager:
                 guard.prepare(db, db_session, message)
             if channel_guard is not None:
                 from src.openclank.channels.turn_guard import ChannelTurnGuard
-                if type(channel_guard) is not ChannelTurnGuard: raise ValueError('Channel transaction unavailable')
+                if (type(channel_guard) is not ChannelTurnGuard or db.bind.dialect.name != 'sqlite'
+                        or any(item is not None for item in (connector_guard, tui_guard, native_reply))):
+                    raise ValueError('Channel transaction unavailable')
                 channel_guard.prepare(db_session, message)
             if db_session is None:
                 # A stream/tool callback can outlive a session delete. Do not
@@ -700,7 +738,9 @@ class SessionManager:
             db_session.last_message_at = _now
 
             if connector_guard is not None or tui_guard is not None: guard.before_commit()
-            if channel_guard is not None: channel_guard.assert_current()
+            if channel_guard is not None:
+                db.flush()
+                channel_guard.before_commit(db, message, msg_id, _content)
             if native_reply is not None:
                 native_reply.settle(db, db_session, msg_id)
             db.commit()

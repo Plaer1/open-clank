@@ -1,1 +1,0 @@
-Record the build result and the separate result of running the executable. An inclusive overlap test should return true at 20 and false just above 20. Name the location the program uses for assets so moving the executable does not silently invalidate the test.

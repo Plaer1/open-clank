@@ -145,6 +145,6 @@ class PrivateGitToolchain:
         templates.mkdir(exist_ok=True)
         return {"HOME": str(stage), "USERPROFILE": str(stage), "XDG_CONFIG_HOME": str(stage),
                 "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_SYSTEM": "NUL", "GIT_CONFIG_GLOBAL": "NUL",
-                "GIT_ATTR_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0",
+                "GIT_ATTR_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0", "GIT_PAGER": "cat", "GIT_OPTIONAL_LOCKS": "0",
                 "GIT_CONFIG_COUNT": "0", "GIT_TEMPLATE_DIR": str(templates),
                 "GIT_EXEC_PATH": str(executable.parent.parent / "libexec/git-core")}

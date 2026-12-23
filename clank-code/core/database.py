@@ -1346,6 +1346,8 @@ def init_db():
                     connection.exec_driver_sql(create_homework_table)
                     from src.openclank.browser_followups import CREATE_TABLE as create_followups_table
                     connection.exec_driver_sql(create_followups_table)
+                    from src.openclank.channels.journal import initialize_connection as initialize_channel_journal
+                    initialize_channel_journal(connection)
                     connection.commit()
                 except BaseException:
                     connection.rollback()

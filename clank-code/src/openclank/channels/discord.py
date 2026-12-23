@@ -2,6 +2,7 @@
 (opcodes, intents, close codes) are the documented gateway protocol, tested only against a fake gateway, not a real account."""
 from __future__ import annotations
 import asyncio
+from datetime import datetime
 import json
 import logging
 import random
@@ -9,7 +10,7 @@ from typing import Awaitable, Callable
 
 import httpx
 
-from src.openclank.channels.base import Attachment, Inbound, Limits, OnInbound
+from src.openclank.channels.base import Attachment, DeliveryDeferred, DestinationUnavailable, Inbound, Limits, OnInbound
 from src.openclank.channels.ws_client import Closed, WebSocket, reconnecting
 
 log = logging.getLogger(__name__)
@@ -39,6 +40,10 @@ class DiscordAdapter:
         self._session_id: str | None = None
         self._seq: int | None = None
         self._me: str | None = None
+
+    @property
+    def installation(self):
+        return self._me
 
     def __repr__(self) -> str:
         return "DiscordAdapter()"
@@ -128,15 +133,19 @@ class DiscordAdapter:
             return None                                           # own messages and webhooks
         text = data.get("content") if isinstance(data.get("content"), str) else ""
         attachments = tuple(Attachment(str(a.get("filename") or "file"), str(a.get("content_type") or "application/octet-stream"),
-                                       a.get("size") if isinstance(a.get("size"), int) else None, self._downloader(str(a["url"])))
+                                       a.get("size") if isinstance(a.get("size"), int) else None, self._downloader(str(a["url"])), str(a.get("id") or ""))
                             for a in data.get("attachments") or [] if isinstance(a, dict) and str(a.get("url", "")).startswith("https://"))
         if not text and not attachments:
             return None
         mentioned = any(str(m.get("id")) == self._me for m in data.get("mentions") or []) or \
             str(((data.get("referenced_message") or {}).get("author") or {}).get("id")) == self._me
+        try:
+            event_time = datetime.fromisoformat(data.get("timestamp", "")).timestamp()
+        except (ValueError, TypeError, OverflowError):
+            event_time = None
         return Inbound(channel="discord", conv_id=str(data.get("channel_id")), sender_id=str(author.get("id")), text=text, message_id=str(data.get("id")),
                        is_direct=data.get("guild_id") is None, sender_label=str(author.get("global_name") or author.get("username") or ""),
-                       sender_is_bot=bool(author.get("bot")), mentioned=mentioned, attachments=attachments)
+                       sender_is_bot=bool(author.get("bot")), mentioned=mentioned, attachments=attachments, event_time=event_time)
 
     def _downloader(self, url: str):
         async def fetch() -> bytes:
@@ -145,20 +154,41 @@ class DiscordAdapter:
             return response.content
         return fetch
 
-    async def _post(self, path: str, **kw) -> None:
+    async def _post(self, path: str, *, durable=False, **kw) -> None:
         for attempt in range(2):
             response = await self._client.post(f"{self._api}{path}", headers=self._headers(), timeout=60, **kw)
-            if response.status_code == 429 and attempt == 0:
-                await self._sleep(min(float(response.json().get("retry_after", 1)), 30))
-                continue
+            if response.status_code == 429:
+                delay = float(response.json().get("retry_after", 1))
+                if durable:
+                    raise DeliveryDeferred(delay)
+                if attempt == 0:
+                    await self._sleep(min(delay, 30))
+                    continue
+            if durable and response.status_code in (403, 404):
+                raise DestinationUnavailable()
             response.raise_for_status()
             return
 
     async def send_text(self, conv_id: str, thread_id: str | None, text: str) -> None:
-        await self._post(f"/channels/{conv_id}/messages", json={"content": text, "allowed_mentions": {"parse": []}})
+        await self._send_text(conv_id, text, durable=False)
+
+    async def send_delivery_text(self, conv_id: str, thread_id: str | None, text: str, transaction_id: str) -> None:
+        await self._send_text(conv_id, text, durable=True)
+
+    async def _send_text(self, conv_id, text, *, durable):
+        await self._post(f"/channels/{conv_id}/messages", durable=durable,
+                         json={"content": text, "allowed_mentions": {"parse": []}})
 
     async def send_file(self, conv_id: str, thread_id: str | None, name: str, data: bytes, mime: str) -> None:
-        await self._post(f"/channels/{conv_id}/messages", data={"payload_json": json.dumps({"allowed_mentions": {"parse": []}})}, files={"files[0]": (name, data, mime)})
+        await self._send_file(conv_id, name, data, mime, durable=False)
+
+    async def send_delivery_file(self, conv_id: str, thread_id: str | None, name: str, data: bytes, mime: str) -> None:
+        await self._send_file(conv_id, name, data, mime, durable=True)
+
+    async def _send_file(self, conv_id, name, data, mime, *, durable):
+        await self._post(f"/channels/{conv_id}/messages", durable=durable,
+                         data={"payload_json": json.dumps({"allowed_mentions": {"parse": []}})},
+                         files={"files[0]": (name, data, mime)})
 
     async def aclose(self) -> None:
         await self._client.aclose()

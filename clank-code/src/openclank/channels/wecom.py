@@ -6,6 +6,7 @@ No vendor code or dependency. Group mention interpretation is not implemented; n
 from __future__ import annotations
 import asyncio
 import contextvars
+import hashlib
 import json
 import uuid
 from typing import Callable
@@ -19,6 +20,11 @@ class WeComFatal(Exception): pass
 
 class WeComAdapter:
     name = 'wecom'
+    callback_only = True
+
+    @property
+    def installation(self):
+        return self._bot_id() if self._ws is not None else None
     # 5000 Unicode code points are at most 20000 UTF-8 bytes, under 20480.
     limits = Limits(max_text=5000, max_file_bytes=10 * 1024 * 1024, send_gap_seconds=.3)
     def __init__(self, bot_id: Callable[[],str], secret: Callable[[],str], *, connect=WebSocket.connect, sleep=asyncio.sleep):
@@ -101,7 +107,7 @@ class WeComAdapter:
             async def fetch():
                 from src.openclank.channels.wecom_media import fetch_attachment
                 return await fetch_attachment(url,key)
-            attachments=(Attachment('wecom-attachment','application/x-wecom-encrypted',None,fetch),)
+            attachments=(Attachment('wecom-attachment','application/x-wecom-encrypted',None,fetch,hashlib.sha256(url.encode()).hexdigest()),)
         else: return None
         # Do not infer a group mention from an unverified callback shape.
         return Inbound(channel='wecom',conv_id=chat,sender_id=sender,text=text,message_id=mid,is_direct=chat_type=='single',mentioned=False,attachments=attachments)

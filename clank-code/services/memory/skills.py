@@ -3204,6 +3204,7 @@ class SkillsManager:
         prepare=None,
         metadata_authority=None,
         prepare_only=False,
+        observation=None,
     ) -> Optional[Dict]:
         """Record only an exact revision that is still actively published."""
         return self._record_event(
@@ -3217,6 +3218,7 @@ class SkillsManager:
             prepare=prepare,
             metadata_authority=metadata_authority,
             prepare_only=prepare_only,
+            **(observation or {}),
         )
 
     def record_retrieval(
@@ -3318,6 +3320,10 @@ class SkillsManager:
                     revision,
                 )
                 return None
+            if event == "use" and isinstance(pointer, dict):
+                from .skill_observations import is_paused
+                if is_paused(load_usage_events(self.skills_root), owner, sk.skill_id, revision, active_hash):
+                    return None
             known_revisions = {
                 int(item.get("revision"))
                 for item in state.get("history", [])
@@ -3397,12 +3403,22 @@ class SkillsManager:
             active, pointer = self._active_skill(path, current, metadata_authority=metadata_authority)
             if active is None or not isinstance(pointer, dict):
                 return None
+            from .skill_observations import is_paused
+            if is_paused(load_usage_events(self.skills_root), owner, active.skill_id, active.revision, active.content_hash):
+                return None
             return read_bundle_file(path, pointer, "SKILL.md")
 
-    def load_published(self, owner: Optional[str] = None, *, metadata_authority=None) -> List[Dict]:
-        """Return the immutable revisions selected by each published pointer."""
+    def load_published(self, owner: Optional[str] = None, *, metadata_authority=None, selectable=True) -> List[Dict]:
+        """Return published revisions available for new selection by default."""
         out: List[Dict] = []
+        from .skill_observations import is_paused
+
         metadata = {row.get("skill_id"): row for row in self.load(owner=owner)}
+        policy_events: dict[str, list[dict]] = {}
+        if selectable:
+            for event in load_usage_events(self.skills_root):
+                if event.get("owner") == owner and event.get("event") in ("skill_pause_policy", "observed_skill_rating"):
+                    policy_events.setdefault(event.get("skill_id"), []).append(event)
         for path in self._iter_skill_files():
             head = self._read_skill(path)
             if not head or (head.owner or "") != (owner or ""):
@@ -3416,7 +3432,9 @@ class SkillsManager:
                 assert current is not None
                 state = load_state(path)
                 active, pointer = self._active_skill(path, current, state, metadata_authority=metadata_authority)
-                if active is None:
+                if active is None or (selectable and is_paused(
+                    policy_events.get(active.skill_id, ()), owner, active.skill_id, active.revision, active.content_hash
+                )):
                     continue
                 row = active.to_dict()
                 row["head_revision"] = current.revision
@@ -3671,6 +3689,9 @@ class SkillsManager:
             active, pointer = self._active_skill(path, head)
             if active is None or not isinstance(pointer, dict):
                 return None
+            from .skill_observations import is_paused
+            if is_paused(load_usage_events(self.skills_root), owner, active.skill_id, active.revision, active.content_hash):
+                return None
             return read_bundle_file(path, pointer, ref_path)
 
     @staticmethod
@@ -3706,7 +3727,7 @@ class SkillsManager:
         user/admin publishes the exact audited revision.
         """
         out = []
-        for s in self.load_published(owner=owner):
+        for s in self.load_published(owner=owner, selectable=True):
             status = s.get("status")
             if status != "published":
                 continue
@@ -3762,7 +3783,7 @@ class SkillsManager:
         min_confidence: float = 0.0,
     ) -> List[Dict]:
         if skills is None:
-            skills = self.load_published()
+            skills = self.load_published(selectable=True)
         if not skills or not query.strip():
             return []
         skills = [s for s in skills if s.get("status") == "published"]

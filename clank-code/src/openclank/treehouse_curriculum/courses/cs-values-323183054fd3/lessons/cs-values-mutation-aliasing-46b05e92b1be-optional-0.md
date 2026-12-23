@@ -1,1 +1,0 @@
-After the append, draw arrows from a and b to the same list [1, 2]. After `b = [9]`, keep a's arrow on [1, 2] and move b's arrow to a new list [9]. If b had started as a copy of a, appending through b would have changed only that copy.

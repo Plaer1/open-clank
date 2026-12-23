@@ -418,6 +418,7 @@ class AuthManager:
                 "created": time.time(),
                 "is_admin": is_admin,
                 "privilege_policy": 1,
+                "review_preference_version": 1,
                 "privileges": {},
             }
             if bootstrap:

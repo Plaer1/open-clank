@@ -100,6 +100,120 @@ export function renderExplorer(root, data, { onSelect, onOpenReference, today = 
 }
 
 const requests = new WeakMap();
+
+function clearVisualRecall() {
+  document.querySelectorAll('[data-memory-visual-recall]').forEach(panel => panel.remove());
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('openclank:auth-context-changed', clearVisualRecall);
+  document.addEventListener('odysseus:session-selected', clearVisualRecall);
+  window.addEventListener('workspace-change', clearVisualRecall);
+  window.addEventListener('openclank:auth-context-changed', clearVisualRecall);
+}
+
+function mountVisualRecall(root, current) {
+  const panel = el('details');
+  panel.dataset.memoryVisualRecall = '';
+  const heading = el('summary', 'Find visually similar saved photos');
+  const status = el('p');
+  status.setAttribute('role', 'status');
+  const select = el('select');
+  select.setAttribute('aria-label', 'Saved photo');
+  const controls = el('div');
+  const results = el('div');
+  const index = el('button', 'Index next batch');
+  const pause = el('button', 'Pause');
+  const remove = el('button', 'Remove visual index');
+  for (const button of [index, pause, remove]) button.type = 'button';
+  controls.append(index, pause, remove);
+  panel.append(heading, status, controls, select, results);
+  controls.hidden = select.hidden = true;
+  root.prepend(panel);
+  let serial = 0, busy = false, actionStatus = '';
+  let timer;
+  const active = () => current() && panel.isConnected && panel.open;
+  async function load(selected = '') {
+    if (!active()) return;
+    clearTimeout(timer);
+    const revision = ++serial;
+    try {
+      const response = await fetch('/api/memory/visual-recall' + (selected ? '?selected=' + encodeURIComponent(selected) : ''),
+        {credentials: 'same-origin', cache: 'no-store'});
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      if (!active() || revision !== serial) return;
+      controls.hidden = select.hidden = data.state !== 'available';
+      results.replaceChildren();
+      if (data.state !== 'available') {
+        status.textContent = data.state === 'encoder_missing' ? 'The local image encoder is unavailable.' :
+          'This provider does not expose saved photos for visual search.';
+        return;
+      }
+      const indexed = data.photos.filter(photo => photo.indexed);
+      const remaining = data.photos.length - indexed.length;
+      status.textContent = `${indexed.length} photos indexed. Up to ${data.cost.batch} local image decodes per batch, ${data.cost.bytes_per_photo} bytes per photo before database overhead, and up to ${data.cost.max_photos} photos. No download or remote processing.`;
+      if (data.running) status.textContent += ' Indexing…';
+      else if (actionStatus) status.textContent += ' ' + actionStatus;
+      select.replaceChildren(new Option('Choose an indexed photo', ''), ...indexed.map(photo => new Option(photo.name, photo.id)));
+      select.value = selected;
+      index.disabled = busy || data.running || !remaining;
+      pause.disabled = busy || !data.running;
+      remove.disabled = busy || (!indexed.length && !data.running);
+      for (const photo of data.matches) {
+        const item = el('figure');
+        const image = el('img');
+        image.loading = 'lazy';
+        image.width = 80;
+        image.alt = photo.name;
+        image.src = '/api/memory/visual-recall/photo/' + encodeURIComponent(photo.id);
+        image.addEventListener('error', () => { if (active()) item.remove(); });
+        item.append(image, el('figcaption', photo.name));
+        results.append(item);
+      }
+      if (selected && !data.matches.length) results.append(el('p', 'Index another photo to compare.'));
+      if (data.running) timer = setTimeout(() => { void load(select.value); }, 750);
+    } catch {
+      if (active() && revision === serial) {
+        controls.hidden = select.hidden = true;
+        results.replaceChildren();
+        status.textContent = 'Saved photo search is unavailable. Reopen to retry.';
+      }
+    }
+  }
+  async function control(action) {
+    if (!active() || busy) return;
+    busy = true;
+    ++serial;
+    clearTimeout(timer);
+    const selected = action === 'remove' ? '' : select.value;
+    for (const button of [index, pause, remove]) button.disabled = true;
+    try {
+      const response = await fetch('/api/memory/visual-recall/' + action, {method: 'POST', credentials: 'same-origin'});
+      if (!response.ok) throw Error();
+      actionStatus = action === 'pause' ? 'Indexing paused.' : action === 'remove' ? 'Visual index removed.' : '';
+      busy = false;
+      await load(selected);
+    } catch {
+      busy = false;
+      if (active()) status.textContent = 'Visual index action failed. Reopen to retry.';
+    }
+  }
+  panel.addEventListener('toggle', () => {
+    if (active()) void load();
+    else {
+      ++serial;
+      clearTimeout(timer);
+      controls.hidden = select.hidden = true;
+      results.replaceChildren();
+      status.textContent = '';
+    }
+  });
+  select.addEventListener('change', () => { void load(select.value); });
+  index.addEventListener('click', () => { void control('index'); });
+  pause.addEventListener('click', () => { void control('pause'); });
+  remove.addEventListener('click', () => { void control('remove'); });
+}
+
 export async function loadExplorer(root, block = null, context = {}) {
   if (!root) return;
   const serial = (requests.get(root) || 0) + 1;
@@ -128,4 +242,5 @@ export async function loadExplorer(root, block = null, context = {}) {
       catch (_) { if (current()) root.append(el('p', 'This plan reference is unavailable.', 'settings-hint')); }
     },
   });
+  mountVisualRecall(root, current);
 }

@@ -238,6 +238,15 @@ def git_bash_path(path: str | Path) -> str:
 
 
 
+def workspace_shell() -> str:
+    """Resolve the shell shared by workspace commands and review preview."""
+    return (
+        os.getenv("OPEN_CLANK_SHELL")
+        or find_bash()
+        or (os.environ.get("ComSpec", "cmd.exe") if os.name == "nt" else "/bin/bash")
+    )
+
+
 def find_bash() -> Optional[str]:
     """Locate a real ``bash`` interpreter, or None.
 

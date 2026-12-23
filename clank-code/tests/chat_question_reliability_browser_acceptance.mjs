@@ -340,9 +340,9 @@ try {
     __state={pending_question:__question('q-radio')}; await __chat.restoreSessionState('chat-2');
     const card=__card('q-radio'); const radio=card.querySelector('input[type=radio]'); radio.click(); __answer(card,'Custom');
   })()`);
-  assert.equal(await evaluate('__card("q-radio").querySelectorAll("input[type=radio]:checked").length'),0,'custom input clears single-choice radio');
+  assert.equal(await evaluate('__card("q-radio").querySelectorAll("input[type=radio]:checked").length'),1,'feedback preserves single-choice radio');
   await evaluate(`(()=>{const card=__card('q-radio'); card.querySelector('input[type=radio]').click();})()`);
-  assert.equal(await evaluate('__card("q-radio").querySelector("[data-custom-question-index]").value'),'','radio clears custom answer');
+  assert.equal(await evaluate('__card("q-radio").querySelector("[data-custom-question-index]").value'),'Custom','radio preserves feedback');
   await evaluate(`(()=>{__replyMode='invalid'; __card('q-radio').requestSubmit();})()`);
   await waitFor('__card("q-radio")?.textContent.includes("One answer required")','typed invalid reply');
   assert.equal(await evaluate('__card("q-radio").querySelectorAll("input[type=radio]:checked").length'),1,'invalid answer retains card and selection');
@@ -350,7 +350,10 @@ try {
   await waitFor('__card("q-radio")?.textContent.includes("Question connection lost")','network question failure');
   await evaluate(`(()=>{__replyMode='ok'; __card('q-radio').requestSubmit();})()`);
   await waitFor('!__card("q-radio")','acknowledged question removal');
-  assert.deepEqual(await evaluate('__questionReply.answers'),[['One']]);
+  assert.deepEqual(await evaluate('__questionReply.answers'), [['One', 'Custom']]);
+  await evaluate(`(()=>{const card=__renderQuestion('q-feedback'); __answer(card,'Just feedback'); card.requestSubmit();})()`);
+  await waitFor('!__card("q-feedback")','feedback alone acknowledged');
+  assert.deepEqual(await evaluate('__questionReply.answers'), [['Just feedback']]);
   await evaluate(`(()=>{const card=__renderQuestion('q-multi',true);card.querySelector('input[type=checkbox]').click();__answer(card,'Also custom');card.requestSubmit();})()`);
   await waitFor('!__card("q-multi")','multiselect acknowledgement');
   assert.deepEqual(await evaluate('__questionReply.answers'),[['One','Also custom']],'multiselect remains additive');

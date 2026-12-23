@@ -3,6 +3,7 @@ import { Effect } from "effect"
 import * as Tool from "./tool"
 import { Question } from "../question"
 import { claimDirectQuestion, directChatO08Tools } from "@/openclank-runtime/turn-scope"
+import { directQuestions } from "@/openclank-runtime/question"
 import DESCRIPTION from "./question.txt"
 
 const parameters = z.object({
@@ -75,6 +76,16 @@ export const QuestionTool = Tool.define<typeof parameters, Metadata, Question.Se
               title: `Saved ${params.questions.length} optional question${params.questions.length > 1 ? "s" : ""}`,
               output: `The question is saved for the user: ${JSON.stringify({ requestID: String(request.id), questionRevision: request.questionRevision })}. Continue with independent work; do not assume an answer or approval.`,
               metadata: { requestID: String(request.id), blocking: false, answers: [] },
+            }
+          }
+
+          // Reject malformed tool input before publishing an unanswerable request.
+          // A tool error can be corrected in this turn. A wire failure ends it.
+          if (native) {
+            const checked = directQuestions.safeParse(params.questions)
+            if (!checked.success) {
+              const issue = checked.error.issues[0]
+              throw new Error(`Invalid question at questions.${issue.path.join(".")}: ${issue.message}. Split or shorten the prompts and retry.`)
             }
           }
 

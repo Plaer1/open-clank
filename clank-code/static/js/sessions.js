@@ -2073,7 +2073,8 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
       if (awaitSessionState) return false;
     }
     // Check server for active stream (survives page refresh)
-    if (checkStream) _checkServerStream(id);
+    const lastMessage = msgHistory.at(-1);
+    if (checkStream) void _checkServerStream(id, lastMessage?.role === 'user' ? lastMessage.metadata?.client_turn_id : '');
     // Document panel: keep open if next session also wants it, otherwise close
     if (window.documentModule) {
       const docBtn = document.getElementById('overflow-doc-btn');
@@ -2153,6 +2154,7 @@ export function createDirectChat(url, modelId, endpointId, source = 'manual', op
   }
 
   // Don't hit the API — just store the model info and prepare the UI
+  _pendingMaterializePromise = null;
   _pendingChat = { url, modelId, endpointId, source };
   _skipAutoSelect = true;
   _suppressNextSessionLoading = true;
@@ -2207,7 +2209,11 @@ export function createDirectChat(url, modelId, endpointId, source = 'manual', op
 export async function materializePendingSession() {
   if (_pendingMaterializePromise) return _pendingMaterializePromise;
   const pending = _pendingChat;
-  if (!pending || pending.styleCreateUnknown) return false;
+  if (!pending) return false;
+  if (pending.styleCreateUnknown) {
+    uiModule.showError('The previous chat creation was not confirmed. Check recent chats before sending again.');
+    return false;
+  }
 
   const materializePromise = (async () => {
 
@@ -2224,10 +2230,20 @@ export async function materializePendingSession() {
     let items;
     try {
       const catalog = await fetch(`${API_BASE}/api/models`, { credentials: 'same-origin' });
-      if (!catalog.ok) return false;
+      if (!catalog.ok) {
+        if (styleCurrent()) uiModule.showError(`Could not check model access (HTTP ${catalog.status}). Your message was not sent.`);
+        return false;
+      }
       items = (await catalog.json()).items;
-    } catch (_) { return false; }
-    if (!styleCurrent() || !catalogHasModelChoice(items, choice.modelId, choice.endpointId, choice.url)) return false;
+    } catch (_) {
+      if (styleCurrent()) uiModule.showError('Could not load the model list. Check your connection and send again.');
+      return false;
+    }
+    if (!styleCurrent()) return false;
+    if (!catalogHasModelChoice(items, choice.modelId, choice.endpointId, choice.url)) {
+      uiModule.showError('The selected model is no longer available. Choose another model and send again.');
+      return false;
+    }
     const base = choice.modelId.split('/').pop();
     const name = isIncognito ? 'Nobody' : `${base} ${new Date().toLocaleTimeString()}`;
 
@@ -2271,7 +2287,9 @@ export async function materializePendingSession() {
     if (!styleCurrent()) { if (_pendingChat===pending) pending.styleCreateUnknown=true; return false; }
     if (!res.ok) {
       if (res.status >= 500) pending.styleCreateUnknown=true;
-      uiModule.showError(res.status >= 500 ? 'Chat creation outcome is unknown; the draft was preserved.' : `Session create failed (${res.status}) ${payload.detail || JSON.stringify(payload)}`);
+        const detail = typeof payload?.detail === 'string' ? payload.detail : payload?.detail?.message || payload?.message;
+      const recovery = res.status >= 500 ? 'Check recent chats before retrying.' : 'Your message was not sent.';
+      uiModule.showError([`Could not create chat (HTTP ${res.status}).`, detail, recovery].filter(Boolean).join(' '));
       return false;
     }
     if (!payload.id || (!isIncognito && (payload.response_style !== styleMode || payload.response_style_revision !== 0))) {
@@ -2420,6 +2438,7 @@ export function setCurrentSessionId(id) {
   document.dispatchEvent(new CustomEvent('odysseus:session-selected', { detail: { sessionId: id } }));
   if (!id) {
     _suppressNextSessionLoading = true;
+    window.__odysseusLastSelectedSessionId = '';
     Storage.remove('lastSessionId');
     history.replaceState(null, '', window.location.pathname);
     document.querySelectorAll('.list-item.active-session, .session-item.active').forEach(el => {
@@ -2640,6 +2659,8 @@ function _clearRunningState(sessionId) {
 export function markStreamComplete(sessionId) {
   _researchingSessions.delete(sessionId);
   _streamingSessions.delete(sessionId);
+  if (sessionId && !_isIncognitoSession(sessionId))
+    window.dispatchEvent(new Event('openclank:stats-dirty'));
   // Don't pulse if user is already viewing this session — they can see the response
   if (currentSessionId === sessionId) {
     _updateResearchDots();
@@ -2698,21 +2719,36 @@ function _updateRailNotifs() {
  * If the server is still streaming for this session, show a spinner
  * and poll until done, then reload the session.
  */
-async function _checkServerStream(sessionId) {
+async function _checkServerStream(sessionId, lastClientTurnId = '') {
   const navigation = getSessionNavigationToken();
-  const current = () => getCurrentSessionId() === sessionId && getSessionNavigationToken() === navigation;
+  const account = document.body?.dataset?.accountId;
+  const current = () => getCurrentSessionId() === sessionId && getSessionNavigationToken() === navigation &&
+    document.body?.dataset?.accountId === account;
   const activeReader = () => window.chatModule?.hasActiveStream?.(sessionId);
   const statusUrl = `${API_BASE}/api/chat/stream_status/${encodeURIComponent(sessionId)}`;
   let holder, spinner;
   try {
     if (_researchingSessions.has(sessionId) || activeReader()) return;
-    const response = await fetch(statusUrl);
-    if (!current()) return;
-    if (response.status === 404) { _clearRunningState(sessionId); return; }
-    if (!response.ok) return;
-    const info = await response.json();
+    const response = await fetch(statusUrl, {cache:'no-store'});
+    if (!current() || (!response.ok && response.status !== 404)) return;
+    let info = response.ok ? await response.json() : {};
     if (!current() || activeReader()) return;
-    if (info.status === 'native_saved') {
+    if (info.status !== 'streaming' && !info.status?.startsWith('native_') &&
+        typeof lastClientTurnId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(lastClientTurnId)) {
+      // The run can settle between the history and status reads.
+      const exact = await fetch(statusUrl, {cache:'no-store', headers:{'X-Client-Turn-ID':lastClientTurnId}});
+      const turn = exact.ok ? await exact.json() : null;
+      if (!current() || activeReader()) return;
+      if (turn?.client_turn_id === lastClientTurnId) {
+        if (turn.run_id && ['done', 'stopped', 'error'].includes(turn.status)) {
+          if (await window.chatModule?.resumeStream?.(sessionId, {expectedRunId:turn.run_id})) return;
+          if (!current() || activeReader()) return;
+        }
+        info = turn;
+      }
+    }
+    if (info.status === 'native_saved' || (info.client_turn_id === lastClientTurnId &&
+        ['saved', 'done', 'stopped', 'error'].includes(info.status))) {
       _clearRunningState(sessionId);
       await selectSession(sessionId, {preserveComposer:true, checkStream:false});
       return;
@@ -2733,7 +2769,7 @@ async function _checkServerStream(sessionId) {
       check.textContent = 'Check again';
       check.addEventListener('click', () => {
         notice.remove();
-        if (current()) void _checkServerStream(sessionId);
+        if (current()) void _checkServerStream(sessionId, lastClientTurnId);
       }, {once:true});
       notice.append(check);
       history.append(notice);
@@ -2742,10 +2778,8 @@ async function _checkServerStream(sessionId) {
     if (info.status !== 'streaming') { _clearRunningState(sessionId); return; }
     if (info.mode === 'research' || info.is_research) return;
 
-    let attemptedResume = false;
     if (window.chatModule?.resumeStream) {
-      attemptedResume = true;
-      if (await window.chatModule.resumeStream(sessionId)) return;
+      if (await window.chatModule.resumeStream(sessionId, {expectedRunId:info.run_id || ''})) return;
     }
     if (!current() || activeReader()) return;
     const box = document.getElementById('chat-history');
@@ -2766,21 +2800,22 @@ async function _checkServerStream(sessionId) {
 
     // Keep at most one status request or reader in flight. Reload history only
     // for a confirmed terminal state, never as a retry for a network failure.
+    let retryResume = true;
     while (current() && !activeReader()) {
       await new Promise(resolve => setTimeout(resolve, 1500));
       if (!current() || activeReader()) return;
       const result = await fetch(statusUrl);
       if (!current() || activeReader()) return;
       if (!result.ok && result.status !== 404) throw new Error('Stream status unavailable');
-      const status = result.status === 404 ? 'idle' : (await result.json()).status;
+      const latest = result.status === 404 ? {status:'idle'} : await result.json();
       if (!current() || activeReader()) return;
-      if (status !== 'streaming') {
+      if (latest.status !== 'streaming') {
         await selectSession(sessionId, {preserveComposer:true, checkStream:false});
         return;
       }
-      if (!attemptedResume && window.chatModule?.resumeStream) {
-        attemptedResume = true;
-        if (await window.chatModule.resumeStream(sessionId)) return;
+      if (retryResume && window.chatModule?.resumeStream) {
+        retryResume = false;
+        if (await window.chatModule.resumeStream(sessionId, {expectedRunId:latest.run_id || '', replaceHolder:holder})) return;
       }
     }
   } catch {

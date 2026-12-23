@@ -1,6 +1,6 @@
 // Renderer-level timing: scenes that integrate motion from the frame clock's
 // delta reach the same state after the same time on 30, 60, 75, 100 and 144 Hz
-// displays, and no frame budget is one a 60 Hz display cannot hold.
+// displays, and the default owner paints on every available display frame.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneOwner } from '../static/js/graphics/scene-owner.js';
@@ -41,13 +41,9 @@ const within = (value, reference, label) => {
   assert.ok(drift <= 0.05, `${label}: ${value.toFixed(3)} against ${reference.toFixed(3)} (${(drift * 100).toFixed(1)}%)`);
 };
 
-test('every frame budget is one a 60 Hz display can hold exactly', () => {
-  // A budget that does not divide 60 is quantized down by whole display frames:
-  // 24 fps became 20 fps on a 60 Hz screen.
-  for (const entry of BACKGROUNDS.filter(background => background.create)) {
-    assert.equal(60 % entry.frameBudget, 0, `${entry.id} frame budget ${entry.frameBudget}`);
-    const paints = paintDeltas(60, entry.frameBudget, 4).length;
-    assert.ok(Math.abs(paints / 4 - entry.frameBudget) <= 1, `${entry.id}: ${paints / 4} paints per second for a budget of ${entry.frameBudget}`);
+test('background pacing follows each display when no paint cap is supplied', () => {
+  for (const hz of DISPLAYS) {
+    assert.equal(paintDeltas(hz, undefined, 4).length, hz * 4, `${hz} Hz`);
   }
 });
 

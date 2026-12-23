@@ -1,4 +1,4 @@
-import { number } from './usageCharts.js';
+import { usageLabel, number } from './usageCharts.js';
 import { mdToHtml, sanitizeAllowedHtml } from './markdown.js';
 // Conversation presentation over lossless archive rows; no HTML from saved bodies.
 const node = (tag, text = '', cls = '') => { const n = document.createElement(tag); n.textContent = text; n.className = cls; return n; };
@@ -7,7 +7,7 @@ export function metricText(metric, money = false) {
   const value = metric?.value ?? metric?.amount;
   if (value == null || !['reported', 'partial', 'complete', 'observed', 'estimated'].includes(metric?.state || 'reported')) return '—';
   const qualifier = metric?.state === 'estimated' ? ' ≈' : metric?.state === 'partial' ? ' · partial' : '';
-  return (money ? Intl.NumberFormat(undefined, { style: 'currency', currency: metric.currency || 'USD', maximumFractionDigits: 2 }).format(number(value)) : compact(value)) + qualifier;
+  return (money ? Intl.NumberFormat(undefined, { style: 'currency', currency: metric.currency || 'USD', maximumFractionDigits: Math.abs(number(value)) < 0.01 ? 8 : 4 }).format(number(value)) : compact(value)) + qualifier;
 }
 export function identityLabels(values) { return (values || []).map(item => item.label || item.name || item.handle).filter(Boolean); }
 export function sessionMeta(session) {
@@ -31,6 +31,7 @@ function prose(text) {
 }
 export function renderConversation(data, { onChunk, onWorkspace, onSourceSession, search = false } = {}) {
   const viewport = node('div', '', 'logs-viewport logs-transcript usage-transcript');
+  const edits = [], failures = [];
   let previous = null, group = null;
   for (const part of data.items || []) {
     const saved = envelope(part), role = part.role || 'Observed';
@@ -54,6 +55,12 @@ export function renderConversation(data, { onChunk, onWorkspace, onSourceSession
       const label = technical ? part.part_type + (saved?.synthetic ? ' · supplied by engine' : '') : thinking ? 'Show reasoning' : [part.tool_name || part.part_type, part.status].filter(Boolean).join(' · ');
       row.append(disclosure(label, text));
     } else row.append(prose(text));
+    if (tool && !technical && !search) {
+      const entry = { row, label: [part.tool_name || part.part_type, part.status,
+        part.time_created && new Date(part.time_created).toLocaleTimeString()].filter(Boolean).join(' · ') };
+      if (/^(?:edit_file|write_file|edit|write|multi_?edit|apply_patch|patch|str_replace_editor)$/i.test(part.tool_name || '')) edits.push(entry);
+      if (/^(?:error|failed|rejected|denied|cancelled|canceled)$/i.test(part.status || '')) failures.push(entry);
+    }
     const evidence = disclosure('Exact saved evidence', JSON.stringify({ ...part, text: part.text }, null, 2));
     const controls = node('div', '', 'usage-part-controls');
     const copy = node('button', 'Copy'); copy.type = 'button'; copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; } catch { copy.textContent = 'Copy unavailable'; } }); controls.append(copy);
@@ -63,6 +70,27 @@ export function renderConversation(data, { onChunk, onWorkspace, onSourceSession
     const footer=node('footer','','usage-message-footer');footer.append(controls,evidence);row.append(footer);group.append(row);
   }
   if (!data.items?.length) viewport.append(node('p', data.coverage?.state === 'unavailable' ? 'Conversation evidence unavailable.' : search ? 'No saved parts match this search.' : 'No saved parts match this filter.', 'usage-empty'));
+  if (edits.length || failures.length) {
+    const index = node('nav', '', 'usage-recent-tools');
+    for (const [title, items] of [[usageLabel('edits','Edit calls on this page'), edits], [usageLabel('failures','Tool failures on this page'), failures]]) {
+      if (!items.length) continue;
+      const list = node('details');
+      list.append(node('summary', title + ' · ' + items.length));
+      for (const { row, label } of items.reverse()) {
+        const jump = node('button', label);
+        jump.type = 'button';
+        jump.addEventListener('click', () => {
+          const detail = row.querySelector('details');
+          if (detail) detail.open = true;
+          row.querySelector('summary')?.focus({preventScroll:true});
+          row.scrollIntoView({block:'center'});
+        });
+        list.append(jump);
+      }
+      index.append(list);
+    }
+    viewport.prepend(index);
+  }
   return viewport;
 }
 export function renderVitals(session, data) {

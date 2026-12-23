@@ -1,1 +1,0 @@
-A scoring change should address the specific way players could earn points without helping the team. If both travelers take A, each takes 2 minutes, for 4 minutes total. Splitting them gives 1 minute on A and 1.5 on B, for 2.5 minutes total.

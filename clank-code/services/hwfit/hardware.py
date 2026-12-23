@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import time
 import shlex
+import threading
 
 from core.platform_compat import (
     NVIDIA_PATH_CANDIDATES,
@@ -22,6 +23,7 @@ _remote_host = None  # set by detect_system(host=...)
 _remote_port = None  # set by detect_system(ssh_port=...)
 _remote_platform = None  # set by detect_system(platform=...): "windows", "linux", "termux"
 _last_gpu_error = None  # set by _detect_nvidia() when nvidia-smi errors (driver mismatch, etc.)
+_probe_lock = threading.Lock()
 
 
 def _run(cmd):
@@ -84,7 +86,10 @@ def _group_gpus(gpus):
 def _detect_nvidia():
     global _last_gpu_error
     _last_gpu_error = None
-    out = _run(["nvidia-smi", "--query-gpu=memory.total,name", "--format=csv,noheader,nounits"])
+    query = "--query-gpu=memory.total,name,memory.free,index,pci.bus_id"
+    out = _run(["nvidia-smi", query, "--format=csv,noheader,nounits"])
+    if not out or "not a valid field" in out.lower():
+        out = _run(["nvidia-smi", "--query-gpu=memory.total,name", "--format=csv,noheader,nounits"])
     # Fallback: a non-interactive shell (or WSL) often has a minimal PATH
     # that omits where nvidia-smi lives (/usr/bin, /usr/local/cuda/bin,
     # /usr/lib/wsl/lib), so the first call silently returns nothing →
@@ -133,7 +138,14 @@ def _detect_nvidia():
         if len(parts) >= 2:
             try:
                 vram_mb = float(parts[0])
-                gpus.append({"index": idx, "name": parts[1], "vram_gb": vram_mb / 1024.0})
+                device = {"index": idx, "name": parts[1], "vram_gb": vram_mb / 1024.0}
+                if len(parts) >= 5 and parts[3].isdigit():
+                    device["index"] = int(parts[3])
+                    if parts[2].isdigit():
+                        device["free_gib"] = int(parts[2]) / 1024.0
+                    if parts[4] not in {"", "[N/A]", "N/A"}:
+                        device["pci_bus_id"] = parts[4].lower()
+                gpus.append(device)
             except ValueError:
                 # Grace Blackwell GB10 / DGX Spark and other unified-memory
                 # NVIDIA parts report memory.total as "[N/A]"/"Not Supported"
@@ -162,6 +174,16 @@ def _detect_nvidia():
                 "unified_memory": True,
             }
         return None
+    seen_buses = set()
+    unique = []
+    for device in gpus:
+        bus_id = device.get("pci_bus_id")
+        if bus_id and bus_id in seen_buses:
+            continue
+        if bus_id:
+            seen_buses.add(bus_id)
+        unique.append(device)
+    gpus = unique
     total_vram = sum(g["vram_gb"] for g in gpus)
     groups = _group_gpus(gpus)
     return {
@@ -240,6 +262,7 @@ def _detect_amd():
 
     try:
         cards = []
+        seen_bus_ids = set()
         is_apu = False
         for _cidx, entry in enumerate(_list_drm_cards()):
             base = f"/sys/class/drm/{entry}/device"
@@ -264,7 +287,18 @@ def _detect_amd():
             if vram_bytes <= 0:
                 continue
             name = _read(f"{base}/product_name") or f"AMD GPU ({entry})"
-            cards.append({"index": _cidx, "name": name, "vram_gb": vram_bytes / (1024**3)})
+            location = _run(["readlink", "-f", base]) if _remote_host else os.path.realpath(base)
+            pci = os.path.basename(location or "").lower()
+            card = {"index": _cidx, "name": name, "vram_gb": vram_bytes / (1024**3)}
+            if re.fullmatch(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]", pci):
+                if pci in seen_bus_ids:
+                    continue
+                seen_bus_ids.add(pci)
+                card["pci_bus_id"] = pci
+            used_raw = _read(f"{base}/mem_info_vram_used")
+            if used_raw and used_raw.isdigit() and vram_val == vram_bytes:
+                card["free_gib"] = max(0, vram_bytes - int(used_raw)) / (1024**3)
+            cards.append(card)
 
         if not cards:
             return None
@@ -669,6 +703,7 @@ def _detect_windows():
         # pool spanning all reported GPUs (the common Windows case).
         _n = result["gpu_count"] or 0
         if result["has_gpu"] and _n > 0:
+            result["gpu_pool_estimated"] = _n > 1
             _each = round((result["gpu_vram_gb"] or 0) / _n, 1)
             result["gpus"] = [
                 {"index": i, "name": result["gpu_name"], "vram_gb": _each} for i in range(_n)
@@ -773,6 +808,7 @@ def _attach_probe_context(result, host=""):
     """Attach probe-scope metadata and optional hardware visibility warning."""
     if not isinstance(result, dict) or result.get("error"):
         return result
+    result["measured_at"] = time.time()
 
     is_remote = bool(host)
     containerized = False if is_remote else _is_containerized()
@@ -796,6 +832,11 @@ def detect_system(host="", ssh_port="", platform="", fresh=False):
     If host is set (e.g. 'user@server'), runs detection commands over SSH.
     platform: "windows", "linux", "termux", or "" (auto-detect).
     """
+    with _probe_lock:
+        return _detect_system(host, ssh_port, platform, fresh)
+
+
+def _detect_system(host, ssh_port, platform, fresh):
     global _remote_host, _remote_port, _remote_platform
 
     if host and not platform:
@@ -854,7 +895,8 @@ def detect_system(host="", ssh_port="", platform="", fresh=False):
         _remote_host = None
         _remote_platform = None
         return result
-    available_ram = round(_get_available_ram_gb(), 1)
+    real_available_ram = _parse_meminfo().get("MemAvailable")
+    available_ram = round(real_available_ram / 1024**2, 1) if real_available_ram is not None else round(_get_available_ram_gb(), 1)
     cpu_cores = _get_cpu_count()
     cpu_name = _get_cpu_name()
     cpu_arch = _get_cpu_arch()
@@ -865,6 +907,7 @@ def detect_system(host="", ssh_port="", platform="", fresh=False):
         result = {
             "total_ram_gb": total_ram,
             "available_ram_gb": available_ram,
+            "available_ram_estimated": real_available_ram is None,
             "cpu_cores": cpu_cores,
             "cpu_name": cpu_name,
             "cpu_arch": cpu_arch,
@@ -886,6 +929,7 @@ def detect_system(host="", ssh_port="", platform="", fresh=False):
         result = {
             "total_ram_gb": total_ram,
             "available_ram_gb": available_ram,
+            "available_ram_estimated": real_available_ram is None,
             "cpu_cores": cpu_cores,
             "cpu_name": cpu_name,
             "cpu_arch": cpu_arch,

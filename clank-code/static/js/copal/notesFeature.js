@@ -1,3 +1,4 @@
+import { createOrbImageDrop } from './orbImageDrop.js';
 import { hostRasterMime, hostRasterTrail, hostRasterFingerprint, writeHostRaster } from '../editor/hostRasterOriginal.js';
 import { CANVAS_MAX_IMPORT_BYTES, readBoundedImportBlob } from '../editor/clipboard-and-drop.js';
 import { extractDocumentReferences, mountInlinePreviewHydration } from './markdownResources.js';
@@ -105,6 +106,17 @@ import { createImageSessionRegistry, saveDistinctImageSessions, admitRecoveredBl
 // is clamped to the owning applet when its local action menu opens.
 function wirePopover(details) {
   wireBasePopover(details);
+  // The image canvas lives above the workspace stacking context. Lift the
+  // tab menus over it without reparenting their buttons or the live iframe.
+  const popup = details.querySelector('.copal-popover-menu');
+  if (popup?.showPopover && details.matches('.orb-image-menu, .copal-group-menu')) {
+    popup.popover = 'manual';
+    details.addEventListener('toggle', () => {
+      if (!details.isConnected) return;
+      if (details.open) popup.showPopover();
+      else popup.hidePopover();
+    });
+  }
   details.addEventListener('toggle', () => {
     if (!details.open || !details.isConnected) return;
     const menu = details.querySelector('.copal-popover-menu');
@@ -154,6 +166,7 @@ const TEMPLATE_TOKENS = Object.freeze({
 });
 
 const EDITOR_IDLE_MS = 1200;
+const JOURNAL_PUBLISH_IDLE_MS = 2000;
 
 function isHostDocument(doc) {
   return doc?.sourceKind === 'host' || (doc?.resource?.key || doc?.resourceKey)?.provider === 'host';
@@ -435,7 +448,8 @@ export function createNotesFeature({
   const { renderMediaLeaf, renderDeliverableLeaf } = createNotesMedia({
     h, state, context, currentScope, bufferScope, activeLeaf, pickerScope, capturePickerOrigin, pickerOriginCurrent, registerReadingContextMenu,
     recoverBlankLeaf, imageRecoveryInScope, commandButton, openSavedImage:(options) => resourceOpener(options), showImageMountRecovery,
-    saveImageToChosenHost, sendImageRegionFeedback, disposeRawEditor, sourceEditBuffer, sourceValue, bindDeliverableContext,
+    closeImage:leaf=>requestCloseLeaves([leaf]),
+    saveImageToChosenHost, chooseWritableHostFolder, sendImageRegionFeedback, disposeRawEditor, sourceEditBuffer, sourceValue, bindDeliverableContext,
     applyDocumentTransaction, updateSourceLeaf, updateLeafStatus, persist, render,
   });
 
@@ -528,7 +542,7 @@ export function createNotesFeature({
           !canAutosaveJournal(current, buffer)) return;
       if (editorCompositionActive(owner, id)) { scheduleJournalSave(current, buffer); return; }
       void saveDraft(id);
-    }, EDITOR_IDLE_MS);
+    }, JOURNAL_PUBLISH_IDLE_MS);
     state.saveTimers.set(id, timer);
   }
   const previousResourceOpener = globalThis.__openClankOpenResourceHandle;
@@ -537,7 +551,7 @@ export function createNotesFeature({
     if (!resourceRef) throw new TypeError('Files resource reference is required');
     const owner = input.origin?.current || context();
     const scope = currentScope(owner);
-    const groupId = input.origin?.groupId || filesTabGroup(owner);
+    const groupId = input.origin?.groupId || input.imageGroupId || filesTabGroup(owner);
     if (input.signal?.aborted || input.isCurrent && !input.isCurrent() || input.origin && !pickerOriginCurrent(input.origin)) throw new Error('The original Editor pane is unavailable. Open the file again.');
     const generation = state.filesGeneration;
     const activation = owner ? (owner.noteActivationSequence = Number(owner.noteActivationSequence || 0) + 1) : 0;
@@ -562,7 +576,7 @@ export function createNotesFeature({
     }
     return dispatchFilesDestination(response, {
       resourceRef, surface:'editor', selectionOnly:input.selectionOnly === true,
-      openImage:(opened, ref) => openImageResource(opened, ref, {activate:owner?.noteActivationSequence === activation, groupId, isCurrent:input.isCurrent}),
+      openImage:(opened, ref) => openImageResource(opened, ref, {activate:owner?.noteActivationSequence === activation, groupId, imageGroupId:input.imageGroupId, isCurrent:input.isCurrent}),
       openEditor:(resource, payload) => {
         const handle = normalizeResourceHandle(resource);
         return openResource(handle, {
@@ -581,9 +595,12 @@ export function createNotesFeature({
   }
 
   function shellViewport() {
+    // Orb windows can be much narrower than the desktop. Keep the user's
+    // saved pane sizes independent of this temporary layout.
+    const width = context()?.window?.body?.clientWidth || window.innerWidth;
     return {
-      narrow:window.matchMedia(NOTES_NARROW_QUERY).matches,
-      compact:window.matchMedia(NOTES_COMPACT_QUERY).matches,
+      narrow:width <= 760 || window.matchMedia(NOTES_NARROW_QUERY).matches,
+      compact:width <= 1100 || window.matchMedia(NOTES_COMPACT_QUERY).matches,
     };
   }
 
@@ -592,6 +609,15 @@ export function createNotesFeature({
     if (imageLeafId === (current.noteImageExplorer?.leafId ?? null)) return;
     current.noteImageExplorer = imageLeafId ? { leafId:imageLeafId, left:false, right:false } : null;
     current.noteDrawer = null;
+  }
+
+  function dismissDrawer(current) {
+    const side = current.noteDrawer;
+    current.noteDrawer = null;
+    render();
+    const selector = side === 'left' ? '[data-orb-sidebar-toggle]'
+      : '.active-group .copal-shell-toggle.right';
+    current.window.root.querySelector(selector)?.focus({preventScroll:true});
   }
 
   function toggleSidebar(side, pane = null) {
@@ -745,7 +771,7 @@ export function createNotesFeature({
 
   async function openFilesCanvasHandoff(handoff) {
     if (!handoff?.payload || typeof handoff.getContext!=='function') throw new Error('Files image handoff is unavailable.');
-    const owner=context(), scope=currentScope(owner), target=openBlankImage({name:handoff.name || 'Canvas',presetSize:{w:1024,h:1024},awaitView:true});
+    const owner=context(), scope=currentScope(owner), target=openBlankImage({name:handoff.name || 'Canvas',awaitView:true});
     const runtime=await target.ready;
     const image=owner.noteImages?.get(`image-session:${target.sessionId}`), view=image?.views?.get(target.viewId), leaf=findWorkspaceLeaf(owner.noteWorkspace,target.leafId);
     const targetScope=image?.session.captureTarget().scope;
@@ -798,12 +824,12 @@ export function createNotesFeature({
 
   async function openEditableImageCopy(payload,name,isCurrent) {
     if (!isCurrent()) throw new Error('The originating Editor changed.');
-    const owner=context(), scope=currentScope(owner), target=openBlankImage({name,presetSize:{w:1024,h:1024},awaitView:true});
+    const owner=context(), scope=currentScope(owner), target=openBlankImage({name,awaitView:true});
     const runtime=await target.ready;
     const current=() => { const image=owner.noteImages?.get(`image-session:${target.sessionId}`), leaf=findWorkspaceLeaf(owner.noteWorkspace,target.leafId); return context()===owner && currentScope(owner)===scope && image?.session.sessionId===target.sessionId && image?.views?.get(target.viewId)?.runtime===runtime && leaf?.image?.viewId===target.viewId; };
     if (!current() || typeof runtime?.importEditableCopy!=='function') throw new Error('The image copy target is unavailable.');
     await runtime.importEditableCopy(payload,current);
-    owner.window?.setStatus('Opened an editable copy. The original is unchanged.');
+    owner.window?.setStatus('Download original layered project');
   }
 
   async function openImageDraftCopy(isCurrent) {
@@ -811,7 +837,7 @@ export function createNotesFeature({
     if (!response.ok || !isCurrent()) throw new Error('Image drafts are unavailable or the Editor changed.');
     const listing=await response.json(); if (!isCurrent() || !Array.isArray(listing?.drafts)) throw new Error('Image draft list is unavailable.');
     const selected=await new Promise(resolve => {
-      const dialog=h('dialog',{class:'copal-dialog'},h('h2',{text:'Open image draft'}),h('p',{text:'Legacy drafts open as editable copies; the original draft remains unchanged.'}));
+      const dialog=h('dialog',{class:'copal-dialog'},h('h2',{text:'Open image draft'}),h('p',{text:'Download original layered project'}));
       let done=false; const finish=value=>{if(done)return;done=true;dialog.close();dialog.remove();resolve(value);};
       const search=h('input',{type:'search',placeholder:'Search image drafts', 'aria-label':'Search image drafts'}), list=h('select',{'aria-label':'Image drafts',size:Math.min(8,Math.max(2,listing.drafts.length))});
       const draw=()=>{const query=search.value.trim().toLocaleLowerCase(); list.replaceChildren(); for (const draft of listing.drafts) if (typeof draft.id==='string' && String(draft.name || 'Untitled').toLocaleLowerCase().includes(query)) list.append(h('option',{value:draft.id,text:String(draft.name || 'Untitled').slice(0,200)}));};
@@ -932,7 +958,7 @@ export function createNotesFeature({
     let doc = state.docs.find(item => item.id === id);
     if (!doc) { doc = {id,kind:'image-session',name:row.name || 'Image',imageRecovery:recovery}; state.docs.push(doc); }
     else doc.imageRecovery = recovery;
-    const existing = workspaceLeaves(workspace).find(item => item.image?.sessionId === session.sessionId);
+    const existing = (options.imageGroupId ? findWorkspaceGroup(workspace, options.imageGroupId)?.tabs || [] : workspaceLeaves(workspace)).find(item => item.image?.sessionId === session.sessionId);
     if (existing) { current.noteShellCache = null; const group = groupForLeaf(workspace, existing.id); if (options.activate !== false && group) setActive(group.id, existing.id); return existing.id; }
     const leaf = openWorkspaceImage(workspace,session,{intent:'newTab',...(options.groupId ? {groupId:options.groupId} : {})});
     if (options.activate !== false) { current.selected = id; state.selected = id; }
@@ -1823,7 +1849,7 @@ export function createNotesFeature({
     workspace.left.folderWorkspaceExplicit = true;
     workspace.left.open = true;
     workspace.left.tab = 'files';
-    if (shellViewport().narrow) context().noteDrawer = 'left';
+    if (shellViewport().narrow) context().noteDrawer = null;
     else if (context().noteImageExplorer) context().noteImageExplorer.left = true;
     if (homeDocumentId && !deferHome) openJournalHome(homeDocumentId, homeHead);
     persist(true);
@@ -1933,7 +1959,7 @@ export function createNotesFeature({
     if (!cache) return;
     if (cache.imageId) {
       const image=current.noteImages?.get(cache.imageId), view=image?.views?.get(cache.imageViewId);
-      image?.readyViews?.get(cache.imageViewId)?.reject(new Error('The target image view was closed.')); image?.readyViews?.delete(cache.imageViewId);
+      image?.readyViews?.get(cache.imageViewId)?.reject(new DOMException('The target image view was closed.','AbortError')); image?.readyViews?.delete(cache.imageViewId);
       view?.runtime?.retireView?.(); view?.lifetime?.dispose(); if (view) image.views.delete(cache.imageViewId);
       const siblings=workspaceLeaves(current.noteWorkspace).some(leaf=>leaf.docId===cache.imageId);
       if (!siblings) { if (image) retireImage(current,cache.imageId,image); current.noteImages?.delete(cache.imageId); const index=state.docs.findIndex(doc=>doc.id===cache.imageId); if(index>=0) state.docs.splice(index,1); }
@@ -3853,7 +3879,7 @@ export function createNotesFeature({
         commandButton('Import backup', importVault)));
   }
 
-  function chooseWritableHostFolder(current,isCurrent) {
+  function chooseWritableHostFolder(current,isCurrent,type='PNG') {
     return new Promise((resolve,reject)=>{
       const origin=capturePickerOrigin();
       current.noteResourcePicker?.destroy();
@@ -3869,7 +3895,7 @@ export function createNotesFeature({
           if (current.noteResourcePicker===picker) current.noteResourcePicker=null;
           resolve(cancelled ? null : selected);
         },
-        rootLabel:'PNG destination',title:'Choose PNG destination',confirmLabel:'Choose folder'});
+        rootLabel:type+' destination',title:'Choose '+type+' destination',confirmLabel:'Choose folder'});
       current.noteResourcePicker=picker;
       void picker.open().catch(error=>{reject(error); picker.destroy();});
     });
@@ -3994,6 +4020,11 @@ export function createNotesFeature({
     const scope=currentScope(owner);
     const current=()=>context()===owner && currentScope(owner)===scope;
     try {
+      const runtime = image.views.get(viewId)?.runtime;
+      if (runtime?.isPhotoCraft) {
+        await runtime.exportProject();
+        return {status:'download_requested'};
+      }
       const result=await (copy ? saveImageToChosenHost(owner,image,viewId) : image.session.save(viewId));
       if (result?.status==='cancelled') return result;
       if (result?.status==='unavailable') throw new Error(result.reason || 'Image save unavailable.');
@@ -5245,6 +5276,26 @@ export function createNotesFeature({
     return handle;
   }
 
+  function paneImages(group) {
+    return createOrbImageDrop({
+      capture() {
+        const owner=context(), scope=currentScope(owner), generation=state.filesGeneration;
+        return {id:group.id,scope:bufferScope(owner),current:() => Boolean(owner && scope && owner===context() &&
+          currentScope(owner)===scope && generation===state.filesGeneration && owner.window.visible &&
+          // Adding a document normalizes the tree and replaces group objects.
+          owner.noteWorkspace && findWorkspaceGroup(owner.noteWorkspace,group.id))};
+      },
+      validate:validateEditorTransfer, openResource:resourceOpener, openLocal:openBlankImage,
+      async stat(ref,transfer) {
+        const response=await filesFacadeClient.stat(ref), row=response?.resource || response;
+        // Files scopes selection keys by username and Files workspace.
+        const identity=normalizeAuthorizedResource(row,{accountScope:transfer.owner,workspaceScope:transfer.workspace});
+        return {...identity,mime:row.mime_type,size:row.size};
+      },
+      report:(message,error) => context()?.window?.setStatus(message,error),
+    });
+  }
+
   function groupTabs(group, workspace, docs, shellState) {
     const bar = h('div', { class:'copal-note-tabs' });
     const ownsShellControls = shellState.controlGroupId === group.id;
@@ -5475,7 +5526,7 @@ export function createNotesFeature({
         setActive(target.id, target.activeLeafId);
         focusSplitTab(target.activeLeafId);
       }, {'data-orb-focus-pane':target.id})),
-      ...(editorConsumer ? [commandButton('Open note', openNote)] : []),
+      ...(editorConsumer ? [commandButton('Open note', openNote), commandButton('Open images…', () => paneImages(group).pick(), {'data-orb-open-images':''})] : []),
       ...(isSplit && paneLeaf && !paneLeaf.pinned
         ? [commandButton('Close active tab', () => requestCloseLeaves([paneLeaf]))] : []),
       ...moveToGroupItems(group.activeLeafId),
@@ -5502,7 +5553,7 @@ export function createNotesFeature({
       });
       syncShellControl(details, ownsShellControls && shellState.rightVisible, 'tabs');
       rightSlot.append(details);
-    } else if (!isSplit && ownsShellControls && (shellState.compact || !shellState.rightVisible)) {
+    } else if (!isSplit && ownsShellControls && !['files','graph','wiki'].includes(paneLeaf?.view) && (shellState.compact || !shellState.rightVisible)) {
       rightSlot.append(shellState.controls.right);
     }
     bar.append(controls, rightSlot); return bar;
@@ -5537,7 +5588,10 @@ export function createNotesFeature({
       const group = h('section', { class:`copal-note-group${node.tabs.some((leaf) => leaf.id === workspace.activeLeafId) ? ' active-group' : ''}`, 'data-group-id':node.id, role:'region', 'aria-label':'Editor pane ' + (workspaceGroups(workspace).indexOf(node) + 1) });
       const active = node.tabs.find((leaf) => leaf.id === node.activeLeafId) || node.tabs[0] || null;
       if (active && node.activeLeafId !== active.id) node.activeLeafId = active.id;
-      if (editorConsumer) group.append(groupTabs(node, workspace, docs, shellState));
+      if (editorConsumer) {
+        paneImages(node).bind(group);
+        group.append(groupTabs(node, workspace, docs, shellState));
+      }
       const body = h('div', { class:'copal-note-group-body' });
       if (editorConsumer && active?.view === 'files') {
         body.append(filesTabPanel(context(), active));
@@ -5559,6 +5613,16 @@ export function createNotesFeature({
       } else if (active) {
         const doc = docs.find((item) => item.id === active.docId);
         if (doc) body.append(renderLeaf(active, doc, workspace, node));
+        const actions = active.image && context().noteLeafViews.get(active.id)?.photoActions;
+        if (actions) {
+          const menu = wirePopover(h('details', { class:'copal-leaf-menu orb-image-menu' },
+            h('summary', { title:'Image editor','aria-label':'Image' },
+              iconSpan(uiIcon('image',16),'copal-file-kind'), h('span', {text:'Image'})), actions));
+          menu.addEventListener('click', event => {
+            if (event.target.closest('button')) menu.open = false;
+          });
+          group.querySelector('.copal-tab-group-controls').prepend(menu);
+        }
       } else if (!workspaceLeaves(workspace).length) body.append(emptyWorkspace(workspace));
       else body.append(h('div', { class:'copal-empty' }, h('p', { text:'This tab group is empty.' }), commandButton('Open note', () => showChooser({ choose:(doc) => { openWorkspaceDocument(workspace, doc, { groupId:node.id }); persist(true); render(); } }))));
       group.addEventListener('dragover', (event) => event.preventDefault());
@@ -5568,7 +5632,7 @@ export function createNotesFeature({
       });
       group.append(body); return group;
     }
-    const renderedOrientation = node.orientation === 'horizontal' && window.matchMedia('(max-width: 760px)').matches ? 'vertical' : node.orientation;
+    const renderedOrientation = node.orientation;
     const split = h('div', { class:`copal-note-split ${renderedOrientation}`, 'data-split-id':node.id, 'data-stored-orientation':node.orientation });
     node.children.forEach((child, index) => {
       const wrap = h('div', { class:'copal-note-split-child', style:`flex-basis:${node.sizes[index] || 50}%` }, renderNode(child, workspace, docs, shellState));
@@ -5829,8 +5893,10 @@ export function createNotesFeature({
 
   function syncFocusedImage(current, workspace) {
     const leaf=activeLeaf(workspace);
+    const imageEntry = current.noteImages?.get(leaf?.docId);
+    const runtime = imageEntry?.views?.get(leaf?.image?.viewId)?.runtime;
     current.noteWorkbenchMenu?.setContextualMenus?.(leaf?.view === 'files' ? 'files'
-      : current.noteImages?.get(leaf?.docId) ? 'image' : 'document');
+      : imageEntry && !runtime?.isPhotoCraft ? 'image' : 'document');
     for (const image of current.noteImages?.values() || []) {
       for (const view of image.views.values()) view.runtime?.setFocused(view.leafId === leaf?.id);
     }
@@ -7700,7 +7766,12 @@ export function createNotesFeature({
     trackDocumentNavigation(current, workspace);
     const docs = documents();
     const workspaceDocs = workspaceDocuments();
-    const visibleLeaves = workspaceGroups(workspace).map(group => group.tabs.find(tab => tab.id === group.activeLeafId)).filter(Boolean);
+    const viewport = shellViewport();
+    const groups = workspaceGroups(workspace);
+    const singlePane = viewport.narrow && groups.length > 1
+      ? groupForLeaf(workspace, workspace.activeLeafId) || groups[0] : null;
+    const visibleLeaves = (singlePane ? [singlePane] : groups)
+      .map(group => group.tabs.find(tab => tab.id === group.activeLeafId)).filter(Boolean);
     syncLeafVisibility(current, visibleLeaves);
     syncHostFileWatch(current,workspace,workspaceDocs,visibleLeaves);
     const leaf = activeLeaf(workspace);
@@ -7753,12 +7824,35 @@ export function createNotesFeature({
           event.returnValue = '';
         }
       });
+      let layout = shellViewport();
+      const resizeLayout = () => {
+        if (!current.window.visible || current.window.body.hidden || !current.window.body.clientWidth) return;
+        const next = shellViewport();
+        if (layout.narrow === next.narrow && layout.compact === next.compact) return;
+        layout = next;
+        current.noteDrawer = null;
+        render();
+      };
+      if (typeof ResizeObserver === 'function') {
+        shellScope.observe(new ResizeObserver(resizeLayout)).observe(current.window.body);
+        // Appending a tab and collapsing the pane both change how many tabs
+        // fit. Keep the active tab's close button inside its scroll region.
+        current.noteTabResize = shellScope.observe(new ResizeObserver(entries => {
+          for (const {target:strip} of entries) {
+            const button=strip.querySelector('.copal-note-tab.active .copal-note-tab-close');
+            if (!button || !strip.clientWidth || strip.scrollWidth <= strip.clientWidth) continue;
+            const bounds=strip.getBoundingClientRect(), tab=button.parentElement.getBoundingClientRect();
+            const edge=tab.width>bounds.width ? button.getBoundingClientRect() : tab;
+            if (edge.right>bounds.right) strip.scrollLeft+=edge.right-bounds.right;
+            else if (edge.left<bounds.left) strip.scrollLeft+=edge.left-bounds.left;
+          }
+        }));
+      }
       for (const value of [NOTES_NARROW_QUERY, NOTES_COMPACT_QUERY]) {
-        shellScope.listen(window.matchMedia(value), 'change', () => { current.noteDrawer = null; render(); });
+        shellScope.listen(window.matchMedia(value), 'change', resizeLayout);
       }
     }
 
-    const viewport = shellViewport();
     syncImageExplorer(current, leaf);
     current.noteDrawer ||= null;
     if (!viewport.compact) current.noteDrawer = null;
@@ -7766,8 +7860,7 @@ export function createNotesFeature({
     if (current.noteDrawer && !current.noteDrawerRelease) {
       current.noteDrawerRelease = registerMenuDismiss(() => {
         current.noteDrawerRelease = null;
-        current.noteDrawer = null;
-        render();
+        dismissDrawer(current);
       });
     } else if (!current.noteDrawer && current.noteDrawerRelease) {
       current.noteDrawerRelease();
@@ -7811,6 +7904,9 @@ export function createNotesFeature({
       afterRender?.(cached.shell, leaf);
       return;
     }
+    // Building the next shell moves live leaf nodes into a detached tree.
+    // Capture the editing target *before* that move causes the browser to blur.
+    const previousFocus = current.window.body.contains(document.activeElement) ? document.activeElement : null;
     current.notePanelPositions = capturePanelPositions(current.window.body, current.notePanelPositions);
     const controls = ensureShellControls();
     for (const button of Object.values(controls)) {
@@ -7836,15 +7932,34 @@ export function createNotesFeature({
     const activity = editorConsumer ? ribbon(workspace,leftVisible) : null;
     if (activity && !mountEditorActivity) shell.append(activity);
     if (leftVisible) shell.append(createViewSidebar(workspace,leaf));
-    const main = h('main', { class:'copal-notes-main' }, renderNode(workspace.root, workspace, workspaceDocs, shellState));
+    const main = h('main', { class:'copal-notes-main' });
+    if (singlePane) {
+      const picker = h('select', { class:'orb-pane-picker', 'aria-label':window.openClankI18n?.t?.('Switch pane') || 'Switch pane' });
+      groups.forEach((group, index) => {
+        const tab = group.tabs.find(item => item.id === group.activeLeafId);
+        const doc = workspaceDocs.find(item => item.id === tab?.docId);
+        const label = {files:'Files', text:'Text', wiki:'Wiki', graph:'Graph', image:'Images'}[tab?.view] || '';
+        const title = doc ? displayName(doc) : (window.openClankI18n?.t?.(label) || label);
+        const pane = window.openClankI18n?.key?.('ui.orb.pane.number', [index + 1]) || 'Pane ' + (index + 1);
+        picker.append(h('option', { value:group.id, selected:group === singlePane,
+          'data-i18n-skip':'', text:[pane, title].filter(Boolean).join(' · ') }));
+      });
+      picker.addEventListener('change', () => {
+        const target = groups.find(group => group.id === picker.value);
+        if (!target || !picker.isConnected) return;
+        setActive(target.id, target.activeLeafId);
+        focusSplitTab(target.activeLeafId);
+      });
+      main.append(picker);
+    }
+    main.append(renderNode(singlePane || workspace.root, workspace, workspaceDocs, shellState));
     shell.append(main);
     if (rightVisible) shell.append(rightSidebar(workspace, shellState));
-    if (current.noteDrawer) shell.append(h('button', { class:'copal-shell-scrim', type:'button', 'aria-label':'Close Editor sidebar', onclick:() => { current.noteDrawer = null; render(); } }));
+    if (current.noteDrawer) shell.append(h('button', { class:'copal-shell-scrim', type:'button', 'aria-label':'Close Editor sidebar', onclick:() => dismissDrawer(current) }));
 
     const validLeaves = new Set(workspaceLeaves(workspace).map((item) => item.id));
     for (const leafId of [...current.noteLeafViews.keys()]) if (!validLeaves.has(leafId)) disposeLeaf(leafId);
     current.noteFilesTabs?.retain(new Set(workspaceLeaves(workspace).filter(item => item.view === 'files').map(item => item.id)));
-    const previousFocus = current.window.body.contains(document.activeElement) ? document.activeElement : null;
     current.window.body.querySelectorAll('.copal-sidebar-resize').forEach(handle => handle._copalResizeCleanup?.());
     if (mountEditorActivity) {
       const previousPanel = previousFocus?.closest?.('[data-rail-panel]')?.dataset.railPanel;
@@ -7854,9 +7969,12 @@ export function createNotesFeature({
       else current.window.body.append(shell);
       if (previousPanel) current.window.body.querySelector(`[data-rail-panel="${previousPanel}"]`)?.focus({ preventScroll:true });
     } else current.window.body.replaceChildren(shell);
+    current.noteTabResize?.disconnect();
+    for (const strip of shell.querySelectorAll('.copal-note-tab-scroll')) current.noteTabResize?.observe(strip);
     void syncFilesTabs(current, workspace);
     restorePanelPositions(current.window.body, current.notePanelPositions);
-    if (previousFocus?.isConnected) {
+    const previousGroup = previousFocus?.closest?.('[data-group-id]');
+    if (previousFocus?.isConnected && (!previousGroup || previousGroup.classList.contains('active-group'))) {
       const editorHost = previousFocus.closest?.('.cm-editor');
       const editorCache = editorHost
         ? [...current.noteLeafViews.values()].find((cache) => cache.editor && cache.root.contains(editorHost))
@@ -8416,8 +8534,10 @@ export function createNotesFeature({
     add('close-folder', explorerCloseLabel(binding), 'File', () => closeExplorerWorkspace(workspace), binding ? '' : 'No folder workspace is open.');
     if (canSaveTextAs(doc)) add('save-as', 'Save as…', 'File', () => saveTextAs(doc));
     add('save', 'Save file', 'File', async () => { if (imageSession) { await saveImageWithStatus(current,image,target.imageViewId); } else if (!await saveDraft(target.docId)) throw new Error('The file could not be saved. Review its save status.'); },
-      image ? (imageReason || (!imageSession.capabilities(target.imageViewId).save ? 'This image has no available original; use Save as copy.' : !imageSession.isDirty() && !imageSession.getPersistenceController()?.needsHostSaveDestination && !imageSession.getPersistenceController()?.canSaveRecoveredCopy ? 'The image has no unsaved changes.' : '')) : editable || (!dirty ? 'The file has no unsaved changes.' : ''));
-    if (image) {
+      imageRuntime?.isPhotoCraft ? imageReason : image ? (imageReason || (!imageSession.capabilities(target.imageViewId).save ? 'This image has no available original; use Save as copy.' : !imageSession.isDirty() && !imageSession.getPersistenceController()?.needsHostSaveDestination && !imageSession.getPersistenceController()?.canSaveRecoveredCopy ? 'The image has no unsaved changes.' : '')) : editable || (!dirty ? 'The file has no unsaved changes.' : ''));
+    if (imageRuntime?.isPhotoCraft) {
+      add('save-as', 'Save project as…', 'File', () => imageRuntime.exportProject(), imageReason);
+    } else if (image) {
       add('image-region-feedback','Feedback on image region…','File',async () => {
         assertTarget(); const chat=String(window.sessionModule?.getCurrentSessionId?.() || ''), region=imageRuntime?.captureFeedbackRegion?.();
         const valid=()=>notesWorkbenchCurrent(target) && String(window.sessionModule?.getCurrentSessionId?.() || '')===chat && imageRuntime?.captureFeedbackRegion?.()?.witness===region?.witness;
@@ -8552,12 +8672,12 @@ export function createNotesFeature({
         ()=>standaloneTextShare(target,()=>notesWorkbenchCurrent(target,{allowEditing:true})),
         doc.hostParentResourceRef || target.folder?.provider === 'host' && target.folder.capabilities?.write === true ? '' : 'Choose a writable Host folder for the private copy.');
     }
-    add('undo-document', image ? 'Undo image edit' : 'Undo document edit', 'Edit', () => image ? imageAction('undo') : undoDocument(target.docId), image ? imageReason || (!imageSession.capabilities(target.imageViewId).canUndo ? 'There is no image edit to undo.' : '') : editable || (!target.buffer?.state().canUndo ? 'There is no document edit to undo.' : ''));
-    add('redo-document', image ? 'Redo image edit' : 'Redo document edit', 'Edit', () => image ? imageAction('redo') : undoDocument(target.docId, true), image ? imageReason || (!imageSession.capabilities(target.imageViewId).canRedo ? 'There is no image edit to redo.' : '') : editable || (!target.buffer?.state().canRedo ? 'There is no document edit to redo.' : ''));
+    add('undo-document', image ? 'Undo image edit' : 'Undo document edit', 'Edit', () => image ? imageAction('undo') : undoDocument(target.docId), image ? imageReason || (!imageRuntime?.isPhotoCraft && !imageSession.capabilities(target.imageViewId).canUndo ? 'There is no image edit to undo.' : '') : editable || (!target.buffer?.state().canUndo ? 'There is no document edit to undo.' : ''));
+    add('redo-document', image ? 'Redo image edit' : 'Redo document edit', 'Edit', () => image ? imageAction('redo') : undoDocument(target.docId, true), image ? imageReason || (!imageRuntime?.isPhotoCraft && !imageSession.capabilities(target.imageViewId).canRedo ? 'There is no image edit to redo.' : '') : editable || (!target.buffer?.state().canRedo ? 'There is no document edit to redo.' : ''));
     add('reload-folder', 'Reload Explorer folder', 'Go', () => current.noteFilesExplorer?.refresh(),
       current.noteFilesExplorer ? '' : 'Open Explorer first.');
-    add('history', image ? 'Image history…' : 'Document revision history…', image ? 'Edit' : 'Go', () => image ? imageAction('history') : isHostDocument(doc) ? openEditorResourceHistory(doc) : showHistory(doc), image ? imageReason : missing);
-    if (image) for (const [id,label,menu] of [
+    if (!imageRuntime?.isPhotoCraft) add('history', image ? 'Image history…' : 'Document revision history…', image ? 'Edit' : 'Go', () => image ? imageAction('history') : isHostDocument(doc) ? openEditorResourceHistory(doc) : showHistory(doc), image ? imageReason : missing);
+    if (image && !imageRuntime?.isPhotoCraft) for (const [id,label,menu] of [
       ['zoom-in','Zoom in','View'],['zoom-out','Zoom out','View'],['zoom-fit','Fit image','View'],['zoom-actual','Actual size','View'],
       ['image-resize','Resize canvas…','Image'],['image-rotate-90','Rotate 90°','Image'],['image-rotate-180','Rotate 180°','Image'],['image-flip-h','Flip horizontal','Image'],['image-flip-v','Flip vertical','Image'],
       ['layer-add','Add layer','Layer'],['layer-merge-down','Merge down','Layer'],['layer-merge-all','Merge all','Layer'],
@@ -8654,7 +8774,7 @@ export function createNotesFeature({
     showDocumentPanel:(panel) => { const workspace = ensureWorkspace(); workspace.right.open = true; workspace.right.tab = panel; persist(true); render(); },
     insertAttachment:(target) => { if (!notesWorkbenchCurrent(target) || target.readOnly) return false; const cache = target.current.noteLeafViews.get(target.leafId); chooseAttachment(cache, target.doc); return true; },
     render, suspendHiddenLeaves, focusOpenImage, open, openResource, showJournal, openJournalHome, syncJournalCatalog, invalidateJournalDocuments, showExplorer, openSharedText, acceptSharedSnapshot, customizeExplorer, destroy, beforeWindowClose, resolveDirtyDocuments, persistRecovery, flushAll, queueSave, queueDocumentSave, suspendScope, loadSaved, showChooser, showCommands, showSearch, showSettings, insertTemplate, createTemplateFromCurrent, createFromTemplate, openDailyNote,
-    acceptSavedDocument, getDraftSnapshot, getAuthoritativeSnapshot, applyDocumentTransaction, rotateResourceRef, retrySaveAtRevision, retryDocumentSave, documentRetryState, rebaseDocumentAtRevision, projectDocument, prepareDelete, getSettings, updateSettings, getNotesPanels, updateNotesPanel, focusSourceLine, focusSourceRange, flushDocument:saveDraft,
+    updateJournalRow:doc => journalDocuments?.updateRow(doc), acceptSavedDocument, getDraftSnapshot, getAuthoritativeSnapshot, applyDocumentTransaction, rotateResourceRef, retrySaveAtRevision, retryDocumentSave, documentRetryState, rebaseDocumentAtRevision, projectDocument, prepareDelete, getSettings, updateSettings, getNotesPanels, updateNotesPanel, focusSourceLine, focusSourceRange, flushDocument:saveDraft,
     getContext:context, openBlankImage, openFilesCanvasHandoff, openRetainedHostImage, openPendingAttachment, openResourceRef:resourceOpener, captureEditorTarget:captureNotesWorkbench, editorTargetCurrent:notesWorkbenchCurrent,
     openFilesTab, openViewTab, syncFilesTabs, filesTabGroup, toggleViewSidebar:() => toggleSidebar('left'),
     closeViewTab:view => {

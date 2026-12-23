@@ -256,7 +256,7 @@ def stage_python(destination, target):
     # an unlisted .pyc in the sealed payload (including startup .pth imports).
     subprocess.run([str(destination / 'python.exe'), '-I', '-B', '-m', 'compileall',
                     '--invalidation-mode', 'checked-hash', '-q', str(destination)],
-                   check=True, timeout=300)
+                   check=True, timeout=1800)
     files = []
     for path in sorted(destination.rglob('*')):
         if path.is_symlink():

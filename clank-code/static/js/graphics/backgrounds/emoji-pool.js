@@ -1,6 +1,7 @@
 // Theme emoji asset pool shared by the emoji backgrounds (emoji drift, emoji
 // rain, matrix rain's rare emoji mix): catalogue state, per-scene pools,
 // preloading and the cached alpha glow.
+import { backgroundRandom, shuffleBackground } from './shared.js';
 import { getThemeEmojiAsset, getThemeEmojiCatalog, preloadThemeEmojiAssets, invalidateThemeEmojiAssets } from '../../themeEmojiAssets.js';
 import { invalidateBackground } from '../background-canvas.js';
 import { getBackgroundEffectControlValue } from './controls.js';
@@ -47,17 +48,29 @@ export function prepareThemeEmojiCatalog() {
 
 export function sampleThemeEmojiCatalogueIds(catalogue, kind, requested) {
   const count = Math.max(0, Math.floor(requested));
-  const selected = [];
-  let seen = 0;
-  for (const entry of catalogue) {
-    if ((kind && entry?.kind !== kind) || typeof entry?.id !== 'string' || !entry.id) continue;
-    seen += 1;
-    if (selected.length < count) {
-      selected.push(entry.id);
-      continue;
+  if (!count) return [];
+  // Floyd's sample uses one draw per requested slot, not one per catalogue
+  // entry. Only collect indices when a kind filter needs them.
+  let indices;
+  if (kind) {
+    indices = [];
+    for (let i = 0; i < catalogue.length; i++) {
+      if (catalogue[i]?.kind === kind) indices.push(i);
     }
-    const index = Math.floor(Math.random() * seen);
-    if (index < count) selected[index] = entry.id;
+  }
+  const size = indices ? indices.length : catalogue.length;
+  const selected = [];
+  const slots = new Set();
+  for (let i = Math.max(0, size - count); i < size; i++) {
+    const candidate = Math.floor(backgroundRandom() * (i + 1));
+    const slot = slots.has(candidate) ? i : candidate;
+    slots.add(slot);
+    const id = catalogue[indices ? indices[slot] : slot]?.id;
+    if (typeof id !== 'string' || !id) {
+      // Malformed catalogues are rare. Resample from valid entries only.
+      return sampleThemeEmojiCatalogueIds(catalogue.filter(e => typeof e?.id === 'string' && e.id), kind, count);
+    }
+    selected.push(id);
   }
   return selected;
 }
@@ -118,19 +131,12 @@ export function createThemeEmojiAssetPool(pattern, capacity = THEME_EMOJI_SCENE_
     }
     // Metadata decks are bounded by particle capacity. Draw without replacement
     // while preserving the split pool's probability until a kind is exhausted.
-    const shuffle = ids => {
-      const deck = [...new Set(ids)];
-      for (let i = deck.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [deck[i], deck[j]] = [deck[j], deck[i]];
-      }
-      return deck;
-    };
+    const shuffle = ids => shuffleBackground([...new Set(ids)]);
     const google = shuffle(unified ? pool.entries : pool.google);
     const kitchen = shuffle(unified ? [] : pool.kitchen);
     const entries = [];
     while (entries.length < capacity && (google.length || kitchen.length)) {
-      const deck = kitchen.length && (!google.length || Math.random() < likelihood) ? kitchen : google;
+      const deck = kitchen.length && (!google.length || backgroundRandom() < likelihood) ? kitchen : google;
       entries.push(deck.pop());
     }
     const refreshPool = unified ? {
@@ -155,11 +161,35 @@ export function themeEmojiPoolIds(pool) {
   return pool.type === 'unified' ? pool.entries : [...pool.google, ...pool.kitchen];
 }
 
+// Draw each preloaded ID once before cycling. Keep source order intact for
+// retained assignments. Large drift catalogues already exclude visible IDs.
+const decks = new WeakMap();
+function choose(ids) {
+  const n = ids.length;
+  if (n < 2) return ids[0] ?? null;
+  if (n > THEME_EMOJI_SCENE_POOL_SIZE) return ids[Math.floor(backgroundRandom() * n)];
+  let deck = decks.get(ids);
+  if (!deck) {
+    deck = { items: shuffleBackground(ids.slice()), next: 0 };
+    decks.set(ids, deck);
+  }
+  if (deck.next === n) {
+    const last = deck.items[n - 1];
+    shuffleBackground(deck.items);
+    if (deck.items[0] === last) {
+      const j = 1 + Math.floor(backgroundRandom() * (n - 1));
+      deck.items[0] = deck.items[j];
+      deck.items[j] = last;
+    }
+    deck.next = 0;
+  }
+  return deck.items[deck.next++];
+}
+
 export function pickThemeEmojiAssetId(pool) {
   if (!pool) return null;
-  const choose = ids => ids.length ? ids[Math.floor(Math.random() * ids.length)] : null;
   if (pool.type === 'unified') return choose(pool.entries);
-  if (pool.kitchen.length && Math.random() < pool.likelihood) return choose(pool.kitchen);
+  if (pool.kitchen.length && backgroundRandom() < pool.likelihood) return choose(pool.kitchen);
   if (pool.google.length) return choose(pool.google);
   return choose(pool.kitchen);
 }

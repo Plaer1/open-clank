@@ -28,7 +28,7 @@ from core.provider_models import (
     ProviderRouteBinding,
     ProviderShareGrant,
 )
-from src.openclank.provider_store import _KEYLESS_CONNECTION_KINDS
+from src.openclank.provider_store import _KEYLESS_CONNECTION_KINDS, received_model_opt_outs, received_model_slot_id
 
 
 LOCAL_INSTALLATION_OWNER = "local-installation"
@@ -530,6 +530,7 @@ def build_projection_snapshot(owner: str) -> ProjectionSnapshot:
             .order_by(ProviderShareGrant.id)
             .all()
         )
+        disabled_routes = received_model_opt_outs(normalized_owner) if grants else frozenset()
         shared_connection_ids = sorted({grant.connection_id for grant in grants})
         shared_connections = (
             db.query(ProviderConnection)
@@ -669,6 +670,7 @@ def build_projection_snapshot(owner: str) -> ProjectionSnapshot:
                     for route in candidate_routes
                     if route.owner == grant.owner
                     and route.connection_id == grant.connection_id
+                    and (not disabled_routes or received_model_slot_id(grant.id, route.id) not in disabled_routes)
                     and (
                         mode == "all_live_models"
                         or route.id in explicit_ids

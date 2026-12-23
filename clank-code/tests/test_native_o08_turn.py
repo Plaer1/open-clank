@@ -238,6 +238,7 @@ async def test_o08_receipts_require_live_policy_exact_scope_and_complete_batch(l
 
 @pytest.mark.asyncio
 async def test_o08_calls_real_mcp_with_owner_catalog_and_connector_revision(tmp_path, monkeypatch):
+    import asyncio
     import hashlib
     import sys
     from types import SimpleNamespace
@@ -247,9 +248,11 @@ async def test_o08_calls_real_mcp_with_owner_catalog_and_connector_revision(tmp_
     from sqlalchemy.orm import sessionmaker
 
     from core import database
+    from routes import prefs_routes
     from src import constants
     from src.mcp_manager import McpManager
     from src.openclank.native_mcp_tools import owner_mcp_catalog
+    from src.openclank.native_permission_handler import NativePermissionHandler
 
     engine = create_engine(f"sqlite:///{tmp_path / 'mcp.sqlite'}")
     database.McpServer.__table__.create(engine)
@@ -311,6 +314,14 @@ for line in sys.stdin:
             session_id="ses_exact", root="root", revision=3, current=lambda: True, initial_policy=policy,
             resolve_policy=fresh, tool_limit=2, known_tools=set(), mcp_tools=catalog,
         )
+        monkeypatch.setattr(prefs_routes, "PREFS_FILE", str(tmp_path / "prefs.json"))
+        prefs_routes._save_for_user_unlocked("alice", {"permission_review": {
+            "version": 1, "profile": "strict", "overrides": {},
+        }})
+        handler = NativePermissionHandler(SimpleNamespace(owner="alice", is_alive=lambda owner: owner == "alice"))
+        browser_turn = SimpleNamespace(session=SimpleNamespace(session_id="chat"))
+        turn.bind_review("alice", True, lambda category, detail, current, emit:
+            handler.ask_host(browser_turn, category, detail, current, emit))
         args = '{"text":"guarded"}'
         call = {**turn.identity, "toolCallID": "fixture", "toolName": name}
         admitted = await turn.handle("admit", json.dumps({
@@ -321,7 +332,18 @@ for line in sys.stdin:
             **call, "receiptID": receipt, "arguments": '{"text":"swapped"}',
         })))["accepted"]
         invoke = json.dumps({**call, "receiptID": receipt, "arguments": args})
-        answer = await turn.handle("invoke", invoke)
+        assert await turn.handle("invoke", invoke) == {"accepted": True, "pending": True}
+        await asyncio.wait_for(turn.review_changed.wait(), 2)
+        card = turn.review_messages.pop()
+        assert card["options"] == ["once", "reject"]
+        assert card["detail"]["server"] == "local"
+        assert card["detail"]["binding"] == hashlib.sha256(args.encode()).hexdigest()
+        for actor, option in (("bob", "once"), ("alice", "always")):
+            assert not await handler.resolve(card["request_id"], option, owner=actor, session_id="chat", current=lambda: True)
+        assert await handler.resolve(card["request_id"], "once", owner="alice", session_id="chat", current=lambda: True)
+        assert not await handler.resolve(card["request_id"], "once", owner="alice", session_id="chat", current=lambda: True)
+        await asyncio.wait_for(turn.drain_invocations(), 2)
+        answer = await turn.handle("status", json.dumps({**call, "receiptID": receipt}))
         assert answer == {"accepted": True, "output": "owner fixture: guarded"}
         assert not (await turn.handle("invoke", invoke))["accepted"]
         output_hash = hashlib.sha256(answer["output"].encode()).hexdigest()
@@ -340,7 +362,8 @@ for line in sys.stdin:
 
 
 @pytest.mark.asyncio
-async def test_rememberable_native_skill_is_exact_revocable_and_account_scoped(tmp_path):
+@pytest.mark.parametrize("tool", ["skill", "skill_search"])
+async def test_native_skill_read_requires_current_receipt_without_prompt(tmp_path, tool):
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
@@ -359,30 +382,20 @@ async def test_rememberable_native_skill_is_exact_revocable_and_account_scoped(t
     )
     turn = SimpleNamespace(session=SimpleNamespace(session_id="chat"))
     authority = SimpleNamespace(permission_current=AsyncMock(return_value=True))
-    event = {"permission": "skill", "tool_name": "skill", "patterns": ["compose.verify"],
+    event = {"permission": "skill", "tool_name": tool, "patterns": ["compose:ask"],
              "permission_id": "permission-1", "receipt_id": "receipt-1"}
     handler = NativePermissionHandler(runtime)
-    card = await handler.present(turn, event, authority)
-    assert card["remember_skill"] == "compose.verify"
-    assert not await handler.resolve(card["request_id"], "always", owner="bob", session_id="chat", current=lambda: True)
-    assert await handler.resolve(card["request_id"], "always", owner="alice", session_id="chat", current=lambda: True)
-
-    # A new handler and chat still resolve the same exact skill.
-    handler = NativePermissionHandler(runtime)
-    other_turn = SimpleNamespace(session=SimpleNamespace(session_id="new-chat"))
-    assert await handler.present(other_turn, {**event, "permission_id": "permission-2"}, authority) == {}
-    assert resolve.await_count == 2
-    assert not store.installed_skill_approved(subject_id="account-b", skill_name="compose.verify")
-    assert not store.installed_skill_approved(subject_id="account-a", skill_name="compose.verify-extra")
-    wildcard = await handler.present(other_turn, {**event, "patterns": ["*"]}, authority)
-    assert "remember_skill" not in wildcard
-    assert not await handler.resolve(wildcard["request_id"], "always", owner="alice",
-                                     session_id="new-chat", current=lambda: True)
-
-    records = store.list_records(owner="alice")
-    assert len(records) == 1 and records[0]["pattern"] == "compose.verify"
-    assert store.revoke(records[0]["id"], owner="alice")
-    assert (await handler.present(other_turn, event, authority))["remember_skill"] == "compose.verify"
+    authority.permission_current.return_value = False
+    assert await handler.present(turn, event, authority) is None
+    resolve.assert_not_awaited()
+    authority.permission_current.return_value = True
+    assert await handler.present(turn, event, authority) == {}
+    resolve.assert_awaited_once_with(subject_id="account-a", turn=turn, permission_id="permission-1",
+                                     receipt_id="receipt-1", allow=True)
+    wildcard = await handler.present(turn, {**event, "patterns": ["*"]}, authority)
+    assert wildcard["once_or_reject"]
+    assert resolve.await_count == 1
+    assert not store.list_records(owner="alice")
 
 
 @pytest.mark.asyncio
@@ -484,8 +497,28 @@ async def test_delegation_requires_spawn_receipt_child_scope_and_live_parent(mon
     denied.append("actor")
     assert await register() is None
     denied.clear()
+    from src import permission_mode
+
+    monkeypatch.setattr(permission_mode, "_load_review", lambda owner: (
+        {"profile": "strict", "overrides": {}}, "manual",
+    ))
+    reviewed = []
+
+    async def confirm(category, detail, current, emit):
+        assert await current()
+        assert category == "delegation" and detail["actor"] == "child"
+        assert detail["binding"] == hashlib.sha256(arguments.encode()).hexdigest()
+        reviewed.append(detail)
+        if len(reviewed) == 1:
+            denied.append("actor")
+        return True
+
+    root.bind_review("alice", True, confirm)
+    assert await register() is None
+    denied.clear()
     child = await register()
     assert child is not None and await register() is None
+    assert len(reviewed) == 2
     assert child.mcp_schemas == root.mcp_schemas and child.host_schemas == root.host_schemas
     assert await child._permitted("browser_status")
     alive[0] = False
@@ -923,7 +956,7 @@ async def test_native_desktop_worker_scope_and_exact_permission(monkeypatch, tmp
     import hashlib
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
-    from src import tool_security
+    from src import permission_mode, tool_security
     from src.openclank import native_desktop_worker as desktop
     from src.openclank.native_chat_tools import NativeHostToolBinding
     from src.openclank.native_permission_handler import NativePermissionHandler
@@ -959,12 +992,26 @@ async def test_native_desktop_worker_scope_and_exact_permission(monkeypatch, tmp
             lambda: True, mode="agent", permission_name="lifetools_fixture_" + name) for name in desktop.TOOLS}
     turn = NativeO08Turn(session_id="ses_test", root="root", revision=1, current=lambda: True, initial_policy=policy,
         resolve_policy=AsyncMock(return_value=policy), known_tools=set(), tool_limit=0, host_tools=host)
-    runtime = SimpleNamespace(is_alive=lambda owner: owner == "fixture", identity={}, supervisor=SimpleNamespace(
+    runtime = SimpleNamespace(owner="fixture", is_alive=lambda owner: owner == "fixture", identity={}, supervisor=SimpleNamespace(
         client=SimpleNamespace(resolve_native_permission=AsyncMock(return_value=True))))
     handler = NativePermissionHandler(runtime)
     chat = SimpleNamespace(session=SimpleNamespace(session_id="chat"))
+    overrides = {}
+    monkeypatch.setattr(permission_mode, "_load_review", lambda _owner: (
+        {"profile": "strict", "overrides": overrides}, "manual",
+    ))
+    async def unexpected_review(*args):
+        pytest.fail("Desktop already has a separate approval receipt")
+    turn.bind_review("fixture", True, unexpected_review)
 
-    async def invoke(tool, call, args, *, confirm=True):
+    for tool, category in (("inspect_desktop", "desktop_observe"), ("capture_desktop", "desktop_observe"),
+                           ("control_desktop", "desktop_input")):
+        overrides[category] = "deny"
+        assert not turn._desktop_review_current(tool)
+        assert turn._desktop_review_current("control_desktop_status")
+        overrides.clear()
+
+    async def invoke(tool, call, args, *, confirm=True, direct=False, automatic=False):
         scope = {**turn.identity, "toolCallID": call, "toolName": tool}
         raw = json.dumps(args, separators=(",", ":"))
         digest = hashlib.sha256(raw.encode()).hexdigest()
@@ -973,14 +1020,17 @@ async def test_native_desktop_worker_scope_and_exact_permission(monkeypatch, tmp
             assert not (await turn.handle("admit", json.dumps({**admit, "arguments": "{}"})))["allowed"]
             admit["arguments"] = raw
         receipt = (await turn.handle("admit", json.dumps(admit)))["receiptID"]
-        if tool in desktop.CONFIRMED:
+        if tool in desktop.CONFIRMED and not direct:
             event = {"tool_name": tool, "tool_call_id": call, "arguments_sha256": digest, "receipt_id": receipt,
                 "permission": host[tool].permission_name, "permission_id": "per_test", "patterns": ["*"],
                 "assistant_message_id": "msg_test"}
             card = await handler.present(chat, event, turn)
-            assert card["detail"]["summary"] and card["once_or_reject"]
-            assert await handler.resolve(card["request_id"], "once" if confirm else "reject", owner="fixture", session_id="chat", current=lambda: True)
-            assert not await handler.resolve(card["request_id"], "once", owner="fixture", session_id="chat", current=lambda: True)
+            if automatic:
+                assert card == {}
+            else:
+                assert card["detail"]["summary"] and card["once_or_reject"]
+                assert await handler.resolve(card["request_id"], "once" if confirm else "reject", owner="fixture", session_id="chat", current=lambda: True)
+                assert not await handler.resolve(card["request_id"], "once", owner="fixture", session_id="chat", current=lambda: True)
         approved = {**scope, "receiptID": receipt}
         assert (await turn.handle("invoke", json.dumps({**approved, "arguments": raw})))["pending"]
         await turn.drain_invocations()
@@ -1004,6 +1054,30 @@ async def test_native_desktop_worker_scope_and_exact_permission(monkeypatch, tmp
             assert [json.loads(row)["op"] for row in (tmp_path / "log").read_text().splitlines()] == ["list_apps", "app_state", "act"]
         else:
             assert result["exit_code"] == 1 and result["reason"] == "no_interactive_session", result
+        if selected_fixture:
+            from routes import prefs_routes
+            monkeypatch.setattr(permission_mode, "_load_review", lambda owner: ({"profile": "routine", "overrides": {}}, "manual"))
+            monkeypatch.setattr(prefs_routes, "_load_for_user", lambda owner: {"desktop_accessibility_enabled": True})
+            auto = await invoke("inspect_desktop", "call_auto", {"action": "list_apps"}, automatic=True)
+            assert auto["exit_code"] == 0
+            await invoke("inspect_desktop", "call_auto_window", STATE, direct=True)
+            clicked = await invoke("control_desktop", "call_auto_click", CLICK_EL, automatic=True)
+            assert clicked["outcome"] == "performed"
+            assert clicked["receipt"]["humanApproved"] is False
+            assert clicked["receipt"]["detail"]["approval_source"] == "desktop_setting"
+            monkeypatch.setattr(desktop, "settings", lambda owner: {"control": False, "accessibility": False})
+            async def ask(category, detail, current, emit):
+                assert category == "lifetools_fixture_inspect_desktop" and detail["summary"] and await current()
+                return True
+            turn.bind_review("fixture", True, ask)
+            once = await invoke("inspect_desktop", "call_once", {"action": "list_apps"}, direct=True)
+            assert once["exit_code"] == 0 and not desktop.settings("fixture")["accessibility"]
+            await invoke("inspect_desktop", "call_once_window", STATE, direct=True)
+            controlled = await invoke("control_desktop", "call_once_click", CLICK_EL)
+            assert controlled["outcome"] == "performed" and not desktop.settings("fixture")["control"]
+            turn.bind_review("fixture", True, AsyncMock(return_value=False))
+            rejected = await invoke("inspect_desktop", "call_declined", {"action": "list_apps"}, direct=True)
+            assert rejected["outcome"] == "approval_required"
         stopped = await invoke("control_desktop_status", "call_stop", {"action": "stop"})
         assert stopped["outcome"] == "stopped"
     finally:
@@ -1037,3 +1111,26 @@ async def test_missing_directory_result_keeps_receipt_while_authority_is_current
     assert still_current()
     generation[0] += 1
     assert not still_current()
+
+@pytest.mark.asyncio
+async def test_rejected_skill_is_visible_and_bound_to_exact_batch():
+    policy = {"version": 1, "allowedTools": ["skill", "task"], "disabledTools": [], "hiddenTools": [], "blockAllToolCalls": False}
+
+    async def fresh(_tool):
+        return policy
+
+    turn = NativeO08Turn(session_id="ses_skill", root="root", revision=1, current=lambda: True,
+                         initial_policy=policy, resolve_policy=fresh, tool_limit=2, known_tools={"skill", "task"})
+    batch = []
+    for tool, status in (("skill", "rejected"), ("task", "completed")):
+        call = {**turn.identity, "toolCallID": "call_" + tool, "toolName": tool}
+        receipt = await turn.handle("admit", json.dumps({**call, "kind": "tool", "argumentsSHA256": "a" * 64}))
+        item = {"receiptID": receipt["receiptID"], "toolCallID": call["toolCallID"], "toolName": tool, "outputSHA256": "b" * 64}
+        assert (await turn.handle("settle", json.dumps({**call, **item, "status": status})))["accepted"]
+        batch.append(item)
+    assert [event["exit_code"] for event in turn.workflow_results] == [1, 0]
+    assert "reference" in turn.workflow_results[0]["output"]
+    assert not await turn.consume_results(json.dumps(batch[:1]))
+    assert not await turn.consume_results(json.dumps([{**batch[0], "outputSHA256": "c" * 64}, batch[1]]))
+    assert await turn.consume_results(json.dumps(batch))
+    assert not await turn.consume_results(json.dumps(batch))

@@ -121,8 +121,12 @@ class NativeHostToolBinding:
     intercepts: object = None
     mode: str = "chat"
     desktop_opener: object = None
+    background_route: object = None
+    paired: object = None
 
     def descriptor(self):
+        if self.paired is not None:
+            return {**self.paired.descriptor(self.name), "permission": self.permission_name}
         if self.name == "workflow_artifact" and self.workflow is not None:
             from src.openclank.native_plan_draft import workflow_tool_descriptor
 
@@ -145,12 +149,18 @@ class NativeHostToolBinding:
         return descriptor
 
     async def current(self):
+        if self.paired is not None:
+            return self.current_owner() and await asyncio.to_thread(self.paired.permits, self.name)
         return self.current_owner() and (self.browser is None or self.browser.permits(self.name))
 
     async def invoke(self, arguments, *, turn_current, identity=None, qualify_gcf=False, tool_source=None,
                      retain_authority=None, workflow_source=None, workflow_message=None,
                      checkpoint_source=None, checkpoint_revision=None, checkpoint_plan=None):
         current = lambda: self.current_owner() and turn_current()
+        if self.paired is not None:
+            if self.name in self.disabled or not self.permission_name:
+                return None
+            return await self.paired.invoke(self.name, arguments, identity, current)
         if self.name == "host_application":
             from src.tool_security import owner_regular_agent_enabled
             from src.settings import get_setting
@@ -210,6 +220,7 @@ class NativeHostToolBinding:
             chat=self.chat, root=self.root, workspace=self.workspace, workspace_id=self.workspace_id,
             disabled=self.disabled, current=current, canonical=True, mode=self.mode,
             copal_workspace=self.copal_workspace, browser=self.browser, identity=identity, qualify_gcf=qualify_gcf,
+            background_route=self.background_route,
         )
 
 
@@ -218,14 +229,29 @@ def chat_tool_schemas(names, *, canonical=False, mode="chat"):
     from src.tool_schemas import FUNCTION_TOOL_SCHEMAS
 
     selected = set(names) & (_native_lifetools(mode) if canonical else NATIVE_HOST_CHAT_TOOLS)
-    return [
+    descriptors = [
         {"name": tool["name"], "description": tool.get("description", ""), "parameters": tool["parameters"]}
         for schema in FUNCTION_TOOL_SCHEMAS if (tool := schema.get("function", {})).get("name") in selected
     ]
+    for tool in descriptors:
+        if tool["name"] == "bash":
+            tool["description"] += (
+                " Batch related shell commands in one multiline command. In interactive legacy Auto and YOLO "
+                "on Linux, the foreground shell can retain its working directory and exported variables "
+                "between calls for 15 minutes after last use. With a workspace selected, put #!bg on its own "
+                "first line for a build, server, or command expected to run longer than 30 seconds. After a "
+                "background job starts, report it and end the turn. Completion can continue this chat."
+            )
+        if tool["name"] == "manage_bg_jobs":
+            tool["parameters"] = {**tool["parameters"], "properties": {**tool["parameters"]["properties"],
+                "watch_mode": {"type": "string", "enum": ["continue", "status_only"],
+                               "description": "Completion behavior. Continue in this chat by default."}}}
+    return descriptors
 
 
 async def run_chat_tool(*, name, arguments, owner, account, chat, root, workspace, workspace_id, disabled, current,
-                        canonical=False, mode="chat", copal_workspace=None, browser=None, identity=None, qualify_gcf=False):
+                        canonical=False, mode="chat", copal_workspace=None, browser=None, identity=None, qualify_gcf=False,
+                        background_route=None):
     from src.agent_tools import ToolBlock
     from src.openclank.filesystem_registry import FilesystemRootRegistry
     from src.openclank.native_files_read import _chat_workspace_current
@@ -242,10 +268,18 @@ async def run_chat_tool(*, name, arguments, owner, account, chat, root, workspac
     def authority_current():
         try:
             live_disabled = get_setting("disabled_tools", []) or ()
+            if name == "manage_bg_jobs" and arguments.get("action") == "start":
+                from core.models import get_session_manager_instance
+                manager = get_session_manager_instance()
+                auth = getattr(getattr(manager, "lifecycle_context", None), "auth_manager", None)
+                if (auth is None or auth.account_id(owner) != account
+                        or auth.get_privileges(owner).get("can_use_bash") is not True
+                        or "bash" in disabled or "bash" in live_disabled):
+                    return False
             return (name in (_native_lifetools(mode) if canonical else NATIVE_HOST_CHAT_TOOLS)
                     and name not in disabled and name not in live_disabled
                     and "*" not in live_disabled and _copal_account_id(owner)[1] == account
-                    and (name not in {"capture_desktop", "publish_file"} or _chat_workspace_current(owner, chat, workspace_id))
+                    and (name not in {"capture_desktop", "manage_bg_jobs", "publish_file"} or _chat_workspace_current(owner, chat, workspace_id))
                     and (browser is None or browser.permits(name))
                     and (browser_result is None or browser.result_current(browser_result))
                     and (registry is None or (_chat_workspace_current(owner, chat, workspace_id)
@@ -268,11 +302,27 @@ async def run_chat_tool(*, name, arguments, owner, account, chat, root, workspac
         from src.openclank.lifetools_server import LifetoolsCallScope, call_tool
         from src.openclank.native_mcp_tools import gcf_complete_mcp_result
 
-        reply = await call_tool(name, arguments, scope=LifetoolsCallScope(
-            owner, chat, workspace, workspace_id, copal_workspace,
-            root_operation_id=root, disabled_tools=disabled,
-            browser_call=(lambda tool, args: browser.invoke(tool, args, identity, current)) if browser else None,
-        ))
+        async def call():
+            return await call_tool(name, arguments, scope=LifetoolsCallScope(
+                owner, chat, workspace, workspace_id, copal_workspace,
+                root_operation_id=root, disabled_tools=disabled,
+                browser_call=(lambda tool, args: browser.invoke(tool, args, identity, current)) if browser else None,
+            ))
+
+        if name == "manage_bg_jobs":
+            from src.agent_tools.bg_job_tools import NATIVE_JOB_SOURCE, native_job_source
+
+            if not workspace or not workspace_id or not identity:
+                return json.dumps({"error": "Select an authorized workspace for background jobs.", "exit_code": 1}), authority_current
+            source, scope = await native_job_source(owner=owner, account=account, chat=chat, workspace=workspace,
+                                             workspace_id=workspace_id, identity=identity, model_route=background_route)
+            token = NATIVE_JOB_SOURCE.set((lambda: current() and authority_current(), source, scope))
+            try:
+                reply = await call()
+            finally:
+                NATIVE_JOB_SOURCE.reset(token)
+        else:
+            reply = await call()
         parts = reply if isinstance(reply, list) else reply.content
         if (not isinstance(reply, list) and getattr(reply, "is_error", getattr(reply, "isError", False))
                 or not parts or parts[0].type != "text"):

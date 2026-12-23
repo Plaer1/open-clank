@@ -1,1 +1,0 @@
-Record a hit once in the game state and let its animation and sound respond to that event. Name the part responsible for movement. A visible flash can carry the sound's meaning. Remember which event already played so replaying a step doesn't repeat it.

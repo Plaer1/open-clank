@@ -155,9 +155,9 @@ BUILTIN_TOOL_DESCRIPTIONS: Dict[str, str] = {
     "trigger_research": "Start a deep research job on any topic — appears in the Deep Research sidebar, streams progress, produces a detailed report. Use for 'research X', 'look into Y', 'do deep research on Z', 'investigate'. NOT a scheduled task — it runs now and surfaces in the sidebar.",
     "manage_bg_jobs": "Start and control durable workspace-contained shell sessions scoped to this owner/chat/workspace. Actions: start, poll, write, wait, terminate, list, tail. Tail uses a bounded byte cursor; terminate tears down the process tree.",
     "capture_desktop": "Capture an opted-in display, visible window, or region on macOS or Windows, or use the one-shot Linux portal chooser; retain through Files. Linux readiness is unverified until use, and optional local OCR must be requested.",
-    "inspect_desktop": "Read an application window's accessibility tree on the user's REAL Linux desktop (needs the accessibility setting and approval per read): handshake, list_apps, list_windows, app_state.",
-    "control_desktop": "Control the user's REAL desktop on Linux: element actions on an inspect_desktop snapshot (click_element, secondary, set_value, type_element) or pixel actions on Wayland (begin, click, key, hotkey, type, scroll, drag, paste). Only when the user asked; every call needs their approval; look at a fresh capture_desktop frame before each click; 'sent' does not mean it worked; never repeated automatically.",
-    "control_desktop_status": "Desktop control readiness per capability, portal probe, or stop the control session immediately (no approval needed).",
+    "inspect_desktop": "Read an application window's accessibility tree on the user's desktop via the available accessibility backend (the host requests approval when needed): handshake, list_apps, list_windows, app_state.",
+    "control_desktop": "Act on the user's desktop with host authorization. Target-bound accessibility can set a checkbox and verify its state, including in a separately approved checkbox sequence. Pixel actions use global input and a fresh control capture. Check platform readiness before use. Actions never repeat automatically.",
+    "control_desktop_status": "Check desktop control capability readiness, probe the platform backend, or stop the control session immediately. These calls need no approval.",
 }
 
 

@@ -5939,7 +5939,7 @@ class ACPBridge:
             async def admitted_start():
                 async with barrier.admitted(owner):
                     if not await current(): return unavailable
-                    shell=find_bash() or (os.environ.get('ComSpec','cmd.exe') if os.name=='nt' else '/bin/bash')
+                    shell=os.getenv('OPEN_CLANK_SHELL') or find_bash() or (os.environ.get('ComSpec','cmd.exe') if os.name=='nt' else '/bin/bash')
                     network=os.getenv('OPEN_CLANK_SHELL_NETWORK','enabled')
                     _,containment=contained_argv(shell_command_argv(shell,command),workspace=workspace,cwd=workspace,network=network)
                     async def approval_progress(payload):
@@ -5949,7 +5949,8 @@ class ACPBridge:
                         data=payload['data']; request_id=data.get('request_id')
                         if (type(request_id) is not str or not request_id.startswith('shell_perm_')
                                 or data.get('session_id')!=chat or type(data.get('detail')) is not dict
-                                or data.get('options')!=['once','chat','workspace','always','reject']):
+                                or data.get('options') not in (['once','chat','workspace','always','reject'],
+                                    ['once','chat','always','reject'], ['once','reject'])):
                             raise ValueError('shell approval unavailable')
                         context=self._session_context.get(root_session) or {}
                         if context.get('interaction_policy')=='fail_on_interaction':
@@ -5989,17 +5990,45 @@ class ACPBridge:
                     try:
                         approval=await require_shell_approval(command,ctx={'owner':owner,'session_id':chat,'workspace':workspace,
                             'authority_workspace_id':workspace_id,'progress_cb':approval_progress,
-                            'approval_account_id':account,'approval_current':current,'suppress_sudo_prompt':True},
-                            cwd=workspace,containment=containment,network=network)
+                            'approval_account_id':account,'approval_current':current,
+                            'interaction_policy':(self._session_context.get(root_session) or {}).get('interaction_policy')},
+                            cwd=workspace,containment=containment,network=network,shell=shell)
                     finally:
                         async with self._managed_execution_lock:
                             admission.pop('shellApproval',None)
                             admission.pop('shellApprovalEvidence',None)
                     if not await current(): return unavailable
+                    watch_scope = None
+                    try:
+                        provider = await asyncio.to_thread(self._managed_actor_provider_binding, identity, resolved)
+                        ceiling = entry.get('rawPolicyCeiling') or {}
+                        allowed = ceiling.get('allowedTools')
+                        allowed_tools = []
+                        if (isinstance(allowed, list) and ceiling.get('blockAllToolCalls') is False
+                                and (ceiling.get('choiceSnapshot') or {}).get('mode') == 'chat'):
+                            denied = set(ceiling.get('disabledTools', ())) | set(ceiling.get('hiddenTools', ()))
+                            allowed_tools = sorted(set(allowed) - denied)
+                        watch_scope = {
+                            'engine_session_id': root_session,
+                            'route_id': provider['model_route_id'],
+                            'grant_id': provider['grant_id'],
+                            'connection_id': provider['connection_id'],
+                            'model_id': provider['model_id'],
+                            'allowed_tools': allowed_tools,
+                        }
+                    except Exception:
+                        logger.debug('Bound shell wait source authority unavailable')
+                    if not await current(): return unavailable
                     bound={'account_id':account,'owner':owner,'session_id':chat,'engine_session_id':identity['sessionID'],'workspace':workspace,'workspace_id':workspace_id,
                         'root_operation_id':identity['rootOperationID'],'actor_id':identity['actorID'],'execution_revision':identity['executionRevision'],
                         'turn_id':identity['innerTurnID'],'message_id':request['messageID'],'tool_call_id':request['toolCallID'],'holder':holder,'generation':generation,'privacy':'normal'}
-                    row=await asyncio.to_thread(bg_jobs.reserve_bound_shell,bound,command_sha256=hashlib.sha256(encoded).hexdigest(),runtime_s=runtime)
+                    async with self._managed_execution_lock:
+                        if (self._managed_actor_turns.get(key) is not entry or entry.get('state') != 'active'
+                                or entry.get('backgroundStartClosing') or entry.get('policyRevision') != policy
+                                or (holder,chat,identity['rootOperationID']) in getattr(self,'_stopped_chat_roots',())):
+                            return unavailable
+                        row=await asyncio.to_thread(bg_jobs.reserve_bound_shell,bound,command_sha256=hashlib.sha256(encoded).hexdigest(),
+                            runtime_s=runtime,watch_scope=watch_scope)
                     if row.get('retired_from_view') == 1:
                         return validate_managed_method_result(method,{'ok':True,'result':{'output':'Shell job was retired.','exit_code':0,'session':{'id':row['id'],'state':'retired'}}})
                     if row.get('status')!='reserved': return unavailable
@@ -6009,7 +6038,21 @@ class ACPBridge:
                     # A closing turn cannot revoke the factual result of an
                     # already admitted, durably recorded spawn. This return
                     # performs no further admission or process effect.
-                    result={'ok':True,'result':{'output':f"Started shell session `{row['id']}`.",'exit_code':0,'session':{'id':row['id'],'state':row['status']}}}
+                    watch = bg_jobs.bound_shell_watch(row)
+                    state = watch.get('watchState')
+                    if state == 'armed' and watch.get('blockedReason') != 'source_authority_unavailable':
+                        instruction = "Continue in this chat is registered. Finish the current turn without polling or setting timers."
+                    elif state == 'status_only':
+                        instruction = "Status only is registered. Finish the current turn without polling or setting timers."
+                    elif state in ('cancelled','expired','complete'):
+                        instruction = f"Wait state is {state}. Finish the current turn without polling or setting timers."
+                    else:
+                        instruction = (
+                            "Wait registration is unavailable. This shell job may continue running. "
+                            "Finish the current turn. Use explicit status or output inspection when requested."
+                        )
+                    result={'ok':True,'result':{'output':f"Shell session `{row['id']}` ({row['status']}). {instruction}",
+                        'exit_code':0,'session':{'id':row['id'],'state':row['status']}}}
                     return validate_managed_method_result(method,result)
             async with self._managed_execution_lock:
                 if self._managed_actor_turns.get(key) is not entry or entry.get('state')!='active' or entry.get('backgroundStartClosing') or entry.get('policyRevision')!=policy:
@@ -6388,7 +6431,7 @@ class ACPBridge:
                             if not await current():raise ValueError('shell approval authority changed')
                         from src.shell_policy import require_shell_stdin_approval
                         try:
-                            await require_shell_stdin_approval(ctx={'owner':owner,'session_id':chat,'workspace':workspace,'authority_workspace_id':workspace_id,'progress_cb':approval_progress,'approval_account_id':account,'approval_current':current},binding=approval_binding,length=len(payload))
+                            await require_shell_stdin_approval(ctx={'owner':owner,'session_id':chat,'workspace':workspace,'authority_workspace_id':workspace_id,'progress_cb':approval_progress,'approval_account_id':account,'approval_current':current,'interaction_policy':(self._session_context.get(root_session) or {}).get('interaction_policy')},binding=approval_binding,length=len(payload))
                         finally:
                             async with self._managed_execution_lock:
                                 admission.pop('shellApproval',None)
@@ -11169,6 +11212,12 @@ class ACPBridge:
                     'bodySHA256': hashlib.sha256(current['content'].encode('utf-8')).hexdigest() if qualified else None,
                     **({'sourcePosition':source_position} if qualified else {}),
                 }
+        from src.permission_mode import engine_review_rules
+
+        envelope["permission_review"] = engine_review_rules(
+            owner if owner is not None else self._owner,
+            fail_on_interaction=envelope.get("interaction_policy") == "fail_on_interaction",
+        )
         prompt_meta = {"odysseus": envelope}
         actor_owner = await self._actor_owner_prompt_metadata(state, owner=owner if owner is not None else self._owner,
             host_session=odysseus_session, native_session=mimo_session, root=turn_id)
@@ -11715,9 +11764,12 @@ class ACPBridge:
 
     @staticmethod
     def _combine_plan(previous: dict, payload: dict) -> dict:
+        from src.openclank.workflow_checks import PRIVATE_PLAN_FIELDS
+
         combined = {key: value for key, value in previous.items() if key not in ("digest", "revision", "approved_revision", "approved_digest")}
         combined.update(payload)
-        material = json.dumps({key: value for key, value in combined.items() if key != "status"}, ensure_ascii=False, sort_keys=True, default=str)
+        material = json.dumps({key: value for key, value in combined.items() if key != "status" and key not in PRIVATE_PLAN_FIELDS},
+                              ensure_ascii=False, sort_keys=True, default=str)
         digest = hashlib.sha256(material.encode("utf-8")).hexdigest()
         changed = previous.get("digest") != digest or previous.get("status") == "cleared"
         if changed and combined.get("status") == "approved": combined["status"] = "revised"
@@ -11913,7 +11965,13 @@ class ACPBridge:
             # turn's SSE stream so the UI can render an inline approval card.
             req = update.get("request")
             if req is not None:
-                detail = req.raw_input if isinstance(req.raw_input, dict) else {}
+                from src.shell_policy import redact_text
+
+                detail = dict(req.raw_input) if isinstance(req.raw_input, dict) else {}
+                if isinstance(detail.get("command"), str):
+                    detail["command"] = redact_text(detail["command"])
+                if isinstance(detail.get("argv"), list) and all(isinstance(arg, str) for arg in detail["argv"]):
+                    detail["argv"] = [redact_text(arg) for arg in detail["argv"]]
                 payload = {
                     "request_id": req.request_id,
                     "session_id": req.odysseus_session_id,
@@ -11922,6 +11980,7 @@ class ACPBridge:
                     "permission_type": req.title,
                     "detail": detail,
                     "options": req.options,
+                    "choices": req.choices,
                     "always_pattern": derive_pattern(detail),
                 }
                 from src.openclank.operation_explanation import explain_operation
@@ -12579,6 +12638,17 @@ class QuestionHandler:
                 await self._on_resolved(req)
 
     @staticmethod
+    def valid_choices(prompt, values):
+        """One optional written answer can follow the selected labels."""
+        labels = {opt["label"] for opt in prompt["options"]}
+        selected = values
+        if prompt["custom"] and values and values[-1] not in labels:
+            selected = values[:-1]
+        return (all(v in labels for v in selected)
+                and len(set(selected)) == len(selected)
+                and (prompt["multiple"] or len(selected) <= 1))
+
+    @staticmethod
     def _questions(value: Any) -> list[dict]:
         if not isinstance(value, list) or not 1 <= len(value) <= 16:
             raise ValueError("Open Clank agent question must contain 1-16 prompts")
@@ -12746,10 +12816,7 @@ class QuestionHandler:
             if not values:
                 return "invalid_answer"
             question = req.questions[index]
-            if not question["multiple"] and len(values) != 1:
-                return "invalid_answer"
-            allowed = {item["label"] for item in question["options"]}
-            if not question["custom"] and any(value not in allowed for value in values):
+            if not self.valid_choices(question, values):
                 return "invalid_answer"
             clean.append(values)
         return "accepted" if req.resolve({"answers": clean}) else "stale"
@@ -12762,7 +12829,7 @@ class PermissionRequest:
         "request_id", "tool_call", "raw_input", "options", "title",
         "session_id", "odysseus_session_id", "owner", "workspace",
         "authority_workspace_id",
-        "turn_id", "revision", "_future",
+        "turn_id", "revision", "choices", "_future",
     )
 
     def __init__(
@@ -12779,6 +12846,7 @@ class PermissionRequest:
         authority_workspace_id: str = "",
         turn_id: str = "",
         revision: int = 0,
+        remember: bool = False,
     ) -> None:
         self.request_id = request_id
         self.tool_call = tool_call
@@ -12792,6 +12860,27 @@ class PermissionRequest:
         self.authority_workspace_id = authority_workspace_id
         self.turn_id = turn_id
         self.revision = revision
+        offered = [
+            value.get("optionId") if isinstance(value, dict) else value
+            for value in options if isinstance(value, (dict, str))
+        ] if isinstance(options, list) else []
+        self.choices = [{"id": "reject"}]
+        if "once" in offered:
+            self.choices.insert(0, {"id": "once"})
+        from src.openclank.operation_approvals import capability_for_permission
+
+        pattern = derive_pattern(raw_input)
+        if (remember and "always" in offered and capability_for_permission(title)
+                and os.path.isabs(pattern) and os.path.normpath(pattern) == pattern
+                and os.path.dirname(pattern) != pattern):
+            scope = f"{title} · {pattern}/**"
+            remembered = []
+            if odysseus_session_id:
+                remembered.append({"id": "chat", "scope": scope})
+            if authority_workspace_id:
+                remembered.append({"id": "workspace", "scope": scope})
+            remembered.append({"id": "always", "scope": scope})
+            self.choices[-1:-1] = remembered
         self._future: asyncio.Future[str] = asyncio.get_event_loop().create_future()
 
     async def wait(self, timeout: Optional[float] = None) -> str:
@@ -12807,10 +12896,12 @@ class PermissionRequest:
         except asyncio.TimeoutError:
             return "reject"  # fail-safe on timeout
 
-    def resolve(self, option_id: str) -> None:
+    def resolve(self, option_id: str) -> bool:
         """Resolve the request with the human's choice."""
-        if not self._future.done():
-            self._future.set_result(option_id)
+        if self._future.done() or not any(choice["id"] == option_id for choice in self.choices):
+            return False
+        self._future.set_result(option_id)
+        return True
 
 
 class PermissionHandler:
@@ -12894,7 +12985,7 @@ class PermissionHandler:
                 raw_input = {"summary": control_summary, "args": control_args}
                 # Settings the call needs: reading and element actions need the accessibility opt-in, any acting needs the control opt-in.
                 control_needs = (("desktop_accessibility_enabled",) if inspect_tool else
-                                 ("desktop_control_enabled", "desktop_accessibility_enabled") if control_call["action"] in control_protocol.ELEMENT_ACTIONS or (control_call["action"] == "hand_over_file" and control_call.get("direction") == "upload" and "expected_revision" in control_call) else ("desktop_control_enabled",))
+                                 ("desktop_control_enabled", "desktop_accessibility_enabled") if control_call["action"] in control_protocol.ELEMENT_ACTIONS + control_protocol.SEQUENCE_ACTIONS or (control_call["action"] == "hand_over_file" and control_call.get("direction") == "upload" and "expected_revision" in control_call) else ("desktop_control_enabled",))
                 params = {**params, "options": ["once", "reject"]}
             except control_protocol.ProtocolError:
                 return self._approve("reject")
@@ -12915,6 +13006,14 @@ class PermissionHandler:
 
         if control and (not owner or incognito):
             return self._approve("reject")
+        if control and not inspect_tool and not control_protocol.REGISTRY.claim_sequence_step(owner, session_id, control_call):
+            return self._approve("reject")
+        if control:
+            from src.permission_mode import evaluate_review
+
+            if evaluate_review(owner, "desktop_observe" if inspect_tool else "desktop_input",
+                               legacy_prompt=False).action == "deny":
+                return self._approve("reject")
         if control and inspect_tool and control_call["action"] == "handshake":
             return self._approve("once")      # readiness only: no window content, so no card; the tool answers with its typed reason
         if control and owner:
@@ -12934,10 +13033,50 @@ class PermissionHandler:
         if owner and not is_admin:
             return self._approve("reject")
 
+        from src.permission_mode import REVIEW_CATEGORIES, evaluate_review, host_review_category, sensitive_file_path
+
+        category = {
+            "read": "file_read", "list": "file_list", "glob": "file_list", "grep": "file_sensitive",
+            "edit": "file_edit", "write": "file_overwrite", "bash": "shell_execute",
+            "bash_delete": "file_delete", "bash_destructive": "shell_execute",
+        }.get(title) or host_review_category(title, raw_input if isinstance(raw_input, dict) else {}) or ""
+        if control:
+            category = "desktop_observe" if inspect_tool else "desktop_input"
+        elif title.startswith("lifetools_") and title.endswith("_manage_tokens"):
+            category = "credential_change"
+        elif title.startswith("lifetools_") and title.endswith("_capture_desktop"):
+            category = "desktop_observe"
+        if category == "file_read":
+            # Some adapter requests carry no filepath. Only known workspace
+            # files qualify for Routine approval.
+            try:
+                absolute = os.path.realpath(filepath)
+                if (not os.path.isabs(filepath) or not workspace or sensitive_file_path(absolute)
+                        or os.path.commonpath([absolute, os.path.realpath(workspace)]) != os.path.realpath(workspace)):
+                    category = "file_sensitive"
+            except (TypeError, ValueError, OSError):
+                category = "file_sensitive"
+        if category in {"file_edit", "file_list"} and not filepath:
+            category = ""
+        adapter_category = raw_input.get("openclankReviewCategory") if isinstance(raw_input, dict) else None
+        host_review = isinstance(adapter_category, str) and adapter_category in REVIEW_CATEGORIES
+        categories = (category, adapter_category) if host_review else (category,)
+        if title in {"bash", "bash_delete", "bash_destructive"} and isinstance(raw_input, dict) and isinstance(raw_input.get("command"), str):
+            from src.shell_policy import classify_shell_command, redact_text, shell_review_categories
+
+            categories += shell_review_categories(classify_shell_command(raw_input["command"]))
+            raw_input = {**raw_input, "command": redact_text(raw_input["command"])}
+        def review():
+            return evaluate_review(owner, categories, legacy_prompt=True, forced_review=forced_ask or host_review,
+                                   reusable_scope=False)
+        decision = review()
+        if decision.action == "deny":
+            return self._approve("reject")
+
         # Installation safe-directory hints are not a second consent store.
         # Every reusable approval is checked in the canonical ledger below.
         # ── stored durable grants ──
-        if not incognito and not forced_ask:
+        if not incognito and decision.action == "scoped":
             try:
                 from src.openclank.operation_approvals import (
                     match_operation_approval,
@@ -12955,17 +13094,8 @@ class PermissionHandler:
                     return self._approve("once")
             except Exception:
                 pass
-        # ── owner permission mode (yolo/auto) ──
-        # Approve with once semantics — no durable grant, no UI wait. The
-        # fail_on_interaction and non-admin rejects above stay authoritative.
-        try:
-            from src.permission_mode import auto_approves
-
-            if not forced_ask and auto_approves(owner):
-                logger.info("auto-approved %s: %s (permission mode)", title, filepath or "*")
-                return self._approve("once")
-        except Exception:
-            pass
+        if decision.action == "allow":
+            return self._approve("once")
 
         selected_metadata = None
         async def selected_file_metadata():
@@ -13033,6 +13163,8 @@ class PermissionHandler:
         request_id = "perm_" + hashlib.sha256(
             f"{session_id}\0{projection.get('active_turn_id')}\0{time.time_ns()}".encode()
         ).hexdigest()[:16]
+        raw_input = {**(raw_input if isinstance(raw_input, dict) else {}),
+                     "review_reason": decision.reason, "review_code": decision.code}
         req = PermissionRequest(
             request_id=request_id,
             tool_call=tool_call,
@@ -13046,6 +13178,7 @@ class PermissionHandler:
             authority_workspace_id=authority_workspace_id,
             turn_id=str(projection.get("active_turn_id") or ""),
             revision=int(projection.get("transcript_revision") or 0),
+            remember=not (incognito or decision.action == "ask") and self._grant_store is not None,
         )
         self.pending_requests[request_id] = req
 
@@ -13057,6 +13190,15 @@ class PermissionHandler:
                 return self._approve("reject")
 
             option_id = await req.wait()
+            latest = self._context_resolver(session_id) if self._context_resolver else {}
+            if not isinstance(latest, dict) or any(latest.get(key) != context.get(key) for key in (
+                "owner", "odysseus_session_id", "workspace", "authority_workspace_id", "is_admin", "incognito",
+                "interaction_policy",
+            )):
+                return self._approve("reject")
+            latest_decision = review()
+            if latest_decision.action == "deny":
+                return self._approve("reject")
             if control:
                 # Only a plain allow-once counts, and it is recorded for the Host to consume once.
                 if option_id != "once" or incognito:
@@ -13078,7 +13220,7 @@ class PermissionHandler:
                         return self._approve("reject")
                 control_protocol.REGISTRY.grant(owner, session_id, control_digest)
                 return self._approve("once")
-            if (incognito or forced_ask) and option_id in {"chat", "workspace", "always"}:
+            if (incognito or decision.action == "ask" or latest_decision.action == "ask") and option_id in {"chat", "workspace", "always"}:
                 option_id = "once"
 
             if not incognito and option_id in {"chat", "workspace", "always"} and self._grant_store is not None:
@@ -13141,10 +13283,7 @@ class PermissionHandler:
         Returns True if the request was found and resolved, False otherwise.
         """
         req = self.pending_requests.get(request_id)
-        if req:
-            req.resolve(option_id)
-            return True
-        return False
+        return req is not None and req.resolve(option_id)
 
     def reject_scope(
         self,
@@ -13216,5 +13355,4 @@ class PermissionHandler:
             or int(projection.get("transcript_revision") or 0) != req.revision
         ):
             return False
-        req.resolve(option_id)
-        return True
+        return req.resolve(option_id)

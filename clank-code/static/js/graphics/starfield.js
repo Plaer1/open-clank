@@ -1,8 +1,8 @@
 // Coordinates are CSS pixels. The background owner handles clearing, scaling and time.
+import { backgroundRandom as random } from './backgrounds/shared.js';
 import { releaseCanvas } from './surfaceBudget.js';
 import { nativeEmojiSprite, releaseNativeSprites } from './drift-sprites.js';
 const TAU = 2 * Math.PI;
-const LEGACY_LIMIT = 240;
 const LIMIT = 720;
 const EMOJI = ['⭐', '✨', '🌟', '☄️', '💫', '🪐'];
 const ASCII = ['*', '+', 'x', '#', '.', 'o'];
@@ -102,22 +102,12 @@ function drawTunnel(ctx, time, span, aperture, colors, grid, opacity, previous, 
 }
 
 export function createStarfieldRenderer() {
-  let seed = 0xa09f4c27;
-  function random() {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  }
-  const makeStar = () => ({
+  // Choose each star's appearance once. Symmetric copies share the same glyph.
+  const stars = Array.from({length: LIMIT}, () => ({
     phase: random(), angle: random(), rate: .08 + random() * .09,
     length: .042 + random() * .105, ink: Math.floor(random() * 6),
-  });
-  const stars = Array.from({length: LEGACY_LIMIT}, makeStar);
-  // Draw times and positions are analytic so a suspended tab needs no simulation catch-up.
-  const depthSeed = stars.map(() => random());
-  while (stars.length < LIMIT) {
-    stars.push(makeStar());
-    depthSeed.push(random());
-  }
+    symbol: Math.floor(random() * ASCII.length), depth: random(),
+  }));
   const tipSizes = new Float32Array(LIMIT);
   const glyphs = new Uint8Array(LIMIT);
   const emojiSprites = new Map(), asciiSprites = new Map();
@@ -152,7 +142,7 @@ export function createStarfieldRenderer() {
     const aperture = hole ? scale * .075 : scale * .006;
     const diag = Math.hypot(Math.max(cx, width-cx), Math.max(cy, height-cy));
     const span = diag * 1.03 - aperture;
-    const baseCount = Math.min(LEGACY_LIMIT / 2, 60 + scale * .085 + intensity * 75);
+    const baseCount = Math.min(120, 60 + scale * .085 + intensity * 75);
     const rays = Math.max(1, Math.floor(baseCount * Math.min(6, settings.density ?? 2) / copies));
     const turn = twist * 2.1 + (settings.animateTwist ? .82 * Math.sin(time * .17) : 0);
     const flow = settings.animateNoise ? time * .23 : 0;
@@ -184,7 +174,7 @@ export function createStarfieldRenderer() {
         // outside the frustum; shifting a projected ray would move its focus.
         const incline = Math.abs(forward), near = 1 - .65*incline, far = 1 + .65*incline;
         const pace = star.rate * (star.rate > .125 ? 2.4 : 1.2);
-        const z0 = near + depthSeed[i] * (far-near), dz = forward * pace * .9;
+        const z0 = near + star.depth * (far-near), dz = forward * pace * .9;
         const unwrapped = z0 - near - time*dz;
         const z = near + wrap(unwrapped, far-near);
         const firstPass = unwrapped >= 0 && unwrapped < far-near;
@@ -267,7 +257,7 @@ export function createStarfieldRenderer() {
       const group = depth * inks + star.ink % inks;
       for (let k = 0; k < copies; k++) {
         tipSizes[visible] = Math.min(1, tipScale);
-        glyphs[visible] = i % ASCII.length;
+        glyphs[visible] = star.symbol;
         groupOf[visible++] = group;
       }
       buckets[group+1] += copies;

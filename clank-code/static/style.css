@@ -14458,19 +14458,39 @@ mark.doc-find-mark.current {
   color: var(--fg);
   opacity: 0.25;
 }
-/* CodeMirror paints its own translucent accent behind syntax-colored text. */
+/* Keep the selection anchored to the account palette, even in views that
+   replace --accent for buttons and links. */
 @media (forced-colors: none) {
-  ::selection {
-    background-color: color-mix(in srgb, var(--accent) 40%, var(--fg));
-    color: var(--bg);
+  body {
+    --selection-fill: var(--accent-selection, var(--accent));
+    --selection-ink: var(--bg);
+    --selection-code: color-mix(in srgb, var(--selection-fill) 36%, transparent);
   }
   @supports (color: contrast-color(red)) {
-    ::selection {
-      background-color: var(--accent);
-      color: contrast-color(var(--accent));
-    }
+    body { --selection-ink: contrast-color(var(--selection-fill)); }
   }
-  .cm-editor ::selection { color: inherit; }
+  body:is(.theme-clanker-light,.theme-clanker-dark) {
+    --selection-ink: var(--clanker-outline);
+  }
+  body::selection, body ::selection,
+  body :is(input, textarea, [contenteditable])::selection {
+    background-color: var(--selection-fill);
+    color: var(--selection-ink);
+  }
+  /* CodeMirror draws each range behind its syntax-colored text. */
+  body .cm-editor .cm-selectionLayer .cm-selectionBackground {
+    background-color: var(--selection-code) !important;
+  }
+  body .cm-editor .cm-content::selection,
+  body .cm-editor .cm-content ::selection {
+    color: inherit;
+    background-color: transparent !important;
+  }
+}
+@media (forced-colors: active) {
+  body .cm-editor .cm-selectionLayer .cm-selectionBackground {
+    background-color: Highlight !important;
+  }
 }
 
 /* ---- Selection indicator badge ---- */
@@ -16398,7 +16418,7 @@ span[id$="-logo"] svg:not([width]) {
   gap: 6px;
   margin-top: 8px;
 }
-.admin-add-form input {
+.admin-add-form input:not([type="checkbox"]) {
   flex: 1;
   min-width: 120px;
   padding: 5px 8px;
@@ -16411,7 +16431,11 @@ span[id$="-logo"] svg:not([width]) {
   font-family: inherit;
   font-size: 12px;
 }
-.admin-add-form input:focus { outline: none; border-color: var(--red); }
+.admin-add-form input:not([type="checkbox"]):focus { outline: none; border-color: var(--red); }
+.admin-add-form .admin-switch input:focus-visible + .admin-slider {
+  outline: 2px solid var(--accent, var(--red));
+  outline-offset: 2px;
+}
 .admin-switch-inline {
   display: flex;
   align-items: center;
@@ -17834,20 +17858,8 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   }
 }
 
-/* Mobile: only ONE scroll surface inside the cookbook modal. The
-   modal-content is the scroller. Everything inside (cookbook-body,
-   cookbook-group, all the inner lists/panels) gets overflow: visible
-   so touch-pan never gets trapped in a nested scroller.
-   Without this, three levels of overflow:auto + max-height combinations
-   produce dead-zone areas where swipes do nothing. */
+/* Keep navigation fixed. Only the selected Cookbook page scrolls. */
 @media (max-width: 768px) {
-  #cookbook-modal .modal-content {
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
-    touch-action: pan-y;
-  }
-  #cookbook-modal .cookbook-body,
   #cookbook-modal .cookbook-group,
   #cookbook-modal .cookbook-section-body,
   #cookbook-modal .hwfit-cached-list,
@@ -17870,12 +17882,6 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
     overflow-y: auto !important;
     overflow-x: hidden !important;
     overscroll-behavior: auto;  /* chain to the modal at the scroll boundary */
-  }
-  /* cookbook-body's flex:1 was needed when it owned scrolling — drop it
-     so the inner content drives modal-content's scroll height. */
-  #cookbook-modal .cookbook-body {
-    flex: 0 0 auto !important;
-    height: auto !important;
   }
   /* Launch tab's cached-list normally has `flex: 1 1 0; min-height: 0`
      (so it fills the modal on desktop). On mobile the parent now has
@@ -19490,15 +19496,51 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
 }
 #cookbook-modal .cookbook-body {
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
 }
+.cookbook-layout {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.cookbook-pages {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  scrollbar-width: thin;
+}
+.cookbook-pages > .cookbook-group + .cookbook-group:not(.hidden) { margin-block-start: 8px; }
+.cookbook-mobile-nav { display:none; }
+.cookbook-narrow .cookbook-mobile-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.cookbook-navigation-toggle { min-inline-size: 40px; min-block-size: 40px; }
+.cookbook-narrow .cookbook-pages :is(input, select, textarea, button) {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+}
+.cookbook-narrow .cookbook-pages :is(label, h2, p, button) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.cookbook-narrow .cookbook-pages .memory-toolbar { flex-wrap: wrap; }
+.cookbook-narrow .cookbook-pages { padding: 8px; }
 #cookbook-modal .cookbook-group {
   min-height: 0;
 }
 #cookbook-modal .cookbook-group > .admin-card {
   min-height: 0;
-  /* Let .cookbook-body be the SINGLE scroll surface. Nesting another
+  /* Let .cookbook-pages be the SINGLE scroll surface. Nesting another
      overflow:auto here trapped the wheel inside the cached-list when a
      serve panel expanded — the page couldn't scroll past the panel's
      bottom (Launch button got hidden). */
@@ -19507,14 +19549,14 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
 #cookbook-modal .cookbook-section-body {
   min-height: 0;
 }
-.cookbook-body::-webkit-scrollbar {
+.cookbook-pages::-webkit-scrollbar {
   width: 4px;
 }
-.cookbook-body::-webkit-scrollbar-thumb {
+.cookbook-pages::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--fg) 15%, transparent);
   border-radius: calc(4px * var(--theme-radius-scale, 1));
 }
-.cookbook-body::-webkit-scrollbar-track {
+.cookbook-pages::-webkit-scrollbar-track {
   background: transparent;
   padding: 4px 0;
 }
@@ -21842,17 +21884,51 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
 }
 .cookbook-extra-label { grid-column: 1 / -1; }
 
-/* Tabs — match library tabs */
 .cookbook-tabs {
   display: flex;
-  gap: 0;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 8px;
+  flex-direction: column;
+  flex: 0 0 auto;
+  inline-size: clamp(9rem, 21%, 13rem);
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: color-mix(in srgb, var(--fg) 2%, var(--bg));
+  padding: 8px;
+  gap: 4px;
+  border-inline-end: 1px solid var(--border);
 }
+.cookbook-tabs[hidden], .cookbook-mobile-nav[hidden] { display:none; }
+.cookbook-tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  appearance: none;
+  padding: 10px 8px;
+  gap: 8px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  border: 1px solid transparent;
+  border-radius: calc(5px * var(--theme-radius-scale, 1));
+  cursor: pointer;
+}
+.cookbook-tab svg { flex: none; }
+.cookbook-label { white-space: normal; overflow-wrap: anywhere; }
+.cookbook-task-badges { margin-inline-start: auto; }
+.cookbook-tab:hover { background: color-mix(in srgb, var(--fg) 9%, transparent); }
+.cookbook-tab.active {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--accent, var(--red)) 16%, var(--bg));
+  border-color: var(--accent, var(--red));
+}
+.cookbook-tabs.settings-drawer-open .cookbook-tab { min-block-size: 44px; }
+.cookbook-tab:focus-visible { outline: 2px solid var(--accent, var(--red)); }
 /* Mobile: every modal tab strip should swipe horizontally instead of wrapping
    or getting cut off. Hide the scrollbar (still pannable via touch / drag). */
 @media (max-width: 768px) {
-  .cookbook-tabs,
   .memory-tabs,
   .admin-tabs,
   .lib-tabs,
@@ -21864,14 +21940,12 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
     overscroll-behavior-x: contain;
     scrollbar-width: none;
   }
-  .cookbook-tabs::-webkit-scrollbar,
   .memory-tabs::-webkit-scrollbar,
   .admin-tabs::-webkit-scrollbar,
   .lib-tabs::-webkit-scrollbar,
   .preset-tabs::-webkit-scrollbar {
     display: none;
   }
-  .cookbook-tabs > *,
   .memory-tabs > *,
   .admin-tabs > *,
   .lib-tabs > *,
@@ -21879,44 +21953,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
     flex-shrink: 0;
   }
 }
-.cookbook-tab {
-  /* `background: none` isn't enough on Windows — Chrome/Edge fall back to the
-     OS native button background (dark gray / black under dark mode) when
-     no explicit color + appearance reset is applied. Force transparent +
-     appearance:none so the tab inherits the modal's panel color. */
-  appearance: none;
-  -webkit-appearance: none;
-  background: transparent;
-  background-color: transparent;
-  padding: 6px 14px;
-  font-size: 12px;
-  font-family: inherit;
-  color: var(--fg-muted);
-  border: none;
-  border-bottom: 2px solid transparent;
-  cursor: pointer;
-  transition: color 0.1s, border-color 0.1s;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.cookbook-tab:hover {
-  color: var(--fg);
-}
-.cookbook-tab.active {
-  color: var(--accent, var(--red));
-  border-bottom-color: var(--accent, var(--red));
-}
-/* Mobile: hide tab icons so labels don't wrap to a new row */
 @media (max-width: 640px) {
-  .cookbook-tab svg {
-    display: none;
-  }
-  .cookbook-tab {
-    padding: 6px 10px;
-    font-size: 13px;
-  }
   /* Mobile cookbook text: matched to the calendar/library modals so
      cookbook doesn't read noticeably larger than the rest of the app.
      Inputs stay at 16px specifically — anything smaller triggers iOS
@@ -23607,9 +23644,11 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
 
 /* ===== Settings Modal Layout ===== */
 .settings-modal-content {
-  width: min(720px, 92vw);
+  width: min(1120px, 92vw);
   max-height: 85vh;
   padding: 0;
+  display: flex;
+  flex-direction: column;
   container-type: inline-size;
   container-name: settings-modal;
 }
@@ -23637,8 +23676,8 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
 
 .settings-layout {
   display: flex;
-  min-height: 400px;
-  max-height: calc(85vh - 60px);
+  min-height: min(400px, 50dvh);
+  max-height: calc(85vh - 105px);
 }
 
 .settings-modal-content[style*="height"],
@@ -23687,19 +23726,6 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   outline: none;
 }
 .settings-finder:focus { border-color: var(--accent, var(--red)); }
-.settings-nav-item.settings-finder-hidden { display: none; }
-.settings-sidebar-label.settings-finder-hidden,
-.settings-sidebar-divider.settings-finder-hidden { display: none; }
-
-.settings-sidebar-divider { height: 1px; background: var(--border); margin: 8px 12px; }
-.settings-sidebar-label {
-  font-size: 9px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  opacity: 0.35;
-  padding: 4px 12px 2px;
-}
 .settings-nav-item {
   display: flex;
   align-items: center;
@@ -23715,10 +23741,6 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   border-radius: calc(6px * var(--theme-radius-scale, 1));
   transition: all 0.1s;
   text-align: start;
-  white-space: nowrap;
-}
-
-.settings-nav-item[data-settings-tab="services"] span {
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -23867,59 +23889,151 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
 .settings-appearance-panel > .admin-card:nth-of-type(3) { order: 2; }
 .settings-appearance-panel > .admin-card:nth-of-type(n+4) { order: 4; }
 
-/* Mobile: stack tabs on top */
-@media (max-width: 600px) {
-  .settings-layout {
-    flex-direction: column;
-  }
-  .settings-sidebar {
-    width: auto;
-    flex-direction: row;
-    border-inline-end: none;
-    border-bottom: 1px solid var(--border);
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 6px;
-  }
-  .settings-nav-item {
-    padding: 6px 10px;
-    font-size: 11px;
-  }
+.settings-categories,
+.settings-panels {
+  min-inline-size: 0;
+  min-block-size: 0;
+  flex: 1 1 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
 }
 
-/* Snapped/narrow Settings window: move the tab rail to the top. Viewport media
-   alone misses desktop right-half snapping, where the modal is narrow but the
-   browser window is not. */
+.settings-modal-content [hidden] { display: none !important; }
+
+.settings-toolbar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-block-end: 1px solid var(--border);
+}
+
+.settings-toolbar .settings-finder {
+  flex: 1 1 11ch;
+  min-inline-size: 0;
+  width: auto;
+  margin: 0;
+}
+
+.settings-toolbar button { max-inline-size: 100%; white-space: normal; }
+.settings-view-toggle { overflow-wrap: anywhere; }
+
+.settings-search-results {
+  position: absolute;
+  z-index: 4;
+  inset-inline: 12px;
+  inset-block-start: 100%;
+  max-block-size: min(48dvh, 24rem);
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: calc(6px * var(--theme-radius-scale, 1));
+  background: var(--bg);
+  box-shadow: 0 6px 18px #0005;
+}
+
+.settings-nav-group:not(:first-of-type) {
+  margin-block-start: 6px;
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--border);
+}
+
+.settings-nav-group h2,
+.settings-categories h2 {
+  color: var(--fg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.settings-nav-group h2 {
+  font-size: 11px;
+  margin: 6px 10px;
+  opacity: .8;
+}
+
+.settings-categories {
+  padding: 16px 20px;
+}
+
+.settings-categories h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.settings-categories section + section {
+  margin-block-start: 14px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--border);
+}
+
+.settings-tiles {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container settings-modal (min-width: 1000px) {
+  .settings-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.settings-tile {
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: calc(6px * var(--theme-radius-scale, 1));
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
+}
+
+.settings-sidebar .settings-nav-item,
+.settings-search-results .settings-nav-item,
+.settings-tile .settings-nav-item { inline-size: 100%; }
+
+.settings-tile .settings-nav-item { padding-block: 5px; }
+
+.settings-tile .settings-nav-item:first-child {
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.settings-tile .settings-nav-item:not(:first-child) { padding-inline-start: 32px; }
+
+.settings-nav-item:focus-visible,
+.settings-toolbar button:focus-visible,
+.cookbook-navigation-toggle:focus-visible { outline: 2px solid var(--accent, var(--red)); outline-offset: -2px; }
+
+.settings-layout { position: relative; }
+
+.settings-drawer-backdrop {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  background: #0007;
+}
+
+.settings-sidebar.settings-drawer-open,
+.cookbook-tabs.settings-drawer-open {
+  position: absolute;
+  z-index: 6;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: min(84%, 18rem);
+  background: var(--bg);
+}
+
+.settings-sidebar { overflow-x: hidden; }
+
+.settings-panels :is(fieldset, .settings-col, .settings-row, .admin-card, label) { min-inline-size: 0; }
+.settings-panels .settings-row { flex-wrap: wrap; }
+.settings-panels .settings-row > * { min-inline-size: 0; max-inline-size: 100%; }
+.settings-panels :is(input, select, textarea, button) { box-sizing: border-box; max-inline-size: 100%; }
+.settings-panels :is(button, .settings-label) { white-space: normal; overflow-wrap: anywhere; }
+.settings-panels [data-work-import] label { overflow-wrap: anywhere; }
+.settings-panels [data-work-import] [data-items] { margin-block: 8px; }
+
 @container settings-modal (max-width: 620px) {
-  .settings-layout {
-    flex-direction: column;
-  }
-  .settings-sidebar {
-    width: auto;
-    max-height: none;
-    flex-direction: row;
-    border-inline-end: none;
-    border-bottom: 1px solid var(--border);
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 6px;
-    scrollbar-width: none;
-  }
-  .settings-sidebar::-webkit-scrollbar {
-    display: none;
-  }
-  .settings-sidebar-divider,
-  .settings-sidebar-label {
-    display: none;
-  }
-  .settings-nav-item {
-    flex: 0 0 auto;
-    padding: 6px 10px;
-    font-size: 11px;
-  }
-  .settings-panels {
-    padding: 12px 14px;
-  }
+  .settings-panels { padding: 12px; }
 }
 
 /* File access Settings keeps each policy record and its controls together. */
@@ -40699,6 +40813,25 @@ body.theme-frosted .modal {
   background: color-mix(in srgb, var(--accent, var(--red)) 10%, var(--panel));
 }
 .ask-user-option:disabled { cursor: default; }
+.permission-detail,
+.permission-status {
+  margin: 0 0 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.permission-detail > summary { cursor: pointer; }
+.permission-status { margin: 8px 0 0; }
+.permission-status:empty { margin: 0; }
+.ask-user-option.permission-elevation {
+  background: #a62424;
+  border-color: #a62424;
+  color: #fff;
+}
+.ask-user-option.permission-elevation:hover:not(:disabled) {
+  background: #861d1d;
+  border-color: #861d1d;
+}
 .ask-user-option-label,
 .ask-user-option-desc {
   display: block;
@@ -44177,6 +44310,11 @@ body.theme-clanker-light .agent-tool-output pre {
   font-size: 11px;
 }
 .provider-control-model-copy .admin-toggle-sub { font-size: 9px; }
+.provider-control-shared-model .admin-switch { margin-left: auto; }
+.provider-control-shared-model .admin-switch input:focus-visible + .admin-slider {
+  outline: 2px solid var(--accent, var(--red));
+  outline-offset: 2px;
+}
 .provider-control-model-share {
   position: relative;
   flex: 0 0 auto;
@@ -45486,7 +45624,6 @@ body.theme-clanker-dark input[type="range"]::-moz-range-thumb {
 }
 body.theme-clanker-dark input[type="range"]:focus-visible { outline: 2px solid var(--clanker-sky); outline-offset: 2px; }
 body.theme-clanker-light :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--clanker-cobalt); }
-body.theme-clanker-light ::selection { background: var(--clanker-gold); color: var(--clanker-outline); }
 
 /* Orb: every view sits on the same warm paper, including an empty or loading one. */
 body.theme-clanker-light .copal-notes-window .copal-view { background-color: var(--orb-paper); }

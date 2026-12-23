@@ -6,6 +6,7 @@ export function mountWelcomeOutline(panel) {
 
   function draw() {
     frame = 0;
+    if (panel.classList.contains('hidden')) return;
     const bounds = panel.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
     const scaleX = panel.offsetWidth / bounds.width;

@@ -12,6 +12,37 @@ _TEXT_LIMIT = 2 * 1024 * 1024
 _MAX_RECORDS = 10_000
 
 
+def driver_message(event):
+    """Use only public driver fields, including when replaying a terminal event."""
+    message = event.get("safe_message")
+    code = event.get("code")
+    if not isinstance(message, str) or not message.strip() or message == "driver turn failed":
+        if isinstance(code, str) and code.isascii() and 0 < len(code) <= 96 and code.replace("_", "").isalnum():
+            return f"The agent stopped ({code}). The runtime supplied no further details."
+        return "The runtime ended this turn without a reason. Check the saved chat before sending again."
+    message = message.strip()[:2048]
+    if message.startswith("Provider returned HTTP "):
+        status = message.removeprefix("Provider returned HTTP ")
+        advice = {
+            "400": "The provider rejected the request. Check the selected model and its tool support.",
+            "402": "Check the provider account’s credits and billing.",
+            "403": "Check this provider account’s access to the selected model.",
+            "404": "Check the provider address and model ID.",
+            "413": "Reduce the attachments or compact this chat before retrying.",
+            "429": "Check the provider’s rate limit and quota before retrying.",
+        }.get(status)
+        if status.isdigit() and len(status) == 3 and status.startswith("5"):
+            advice = "The provider or gateway failed. Check its status before retrying."
+        if advice:
+            return f"{message}. {advice}"
+    return {
+        "Provider request failed": "The provider request failed without an HTTP status. Check the connection and endpoint.",
+        "MiMo could not complete the turn": "The agent runtime stopped without a specific cause. Check the last tool result before retrying (turn_execution_failed).",
+        "Provider authentication failed": "Provider authentication failed. Check the connection’s key or sign in again.",
+        "Provider context limit exceeded": "This chat exceeded the model’s context limit. Compact the chat or start a new one.",
+    }.get(message, message)
+
+
 def _rows(db, session_id, owner, root):
     from core.database import BrowserTurnReceipt, ChatMessage, Session
 
@@ -80,6 +111,32 @@ def bind(session_id, owner, root, identity, session, epoch, after):
     })
 
 
+def settle_browser_stop_before_dispatch(session_id, owner, root, *, marker, current):
+    """Settle a cancelled host turn that never crossed native dispatch."""
+    from core.database import SessionLocal
+
+    with SessionLocal() as db:
+        db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+        chat, receipt, digest = _rows(db, session_id, owner, root)
+        if chat is None or receipt.marker != marker or not current():
+            return False
+        state = dict(chat.mimo_state or {})
+        turn = ((state.get("native_text_v1") or {}).get("turns") or {}).get(root)
+        records = dict(state.get(_STATE_KEY) or {})
+        record = records.get(root)
+        if (turn not in (None, {"state": "claimed"}) or not isinstance(record, dict)
+                or record.get("status") or record.get("binding") or record.get("checkpoint")
+                or record.get("marker") != marker or record.get("root_digest") != digest
+                or record.get("workspace") != str(chat.workspace_id or "")):
+            return False
+        records[root] = {**record, "status": "stopped", "assistant_id": None,
+                         "stopped_before_dispatch": True}
+        state[_STATE_KEY] = records
+        chat.mimo_state = state
+        db.commit()
+    return True
+
+
 def get(session_id, owner, root):
     from core.database import SessionLocal
 
@@ -131,8 +188,11 @@ def is_tracked(session_id, owner, root):
         return chat is not None and root in ((chat.mimo_state or {}).get(_STATE_KEY) or {})
 
 
-def checkpoint(session_id, owner, root, status, reply):
-    return _update(session_id, owner, root, {"checkpoint": {"status": status, "reply": reply}})
+def checkpoint(session_id, owner, root, status, reply, error=None):
+    terminal = {"status": status, "reply": reply}
+    if status == "error" and error:
+        terminal["error"] = error
+    return _update(session_id, owner, root, {"checkpoint": terminal})
 
 
 @dataclass(frozen=True)
@@ -225,7 +285,21 @@ class TerminalText:
                 self.valid = False
                 return None
             status = {"run_completed": "done", "run_cancelled": "stopped", "error_upsert": "error"}[op]
-            return status, "".join(self.fragments)
+            error = None
+            if status == "error":
+                # Only driver-approved display fields survive replay. Never persist raw diagnostics.
+                event = json.loads(raw)
+                if not isinstance(event, dict):
+                    self.valid = False
+                    return None
+                detail = driver_message(event)
+                code = event.get("code")
+                error = {"phase": "driver", "retryable": event.get("retryable") is True}
+                if isinstance(detail, str) and detail.strip() and detail != "driver turn failed":
+                    error["error"] = detail.strip()[:2048]
+                if isinstance(code, str) and code.isascii() and 0 < len(code) <= 96 and code.replace("_", "").isalnum():
+                    error["code"] = code
+            return status, "".join(self.fragments), error
         return None
 
 
@@ -234,19 +308,19 @@ async def passive_status(supervisor, session_id, owner, root, record, *, current
     from contextlib import aclosing
 
     if not record.get("binding"):
-        return "unknown", ""
+        return "unknown", "", None
     identity_for = getattr(supervisor, "_identity", None)
     identity = identity_for(owner) if callable(identity_for) else None
     if not current() or identity != {
         "subject_id": record["account"], "username": owner, "auth_generation": record["auth_generation"],
     }:
-        return "unknown", ""
+        return "unknown", "", None
     try:
         from google.protobuf.message import DecodeError
         from grpc import RpcError
         from src.openclank.generated.openclank_agent_supervisor_v1_pb2 import SessionBinding
     except ImportError:
-        return "unknown", ""
+        return "unknown", "", None
 
     transcript = TerminalText(root)
     seen = False
@@ -254,7 +328,7 @@ async def passive_status(supervisor, session_id, owner, root, record, *, current
         session = SessionBinding.FromString(bytes.fromhex(record["binding"]))
         epoch = bytes.fromhex(record["epoch"])
         if session.session_id != session_id or session.workspace_id != record["workspace"]:
-            return "unknown", ""
+            return "unknown", "", None
         cursor = record["after"]
         async with asyncio.timeout(3), aclosing(supervisor.client.attach_semantic(
             **identity, session=session, semantic_epoch=epoch, since_seq=cursor, grade="delta",
@@ -268,11 +342,11 @@ async def passive_status(supervisor, session_id, owner, root, record, *, current
                     or item["runtime_generation"] != session.runtime.generation
                     or item["semantic_epoch"] != epoch
                 ):
-                    return "unknown", ""
+                    return "unknown", "", None
                 cursor += 1
                 belongs = item["turn_id"] == root
                 if belongs != (item["run_id"] == root):
-                    return "unknown", ""
+                    return "unknown", "", None
                 if not belongs:
                     continue
                 seen = True
@@ -288,9 +362,9 @@ async def passive_status(supervisor, session_id, owner, root, record, *, current
                         )
                     except (KeyError, SQLAlchemyError, ValueError):
                         pass  # A failed evidence publication preserves the unknown receipt.
-                    return terminal if current() else ("unknown", "")
+                    return terminal if current() else ("unknown", "", None)
                 if not transcript.valid:
-                    return "unknown", ""
+                    return "unknown", "", None
     except (AttributeError, DecodeError, KeyError, OSError, RpcError, RuntimeError, TypeError, ValueError):
-        return "unknown", ""
-    return ("pending" if seen else "unknown"), ""
+        return "unknown", "", None
+    return ("pending" if seen else "unknown"), "", None

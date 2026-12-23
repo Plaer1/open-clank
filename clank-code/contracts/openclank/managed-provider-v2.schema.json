@@ -11368,6 +11368,15 @@
         "committed"
       ],
       "properties": {
+        "retryBlock": {
+          "type": "object",
+          "required": ["reason", "waitMs"],
+          "properties": {
+            "reason": { "enum": ["cooldown", "recovery_in_flight", "retry_budget", "stale_admission", "unconfirmed"] },
+            "waitMs": { "type": "integer", "minimum": 0, "maximum": 2592000000 }
+          },
+          "additionalProperties": false
+        },
         "crossModelAttempt": {
           "type": "object",
           "required": [
@@ -11488,6 +11497,7 @@
           "enum": [
             "round_robin",
             "preferred",
+            "pinned",
             "inherited",
             "failover",
             "keyless"
@@ -11618,6 +11628,7 @@
                 "enum": [
                   "round_robin",
                   "preferred",
+                  "pinned",
                   "inherited",
                   "failover"
                 ]

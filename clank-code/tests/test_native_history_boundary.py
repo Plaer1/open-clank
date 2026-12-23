@@ -60,6 +60,36 @@ def test_native_first_open_requires_no_unbound_history(tmp_path, monkeypatch, hi
     assert native_turn_state(**active, binding=binding, turn_id="root_next") == 2
 
 
+def test_stop_before_native_dispatch_preserves_user_and_allows_successor(tmp_path, monkeypatch):
+    from src.openclank import native_browser_recovery as recovery
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'history.db'}")
+    database.Base.metadata.create_all(engine)
+    sessions = sessionmaker(bind=engine)
+    monkeypatch.setattr(database, "SessionLocal", sessions)
+    root, marker = "root_previous", "original-marker"
+    with sessions() as db:
+        db.add(database.Session(id="chat", owner="alice", name="Chat", endpoint_url="", model="fixture"))
+        db.flush()
+        db.add(database.ChatMessage(id=root, session_id="chat", role="user", content="stopped",
+                                    meta_data=json.dumps({"root_operation_id": root, "client_turn_id": marker})))
+        db.add(database.BrowserTurnReceipt(session_id="chat", marker=marker, root_id=root, request_hash="fixture"))
+        db.commit()
+    assert recovery.claim("chat", "alice", root, account="alice-account")
+    binding = {"workspace_id": "", "workspace_directory": str(tmp_path), "engine_session_id": "ses_native"}
+    assert native_turn_state(owner="alice", session_id="chat", binding=binding, turn_id=root) == 1
+    next_turn = dict(owner="alice", session_id="chat", current_turn_id="root_next")
+    assert not native_history_eligible(**next_turn)
+    assert not recovery.settle_browser_stop_before_dispatch("chat", "alice", root, marker="wrong", current=lambda: True)
+    assert not recovery.settle_browser_stop_before_dispatch("chat", "alice", root, marker=marker, current=lambda: False)
+    assert recovery.settle_browser_stop_before_dispatch("chat", "alice", root, marker=marker, current=lambda: True)
+    assert recovery.get("chat", "alice", root)["status"] == "stopped"
+    assert native_history_eligible(**next_turn)
+    assert native_turn_state(**next_turn, binding=binding, turn_id="root_next") == 2
+    with sessions() as db:
+        assert db.get(database.ChatMessage, root).content == "stopped"
+
+
 @pytest.mark.asyncio
 async def test_native_reopen_requests_restore_only_after_prior_turn(monkeypatch):
     from src.openclank import rust_supervisor_adapter

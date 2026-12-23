@@ -1,1 +1,0 @@
-Compare the imported box with your source. Its sides should still have the 2:1:1 ratio, the marked face should remain distinct, and the quarter-turn should take one second. Record the actual object and animation names you found after the up-axis conversion.

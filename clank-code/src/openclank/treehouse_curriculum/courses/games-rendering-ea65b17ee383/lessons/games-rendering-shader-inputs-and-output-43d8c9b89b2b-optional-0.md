@@ -1,1 +1,0 @@
-From left to right the levels are 0.1, 0.25, and 0.4. UV.x changes with position. Strength stays at 0.5 across the rectangle.

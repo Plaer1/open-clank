@@ -17,9 +17,12 @@ TEXT_MAX = 256
 BUTTONS = ("left", "right", "middle")
 INPUT_ACTIONS = ("begin", "click", "move", "key", "type", "hotkey", "scroll", "drag", "paste")  # pixel/portal path (control helper)
 PIXEL_ACTIONS = tuple(a for a in INPUT_ACTIONS if a != "begin")     # each names the observation (capture) it was planned from
-ELEMENT_ACTIONS = ("click_element", "secondary", "set_value", "type_element", "select_text")      # accessibility path (a11y helper)
+ELEMENT_ACTIONS = ("click_element", "secondary", "set_value", "type_element", "select_text", "set_checkbox")
+SEQUENCE_ACTIONS = ("begin_checkbox_sequence", "advance_checkbox_sequence")
+CHECKBOX_SEQUENCE_MAX = 4
+CHECKBOX_SEQUENCE_TTL_S = 120
 FILE_ACTIONS = ("open_resource", "hand_over_file")                  # chosen Files resources only, never a raw path
-ACTIONS = INPUT_ACTIONS + ELEMENT_ACTIONS + FILE_ACTIONS
+ACTIONS = INPUT_ACTIONS + ELEMENT_ACTIONS + FILE_ACTIONS + SEQUENCE_ACTIONS
 INSPECT_ACTIONS = ("handshake", "list_apps", "list_windows", "app_state")
 DIRECTIONS = ("up", "down", "left", "right")
 SCROLL_MAX = 20
@@ -203,6 +206,9 @@ _FIELDS = {"begin": {"action"}, "click": {"action", "x", "y", "frame"} | _PX, "m
            "click_element": {"action", "snapshot_id", "element", "target"}, "secondary": {"action", "snapshot_id", "element", "target", "action_name"},
            "set_value": {"action", "snapshot_id", "element", "target", "value"}, "type_element": {"action", "snapshot_id", "element", "target", "text"},
            "select_text": {"action", "snapshot_id", "element", "target", "start", "end"},
+           "set_checkbox": {"action", "snapshot_id", "element", "target", "checked"},
+           "begin_checkbox_sequence": {"action", "steps"},
+           "advance_checkbox_sequence": {"action", "sequence_id", "step_number", "steps"},
            "open_resource": {"action", "resource_ref", "app_id"}, "hand_over_file": {"action", "resource_ref", "direction"}}
 
 
@@ -215,6 +221,23 @@ def parse_call(args: Any) -> dict:
     optional = ({"button"} if act == "click" else {"clipboard"} if act in ("begin", "paste") else {"expected_revision", "snapshot_id", "element", "target"} if act == "hand_over_file" else set())
     if req - set(args) or set(args) - req - optional:
         raise ProtocolError("invalid_request")
+    if act in SEQUENCE_ACTIONS:
+        items = args["steps"]
+        if type(items) is not list or not 1 <= len(items) <= CHECKBOX_SEQUENCE_MAX:
+            raise ProtocolError("invalid_request")
+        if any(type(item) is not dict or "action" in item for item in items):
+            raise ProtocolError("invalid_request")
+        if act == "advance_checkbox_sequence":
+            if (len(items) != 1 or type(args["sequence_id"]) is not str or not _SNAP.fullmatch(args["sequence_id"])
+                    or not _int(args["step_number"]) or not 2 <= args["step_number"] <= CHECKBOX_SEQUENCE_MAX):
+                raise ProtocolError("invalid_request")
+        elif len(items) < 2:
+            raise ProtocolError("invalid_request")
+        steps = [parse_call({**item, "action": "set_checkbox"}) for item in items]
+        if (len({step["snapshot_id"] for step in steps}) != 1
+                or len({step["element"] for step in steps}) != len(steps)):
+            raise ProtocolError("invalid_request")
+        return {**args, "steps": steps}
     if act in ("begin", "paste") and "clipboard" in args and args["clipboard"] != "replace":
         raise ProtocolError("invalid_request")
     if act in PIXEL_ACTIONS and (type(args.get("observation")) is not str or not _OBS.fullmatch(args["observation"])):
@@ -267,6 +290,10 @@ def parse_call(args: Any) -> dict:
             out["action_name"] = args["action_name"]
         elif act == "set_value":
             out["value"] = check_value(args["value"])
+        elif act == "set_checkbox":
+            if type(args["checked"]) is not bool:
+                raise ProtocolError("invalid_request")
+            out["checked"] = args["checked"]
         elif act == "type_element":
             out["text"] = check_value(args["text"])
         elif act == "select_text":
@@ -314,10 +341,12 @@ def a11y_request_line(call: Mapping[str, Any]) -> bytes:
         if "window_index" in call:
             body["window_index"] = call["window_index"]
         return _line(body)
-    kind = {"click_element": "click", "secondary": "secondary", "set_value": "set_value", "type_element": "type", "select_text": "select_text"}[a]
+    kind = {"click_element": "click", "secondary": "secondary", "set_value": "set_value", "type_element": "type", "select_text": "select_text", "set_checkbox": "set_checkbox"}[a]
     body = {"v": 1, "op": "act", "snapshot_id": call["snapshot_id"], "element": call["element"], "action": kind}
     if a == "secondary":
         body["name"] = call["action_name"]
+    elif a == "set_checkbox":
+        body["checked"] = call["checked"]
     elif a in ("set_value", "type_element"):
         body["text"] = call["value"] if a == "set_value" else call["text"]
     elif a == "select_text":
@@ -341,9 +370,19 @@ def parse_a11y_reply(line: bytes, expect: str) -> dict:
         return bad
     if r["ok"] is False:
         allowed = A11Y_ERRORS | ({"outcome_unknown"} if expect == "chooser" else set())
-        return {"ok": False, "code": r["code"]} if set(r) == {"ok", "code"} and r["code"] in allowed else bad
+        if expect == "checkbox":
+            allowed |= {"checkbox_state_unreadable"}
+        return {"ok": False, "code": r["code"]} if set(r) == {"ok", "code"} and type(r["code"]) is str and r["code"] in allowed else bad
     if expect == "chooser":
         return r if r == {"ok": True, "outcome": "entered"} else bad
+    if expect == "checkbox":
+        if set(r) != {"ok", "outcome", "dispatch", "verified"} or r["outcome"] != "checkbox_state":
+            return bad
+        if r["dispatch"] == "none":
+            return r if r["verified"] is True else bad
+        if r["dispatch"] == "once" and (type(r["verified"]) is bool or r["verified"] == "unknown"):
+            return r
+        return bad
     good = ((expect == "handshake" and r.get("accessibility") == "ready" and type(r.get("limits")) is dict)
             or (expect == "apps" and type(r.get("apps")) is list)
             or (expect == "windows" and type(r.get("windows")) is list)
@@ -423,6 +462,14 @@ def approval_summary(call: Mapping[str, Any]) -> str:
         return f"Hand a file over ({call['direction']}) through a file dialog: not supported yet"
     if a == "click_element":
         return "Click " + _what(call["target"])
+    if a == "set_checkbox":
+        state = "checked" if call["checked"] else "unchecked"
+        return f"Set and verify {_what(call['target'])} as {state}. Reads this checkbox before and after the action."
+    if a == "begin_checkbox_sequence":
+        steps = "\n".join(f"{n}. {approval_summary(step)}" for n, step in enumerate(call["steps"], 1))
+        return "Approve step 1 only. Later steps need separate approval.\n" + steps
+    if a == "advance_checkbox_sequence":
+        return f"Approve sequence step {call['step_number']} only. " + approval_summary(call["steps"][0])
     if a == "secondary":
         return f"Run '{call['action_name']}' on " + _what(call["target"])
     if a == "set_value":
@@ -575,6 +622,20 @@ class ApprovalRegistry:
         self._ttl, self._cap = ttl, per_session
         self._lock = threading.Lock()
         self._rows: dict[tuple[str, str], list[tuple[str, float]]] = {}
+        self._sequence_attempts: dict[tuple[str, str, str, int], float] = {}
+
+    def claim_sequence_step(self, owner: str, session_id: str, call: Mapping[str, Any]) -> bool:
+        """Reserve the exact sequence position when permission opens, even when no tool call follows."""
+        if call["action"] != "advance_checkbox_sequence":
+            return True
+        key = (owner, session_id, call["sequence_id"], call["step_number"])
+        now = time.monotonic()
+        with self._lock:
+            self._sequence_attempts = {k: expires for k, expires in self._sequence_attempts.items() if expires > now}
+            if key in self._sequence_attempts or len(self._sequence_attempts) >= 256:
+                return False
+            self._sequence_attempts[key] = now + CHECKBOX_SEQUENCE_TTL_S
+            return True
 
     def grant(self, owner: str, session_id: str, digest: str, now: Optional[float] = None) -> None:
         now = time.monotonic() if now is None else now

@@ -1,0 +1,1056 @@
+--- a/apps/photocraft-web/src/web.rs
++++ b/apps/photocraft-web/src/web.rs
+@@ -13,5 +13,30 @@
+ use photocraft_ui_egui::theme::AppTheme;
+ use photocraft_ui_egui::{FileDialogAnswer, FileDialogRequest, PhotocraftApp, Services};
+-use wasm_bindgen::JsCast as _;
++use wasm_bindgen::{JsCast as _, prelude::wasm_bindgen};
++
++#[wasm_bindgen]
++extern "C" {
++    fn orbImageColors() -> Vec<u32>;
++    fn orbImageManual();
++    fn orbImageState(dirty: bool, documents: usize);
++}
++
++// The embedded window owns this listener for its lifetime. Wake an otherwise idle editor
++// on a host theme change without polling the DOM on every pointer or paint event.
++fn watch_palette(ctx: &egui::Context) -> Rc<Cell<bool>> {
++    let pending = Rc::new(Cell::new(false));
++    let flag = pending.clone();
++    let repaint = ctx.clone();
++    let listener = wasm_bindgen::closure::Closure::<dyn FnMut()>::new(move || {
++        flag.set(true);
++        repaint.request_repaint();
++    });
++    if let Some(window) = web_sys::window()
++        && window.add_event_listener_with_callback("orb-palette", listener.as_ref().unchecked_ref()).is_ok()
++    {
++        listener.forget();
++    }
++    pending
++}
+
+ use crate::preset_bridge::{ActionRecovery, SaveWarning};
+@@ -101,5 +126,6 @@
+                 options,
+                 Box::new(move |cc| {
+-                    PhotocraftApp::setup_context(&cc.egui_ctx, AppTheme::pro());
++                    let palette = AppTheme::orb(&orbImageColors());
++                    PhotocraftApp::setup_context(&cc.egui_ctx, palette.clone());
+                     let inbox: Inbox = Arc::default();
+                     let place_inbox: PlaceInbox = Arc::default();
+@@ -111,4 +137,12 @@
+                     let drag = listen_drag(&pen_target);
+                     let mut services = services(inbox.clone(), place_inbox.clone(), drag_pos_service(pen_target.clone(), drag));
++                    services.open_url = Some(Box::new(|url| {
++                        if url == "orb:image-manual" {
++                            orbImageManual();
++                            Ok(())
++                        } else {
++                            Err("Use browser".into())
++                        }
++                    }));
+                     let clipboard = type_clipboard::Browser::listen();
+                     let pasted = clipboard.pasted.clone();
+@@ -128,5 +162,5 @@
+                     }
+                     listen_pen(&pen_target, app.stylus.feed.clone());
+-                    app.set_theme(&cc.egui_ctx, AppTheme::pro());
++                    app.set_theme(&cc.egui_ctx, palette);
+                     if let Some(rs) = cc.wgpu_render_state.clone()
+                         && !force_cpu
+@@ -138,4 +172,6 @@
+                     guard_unload(unsaved.clone());
+                     Ok(Box::new(WebShell {
++                        palette_changed: watch_palette(&cc.egui_ctx),
++                        last_state: None,
+                         pasted,
+                         app,
+@@ -158,5 +194,9 @@
+             match result {
+                 Ok(()) => el.remove(),
+-                Err(e) => el.set_inner_html(&format!("<p>PhotoCraft failed to start: {e:?}</p><p>A browser with WebGPU or WebGL2 is required.</p>")),
++                Err(e) => {
++                    log::error!("Image editor startup failed: {e:?}");
++                    el.set_text_content(Some("Image editor failed to start. Check WebGPU or WebGL2 support."));
++                    let _ = el.set_attribute("data-failed", "true");
++                }
+             }
+         }
+@@ -436,4 +476,6 @@
+ /// so the app's own drop path can't handle them) and feed them through the inboxes.
+ struct WebShell {
++    palette_changed: Rc<Cell<bool>>,
++    last_state: Option<(bool, usize)>,
+     pasted: std::rc::Rc<std::cell::RefCell<crate::paste_queue::PasteQueue>>,
+     app: Box<PhotocraftApp>,
+@@ -490,5 +532,10 @@
+             });
+         }
+-        self.unsaved.store(self.app.has_unsaved_work() || self.presets.unsaved(), Ordering::Relaxed);
++        let state = (self.app.has_unsaved_work(), self.app.session.documents().len());
++        self.unsaved.store(state.0 || self.presets.unsaved(), Ordering::Relaxed);
++        if self.last_state != Some(state) {
++            self.last_state = Some(state);
++            orbImageState(state.0, state.1);
++        }
+     }
+
+@@ -592,4 +639,7 @@
+                 }
+             });
++        }
++        if self.palette_changed.replace(false) {
++            self.app.set_theme(ctx, AppTheme::orb(&orbImageColors()));
+         }
+         self.serve_fonts(ctx);
+--- a/apps/photocraft-web-boot/src/main.rs
++++ b/apps/photocraft-web-boot/src/main.rs
+@@ -247,5 +247,5 @@
+         }
+         let Some(payload) = super::payload(&head) else {
+-            let e = JsValue::from_str("the download is not PhotoCraft's WebAssembly");
++            let e = JsValue::from_str("the download is not the image editor's WebAssembly");
+             // Stops the rest of the download, which nothing will read.
+             let _ = reader.cancel_with_reason(&e);
+@@ -319,4 +319,5 @@
+         loading.set_text_content(None);
+         line.set_text_content(Some(text));
++        if reload { let _ = loading.set_attribute("data-failed", "true"); }
+         if reload && let Ok(link) = document.create_element("a") {
+             link.set_text_content(Some("Reload"));
+@@ -335,10 +336,10 @@
+                     Err(e) => e,
+                 };
+-                web_sys::console::error_2(&JsValue::from_str("photocraft-web-boot: could not start PhotoCraft:"), &error);
++                web_sys::console::error_2(&JsValue::from_str("photocraft-web-boot: could not start the image editor:"), &error);
+                 let Some(&wait) = RETRY_AFTER.get(attempt) else {
+-                    say("PhotoCraft couldn't be downloaded. Check your connection, then try again: ", true);
++                    say("The image editor couldn't be downloaded. Check your connection, then try again: ", true);
+                     return;
+                 };
+-                say("Loading PhotoCraft\u{2026} (the download failed, trying again)", false);
++                say("Loading the image editor\u{2026} (the download failed, trying again)", false);
+                 sleep(wait).await;
+                 attempt += 1;
+--- a/crates/engine-core/src/shell_commands.rs
++++ b/crates/engine-core/src/shell_commands.rs
+@@ -88,12 +88,7 @@
+     ("window.previousDocument", "Previous Document", &[], Some("Ctrl+Shift+Tab")),
+     ("edit.search", "Search…", &["Edit"], Some("Cmd+F")),
++    ("help.imageManual", "Image editor guide", &["Help"], None),
+     ("help.discord", "Join the ArtCraft Discord…", &["Help"], None),
+     ("help.website", "PhotoCraft Website", &["Help"], None),
+-    ("help.artcraftWebsite", "ArtCraft Website", &["Help"], None),
+-    ("help.github", "PhotoCraft on GitHub", &["Help"], None),
+-    ("help.reportIssue", "Report an Issue…", &["Help"], None),
+-    ("help.checkForUpdates", "Check for Updates…", &["Help"], None),
+-    ("help.systemInfo", "System Info…", &["Help"], None),
+-    ("help.about", "About PhotoCraft", &["Help"], None),
+ ];
+
+--- a/crates/ui-egui/src/app/framework.rs
++++ b/crates/ui-egui/src/app/framework.rs
+@@ -383,5 +383,5 @@
+
+ fn build_host(sections: &Arc<PrefSections>, lang: &str, files: Option<&Arc<dyn Files>>, i18n: &Arc<craft::i18n::I18n>) -> Host {
+-    let mut builder = Host::builder(AppInfo { id: "photocraft", name: "PhotoCraft", version: env!("CARGO_PKG_VERSION") })
++    let mut builder = Host::builder(AppInfo { id: "photocraft", name: "Open Clank", version: env!("CARGO_PKG_VERSION") })
+         .i18n(Arc::clone(i18n))
+         .settings(Arc::clone(sections) as Arc<dyn SectionStore>)
+--- a/crates/ui-egui/src/canvas/start_screen.rs
++++ b/crates/ui-egui/src/canvas/start_screen.rs
+@@ -26,5 +26,5 @@
+     let (mut view, mut sort) = (app.ui.chrome.home_recent_view, app.ui.chrome.home_recent_sort);
+     let links = links();
+-    let footer = footer_links();
++    let footer = [];
+     let actions = {
+         let source = crate::home_recent_ui::source(app, &ctx);
+@@ -85,15 +85,5 @@
+     [
+         StartLink::command(tl!("Home"), Some(IconId::new("home")), "window.home").selected(true),
+-        StartLink::url(tl!("Learn"), Some(IconId::new("sparkles")), crate::links::TUTORIALS),
+-    ]
+-}
+-
+-/// The community pages, at the bottom of the Home rail.
+-fn footer_links() -> [StartLink; 3] {
+-    [
+-        StartLink::url(tl!("Website"), Some(IconId::new("link")), crate::links::APP_PAGE),
+-        // A speech bubble and a chain link, as the rail showed before the framework move (#15449).
+-        StartLink::url(tl!("Discord"), Some(IconId::new("note")), crate::links::DISCORD),
+-        StartLink::url(tl!("GitHub"), Some(IconId::new("link_layers")), crate::links::GITHUB),
++        StartLink::command(tl!("Image editor guide"), Some(IconId::new("sparkles")), "help.imageManual"),
+     ]
+ }
+--- a/crates/ui-egui/src/dialogs/alerts.rs
++++ b/crates/ui-egui/src/dialogs/alerts.rs
+@@ -22,5 +22,5 @@
+
+ /// The default title for app alerts.
+-const TITLE: &str = "PhotoCraft";
++const TITLE: &str = "Open Clank";
+
+ /// Shows `alert` on the host. One alert is open at a time, and the same message opened again while it
+--- a/crates/ui-egui/src/dialogs/auto_blend_ui.rs
++++ b/crates/ui-egui/src/dialogs/auto_blend_ui.rs
+@@ -107,5 +107,5 @@
+             .values(Bind::bound(fields))
+             .alt_resets(false)
+-            .alert_title(tl!("PhotoCraft"))
++            .alert_title(tl!("Open Clank"))
+             .shaped(|dialog| dialog.button_place(ButtonPlace::Side))
+     })
+--- a/crates/ui-egui/src/dialogs/caf_ui/lifecycle.rs
++++ b/crates/ui-egui/src/dialogs/caf_ui/lifecycle.rs
+@@ -318,5 +318,5 @@
+
+     for range in ranges {
+-        let alert = Alert::range(tl!("PhotoCraft"), &range, &Env::of_root(ctx));
++        let alert = Alert::range(tl!("Open Clank"), &range, &Env::of_root(ctx));
+         crate::dialogs::alerts::show(app, alert);
+     }
+--- a/crates/ui-egui/src/dialogs/convert_profile_adjustment_alert.rs
++++ b/crates/ui-egui/src/dialogs/convert_profile_adjustment_alert.rs
+@@ -92,5 +92,5 @@
+     let host_close = HostClose { armed: armed.clone(), queue, cleanup: ClosedPrompt { dialog: result.id, token, preview } };
+     let prompt = StandardPrompt::custom(tl!("Changing modes will discard an adjustment layer; change mode anyway?").to_owned())
+-        .title(tl!("PhotoCraft").to_owned())
++        .title(tl!("Open Clank").to_owned())
+         .icon(IconId::new("warning"))
+         .button(PromptChoice::Proceed, tl!("OK").to_owned())
+--- a/crates/ui-egui/src/dialogs/convert_tool_presets_dialog.rs
++++ b/crates/ui-egui/src/dialogs/convert_tool_presets_dialog.rs
+@@ -59,6 +59,6 @@
+                 tl!("A brush preset keeps everything such a tool preset keeps, and also shows a stroke preview and can be sorted into groups."),
+             ),
+-            Param::custom(LEARN_MORE, tl!("PhotoCraft tutorials"), |ui, _fields, cx| {
+-                let shown = Link::new(tl!("PhotoCraft tutorials")).show(ui);
++            Param::custom(LEARN_MORE, tl!("Image editor guide"), |ui, _fields, cx| {
++                let shown = Link::new(tl!("Image editor guide")).show(ui);
+                 if clicked(&shown.response) {
+                     cx.request_action(LEARN_MORE);
+@@ -95,5 +95,5 @@
+     if !any {
+         let alert = StandardPrompt::custom(tl!(photocraft_engine::presets::tools::NOTHING_TO_CONVERT).to_owned())
+-            .title(tl!("PhotoCraft").to_owned())
++            .title(tl!("Open Clank").to_owned())
+             .icon(IconId::new("info"))
+             .button(PromptChoice::Proceed, tl!("OK").to_owned())
+--- a/crates/ui-egui/src/dialogs/file_ui/print.rs
++++ b/crates/ui-egui/src/dialogs/file_ui/print.rs
+@@ -214,5 +214,5 @@
+     let Some(dialog) = app.framework.dialogs.get_mut::<HostedPrint>() else { return };
+     let Some(parent) = parent else {
+-        dialog.set_message(Some(Label::from(tl!("Printer Properties needs an open PhotoCraft window."))));
++        dialog.set_message(Some(Label::from(tl!("Printer Properties needs an open Open Clank window."))));
+         return;
+     };
+@@ -409,5 +409,5 @@
+                         &[
+                             (printer_manages, tl!("Printer Manages Colors")),
+-                            (photocraft_manages, tl!("PhotoCraft Manages Colors")),
++                            (photocraft_manages, tl!("Open Clank Manages Colors")),
+                             (separations, tl!("Separations")),
+                             ("noColorManagement", tl!("No Color Management")),
+--- a/crates/ui-egui/src/dialogs/filter_dialog.rs
++++ b/crates/ui-egui/src/dialogs/filter_dialog.rs
+@@ -1014,5 +1014,5 @@
+             // Alt keeps Rotate Canvas's and Auto-Align's Cancel a Cancel, as in the reference application (#14462, #14196).
+             .alt_resets(key != super::rotate_canvas_ui::COMMAND && key != super::auto_align_ui::COMMAND)
+-            .alert_title(tl!("PhotoCraft"));
++            .alert_title(tl!("Open Clank"));
+         if matches!(key.as_str(), "edit.definePattern" | super::define_brush_dialog::COMMAND) {
+             dialog = dialog.shaped(|dialog| dialog.button_place(craft::ui::dialog::ButtonPlace::Side));
+--- a/crates/ui-egui/src/dialogs/grayscale_mode_prompt.rs
++++ b/crates/ui-egui/src/dialogs/grayscale_mode_prompt.rs
+@@ -60,5 +60,5 @@
+     if layered(&state.doc) {
+         let prompt = StandardPrompt::custom(tl!(FLATTEN_QUESTION))
+-            .title(tl!("PhotoCraft"))
++            .title(tl!("Open Clank"))
+             .icon(IconId::new("warning"))
+             .button(PromptChoice::Proceed, tl!("Flatten"))
+@@ -82,5 +82,5 @@
+         StandardPrompt::custom(tl!(DISCARD_QUESTION)).icon(IconId::new("warning")).button(PromptChoice::Proceed, tl!("OK"))
+     };
+-    let prompt = prompt.title(tl!("PhotoCraft")).button(PromptChoice::Cancel, tl!("Cancel")).dont_show_again().tag(GrayscaleAsk {
++    let prompt = prompt.title(tl!("Open Clank")).button(PromptChoice::Cancel, tl!("Cancel")).dont_show_again().tag(GrayscaleAsk {
+         document,
+         revision,
+--- a/crates/ui-egui/src/dialogs/mode_change_vibrance.rs
++++ b/crates/ui-egui/src/dialogs/mode_change_vibrance.rs
+@@ -22,5 +22,5 @@
+     }
+     let prompt = StandardPrompt::custom(tl!("Changing modes will discard an adjustment layer; change mode anyway?"))
+-        .title(tl!("PhotoCraft"))
++        .title(tl!("Open Clank"))
+         .icon(IconId::new("warning"))
+         .button(PromptChoice::Proceed, tl!("OK"))
+--- a/crates/ui-egui/src/dialogs/move_background_prompt.rs
++++ b/crates/ui-egui/src/dialogs/move_background_prompt.rs
+@@ -13,5 +13,5 @@
+         .to_owned(),
+     )
+-    .title(tl!("PhotoCraft").to_owned())
++    .title(tl!("Open Clank").to_owned())
+     .button(PromptChoice::Proceed, tl!("Convert to Normal Layer").to_owned())
+     .button(PromptChoice::Cancel, tl!("Cancel").to_owned())
+--- a/crates/ui-egui/src/dialogs/new_doc_ui.rs
++++ b/crates/ui-egui/src/dialogs/new_doc_ui.rs
+@@ -57,5 +57,5 @@
+             .unmanaged_profile(UNMANAGED)
+             .custom_pixel_aspects(custom.clone())
+-            .app_name("PhotoCraft")
++            .app_name("Open Clank")
+             // Saved is the second tab, and Create (Enter too) is greyed while it holds no presets (#14037).
+             .saved_after_recent(true)
+--- a/crates/ui-egui/src/dialogs/open_prompt.rs
++++ b/crates/ui-egui/src/dialogs/open_prompt.rs
+@@ -477,5 +477,5 @@
+     if available.is_some_and(|a| a.saturating_sub(prompt.estimated) < photocraft_io::memory::LOW_MEMORY_WARNING_MARGIN) {
+         message.push_str("\n\n");
+-        message.push_str(tl!("Little memory would be left after opening this file. Close other apps first, or PhotoCraft may run out of memory."));
++        message.push_str(tl!("Little memory would be left after opening this file. Close other apps first, or Open Clank may run out of memory."));
+     }
+     if prompt.uncertain_capacity_warning {
+--- a/crates/ui-egui/src/dialogs/rasterize_prompt.rs
++++ b/crates/ui-egui/src/dialogs/rasterize_prompt.rs
+@@ -168,5 +168,5 @@
+     // The reference application's wording, as measured (#12016).
+     let prompt = StandardPrompt::custom(tl!("Could not use the gradient tool because the smart object is not directly editable.").to_owned())
+-        .title(tl!("PhotoCraft").to_owned())
++        .title(tl!("Open Clank").to_owned())
+         .button(PromptChoice::Proceed, tl!("OK").to_owned())
+         .button(PromptChoice::Alternate, tl!("Learn More").to_owned())
+@@ -197,5 +197,5 @@
+ pub fn open_patch(app: &mut PhotocraftApp, kind: Kind, layer: photocraft_doc::LayerId, params: Value) -> DialogId {
+     let prompt = StandardPrompt::custom(tl!(kind.message()).to_owned())
+-        .title(tl!("PhotoCraft").to_owned())
++        .title(tl!("Open Clank").to_owned())
+         .button(PromptChoice::Proceed, tl!("OK").to_owned())
+         .button(PromptChoice::Cancel, tl!("Cancel").to_owned())
+@@ -239,5 +239,5 @@
+     };
+     let prompt = StandardPrompt::custom(message)
+-        .title(tl!("PhotoCraft").to_owned())
++        .title(tl!("Open Clank").to_owned())
+         .button(PromptChoice::Proceed, tl!("OK").to_owned())
+         .button(PromptChoice::Cancel, tl!("Cancel").to_owned())
+@@ -251,5 +251,5 @@
+ pub fn open(app: &mut PhotocraftApp, kind: Kind, layer: photocraft_doc::LayerId, _tool: Tool, _at: [f64; 3]) -> DialogId {
+     let prompt = StandardPrompt::custom(tl!(kind.message()).to_owned())
+-        .title(tl!("PhotoCraft").to_owned())
++        .title(tl!("Open Clank").to_owned())
+         .button(PromptChoice::Proceed, tl!("OK").to_owned())
+         .button(PromptChoice::Cancel, tl!("Cancel").to_owned())
+@@ -292,5 +292,5 @@
+     let (layer, smart) = filter_needs(app, id)?;
+     let mut prompt = StandardPrompt::custom(tl!(Kind::Type.message()).to_owned())
+-        .title(tl!("PhotoCraft").to_owned())
++        .title(tl!("Open Clank").to_owned())
+         .button(PromptChoice::Proceed, tl!("Rasterize").to_owned());
+     if smart {
+--- a/crates/ui-egui/src/dialogs/replace_layer_mask_prompt.rs
++++ b/crates/ui-egui/src/dialogs/replace_layer_mask_prompt.rs
+@@ -54,5 +54,5 @@
+     let (document, revision) = app.session.active().map(|st| (st.doc.id.0, st.revision))?;
+     let prompt = StandardPrompt::custom(tl!("Replace Layer Mask?").to_owned())
+-        .title(tl!("PhotoCraft").to_owned())
++        .title(tl!("Open Clank").to_owned())
+         .button(PromptChoice::Proceed, tl!("Yes").to_owned())
+         .button(PromptChoice::Cancel, tl!("No").to_owned())
+--- a/crates/ui-egui/src/dialogs/replace_vector_mask_prompt.rs
++++ b/crates/ui-egui/src/dialogs/replace_vector_mask_prompt.rs
+@@ -41,5 +41,5 @@
+     let request = ReplaceVectorMask { document, revision, from, to, copy, target };
+     let mut prompt = StandardPrompt::custom(message.to_owned())
+-        .title(tl!("PhotoCraft").to_owned())
++        .title(tl!("Open Clank").to_owned())
+         .button(PromptChoice::Proceed, tl!("Yes").to_owned())
+         .button(PromptChoice::Cancel, tl!("No").to_owned());
+--- a/crates/ui-egui/src/dialogs/screen_picker.rs
++++ b/crates/ui-egui/src/dialogs/screen_picker.rs
+@@ -61,5 +61,5 @@
+         app.screen_pick.set_monitor(&app.session.color().monitor());
+     }
+-    ScreenColorPicker::new(&mut app.screen_pick, "PhotoCraft").show(ui);
++    ScreenColorPicker::new(&mut app.screen_pick, "Open Clank").show(ui);
+     // The status is taken here rather than in `tick`: the words come from the Env, which needs a
+     // `Ui`, and `show` runs after every settle of the pass (tick's and the windows').
+--- a/crates/ui-egui/src/dialogs/shape_dialog.rs
++++ b/crates/ui-egui/src/dialogs/shape_dialog.rs
+@@ -45,5 +45,5 @@
+     // Create Ellipse's range alert carries the dialog's own title, "Create Ellipse", as the reference's does (#13230).
+     // The other kinds' alerts weren't measured and keep the app's name.
+-    let dialog = if kind == ShapeKind::Ellipse { dialog } else { dialog.alert_title(tl!("PhotoCraft")) };
++    let dialog = if kind == ShapeKind::Ellipse { dialog } else { dialog.alert_title(tl!("Open Clank")) };
+     Some(app.framework.dialogs.open(dialog))
+ }
+--- a/crates/ui-egui/src/dialogs.rs
++++ b/crates/ui-egui/src/dialogs.rs
+@@ -38,5 +38,5 @@
+         alerts::show(
+             app,
+-            Alert::new(tl!("PhotoCraft"), tl!("Batch finished, but the error log could not be saved.")).tone(Tone::Bad, Label::from(error.to_owned())),
++            Alert::new(tl!("Open Clank"), tl!("Batch finished, but the error log could not be saved.")).tone(Tone::Bad, Label::from(error.to_owned())),
+         );
+     } else if result.get("errorLog").and_then(Value::as_str).is_some_and(|path| !path.trim().is_empty())
+@@ -48,5 +48,5 @@
+         app.ui.status = message.into();
+         // The tone line names the error icon's inline notice in the accessibility tree.
+-        alerts::show(app, Alert::new(tl!("PhotoCraft"), message).tone(Tone::Bad, tl!("Error")));
++        alerts::show(app, Alert::new(tl!("Open Clank"), message).tone(Tone::Bad, tl!("Error")));
+     }
+ }
+--- a/crates/ui-egui/src/file_dialog/filters.rs
++++ b/crates/ui-egui/src/file_dialog/filters.rs
+@@ -27,5 +27,5 @@
+     ("Photoshop", &["psd", "psdt"]),
+     ("Large Document Format", &["psb"]),
+-    ("PhotoCraft", &["pcraft"]),
++    ("Layered image", &["pcraft"]),
+     ("Affinity", &["af", "afdesign", "afphoto", "afpub"]),
+     ("Amiga IFF", &["iff", "lbm", "ilbm"]),
+--- a/crates/ui-egui/src/file_dialog.rs
++++ b/crates/ui-egui/src/file_dialog.rs
+@@ -220,8 +220,8 @@
+         }
+         let prompt = StandardPrompt::custom(tl!(
+-            "If you can't see the system file picker, you can continue in PhotoCraft. Its file picker shows only folders PhotoCraft already has access to."
++            "If you can't see the system file picker, you can continue in Open Clank. Its file picker shows only folders Open Clank already has access to."
+         ))
+         .title(tl!("File Picker"))
+-        .button(PromptChoice::Proceed, tl!("Use PhotoCraft File Picker"))
++        .button(PromptChoice::Proceed, tl!("Use Open Clank File Picker"))
+         .button(PromptChoice::Cancel, tl!("Keep Waiting"))
+         .instance(("file-dialog-recovery", pending.id.0));
+--- a/crates/ui-egui/src/file_open.rs
++++ b/crates/ui-egui/src/file_open.rs
+@@ -502,5 +502,5 @@
+             .unwrap_or(err);
+         if unrecognized_open_reason(reason) {
+-            crate::i18n::fmt(tl!("Could not open \"{name}\" because PhotoCraft does not recognize this type of file."), &[("name", &name)])
++            crate::i18n::fmt(tl!("Could not open \"{name}\" because Open Clank does not recognize this type of file."), &[("name", &name)])
+         } else {
+             let template = "Couldn't open {name}: {error}";
+--- a/crates/ui-egui/src/gpu_status.rs
++++ b/crates/ui-egui/src/gpu_status.rs
+@@ -154,5 +154,5 @@
+                 crate::notices::error(
+                     app,
+-                    tl!("PhotoCraft could not save your unsaved work for recovery after a graphics error; save it yourself.").to_string(),
++                    tl!("Open Clank could not save your unsaved work for recovery after a graphics error; save it yourself.").to_string(),
+                 );
+             }
+@@ -255,5 +255,5 @@
+ /// Help › System Info's on-screen text: version, platform and the graphics state.
+ pub fn system_info_ui(app: &PhotocraftApp) -> Vec<String> {
+-    let mut v = vec![format!("PhotoCraft {}", photocraft_engine::build_info::long_version()), {
++    let mut v = vec![format!("Open Clank {}", photocraft_engine::build_info::long_version()), {
+         let template = "Platform: {os} {arch}";
+         crate::i18n::fmt(tl!(template), &[("os", std::env::consts::OS), ("arch", std::env::consts::ARCH)])
+@@ -284,5 +284,5 @@
+     let mut prompt = StandardPrompt::custom(tl!("GPU acceleration could not continue. Your documents are unchanged.").to_string())
+         .title(tl!("Switched to CPU rendering").to_string())
+-        .paragraph(tl!("PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.").to_string())
++        .paragraph(tl!("Open Clank is using the CPU image compositor. The window may still use your graphics adapter.").to_string())
+         .details(tl!("Details").to_string(), reason.to_owned())
+         .button(PromptChoice::Proceed, tl!("Keep Using CPU").to_string())
+@@ -394,5 +394,5 @@
+             app,
+             "GPU retry scheduled",
+-            vec!["Save your work and restart PhotoCraft to retry GPU acceleration. CPU rendering remains active for this session.".into()],
++            vec!["Save your work and restart Open Clank to retry GPU acceleration. CPU rendering remains active for this session.".into()],
+             craft::theme::variant::Tone::Neutral,
+             None,
+--- a/crates/ui-egui/src/links.rs
++++ b/crates/ui-egui/src/links.rs
+@@ -19,5 +19,5 @@
+ /// Help-menu link commands: (id, url). Labels live in `menus::UI_COMMANDS`.
+ pub const COMMANDS: &[(&str, &str)] =
+-    &[("help.discord", DISCORD), ("help.website", APP_PAGE), ("help.artcraftWebsite", ARTCRAFT_WEBSITE), ("help.github", GITHUB), ("help.reportIssue", ISSUES)];
++    &[("help.imageManual", "orb:image-manual"), ("help.discord", DISCORD), ("help.website", APP_PAGE)];
+
+ pub fn url_for(id: &str) -> Option<&'static str> {
+@@ -37,4 +37,10 @@
+ /// the platform `open_url` service (reliable on Windows/macOS/Linux); falls back to `ctx.open_url`.
+ pub fn open(app: &mut PhotocraftApp, ctx: &egui::Context, url: &str) -> Value {
++    if !matches!(url, DISCORD | APP_PAGE) {
++        if let Some(open) = &app.services.open_url {
++            let _ = open("orb:image-manual");
++        }
++        return json!({});
++    }
+     let opened = app.services.open_url.as_ref().map(|f| f(url).is_ok()).unwrap_or(false);
+     if !opened {
+--- a/crates/ui-egui/src/menus/invoke.rs
++++ b/crates/ui-egui/src/menus/invoke.rs
+@@ -193,5 +193,5 @@
+     let (key, title) = (id.to_owned(), Label::from(tl!("Add Frame to Layer")));
+     let dialog = crate::dialogs::params::open_param_unsaved(app, id, fields, Value::Null, move |fields| {
+-        ParamDialog::command(key.clone(), title.clone(), rows.clone()).values(Bind::bound(fields)).layout(ParamLayout::Stacked).alert_title(tl!("PhotoCraft"))
++        ParamDialog::command(key.clone(), title.clone(), rows.clone()).values(Bind::bound(fields)).layout(ParamLayout::Stacked).alert_title(tl!("Open Clank"))
+     });
+     Ok(dialog_reply(dialog))
+@@ -296,5 +296,5 @@
+         return Some(result);
+     }
+-    // Help › Discord, website, GitHub, Report an Issue.
++    // Orb image guide and community links.
+     if let Some(url) = crate::links::url_for(id) {
+         return Some(Ok(crate::links::open(app, ctx, url)));
+@@ -487,5 +487,5 @@
+                             let title = crate::i18n::fmt(tl!("{name} can't keep everything in this document"), &[("name", name.as_str())]);
+                             let mut lines = losses;
+-                            lines.push(tl!("Choose a format that keeps it, such as PhotoCraft (.pcraft), or save a copy.").to_string());
++                            lines.push(tl!("Choose a format that keeps it, such as a layered file (.pcraft), or save a copy.").to_string());
+                             crate::notices::post(app, title, lines, craft::theme::variant::Tone::Neutral, None);
+                             app.save_dialog_flow(None, choices, false, true)
+@@ -570,5 +570,5 @@
+     } else {
+         Some((
+-            tl!("PhotoCraft cannot search for WIA devices yet."),
++            tl!("Open Clank cannot search for WIA devices yet."),
+             tl!("A connected scanner or camera is not found either; importing through WIA is not available in this version."),
+         ))
+--- a/crates/ui-egui/src/menus/native_menu.rs
++++ b/crates/ui-egui/src/menus/native_menu.rs
+@@ -20,5 +20,5 @@
+
+ /// The name the app menu, About, Hide and Quit show.
+-pub const APP_NAME: &str = "PhotoCraft";
++pub const APP_NAME: &str = "Open Clank";
+
+ /// The Mac menu layout in the saved interface language.
+--- a/crates/ui-egui/src/menus/workspace_ui.rs
++++ b/crates/ui-egui/src/menus/workspace_ui.rs
+@@ -940,5 +940,5 @@
+ fn open_reset_par(app: &mut PhotocraftApp) -> Result<Value, String> {
+     let prompt = StandardPrompt::custom(tl!("Replace current pixel aspect ratios with the default values?").to_owned())
+-        .title(tl!("PhotoCraft").to_owned())
++        .title(tl!("Open Clank").to_owned())
+         .icon(IconId::new("warning"))
+         .button(PromptChoice::Proceed, tl!("OK").to_owned())
+--- a/crates/ui-egui/src/notices.rs
++++ b/crates/ui-egui/src/notices.rs
+@@ -107,5 +107,5 @@
+ /// that starts this install under XWayland, where the X11 clipboard works, when there is one.
+ pub fn clipboard_unreadable(app: &mut PhotocraftApp) {
+-    app.ui.status = tl!("Nothing to paste: PhotoCraft can't read the system clipboard here").into();
++    app.ui.status = tl!("Nothing to paste: Open Clank can't read the system clipboard here").into();
+     app.ui.status_error = false;
+     if shown_titled(app, CLIPBOARD_UNREADABLE) {
+--- a/crates/ui-egui/src/os_window.rs
++++ b/crates/ui-egui/src/os_window.rs
+@@ -64,5 +64,5 @@
+ pub const fn name_for(identity: LaunchIdentity) -> &'static str {
+     match identity {
+-        LaunchIdentity::Stable => "PhotoCraft",
++        LaunchIdentity::Stable => "Open Clank",
+         LaunchIdentity::NightlyV1 => "PhotoCraft Nightly",
+     }
+--- a/crates/ui-egui/src/panels/actions/files.rs
++++ b/crates/ui-egui/src/panels/actions/files.rs
+@@ -34,6 +34,6 @@
+             crate::i18n::current(),
+             unsupported as u64,
+-            "{n} step has no PhotoCraft equivalent yet",
+-            "{n} steps have no PhotoCraft equivalent yet",
++            "{n} step has no Open Clank equivalent yet",
++            "{n} steps have no Open Clank equivalent yet",
+         );
+         let template = "{message} ({note})";
+@@ -126,5 +126,5 @@
+         let mut notes = vec![crate::i18n::trn(lang, actions as u64, "{n} action", "{n} actions")];
+         if unsupported > 0 {
+-            notes.push(crate::i18n::trn(lang, unsupported as u64, "{n} step has no PhotoCraft equivalent yet", "{n} steps have no PhotoCraft equivalent yet"));
++            notes.push(crate::i18n::trn(lang, unsupported as u64, "{n} step has no Open Clank equivalent yet", "{n} steps have no Open Clank equivalent yet"));
+         }
+         notes.extend(replaced);
+--- a/crates/ui-egui/src/panels/actions/playback.rs
++++ b/crates/ui-egui/src/panels/actions/playback.rs
+@@ -152,5 +152,5 @@
+     let (performance, seconds, single) = (saved.performance.name().to_owned(), f64::from(saved.pause_seconds()), saved.create_single_history_state);
+     let id = params::open_param(app, KEY, DialogFields::new(), Value::Null, move |fields: &mut DialogFields| {
+-        ParamDialog::command(KEY, tl!("Playback Options"), rows(&performance, seconds, single)).values(Bind::bound(fields)).alert_title(tl!("PhotoCraft"))
++        ParamDialog::command(KEY, tl!("Playback Options"), rows(&performance, seconds, single)).values(Bind::bound(fields)).alert_title(tl!("Open Clank"))
+     });
+     Ok(json!({"dialog": id.value()}))
+--- a/crates/ui-egui/src/panels/brand.rs
++++ b/crates/ui-egui/src/panels/brand.rs
+@@ -1,6 +1,3 @@
+-//! The PhotoCraft brand mark at the left of the title bar: the app icon (the kitsune,
+-//! `assets/app-icon/`, see its README), where Photoshop shows its "Ps" tile. The PNG carries the
+-//! icon's rounded corners; the framework `Picture` stores the decoded image once and draws it at the
+-//! title bar's icon size.
++//! The Orb uses the Open Clank triangle in window and document title bars.
+
+ use craft::ui::display::Picture;
+@@ -8,6 +5,6 @@
+ use photocraft_codecs::{ChannelLayout, SampleType};
+
+-/// 128 px: sharp at 20 pt on a 3× display.
+-const ICON_PNG: &[u8] = include_bytes!("../../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.photocraft.png");
++/// The Open Clank mark shared with the installer.
++const ICON_PNG: &[u8] = include_bytes!("../../../../assets/triangle.png");
+
+ /// The key the picture store keeps the decoded icon under.
+--- a/crates/ui-egui/src/panels/brush_panel/brushes.rs
++++ b/crates/ui-egui/src/panels/brush_panel/brushes.rs
+@@ -324,5 +324,5 @@
+             BrushesEvent::OutOfRange(alert) => crate::tools::option_cells::range_alert(app, ui, &alert),
+             BrushesEvent::NotANumber => {
+-                let _ = crate::dialogs::alerts::show(app, Alert::new(tl!("PhotoCraft"), tl!("The value entered is not a valid number.")));
++                let _ = crate::dialogs::alerts::show(app, Alert::new(tl!("Open Clank"), tl!("The value entered is not a valid number.")));
+             }
+         }
+--- a/crates/ui-egui/src/panels/options_bar/paint.rs
++++ b/crates/ui-egui/src/panels/options_bar/paint.rs
+@@ -305,5 +305,5 @@
+ /// value while one is open adds none.
+ fn open_range_alert(app: &mut PhotocraftApp, ui: &egui::Ui, range: &RangeAlert) {
+-    let alert = Alert::range(tl!("PhotoCraft").to_owned(), range, &Env::of(ui));
++    let alert = Alert::range(tl!("Open Clank").to_owned(), range, &Env::of(ui));
+     // An `Err` is the alert that was not opened because one is already up.
+     let _ = app.framework.dialogs.open_unless_open(HostedAlert::new(alert));
+@@ -323,5 +323,5 @@
+         &[("low", end(*range.range.start()).as_str()), ("high", end(*range.range.end()).as_str())],
+     );
+-    let alert = Alert::new(tl!("PhotoCraft").to_owned(), message);
++    let alert = Alert::new(tl!("Open Clank").to_owned(), message);
+     // An `Err` is the alert that was not opened because one is already up.
+     let _ = app.framework.dialogs.open_unless_open(HostedAlert::new(alert));
+--- a/crates/ui-egui/src/panels/preset_browser.rs
++++ b/crates/ui-egui/src/panels/preset_browser.rs
+@@ -1899,5 +1899,5 @@
+     let message = tl!(TOOL_PRESET_NAME_ALERT).to_owned();
+     let alert = StandardPrompt::custom(message.clone())
+-        .title(tl!("PhotoCraft").to_owned())
++        .title(tl!("Open Clank").to_owned())
+         .icon(IconId::new("info"))
+         .button(PromptChoice::Proceed, tl!("OK").to_owned())
+--- a/crates/ui-egui/src/panels/tool_commands.rs
++++ b/crates/ui-egui/src/panels/tool_commands.rs
+@@ -342,4 +342,28 @@
+ }
+
++// Keep the original tool shapes. In the dark chrome, group glyphs by action
++// with the six Open Clank inks. On paper, use the theme's contrast-aware ink.
++fn orb_icons(slots: &mut [ToolSlot<Tool>], dark: bool) {
++    use craft::ui::primitives::IconSpec;
++    use Tool::*;
++    for item in slots.iter_mut().flat_map(|slot| &mut slot.tools) {
++        let color = match item.id {
++            Move | Artboard | Hand | Zoom | Crop | Frame | PerspectiveCrop => [98, 199, 232],
++            RectMarquee | EllipseMarquee | Lasso | SelectionBrush | MagicWand => [168, 222, 83],
++            Brush | Pencil | MixerBrush | Eyedropper | Gradient | PaintBucket => [246, 190, 72],
++            CloneStamp | SpotHealing | Healing | Patch | Blur | Dodge => [183, 167, 232],
++            Eraser | BackgroundEraser | MagicEraser => [255, 119, 110],
++            Type | VerticalType | Pen | Rectangle | EllipseShape | PathSelection => [237, 106, 176],
++            _ => continue,
++        };
++        let icon = IconSpec::svg(crate::icons::tool_icon(item.id));
++        item.icon = Some(if dark {
++            icon.data_color(egui::Color32::from_rgb(color[0], color[1], color[2]).into())
++        } else {
++            icon.ink(craft::ui::style::Ink::Accent)
++        });
++    }
++}
++
+ /// The rail's slots: one per toolbar group of the stored layout ([`layout_sections`]), the last of each section ending a
+ /// group. A slot's id is its first tool's default slot index, so a slot keeps its id when others move.
+@@ -366,5 +390,5 @@
+ #[derive(Default)]
+ pub(crate) struct ToolbarSlots(
+-    std::cell::RefCell<Option<(u64, RailSlots)>>,
++    std::cell::RefCell<Option<(u64, bool, RailSlots)>>,
+     std::cell::RefCell<Option<Remembered>>,
+     std::cell::RefCell<Option<(u64, RailExtras)>>,
+@@ -385,11 +409,13 @@
+ impl ToolbarSlots {
+     /// The slots of `prefs`' toolbar layout.
+-    pub(crate) fn get(&self, prefs: &photocraft_engine::prefs::PrefsStore) -> RailSlots {
++    pub(crate) fn get(&self, prefs: &photocraft_engine::prefs::PrefsStore, dark: bool) -> RailSlots {
+         let mut held = self.0.borrow_mut();
+         match &*held {
+-            Some((rev, slots)) if *rev == prefs.catalog_rev() => slots.clone(),
++            Some((rev, was_dark, slots)) if *rev == prefs.catalog_rev() && *was_dark == dark => slots.clone(),
+             _ => {
+-                let built: RailSlots = std::sync::Arc::new(Tracked::new(slots(&prefs.get().toolbar)));
+-                *held = Some((prefs.catalog_rev(), built.clone()));
++                let mut tools = slots(&prefs.get().toolbar);
++                orb_icons(&mut tools, dark);
++                let built: RailSlots = std::sync::Arc::new(Tracked::new(tools));
++                *held = Some((prefs.catalog_rev(), dark, built.clone()));
+                 built
+             }
+--- a/crates/ui-egui/src/panels/toolbar.rs
++++ b/crates/ui-egui/src/panels/toolbar.rs
+@@ -192,5 +192,5 @@
+ /// up to this many content columns.
+ pub(crate) fn cells(app: &PhotocraftApp) -> usize {
+-    visible_slots(&app.toolbar_slots.get(&app.session.prefs), &[]).len() + usize::from(app.session.prefs().toolbar.show_more)
++    visible_slots(&app.toolbar_slots.get(&app.session.prefs, app.ui.theme.is_dark()), &[]).len() + usize::from(app.session.prefs().toolbar.show_more)
+ }
+
+@@ -468,5 +468,5 @@
+         width: width.to_bits(),
+         room: [room.x.to_bits(), room.y.to_bits()],
+-        slots: app.toolbar_slots.get(&app.session.prefs),
++        slots: app.toolbar_slots.get(&app.session.prefs, app.ui.theme.is_dark()),
+         opens: FLYOUTS_OPEN,
+         pixels_per_point: ui.ctx().pixels_per_point().to_bits(),
+@@ -512,5 +512,5 @@
+ /// [`measure`] without the kept height: a measuring run of the rail.
+ fn measure_now(app: &mut PhotocraftApp, ui: &egui::Ui, width: f32) -> f32 {
+-    let slots = app.toolbar_slots.get(&app.session.prefs);
++    let slots = app.toolbar_slots.get(&app.session.prefs, app.ui.theme.is_dark());
+     let extras = app.toolbar_slots.extras(&app.session.prefs);
+     let remembered = app.toolbar_slots.remembered(last_used(&slots, &extras, &app.ui.group_tools));
+@@ -539,5 +539,5 @@
+ pub fn toolbar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+     let ctx = ui.ctx().clone();
+-    let slots = app.toolbar_slots.get(&app.session.prefs);
++    let slots = app.toolbar_slots.get(&app.session.prefs, app.ui.theme.is_dark());
+     let extras = app.toolbar_slots.extras(&app.session.prefs);
+     let remembered = app.toolbar_slots.remembered(last_used(&slots, &extras, &app.ui.group_tools));
+--- a/crates/ui-egui/src/panels/type_panels_ui/spelling.rs
++++ b/crates/ui-egui/src/panels/type_panels_ui/spelling.rs
+@@ -327,5 +327,5 @@
+             // "Don't show again" starts unticked; what a ticked box does is not measured, so it changes nothing yet.
+             StandardPrompt::custom(crate::i18n::fmt(template, &[("name", &name)]))
+-                .title(tl!("PhotoCraft"))
++                .title(tl!("Open Clank"))
+                 .icon(IconId::new("warning"))
+                 .button(PromptChoice::Proceed, tl!("Skip"))
+@@ -336,5 +336,5 @@
+         }
+         SpellAsk::Complete => StandardPrompt::custom(tl!("Spell check complete."))
+-            .title(tl!("PhotoCraft"))
++            .title(tl!("Open Clank"))
+             .icon(IconId::new("info"))
+             .button(PromptChoice::Proceed, tl!("OK"))
+--- a/crates/ui-egui/src/prefs/prefs_ui/appearance.rs
++++ b/crates/ui-egui/src/prefs/prefs_ui/appearance.rs
+@@ -189,4 +189,10 @@
+         return;
+     }
++    // The Orb installs a host-colored definition of the Pro layout. Startup
++    // preference sync must not replace that definition with the stock palette.
++    if id.as_str() == "craft.pro" && app.ui.theme.library().is_some()
++        && app.ui.theme.id() == &id && app.ui.theme.is_dark() == dark {
++        return;
++    }
+     let selected = app.framework.theme_for(&id, dark, ctx);
+     if app.ui.theme != selected {
+--- a/crates/ui-egui/src/prefs/prefs_ui/custom_rows.rs
++++ b/crates/ui-egui/src/prefs/prefs_ui/custom_rows.rs
+@@ -214,5 +214,5 @@
+         Icon::new(IconSpec::svg(IconId::new("info"))).label(tl!("Text Engine")).show(ui);
+         Text::new(tl!(
+-            "PhotoCraft sets every type layer with one text engine: it shapes complex scripts and mixes right-to-left with left-to-right text on the same line."
++            "Open Clank sets every type layer with one text engine: it shapes complex scripts and mixes right-to-left with left-to-right text on the same line."
+         ))
+         .show(ui);
+@@ -509,5 +509,5 @@
+             let (low, high) = (env.units().number(lo, 0..=0), env.units().number(hi, 0..=0));
+             let message = env.words::<TextWords>().range_value.fill(&[("low", low.as_str()), ("high", high.as_str())]);
+-            ui.data_mut(|data| data.insert_temp(range_alert_id(), RangeNotice { title: "PhotoCraft".into(), message, ..Default::default() }));
++            ui.data_mut(|data| data.insert_temp(range_alert_id(), RangeNotice { title: "Open Clank".into(), message, ..Default::default() }));
+         }
+         let picked = Select::new(tl!("Resolution Unit"), Bind::given(unit), &units).sizing(Sizing::Content).show(ui);
+@@ -1009,5 +1009,5 @@
+         let warning = crate::i18n::fmt(
+             tl!(
+-                "The current scratch directory ({path}) doesn't report its free space, so PhotoCraft can't stop before it fills up, and large files get no extra room from it without a Scratch Size Limit. This warning applies to the current configuration; changes above take effect on Apply or OK. Set a limit or use a local disk."
++                "The current scratch directory ({path}) doesn't report its free space, so Open Clank can't stop before it fills up, and large files get no extra room from it without a Scratch Size Limit. This warning applies to the current configuration; changes above take effect on Apply or OK. Set a limit or use a local disk."
+             ),
+             &[("path", &dir)],
+--- a/crates/ui-egui/src/prefs/prefs_ui/fields.rs
++++ b/crates/ui-egui/src/prefs/prefs_ui/fields.rs
+@@ -558,5 +558,5 @@
+     (
+         "useWinTab",
+-        "Reads the pen through the tablet driver's WinTab instead of Windows Ink; turn off Windows Ink in the tablet's utility first. Takes effect after PhotoCraft restarts.",
++        "Reads the pen through the tablet driver's WinTab instead of Windows Ink; turn off Windows Ink in the tablet's utility first. Takes effect after Open Clank restarts.",
+     ),
+     ("showTooltips", "Shows a short explanation when the pointer rests on a control."),
+--- a/crates/ui-egui/src/prefs/prefs_ui/save.rs
++++ b/crates/ui-egui/src/prefs/prefs_ui/save.rs
+@@ -119,5 +119,5 @@
+     app.ui.status = crate::i18n::fmt(tl!(template), &[("error", error)]);
+     app.ui.status_error = true;
+-    let lines = vec![error.to_string(), "PhotoCraft keeps retrying; until a save succeeds, preference changes are lost when it closes.".into()];
++    let lines = vec![error.to_string(), "Open Clank keeps retrying; until a save succeeds, preference changes are lost when it closes.".into()];
+     crate::notices::post(app, SAVE_FAILED_TITLE, lines, craft::theme::variant::Tone::Bad, None);
+ }
+--- a/crates/ui-egui/src/prefs/prefs_ui/shortcuts.rs
++++ b/crates/ui-egui/src/prefs/prefs_ui/shortcuts.rs
+@@ -982,5 +982,5 @@
+
+ /// The alert ticking Use Legacy Undo Shortcuts shows, and unticking it in a run that started with it on.
+-pub(crate) const LEGACY_UNDO_NOTE: &str = "This change will take effect the next time you start PhotoCraft.";
++pub(crate) const LEGACY_UNDO_NOTE: &str = "This change will take effect the next time you start Open Clank.";
+
+ /// Use Legacy Undo Shortcuts (#14319), under the Set row. The keys of this run were chosen when it started, so the
+--- a/crates/ui-egui/src/prefs/prefs_ui/startup.rs
++++ b/crates/ui-egui/src/prefs/prefs_ui/startup.rs
+@@ -109,6 +109,6 @@
+             "Preferences file is too large",
+             vec![
+-                "PhotoCraft is using default settings. Changes to preferences and presets stored in config.toml will not be saved for this session.".into(),
+-                "Quit PhotoCraft and move config.toml out of the settings folder, keeping it as a backup. Reopen PhotoCraft to start with a fresh settings file."
++                "Open Clank is using default settings. Changes to preferences and presets stored in config.toml will not be saved for this session.".into(),
++                "Quit Open Clank and move config.toml out of the settings folder, keeping it as a backup. Reopen Open Clank to start with a fresh settings file."
+                     .into(),
+             ],
+@@ -146,5 +146,5 @@
+     let (title, line) = (
+         "Some preferences were reset",
+-        "The preferences file held values PhotoCraft can't read for {paths}. Those settings are back to their defaults; the rest of your preferences loaded.",
++        "The preferences file held values Open Clank can't read for {paths}. Those settings are back to their defaults; the rest of your preferences loaded.",
+     );
+     // Notices keep their English source and are translated when drawn.
+--- a/crates/ui-egui/src/smart_svg_ui.rs
++++ b/crates/ui-egui/src/smart_svg_ui.rs
+@@ -232,5 +232,5 @@
+     (Editor::Illustrator, "illustrator", "Adobe Illustrator"),
+     (Editor::Program, "program", "Other application"),
+-    (Editor::Internal, "internal", "PhotoCraft (internal editor)"),
++    (Editor::Internal, "internal", "Open Clank (internal editor)"),
+ ];
+
+@@ -267,7 +267,7 @@
+     );
+     let saved = tr(if svg {
+-        "Save to the opened SVG file. Each saved change becomes one undo step in PhotoCraft."
++        "Save to the opened SVG file. Each saved change becomes one undo step in Open Clank."
+     } else {
+-        "Save to the opened original-format file. Each saved change becomes one undo step in PhotoCraft."
++        "Save to the opened original-format file. Each saved change becomes one undo step in Open Clank."
+     });
+     rows.push(Param::read_only_text("savedNote", Label::Empty, Label::from(saved)).full_width());
+--- a/crates/ui-egui/src/theme.rs
++++ b/crates/ui-egui/src/theme.rs
+@@ -187,4 +187,68 @@
+
+ impl AppTheme {
++    /// Use the same colors for legacy controls and the newer framework primitives.
++    /// The canvas surround is chrome. Never transform document or swatch colors.
++    pub fn orb(colors: &[u32]) -> Self {
++        use craft::theme::{ColorToken::*, Rgba};
++        let &[bg, ink, panel, rail, edge, accent, on_accent, link, muted, selected, hover, good, bad, chrome] = colors else {
++            return Self::pro();
++        };
++        let rgb = |n: u32| Color32::from_rgb((n >> 16) as u8, (n >> 8) as u8, n as u8);
++        let dark = rgb(bg).intensity() < rgb(ink).intensity();
++        let mut theme = if dark { Self::pro() } else { Self::pro_light() };
++        let t = &mut theme.tokens;
++        t.chrome = rgb(chrome);
++        t.canvas = rgb(bg);
++        t.dock = rgb(rail);
++        t.card = rgb(panel);
++        t.field = rgb(bg);
++        t.card_border = rgb(edge);
++        t.field_border = rgb(edge);
++        t.separator = rgb(edge);
++        t.hover = rgb(hover);
++        t.pressed = rgb(selected);
++        t.text = rgb(ink);
++        t.text_dim = rgb(muted);
++        t.text_faint = rgb(muted);
++        t.icon = rgb(ink);
++        t.primary_bg = rgb(accent);
++        t.primary_text = rgb(on_accent);
++        t.accent = rgb(accent);
++        t.accent_border = rgb(link);
++        t.accent_soft = rgb(selected);
++        t.accent_text = rgb(on_accent);
++        t.row_selected = rgb(selected);
++        t.tab_strip = rgb(rail);
++        t.danger = rgb(bad);
++        t.warning = rgb(accent);
++        if let Some(mut def) = craft::theme::builtins().iter().find(|d| d.id == theme.id).cloned() {
++            let pins = if dark { &mut def.pins.dark } else { &mut def.pins.light };
++            for (keys, color) in [
++                (&[SurfaceBackground, SurfaceSunken, SurfaceCanvas, SurfaceControl][..], bg),
++                (&[SurfaceChrome, SurfaceTitle], chrome),
++                (&[SurfacePanel, SurfaceRaised, SurfacePage], panel),
++                (&[SurfaceLane], rail),
++                (&[TextNormal, TextOnSelected, AccentOnSoft], ink),
++                (&[TextMuted, TextFaint], muted),
++                (&[LineBorder, LineDivider, LineFrame, LineControlEdge, LineOutline], edge),
++                (&[LineFocus, LineFocusPick, AccentBorder, AccentText, StatusInfoFg], link),
++                (&[AccentSolid, AccentStrong, StateTextSelection, StatusWarnFg], accent),
++                (&[TextOnAccent, TextOnStrong, StateTextSelectionInk], on_accent),
++                (&[StateSelected, StatePressed, AccentSoft], selected),
++                (&[StateHover, StateSelectedHover], hover),
++                (&[StatusGoodFg], good),
++                (&[StatusBadFg], bad),
++            ] {
++                let c = rgb(color);
++                for key in keys {
++                    pins.refs.remove(key);
++                    pins.colors.insert(*key, Rgba::rgb(c.r(), c.g(), c.b()));
++                }
++            }
++            theme.library = Some(Arc::new(def));
++        }
++        theme
++    }
++
+     /// The themes PhotoCraft has palettes for, in the order of its Appearance settings.
+     pub fn all() -> [AppTheme; 14] {
+@@ -975,8 +1039,8 @@
+     let bundled = |bytes: &'static [u8]| (!bytes.is_empty()).then(|| FontData::from_static(bytes));
+     // Each family's own face first, then Inter behind the named weights.
+-    add("Inter-Medium", bundled(photocraft_text::fonts::INTER_MEDIUM.as_slice()), std::slice::from_ref(&medium));
+-    add("Inter-SemiBold", bundled(photocraft_text::fonts::INTER_SEMIBOLD.as_slice()), std::slice::from_ref(&semibold));
+-    add("JetBrainsMono", bundled(photocraft_text::fonts::JETBRAINS_MONO_REGULAR.as_slice()), std::slice::from_ref(&monospace));
+-    add("Inter", bundled(photocraft_text::fonts::INTER_REGULAR.as_slice()), &[proportional.clone(), medium.clone(), semibold.clone()]);
++    add("Inter-Medium", bundled(include_bytes!("../../../assets/ComicClank-Regular.ttf")), std::slice::from_ref(&medium));
++    add("Inter-SemiBold", bundled(include_bytes!("../../../assets/ComicClank-Bold.ttf")), std::slice::from_ref(&semibold));
++    add("JetBrainsMono", bundled(include_bytes!("../../../assets/ComicClankMono-Regular.ttf")), std::slice::from_ref(&monospace));
++    add("Inter", bundled(include_bytes!("../../../assets/ComicClank-Regular.ttf")), &[proportional.clone(), medium.clone(), semibold.clone()]);
+     // The monochrome emoji face egui's `default_fonts` would add; the last resort after the system fonts.
+     let mut emoji = Emoji::default();
+--- a/crates/ui-egui/src/tools/analysis/dialogs.rs
++++ b/crates/ui-egui/src/tools/analysis/dialogs.rs
+@@ -227,5 +227,5 @@
+     let tag = ExistingScaleMarker { doc: state.doc.id.0, scale: state.doc.measurement.scale.clone(), params: params.clone() };
+     let prompt = StandardPrompt::custom(tl!("Remove existing scale markers?").to_owned())
+-        .title(tl!("PhotoCraft"))
++        .title(tl!("Open Clank"))
+         .button(PromptChoice::Proceed, tl!("Remove"))
+         .button(PromptChoice::Alternate, tl!("Keep"))
+--- a/crates/ui-egui/src/tools/analysis/mod.rs
++++ b/crates/ui-egui/src/tools/analysis/mod.rs
+@@ -320,5 +320,5 @@
+     let message = crate::i18n::fmt(tl!("There are no measurement data points currently enabled for the {source}."), &[("source", name)]);
+     let prompt = StandardPrompt::custom(message)
+-        .title(tl!("PhotoCraft"))
++        .title(tl!("Open Clank"))
+         .paragraph(tl!("Data points must be set before measurements can be recorded."))
+         .icon(craft::behavior::IconId::new("warning"))
+--- a/crates/ui-egui/src/tools/crop_ui/bar.rs
++++ b/crates/ui-egui/src/tools/crop_ui/bar.rs
+@@ -66,5 +66,5 @@
+         crate::tools::option_cells::invalid_entry_alert(app, ui, &entry);
+     } else if let Some(range) = out.out_of_range {
+-        let alert = Alert::range(tl!("PhotoCraft").to_owned(), &range, &Env::of(ui));
++        let alert = Alert::range(tl!("Open Clank").to_owned(), &range, &Env::of(ui));
+         // An `Err` is the alert that was not opened because one is already up.
+         let _ = app.framework.dialogs.open_unless_open(HostedAlert::new(alert));
+--- a/crates/ui-egui/src/tools/option_cells.rs
++++ b/crates/ui-egui/src/tools/option_cells.rs
+@@ -233,5 +233,5 @@
+ /// is open per message (the helper's rule).
+ pub(crate) fn range_alert(app: &mut PhotocraftApp, ui: &egui::Ui, alert: &RangeAlert) {
+-    let _ = crate::dialogs::alerts::show(app, Alert::range(tl!("PhotoCraft"), alert, &Env::of(ui)));
++    let _ = crate::dialogs::alerts::show(app, Alert::range(tl!("Open Clank"), alert, &Env::of(ui)));
+ }
+
+@@ -241,5 +241,5 @@
+ /// words it, in the field's current unit.
+ pub(crate) fn invalid_entry_alert(app: &mut PhotocraftApp, ui: &egui::Ui, alert: &RangeAlert) {
+-    let _ = crate::dialogs::alerts::show(app, Alert::restored(tl!("PhotoCraft"), alert, &Env::of(ui)));
++    let _ = crate::dialogs::alerts::show(app, Alert::restored(tl!("Open Clank"), alert, &Env::of(ui)));
+ }
+
+--- a/crates/ui-egui/src/tools/perspective_crop_ui.rs
++++ b/crates/ui-egui/src/tools/perspective_crop_ui.rs
+@@ -212,5 +212,5 @@
+     let Some(doc) = app.session.active().map(|st| st.doc.id.0) else { return false };
+     let prompt = StandardPrompt::custom(tl!("Crop the image before closing?").to_owned())
+-        .title(tl!("PhotoCraft").to_owned())
++        .title(tl!("Open Clank").to_owned())
+         .button(PromptChoice::Proceed, tl!("Crop").to_owned())
+         .button(PromptChoice::Alternate, tl!("Don't Crop").to_owned())
+@@ -277,5 +277,5 @@
+     let Some(doc) = app.session.active().map(|st| st.doc.id.0) else { return false };
+     let prompt = StandardPrompt::custom(tl!("Crop the image?").to_owned())
+-        .title(tl!("PhotoCraft").to_owned())
++        .title(tl!("Open Clank").to_owned())
+         .button(PromptChoice::Proceed, tl!("Crop").to_owned())
+         .button(PromptChoice::Alternate, tl!("Don't Crop").to_owned())
+@@ -346,5 +346,5 @@
+         tl!("Could not use the perspective crop tool because the center point is not correctly placed or the corners are not properly selected.").to_owned(),
+     )
+-    .title(tl!("PhotoCraft").to_owned())
++    .title(tl!("Open Clank").to_owned())
+     .button(PromptChoice::Proceed, tl!("Cancel").to_owned())
+     .button(PromptChoice::Alternate, tl!("Don't Crop").to_owned())
+--- a/crates/ui-egui/src/tools/retouch_ui/bar/heal.rs
++++ b/crates/ui-egui/src/tools/retouch_ui/bar/heal.rs
+@@ -178,5 +178,5 @@
+
+ /// Why Auto and Generative AI on are greyed: no generative fill is wired through craft-ai-integrations yet.
+-const NO_GENERATIVE_FILL: &str = "Generative fill is not available in PhotoCraft yet, so the Remove tool fills without generative AI";
++const NO_GENERATIVE_FILL: &str = "Generative fill is not available in Open Clank yet, so the Remove tool fills without generative AI";
+
+ /// The Remove tool's Generative AI mode button and its popup (#12558): Mode (Auto, Generative AI on,
+--- a/crates/ui-egui/src/tools/shape_options.rs
++++ b/crates/ui-egui/src/tools/shape_options.rs
+@@ -236,5 +236,5 @@
+         _ => false,
+     };
+-    if is_geometry { Alert::range(range_title(kind), &star_range(kind, range), env) } else { Alert::range(tl!("PhotoCraft"), &range, env) }
++    if is_geometry { Alert::range(range_title(kind), &star_range(kind, range), env) } else { Alert::range(tl!("Open Clank"), &range, env) }
+ }
+
+--- a/crates/ui-egui/src/tools/tool_reset.rs
++++ b/crates/ui-egui/src/tools/tool_reset.rs
+@@ -48,5 +48,5 @@
+         RESET_ALL => {
+             let prompt = StandardPrompt::custom(tl!("Restore the defaults for every tool?"))
+-                .title(tl!("PhotoCraft"))
++                .title(tl!("Open Clank"))
+                 .icon(IconId::new("warning"))
+                 .button(PromptChoice::Proceed, tl!("OK"))
+--- a/crates/ui-egui/src/tools/type_tool/missing_font_alert.rs
++++ b/crates/ui-egui/src/tools/type_tool/missing_font_alert.rs
+@@ -36,5 +36,5 @@
+     }
+     let prompt = StandardPrompt::custom(tl!("This type layer uses fonts that are not installed:").to_owned())
+-        .title(tl!("PhotoCraft").to_owned())
++        .title(tl!("Open Clank").to_owned())
+         .icon(IconId::new("warning"))
+         .lines(missing.into_iter().map(Label::from))
+--- a/crates/ui-egui/src/tools/type_tool/task_bar.rs
++++ b/crates/ui-egui/src/tools/type_tool/task_bar.rs
+@@ -486,5 +486,5 @@
+                 "type.create",
+                 json!({
+-                    "text": "PhotoCraft Text",
++                    "text": "Open Clank Text",
+                     "size": 32,
+                     "x": 100,
+--- a/crates/ui-egui/src/update_file_claims.rs
++++ b/crates/ui-egui/src/update_file_claims.rs
+@@ -107,5 +107,5 @@
+         self.confirm_file().map_err(|error| {
+             crate::i18n::fmt(
+-                tl!("PhotoCraft could not confirm the saved file: {error}. Use Save As to choose an unused filename."),
++                tl!("Open Clank could not confirm the saved file: {error}. Use Save As to choose an unused filename."),
+                 &[("error", &error.to_string())],
+             )
+@@ -689,5 +689,5 @@
+     pub fn published(&self, publication: GuardedPublication) -> Result<VerifiedUpdateSave, String> {
+         let report = |error: io::Error| {
+-            crate::i18n::fmt(tl!("The file was written. PhotoCraft could not renew its update claim: {error}"), &[("error", &error.to_string())])
++            crate::i18n::fmt(tl!("The file was written. Open Clank could not renew its update claim: {error}"), &[("error", &error.to_string())])
+         };
+         let mut directory = self.directory.lock().map_err(|_| report(io::Error::other("the update save reservation stopped")))?;
+--- a/crates/ui-egui/src/updates_ui.rs
++++ b/crates/ui-egui/src/updates_ui.rs
+@@ -180,5 +180,5 @@
+         tag: format!("v{version}"),
+         version: craft::update::parse_version(version),
+-        name: format!("PhotoCraft {version}"),
++        name: format!("Open Clank {version}"),
+         html_url: url.into(),
+         ..Default::default()

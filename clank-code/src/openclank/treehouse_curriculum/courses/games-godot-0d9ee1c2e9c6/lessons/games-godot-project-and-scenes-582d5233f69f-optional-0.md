@@ -1,1 +1,0 @@
-In your running 4.7.2 scene, check that Main has direct children named Status, Restart, and RoundTimer. Record a control you actually saw. The scene file and an observed run let you check both the structure and the result.

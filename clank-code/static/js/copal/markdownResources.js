@@ -279,6 +279,20 @@ export function createReferenceRenderer({ h, documents, assetUrl, resolveAsset =
       };
       return h('button', { class:'copal-chip copal-app-link', type:'button', 'data-copal-reading-link':'', 'data-app-destination':resolved.destination, text:reference.label || reference.target, onclick:invoke });
     }
+    if (resolved.status === 'missing' && !reference.embed && reference.syntax === 'wiki'
+        && typeof globalThis.openClankHandbook === 'function') {
+      // The paginated Journal may have no manual articles in its loaded page.
+      const article = new Map([
+        ['OpenClank/Journal', 'journal'], ['OpenClank/Editor', 'editor'],
+        ['OpenClank/Markdown Formatting Demo', 'formatting-demo'],
+        ['OpenClank/Graph', 'graph'], ['OpenClank/Setup and First Run', 'setup'],
+      ]).get(reference.target);
+      if (article) return h('button', { class:'copal-chip', type:'button', 'data-copal-reading-link':'',
+        text:reference.label || reference.target, onclick:async () => {
+          const opened = await globalThis.openClankHandbook({ articleId:'openclank-docs-' + article });
+          if (!opened) globalThis.uiModule?.showError?.('The Instruction Manual is unavailable.');
+        } });
+    }
     if (resolved.status === 'missing' && reference.embed && origin && typeof resolveAsset === 'function') {
       const frame = h('span', {class:'copal-media-embed', 'data-reference-status':'loading', text:`Loading: ${reference.target}`});
       Promise.resolve().then(() => resolveAsset(reference, origin)).then(media => {

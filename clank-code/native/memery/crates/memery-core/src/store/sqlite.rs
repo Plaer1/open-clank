@@ -1850,6 +1850,14 @@ impl SqliteStore {
             params![chrono::Utc::now().to_rfc3339()],
         )?;
         Self::graph_fts_sync(&conn);
+        // Each curated row looks up its prior projection, category and cues.
+        // Keep unrelated code graph rows out of those lookups on large stores.
+        conn.execute_batch(
+            "CREATE INDEX IF NOT EXISTS idx_graph_projection_ref ON graph_nodes(ref_id)
+                 WHERE ref_table = 'curated';
+             CREATE INDEX IF NOT EXISTS idx_graph_kind_id ON graph_nodes(kind,id);
+             CREATE INDEX IF NOT EXISTS idx_graph_cue_node_source ON graph_cues(node_id,source);"
+        )?;
         super::graph::backfill_curated_projections_inner(&conn)?;
         Ok(())
     }
@@ -2286,6 +2294,12 @@ impl SqliteStore {
         }
         super::graph::sync_curated_projection_inner(conn, id).map_err(|error| error.to_string())?;
         Ok(())
+    }
+
+    pub fn legacy_maintenance_available(&self) -> Result<bool, String> {
+        let conn = self.conn.lock().map_err(|_| "maintenance store is unavailable".to_string())?;
+        let tx = conn.unchecked_transaction().map_err(|error| error.to_string())?;
+        Ok(crate::writer_fence::require_legacy_semantic_epoch(&tx).is_ok())
     }
 
     pub fn apply_curated_maintenance_plan(

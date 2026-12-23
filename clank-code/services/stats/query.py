@@ -66,7 +66,11 @@ def _public_report(report: dict, *, owner: str | None = None, db=None) -> dict:
     catalog_values = source.pop("_identity_values", {})
     from services.stats.presentation import canonical_labels
     labels = canonical_labels(db, effective_owner) if db is not None else {}
-    catalogs = _identity_catalogs(effective_owner, [row for row in rows if isinstance(row, dict)])
+    identity_rows = [row for row in rows if isinstance(row, dict)]
+    if db is None:
+        # Detached exports may include a filter absent from this page of rows.
+        identity_rows.append((source.get("scope") or {}).get("filters") or {})
+    catalogs = _identity_catalogs(effective_owner, identity_rows)
     for field, values in catalog_values.items() if isinstance(catalog_values, dict) else ():
         if field in _PUBLIC_ID_FIELDS:
             catalogs[field] = IdentityCatalog(effective_owner, field, values, labels=labels.get(field, {}))
@@ -87,8 +91,16 @@ def _public_report(report: dict, *, owner: str | None = None, db=None) -> dict:
                     continue
                 if child_key in _PUBLIC_ID_FIELDS and child not in (None, ""):
                     catalog = catalogs.get(child_key)
+                    identity = catalog.project(str(child)) if catalog else None
+                    if identity and child_key in {"requested_model", "actual_model"}:
+                        # Only publish registered model labels in reports. Raw IDs
+                        # can contain private aliases or spreadsheet expressions.
+                        model = str(child)
+                        leaf = model.rsplit("/", 1)[-1] if model.startswith("pcn_") else model
+                        names = labels.get(child_key, {})
+                        identity["label"] = names.get(model) or names.get(leaf) or "Model unavailable"
                     result[child_key.removesuffix("_id") + "_identity"] = (
-                        catalog.project(str(child)) if catalog else {
+                        identity or {
                             "handle": identity_handle(effective_owner, child_key, str(child)),
                             "label": child_key.replace("_", " ").title(),
                         }
@@ -418,10 +430,12 @@ def _resolve_filter_handles(db, owner: str, filters: dict[str, str]) -> dict[str
 
 def query_summary(db, scope: StatsScope, *, filters: dict[str, str] | None = None,
                   page: int = 1, page_size: int = 100, all_rows: bool = False,
-                  cancel_event: threading.Event | None = None, deadline: float | None = None):
+                  cancel_event: threading.Event | None = None, deadline: float | None = None,
+                  admitted=None):
     if page < 1 or page_size < 1 or page_size > MAX_PAGE:
         raise StatsQueryError("page must be >=1 and page_size must be 1..100")
-    projection, truncated = admitted_events(db, scope, filters=filters, cancel_event=cancel_event, deadline=deadline)
+    projection, truncated = admitted if admitted is not None else admitted_events(
+        db, scope, filters=filters, cancel_event=cancel_event, deadline=deadline)
     events = list(projection.events)
     total_pages = max(1, (len(events) + page_size - 1) // page_size)
     selected = list(events) if all_rows else ([] if page > total_pages else events[(page - 1) * page_size: page * page_size])
@@ -514,12 +528,20 @@ def export_csv(report: dict, *, max_bytes: int = 5 * 1024 * 1024) -> bytes:
     writer = csv.writer(output, lineterminator="\r\n")
     writer.writerow(["schema", "formula_revision", "owner_scope", "scope_timezone", "scope_start", "scope_end", "scope_resolution", "scope_filters", "event_time", "session_identity", "scope", "model_identity", "status", "output_tokens", "output_tokens_state", "output_tokens_unit"])
     scope = report.get("scope", {})
-    scope_filters = json.dumps(scope.get("filters", {}), sort_keys=True, separators=(",", ":"))
+    scope_filters = json.dumps({
+        key: value.get("handle") if isinstance(value, dict) else value
+        for key, value in scope.get("filters", {}).items()
+    }, sort_keys=True, separators=(",", ":"))
     for row in report.get("rows", []):
         token = row.get("output_tokens", {})
         token_value = token.get("value") if token.get("value") is not None else token.get("exact")
         session_identity = row.get("session_identity") or row.get("session_handle")
         model_identity = row.get("actual_model_identity") or row.get("actual_model_handle")
+        # CSV identity columns contain opaque handles, never repr(dict) with labels.
+        if isinstance(session_identity, dict):
+            session_identity = session_identity.get("handle")
+        if isinstance(model_identity, dict):
+            model_identity = model_identity.get("handle")
         values = [report.get("schema"), report.get("formula_revision"), report.get("owner_scope"), scope.get("timezone"), scope.get("start"), scope.get("end"), scope.get("resolution"), scope_filters, row.get("event_time"), session_identity, row.get("scope"), model_identity, row.get("status"), token_value, token.get("state"), token.get("unit")]
         safe = ["'" + value if isinstance(value, str) and value[:1] in "=+-@" else value for value in values]
         writer.writerow(safe)

@@ -1,1 +1,0 @@
-Keep the three shapes in both panels. Change just size or the grouping of light and dark values. Compare the first shape you actually noticed with the one you expected would stand out.

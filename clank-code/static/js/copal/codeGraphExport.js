@@ -41,7 +41,7 @@ function portableProjection(scene, positions, kinds, relations) {
 
 const SOURCE_KINDS = new Set(['note','wiki','base','event','track','document','heading','bullet','memory','category','claim','support','evidence','person','project','tool','place','organization','code_symbol']);
 const SOURCE_RELATIONS = new Set(['relation','link','embed','backlink','reference','transclusion','contains','primary','shared','linked-event','is','supports','contradicts','related_to']);
-const SOURCE_TITLES = Object.freeze({journal:'Journal',wiki:'Wiki',documents:'Documents',structure:'Structure',galaxy:'Galaxy',memery:'Memery',memory:'Memery'});
+const SOURCE_TITLES = Object.freeze({guide:'Open Clank guide',journal:'Journal',wiki:'Wiki',documents:'Documents',structure:'Structure',galaxy:'Galaxy',memery:'Memery',memory:'Memery'});
 const snapshotTitle = snapshot => (Object.hasOwn(SOURCE_TITLES,snapshot.view.family) ? SOURCE_TITLES[snapshot.view.family] : 'Code')+' graph snapshot';
 
 export function sourceGraphExportSnapshot({family, presentation, nodes, edges, positions}) {

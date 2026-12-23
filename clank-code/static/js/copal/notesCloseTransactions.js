@@ -1,3 +1,4 @@
+import { uiMessage as t } from '../util/uiMessage.js';
 import { styledConfirm } from '../dialogPrimitives.js';
 import { captureImageCloseTargets, closeImageTransaction } from '../editor/imageCloseTransaction.js';
 import {
@@ -54,11 +55,11 @@ export function createNotesCloseTransactions({
       captured.every(leaf=>findWorkspaceLeaf(workspace,leaf.id)===leaf) &&
       (!options.replacing || workspace.activeLeafId===captured[0]?.id) &&
       imageTargets.isCurrent(workspaceLeaves(workspace),current.noteImages) && (!options.isCurrent || options.isCurrent());
-    if (!isCurrent()) return false;
     if (!imageTargets.ready) {
       current.window?.setStatus('Finish opening the image or cancel the canvas size dialog, then close again.',true);
       return false;
     }
+    if (!isCurrent()) return false;
     if (imageTargets.unavailable) {
       current.window?.setStatus('This image recovery identity changed. Reopen the Editor and try again.',true);
       return false;
@@ -87,6 +88,7 @@ export function createNotesCloseTransactions({
         const placeholderIds=new Set(placeholders.map(({leaf})=>leaf.id));
         const recoveringIds=new Set(prepared.filter(({choice})=>choice==='close_recovery').flatMap(({image})=>image.leafIds));
         const emptyIds=new Set(prepared.filter(({choice})=>choice==='close_uninitialized').flatMap(({image})=>image.leafIds));
+        for (const id of imageTargets.importIds) emptyIds.add(id);
         const remove=captured.filter(leaf=>!leaf.pinned && (options.closingWindow ? emptyIds.has(leaf.id) || recoveringIds.has(leaf.id) || explicitDiscards.has(leaf.docId) :
           !options.replacing || placeholderIds.has(leaf.id))).map(leaf=>({...leaf,remember:!emptyIds.has(leaf.id) && !explicitDiscards.has(leaf.docId)}));
         const recoveryByDocument=new Map();
@@ -153,6 +155,14 @@ export function createNotesCloseTransactions({
         if (!image.isOpen() || image.entry.session.recoveryStatus().state !== 'ready') { closeBlocked(image); return 'cancel'; }
         const dirty=image.isDirty();
         if (dirty == null) { closeBlocked(image); return 'cancel'; }
+        if (image.getPersistenceController()?.isPhotoCraft) {
+          if (!dirty) return 'discard';
+          const discard=await styledConfirm(t('Download a layered project before closing to keep your edits.'), {
+            title:t('Close image without saving?'), confirmText:t('Discard'), cancelText:t('Keep editing'), danger:true,
+          });
+          if (discard) explicitDiscards.add(image.docId);
+          return discard ? 'discard' : 'cancel';
+        }
         const results=image.getPersistenceController()?.retainedResultStatus().records || [];
         if (results.some(result=>result.kind==='import' && result.status==='reserved')) { current.window?.setStatus('Finish or cancel the image import before closing.',true); return 'cancel'; }
         if (dirty === false && results.every(item=>item.status==='resolved')) return 'discard';

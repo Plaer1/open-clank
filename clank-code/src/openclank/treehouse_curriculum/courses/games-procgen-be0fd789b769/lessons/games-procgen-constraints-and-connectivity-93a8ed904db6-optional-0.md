@@ -1,1 +1,0 @@
-The full middle wall blocks the exit. Opening the rightmost cell of that row joins the top and bottom paths. A corner contact alone does not help because the allowed moves do not include diagonals.

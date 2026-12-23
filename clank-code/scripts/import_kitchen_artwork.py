@@ -32,7 +32,7 @@ def import_bundle(noto_pack: Path, noto_pin: Path, kitchen: Path, output: Path) 
     pack = output / "emoji-assets.pack"
 
     with closing(sqlite3.connect(pack, uri=True)) as db, db:
-        create_schema(db)
+        create_schema(db, dense=True)
         db.execute("ATTACH ? AS noto", (noto_pack.resolve().as_uri() + "?mode=ro&immutable=1",))
         for name, path in inputs.items():
             db.execute(f"ATTACH ? AS {name}", (path.resolve().as_uri() + "?mode=ro&immutable=1",))

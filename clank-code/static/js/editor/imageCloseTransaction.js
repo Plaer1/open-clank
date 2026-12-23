@@ -35,6 +35,18 @@ export function captureImageCloseTargets({leaves, selected, imageMap}) {
     return {leaf,image,view,runtime:view?.runtime || null,attempt:view?.mountAttempt};
   });
   const last=captured.filter(({leaf})=>!leaves.some(other=>other.image?.sessionId===leaf.image.sessionId && !selectedIds.has(other.id)));
+  // An unfinished local import has no editable scene yet. Closing it should
+  // cancel the mount even if opening failed with the attachment still set.
+  // Keep restored drafts and live/retained scenes on the normal close path.
+  const canCancelImport=({leaf,image,view})=>{
+    if (!view || !(view.mounting || view.mountBlocked) || image.session.sessionId!==leaf.image.sessionId) return false;
+    const session=image.session, studio=session.getPersistenceController();
+    if (studio && (!studio.isPhotoCraft || studio.opened || studio.dirty)) return false;
+    const saved=session.captureTarget();
+    return !saved.draftId && !saved.projectId && !session.getSceneAuthority() && !session.hasOpenRuntime();
+  };
+  const imports=last.filter(canCancelImport);
+  const importIds=new Set(imports.map(({leaf})=>leaf.id));
   const isPlaceholder=({leaf,image})=>{
     if (!leaf.image.recovery) return false;
     if (!image) return true;
@@ -43,13 +55,13 @@ export function captureImageCloseTargets({leaves, selected, imageMap}) {
       !session.hasOpenRuntime() && !session.getSceneAuthority() && !session.getPersistenceController() &&
       !session.canCloseUninitializedBlank();
   };
-  const placeholders=last.filter(isPlaceholder).map(target=>{
+  const placeholders=last.filter(target=>!importIds.has(target.leaf.id) && isPlaceholder(target)).map(target=>{
     const saved=target.leaf.image.recovery;
     const recovery=target.image?.session.serializeRecovery() || saved;
     return {...target,saved,recovery,recoveryIdentity:JSON.stringify(recovery)};
   });
   const placeholderIds=new Set(placeholders.map(({leaf})=>leaf.id));
-  const remaining=last.filter(({leaf})=>!placeholderIds.has(leaf.id));
+  const remaining=last.filter(({leaf})=>!placeholderIds.has(leaf.id) && !importIds.has(leaf.id));
   const unavailable=remaining.some(({leaf,image})=>image?.session.sessionId!==leaf.image.sessionId);
   const images=[...new Set(remaining.filter(({leaf,image})=>image?.session.sessionId===leaf.image.sessionId).map(({image})=>image))].map(image=>{
     const views=last.filter(target=>target.image===image);
@@ -72,12 +84,13 @@ export function captureImageCloseTargets({leaves, selected, imageMap}) {
     };
   });
   return Object.freeze({
-    images, placeholders, unavailable, ready:!captured.some(({view})=>view?.mounting),
+    images, placeholders, importIds, unavailable, ready:!captured.some(({view,leaf})=>view?.mounting && !importIds.has(leaf.id)),
     isCurrent(currentLeaves,currentMap) {
       return imageMap===currentMap && signature===JSON.stringify(shape(currentLeaves)) &&
         captured.every(({leaf,image,view,runtime,attempt})=>currentMap?.get(leaf.docId)===image &&
           image?.views?.get(leaf.image.viewId)===view && (view?.runtime || null)===runtime &&
-          view?.mountAttempt===attempt && !view?.mounting) &&
+          view?.mountAttempt===attempt && (!view?.mounting || importIds.has(leaf.id))) &&
+        imports.every(canCancelImport) &&
         placeholders.every(target=>target.leaf.image.recovery===target.saved && isPlaceholder(target) &&
           JSON.stringify(target.image?.session.serializeRecovery() || target.saved)===target.recoveryIdentity);
     },

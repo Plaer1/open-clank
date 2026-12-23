@@ -1,3 +1,4 @@
+import { installOrbVisuals } from './orbVisuals.js';
 import { uiIcon } from '../uiIcons.js';
 import { assignEventLanes } from './timeline.js';
 import {
@@ -36,9 +37,9 @@ import { registerAdapter } from '../custom-context-menu.js';
 
 export { MIN_DAY_WIDTH, DEFAULT_DAY_WIDTH, MAX_DAY_WIDTH, MIN_LANE_HEIGHT, MAX_LANE_HEIGHT, RANGE_CHUNK_DAYS, WARM_HISTORY_DAYS, addDays, daysBetween, dragPatch, effectiveTrackState, eventLayout, flattenTrackPreorder, formatLocalDate, glyphFor, manipulationGate, normalizeTrackHierarchy, parseLocalDate, reparentTrackSubtree, timelineEventHandle, timelineEventResourceKey, timelineSemanticCommand, timelineSourceClassification, trackBreadcrumb, trackDescendantIds } from './planningModel.js';
 const MAX_WINDOW_DAYS = 1460;
-const LABEL_WIDTH = 190;
-const INITIAL_HISTORY_DAYS = 3;
-const RANGE_STATE_VERSION = 2;
+
+const INITIAL_HISTORY_DAYS = 180;
+const RANGE_STATE_VERSION = 3;
 const COLORS = ['#f97316','#84cc16','#ec4899','#a855f7','#14b8a6','#eab308','#0ea5e9','#b45309','#f59e0b','#6b7280','#dc2626','#22c55e','#10b981','#0891b2','#06b6d4','#f43f5e','#8b5cf6','#facc15'];
 const THEME_TRACK_COLOR = 'var(--accent-primary, var(--accent, var(--red)))';
 
@@ -56,7 +57,7 @@ function initialRange(timeline, events) {
   const latest = dates.length ? dates.reduce((a, b) => a > b ? a : b) : today;
   if (!timeline.rangeStart || !timeline.rangeEnd || timeline.rangeEnd <= timeline.rangeStart) {
     timeline.rangeStart = addDays(today, -INITIAL_HISTORY_DAYS);
-    timeline.rangeEnd = new Date(Math.max(Number(addDays(latest, 60)), Number(addDays(today, 240))));
+    timeline.rangeEnd = addDays(today, 365);
   }
   return { today, earliest, latest };
 }
@@ -876,7 +877,7 @@ export function createPlanningFeature({ h: makeElement, api, getPlanning, refres
     try { return parseLocalDate(JSON.parse(localStorage.getItem(storageKey()) || '{}').anchorDate); } catch (_) { return null; }
   }
 
-  function eventGesture(node, event, track, scroll, guide, start, dayWidth, rerender, gate) {
+  function eventGesture(node, event, track, scroll, guide, start, dayWidth, rerender, gate, labelWidth) {
     const startDate = parseLocalDate(event.startDate); const dueDate = parseLocalDate(event.dueDate);
     const originalStart = daysBetween(start, startDate); const originalEnd = dueDate ? daysBetween(start, dueDate) + 1 : originalStart + 1;
     const originalLeft = node.style.left; const originalWidth = node.style.width; const originalLabel = node.getAttribute('aria-label');
@@ -914,9 +915,9 @@ export function createPlanningFeature({ h: makeElement, api, getPlanning, refres
       else if (drag.mode === 'left') s = Math.min(drag.s + delta, e - 1);
       else e = Math.max(s + 1, drag.e + delta);
       drag.preview = { s, e };
-      node.style.left = `${LABEL_WIDTH + s * dayWidth}px`; node.style.width = `${Math.max(dayWidth, (e - s) * dayWidth)}px`;
+      node.style.left = `${labelWidth + s * dayWidth}px`; node.style.width = `${Math.max(dayWidth, (e - s) * dayWidth)}px`;
       const boundary = drag.mode === 'right' ? e : s; const labelDay = drag.mode === 'right' ? e - 1 : s;
-      guide.hidden = false; guide.style.left = `${LABEL_WIDTH + boundary * dayWidth}px`; guide.querySelector('span').textContent = formatLocalDate(addDays(start, labelDay));
+      guide.hidden = false; guide.style.left = `${labelWidth + boundary * dayWidth}px`; guide.querySelector('span').textContent = formatLocalDate(addDays(start, labelDay));
       node.setAttribute('aria-label', `${event.title}: ${formatLocalDate(addDays(start, s))} to ${formatLocalDate(addDays(start, e - 1))}`);
     });
     const finish = async (pointer) => {
@@ -975,6 +976,8 @@ export function createPlanningFeature({ h: makeElement, api, getPlanning, refres
 
 
   function renderTimeline(body, options = {}) {
+    installOrbVisuals();
+    const labelWidth = body.clientWidth < 580 ? 104 : 190;
     const data = getPlanning();
     const allEvents = uniqueEvents(data);
     const byTrack = trackMap(data);
@@ -982,7 +985,7 @@ export function createPlanningFeature({ h: makeElement, api, getPlanning, refres
     const contentSignature = allEvents.map(timelineEventSignature).join('\u001e');
     const trackSignature = (data.tracks || []).map((track) => [track.id, track.name, track.color, track.icon, track.enabled, track.parentTrackId, track.special].join('\u001f')).join('\u001e');
     const staticRenderSignature = [
-      trackSignature, data.title || '', today?.getTime(), timeline.rangeStart?.getTime(), timeline.rangeEnd?.getTime(),
+      labelWidth, trackSignature, data.title || '', today?.getTime(), timeline.rangeStart?.getTime(), timeline.rangeEnd?.getTime(),
       timeline.dayWidth, timeline.laneHeight, timeline.mode, timeline.condensedStyle,
       [...timeline.hiddenTracks].sort().join(','), [...timeline.expandedTracks].sort().join(','), [...timeline.collapsedTrackGroups].sort().join(','),
       options.left ?? '', options.top ?? '', options.anchorDate?.getTime?.() ?? '', options.extensionComplete ? 1 : 0,
@@ -1017,7 +1020,7 @@ export function createPlanningFeature({ h: makeElement, api, getPlanning, refres
     const previousScroll = body.querySelector('.copal-timeline-scroll');
     const previousTop = previousScroll?.scrollTop || 0;
     const previousAnchor = previousScroll && timeline.rangeStart
-      ? addDays(timeline.rangeStart, Math.floor(Math.max(0, previousScroll.scrollLeft + previousScroll.clientWidth / 2 - LABEL_WIDTH) / timeline.dayWidth))
+      ? addDays(timeline.rangeStart, Math.floor(Math.max(0, previousScroll.scrollLeft + (previousScroll.clientWidth - labelWidth) / 2) / timeline.dayWidth))
       : null;
     const start = timeline.rangeStart; const end = timeline.rangeEnd; const totalDays = Math.max(1, daysBetween(start, end) + 1); const dayWidth = timeline.dayWidth;
     const dayStep = dayWidth < 10 ? 3 : dayWidth < 15 ? 2 : 1;
@@ -1027,27 +1030,52 @@ export function createPlanningFeature({ h: makeElement, api, getPlanning, refres
     const button = (text, label, click) => h('button', { class:'copal-btn', type:'button', text, 'aria-label':label, title:label, onclick:click });
     let scroll;
     const rerender = (restore = {}) => renderTimeline(body, restore);
-    const zoom = (delta) => {
-      const old = timeline.dayWidth; const anchorX = (scroll?.scrollLeft || 0) + (scroll?.clientWidth || 0) / 2 - LABEL_WIDTH; const anchor = addDays(start, Math.max(0, Math.floor(anchorX / old)));
-      timeline.dayWidth = clamp(old + delta, MIN_DAY_WIDTH, MAX_DAY_WIDTH); persist(anchor); rerender({ anchorDate:anchor });
+    const center = () => addDays(start, Math.floor((scroll.scrollLeft + (scroll.clientWidth - labelWidth) / 2) / dayWidth));
+    const navigate = anchorDate => {
+      if (!anchorDate) return;
+      if (anchorDate < addDays(start, 90) || anchorDate > addDays(end, -90)) {
+        timeline.rangeStart = addDays(anchorDate, -INITIAL_HISTORY_DAYS);
+        timeline.rangeEnd = addDays(anchorDate, 365);
+      }
+      persist(anchorDate);
+      rerender({anchorDate});
     };
+    const zoom = delta => {
+      timeline.dayWidth = clamp(dayWidth + delta, MIN_DAY_WIDTH, MAX_DAY_WIDTH);
+      navigate(center());
+    };
+    const range = h('output',{class:'orb-date-range'});
+    const date = control('input',{type:'date','aria-label':'Go to date'});
+    date.addEventListener('change',()=>navigate(parseLocalDate(date.value)));
+    const period = control('select',{'aria-label':'Zoom level',class:'copal-control-select'});
+    for (const [value,text] of [[56,'Day'],[28,'Week'],[8,'Month']]) period.append(h('option',{value:String(value),text}));
+    if (![56,28,8].includes(dayWidth)) period.append(h('option',{value:String(dayWidth),text:dayWidth+' px'}));
+    period.value = String(dayWidth);
+    period.addEventListener('change',()=>zoom(Number(period.value)-dayWidth));
+    const step = direction => {
+      const anchor = center();
+      if (dayWidth > 8) return navigate(addDays(anchor,direction*(dayWidth === 56 ? 1 : 7)));
+      const target = new Date(anchor.getFullYear(),anchor.getMonth()+direction+1,0);
+      target.setDate(Math.min(target.getDate(),anchor.getDate()));
+      navigate(target);
+    };
+    const view = h('details',{class:'copal-track-filters'},h('summary',{text:'View'}));
     toolbar.append(
-      button('+ Event', 'Add event', () => createEvent()), button('+ Track', 'Add track', () => openTrackEditor()),
-      button('Today', 'Center today', () => {
-        if (today < timeline.rangeStart || today > timeline.rangeEnd) { timeline.rangeStart = addDays(today, -INITIAL_HISTORY_DAYS); timeline.rangeEnd = addDays(today, 365); rerender({ anchorDate:today }); }
-        else scroll.scrollTo({ left:Math.max(0, LABEL_WIDTH + daysBetween(start, today) * dayWidth - scroll.clientWidth / 2), behavior:reducedMotion() ? 'auto' : 'smooth' });
-      }),
-      button('−', 'Zoom out', () => zoom(-2)), h('output', { class:'copal-resolution', text:`${dayWidth}px/day`, 'aria-live':'polite' }), button('+', 'Zoom in', () => zoom(2)),
+      button('New event','Add event',()=>createEvent()),
+      button('‹','Previous period',()=>step(-1)), button('Today','Center today',()=>navigate(today)),
+      button('›','Next period',()=>step(1)), range,
+      button('−','Zoom out',()=>zoom(-2)), period, button('+','Zoom in',()=>zoom(2)), view);
+    view.append(date,button('+ Track','Add track',()=>openTrackEditor()),
       button('H−', 'Shorter tracks', () => { timeline.laneHeight = clamp(timeline.laneHeight - 8, MIN_LANE_HEIGHT, MAX_LANE_HEIGHT); persist(); rerender({ left:scroll.scrollLeft }); }),
       h('output', { class:'copal-resolution', text:`${timeline.laneHeight}px` }), button('H+', 'Taller tracks', () => { timeline.laneHeight = clamp(timeline.laneHeight + 8, MIN_LANE_HEIGHT, MAX_LANE_HEIGHT); persist(); rerender({ left:scroll.scrollLeft }); }),
     );
     const mode = control('select', { 'aria-label':'Timeline mode', class:'copal-control-select' });
     mode.append(h('option', { value:'regular', text:'Regular' }), h('option', { value:'condensed', text:'Condensed' })); mode.value = timeline.mode;
-    mode.addEventListener('change', () => { timeline.mode = mode.value; persist(); rerender({ left:scroll.scrollLeft }); }); toolbar.append(mode);
+    mode.addEventListener('change', () => { timeline.mode = mode.value; persist(); rerender({ left:scroll.scrollLeft }); }); view.append(mode);
     if (timeline.mode === 'condensed') {
       const style = control('select', { 'aria-label':'Condensed timeline style', class:'copal-control-select' });
       for (const value of ['dots','waves','tree']) style.append(h('option', { value, text:value[0].toUpperCase() + value.slice(1) })); style.value = timeline.condensedStyle;
-      style.addEventListener('change', () => { timeline.condensedStyle = style.value; persist(); rerender({ left:scroll.scrollLeft }); }); toolbar.append(style);
+      style.addEventListener('change', () => { timeline.condensedStyle = style.value; persist(); rerender({ left:scroll.scrollLeft }); }); view.append(style);
     }
     const hierarchy = trackHierarchyView(data.tracks || [], timeline);
     const orderedTracks = hierarchy.ordered;
@@ -1100,20 +1128,26 @@ export function createPlanningFeature({ h: makeElement, api, getPlanning, refres
       item.append(h('button', { class:'copal-track-filter-edit', type:'button', text:'Edit', 'aria-label':`Edit ${trackPaths.get(track.id)}`, onclick:(event) => openTrackEditor(track.id, event.currentTarget) }));
       filters.append(item);
     }
+    const clearFilters = () => {
+      timeline.hiddenTracks.clear(); timeline.collapsedTrackGroups.clear();
+      persist(); rerender({left:scroll.scrollLeft});
+    };
+    if (timeline.hiddenTracks.size || timeline.collapsedTrackGroups.size)
+      filters.append(button('Clear filters','Clear filters',clearFilters));
     toolbar.append(filters);
 
     scroll = h('div', { class:'copal-timeline-scroll', tabindex:'0', 'aria-label':'Scrollable timeline. Drag the background, use Shift+mouse wheel, or arrow keys to pan.' });
     const startDayParity = Math.abs(Math.floor(Date.UTC(start.getFullYear(), start.getMonth(), start.getDate()) / 86400000)) % 2;
-    const canvas = h('div', { class:'copal-timeline copal-timeline-v2', style:`width:${LABEL_WIDTH + totalDays * dayWidth}px;--copal-day-width:${dayWidth}px;--copal-label-width:${LABEL_WIDTH}px;--copal-band-offset:${startDayParity ? dayWidth : 0}px` });
+    const canvas = h('div', { class:'copal-timeline copal-timeline-v2', style:`width:${labelWidth + totalDays * dayWidth}px;--copal-day-width:${dayWidth}px;--copal-label-width:${labelWidth}px;--copal-band-offset:${startDayParity ? dayWidth : 0}px` });
     const corner = h('div', { class:'copal-timeline-corner', text:data.title || 'Timeline' });
     const header = h('header', { class:'copal-date-header' }, corner);
-    const months = h('div', { class:'copal-month-row', style:`left:${LABEL_WIDTH}px;width:${totalDays * dayWidth}px` });
+    const months = h('div', { class:'copal-month-row', style:`left:${labelWidth}px;width:${totalDays * dayWidth}px` });
     for (const month of monthSegments(start, totalDays)) months.append(h('span', { style:`left:${month.offset * dayWidth}px;width:${month.span * dayWidth}px`, text:month.label }));
-    const days = h('div', { class:'copal-day-row', style:`left:${LABEL_WIDTH}px;width:${totalDays * dayWidth}px` });
+    const days = h('div', { class:'copal-day-row', style:`left:${labelWidth}px;width:${totalDays * dayWidth}px` });
     for (let offset = 0; offset < totalDays; offset += dayStep) { const date = addDays(start, offset); const isToday = daysBetween(date, today) === 0; days.append(h('span', { class:`${isToday ? 'today ' : ''}${[0,6].includes(date.getDay()) ? 'weekend' : ''}`, style:`left:${offset * dayWidth}px;width:${dayWidth * dayStep}px`, text:String(date.getDate()), title:formatLocalDate(date) })); }
     header.append(months, days); canvas.append(header);
     const todayOffset = daysBetween(start, today);
-    if (todayOffset >= 0 && todayOffset < totalDays) canvas.append(h('div', { class:'copal-timeline-today', style:`left:${LABEL_WIDTH + (todayOffset + .5) * dayWidth}px` }, h('span', { text:'TODAY' })));
+    if (todayOffset >= 0 && todayOffset < totalDays) canvas.append(h('div', { class:'copal-timeline-today', style:`left:${labelWidth + (todayOffset + .5) * dayWidth}px` }, h('span', { text:'TODAY' })));
     const guide = h('div', { class:'copal-resize-guide', hidden:true, role:'status', 'aria-live':'polite' }, h('span'));
     canvas.append(guide);
 
@@ -1142,7 +1176,7 @@ export function createPlanningFeature({ h: makeElement, api, getPlanning, refres
       if (!track.condensed) registerPlanningMenu(label, [{ id:'edit-track', label:'Edit track', dialog:true, run:(_, current) => openTrackEditor(track.id, label, current) }]);
       for (const item of lanes.items) {
         const event = item.event; const eventTrack = byTrack.get(event.trackId) || track; const top = track.condensed ? 16 + (item.lane % 3) * 14 : expanded ? 7 + item.lane * (timeline.laneHeight - 12) : 8 + Math.min(item.lane, 5) * 3;
-        const left = LABEL_WIDTH + item.startDay * dayWidth; const width = Math.max(dayWidth, (item.endDay - item.startDay + 1) * dayWidth);
+        const left = labelWidth + item.startDay * dayWidth; const width = Math.max(dayWidth, (item.endDay - item.startDay + 1) * dayWidth);
         const gate = manipulationGate(event, eventTrack);
         const eventChildren = [h('span', { class:'copal-event-label', text:`${(event.sharedTrackIds || []).length ? '🔗 ' : ''}${event.title}` })];
         const resizeHandles = [];
@@ -1155,7 +1189,7 @@ export function createPlanningFeature({ h: makeElement, api, getPlanning, refres
           'aria-label':`${event.title}, ${event.startDate || 'unscheduled'} to ${event.dueDate || 'open end'}`,
         }, eventSurface, ...resizeHandles);
         if ((event.stages || []).length) eventSurface.append(h('span', { class:'copal-event-progress', style:`--progress:${Math.round((event.stages.filter((stage) => stage.done).length / event.stages.length) * 100)}%` }));
-        const dragMoved = eventGesture(node, event, eventTrack, scroll, guide, start, dayWidth, rerender, gate);
+        const dragMoved = eventGesture(node, event, eventTrack, scroll, guide, start, dayWidth, rerender, gate, labelWidth);
         registerPlanningMenu(node, [{ id:'edit-event', label:'Edit event', dialog:true, run:(_, current) => openEventEditor(event.id, node, current) }], '.copal-resize-handle', dragMoved);
         row.append(node);
       }
@@ -1223,7 +1257,7 @@ export function createPlanningFeature({ h: makeElement, api, getPlanning, refres
       scroll.scrollLeft = Math.max(0, nextLeft);
       if (nextLeft < 0) extendBackward();
     });
-    const endPan = (event) => { if (!pan) return; const center = addDays(start, Math.floor(Math.max(0, scroll.scrollLeft + scroll.clientWidth / 2 - LABEL_WIDTH) / dayWidth)); cancelPan(); if (event.type === 'pointerup') persist(center); };
+    const endPan = (event) => { if (!pan) return; const center = addDays(start, Math.floor(Math.max(0, scroll.scrollLeft + (scroll.clientWidth - labelWidth) / 2) / dayWidth)); cancelPan(); if (event.type === 'pointerup') persist(center); };
     scroll.addEventListener('pointerup', endPan); scroll.addEventListener('pointercancel', endPan); scroll.addEventListener('lostpointercapture', cancelPan);
     scroll.addEventListener('keydown', (event) => {
       if (!timelineInputAllowed(event)) return;
@@ -1241,7 +1275,57 @@ export function createPlanningFeature({ h: makeElement, api, getPlanning, refres
       const towardPast = event.deltaX < 0 || (event.shiftKey && event.deltaY < 0);
       if (towardPast && scroll.scrollLeft <= 2) extendBackward();
     }, { passive:true });
+    // Merge spans once. Panning only searches the resulting date intervals.
+    const spans = rows.flatMap(row=>(row.condensed ? condensedLanes : lanesByTrack.get(row.id))?.items || [])
+      .sort((a,b)=>a.startDay-b.startDay);
+    const activeTracks = new Set(visibleTracks.map(track=>track.id));
+    const outOfRange = !spans.length && allEvents.find(event =>
+      timeline.mode === 'condensed' || [event.trackId,...(event.sharedTrackIds || [])].some(id=>activeTracks.has(id)));
+    const intervals=[];
+    for (const {startDay,endDay} of spans) {
+      const last = intervals.at(-1);
+      if (last && last.end >= startDay-1) last.end = Math.max(last.end,endDay);
+      else intervals.push({start:startDay,end:endDay});
+    }
+    const notice = h('div',{class:'orb-timeline-notice',role:'status'});
+    let jumpDate;
+    if (!allEvents.length) notice.append(h('span',{text:'No events yet.'}),button('Add event','Add event',()=>createEvent()));
+    else if (outOfRange) {
+      const anchor = eventLayout(outOfRange,start,autoStart).start;
+      notice.append(h('span',{text:'No events in this range.'}),button('Jump to event','Jump to event',()=>navigate(anchor)));
+    } else if (!intervals.length) {
+      if (timeline.hiddenTracks.size || timeline.collapsedTrackGroups.size)
+        notice.append(h('span',{text:'Events hidden by filters.'}),button('Clear filters','Clear filters',clearFilters));
+      else notice.append(h('span',{text:'No events on visible tracks.'}),button('Condensed','Condensed',()=>{
+        timeline.mode='condensed';persist();rerender({left:scroll.scrollLeft});
+      }));
+    } else notice.append(h('span',{text:'No events in this range.'}),button('Jump to event','Jump to event',()=>navigate(jumpDate)));
+    const dates = new Intl.DateTimeFormat(document.documentElement.lang || undefined,{day:'numeric',month:'short',year:'numeric'});
+    let previousRange;
+    function updateRange() {
+      const first = Math.floor(scroll.scrollLeft/dayWidth);
+      const last = Math.max(first,Math.ceil((scroll.scrollLeft+scroll.clientWidth-labelWidth)/dayWidth)-1);
+      if (previousRange === first+'-'+last) return;
+      previousRange = first+'-'+last;
+      range.textContent = dates.formatRange(addDays(start,first),addDays(start,last));
+      if (document.activeElement !== date) date.value = formatLocalDate(center());
+      if (!intervals.length) return;
+      let lo=0, hi=intervals.length;
+      while (lo<hi) {
+        const mid=(lo+hi)>>>1;
+        if (intervals[mid].end<first) lo=mid+1; else hi=mid;
+      }
+      notice.hidden = lo<intervals.length && intervals[lo].start<=last;
+      jumpDate = addDays(start,intervals[lo]?.start ?? intervals.at(-1).end);
+    }
+    const sizing = new ResizeObserver(() => {
+      if (!scroll.isConnected || !body.clientWidth) return;
+      if ((body.clientWidth < 580) !== (labelWidth === 104)) return rerender({anchorDate:center()});
+      updateRange();
+    });
+    sizing.observe(scroll);
     scroll.addEventListener('scroll', () => {
+      updateRange();
       // Hidden/overlapping Timeline windows can have no laid-out width while
       // their initial scroll position is restored. Do not treat that zero
       // geometry as the history edge or schedule an endless extension loop.
@@ -1264,9 +1348,9 @@ export function createPlanningFeature({ h: makeElement, api, getPlanning, refres
     const unregisterTimelineContext = registerInputContext(body, timelineContext);
     body.addEventListener('focusin', onTimelineFocus, true);
     body.addEventListener('pointerdown', onTimelinePointer, true);
-    timelineInstances.set(body, { dispose: () => { cancelPan(); body.removeEventListener('focusin', onTimelineFocus, true); body.removeEventListener('pointerdown', onTimelinePointer, true); body.removeEventListener('dragover', onFilesDragOver); body.removeEventListener('drop', onFilesDrop); unregisterTimelineContext(); } });
+    timelineInstances.set(body, { dispose: () => { sizing.disconnect(); cancelPan(); body.removeEventListener('focusin', onTimelineFocus, true); body.removeEventListener('pointerdown', onTimelinePointer, true); body.removeEventListener('dragover', onFilesDragOver); body.removeEventListener('drop', onFilesDrop); unregisterTimelineContext(); } });
     timelineRoots.add(body);
-    body.replaceChildren(toolbar, scroll);
+    body.replaceChildren(toolbar, notice, scroll);
     scroll.scrollTop = Number.isFinite(options.top) ? options.top : previousTop;
     if (Number.isFinite(options.left)) {
       scroll.scrollLeft = options.left;
@@ -1277,14 +1361,10 @@ export function createPlanningFeature({ h: makeElement, api, getPlanning, refres
       // retain the leaf's exact horizontal position until it is visible.
       scroll.scrollLeft = previousScroll.scrollLeft;
     } else {
-      // On first load (no previousScroll), left-align with today ~3 days from left edge.
-      // On re-renders, prefer explicit anchor → previous position → saved anchor → today.
-      const anchor = options.anchorDate || previousAnchor || (previousScroll ? savedAnchor() : null) || today;
-      const leftPad = previousScroll
-        ? LABEL_WIDTH + (daysBetween(start, anchor) + .5) * dayWidth - scroll.clientWidth / 2
-        : daysBetween(start, addDays(anchor, -INITIAL_HISTORY_DAYS)) * dayWidth;
-      scroll.scrollLeft = Math.max(0, leftPad);
+      const anchor = options.anchorDate || previousAnchor || savedAnchor() || today;
+      scroll.scrollLeft = Math.max(0,(daysBetween(start,anchor)+.5)*dayWidth - (scroll.clientWidth-labelWidth)/2);
     }
+    updateRange();
     timelineSurfaceCache = {
       body,
       signature:renderSignature,

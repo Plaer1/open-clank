@@ -229,6 +229,65 @@ def run_a11y():
 
     def discard(snap):
         drop(snap['refs'].values())
+        drop(snap['window_refs'])
+
+    def resolve(snap, path, wins, owned):
+        index = snap['index']
+        if (index >= len(wins) or info(wins[index]) != snap['window']
+                or not macos.ax_equal(wins[index], snap['refs']['root'])):
+            return None, 'window_changed'
+        obj = wins[index]
+        if path != 'root':
+            for number in path.split('.'):
+                children = macos.ax_array(obj, 'AXChildren', 1200)
+                owned.extend(children)
+                index = int(number)
+                if index >= len(children):
+                    return None, 'stale_element'
+                obj = children[index]
+        if info(obj) != snap['nodes'][path] or not macos.ax_equal(obj, snap['refs'][path]):
+            return None, 'stale_element'
+        return obj, None
+
+    def same_windows(snap, wins):
+        return len(wins) == len(snap['window_refs']) and all(
+            macos.ax_equal(current, saved) for current, saved in zip(wins, snap['window_refs'])
+        )
+
+    def checkbox(req, snap, path, obj, root, wins):
+        desired = req.get('checked')
+        if type(desired) is not bool:
+            return error('invalid_request')
+        if snap['nodes'][path][0] != 'AXCheckBox':
+            return error('not_actionable')
+        if not same_windows(snap, wins):
+            return error('window_changed')
+        before = macos.ax_checkbox_value(obj)
+        if before is None:
+            return error('checkbox_state_unreadable')
+        if before is desired:
+            return {'ok': True, 'outcome': 'checkbox_state', 'dispatch': 'none', 'verified': True}
+        if 'AXPress' not in macos.ax_action_names(obj):
+            return error('not_actionable')
+        if not macos.ax_perform(obj, 'AXPress'):
+            return error('action_failed')
+        verified = 'unknown'
+        try:
+            if macos.process_info(snap['app']['pid']) == snap['app']:
+                current_wins = macos.ax_array(root, 'AXWindows', 128)
+                owned = []
+                try:
+                    if same_windows(snap, current_wins):
+                        live, _ = resolve(snap, path, current_wins, owned)
+                        after = macos.ax_checkbox_value(live) if live is not None else None
+                        if after is not None:
+                            verified = after is desired
+                finally:
+                    drop(owned)
+                    drop(current_wins)
+        except (ValueError, RuntimeError, OSError):
+            pass
+        return {'ok': True, 'outcome': 'checkbox_state', 'dispatch': 'once', 'verified': verified}
 
     def request(req):
         if not macos.permission_status()['accessibility']:
@@ -236,7 +295,7 @@ def run_a11y():
         op = req.get('op')
         if op == 'handshake':
             return {'ok': True, 'backend': 'macos-ax/1', 'accessibility': 'ready',
-                    'actions': ['click', 'secondary', 'set_value', 'type', 'select_text'], 'limits': {'nodes': 1200, 'depth': 64, 'value_chars': 0}}
+                    'actions': ['click', 'secondary', 'set_value', 'type', 'select_text', 'set_checkbox'], 'limits': {'nodes': 1200, 'depth': 64, 'value_chars': 0}}
         if op == 'list_apps':
             return {'ok': True, 'apps': [{'name': p['name'], 'pid': p['pid'], 'toolkit': 'AX'}
                                          for p in macos.processes() if allowed(p)]}
@@ -287,9 +346,10 @@ def run_a11y():
                 target = {'version': 1, 'backend': 'macos-ax/1', 'targetKind': 'window',
                           'stableTargetHandle': f"ax:{app['pid']}:{app['start']}:{index}",
                           'processStartIdentity': f"{app['pid']}:{app['start']}", 'targetGeneration': token,
-                          'focusState': 'unknown', 'permission': 'accessibility', 'actionCapabilities': ['click', 'secondary', 'set_value', 'type', 'select_text']}
+                          'focusState': 'unknown', 'permission': 'accessibility', 'actionCapabilities': ['click', 'secondary', 'set_value', 'type', 'select_text', 'set_checkbox']}
                 snapshots[token] = {'app': app, 'index': index, 'window': signature, 'nodes': nodes,
-                                    'time': time.monotonic(), 'target': target, 'refs': refs}
+                                    'time': time.monotonic(), 'target': target, 'refs': refs,
+                                    'window_refs': [macos.ax_retain(win) for win in wins]}
                 return {'ok': True, 'snapshot_id': token, 'target': target,
                         'app': {'name': app['name'], 'pid': app['pid']},
                         'window': {'index': index, 'title': signature[1], 'occlusion': 'unknown'},
@@ -301,7 +361,7 @@ def run_a11y():
             if snap is None: return error('snapshot_expired')
             if time.monotonic() - snap['time'] > 120:
                 discard(snapshots.pop(req.get('snapshot_id'))); return error('snapshot_expired')
-            if req.get('action') not in ('click', 'secondary', 'set_value', 'type', 'select_text'): return error('unsupported_action')
+            if req.get('action') not in ('click', 'secondary', 'set_value', 'type', 'select_text', 'set_checkbox'): return error('unsupported_action')
             path = req.get('element')
             if not isinstance(path, str) or path not in snap['nodes']: return error('no_such_element')
             old = snap['app']; current = macos.process_info(old['pid'])
@@ -311,19 +371,16 @@ def run_a11y():
             root = macos.ax_application(old['pid']); wins = []; owned = []
             try:
                 wins = macos.ax_array(root, 'AXWindows', 128)
-                if (snap['index'] >= len(wins) or info(wins[snap['index']]) != snap['window'] or
-                    not macos.ax_equal(wins[snap['index']], snap['refs']['root'])): return error('window_changed')
-                obj = wins[snap['index']]
-                if path != 'root':
-                    for number in path.split('.'):
-                        children = macos.ax_array(obj, 'AXChildren', 1200); owned.extend(children)
-                        index = int(number)
-                        if index >= len(children): return error('stale_element')
-                        obj = children[index]
-                sig = info(obj)
-                if sig != snap['nodes'][path] or not macos.ax_equal(obj, snap['refs'][path]): return error('stale_element')
-                if any(word in ' '.join(sig).casefold() for word in sensitive) or secret_value(macos.ax_text(obj, 'AXValue')): return error('not_actionable')
+                obj, reason = resolve(snap, path, wins, owned)
+                if reason:
+                    return error(reason)
+                if any(word in ' '.join(snap['nodes'][path]).casefold() for word in sensitive):
+                    return error('not_actionable')
                 action = req['action']
+                if action == 'set_checkbox':
+                    return checkbox(req, snap, path, obj, root, wins)
+                if secret_value(macos.ax_text(obj, 'AXValue')):
+                    return error('not_actionable')
                 if action == 'click':
                     done = macos.ax_perform(obj, 'AXPress')
                 elif action == 'secondary':

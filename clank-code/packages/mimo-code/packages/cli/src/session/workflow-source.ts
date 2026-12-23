@@ -96,6 +96,13 @@ export function releaseWorkflowTaskAssignment(sessionID:string,actorID:string,ex
   }
 }
 
+export function workflowTaskRef(sessionID: string, actorID: string, executionRevision: number) {
+  const item = assignments.get(assignmentKey(sessionID, actorID))
+  if (!item || item.executionRevision !== executionRevision || !taskCurrent(item)) return
+  const release = pinNativeTaskAssignment(sessionID, item.task.taskID)
+  return release ? { task: { ...item.task }, release } : undefined
+}
+
 /** Expose the existing live TaskRegistry assignment to an already-admitted native worker. */
 export function nativeWorkflowAssignment(identity: ActorExecutionIdentity, turn: Turn, turnCurrent: () => boolean): NativeWorkflowAssignment | undefined {
   const actual = tuple(identity)

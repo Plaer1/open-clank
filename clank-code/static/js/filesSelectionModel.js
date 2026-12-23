@@ -395,5 +395,7 @@ export function validateDropTarget(payload, target = {}, { generation = null, po
   return { ok: true, intent: drag.kind, count: drag.sources.length };
 }
 
+// A routing hint only. Authority stays in the ordinary Files transfer.
+export const FILES_IMAGES_MIME = 'application/x-openclank-images';
 export const FILES_TRANSFER_MIME = 'application/x-openclank-files+json';
 export const FILES_MAX_DRAG_ITEMS = MAX_DRAG_ITEMS;

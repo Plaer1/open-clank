@@ -93,23 +93,9 @@
 </div>
 
 <h2>TreeHouse</h2>
-
 <div class="issue">
-  <h3>"TreeHouse state is corrupt"</h3>
-  <p>The treehouse-state.json file has invalid JSON or schema.</p>
-  <div class="fix"><strong>Fix:</strong> Check <code>~/.open-clank/.copal/treehouse-state.json</code> for valid JSON. If corrupted, restore from backup or create a fresh state.</div>
-</div>
-
-<div class="issue">
-  <h3>"TreeHouse state changed in another tab" (stale revision)</h3>
-  <p>Two tabs tried to write simultaneously.</p>
-  <div class="fix"><strong>Fix:</strong> Refresh the tab that has the stale revision. The optimistic concurrency check prevents data loss.</div>
-</div>
-
-<div class="issue">
-  <h3>Activity completion blocked by prerequisites</h3>
-  <p>The skill prerequisite or module-order gate is not met.</p>
-  <div class="fix"><strong>Fix:</strong> Complete the required prerequisite activities first. Check the skill prerequisite tree and module order.</div>
+  <h3>No matching topics</h3>
+  <p>Clear the search and choose <strong>All topics</strong>. If the list failed to load, sign in again and choose <strong>Retry</strong>.</p>
 </div>
 
 <h2>Performance</h2>
@@ -133,7 +119,7 @@
   <tr><td>No LLM response</td><td>Verify API key in Settings → Providers</td></tr>
   <tr><td>Tool call fails</td><td>Check Settings → Tool Permissions</td></tr>
   <tr><td>Memory empty</td><td>Check ~/.claude/projects/ for files</td></tr>
-  <tr><td>TreeHouse corrupt</td><td>Check ~/.open-clank/.copal/treehouse-state.json</td></tr>
+  <tr><td>Missing topic</td><td>Clear the search and choose All topics</td></tr>
   <tr><td>Slow responses</td><td>Reduce context budget, use faster model</td></tr>
   <tr><td>Backup needed</td><td>Visit /backup endpoint or Diagnostics view</td></tr>
 </table>

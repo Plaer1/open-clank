@@ -15,7 +15,7 @@ trap 'rm -rf "$stage"' EXIT
 app="$stage/AppDir"
 mkdir -p "$app/ui/static/brand/open-clank/installer" "$app/ui/static/brand/open-clank/SVG" "$app/ui/static/fonts"
 tar -xOzf "$archive" openclank/release.json > "$app/release.json"
-python3 -c 'import json,sys; from pathlib import Path; r=json.loads(Path(sys.argv[1]).read_text()); sys.exit(r["channel"] != "Beta 4" or type(r["emoji_artwork"]) is not bool)' "$app/release.json"
+python3 -c 'import json,sys; from pathlib import Path; r=json.loads(Path(sys.argv[1]).read_text()); sys.exit(r["channel"] != "Beta 4.20" or type(r["emoji_artwork"]) is not bool)' "$app/release.json"
 cp "$archive" "$app/payload.tar.gz"
 printf '%s\n' "$expected" > "$app/payload.sha256"
 for file in AppRun install.py setup_host.py setup_workflow.py browser_host.py; do cp "$root/scripts/appimage/$file" "$app/"; done

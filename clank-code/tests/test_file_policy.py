@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import sqlite3
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI, Request
@@ -641,6 +643,67 @@ def test_agent_reset_validates_scope_and_noop_does_not_bump_generation(tmp_path)
         with pytest.raises(FilePolicyError) as exc:
             repository.preview_agent_reset(subject_id=ALICE, scope=scope, **kwargs)
         assert exc.value.code == code
+
+
+def test_operation_approval_scope_expiry_and_revocation_survive_reopen(tmp_path, monkeypatch):
+    from routes import file_policy_routes
+
+    repository = _repository(tmp_path)
+    location = _location(repository, tmp_path)
+    workspace = repository.create_workspace(
+        actor_subject_id=ALICE, owner_subject_id=ALICE, location_id=location.id, name="Approval space",
+    )
+    grant = repository.create_binding(
+        actor_subject_id=ALICE, subject_id=ALICE, binding_class="operation",
+        location_id=location.id, workspace_id=workspace.id, chat_id="chat-a",
+        operation="edit", resource_ref="sample-resource", capabilities=("write",), lifetime="chat",
+    )
+    monkeypatch.setattr(file_policy_routes, "close_all_clients", lambda: None)
+
+    def reload_client():
+        app = FastAPI()
+        app.state.auth_manager = SimpleNamespace(
+            users={"alice": {"account_id": ALICE}},
+            account_id=lambda name: ALICE if name == "alice" else None,
+            is_admin=lambda _: False, filesystem_access_eligible=lambda *_: False,
+        )
+
+        @app.middleware("http")
+        async def authenticate(request: Request, call_next):
+            request.state.current_user = "alice"
+            request.state.authenticated = True
+            return await call_next(request)
+
+        app.include_router(file_policy_routes.setup_file_policy_routes(repository=_repository(tmp_path)))
+        return TestClient(app)
+
+    state = "/api/file-policy/state"
+    endpoint = f"/api/file-policy/operation-approvals/{grant.id}"
+    expiry = int(time.time() * 1000) + 3600_000
+    with reload_client() as client:
+        assert client.patch(endpoint, json={"expires_unix_ms": expiry}).status_code == 200
+    with reload_client() as client:
+        binding, = client.get(state).json()["operation_approvals"]
+        assert (binding["id"], binding["chat_id"], binding["workspace_id"]) == (grant.id, "chat-a", workspace.id)
+        assert binding["expires_unix_ms"] == expiry
+        assert client.delete(endpoint).status_code == 200
+    with reload_client() as client:
+        assert client.get(state).json()["operation_approvals"] == []
+        revoked, = client.get(state, params={"include_inactive": True}).json()["operation_approvals"]
+        assert revoked["status"] == "revoked"
+        grant = repository.create_binding(
+            actor_subject_id=ALICE, subject_id=ALICE, binding_class="operation",
+            location_id=location.id, workspace_id=workspace.id,
+            operation="edit", resource_ref="reset-resource", capabilities=("write",), lifetime="workspace",
+        )
+        scope = {"scope": "workspace", "workspace_id": workspace.id}
+        preview = client.post("/api/file-policy/resets/preview", json=scope)
+        assert preview.status_code == 200 and preview.json()["total_matched"] == 1
+        reset = client.post("/api/file-policy/resets", json=scope)
+        assert reset.status_code == 200 and reset.json()["total_revoked"] == 1
+    with reload_client() as client:
+        assert client.get(state).json()["operation_approvals"] == []
+        assert _repository(tmp_path).get_binding(grant.id).status == "revoked"
 
 
 def test_authenticated_reset_api_previews_then_revokes_only_self_agent_state(tmp_path, monkeypatch):

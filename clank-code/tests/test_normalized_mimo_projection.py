@@ -271,7 +271,12 @@ def test_projection_uses_only_explicit_copilot_and_codex_efforts_as_engine_varia
     assert "variants" not in codex_models["codex-unknown"]
 
 
-def test_recipient_projection_contains_only_active_granted_topology(normalized_db):
+def test_recipient_projection_contains_only_active_granted_topology(normalized_db, monkeypatch):
+    from routes import prefs_routes
+    from src.openclank.provider_store import received_model_slot_id
+
+    views = {"alice": {}, "bob": {}}
+    monkeypatch.setattr(prefs_routes, "_load_for_user", lambda owner: views[owner])
     with normalized_db() as db:
         connection = _connection(
             db,
@@ -314,6 +319,15 @@ def test_recipient_projection_contains_only_active_granted_topology(normalized_d
     assert "Bob private endpoint label" not in wire
     assert "private share label" not in wire
     assert "credential" not in wire.lower()
+
+    views["alice"][prefs_routes.RECEIVED_MODEL_OPT_OUTS_KEY] = [
+        received_model_slot_id("psg_shared", "pmr_shared_a"),
+    ]
+    opted_out = build_projection_snapshot("alice")
+    assert opted_out.providers == {}
+    assert opted_out.fingerprint != active.fingerprint
+    views["alice"].clear()
+    assert build_projection_snapshot("alice").fingerprint == active.fingerprint
 
     with normalized_db() as db:
         grant = db.get(ProviderShareGrant, "psg_shared")

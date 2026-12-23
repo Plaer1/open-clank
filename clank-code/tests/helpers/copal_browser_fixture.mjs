@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 // Disposable static fixture only. It never connects to the running application
 // or opens an existing Chrome profile. All API behavior is supplied by the test.
-export async function withCopalBrowser({ page, overrides = {}, request = null, cdpTimeoutMs = 15000, disableGpu = true }, run) {
+export async function withCopalBrowser({ page, overrides = {}, request = null, cdpTimeoutMs = 15000, disableGpu = true, softwareWebGL = false }, run) {
   assert.equal(typeof disableGpu, 'boolean', 'disableGpu must be an explicit boolean');
   const root = process.cwd();
   let browser, ws, profile;
@@ -34,7 +34,7 @@ export async function withCopalBrowser({ page, overrides = {}, request = null, c
     const chrome = [process.env.OPENCLANK_CHROMIUM_BIN, process.env.CHROMIUM_BIN, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/usr/bin/brave'].find(candidate => candidate && fs.existsSync(candidate));
     assert(chrome, 'Chrome executable required');
     profile = fs.mkdtempSync(path.join(os.tmpdir(), 'copal-fixture-'));
-    browser = spawn(chrome, ['--headless=new', ...(disableGpu ? ['--disable-gpu'] : []), '--no-sandbox', '--disable-extensions', `--user-data-dir=${profile}`, '--remote-debugging-port=0', 'about:blank'], { stdio:['ignore', 'pipe', 'pipe'] });
+    browser = spawn(chrome, ['--headless=new', ...(softwareWebGL ? ['--enable-unsafe-swiftshader','--enable-webgl','--use-angle=swiftshader'] : []), ...(disableGpu ? ['--disable-gpu'] : []), '--no-sandbox', '--disable-extensions', `--user-data-dir=${profile}`, '--remote-debugging-port=0', 'about:blank'], { stdio:['ignore', 'pipe', 'pipe'] });
     let port;
     let diagnostics = '';
     const output = chunk => { diagnostics += String(chunk); const match = diagnostics.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)/); if (match) port = Number(match[1]); };

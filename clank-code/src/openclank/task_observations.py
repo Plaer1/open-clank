@@ -1,9 +1,10 @@
 """Bounded, owner-scoped scheduler metadata reads; no scheduler or task mutation."""
 from __future__ import annotations
 
+import json
 import time
 from typing import Any
-from sqlalchemy import or_, text
+from sqlalchemy import literal_column, or_, text
 
 from core.database import ScheduledTask, TaskRun, TaskWaitRequest
 from src.openclank.orchestration_projection import (
@@ -26,7 +27,7 @@ def task_account_scope(owner: str, account_id: str, *, include_legacy: bool = Fa
 
 def scheduler_observations(db, *, owner: str, source: str, limit: int,
                            cursor: str | None = None, workspace_id: str | None = None,
-                           account_id: str, policy_generation: int) -> dict[str, Any]:
+                           account_id: str, policy_generation: int, live_wait=None) -> dict[str, Any]:
     """Read one lexical keyset page of explicitly selected safe columns.
 
     The caller authenticates owner and resolves a supplied workspace before
@@ -63,7 +64,9 @@ def scheduler_observations(db, *, owner: str, source: str, limit: int,
             raise ProjectionError('OBSERVATION_UNAVAILABLE', 'Run execution context profile is unavailable', 503)
         query = db.query(TaskWaitRequest.id, TaskWaitRequest.task_id, TaskWaitRequest.run_id, TaskWaitRequest.state,
                          TaskWaitRequest.kind, TaskWaitRequest.continuation_revision, TaskWaitRequest.created_at,
-                         ScheduledTask.name).join(ScheduledTask, TaskWaitRequest.task_id == ScheduledTask.id).join(
+                         ScheduledTask.name, TaskWaitRequest.session_id,
+                         literal_column("CASE WHEN length(task_wait_requests.payload) <= 16384 THEN task_wait_requests.payload END").label("wait_payload")
+                         ).join(ScheduledTask, TaskWaitRequest.task_id == ScheduledTask.id).join(
                              TaskRun, (TaskRun.id == TaskWaitRequest.run_id) & (TaskRun.task_id == ScheduledTask.id)
                          ).filter(ScheduledTask.owner == owner, ScheduledTask.host_account_id == account_id, TaskWaitRequest.owner == owner,
                             text("CASE WHEN length(task_runs.execution_context_json)<=4096 AND json_valid(task_runs.execution_context_json) THEN json_extract(task_runs.execution_context_json,'$.workspace_id')=:w AND json_extract(task_runs.execution_context_json,'$.account_id')=:a ELSE 0 END")
@@ -128,7 +131,21 @@ def scheduler_observations(db, *, owner: str, source: str, limit: int,
                           "links": [{"kind": "scheduled_instance", "target": {"kind": "scheduler_routine", "nativeId": row.task_id},
                                      "provenance": "task_runs.task_id"}]})
         else:
+            attention = None
+            if live_wait and row.state == "waiting" and row.kind in ("question", "permission") and row.wait_payload:
+                try:
+                    binding = json.loads(row.wait_payload).get("_openclank_native_wait")
+                    if isinstance(binding, dict) and isinstance(binding.get("request_id"), str):
+                        current = live_wait(owner=owner, session_id=row.session_id, account_id=account_id,
+                                            kind=row.kind, request_id=binding["request_id"],
+                                            root_operation_id=f"turn-task-run:{row.run_id}")
+                        if current and current[0] == binding:
+                            attention = {"kind": "question" if row.kind == "question" else "approval",
+                                         "sessionId": row.session_id}
+                except (AttributeError, TypeError, ValueError):
+                    pass
             items.append({**base, "displayCategory": "wait", "nativeStatus": row.state, "waitKind": row.kind,
+                          **({"attention": attention} if attention else {}),
                           "sourceRevision": row.continuation_revision, "createdAt": _stamp(row.created_at),
                           "links": [{"kind": "wait_for", "target": {"kind": "scheduler_run", "nativeId": row.run_id},
                                      "provenance": "task_wait_requests.run_id"}]})

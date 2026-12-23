@@ -28,11 +28,13 @@ from src import tool_execution
 
 @pytest.fixture
 def foreground_shell_store(tmp_path, monkeypatch):
-    jobs_dir = tmp_path / "shell-jobs"
-    jobs_dir.mkdir()
-    monkeypatch.setattr(bg_jobs, "_STORE", tmp_path / "shell-jobs.json")
+    data_dir = tmp_path / "data"
+    jobs_dir = data_dir / "bg_jobs"
+    jobs_dir.mkdir(parents=True)
+    monkeypatch.setattr(bg_jobs, "_STORE", data_dir / "bg_jobs.json")
     monkeypatch.setattr(bg_jobs, "_JOBS_DIR", jobs_dir)
-    monkeypatch.setenv("OPEN_CLANK_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setattr(bg_jobs, "_EXECUTION_GATE", jobs_dir / ".execution-gate.lock")
+    monkeypatch.setenv("OPEN_CLANK_DATA_DIR", str(data_dir))
     return jobs_dir
 
 
@@ -1696,31 +1698,40 @@ def test_foreground_100k_lines_completes_without_marker_timeout(
 
 
 @pytest.mark.skipif(os.name == "nt", reason="fixture uses POSIX sleep")
-def test_foreground_shell_promotes_to_the_same_durable_session(
+@pytest.mark.parametrize("foreground_only", [False, True])
+def test_foreground_shell_promotion_respects_job_management_scope(
     tmp_path,
     monkeypatch,
     foreground_shell_store,
+    foreground_only,
 ):
     monkeypatch.setenv("OPEN_CLANK_SHELL_SANDBOX", "off")
     monkeypatch.setattr("src.constants.DATA_DIR", str(tmp_path / "data"))
     token = tool_execution._active_workspace.set(str(tmp_path))
     try:
-        result = asyncio.run(
+        result = asyncio.run(asyncio.wait_for(
             BashTool().execute(
                 "printf 'before\\n'; sleep 0.3; printf 'after\\n'",
                 {
                     "session_id": "chat-a",
                     "owner": "alice",
                     "shell_foreground_wait_s": 0.02,
+                    "shell_foreground_only": foreground_only,
                 },
-            )
-        )
+            ), timeout=10,
+        ))
     finally:
         tool_execution._active_workspace.reset(token)
 
-    assert result["promoted"] is True
-    assert result["state"] == "running"
-    assert result["exit_code"] is None
+    if foreground_only:
+        assert not result.get("promoted")
+        assert result["state"] == "done"
+        assert result["exit_code"] == 0
+        assert result["output"] == "before\nafter"
+    else:
+        assert result["promoted"] is True
+        assert result["state"] == "running"
+        assert result["exit_code"] is None
     done = bg_jobs.wait(result["job_id"], timeout_s=10)
     assert done["status"] == "done"
     frame = bg_jobs.tail(
@@ -1733,6 +1744,46 @@ def test_foreground_shell_promotes_to_the_same_durable_session(
     )
     assert "before" in frame["output"]
     assert "after" in frame["output"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="fixture uses POSIX sleep")
+@pytest.mark.asyncio
+async def test_foreground_only_shell_stops_job_when_caller_is_cancelled(
+    tmp_path, monkeypatch, foreground_shell_store,
+):
+    monkeypatch.setenv("OPEN_CLANK_SHELL_SANDBOX", "off")
+    monkeypatch.setattr("src.constants.DATA_DIR", str(tmp_path / "data"))
+    job_id = None
+    launch = bg_jobs.launch
+
+    def capture_launch(*args, **kwargs):
+        nonlocal job_id
+        record = launch(*args, **kwargs)
+        job_id = record["id"]
+        return record
+
+    monkeypatch.setattr(bg_jobs, "launch", capture_launch)
+    token = tool_execution._active_workspace.set(str(tmp_path))
+    task = asyncio.create_task(BashTool().execute("touch started; sleep 60", {
+        "session_id": "chat-a", "owner": "alice", "shell_foreground_only": True,
+        "shell_foreground_wait_s": 0.02,
+    }))
+    try:
+        async with asyncio.timeout(10):
+            while not (tmp_path / "started").exists():
+                await asyncio.sleep(0.02)
+        assert not task.done()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        record = bg_jobs.get_scoped(job_id, session_id="chat-a", owner="alice", workspace=str(tmp_path))
+        assert record["killed"] is True
+        assert record["followed_up"] is True
+    finally:
+        if not task.done():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        tool_execution._active_workspace.reset(token)
 
 
 @pytest.mark.skipif(os.name == "nt", reason="session stdin uses a POSIX FIFO")

@@ -1489,6 +1489,11 @@ NOTE: At any point in time through this workflow you should feel free to ask the
             .ask(
               {
                 ...req,
+                ...(ManagedProvider.enabled() ? { metadata: {
+                  ...req.metadata, openclankTool: callingTool,
+                  ...(typeof args?.method === "string" ? { method: args.method.toUpperCase().slice(0, 16) } : {}),
+                } } : {}),
+                ...(managedHostContext?.permissionReview ? { hostReview: managedHostContext.permissionReview } : {}),
                 sessionID: input.session.id,
                 tool: { messageID: input.processor.message.id, callID: options.toolCallId },
                 ruleset: Agent.runtimePermission(input.agent, input.session.permission),
@@ -1867,7 +1872,12 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                   .pipe(Effect.ignore)
                 return cancelResult
               }
-              yield* ctx.ask({ permission: key, metadata: /^lifetools_.+_control_desktop$/.test(key) ? { args: mcpBeforeOutput.args } : {}, patterns: ["*"], always: ["*"] })
+              const mcpMetadata = /^lifetools_.+_control_desktop$/.test(key)
+                ? { args: mcpBeforeOutput.args }
+                : { openclankMcp: !key.startsWith("lifetools_"),
+                    ...(typeof mcpBeforeOutput.args?.method === "string"
+                      ? { method: mcpBeforeOutput.args.method.toUpperCase().slice(0, 16) } : {}) }
+              yield* ctx.ask({ permission: key, metadata: mcpMetadata, patterns: ["*"], always: ["*"] })
               if (ManagedProvider.enabled()) {
                 if (!actorExecution?.innerTurnID || !actorExecution.rootOperationID)
                   return yield* Effect.fail(new RecoverableError("managed MCP turn identity is unavailable"))

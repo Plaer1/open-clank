@@ -26,6 +26,7 @@ import settingsModule from './settings.js';
 import cookbookModule from './cookbookEntry.js';
 import { EVAL_PROMPTS } from './compare/icons.js';
 import { captureContinuityScope, continuityScopeCurrent, showContinuityAnswer } from './chatContinuityPanel.js';
+import { mountGuidedReview } from './guidedReview.js';
 
 // ── Module state ──────────────────────────────────────────────────────
 
@@ -3339,18 +3340,17 @@ async function _cmdTourSettings(args, ctx) {
   }
 
   function _clickNav(tab) {
-    const btn = modal.querySelector('.settings-nav-item[data-settings-tab="' + tab + '"]');
-    if (btn) btn.click();
+    window.settingsModule?.open(tab);
   }
 
   const steps = [
     { sel: '#settings-modal .modal-content',
       text: '<b>Welcome to Settings.</b> HOW EXCITING.',
       placement: 'center-above' },
-    { sel: '#settings-modal .settings-nav-item[data-settings-tab="services"]',
+    { sel: '#settings-modal [data-settings-panel="services"] .admin-card',
       text: '<b>Add Provider</b> — add a local endpoint first, like Ollama, vLLM, or llama.cpp. Cloud providers are optional.',
       before: () => _clickNav('services') },
-    { sel: '#settings-modal .settings-nav-item[data-settings-tab="ai"]',
+    { sel: '#settings-modal [data-settings-panel="ai"] .admin-card',
       text: '<b>AI Defaults</b> — three roles share the work. Let\'s walk through them.',
       before: () => _clickNav('ai') },
     { sel: '#settings-modal .admin-card:has(#set-defaultModelSelect)',
@@ -3362,19 +3362,19 @@ async function _cmdTourSettings(args, ctx) {
     { sel: '#settings-modal .admin-card:has(#set-vlModelSelect)',
       text: '<b>Vision</b> — powers any image-recognition feature: drop a photo in chat, ask what\'s in it, OCR, etc.',
       before: () => _clickNav('ai') },
-    { sel: '#settings-modal .settings-nav-item[data-settings-tab="integrations"]',
+    { sel: '#settings-modal [data-settings-panel="integrations"] .admin-card',
       text: '<b>Integrations</b> — wire up email, calendar, contacts here (per-account).',
       before: () => _clickNav('integrations') },
-    { sel: '#settings-modal .settings-nav-item[data-settings-tab="services"]',
+    { sel: '#settings-modal #settings-web-search',
       text: '<b>Search</b> — plug in your own search provider, or use the bundled <b>SearXNG</b> out of the box.',
       before: () => window.settingsModule?.open('search') },
-    { sel: '#settings-modal .settings-nav-item[data-settings-tab="appearance"]',
+    { sel: '#settings-modal [data-settings-panel="appearance"] .admin-card',
       text: '<b>Appearance</b> — too many tools you don\'t need? Adjust them here! Toggle sidebar buttons, tool icons, and section visibility.',
       before: () => _clickNav('appearance') },
-    { sel: '#settings-modal .settings-nav-item[data-settings-tab="integrations"]',
+    { sel: '#settings-modal #set-email-open-library-settings',
       text: '<b>Email</b> — sync schedule, drafts, snooze defaults — everything email-flow related.',
       before: () => window.settingsModule?.open('email') },
-    { sel: '#settings-modal .settings-nav-item[data-settings-tab="reminders"]',
+    { sel: '#settings-modal [data-settings-panel="reminders"] .admin-card',
       text: '<b>Reminders</b> — quiet hours and how Open Clank nudges you about calendar + urgent email.',
       before: () => _clickNav('reminders') },
   ];
@@ -4887,6 +4887,20 @@ async function _cmdDistill(args, ctx) {
 }
 
 const COMMANDS = {
+  'vibe-check': {
+    noUserBubble: true,
+    category: 'Chats',
+    help: 'Start a read-only design interview. Example: /vibe-check retry behavior.',
+    usage: '/vibe-check [topic]',
+    async handler(args, ctx) {
+      if (ctx.sid !== sessionModule.getCurrentSessionId() || ctx.account !== document.body?.dataset?.accountId) return true;
+      if (document.getElementById('incognito-toggle')?.checked) {
+        uiModule.showError('Vibe Check requires a saved chat.');
+        return true;
+      }
+      return false;
+    },
+  },
   dream: {alias:[],category:'Memory',help:'Consolidate the current chat through the admitted memory owner',usage:'/dream',noUserBubble:true,handler:_cmdDream},
   distill: {alias:[],category:'Memory',help:'Select chats for a reviewable skill draft',usage:'/distill',noUserBubble:true,handler:_cmdDistill},
   style: { alias:[], category:'Chats', help:'Choose this chat’s response style', usage:'/style [normal|concise|brief|minimal]', noUserBubble:true,
@@ -5796,6 +5810,7 @@ async function handleSlashCommand(input) {
  */
 export function initSlashCommands(deps) {
   API_BASE = deps.apiBase || '';
+  mountGuidedReview({ apiBase: API_BASE, showError: value => uiModule.showError(value) });
   if (deps.isStreaming) _isStreamingFn = deps.isStreaming;
   _captureRecoveryTurnPolicy = typeof deps.captureRecoveryTurnPolicy === 'function' ? deps.captureRecoveryTurnPolicy : null;
 

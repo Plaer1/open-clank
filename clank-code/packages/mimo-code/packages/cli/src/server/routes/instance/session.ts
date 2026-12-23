@@ -898,7 +898,7 @@ export const SessionRoutes = lazy(() =>
       "/:sessionID/observation-page/:source",
       describeRoute({ summary: "Read a bounded actor, task, context, peer or recorded workflow page", operationId: "session.observationPage",
         responses: { 200: { description: "Source-native live page" }, ...errors(400, 404) } }),
-      validator("param", z.object({ sessionID: SessionID.zod, source: z.enum(["task", "actor", "context", "peer", "workflow"]) })),
+      validator("param", z.object({ sessionID: SessionID.zod, source: z.enum(["task", "task-history", "actor", "context", "peer", "workflow"]) })),
       validator("query", z.object({ limit: z.coerce.number().int().min(1).max(100).default(50),
         after: z.string().min(1).max(512).optional(), target: z.string().min(1).max(256).optional(), directory: z.string().optional() }).strict()),
       async (c) => jsonRequest("SessionRoutes.observationPage", c, function* () {
@@ -1014,11 +1014,12 @@ export const SessionRoutes = lazy(() =>
             return { messageID: row.id, availability: receipt ? "available" : "unavailable", ...(receipt ? { receipt } : {}) }
           }), ...(rows.length > query.limit && tail ? {nextCursor: MessageV2.cursor.encode({id:tail.id,time:tail.time})} : {}), observedAt: Date.now() }
         }
-        const page = source === "task"
+        const page = source === "task" || source === "task-history"
           ? yield* Effect.gen(function* () {
               const registry = yield* TaskRegistry.Service
               if (!registry.pageBySession) return yield* Effect.fail(new HTTPException(503, { message: "task paging is unavailable" }))
-              return yield* registry.pageBySession({ session_id: sessionID, limit: query.limit, after: query.after })
+              return yield* registry.pageBySession({ session_id: sessionID, limit: query.limit, after: query.after,
+                include_archived: source === "task-history" })
             })
           : yield* Effect.gen(function* () {
               const registry = yield* ActorRegistry.Service

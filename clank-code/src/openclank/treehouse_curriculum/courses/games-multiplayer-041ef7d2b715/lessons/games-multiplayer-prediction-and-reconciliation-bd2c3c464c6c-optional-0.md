@@ -1,1 +1,0 @@
-After confirmation, replay input 21 to reach 5, input 22 to reach 8, and input 23 to reach 9. Keep 21 through 23 queued until the server acknowledges them. Replaying input 20 would count a move already included at x=7.

@@ -1,9 +1,9 @@
-# Beta 4 known limits
+# Beta 4.20 known limits
 
-[Beta 4](beta4.md) targets Linux x86_64, Windows 11 x64 and Apple Silicon on macOS 15 or later. Check the [release page](https://github.com/Plaer1/open-clank/releases) for the available builds.
+[Beta 4.20](beta4.md) targets Linux x86_64 and Apple Silicon on macOS 15 or later. Check the [release page](https://github.com/Plaer1/open-clank/releases) for the available builds.
 
 - **Linux** requires glibc and AVX2. On a busy system the first launch can exceed the setup timeout. Try the installed desktop entry after startup completes.
-- **Windows** uses an unsigned installer. Stop the application and remove an older installation before reusing its folder.
+- **Windows 11 x64** users should stay on [Beta 4](https://github.com/Plaer1/open-clank/releases/tag/v0.1.4). Both 4.20 installers opened, but the native agent failed on the first chat. This release omits the Windows installers.
 - **macOS** uses an ad hoc signature. Gatekeeper may block the unnotarized Setup app.
 - **Local models** depend on the runtime, drivers and model format. You can also connect to a compatible model server.
 
@@ -54,52 +54,12 @@ Executable Hex checks require separate trust. Enabling declarative rules grants 
 
 ## Treehouse learning
 
-The native Tutorial/Quest, submission/review/correction, protected Files evidence,
-achievement artwork and foreground-stats journeys have bounded authenticated
-source evidence. This does not establish every theme, course, provider or
-installed package, or full upstream learning-platform parity.
+TreeHouse is a searchable topic list. Previously saved courses, drafts and
+progress remain in the installation data. This view cannot open them.
+[Back up those records](backup-restore.md) before upgrading.
 
-- Programming, Games, AI and Open Clank are shared Main Quests with personal,
-  workspace-independent progress and subject resume. General AI concepts and
-  product practice are separate. Reading, conceptual responses, drafts and
-  failed/blocked attempt saves stay open; genuine prerequisites restrict only
-  confirmed practical success. Self-report is not reviewed mastery.
-- Current progress follows current requirements; equivalent saved work can still
-  count after an update. Historical completions keep their original requirements.
-  Unsent text can be recovered within the same tab, but page reload can lose it.
-  Changed or unknown previous answers need explicit review, not automatic credit.
-- Games completion includes conceptual work and a prototype/playtest; it does not
-  promise a compiled engine game or Minecraft mod. Engine projects and optional
-  tool runs have their own evidence requirements and qualification limits.
-- Private Tutorials have no required work; Quests require their configured activities
-  and completion criteria. Observation/self-check lessons are explicitly marked;
-  verified lessons need canonical producer evidence. Historical unmarked evidence
-  may require fresh practice rather than silently becoming verified.
-- Browser JavaScript and choices are practice. Browser memory has no hard quota;
-  results are not trusted assessment grades. Supplied resource downloads do not
-  execute code. TreeHouse does not run external Python, Rust or Java projects for
-  you; trusted code autograding is unavailable.
-- H5P and SCORM package import/runtime/sequencing adapters are unavailable.
-  Native curriculum exports do not transport Files grants or bundle media bytes;
-  imported media needs fresh Files authorization.
-- Assistant authoring stages prompts for explicit review/send with configured
-  providers. Actual provider generation remains unqualified; automatic structured
-  course/quiz application, image/audio generation and RAG ingestion are unavailable.
-- Learning-specific scheduler/event replay/cancellation and outbound webhook
-  adapters are unavailable. No leaderboard is implemented.
-- Shared quests need explicit schema-only offline activation on older stores
-  missing global learning tables; a new account or Recheck does not install them.
-  Safe private learning remains available while shared quests report activation
-  required. Incompatible schema needs operator inspection, not a forced upgrade.
-  See [upgrading](upgrading.md). Default retirement is separate: it archives
-  pristine **and edited** recognized defaults and revokes their grants; retained
-  preimages do not mean those edited courses remain active.
-- Fresh databases initialize stats automatically. An older database missing the
-  stats tables reports unavailable until a backed-up offline operator activation;
-  a new account in that old database does not fix it. The private activation tool
-  is not distributed. Startup performs no stats migration or historical backfill.
-  Activity, progress and stats resets remain separate; preserve existing awards
-  and course data when planning an upgrade.
+Only four account milestones appear in Achievements. Older awards stay
+out of the count and notifications.
 
 ## Data and evidence
 
@@ -172,4 +132,4 @@ specific workflows; they do not establish complete product or delivery
 acceptance. Record the installed revision, selected backend and reproduction
 steps when reporting a similar result.
 
-See [Beta 4 notes](beta4.md) for the current release label and package names.
+See [Beta 4.20 notes](beta4.md) for the current release label and package names.

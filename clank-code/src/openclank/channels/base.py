@@ -19,6 +19,7 @@ class Attachment:
     mime: str
     size: int | None
     fetch: Callable[[], Awaitable[bytes]]
+    identity: str = ""
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,7 @@ class Inbound:
     mentioned: bool = False
     encrypted: bool = False
     attachments: tuple = ()
+    event_time: float | None = None
 
 
 OnInbound = Callable[[Inbound], Awaitable[None]]
@@ -54,3 +56,13 @@ class ChannelAdapter(Protocol):
     async def send_file(self, conv_id: str, thread_id: str | None, name: str, data: bytes, mime: str) -> None: ...
 
     async def aclose(self) -> None: ...
+
+
+class DeliveryDeferred(Exception):
+    """The provider explicitly refused this send and supplied a retry delay."""
+    def __init__(self, seconds: float):
+        self.seconds = seconds
+
+
+class DestinationUnavailable(Exception):
+    """The service explicitly reports this destination is unavailable."""

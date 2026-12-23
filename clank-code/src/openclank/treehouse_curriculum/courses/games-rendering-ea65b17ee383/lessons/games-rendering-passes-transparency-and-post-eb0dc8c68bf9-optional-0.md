@@ -1,1 +1,0 @@
-The lighting pass reads the shadow map, and tone mapping reads the lit image. Starting from black, half-opaque red followed by half-opaque blue gives linear RGB (0.25,0,0.5). Reversing the layers gives (0.5,0,0.25). The second layer covers half of what the first contributed.

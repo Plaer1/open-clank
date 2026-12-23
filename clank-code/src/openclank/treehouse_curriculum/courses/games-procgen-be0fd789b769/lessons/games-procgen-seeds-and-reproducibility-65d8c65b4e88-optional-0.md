@@ -1,1 +1,0 @@
-The four results are 5, 10, 3, then 0. Record the seed, algorithm and version or exact rule, and its parameters. Changing the remainder rule can change later results even if the seed stays fixed.

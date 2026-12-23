@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-const panelSource = await readFile(new URL('../static/js/browser/connectionPanel.js', import.meta.url), 'utf8');
+const panelUrl = new URL('../static/js/browser/connectionPanel.js', import.meta.url);
+const panelSource = (await readFile(panelUrl, 'utf8'))
+  .replace("import { getWorkspaceId } from '../workspace.js';", "const getWorkspaceId = () => '';")
+  .replace("import { trusted as deviceOriginTrusted } from '../devices.js';", "const deviceOriginTrusted = false;")
+  .replace('../util/uiMessage.js', new URL('../util/uiMessage.js', panelUrl).href);
 const { mountBrowserConnectionPanel } = await import(`data:text/javascript;base64,${Buffer.from(panelSource).toString('base64')}`);
 
 class Element {
@@ -41,8 +45,8 @@ test('opening the mounted Connection menu loads current tabs and Refresh reloads
     await new Promise(resolve => setTimeout(resolve, 0));
     assert.equal(requests.length, 1);
     assert.match(requests[0], /session_id=chat-synthetic/);
-    assert.ok(menu.findText('Connected · 1 tab(s)'));
-    assert.ok(menu.findText('✓ Synthetic tab · https://example.test/'));
+    assert.ok(menu.findText('Browser · Isolated browser on the host'));
+    assert.ok(menu.findText('Select Synthetic tab · https://example.test/'));
     menu.findText('Refresh tabs').dispatch('click');
     await new Promise(resolve => setTimeout(resolve, 0));
     assert.equal(requests.length, 2);

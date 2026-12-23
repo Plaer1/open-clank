@@ -1104,6 +1104,7 @@ def save_assistant_response(
     tool_events: list = None,
     incognito: bool = False,
     native_reply=None,
+    channel_guard=None,
 ):
     """Add assistant response to session history.
 
@@ -1166,6 +1167,8 @@ def save_assistant_response(
     message = ChatMessage("assistant", _content, metadata=md)
     if native_reply is not None:
         sess.add_message(message, native_reply=native_reply)
+    elif channel_guard is not None:
+        sess.add_message(message, channel_guard=channel_guard)
     else:
         sess.add_message(message)
 

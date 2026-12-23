@@ -107,9 +107,9 @@ export function createNotesTabSelection({
     const leaf = openWorkspaceFiles(workspace, { groupId, newTab });
     if (!leaf) return null;
     syncImageExplorer(current, leaf);
-    workspace.left.open = true;
+    if (!shellViewport().narrow) workspace.left.open = true;
     workspace.left.tab = 'files';
-    if (shellViewport().narrow) current.noteDrawer = 'left';
+    current.noteDrawer = null;
     current.noteActivationSequence = Number(current.noteActivationSequence || 0) + 1;
     syncSelectionToModel(workspace);
     persist(true);
@@ -128,7 +128,7 @@ export function createNotesTabSelection({
     if (!leaf) return;
     if (view === 'text') {
       workspace.left.tab = 'files';
-      workspace.left.open = true;
+      if (!shellViewport().narrow) workspace.left.open = true;
       workspace.left.binderContext = null;
     }
     setActive(groupForLeaf(workspace, leaf.id).id, leaf.id);

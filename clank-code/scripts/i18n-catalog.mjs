@@ -111,6 +111,7 @@ const LOCK_PATTERNS = new Map(TRANSLATION_LOCKS.map(token => {
 }));
 
 const JS_EXCLUDES = [
+  /\/static\/vendor\//,
   /\/static\/lib\//,
   /\/static\/js\/vendor\//,
   /\.min\.js$/,
@@ -352,6 +353,13 @@ function memberName(node) {
 }
 
 function isUiContext(astPath, file) {
+  // Only the first argument of an imported uiMessage (often aliased to t)
+  // is the template. Later arguments may contain paths or protocol values.
+  const direct = astPath.parentPath;
+  if (direct.isCallExpression() && direct.node.arguments[0] === astPath.node && direct.node.callee.type === 'Identifier') {
+    const binding = astPath.scope.getBinding(direct.node.callee.name);
+    if (binding?.path.isImportSpecifier() && binding.path.node.imported.name === 'uiMessage') return true;
+  }
   // The status panel builds its DOM with local helpers. Only the label
   // argument is UI copy; adjacent arguments hold tags, classes and callbacks.
   if (path.basename(file) === 'chatWorkspacePanel.js') {
@@ -586,7 +594,11 @@ function extract({ audit = false } = {}) {
     encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
   }));
   for (const { source, file, line } of serverErrors) {
-    collector.add(source, path.join(ROOT, file), line, 'server-error');
+    // These diagnostic arguments already have translated template slots.
+    // Keep example paths and angle-bracket syntax out of translated markup.
+    let slot = 0;
+    const message = source.replace(/\/(?:tree|blob)\/<branch>\/\.\.\.|<org>\/<(?:model|name)>|\[A-Za-z0-9\._-\]/gu, () => `{${slot++}}`);
+    collector.add(message, path.join(ROOT, file), line, 'server-error');
   }
 
   for (const name of HTML_FILES) {

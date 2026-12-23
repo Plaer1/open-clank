@@ -1516,7 +1516,18 @@ impl SqliteStore {
         scope: &GraphScope,
         limit: usize,
     ) -> rusqlite::Result<GraphOverview> {
+        self.graph_overview_inner(scope, limit, false).map(|(overview, _)| overview)
+    }
+
+    pub fn graph_health_snapshot(&self, scope: &GraphScope) -> rusqlite::Result<(GraphOverview, bool)> {
+        self.graph_overview_inner(scope, 250, true)
+    }
+
+    fn graph_overview_inner(
+        &self, scope: &GraphScope, limit: usize, bounded: bool,
+    ) -> rusqlite::Result<(GraphOverview, bool)> {
         let conn = self.conn.lock().unwrap();
+        let mut partial = false;
         let mut nodes: Vec<GraphNodeRow> = Vec::new();
         {
             let sql = format!(
@@ -1532,7 +1543,7 @@ impl SqliteStore {
                     scope.owner,
                     scope.workspace_id,
                     scope.include_global,
-                    limit as i64,
+                    (limit + usize::from(bounded)) as i64,
                 ],
                 row_to_node,
             )?;
@@ -1541,8 +1552,13 @@ impl SqliteStore {
             }
         }
 
+        if bounded && nodes.len() > limit {
+            nodes.truncate(limit);
+            partial = true;
+        }
         let node_ids: Vec<String> = nodes.iter().map(|node|node.id.clone()).collect();
         let hidden_nodes = withheld_graph_nodes_mode(&conn,scope,&node_ids,GraphReadMode::Recall)?;
+        partial |= !hidden_nodes.is_empty();
         nodes.retain(|node| !hidden_nodes.contains(&node.id));
 
         let mut edges: Vec<GraphEdgeRow> = Vec::new();
@@ -1553,13 +1569,14 @@ impl SqliteStore {
                 .map(|(index, _)| format!("?{}", index + 4))
                 .collect::<Vec<_>>()
                 .join(", ");
+            let edge_limit = if bounded { " LIMIT 1001" } else { "" };
             let sql = format!(
                 "SELECT id, src_id, tag, dst_id, NULL, weight, traversal_count, trust, workspace_id
                  FROM graph_edges
                  WHERE status='active' AND owner = ?1
                    AND (workspace_id = ?2 OR (?3 AND workspace_id = 'global'))
                    AND src_id IN ({placeholders}) AND dst_id IN ({placeholders})
-                 ORDER BY weight DESC, last_seen DESC"
+                 ORDER BY weight DESC, last_seen DESC{edge_limit}"
             );
             let mut stmt = conn.prepare(&sql)?;
             let mut bindings: Vec<&dyn rusqlite::ToSql> =
@@ -1586,9 +1603,22 @@ impl SqliteStore {
             }
         }
 
+        if bounded && edges.len() > 1000 {
+            edges.truncate(1000);
+            partial = true;
+        }
         let edge_ids: Vec<String> = edges.iter().map(|edge|edge.id.clone()).collect();
         let withheld = withheld_graph_edges(&conn,scope,&edge_ids)?;
+        partial |= !withheld.is_empty();
         edges.retain(|edge| !withheld.contains(&edge.id));
+        if bounded {
+            return Ok((GraphOverview {
+                node_total: nodes.len() as i64,
+                edge_total: edges.len() as i64,
+                nodes,
+                edges,
+            }, partial));
+        }
         let mut node_total = 0i64;
         let mut edge_total = 0i64;
         for table in ["graph_nodes","graph_edges"] {
@@ -1609,12 +1639,12 @@ impl SqliteStore {
             }
         }
 
-        Ok(GraphOverview {
+        Ok((GraphOverview {
             nodes,
             edges,
             node_total,
             edge_total,
-        })
+        }, partial))
     }
 
     pub fn graph_trace(

@@ -1,12 +1,12 @@
 use super::*;
 
 #[derive(Clone)]
-struct FNode { info: Info, kids: Vec<usize> }
+struct FNode { info: Info, kids: Vec<usize>, checked: Option<bool> }
 struct Fake { nodes: Vec<FNode>, apps: Vec<usize>, calls: Vec<String>, ready: Result<(), BusErr>, result: Result<bool, BusErr>, retitle: Option<(usize, String)>, frozen: bool }
 impl Fake {
     fn new() -> Fake { Fake { nodes: vec![], apps: vec![], calls: vec![], ready: Ok(()), result: Ok(true), retitle: None, frozen: false } }
     fn add(&mut self, role: &str, name: &str, parent: Option<usize>) -> usize {
-        self.nodes.push(FNode { info: Info { role: role.into(), name: name.into(), showing: true, purpose_complete: true, ..Default::default() }, kids: vec![] });
+        self.nodes.push(FNode { info: Info { role: role.into(), name: name.into(), showing: true, purpose_complete: true, ..Default::default() }, kids: vec![], checked: None });
         let n = self.nodes.len() - 1;
         if let Some(p) = parent { self.nodes[p].kids.push(n); }
         n
@@ -23,7 +23,20 @@ impl A11yBus for Fake {
     async fn apps(&mut self) -> Result<Vec<usize>, BusErr> { Ok(self.apps.clone()) }
     async fn info(&mut self, o: &usize) -> Result<Info, BusErr> { self.nodes.get(*o).map(|n| n.info.clone()).ok_or(BusErr::Gone) }
     async fn children(&mut self, o: &usize) -> Result<Vec<usize>, BusErr> { self.nodes.get(*o).map(|n| n.kids.clone()).ok_or(BusErr::Gone) }
-    async fn do_action(&mut self, o: &usize, i: usize) -> Result<bool, BusErr> { self.calls.push(format!("action {o} {i}")); if let Some((n, t)) = self.retitle.take() { self.nodes[n].info.name = t; } self.result }
+    async fn do_action(&mut self, o: &usize, i: usize) -> Result<bool, BusErr> {
+        self.calls.push(format!("action {o} {i}"));
+        if let Some((n, t)) = self.retitle.take() { self.nodes[n].info.name = t; }
+        if self.result == Ok(true) && !self.frozen { self.nodes[*o].checked = self.nodes[*o].checked.map(|value| !value); }
+        self.result
+    }
+    async fn window_signature(&mut self, o: &usize) -> Result<(String, String), BusErr> {
+        let info = self.info(o).await?;
+        Ok((info.role, info.name))
+    }
+    async fn checkbox_state(&mut self, o: &usize) -> Result<Option<bool>, BusErr> {
+        self.calls.push(format!("read checkbox {o}"));
+        Ok(self.nodes.get(*o).ok_or(BusErr::Gone)?.checked)
+    }
     async fn set_text(&mut self, o: &usize, t: &str) -> Result<bool, BusErr> { self.calls.push(format!("set_text {o}")); if !self.frozen { self.nodes[*o].info.value = Some(t.into()); } self.result }
     async fn insert_text(&mut self, o: &usize, t: &str) -> Result<bool, BusErr> { self.calls.push(format!("insert {o}")); if !self.frozen { let v = self.nodes[*o].info.value.clone().unwrap_or_default(); self.nodes[*o].info.value = Some(format!("{v}{t}")); } self.result }
     async fn set_number(&mut self, o: &usize, v: f64) -> Result<bool, BusErr> { self.calls.push(format!("number {o} {v}")); if !self.frozen { self.nodes[*o].info.value = Some(v.to_string()); } self.result }
@@ -35,7 +48,7 @@ fn sel_pid(p: u32) -> Sel { Sel { pid: Some(p), name: None } }
 fn sel_name(n: &str) -> Sel { Sel { pid: None, name: Some(n.into()) } }
 async fn state(c: &mut Core<Fake>, p: u32) -> Value { let v = c.handle(Req::AppState { v: 1, app: sel_pid(p), window_index: None }).await; assert_eq!(v["ok"], true, "{v}"); v }
 async fn act(c: &mut Core<Fake>, s: &Value, el: &str, kind: ActKind, name: Option<&str>, text: Option<&str>) -> Value {
-    c.handle(Req::Act { v: 1, snapshot_id: s["snapshot_id"].as_str().unwrap().into(), element: el.into(), action: kind, name: name.map(str::to_string), text: text.map(str::to_string), start: None, end: None }).await
+    c.handle(Req::Act { v: 1, snapshot_id: s["snapshot_id"].as_str().unwrap().into(), element: el.into(), action: kind, name: name.map(str::to_string), text: text.map(str::to_string), start: None, end: None, checked: None }).await
 }
 /// The demo app: window 0 = [panel[button "Send", text "Name"], password field, list].
 fn demo() -> (Fake, usize) {
@@ -151,7 +164,7 @@ fn a_idx(c: &Core<Fake>) -> usize { c.bus.apps[0] }
 }
 #[tokio::test] async fn snapshots_expire_and_unknown_ids_are_refused() {
     let (f, _) = demo(); let mut c = Core::new(f); let s = state(&mut c, 42).await; let send = find(&s["tree"], "Send").unwrap();
-    assert_eq!(c.handle(Req::Act { v: 1, snapshot_id: "nope".into(), element: send.clone(), action: ActKind::Click, name: None, text: None, start: None, end: None }).await["code"], "snapshot_expired");
+    assert_eq!(c.handle(Req::Act { v: 1, snapshot_id: "nope".into(), element: send.clone(), action: ActKind::Click, name: None, text: None, start: None, end: None, checked: None }).await["code"], "snapshot_expired");
     c.snaps[0].made = Instant::now() - TTL - Duration::from_secs(1);
     assert_eq!(act(&mut c, &s, &send, ActKind::Click, None, None).await["code"], "snapshot_expired");
     assert!(c.snaps.is_empty()); assert_eq!(c.bus.acted(), 0);
@@ -202,7 +215,7 @@ fn a_idx(c: &Core<Fake>) -> usize { c.bus.apps[0] }
 }
 #[tokio::test] async fn text_selection_goes_through_the_text_interface() {
     let (f, _) = demo(); let mut c = Core::new(f); let s = state(&mut c, 42).await; let name = find(&s["tree"], "Name").unwrap(); let send = find(&s["tree"], "Send").unwrap();
-    async fn sel(c: &mut Core<Fake>, id: &str, el: String, st: Option<u32>, en: Option<u32>) -> Value { c.handle(Req::Act { v: 1, snapshot_id: id.into(), element: el, action: ActKind::SelectText, name: None, text: None, start: st, end: en }).await }
+    async fn sel(c: &mut Core<Fake>, id: &str, el: String, st: Option<u32>, en: Option<u32>) -> Value { c.handle(Req::Act { v: 1, snapshot_id: id.into(), element: el, action: ActKind::SelectText, name: None, text: None, start: st, end: en, checked: None }).await }
     let sid = s["snapshot_id"].as_str().unwrap().to_string();
     let r = sel(&mut c, &sid, name.clone(), Some(1), Some(3)).await; assert_eq!((r["ok"].clone(), r["verified"].clone()), (json!(true), json!("unknown")), "{r}");
     assert!(c.bus.calls.contains(&"select 3 1 3".to_string()) || c.bus.calls.iter().any(|x| x.starts_with("select ")));
@@ -256,4 +269,48 @@ fn a_idx(c: &Core<Fake>) -> usize { c.bus.apps[0] }
     c.bus.frozen = true; c.bus.nodes[field].info.value = Some("different".into());
     let unknown = c.handle(Req::ChooserEnter { v: 1, snapshot_id: sid, element: el, path: path.into() }).await;
     assert_eq!(unknown["code"], "outcome_unknown");
+}
+
+#[tokio::test]
+async fn checkbox_reads_only_the_bound_object_and_never_retries() {
+    let (mut fake, window) = demo();
+    let target = fake.add("check box", "Notify", Some(window));
+    let decoy = fake.add("check box", "Notify", Some(window));
+    for node in [target, decoy] {
+        fake.nodes[node].info.actions = vec!["toggle".into()];
+    }
+    fake.nodes[target].checked = Some(false);
+    fake.nodes[decoy].checked = Some(false);
+    let mut core = Core::new(fake);
+    let snapshot = state(&mut core, 42).await;
+    let request = |checked| Req::Act {
+        v: 1, snapshot_id: snapshot["snapshot_id"].as_str().unwrap().to_owned(),
+        element: find(&snapshot["tree"], "Notify").unwrap(), action: ActKind::SetCheckbox,
+        name: None, text: None, start: None, end: None, checked: Some(checked),
+    };
+
+    let unchanged = core.handle(request(false)).await;
+    assert_eq!(unchanged["dispatch"], "none");
+    assert_eq!(unchanged["verified"], true);
+
+    let changed = core.handle(request(true)).await;
+    assert_eq!(changed["dispatch"], "once");
+    assert_eq!(changed["verified"], true);
+    assert_eq!(core.bus.nodes[decoy].checked, Some(false));
+
+    core.bus.frozen = true;
+    assert_eq!(core.handle(request(false)).await["verified"], false);
+    assert_eq!(core.bus.acted(), 2);
+    core.bus.nodes[target].checked = None;
+    assert_eq!(core.handle(request(false)).await["code"], "checkbox_state_unreadable");
+    core.bus.nodes[window].kids.swap(2, 3);
+    assert_eq!(core.handle(request(false)).await["code"], "stale_element");
+    assert_eq!(core.bus.acted(), 2);
+    assert!(core.bus.calls.iter().all(|call| !call.ends_with(&format!("checkbox {decoy}"))));
+    core.bus.nodes[window].kids.swap(2, 3);
+    core.bus.nodes[target].checked = Some(true);
+    core.bus.frozen = false;
+    core.bus.retitle = Some((window, "Changed".into()));
+    assert_eq!(core.handle(request(false)).await["verified"], "unknown");
+    assert_eq!(core.bus.acted(), 3);
 }

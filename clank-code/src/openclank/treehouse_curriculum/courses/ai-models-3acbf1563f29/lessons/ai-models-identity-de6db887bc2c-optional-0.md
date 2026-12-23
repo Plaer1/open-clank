@@ -1,3 +1,0 @@
-Use the topic that matches your question. Start with Models for how predictions are calculated, Agents for who chooses an action, and Connections for how software makes a request. Context covers what a model can read now, Memory covers what is saved, and Cache covers calculations that can be reused.
-
-[Models](#treehouse-unit=ai%3Amodels%3Aidentity) · [Harness/agents](#treehouse-unit=ai%3Aagents%3Aharness) · [Connections](#treehouse-unit=ai%3Aconnections%3Aapi-subscription) · [Context](#treehouse-unit=ai%3Acontext%3Atokens) · [Memory](#treehouse-unit=ai%3Amemory%3Alayers) · [Cache](#treehouse-unit=ai%3Acache%3Akv-and-prefix) · [Delegation](#treehouse-unit=ai%3Adelegation%3Asystem-choice) · [Evaluation](#treehouse-unit=ai%3Aevaluation%3Acriteria)

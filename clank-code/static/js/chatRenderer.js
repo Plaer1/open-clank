@@ -1,10 +1,11 @@
+import { uiMessage } from './util/uiMessage.js';
 import { registerChatChange } from './chatChangeStats.js';
 import { capturedResourceButton } from './chatCapturedResource.js';
 import { createCapturedHtmlPreview } from './chatHtmlPreview.js';
 import { renderSkillUseReceipt, currentSkillSourceButton } from './skillUseReceipt.js';
 import { searchHitButtons } from './toolResultReceipt.js';
 import { capturedChangeButton, capturedTurnButton } from './historyView.js';
-import { exactOperationDetails, verifiedOperationExplanation, hasAdditionalOperationDetails } from './operationExplanation.js';
+import { approvalChoices, approvalReview, exactOperationDetails, verifiedOperationExplanation, hasAdditionalOperationDetails } from './operationExplanation.js';
 import { uiIcon } from './uiIcons.js';
 import { fileIcon } from './langIcons.js';
 // static/js/chatRenderer.js
@@ -961,6 +962,8 @@ export function updateSessionCostUI() {
   }
 }
 
+const roleTime = new Intl.DateTimeFormat([], {hour: '2-digit', minute:'2-digit'});
+
 /** Create a timestamp span for role labels.
  * Pass an ISO string / Date / epoch-ms to render the message's own time
  * (used when replaying history). Falls back to "now" when no value is given. */
@@ -973,7 +976,7 @@ export function roleTimestamp(when) {
   else if (typeof when === 'string' && when) d = new Date(when);
   else d = new Date();
   if (isNaN(d.getTime())) d = new Date();
-  ts.textContent = d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+  ts.textContent = roleTime.format(d);
   ts.title = d.toLocaleString();
   return ts;
 }
@@ -1564,13 +1567,24 @@ export function buildImageBubble(imageUrl, prompt, model, size, quality, imageId
   return wrap;
 }
 
+let sendIconTimer;
+function scheduleSendIconUpdate() {
+  // History replay can add a whole page of messages in one task.
+  if (window._updateSendBtnIcon && !sendIconTimer) {
+    sendIconTimer = setTimeout(() => {
+      sendIconTimer = null;
+      window._updateSendBtnIcon?.();
+    }, 50);
+  }
+}
+
 export function hideWelcomeScreen() {
   const ws = document.getElementById('welcome-screen');
   const cc = document.getElementById('chat-container');
   if (ws) ws.classList.add('hidden');
   if (cc) cc.classList.remove('welcome-active');
   // Update send button — switches from muted arrow to + Chat
-  if (window._updateSendBtnIcon) setTimeout(window._updateSendBtnIcon, 50);
+  scheduleSendIconUpdate();
   const ib = document.getElementById('incognito-btn');
   if (ib) ib.style.display = ib.classList.contains('active') ? '' : 'none';
 }
@@ -1606,7 +1620,7 @@ export function showWelcomeScreen() {
     wn.style.animation = '';
   }
   // Update send button — switches from + Chat to muted arrow on empty session
-  if (window._updateSendBtnIcon) setTimeout(window._updateSendBtnIcon, 50);
+  scheduleSendIconUpdate();
   const ib = document.getElementById('incognito-btn');
   const _researchChk = document.getElementById('research-toggle');
   if (ib && !(_researchChk && _researchChk.checked)) ib.style.display = '';
@@ -2597,12 +2611,6 @@ function _renderMimoQuestionCard(aq, renderOptions) {
       input.dataset.optionIndex = String(optionIndex);
       const savedValues = aq.saved_answer?.answers?.[questionIndex] || [];
       if (savedValues.includes(input.value)) input.checked = true;
-      if (!question.multiple) input.addEventListener('change', () => {
-        if (input.checked) {
-          const custom = group.querySelector('[data-custom-question-index]');
-          if (custom) custom.value = '';
-        }
-      });
       row.appendChild(input);
       const label = document.createElement('span');
       label.className = 'ask-user-option-label';
@@ -2620,15 +2628,14 @@ function _renderMimoQuestionCard(aq, renderOptions) {
       const custom = document.createElement('input');
       custom.type = 'text';
       custom.className = 'styled-prompt-input ask-user-other-input';
-      custom.placeholder = 'Custom answer…';
+      custom.placeholder = uiMessage('Feedback');
+      custom.setAttribute('aria-label', custom.placeholder);
+      custom.maxLength = 1024;
       custom.dataset.customQuestionIndex = String(questionIndex);
       const savedValues = aq.saved_answer?.answers?.[questionIndex] || [];
       const optionLabels = options.map(option => String(option.label || option));
       const savedCustom = savedValues.filter(value => !optionLabels.includes(value));
       if (savedCustom.length) custom.value = savedCustom.join(', ');
-      if (!question.multiple) custom.addEventListener('input', () => {
-        if (custom.value.trim()) group.querySelectorAll('input[type=radio]').forEach(input => { input.checked = false; });
-      });
       group.appendChild(custom);
     }
     card.appendChild(group);
@@ -2661,7 +2668,6 @@ function _renderMimoQuestionCard(aq, renderOptions) {
       const selected = Array.from(card.querySelectorAll(`input[name="mimo-question-${index}"]:checked`)).map((input) => input.value);
       const custom = card.querySelector(`[data-custom-question-index="${index}"]`);
       const customValue = custom ? custom.value.trim() : '';
-      if (customValue && !question.multiple) return [customValue];
       if (customValue) selected.push(customValue);
       return selected;
     });
@@ -2898,6 +2904,7 @@ export function watchControlStop(fetchFn = (...a) => window.fetch(...a), quietPo
   const updateDetail = status => {
     const activity = Array.isArray(status.activity) ? status.activity : [];
     const lines = activity.map(item => {
+      if (item.kind === 'gamescope') return 'Isolated Gamescope app';
       const display = item.target?.kind === 'shared_display'
         ? `Shared display ${item.target.width} × ${item.target.height}`
         : 'Target details unavailable';
@@ -2929,6 +2936,7 @@ export function watchControlStop(fetchFn = (...a) => window.fetch(...a), quietPo
         const response = await fetchFn('/api/desktop-control/stop', { method: 'POST', credentials: 'same-origin' });
         const result = response.ok ? await response.json() : null;
         if (result?.taken_over !== true || result.takeoverScope !== 'host') throw new Error('Stop unavailable');
+        document.dispatchEvent(new Event('openclank:desktop-control-stopped'));
         hide();
       } catch (_) {
         button.disabled = false;
@@ -2975,14 +2983,15 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof w
 /**
  * Inline permission prompt (C1). The agent's turn is blocked server-side
  * until the human answers the request or the turn is stopped.
- * Chat/workspace/always choices persist a grant at the selected lifetime;
- * once is consumed only by this request.
+ * Remembered choices are defined by the approval lane.
  */
 export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
   const pq = payload || {};
+  if (pq.sudo_password || String(pq.request_id || "").startsWith("sudo_perm_")) return null;
   // renderOptions.container lets the Clankshop show the same card; onceOrReject limits it to Allow once and Reject.
   const chatBox = renderOptions.container || document.getElementById('chat-history');
-  if (!chatBox || !pq.request_id) return null;
+  if (!chatBox || !pq.request_id || (pq.session_id && pq.session_id !== sessionId)) return null;
+  const account = document.body?.dataset.accountId;
   // Live events and session restore can deliver the same request to this view.
   const existing = Array.from(chatBox.querySelectorAll('.permission-card[data-request-id]')).find(
     item => item.dataset.requestId === pq.request_id && item.dataset.sessionId === sessionId);
@@ -2996,40 +3005,55 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
 
   const title = document.createElement('div');
   title.className = 'ask-user-question';
-  const control = pq.sudo_password ? null : controlPermissionView(pq);
+  const control = controlPermissionView(pq);
+  const review = control ? null : approvalReview(pq);
   if (control && typeof watchControlStop === 'function') watchControlStop();
-  title.textContent = pq.sudo_password
-    ? 'Approved command needs your sudo password'
-    : control ? control.title : `Agent requests permission: ${pq.permission_type || 'unknown'}`;
+  title.textContent = control?.title || review.title;
+  card.setAttribute('aria-label', title.textContent);
   card.appendChild(title);
 
   const d = control ? {} : (pq.detail || {});
-  const exactDetails = exactOperationDetails(d, (label, value) => {
+  const displayLine = (label, value, prefix) => {
     const line = document.createElement('div');
     const name = document.createElement('span');
     name.textContent = label;
+    if (prefix) line.append(prefix, ' · ');
+    line.append(name);
+    if (value == null) return line;
     const literal = document.createElement('bdi');
     literal.dataset.userContent = '';
     literal.textContent = value;
-    line.append(name, ': ', literal);
+    line.append(': ', literal);
     return line;
-  });
+  };
+  const { command, argv, cwd, workdir, ...targets } = d;
+  const exactDetails = exactOperationDetails(targets, displayLine);
+  if (review?.inputBytes) exactDetails.push(displayLine('Input size', `${review.inputBytes} bytes`));
   if (Array.isArray(d.patterns) && d.patterns.length && d.patterns.every(value => typeof value === 'string')) {
     const target = document.createElement('bdi');
     target.dataset.userContent = '';
     target.textContent = d.patterns.join(', ');
     exactDetails.push(target);
   }
-  const rawDetails = !control && !exactDetails.length && Object.keys(d).length ? JSON.stringify(d) : '';
-  if (control?.summary || exactDetails.length || rawDetails) {
+  if (control?.summary || exactDetails.length || review?.reason || review?.effects.length) {
     const detail = document.createElement('div');
     detail.className = 'permission-detail';
-    detail.style.cssText = 'font-size:12px;opacity:0.75;word-break:break-all;white-space:pre-wrap;margin:2px 0 8px;font-family:inherit;';
     if (control) detail.textContent = control.summary;
-    else if (exactDetails.length) detail.append(...exactDetails);
     else {
-      detail.dataset.userContent = '';
-      detail.textContent = rawDetails;
+      if (review.reason) {
+        const reason = document.createElement('div');
+        if (typeof d.review_code === 'string') reason.dataset.reviewCode = d.review_code;
+        reason.textContent = review.reason;
+        detail.appendChild(reason);
+      }
+      for (const effect of review.effects) {
+      const segment = document.createElement('span');
+      segment.textContent = effect.segment;
+      const line = displayLine(effect.actionLabel, effect.target || null, segment);
+        if (effect.reasonCode) line.dataset.effectReason = effect.reasonCode;
+        detail.appendChild(line);
+      }
+      detail.append(...exactDetails);
     }
     card.appendChild(detail);
   }
@@ -3040,13 +3064,37 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
     card.appendChild(caution);
   }
 
-  const additionalDetails = { ...d };
-  if (Array.isArray(d.patterns)) {
-    delete additionalDetails.tool;
-    delete additionalDetails.patterns;
+  if (review?.elevated) {
+    const authentication = document.createElement('p');
+    authentication.className = 'permission-detail';
+    authentication.textContent = 'If your operating system requires authentication, use its local prompt or run the command yourself in a trusted local terminal.';
+    card.appendChild(authentication);
   }
-  if (exactDetails.length && hasAdditionalOperationDetails(additionalDetails)) {
+
+  const execution = Object.fromEntries(Object.entries({ command, argv, cwd, workdir })
+    .filter(([, value]) => value != null && value !== ''));
+  const executionDetails = exactOperationDetails(execution, displayLine);
+  if (review?.exact) executionDetails.push(displayLine('Approval binding', review.exact));
+  if (executionDetails.length) {
+    const disclosure = document.createElement('details');
+    disclosure.className = 'permission-detail';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Exact operation details';
+    disclosure.append(summary, ...executionDetails);
+    card.appendChild(disclosure);
+  }
+  const additionalDetails = { ...targets };
+  for (const key of ['tool', 'patterns', 'review_reason', 'review_code', 'binding', 'effects',
+    'action', 'source', 'destination', 'trash_target', 'trash_manifest', 'source_fingerprint',
+    'environment_class', 'containment', 'network', 'destructive_actions', 'target_facts']) delete additionalDetails[key];
+  if (review?.inputBytes) {
+    delete additionalDetails.input_sha256_binding;
+    delete additionalDetails.length;
+    delete additionalDetails.notice;
+  }
+  if (hasAdditionalOperationDetails(additionalDetails)) {
     const extra = document.createElement('details');
+    extra.className = 'permission-detail';
     const summary = document.createElement('summary');
     summary.textContent = 'Additional request fields';
     const description = document.createElement('p');
@@ -3054,11 +3102,12 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
     extra.append(summary, description); card.appendChild(extra);
   }
 
+  let submitting = false;
   let answered = false;
-  if (!pq.sudo_password && !control) {
+  if (!control) {
     void verifiedOperationExplanation(pq, sessionId).then(value => {
       const getSession = window.sessionModule?.getCurrentSessionId;
-      if (value?.intent !== 'requested_file_edit' || answered || !card.isConnected
+      if (value?.intent !== 'requested_file_edit' || submitting || answered || !card.isConnected
           || typeof getSession !== 'function' || getSession() !== sessionId
           || card.dataset.requestId !== pq.request_id) return;
       const effect = document.createElement('p');
@@ -3072,89 +3121,72 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
   list.className = 'ask-user-options';
   card.appendChild(list);
 
-  const finish = (label, ok) => {
-    list.remove();
-    const done = document.createElement('div');
-    done.style.cssText = 'font-size:12px;opacity:0.7;font-style:italic;';
-    done.textContent = ok ? `→ ${label}` : `Failed to send answer (${label}) — request may have expired.`;
-    card.appendChild(done);
-  };
+  const status = document.createElement('div');
+  status.className = 'permission-status';
+  status.setAttribute('role', 'status');
+  card.appendChild(status);
 
-  const answer = async (optionId, label, secret) => {
+  const finish = (message) => {
+    if (answered) return;
     answered = true;
+    if (control && card.popover === 'manual') {
+      if (card.matches(':popover-open')) card.hidePopover();
+      card.setAttribute('role', 'group');
+      card.removeAttribute('popover');
+      card.removeAttribute('style');
+    }
+    list.remove();
+    status.textContent = message;
+    document.dispatchEvent(new CustomEvent('odysseus:interactive-resolved', {
+      detail: { sessionId, kind: 'permission', requestId: pq.request_id },
+    }));
+  };
+  card.dismissPermission = (message) => { if (!submitting) finish(message); };
+
+  const answer = async (optionId, label) => {
+    if (submitting || answered || !card.isConnected || account !== document.body?.dataset.accountId) return;
+    submitting = true;
+    status.textContent = '';
     // An Allow on a control/read card starts (or restarts) the Stop watch with a long quiet window: the helper needs a moment to report active.
     if (control && optionId === 'once' && typeof watchControlStop === 'function') watchControlStop(undefined, 15);
-    list.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    const controls = list.querySelectorAll('button, input');
+    controls.forEach(control => { control.disabled = true; });
     const body = new FormData();
     body.append('request_id', pq.request_id);
     body.append('option_id', optionId);
-    if (secret) body.append('secret', secret);
     try {
       const res = renderOptions.submitTaskWait
         ? await renderOptions.submitTaskWait({ option_id: optionId })
         : await fetch(`/api/session/${encodeURIComponent(sessionId)}/permission`, {
             method: 'POST', body, credentials: 'same-origin',
+            signal: AbortSignal.timeout(30000),
           });
       if (renderOptions.submitTaskWait && res.status === 503) {
         let detail = {};
         try { detail = await res.json(); } catch (_) {}
         if (detail.detail === 'Answer accepted; task wait bookkeeping is unavailable') {
-          finish('Answer accepted; task wait bookkeeping is unavailable', true);
+          finish('Answer accepted. Task wait bookkeeping is unavailable.');
           return;
         }
       }
-      finish(label, res.ok);
       if (res.ok) {
-        document.dispatchEvent(new CustomEvent('odysseus:interactive-resolved', {
-          detail: { sessionId, kind: 'permission', requestId: pq.request_id },
-        }));
+        finish(`→ ${label}`);
+      } else if ([400, 401, 403, 404, 409, 410, 422].includes(res.status)) {
+        finish('This approval is unavailable. It may have been answered, cancelled or expired.');
+      } else {
+        status.textContent = 'Could not confirm your answer. Try again.';
       }
     } catch (e) {
       console.warn('permission resolve failed:', e);
-      finish(label, false);
+      status.textContent = e.name === 'TimeoutError'
+        ? 'Timed out while confirming your answer. Try again.'
+        : 'Could not confirm your answer. Try again.';
+    } finally {
+      submitting = false;
+      if (!answered) controls.forEach(control => { control.disabled = false; });
     }
   };
 
-  if (pq.sudo_password) {
-    // The exact command was already approved; this card only collects the
-    // password sudo needs. The value goes straight to the single-use server
-    // stash — it is never rendered back or persisted client-side.
-    const input = document.createElement('input');
-    input.type = 'password';
-    input.className = 'styled-prompt-input ask-user-other-input';
-    input.placeholder = 'sudo password (never stored)';
-    input.autocomplete = 'off';
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); answer('once', 'Submit password', input.value); }
-    });
-    list.appendChild(input);
-    [
-      { id: 'once', label: 'Submit password', withSecret: true },
-      { id: 'reject', label: 'Run without password', withSecret: false },
-    ].forEach((b) => {
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'ask-user-option';
-      const labelText = document.createElement('span');
-      labelText.className = 'ask-user-option-label';
-      labelText.textContent = b.label;
-      row.appendChild(labelText);
-      row.addEventListener('click', () => answer(b.id, b.label, b.withSecret ? input.value : ''));
-      list.appendChild(row);
-    });
-    chatBox.appendChild(card);
-    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    try { input.focus(); } catch (_) {}
-    return card;
-  }
-
-  const rememberSkill = !renderOptions.onceOrReject && typeof pq.remember_skill === 'string'
-    && pq.permission_type === 'skill' && typeof pq.approval_account === 'string';
-  const alwaysDesc = rememberSkill
-    ? `${pq.approval_account} · skill · ${pq.remember_skill}`
-    : pq.always_pattern && pq.always_pattern !== '*'
-      ? `${pq.always_pattern}/**`
-      : `all “${pq.permission_type || 'unknown'}” requests`;
   if (control) {
     control.options.forEach((b) => {
       const row = document.createElement('button');
@@ -3169,31 +3201,40 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
       list.appendChild(row);
     });
     chatBox.appendChild(card);
-    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    // Reject takes focus so a stray Enter or Space can never allow.
-    try { list.querySelector('[data-option-id="reject"]').focus(); } catch (_) {}
+    if (!renderOptions.container && card.showPopover && card.isConnected && chatBox.getClientRects().length
+        && !document.querySelector('.permission-card[popover]')) {
+      card.setAttribute('popover', 'manual');
+      card.setAttribute('role', 'alertdialog');
+      Object.assign(card.style, { position: 'fixed', inset: '0', margin: 'auto', height: 'fit-content',
+        width: 'min(32rem, 90vw)', maxHeight: '80dvh', overflow: 'auto', boxSizing: 'border-box',
+        color: 'var(--fg)', background: 'var(--bg)', border: '2px solid var(--accent)' });
+      card.showPopover();
+    }
+    if (!renderOptions.restored) {
+      if (!card.popover) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      // Reject takes focus so a stray Enter or Space can never allow.
+      try { list.querySelector('[data-option-id="reject"]').focus(); } catch (_) {}
+    }
     return card;
   }
 
-  [
-    { id: 'once', label: 'Allow once', desc: '' },
-    { id: 'chat', label: 'Allow in this chat', desc: 'Until this chat is reset' },
-    { id: 'workspace', label: 'Allow in this workspace', desc: 'Shared by chats using this workspace' },
-    { id: 'always', label: rememberSkill ? 'Allow always' : 'Always allow', desc: alwaysDesc },
-    { id: 'reject', label: 'Reject', desc: '' },
-  ].filter((b) => !(renderOptions.onceOrReject || pq.once_or_reject === true)
-    || b.id === 'once' || b.id === 'reject' || (rememberSkill && b.id === 'always')).forEach((b) => {
+  approvalChoices(pq, review, renderOptions.onceOrReject).forEach((b) => {
     const row = document.createElement('button');
     row.type = 'button';
     row.className = 'ask-user-option';
+    row.dataset.optionId = b.id;
+    if (review.elevated && b.id === 'once') row.classList.add('permission-elevation');
     const labelText = document.createElement('span');
     labelText.className = 'ask-user-option-label';
     labelText.textContent = b.label;
     row.appendChild(labelText);
-    if (b.desc) {
+    if (b.lifetime) {
       const descEl = document.createElement('span');
       descEl.className = 'ask-user-option-desc';
-      descEl.textContent = b.desc;
+      const scope = document.createElement('bdi');
+      scope.dataset.userContent = '';
+      scope.textContent = b.scope;
+      descEl.append(scope, ' · ', b.lifetime);
       row.appendChild(descEl);
     }
     row.addEventListener('click', () => answer(b.id, b.label));
@@ -3201,7 +3242,7 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
   });
 
   chatBox.appendChild(card);
-  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (!renderOptions.restored) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   return card;
 }
 
@@ -3374,6 +3415,10 @@ export function addMessage(role, content, modelName, metadata, printContainer = 
           wrap.dataset.raw = txt;
           if (metadata?._db_id) wrap.dataset.dbId = metadata._db_id;
           box.appendChild(wrap);
+          if (!printContainer) {
+            window.odysseusHighlight?.highlightAll(wrap);
+            markdownModule.renderMermaid?.(wrap);
+          }
           lastWrap = wrap;
           if (!firstMsgAi) firstMsgAi = wrap;
           lastMsgAi = wrap;
@@ -3429,8 +3474,9 @@ export function addMessage(role, content, modelName, metadata, printContainer = 
             const node = document.createElement('div');
             node.className = 'agent-thread-node' + (ok ? '' : ' error');
             // Hide the raw JSON command when a diff says it better (same as live).
-            const evCmdHtml = (ev.command && !(ev.diff && ev.diff.text)) ? `<pre class="agent-thread-cmd">${esc(ev.command)}</pre>` : '';
-            node.innerHTML = `<div class="agent-thread-dot"></div><div class="agent-thread-header"><span class="agent-thread-icon">${ok ? '\u2713' : '\u2717'}</span><span class="agent-thread-tool">${esc(ev.tool)}</span><span class="agent-thread-status">${ok ? 'done' : 'failed'}</span><span class="agent-thread-chevron">\u25B6</span></div><div class="agent-thread-content">${evCmdHtml}${outHtml}${evDiffHtml}</div>`;
+            const action = ev.action_description || (ev.tool === 'mcp_tool_search' ? 'Find available tools' : '');
+            const evCmdHtml = (ev.command && ev.command !== action && !(ev.diff && ev.diff.text)) ? `<pre class="agent-thread-cmd">${esc(ev.command)}</pre>` : '';
+            node.innerHTML = `<div class="agent-thread-dot"></div><div class="agent-thread-header"><span class="agent-thread-icon">${ok ? '\u2713' : '\u2717'}</span><span class="agent-thread-tool">${esc(action || ev.tool)}</span><span class="agent-thread-status">${ok ? 'done' : 'failed'}</span><span class="agent-thread-chevron">\u25B6</span></div><div class="agent-thread-content">${evCmdHtml}${outHtml}${evDiffHtml}</div>`;
             const resultButton=mediaResultButton(ev.structured);
             if(resultButton)node.querySelector('.agent-thread-content')?.appendChild(resultButton);
             const capturedResource=capturedResourceButton(ev.structured);
@@ -3482,8 +3528,6 @@ export function addMessage(role, content, modelName, metadata, printContainer = 
         if (metadata) displayMetrics(firstWrap, metadata);
       }
 
-      if (!printContainer && window.odysseusHighlight) window.odysseusHighlight.highlightAll(box);
-      if (!printContainer && markdownModule.renderMermaid) markdownModule.renderMermaid(box);
       if (!printContainer && pendingAskUser) {
         // Session history is rendered oldest-to-newest.  A later user message
         // removes this card; if there is none, the pending choice survives a
@@ -3534,11 +3578,11 @@ export function addMessage(role, content, modelName, metadata, printContainer = 
       _roleText = metadata.group_model;
       _agentLabelKind = '';
     } else if (metadata?.character_name && role !== 'user' && !isSlash && !isCompacted) {
-      // Identity presentation is LIVE (ruling R17): a chat with its own
-      // persona shows that persona; everything else shows the CURRENT
-      // default persona name — renaming the default rebrands old messages.
+      // Persisted replies keep the identity that produced them.
       var _sessName = window.__sessionPersonaName || '';
-      if (_sessName) {
+      if (metadata._db_id) {
+        _roleText = metadata.character_name;
+      } else if (_sessName) {
         _roleText = _sessName;
         _agentLabelKind = 'session';
       } else {

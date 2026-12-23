@@ -60,8 +60,23 @@ async def _agent_request(ctx: dict, tool: str, operation: str, path: str, payloa
     if not owner:
         return {"error": f"{tool}: authenticated owner is required", "exit_code": 1, "blocked": True, "code": "denied"}
     try:
-        client = agent_client_for(owner, get_active_workspace(), workspace_id=str(ctx.get("authority_workspace_id") or ""),
+        workspace = get_active_workspace()
+        client = agent_client_for(owner, workspace, workspace_id=str(ctx.get("authority_workspace_id") or ""),
             chat_id=str(ctx.get("session_id") or ""), workspace_focus=bool(ctx.get("session_id")))
+        from src.permission_mode import sensitive_file_path
+
+        category = {
+            "read_file": "file_read", "ls": "file_list", "glob": "file_list",
+            "grep": "file_sensitive", "edit_file": "file_edit",
+        }.get(tool)
+        if tool == "write_file" and operation == "replace":
+            category = "file_overwrite"
+        if category == "file_read" and sensitive_file_path(os.path.realpath(path)):
+            category = "file_sensitive"
+        if category:
+            digest = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+            await _require_file_approval(category, ctx=ctx, owner=owner, workspace=workspace or "",
+                                         source=path, source_fingerprint=digest, legacy_prompt=False)
         authority = ctx.get('file_approval_authority')
         if authority is not None and tool == 'manage_files' and operation in ('move', 'trash'):
             await _assert_file_approval_current(ctx, owner=owner, session_id=str(ctx.get('session_id') or ''),
@@ -75,6 +90,8 @@ async def _agent_request(ctx: dict, tool: str, operation: str, path: str, payloa
             "blocked": error.code in {"denied", "outside_root", "capability_denied"},
             "code": error.code,
         }
+    except PermissionError as error:
+        return {"error": f"{tool}: {error}", "exit_code": 1, "blocked": True, "code": "denied"}
     return response
 
 
@@ -228,6 +245,10 @@ async def _agent_write_file(content: str, ctx: dict) -> Optional[dict]:
             client = agent_client_for(owner, get_active_workspace(), workspace_id=str(ctx.get('authority_workspace_id') or ''), chat_id=session, workspace_focus=bool(session))
             repository = client._registry().repository
             generation = int(repository.generation())
+            if args.get('status_only') is not True:
+                await _require_file_approval("file_create", ctx=ctx, owner=owner,
+                    workspace=get_active_workspace() or "", source=path,
+                    source_fingerprint=fingerprint_bytes(body.encode("utf-8")), legacy_prompt=False)
             async def before_issue():
                 current_owner, current_account, current_error = _copal_account_id(owner)
                 return (not current_error and current_owner == owner and current_account == account
@@ -1033,6 +1054,7 @@ class _PendingFileApproval:
     binding: str = ''
     detail: tuple = ()
     authority: FileApprovalAuthority | None = None
+    options: tuple[str, ...] = ("once", "chat", "workspace", "always", "reject")
     claimed: list[bool] = field(default_factory=lambda: [False], compare=False, repr=False)
 
 
@@ -1092,15 +1114,29 @@ async def _require_file_approval(
     trash_target: str = "",
     trash_manifest: str = "",
     source_fingerprint: str = "",
+    legacy_prompt: bool = True,
 ) -> str:
+    from src.permission_mode import HOST_REVIEW, evaluate_review
+
+    category = {"move": "file_move", "restore": "file_move", "trash": "file_delete", "delete": "file_delete"}.get(action, action)
+    def review():
+        return evaluate_review(owner, category, legacy_prompt=legacy_prompt,
+                               fail_on_interaction=ctx.get("interaction_policy") == "fail_on_interaction")
+    decision = review()
+    if decision.action == "deny":
+        raise PermissionError(decision.reason)
+    if not legacy_prompt and HOST_REVIEW.get() == (category, os.path.realpath(source)):
+        return ""
+    if decision.action == "allow" and not legacy_prompt:
+        return ""
     session_id = str(ctx.get("session_id") or "")
     authority_workspace_id = str(
         ctx.get("authority_workspace_id") or ""
     ).strip()
     from src.openclank.operation_approvals import canonical_workspace_id
     authority_workspace_id = canonical_workspace_id(owner, authority_workspace_id)
-    if not session_id:
-        raise PermissionError("file mutations require a trusted session")
+    if not session_id or not workspace:
+        raise PermissionError("file review requires a trusted session and workspace")
     await _assert_file_approval_current(ctx, owner=owner, session_id=session_id, workspace_id=authority_workspace_id)
     binding = file_approval_binding(
         action,
@@ -1114,7 +1150,7 @@ async def _require_file_approval(
     try:
         from src.openclank.operation_approvals import match_operation_approval
 
-        matched = match_operation_approval(
+        matched = decision.action == "scoped" and match_operation_approval(
             owner=owner,
             permission_type=_FILE_MUTATION_PERMISSION,
             resource=binding,
@@ -1127,21 +1163,13 @@ async def _require_file_approval(
     if matched:
         await _assert_file_approval_current(ctx, owner=owner, session_id=session_id, workspace_id=authority_workspace_id)
         return binding
-    # Owner permission mode (yolo/auto): approve with once semantics — no
-    # durable grant is written.
-    try:
-        from src.permission_mode import auto_approves
-
-        auto_approved = auto_approves(owner)
-    except Exception:
-        auto_approved = False
-    if auto_approved:
+    if decision.action == "allow":
         await _assert_file_approval_current(ctx, owner=owner, session_id=session_id, workspace_id=authority_workspace_id)
         return binding
 
     progress_cb = ctx.get("progress_cb")
     if not callable(progress_cb):
-        raise PermissionError("file mutation needs interactive approval")
+        raise PermissionError("file operation needs interactive approval")
 
     request_id = "file_perm_" + uuid.uuid4().hex[:20]
     future = asyncio.get_running_loop().create_future()
@@ -1161,6 +1189,7 @@ async def _require_file_approval(
         owner=owner, session_id=session_id, workspace=workspace,
         authority_workspace_id=authority_workspace_id, future=future,
         binding=binding, detail=tuple(detail.items()), authority=ctx.get('file_approval_authority'),
+        options=decision.choices(authority_workspace_id),
     )
     with _PENDING_FILE_APPROVALS_LOCK:
         _PENDING_FILE_APPROVALS[request_id] = pending
@@ -1170,14 +1199,21 @@ async def _require_file_approval(
             "data": {
                 "request_id": request_id,
                 "session_id": session_id,
-                "permission_type": f"manage_files {action} · exact {binding[:12]}",
-                "detail": detail,
-                "options": ["once", "chat", "workspace", "always", "reject"],
+                "permission_type": f"{'manage_files ' if legacy_prompt else ''}{action} · exact {binding[:12]}",
+                "detail": {**detail, "review_reason": decision.reason, "review_code": decision.code, "binding": binding},
+                "options": list(pending.options),
                 "always_pattern": "*",
             },
         })
         option_id = await future
         await _assert_file_approval_current(ctx, owner=owner, session_id=session_id, workspace_id=authority_workspace_id)
+        latest = review()
+        if latest.action == "deny":
+            raise PermissionError(latest.reason)
+        if option_id not in pending.options:
+            raise PermissionError("invalid file approval option")
+        if latest.action == "ask" and option_id in {"chat", "workspace", "always"}:
+            option_id = "once"
         if option_id in {"chat", "workspace", "always"}:
             try:
                 from src.openclank.permission_grants import grant_scope_for_lifetime
@@ -1257,6 +1293,7 @@ def resolve_file_approval(
             or (expected_pending is not None and pending is not expected_pending)
             or pending.owner != str(owner or "")
             or pending.session_id != str(session_id or "")
+            or option_id not in pending.options
             or pending.claimed[0] or pending.future.done()
             or (pending.authority is not None and
                 (type(pending.authority) is not FileApprovalAuthority

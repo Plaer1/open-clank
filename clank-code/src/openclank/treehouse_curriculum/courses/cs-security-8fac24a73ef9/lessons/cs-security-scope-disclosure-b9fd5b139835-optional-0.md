@@ -1,1 +1,0 @@
-The tester checked the contract and reviewed two results for TinyCounts-native 0.1 in the isolated harness. The parser should have rejected an empty field with a handled error. Both records instead show a fatal indexing error and no parsed result. The cause and any wider consequences are unknown. Review the order of validation and indexing in the parser.

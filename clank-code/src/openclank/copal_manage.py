@@ -41,16 +41,6 @@ from src.openclank.copal_planning import (
     track_registry_from_document,
     validate_event,
 )
-from src.openclank.copal_treehouse import (
-    TREEHOUSE_COMMAND_TYPES,
-    TreeHouseError,
-    apply_treehouse_command,
-    compute_treehouse_projections,
-    new_treehouse_state,
-    public_treehouse_snapshot,
-    state_fingerprint,
-    validate_treehouse_state,
-)
 from src.openclank.copal_transfer import (
     CopalTransferError,
     apply_import,
@@ -58,11 +48,7 @@ from src.openclank.copal_transfer import (
     preview_export,
     preview_import,
 )
-from src.openclank.copal_treehouse_repository import TreeHouseRepository, TreeHouseRepositoryError
-from src.openclank.treehouse_field_guide import instantiate_field_guide
-from src.openclank.treehouse_course_files import CourseFilesCommitError
 from src.openclank.history_client import HistoryClient, HistoryClientError
-from src.constants import DATA_DIR
 
 
 MANAGE_ACTIONS = (
@@ -74,7 +60,6 @@ MANAGE_ACTIONS = (
     "mind.heading.add", "mind.heading.rename", "mind.heading.move", "mind.heading.reparent", "mind.heading.delete",
     "todo.create", "todo.update", "todo.complete", "todo.trash",
     "bases.row.update",
-    "treehouse.command", "treehouse.detail",
     "maintenance.bulk_trash.preview", "maintenance.bulk_trash.apply",
     "maintenance.bulk_restore.preview", "maintenance.bulk_restore.apply",
     "maintenance.calendar_reconcile", "maintenance.import.preview", "maintenance.import.apply",
@@ -98,8 +83,6 @@ _ACTION_FIELDS = {
     **{action: {"action", "workspace", "id", "patch"} for action in ("mind.heading.add", "mind.heading.rename", "mind.heading.move", "mind.heading.reparent", "mind.heading.delete")},
     "todo.create": {"action", "workspace", "event"},
     "bases.row.update": {"action", "workspace", "id", "patch"},
-    "treehouse.command": {"action", "workspace", "command", "commandId", "expectedRevision"},
-    "treehouse.detail": {"action", "workspace", "courseId", "activityId", "assignmentId"},
     **{action: {"action", "workspace", "ids", "previewToken"} for action in ("maintenance.bulk_trash.preview", "maintenance.bulk_trash.apply", "maintenance.bulk_restore.preview", "maintenance.bulk_restore.apply")},
     "maintenance.calendar_reconcile": {"action", "workspace"},
     "maintenance.import.preview": {"action", "workspace", "attachmentId", "corpus"},
@@ -338,67 +321,6 @@ async def _deleted_docs(bridge: Any, owner: str, workspace: str) -> list[dict[st
     for corpus in ("notes", "wiki"):
         value = await bridge.call("trash", {"owner": owner or "local", "workspace_id": workspace, "corpus": corpus}, timeout=60)
         result.extend(doc for doc in value.get("docs") or [] if isinstance(doc, dict) and doc.get("kind") != OPERATION_KIND)
-    return result
-
-
-async def _treehouse_state(bridge: Any, owner: str, workspace: str, *, initialize: bool) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Load the single TreeHouse aggregate through the same bridge boundary as routes."""
-    docs = [
-        doc for doc in await _docs(bridge, owner, workspace)
-        if doc.get("kind") == "treehouse-state" and doc.get("name") == ".copal/treehouse-state.json"
-    ]
-    if len(docs) > 1:
-        raise CopalManageError("multiple TreeHouse state documents exist", code="conflict")
-    if not docs:
-        if not initialize:
-            return {"id": None, "head": None, "kind": "treehouse-state"}, new_treehouse_state(owner)
-        initial = new_treehouse_state(owner)
-        try:
-            created = await bridge.call(
-                "create",
-                {
-                    "owner": owner,
-                    "workspace_id": workspace,
-                    "name": ".copal/treehouse-state.json",
-                    "kind": "treehouse-state",
-                    "content": json.dumps(initial, separators=(",", ":"), ensure_ascii=False),
-                },
-                timeout=60,
-            )
-            document_id = (created or {}).get("doc", {}).get("id")
-        except Exception:
-            document_id = None
-        if document_id:
-            doc = await bridge.call("get", {"owner": owner, "workspace_id": workspace, "id": document_id}, timeout=60)
-        else:
-            refreshed = [
-                item for item in await _docs(bridge, owner, workspace)
-                if item.get("kind") == "treehouse-state" and item.get("name") == ".copal/treehouse-state.json"
-            ]
-            if len(refreshed) != 1:
-                raise CopalManageError("TreeHouse state could not be initialized", code="initialization_failed")
-            doc = refreshed[0]
-    else:
-        doc = docs[0]
-    try:
-        state = json.loads(str(doc.get("text") or "{}"))
-        validate_treehouse_state(state)
-    except (json.JSONDecodeError, TreeHouseError) as exc:
-        raise CopalManageError("TreeHouse state is corrupt", code="corrupt_state") from exc
-    return doc, state
-
-
-async def _write_treehouse(bridge: Any, owner: str, workspace: str, doc: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
-    content = json.dumps(state, separators=(",", ":"), ensure_ascii=False)
-    if len(content.encode()) > 8_388_608:
-        raise CopalManageError("TreeHouse state exceeds the document safety limit", code="state_too_large")
-    result = await bridge.call(
-        "write",
-        {"owner": owner, "workspace_id": workspace, "id": doc["id"], "content": content, "base": doc.get("head"), "corpus": "notes"},
-        timeout=60,
-    )
-    if (result or {}).get("outcome") == "stale":
-        raise CopalManageError("TreeHouse changed before this write; refresh and retry explicitly", code="stale")
     return result
 
 
@@ -643,18 +565,8 @@ async def manage_copal(
 ) -> dict[str, Any]:
     args = _strict(arguments)
     action, workspace, owner = args["action"], args["workspace"], str(owner or "local")
-    # An explicitly supplied bridge is the caller's storage boundary (and is
-    # used by local/fixture integrations).  The production adapter creates its
-    # own bridge and therefore uses the account repository below.  Keeping the
-    # distinction here prevents a fixture bridge from accidentally reading the
-    # process-wide repository while still routing real agent calls through the
-    # shared account access predicate.
-    supplied_bridge = bridge is not None
     bridge = bridge or configured_bridge()
-    # Repository-backed TreeHouse commands carry their own account/CAS
-    # boundary and must remain usable when the document bridge is unavailable.
-    # Other Copal mutations still load their bridge documents here.
-    docs = [] if action in {"treehouse.command","treehouse.detail"} and not supplied_bridge else await _docs(bridge, owner, workspace)
+    docs = await _docs(bridge, owner, workspace)
     by_id = {str(doc.get("id")): doc for doc in docs if doc.get("id")}
     history_client = history_client or _configured_history_client(owner, account_id, actor_id)
     if history_client is not None:
@@ -905,291 +817,6 @@ async def manage_copal(
         if (result or {}).get("outcome") == "stale":
             raise CopalManageError("Base row changed before this write; refresh and retry explicitly", code="stale")
         return _result(action, workspace, doc=result.get("doc") or row, data={"baseId": base.get("id"), "rowId": row_id, "property": property_name, "value": patch.get("value")})
-
-    if action == 'treehouse.detail':
-        if not account_id or supplied_bridge:
-            raise CopalManageError('Selected course source requires an authenticated account',code='identity_unavailable')
-        configured = os.environ.get('TREEHOUSE_REPOSITORY_PATH')
-        repository = TreeHouseRepository(Path(configured) if configured else Path(DATA_DIR)/'treehouse.sqlite3')
-        cid = str(args.get('courseId') or '')
-        target_owner = repository.owner_for_course(account_id,workspace,cid)
-        if not target_owner or not repository.access(account_id,workspace,target_owner,cid,'learn'):
-            raise CopalManageError('Course unavailable',code='not_found')
-        state, revision = repository.get_catalogue(target_owner,workspace)
-        if state['courses'][cid].get('contentError'):
-            raise CopalManageError('Course source needs repair',code='course_content_unavailable')
-        pointer = state.get('_courseFileSources',{}).get(cid)
-        result = {'courseId':cid,'catalogueRevision':revision,'sourceMetadataHead':state['courses'][cid].get('sourceMetadataHead')}
-        edit = repository.access(account_id,workspace,target_owner,cid,'edit')
-        for field,kind in (('activityId','activities'),('assignmentId','assignments')):
-            if not args.get(field):
-                continue
-            item = state[kind].get(args[field])
-            if not item or item.get('courseId') != cid or item.get('deletedAt') or (not edit and item.get('status') != 'published'):
-                raise CopalManageError('Selected work unavailable',code='not_found')
-            source = None
-            if pointer:
-                store = repository.course_source_store()
-                item, source = (store.selected_activity(pointer,item) if kind == 'activities' else store.selected_assignment_with_source(pointer,item))
-            item = copy.deepcopy(item)
-            if kind == 'assignments' and not edit:
-                for question in item.get('questions',[]):
-                    question.pop('correctOptionIds',None)
-            result['activity' if kind == 'activities' else 'assignment'] = item
-            result['contentSource'] = source
-        return _result(action,workspace,data=result,accountId=account_id)
-
-    if action == "treehouse.command":
-        command = args.get("command")
-        if not isinstance(command, dict) or not isinstance(command.get("type"), str) or not isinstance(command.get("payload", {}), dict):
-            raise CopalManageError("treehouse.command requires {type, payload}", code="invalid_command")
-        if command["type"] not in TREEHOUSE_COMMAND_TYPES:
-            raise CopalManageError("TreeHouse command type is not supported", code="unsupported_command", detail={"type": command["type"]})
-        command_id = _id(args.get("commandId") or uuid.uuid4().hex, "commandId")
-        # Native manage callers carry the authenticated immutable account as
-        # ``owner``.  Keep this path on the same repository/predicate as HTTP;
-        # only the explicit local compatibility owner uses bridge documents.
-        configured_repository = os.environ.get("TREEHOUSE_REPOSITORY_PATH")
-        repository = TreeHouseRepository(Path(configured_repository) if configured_repository else Path(DATA_DIR) / "treehouse.sqlite3") if owner not in {"local", ""} and not supplied_bridge else None
-        if repository is not None:
-            if not account_id:
-                raise CopalManageError("TreeHouse requires an immutable account identity", code="identity_unavailable")
-            caller_account_id = str(account_id)
-            state, current_revision = repository.get_catalogue(caller_account_id, workspace)
-            if state is None:
-                state = new_treehouse_state(caller_account_id)
-                profile = state['profiles'].pop('owner')
-                state['profiles'][caller_account_id] = {**profile, 'id': caller_account_id}
-                state, current_revision, _created = repository.create_catalogue_if_absent(caller_account_id, workspace, state)
-            payload = command.get("payload") or {}
-            if command["type"] == "progress.reset" and not payload.get("courseId"):
-                rows = []
-                for index, ref in enumerate(repository.accessible_course_refs(caller_account_id, workspace)):
-                    source, source_revision = repository.get_catalogue(ref["ownerAccountId"], workspace)
-                    if not source:
-                        continue
-                    progress, progress_revision = repository.get_progress(caller_account_id, ref["ownerAccountId"], workspace, ref["courseId"])
-                    working = copy.deepcopy(source)
-                    profile = (progress or {}).get("profiles", {}).get(caller_account_id) or working.get("profiles", {}).get(caller_account_id) or working.get("profiles", {}).get("owner")
-                    working["profiles"] = {caller_account_id: copy.deepcopy(profile or {"id": caller_account_id, "displayName": caller_account_id, "roles": ["admin", "instructor", "learner"], "active": True})}
-                    for key in ("enrollments", "submissions", "evidence", "events", "processedCommands", "progressResets"):
-                        value = (progress or {}).get(key)
-                        working[key] = copy.deepcopy(value) if value is not None else ([] if key == "events" else {})
-                    reset_epoch = repository.progress_reset_epoch(caller_account_id, ref["ownerAccountId"], workspace, ref["courseId"])
-                    next_state, result, changed = apply_treehouse_command(
-                        working,
-                        {"type": "progress.reset", "payload": {**payload, "courseId": ref["courseId"], "profileId": caller_account_id}},
-                        actor_id=caller_account_id,
-                        command_id=f"{command_id}-reset-{index}",
-                        expected_revision=working.get("revision", source_revision),
-                    )
-                    if changed:
-                        progress_projection = {
-                            "schemaVersion": next_state.get("schemaVersion"), "revision": next_state.get("revision"),
-                            "profiles": {caller_account_id: next_state.get("profiles", {}).get(caller_account_id, {})},
-                            "enrollments": {key: value for key, value in next_state.get("enrollments", {}).items() if value.get("profileId") == caller_account_id or value.get("learnerId") == caller_account_id},
-                            "submissions": {key: value for key, value in next_state.get("submissions", {}).items() if value.get("profileId") == caller_account_id or value.get("learnerId") == caller_account_id},
-                            "evidence": {key: value for key, value in next_state.get("evidence", {}).items() if value.get("profileId") == caller_account_id or value.get("learnerId") == caller_account_id or value.get("actorId") == caller_account_id},
-                            "events": [event for event in next_state.get("events", []) if event.get("actorId") == caller_account_id or event.get("subjectId") == caller_account_id],
-                            "processedCommands": {key: value for key, value in next_state.get("processedCommands", {}).items() if value.get("actorId") == caller_account_id},
-                            "progressResets": {key: value for key, value in next_state.get("progressResets", {}).items() if key.startswith(caller_account_id + ":") or key == caller_account_id},
-                        }
-                        grant = repository.active_grant(caller_account_id, workspace, ref["ownerAccountId"], ref["courseId"]) if ref["ownerAccountId"] != caller_account_id else None
-                        rows.append({"owner_account_id": ref["ownerAccountId"], "course_id": ref["courseId"], "state": progress_projection, "expected_revision": progress_revision, "reset_epoch": reset_epoch + 1, "expected_reset_epoch": reset_epoch, "grant_id": grant["grant_id"] if grant else None, "access_revision": int(grant["revision"]) if grant else None, "result": result})
-                reset_result = repository.reset_progress_all(caller_account_id, workspace, rows, command_id=command_id, payload={"type": command["type"], "payload": payload})
-                latest_state, latest_revision = repository.get_catalogue(caller_account_id, workspace)
-                snapshot = public_treehouse_snapshot(latest_state or state, caller_account_id)
-                return _result("treehouse.command", workspace, doc={"id": None, "head": str(latest_revision), "kind": "treehouse-state"}, data={"result": reset_result, "snapshot": snapshot, "fingerprint": state_fingerprint(latest_state or state)}, accountId=caller_account_id)
-            course_id = str(payload.get("courseId") or "")
-            entity_id = str(payload.get("activityId") or payload.get("assignmentId") or payload.get("moduleId") or "")
-            course_owner = repository.owner_for_course(caller_account_id, workspace, course_id) if course_id else None
-            if not course_owner and entity_id:
-                resolved = repository.owner_for_entity(caller_account_id, workspace, entity_id)
-                if resolved:
-                    course_owner, course_id = resolved
-                    payload = {**payload, "courseId": course_id}
-            if course_id and command["type"] not in {"course.create", "course.share", "course.accept_share"} and not course_owner:
-                raise CopalManageError("TreeHouse course is not available to this account", code="not_found")
-            target_owner = str(course_owner or caller_account_id)
-            target_state, target_revision = repository.get_catalogue(target_owner, workspace)
-            if target_state is None:
-                if target_owner != caller_account_id:
-                    raise CopalManageError("TreeHouse course is not available to this account", code="not_found")
-                target_state, target_revision = state, current_revision
-            grant = repository.active_grant(caller_account_id, workspace, target_owner, course_id) if target_owner != caller_account_id and course_id else None
-            progress_commands = {"enrollment.enroll", "enrollment.unenroll", "enrollment.drop", "activity.complete", "submission.submit", "evidence.submit", "progress.reset"}
-            progress_only = bool(course_id) and command["type"] in progress_commands
-            if target_owner != caller_account_id and not progress_only and command["type"] not in {"course.accept_share"}:
-                if not grant or not repository.access(caller_account_id, workspace, target_owner, course_id, "edit"):
-                    raise CopalManageError("TreeHouse course is not editable by this account", code="forbidden")
-            if command["type"] == "course.share" and caller_account_id != target_owner:
-                raise CopalManageError("Only the course owner can share", code="forbidden")
-            if command["type"] == "course.revoke_share" and caller_account_id != target_owner:
-                raise CopalManageError("Only the course owner can revoke a share", code="forbidden")
-            if command["type"] == "course.accept_share":
-                token_grant = repository.grant_for_token(workspace, str(payload.get("shareToken") or ""))
-                if not token_grant or token_grant["recipient_account_id"] != caller_account_id:
-                    raise CopalManageError("Share link is invalid", code="share_not_found")
-                target_owner = str(token_grant["owner_account_id"])
-                course_id = str(token_grant["course_id"])
-                target_state, target_revision = repository.get_catalogue(target_owner, workspace)
-                if target_state is None:
-                    raise CopalManageError("Shared course is unavailable", code="not_found")
-            working_state = copy.deepcopy(target_state)
-            if grant and target_owner != caller_account_id:
-                # The repository grant is the authoritative accepted/revoked
-                # record; mirror its active acceptance into the compatibility
-                # domain view used by the command validator.
-                found_grant = False
-                for grant_record in working_state.get("courseGrants", {}).values():
-                    if grant_record.get("courseId") == course_id and grant_record.get("recipientId") == caller_account_id and not grant_record.get("revokedAt"):
-                        found_grant = True
-                        grant_record["acceptedAt"] = grant_record.get("acceptedAt") or datetime.now(UTC).isoformat()
-                if not found_grant:
-                    working_state.setdefault("courseGrants", {})[grant["grant_id"]] = {
-                        "id": grant["grant_id"], "grantId": grant["grant_id"],
-                        "ownerId": target_owner, "ownerAccountId": target_owner,
-                        "recipientId": caller_account_id, "courseId": course_id,
-                        "capability": grant["role"], "acceptedAt": grant["accepted_at"], "revokedAt": grant["revoked_at"],
-                    }
-            if progress_only:
-                progress_state, progress_revision = repository.get_progress(caller_account_id, target_owner, workspace, course_id)
-                template_profile = working_state.get("profiles", {}).get(caller_account_id) or working_state.get("profiles", {}).get("owner", {})
-                # Always construct the learner namespace from scratch.  The
-                # first progress command has no stored row yet, and copying
-                # the owner's profile/events in that case would let private
-                # author activity influence prerequisites, awards or replay
-                # receipts.  Curriculum entities remain available read-only.
-                working_state["profiles"] = {
-                    caller_account_id: copy.deepcopy(progress_state.get("profiles", {}).get(caller_account_id, {
-                        "id": caller_account_id, "displayName": caller_account_id,
-                        "roles": ["admin", "instructor", "learner"], "active": True,
-                        "createdAt": template_profile.get("createdAt"),
-                    })) if progress_state else {
-                        "id": caller_account_id, "displayName": caller_account_id,
-                        "roles": ["admin", "instructor", "learner"], "active": True,
-                        "createdAt": template_profile.get("createdAt"),
-                    }
-                }
-                for key in ("enrollments", "submissions", "evidence", "events", "processedCommands", "progressResets"):
-                    value = (progress_state or {}).get(key)
-                    working_state[key] = copy.deepcopy(value) if value is not None else ([] if key == "events" else {})
-                reset_epoch = repository.progress_reset_epoch(caller_account_id, target_owner, workspace, course_id)
-            else:
-                progress_revision = 0
-                reset_epoch = 0
-            added_recipient_profile = False
-            if command["type"] == "course.share":
-                recipient_id = str(payload.get("recipientId") or "").strip()
-                if not recipient_id or recipient_id == caller_account_id:
-                    raise CopalManageError("Share recipient is invalid", code="recipient_not_found")
-                if recipient_id not in working_state.get("profiles", {}):
-                    working_state.setdefault("profiles", {})[recipient_id] = {
-                        "id": recipient_id, "displayName": recipient_id,
-                        "roles": ["admin", "instructor", "learner"], "active": True,
-                    }
-                    added_recipient_profile = True
-            try:
-                command_payload = dict(payload)
-                if progress_only and command["type"] in {"activity.complete", "submission.submit", "evidence.submit"}:
-                    command_payload.setdefault("resetGeneration", reset_epoch)
-                from src.openclank.treehouse_course_files import hydrate_private_command
-                hydrate_private_command(repository,working_state,command_payload,command['type'])
-                next_state, command_result, changed = apply_treehouse_command(
-                    working_state, {"type": command["type"], "payload": command_payload}, actor_id=caller_account_id,
-                    command_id=command_id, expected_revision=working_state.get("revision", target_revision) if (progress_only or command["type"] == "course.accept_share") else (target_revision if args.get("expectedRevision") is None else args.get("expectedRevision")),
-                )
-                result = command_result
-                if changed and command["type"] == "course.share":
-                    if added_recipient_profile:
-                        next_state.get("profiles", {}).pop(str(payload.get("recipientId")), None)
-                    grant_result = repository.create_share(
-                        owner_account_id=caller_account_id, workspace_id=workspace,
-                        course_id=course_id, recipient_account_id=str(payload.get("recipientId") or ""),
-                        role=str(payload.get("capability") or "learn"), access_revision=int(next_state.get("revision", 0)),
-                        now=datetime.now(UTC).isoformat(), command_id=command_id, payload=payload,
-                        state=next_state, expected_catalogue_revision=target_revision,
-                    )
-                    result = {**result, **grant_result}
-                elif changed and command["type"] == "course.accept_share":
-                    repository.accept_share(recipient_account_id=caller_account_id, workspace_id=workspace, token=str(payload.get("shareToken") or ""), now=datetime.now(UTC).isoformat())
-                elif changed and command["type"] == "course.revoke_share":
-                    grant_before = repository.grant(str(payload.get("grantId") or ""))
-                    repository.revoke_share_with_catalogue(
-                        owner_account_id=caller_account_id, workspace_id=workspace,
-                        grant_id=str(payload.get("grantId") or ""),
-                        expected_grant_revision=int(grant_before["revision"]) if grant_before else None,
-                        expected_catalogue_revision=target_revision, state=next_state,
-                        now=datetime.now(UTC).isoformat(),
-                    )
-                    result = {**result, "revoked": True}
-                elif changed and progress_only:
-                    progress = {
-                        "schemaVersion": next_state.get("schemaVersion"),
-                        "revision": next_state.get("revision"),
-                        "profiles": {caller_account_id: next_state.get("profiles", {}).get(caller_account_id, {})},
-                        "enrollments": {ident: value for ident, value in (next_state.get("enrollments") or {}).items() if value.get("profileId") == caller_account_id or value.get("learnerId") == caller_account_id},
-                        "submissions": {ident: value for ident, value in (next_state.get("submissions") or {}).items() if value.get("profileId") == caller_account_id or value.get("learnerId") == caller_account_id},
-                        "evidence": {ident: value for ident, value in (next_state.get("evidence") or {}).items() if value.get("profileId") == caller_account_id or value.get("learnerId") == caller_account_id or value.get("actorId") == caller_account_id},
-                        "events": [event for event in (next_state.get("events") or []) if event.get("profileId") == caller_account_id or event.get("actorId") == caller_account_id],
-                        "processedCommands": {ident: value for ident, value in (next_state.get("processedCommands") or {}).items() if value.get("actorId") == caller_account_id},
-                        "progressResets": {ident: value for ident, value in (next_state.get("progressResets") or {}).items() if ident.startswith(caller_account_id + ":") or ident == caller_account_id},
-                    }
-                    next_epoch = max([reset_epoch, *[int(value or 0) for value in (progress.get("progressResets") or {}).values()]])
-                    from src.openclank.treehouse_course_files import assert_private_evidence_current
-                    with repository.achievement_transaction():
-                        assert_private_evidence_current(repository,next_state,target_owner,workspace)
-                        repository.put_progress(caller_account_id, target_owner, workspace, course_id, progress, expected_revision=progress_revision, reset_epoch=next_epoch, expected_reset_epoch=reset_epoch, grant_id=grant.get("grant_id") if grant else None, access_revision=int(grant["revision"]) if grant else None)
-                elif changed:
-                    from types import SimpleNamespace
-                    from src.openclank.treehouse_course_files import persist_file_authoring
-                    with repository.achievement_transaction():
-                        _, observed = repository.get_catalogue(target_owner,workspace)
-                        if observed != target_revision:
-                            raise CopalManageError('Course changed; reopen before authoring',code='stale')
-                        from src.openclank.treehouse_course_files import assert_private_evidence_current
-                        assert_private_evidence_current(repository,next_state,target_owner,workspace)
-                        source_write = persist_file_authoring(repository,
-                            {'owner':owner,'account_id':caller_account_id,'workspace_id':workspace,'source_actor':actor_id or caller_account_id,
-                             '_treehouse_owner':target_owner,'_grant_id':grant['grant_id'] if grant else None,
-                             '_grant_revision':grant['revision'] if grant else None},
-                            working_state,next_state,
-                            SimpleNamespace(type=command['type'],payload=command_payload,command_id=command_id),result)
-                        if source_write and source_write['outcome'] != 'committed':
-                            return _result(action,workspace,data={'result':{'contentWrite':source_write},'changed':False})
-                        try:
-                            repository.put_catalogue(target_owner, workspace, next_state, expected_revision=target_revision, access_grant_id=grant.get("grant_id") if grant else None, access_revision=int(grant["revision"]) if grant else None)
-                        except Exception as exc:
-                            if not source_write:
-                                raise
-                            return _result(action,workspace,data={'result':{'contentWrite':{**source_write,'outcome':'committed-index-pending','indexError':type(exc).__name__}},'changed':False})
-                        if source_write:
-                            result = {**result,'contentWrite':source_write}
-                snapshot = public_treehouse_snapshot(next_state, caller_account_id)
-            except CourseFilesCommitError as exc:
-                return _result(action,workspace,data={'result':{'contentWrite':exc.content_write},'changed':False})
-            except TreeHouseError as exc:
-                raise CopalManageError(str(exc), code=exc.code, detail=exc.details) from exc
-            except TreeHouseRepositoryError as exc:
-                raise CopalManageError(str(exc), code=exc.code, detail=exc.details) from exc
-            return _result(action, workspace, doc={"id": None, "head": str(next_state.get("revision", target_revision)), "kind": "treehouse-state"}, data={"result": result, "snapshot": snapshot, "fingerprint": state_fingerprint(next_state)})
-        doc, state = await _treehouse_state(bridge, owner, workspace, initialize=True)
-        try:
-            next_state, command_result, changed = apply_treehouse_command(
-                {**state},
-                {"type": command["type"], "payload": command.get("payload") or {}},
-                actor_id="owner",
-                command_id=command_id,
-                expected_revision=args.get("expectedRevision"),
-            )
-        except TreeHouseError as exc:
-            raise CopalManageError(str(exc), code=exc.code, detail=exc.details) from exc
-        result = await _write_treehouse(bridge, owner, workspace, doc, next_state) if changed else {"doc": doc, "outcome": "unchanged"}
-        try:
-            snapshot = public_treehouse_snapshot(next_state, "owner")
-        except TreeHouseError as exc:
-            raise CopalManageError(str(exc), code=exc.code, detail=exc.details) from exc
-        return _result(action, workspace, doc=result.get("doc") or doc, data={"result": command_result, "snapshot": snapshot, "fingerprint": state_fingerprint(next_state)})
 
     if action.startswith("mind.heading."):
         document_id = _id(args.get("id")); doc = by_id.get(document_id)

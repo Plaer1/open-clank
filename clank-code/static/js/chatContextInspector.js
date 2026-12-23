@@ -5,13 +5,28 @@ export function mountChatContextInspector(container, getChatID) {
   const action = document.createElement('button'); action.type = 'button'; action.textContent = 'Inspect provider frames';
   const output = document.createElement('div'); output.setAttribute('role', 'status');
   const notice = document.createElement('p'); notice.setAttribute('role', 'status');
-  root.append(action, output, notice); container.append(root);
+  const recall = document.createElement('p'); recall.setAttribute('role', 'status');
+  root.append(action, recall, output, notice); container.append(root);
   const account = () => document.body?.dataset?.accountId || '';
-  function invalidate() { epoch++; controller?.abort(); cursor = null; busy = false; output.replaceChildren(); notice.textContent = ''; action.textContent = 'Inspect provider frames'; action.disabled = false; }
+  function invalidate() { epoch++; controller?.abort(); cursor = null; busy = false; output.replaceChildren(); recall.textContent = ''; notice.textContent = ''; action.textContent = 'Inspect provider frames'; action.disabled = false; }
   async function load() {
     const chat = getChatID(), owner = account(), current = epoch, continuation = cursor;
     if (!chat || busy || disposed) return;
     busy = true; action.disabled = true; notice.textContent = ''; controller = new AbortController();
+    if (!continuation) {
+      recall.textContent = '';
+      fetch(`/api/orchestration/${encodeURIComponent(chat)}/recall-selection`, {credentials:'same-origin', cache:'no-store', signal:controller.signal})
+        .then(response => response.ok ? response.json() : null)
+        .then(data => {
+          if (disposed || current !== epoch || chat !== getChatID() || owner !== account()) return;
+          const selection = data?.selection;
+          if (selection?.match === 'unknown') recall.textContent = 'Current turn · recall selection evidence unavailable.';
+          if (selection?.match === 'direct' && ['selected', 'duplicate', 'budget'].every(key =>
+            Number.isSafeInteger(selection[key]) && selection[key] >= 0 && selection[key] <= 20)) {
+            recall.textContent = `Current turn · ${selection.selected} direct memory matches acknowledged by the provider · ${selection.duplicate} duplicate and ${selection.budget} over budget in the examined candidates.`;
+          }
+        }).catch(() => {});
+    }
     try {
       const query = new URLSearchParams({limit:'5'}); if (continuation) query.set('cursor', continuation);
       const res = await fetch(`/api/orchestration/${encodeURIComponent(chat)}/context-observations?${query}`, {credentials:'same-origin', cache:'no-store', signal:controller.signal});

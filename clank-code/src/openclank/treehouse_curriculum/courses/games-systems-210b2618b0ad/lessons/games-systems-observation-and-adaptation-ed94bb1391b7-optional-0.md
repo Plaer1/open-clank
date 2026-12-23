@@ -1,1 +1,0 @@
-Say which measurement the assist watches across three attempts, how far it can change the timing window, and what the player can override. For instance, someone distracted for three attempts might be misclassified as struggling with timing.

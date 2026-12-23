@@ -20,6 +20,7 @@ in the caller (so this stays import-light and unit-testable).
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import os
@@ -50,12 +51,15 @@ from src.constants import BG_JOBS_DIR, BG_JOBS_FILE
 from src.shell_policy import (
     ShellApprovalError,
     append_shell_audit,
+    classify_shell_command,
     contained_argv,
     destructive_actions,
     minimal_shell_env,
+    read_shell_outcome,
     redact_text,
     shell_approval_binding,
     shell_command_argv,
+    shell_execution_review,
 )
 
 
@@ -96,6 +100,126 @@ _STORE = Path(BG_JOBS_FILE)
 # Original supervised POSIX workers only; no reconnect or PID adoption.
 _BOUND_INPUTS = {}
 _BOUND_INPUTS_LOCK = threading.RLock()
+_JOB_PROCESSES = {}
+_JOB_PROCESS_LIMIT = 128
+_BOUND_EXIT_LISTENER = None
+_JOB_WAKEUPS = {}
+JOB_REPAIR_INTERVAL_S = 5
+
+
+@contextmanager
+def job_wakeup(job_id):
+    """Subscribe before reading durable state to cover completion races."""
+    loop = asyncio.get_running_loop()
+    wakeup = asyncio.Event()
+    subscription = (loop, wakeup)
+    with _BOUND_INPUTS_LOCK:
+        _JOB_WAKEUPS.setdefault(job_id, set()).add(subscription)
+    try:
+        yield wakeup
+    finally:
+        with _BOUND_INPUTS_LOCK:
+            subscribers = _JOB_WAKEUPS[job_id]
+            subscribers.remove(subscription)
+            if not subscribers:
+                del _JOB_WAKEUPS[job_id]
+
+
+async def wait_for_job_hint(wakeup, remaining, *, repair_s=JOB_REPAIR_INTERVAL_S):
+    if remaining <= 0:
+        return
+    try:
+        await asyncio.wait_for(wakeup.wait(), timeout=min(remaining, repair_s))
+    except asyncio.TimeoutError:
+        pass
+
+
+async def wait_for_job(job_id, read, active, *, timeout_s, authorized=None):
+    """Read scoped state on wake or bounded repair. Cancellation only unsubscribes."""
+    deadline = time.monotonic() + timeout_s
+    with job_wakeup(job_id) as wakeup:
+        while True:
+            wakeup.clear()
+            if authorized is not None and not await authorized():
+                raise JobStoreError("bound shell authority unavailable")
+            record = await asyncio.to_thread(read)
+            if authorized is not None and not await authorized():
+                raise JobStoreError("bound shell authority unavailable")
+            remaining = deadline - time.monotonic()
+            if record is None or not active(record) or remaining <= 0:
+                return record
+            await wait_for_job_hint(wakeup, remaining)
+
+
+def _publish_job_hint(job_id, *, bound):
+    with _BOUND_INPUTS_LOCK:
+        for loop, wakeup in _JOB_WAKEUPS.get(job_id, ()):
+            if not loop.is_closed():
+                loop.call_soon_threadsafe(wakeup.set)
+        listener = _BOUND_EXIT_LISTENER
+        if listener is not None and (notify := listener[0 if bound else 2]) is not None:
+            notify(job_id)
+
+
+def _publish_bound_hint(job_id):
+    _publish_job_hint(job_id, bound=True)
+
+
+def _observe_bound_process(job_id, process, *, bound=True):
+    with _BOUND_INPUTS_LOCK:
+        if _BOUND_EXIT_LISTENER is not None and len(_JOB_PROCESSES) < _JOB_PROCESS_LIMIT:
+            _JOB_PROCESSES[job_id] = (process, bound)
+            _BOUND_EXIT_LISTENER[1].set()
+
+
+def listen_for_bound_exits(notify, *, notify_legacy=None):
+    """Reap a bounded set of original Popen handles across supported hosts."""
+    global _BOUND_EXIT_LISTENER
+    changed = threading.Event()
+    listener = (notify, changed, notify_legacy)
+
+    def observe():
+        while True:
+            complete = {}
+            with _BOUND_INPUTS_LOCK:
+                if _BOUND_EXIT_LISTENER is not listener:
+                    return
+                changed.clear()
+                for job_id, (process, bound) in tuple(_JOB_PROCESSES.items()):
+                    try:
+                        exited = process.poll() is not None
+                    except OSError:
+                        _JOB_PROCESSES.pop(job_id)
+                        continue
+                    if exited:
+                        _JOB_PROCESSES.pop(job_id)
+                        complete[job_id] = bound
+                if complete:
+                    for key, entry in tuple(_BOUND_INPUTS.items()):
+                        if key[1] in complete:
+                            _BOUND_INPUTS.pop(key)['socket'].close()
+                pending = bool(_JOB_PROCESSES)
+            for job_id, bound in complete.items():
+                _publish_job_hint(job_id, bound=bound)
+            changed.wait(0.1 if pending else None)
+
+    with _BOUND_INPUTS_LOCK:
+        if _BOUND_EXIT_LISTENER is not None:
+            raise RuntimeError('bound exit listener already active')
+        _BOUND_EXIT_LISTENER = listener
+    observer = threading.Thread(target=observe, name='bound-job-exits', daemon=True)
+    observer.start()
+
+    def close():
+        global _BOUND_EXIT_LISTENER
+        with _BOUND_INPUTS_LOCK:
+            if _BOUND_EXIT_LISTENER is listener:
+                _BOUND_EXIT_LISTENER = None
+                _JOB_PROCESSES.clear()
+                changed.set()
+        observer.join(timeout=0.25)
+
+    return close
 
 # One owner-wide Linux exclusion gate. It contains no job or authority data.
 _EXECUTION_GATE = _JOBS_DIR / '.execution-gate.lock'
@@ -185,12 +309,13 @@ def _settle_bound_not_issued(reservation: Any) -> bool:
     if type(job_id) is not str or type(nonce) is not str or not nonce: return False
     with _store_lock():
         jobs = _load(); row = jobs.get(job_id)
-        if row != reservation or row.get('status') != 'reserved' or row.get('child_settlement') is not None:
+        if not _same_bound_reservation(row, reservation) or row.get('status') != 'reserved' or row.get('child_settlement') is not None:
             return False
         row.update({'status':'failed','cleanup_not_issued':True,'worker_claim_sha256':hashlib.sha256(nonce.encode()).hexdigest(),
                     'spawn_nonce':None,'ended_at':time.time()})
         _save(jobs)
-        return True
+    _publish_bound_hint(job_id)
+    return True
 
 def validate_inherited_execution_gate(value: Any) -> int:
     """Verify the exact inherited shared-lock descriptor before worker effects."""
@@ -211,12 +336,26 @@ def settle_legacy_cleanup(job_id: str, nonce: str, *, child_exit_code: int, work
     if type(child_exit_code) is not int or type(worker_exit_code) is not int or type(nonce) is not str:
         raise JobStoreError('background settlement unavailable')
     with _store_lock():
-        jobs=_load(); row=jobs.get(job_id)
-        if (not _is_shell(row or {}) or _is_bound_shell(row or {}) or row.get('status') not in ('spawning','running','reconciling')
-                or row.get('cleanup_claim_sha256') != hashlib.sha256(nonce.encode()).hexdigest() or row.get('child_settlement') is not None):
+        jobs = _load()
+        row = jobs.get(job_id)
+        if (not _is_shell(row or {}) or _is_bound_shell(row or {})
+                or row.get('cleanup_claim_sha256') != hashlib.sha256(nonce.encode()).hexdigest()
+                or row.get('cleanup_not_issued') is True or row.get('child_settlement') is not None):
             raise JobStoreError('background settlement unavailable')
-        row['child_settlement']={'state':'settled','waited':True,'child_exit_code':child_exit_code,'worker_exit_code':worker_exit_code}
-        row['status']='done' if worker_exit_code == 0 else 'failed'; row['exit_code']=worker_exit_code; row['ended_at']=time.time()
+        outcome = read_shell_outcome(_JOBS_DIR / f"{job_id}.exit")
+        if not outcome:
+            raise JobStoreError('background settlement unavailable')
+        if row.get('status') in ('spawning', 'running', 'reconciling'):
+            row.update(outcome)
+            row['status'] = 'done' if worker_exit_code == 0 and outcome['outcome'] == 'exited' else 'failed'
+            row['exit_code'] = worker_exit_code
+            row['signal'] = -worker_exit_code if worker_exit_code < 0 else None
+            row['ended_at'] = time.time()
+        elif row.get('status') not in _TERMINAL_STATUSES or row.get('exit_code') != worker_exit_code:
+            raise JobStoreError('background settlement unavailable')
+        # Refresh can see the exit marker before the worker records its child-wait proof.
+        row['child_settlement'] = {'state': 'settled', 'waited': True, 'child_exit_code': child_exit_code,
+                                   'worker_exit_code': worker_exit_code}
         _save(jobs)
 
 # A job that runs longer than this is presumed stuck and reaped (the agent
@@ -337,6 +476,23 @@ def finish_bound_publication(proof: BoundShellPublication, outcome: str) -> None
         _save(jobs)
 
 
+def native_bound_publication_current(proof: BoundShellPublication, *, read_scope=False) -> bool | dict:
+    """Return sealed native publication scope for the host transcript writer."""
+    if type(proof) is not BoundShellPublication:
+        raise JobStoreError('native bound shell publication unavailable')
+    proof.assert_current()
+    with _store_lock():
+        row = _load().get(proof.job_id) or {}
+        scope = (row.get('bound_watch') or {}).get('scope') or {}
+        follow = row.get('bound_followup') or {}
+        if (scope.get('runtime') != 'native'
+                or row.get('owner') != proof.owner or row.get('account_id') != proof.account_id
+                or follow.get('attempt_id') != proof.attempt_id or follow.get('claim_id') != proof.claim_id
+                or follow.get('state') != 'dispatching'):
+            raise JobStoreError('native bound shell publication changed')
+        return {**scope, 'root_operation_id': row['identity']['root_operation_id']} if read_scope else True
+
+
 def _bound_shell_state(row: dict) -> str:
     state=row.get('status'); settlement=row.get('child_settlement')
     if state == 'failed' and row.get('cleanup_not_issued') is True and _cleanup_settled(row): return 'failed'
@@ -350,7 +506,8 @@ def _bound_shell_state(row: dict) -> str:
     return state
 
 
-def bound_shell_page(*, account_id: str, owner: str, session_id: str, workspace_id: str, workspace: str, limit: int = 32) -> list[dict]:
+def bound_shell_page(*, account_id: str, owner: str, session_id: str, workspace_id: str,
+                     workspace: str, limit: int = 32, recent: bool = False) -> list[dict]:
     """Closed owner-scoped view of v2 rows; no legacy or private fields."""
     if (not all(type(v) is str and v for v in (account_id,owner,session_id,workspace_id,workspace))
             or type(limit) is not int or not 1 <= limit <= 100):
@@ -370,8 +527,17 @@ def bound_shell_page(*, account_id: str, owner: str, session_id: str, workspace_
             if follow_state not in ('not_started','claimed','publication_pending','dispatching','published','unknown'): follow_state='unknown'
             status=_bound_shell_state(row)
             cleanup='settled' if type(follow) is dict and follow.get('cleanup_state')=='settled' else 'unknown'
-            rows.append({'jobID': row['id'], 'status': status, 'followup':follow_state, 'cleanup':cleanup})
-        return rows[:limit]
+            item = {'jobID': row['id'], 'status': status, 'followup':follow_state, 'cleanup':cleanup,
+                         'exitCode': row.get('exit_code') if status in ('done', 'failed') else None,
+                         'canStop': (status == 'running' and row.get('terminate_ready') is True
+                                     and row.get('terminate_closed') is not True and row.get('terminate_control') is None),
+                         **bound_shell_watch(row)}
+            active = status in ('reserved','spawning','running','reconciling') or item['watchState'] == 'armed'
+            observed = row.get('ended_at') or row.get('created_at')
+            rows.append((item, active, observed if type(observed) in (float,int) else 0))
+        if recent:
+            rows.sort(key=lambda entry: (entry[1], entry[2]), reverse=True)
+        return [item for item, _, _ in rows[:limit]]
 
 
 def workload_job_page(*, source: str, account_id: str, owner: str, session_id: str,
@@ -435,18 +601,132 @@ def workload_job_page(*, source: str, account_id: str, owner: str, session_id: s
                 'next_after':page[-1][0] if len(selected) > limit else None}
 
 
-def bound_followup_candidates(limit: int = 32) -> list[dict]:
-    """Enumerate only candidate identities; every consumer must re-admit scope."""
+def bound_followup_candidates(limit: int = 32, *, after: str = "", job_ids=None) -> list[dict]:
+    """Read one batch of hints or a wraparound repair page under the store lock."""
     if type(limit) is not int or not 1 <= limit <= 32:
         raise JobStoreError('bound shell candidate limit unavailable')
     with _store_lock():
-        return [{'job_id':row['id'],'owner':row['owner'],'account_id':row['account_id'],
-                 'session_id':row['identity']['session_id']}
-                for row in _load().values() if _is_bound_shell(row) and row.get('status') in _TERMINAL_STATUSES
-                and row.get('retired_from_view') != 1
-                and type(row.get('identity')) is dict and row['identity'].get('privacy') == 'normal'
-                and (row.get('bound_followup') is None or (type(row.get('bound_followup')) is dict
-                    and row['bound_followup'].get('state') in ('publication_pending','dispatching')))][:limit]
+        jobs = _load()
+        ids = sorted(jobs) if job_ids is None else job_ids
+        if job_ids is None and after:
+            from bisect import bisect_right
+            pivot = bisect_right(ids, after)
+            ids = ids[pivot:] + ids[:pivot]
+        result = []
+        changed = False
+        for job_id in ids:
+            row = jobs.get(job_id)
+            if not _bound_wait_scope(row, job_id) or not _cleanup_settled(row):
+                continue
+            follow = row.get('bound_followup')
+            if follow is None or (type(follow) is dict and follow.get('state') == 'claimed'):
+                if not _bound_wait_pending(row):
+                    watch = row.get('bound_watch')
+                    if type(watch) is dict and watch.get('state') == 'armed' and _bound_wait_expired(row):
+                        watch.update(state='expired', blocked_reason=None)
+                        changed = True
+                    continue
+                if row.get('cleanup_not_issued') is True:
+                    continue
+                if follow is not None and not _claim_owner_gone(follow):
+                    continue
+            elif type(follow) is not dict or follow.get('state') not in ('publication_pending', 'dispatching'):
+                continue
+            watch = row.get('bound_watch') or {}
+            scope = watch.get('scope') or {}
+            result.append({'job_id': job_id, 'owner': row['owner'], 'account_id': row['account_id'],
+                           'session_id': row['session_id'], 'root_operation_id': row['identity']['root_operation_id'],
+                           'runtime': scope.get('runtime')})
+            if len(result) == limit:
+                break
+        if changed:
+            _save(jobs)
+        return result
+
+
+def _bound_wait_scope(row, job_id):
+    if not _is_bound_shell(row or {}) or row.get('id') != job_id or row.get('retired_from_view') == 1:
+        return False
+    identity = row.get('identity')
+    return (type(identity) is dict and identity.get('privacy') == 'normal'
+            and type(identity.get('root_operation_id')) is str and bool(identity['root_operation_id'])
+            and all(type(row.get(k)) is str and row[k] and row[k] == identity.get(k)
+                    for k in ('owner', 'account_id', 'session_id', 'workspace')))
+
+
+def _bound_wait_expired(row):
+    ended = row.get('ended_at')
+    return type(ended) in (int, float) and time.time() - ended >= _TERMINAL_RETENTION_S
+
+
+def _bound_wait_id(row):
+    logical = [row['account_id'], row['session_id'], row['id'], 'completion']
+    return hashlib.sha256(json.dumps(logical, separators=(',', ':')).encode()).hexdigest()
+
+
+def _bound_wait_pending(row):
+    if 'bound_watch' not in row:
+        return True  # Pre-registration rows already used automatic continuation.
+    watch = row['bound_watch']
+    return (type(watch) is dict and watch.get('version') == 1
+            and watch.get('mode') == 'continue' and watch.get('state') == 'armed'
+            and (type(watch.get('scope')) is dict or watch.get('legacy') is True)
+            and watch.get('logical_id') == _bound_wait_id(row) and not _bound_wait_expired(row))
+
+
+def bound_shell_watch(row):
+    """Closed display state for an already authorized bound job row."""
+    watch = row.get('bound_watch')
+    follow = row.get('bound_followup')
+    mode = watch.get('mode') if type(watch) is dict else 'continue'
+    state = watch.get('state') if type(watch) is dict else 'armed'
+    reason = watch.get('blocked_reason') if type(watch) is dict else None
+    if state == 'armed':
+        if type(follow) is dict and follow.get('state') == 'published':
+            state = 'complete'
+        elif row.get('cleanup_not_issued') is True:
+            state, reason = 'complete', 'launch_failed'
+        elif type(follow) is dict and follow.get('state') == 'issued':
+            receipt = follow.get('cleanup_evidence')
+            reason = ('terminal_result_missing' if type(receipt) is dict and receipt.get('model_terminal') is True
+                      else 'issue_unresolved')
+        elif type(follow) is dict and follow.get('state') == 'publication_unknown':
+            reason = 'publication_unresolved'
+        elif type(follow) is dict and follow.get('state') == 'claimed' and not follow.get('claim_pid'):
+            reason = 'claim_owner_unknown'
+    can_continue = type(watch) is not dict or type(watch.get('scope')) is dict or watch.get('legacy') is True
+    return {'watchMode': mode, 'watchState': state, 'blockedReason': reason, 'canContinue': can_continue}
+
+
+def _claim_owner_gone(follow):
+    pid = follow.get('claim_pid')
+    if type(pid) is not int or pid <= 0 or pid == os.getpid():
+        return False
+    if os.name == 'nt':
+        import ctypes
+        from ctypes import wintypes
+        kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        open_process = kernel32.OpenProcess
+        open_process.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        open_process.restype = wintypes.HANDLE
+        handle = open_process(0x00100000, False, pid)  # SYNCHRONIZE
+        if not handle:
+            return ctypes.get_last_error() == 87  # No process with that PID.
+        try:
+            wait = kernel32.WaitForSingleObject
+            wait.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+            wait.restype = wintypes.DWORD
+            return wait(handle, 0) == 0
+        finally:
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    except OSError:
+        pass
+    return False
 
 
 def bound_shell_tail(job_id: str, *, account_id: str, owner: str, session_id: str,
@@ -554,7 +834,11 @@ def retire_bound_shell(job_id: str, *, account_id: str, owner: str, session_id: 
                 or control.get('state') not in ('requested','not_needed') or control.get('worker_claim_sha256')!=row.get('worker_claim_sha256')):
             raise JobStoreError('bound shell retirement unavailable')
         follow=row.get('bound_followup')
-        if type(follow) is not dict or follow.get('state')!='published' or follow.get('cleanup_state')!='settled' or not _bound_shell_model_idle(job_id,row):
+        watch = row.get('bound_watch')
+        model_skipped = (follow is None and type(watch) is dict
+                         and watch.get('version') == 1 and watch.get('logical_id') == _bound_wait_id(row)
+                         and watch.get('state') in ('status_only', 'cancelled', 'expired'))
+        if not _bound_shell_model_idle(job_id, row) or (follow is None and not model_skipped):
             raise JobStoreError('bound shell retirement unavailable')
         row['retired_from_view']=1; _save(jobs); return 'retired'
 
@@ -566,7 +850,121 @@ def bound_followup_snapshot(job_id: str, *, owner: str, account_id: str) -> dict
                 or type(row.get('identity')) is not dict):
             raise JobStoreError('bound shell unavailable')
         return {'identity':dict(row['identity']), 'status':row.get('status'),
+                'watch': dict(row['bound_watch']) if type(row.get('bound_watch')) is dict else None,
                 'followup':dict(row['bound_followup']) if type(row.get('bound_followup')) is dict else None}
+
+
+def _change_bound_watch(job_id, mode=None, *, account_id, owner, session_id, workspace_id, workspace,
+                        expected_mode=None):
+    with _store_lock():
+        jobs = _load()
+        row = jobs.get(job_id)
+        if (not _bound_wait_scope(row, job_id) or row['account_id'] != account_id or row['owner'] != owner
+                or row['session_id'] != session_id or row['workspace'] != workspace
+                or row['identity'].get('workspace_id') != workspace_id):
+            raise JobStoreError('bound shell unavailable')
+        watch = row.get('bound_watch')
+        if watch is None and 'bound_watch' not in row:
+            watch = _new_bound_watch(row, 'continue', None)
+            watch['legacy'] = True
+        if (type(watch) is not dict or watch.get('logical_id') != _bound_wait_id(row)
+                or watch.get('version') != 1 or watch.get('mode') not in ('continue', 'status_only')):
+            raise JobStoreError('bound watch unavailable')
+        if mode is None and watch.get('state') == 'cancelled':
+            return 'already_cancelled'
+        follow = row.get('bound_followup')
+        can_cancel_claim = mode is None and type(follow) is dict and follow.get('state') == 'claimed'
+        if (expected_mode is not None and watch['mode'] != expected_mode
+                or watch.get('state') not in ('armed', 'status_only') or _bound_wait_expired(row)
+                or row.get('cleanup_not_issued') is True or (follow is not None and not can_cancel_claim)):
+            raise JobStoreError('bound watch changed')
+        if mode == 'continue' and watch.get('scope') is None and watch.get('legacy') is not True:
+            raise JobStoreError('bound watch continuation unavailable')
+        if mode is None:
+            watch.update(state='cancelled', blocked_reason=None)
+            if can_cancel_claim:
+                row.pop('bound_followup')
+            outcome = 'cancelled'
+        else:
+            reason = ('source_authority_unavailable' if mode == 'continue' and watch.get('scope') is None
+                      and watch.get('legacy') is not True else None)
+            watch.update(mode=mode, state='armed' if mode == 'continue' else 'status_only', blocked_reason=reason)
+            outcome = 'updated'
+        row['bound_watch'] = watch
+        _save(jobs)
+    if mode == 'continue':
+        _publish_bound_hint(job_id)
+    return outcome
+
+
+def set_bound_watch_mode(job_id: str, mode: str, **scope) -> str:
+    if mode not in ('continue', 'status_only'):
+        raise JobStoreError('bound watch mode unavailable')
+    return _change_bound_watch(job_id, mode, **scope)
+
+
+def cancel_bound_watch(job_id: str, **scope) -> str:
+    return _change_bound_watch(job_id, **scope)
+
+
+def invalidate_bound_watches(*, account_id: str, owner: str, session_id: str, root_operation_ids: set[str]) -> int:
+    """Cancel pre-issue waits from the exact stopped tree while retaining issued evidence."""
+    if (type(root_operation_ids) is not set or not root_operation_ids
+            or not all(type(value) is str and value for value in (account_id, owner, session_id, *root_operation_ids))):
+        raise JobStoreError('stopped tree unavailable')
+    changed = 0
+    with _store_lock():
+        jobs = _load()
+        for job_id, row in jobs.items():
+            if (not _bound_wait_scope(row, job_id) or row['account_id'] != account_id or row['owner'] != owner
+                    or row['session_id'] != session_id or row['identity'].get('root_operation_id') not in root_operation_ids):
+                continue
+            if _cancel_pending_bound_watch(row, reason='source_stopped'):
+                changed += 1
+        if changed:
+            _save(jobs)
+    return changed
+
+
+def _cancel_pending_bound_watch(row, *, reason=None):
+    follow = row.get('bound_followup')
+    if follow is not None and (type(follow) is not dict or follow.get('state') != 'claimed'):
+        return False
+    watch = row.get('bound_watch')
+    if watch is None and 'bound_watch' not in row:
+        watch = _new_bound_watch(row, 'continue', None)
+    if type(watch) is not dict or watch.get('state') != 'armed':
+        return False
+    watch.update(state='cancelled', blocked_reason=reason)
+    row['bound_watch'] = watch
+    row.pop('bound_followup', None)
+    return True
+
+
+def note_bound_watch_blocked(job_id: str, *, account_id: str, owner: str, reason: str) -> None:
+    with _store_lock():
+        jobs = _load()
+        row = jobs.get(job_id)
+        if not _bound_wait_scope(row, job_id) or row['account_id'] != account_id or row['owner'] != owner:
+            return
+        watch = row.get('bound_watch')
+        if type(watch) is dict and watch.get('state') == 'armed' and watch.get('blocked_reason') != reason:
+            watch['blocked_reason'] = reason
+            _save(jobs)
+
+
+@contextmanager
+def _open_settled_bound_output(path):
+    if os.name == 'nt':
+        from src.openclank.windows_history_io import ancestors, pinned
+        with ancestors(str(path)) as absolute, pinned(str(absolute), directory=False) as fd:
+            with os.fdopen(fd, 'rb', closefd=False) as stream:
+                yield stream
+    else:
+        if not hasattr(os, 'O_NOFOLLOW'):
+            raise JobStoreError('bound shell result unavailable')
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as stream:
+            yield stream
 
 
 def claim_bound_followup(job_id: str, *, owner: str, account_id: str) -> dict:
@@ -574,19 +972,21 @@ def claim_bound_followup(job_id: str, *, owner: str, account_id: str) -> dict:
     with _store_lock():
         jobs = _load(); row = jobs.get(job_id)
         settlement=row.get('child_settlement') if type(row) is dict else None
-        if (not _is_bound_shell(row or {}) or row.get('owner') != owner or row.get('account_id') != account_id
+        previous = row.get('bound_followup') if type(row) is dict else None
+        if (not _bound_wait_scope(row, job_id) or row.get('owner') != owner or row.get('account_id') != account_id
                 or row.get('status') not in _TERMINAL_STATUSES or type(row.get('exit_code')) is not int
                 or type(settlement) is not dict or set(settlement)!={'state','waited','child_exit_code','worker_exit_code'}
                 or settlement.get('state')!='settled' or settlement.get('waited') is not True
                 or type(settlement.get('child_exit_code')) is not int or settlement.get('worker_exit_code')!=row.get('exit_code')
-                or type(row.get('identity')) is not dict or row['identity'].get('privacy') != 'normal'
-                or row.get('bound_followup') is not None):
+                or not _bound_wait_pending(row)
+                or (previous is not None and (type(previous) is not dict or previous.get('state') != 'claimed'
+                                               or not _claim_owner_gone(previous)))):
             raise JobStoreError('bound shell follow-up unavailable')
         path=Path(str(row.get('log_path') or ''))
-        if path.parent!=_JOBS_DIR or path.name!=f'{job_id}.log' or not hasattr(os,'O_NOFOLLOW'):
+        if path.parent!=_JOBS_DIR or path.name!=f'{job_id}.log':
             raise JobStoreError('bound shell result unavailable')
         try:
-            with os.fdopen(os.open(path,os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK),'rb') as stream:
+            with _open_settled_bound_output(path) as stream:
                 if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode): raise JobStoreError('bound shell result unavailable')
                 stream.seek(0,os.SEEK_END); size=stream.tell(); stream.seek(0)
                 first=stream.read(65536)
@@ -594,16 +994,20 @@ def claim_bound_followup(job_id: str, *, owner: str, account_id: str) -> dict:
                     stream.seek(-65536,os.SEEK_END); raw=first+b'\n...[truncated]...\n'+stream.read(65536)
                 else:
                     raw=first+stream.read(65536)
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             raise JobStoreError('bound shell result unavailable') from exc
         output = redact_text(raw.decode('utf-8',errors='replace'))
         if type(output) is not str or len(output.encode('utf-8')) > 262144:
             raise JobStoreError('bound shell result unavailable')
         follow = {'state':'claimed','attempt_id':uuid.uuid4().hex,'claim_id':uuid.uuid4().hex,
+                  'claim_pid':os.getpid(), 'logical_id':_bound_wait_id(row),
                   'message_id':str(uuid.uuid4()),'shell_output':output,
                   'shell_sha256':hashlib.sha256(output.encode('utf-8')).hexdigest(),
                   'exit_code':row['exit_code']}
-        row['bound_followup'] = follow; _save(jobs)
+        row['bound_followup'] = follow
+        if type(row.get('bound_watch')) is dict:
+            row['bound_watch']['blocked_reason'] = None
+        _save(jobs)
         return {'identity':dict(row['identity']), 'followup':dict(follow)}
 
 
@@ -625,10 +1029,48 @@ def issue_bound_followup(job_id: str, attempt_id: str, claim_id: str, route: dic
     with _store_lock():
         jobs=_load(); row=jobs.get(job_id); follow=row.get('bound_followup') if _is_bound_shell(row or {}) else None
         if (type(follow) is not dict or follow.get('state')!='claimed' or follow.get('attempt_id')!=attempt_id
-                or follow.get('claim_id')!=claim_id):
+                or follow.get('claim_id')!=claim_id or not _bound_wait_scope(row, job_id)
+                or not _bound_wait_pending(row) or follow.get('claim_pid') != os.getpid()
+                or follow.get('logical_id') != _bound_wait_id(row)):
             raise JobStoreError('bound shell issue unavailable')
         follow.update(state='issued',route_json=encoded,route_sha256=hashlib.sha256(encoded.encode('utf-8')).hexdigest())
         _save(jobs)
+
+
+def native_bound_followup_current(job_id, attempt_id, claim_id, *, owner, account_id, session_id,
+                                  workspace_id, workspace, engine_session_id, route_id, runtime_model,
+                                  read_result=False):
+    """Reopen only an exact issued native attempt and its redacted result."""
+    with _store_lock():
+        row = _load().get(job_id)
+        if (not _bound_wait_scope(row, job_id) or row['owner'] != owner or row['account_id'] != account_id
+                or row['session_id'] != session_id or row['workspace'] != workspace
+                or row['identity'].get('workspace_id') != workspace_id or not _cleanup_settled(row)
+                or not _bound_wait_pending(row)):
+            return False
+        watch = row.get('bound_watch') or {}
+        scope = watch.get('scope') or {}
+        follow = row.get('bound_followup') or {}
+        if (scope.get('runtime') != 'native' or scope.get('engine_session_id') != engine_session_id
+                or scope.get('route_id') != route_id
+                or runtime_model != f"{scope.get('connection_id')}/{scope.get('model_id')}"
+                or follow.get('state') not in ('issued', 'publication_pending')
+                or follow.get('attempt_id') != attempt_id or follow.get('claim_id') != claim_id
+                or follow.get('logical_id') != watch.get('logical_id') or follow.get('claim_pid') != os.getpid()):
+            return False
+        encoded = follow.get('route_json')
+        output = follow.get('shell_output')
+        if (type(encoded) is not str or type(output) is not str
+                or hashlib.sha256(encoded.encode()).hexdigest() != follow.get('route_sha256')
+                or hashlib.sha256(output.encode()).hexdigest() != follow.get('shell_sha256')):
+            return False
+        frozen = json.loads(encoded)
+        route = frozen.get('route') or {}
+        if (route.get('model_route_id') != route_id or route.get('connection_id') != scope.get('connection_id')
+                or route.get('provider_model_id') != scope.get('model_id') or route.get('provider_grant_id') != scope.get('grant_id')):
+            return False
+        return {'exit_code': follow['exit_code'], 'shell_output': output,
+                'model_options': frozen.get('options'), 'grant_id': scope.get('grant_id')} if read_result else True
 
 
 def record_bound_terminal(job_id: str, attempt_id: str, claim_id: str, body: str, metadata: dict) -> None:
@@ -658,11 +1100,45 @@ def record_bound_cleanup(job_id: str, attempt_id: str, claim_id: str, evidence: 
         if (type(follow) is not dict or follow.get('attempt_id')!=attempt_id or follow.get('claim_id')!=claim_id
                 or follow.get('state') not in ('issued','publication_pending','dispatching','publication_unknown','published')):
             raise JobStoreError('bound shell cleanup authority changed')
+        follow['cleanup_evidence'] = dict(evidence)
         follow['cleanup_state']='settled' if all(evidence.values()) and follow['state']!='issued' else 'unproved'
         _save(jobs)
 
 
-def reserve_bound_shell(identity: Dict[str, Any], *, command_sha256: str, runtime_s: int) -> Dict[str, Any]:
+def _new_bound_watch(row, mode, scope):
+    return {'version': 1, 'logical_id': _bound_wait_id(row), 'mode': mode,
+            'state': 'armed' if mode == 'continue' else 'status_only',
+            'created_at': row['created_at'], 'scope': scope, 'blocked_reason': None}
+
+
+def _same_bound_reservation(row, reservation):
+    if type(row) is not dict:
+        return False
+    return ({k: v for k, v in row.items() if k != 'bound_watch'}
+            == {k: v for k, v in reservation.items() if k != 'bound_watch'})
+
+
+def _bound_watch_scope(scope):
+    if scope is None:
+        return None
+    required = {'engine_session_id', 'route_id', 'connection_id', 'model_id', 'grant_id'}
+    if type(scope) is not dict or set(scope) - {'allowed_tools', 'runtime'} != required:
+        raise ValueError('bound watch scope unavailable')
+    if scope.get('runtime') not in (None, 'native'):
+        raise ValueError('bound watch runtime unavailable')
+    if (any(type(scope[k]) is not str or not 1 <= len(scope[k]) <= 1024 for k in required - {'grant_id'})
+            or (scope['grant_id'] is not None and (type(scope['grant_id']) is not str
+                                                 or not 1 <= len(scope['grant_id']) <= 1024))):
+        raise ValueError('bound watch scope unavailable')
+    tools = scope.get('allowed_tools', [])
+    if (type(tools) is not list or len(tools) > 256
+            or any(type(name) is not str or not 1 <= len(name) <= 256 for name in tools)):
+        raise ValueError('bound watch tools unavailable')
+    return {**scope, 'allowed_tools': sorted(set(tools))}
+
+
+def reserve_bound_shell(identity: Dict[str, Any], *, command_sha256: str, runtime_s: int,
+                        watch_mode: str = 'continue', watch_scope: dict | None = None) -> Dict[str, Any]:
     """Reserve one host-verified logical tool invocation in the existing store."""
     import re
     import secrets
@@ -675,6 +1151,9 @@ def reserve_bound_shell(identity: Dict[str, Any], *, command_sha256: str, runtim
         raise ValueError("shell invocation identity unavailable")
     if type(runtime_s) is not int or not 1 <= runtime_s <= 86400 or not re.fullmatch(r"[0-9a-f]{64}", command_sha256 or ""):
         raise ValueError("shell invocation request unavailable")
+    if watch_mode not in ('continue', 'status_only'):
+        raise ValueError('bound watch mode unavailable')
+    watch_scope = _bound_watch_scope(watch_scope)
     logical = [identity[k] for k in ("session_id", "engine_session_id", "root_operation_id", "actor_id", "execution_revision", "turn_id", "message_id", "tool_call_id")]
     key = hashlib.sha256(json.dumps(logical, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
     with _store_lock():
@@ -694,9 +1173,15 @@ def reserve_bound_shell(identity: Dict[str, Any], *, command_sha256: str, runtim
                "spawn_nonce": secrets.token_urlsafe(32), "status": "reserved", "followup_state": "unsupported",
                "bound_followup_protocol": 1,
                "followed_up": False, "created_at": time.time()}
+        if identity['privacy'] == 'normal':
+            row['bound_watch'] = _new_bound_watch(row, watch_mode, watch_scope)
+            if watch_mode == 'continue' and watch_scope is None:
+                row['bound_watch']['blocked_reason'] = 'source_authority_unavailable'
         jobs[job_id] = row
         _save(jobs)
-        return dict(row)
+    if watch_mode == 'continue' and identity['privacy'] == 'normal':
+        _publish_bound_hint(job_id)
+    return dict(row)
 
 
 def claim_bound_shell(job_id: str, nonce: str, command: bytes, runtime_s: int) -> None:
@@ -828,7 +1313,7 @@ def close_bound_shell_input(job_id: str, nonce: str) -> None:
 
 def request_bound_shell_terminate(job_id: str, *, account_id: str, owner: str, session_id: str,
                                   workspace_id: str, workspace: str, control_identity: dict,
-                                  args_sha256: str) -> str:
+                                  args_sha256: str, cancel_watch: bool = False) -> str:
     """Issue one exact, content-free terminate request on its existing v2 row."""
     import re
     fields = {'sessionID','rootOperationID','actorID','executionRevision','innerTurnID','messageID','toolCallID','toolName'}
@@ -838,23 +1323,54 @@ def request_bound_shell_terminate(job_id: str, *, account_id: str, owner: str, s
             or type(control_identity['executionRevision']) is not int or control_identity['executionRevision'] < 0
             or type(args_sha256) is not str or not re.fullmatch(r'[0-9a-f]{64}', args_sha256)):
         raise JobStoreError('bound shell control unavailable')
+    return _queue_bound_shell_terminate(job_id, account_id=account_id, owner=owner, session_id=session_id,
+        workspace_id=workspace_id, workspace=workspace, control_identity=control_identity,
+        args_sha256=args_sha256, owner_control=False, cancel_watch=cancel_watch)
+
+
+def stop_bound_shell_from_chat(job_id: str, *, account_id: str, owner: str, session_id: str,
+                               workspace_id: str, workspace: str) -> str:
+    """Request a stop from an authenticated owner of the current chat."""
+    control = {'kind': 'owner_chat', 'chatID': session_id}
+    digest = hashlib.sha256(json.dumps(['openclank.chat-stop-job.v1', job_id],
+        separators=(',', ':')).encode('utf-8')).hexdigest()
+    return _queue_bound_shell_terminate(job_id, account_id=account_id, owner=owner, session_id=session_id,
+        workspace_id=workspace_id, workspace=workspace, control_identity=control,
+        args_sha256=digest, owner_control=True)
+
+
+def _queue_bound_shell_terminate(job_id: str, *, account_id: str, owner: str, session_id: str,
+                                 workspace_id: str, workspace: str, control_identity: dict,
+                                 args_sha256: str, owner_control: bool, cancel_watch: bool = False) -> str:
     control_id = hashlib.sha256(json.dumps(['openclank.bg-control.v1',account_id,job_id,control_identity],
         ensure_ascii=False,sort_keys=True,separators=(',',':')).encode('utf-8')).hexdigest()
     with _store_lock():
         jobs = _load(); row = jobs.get(job_id)
         identity = row.get('identity') if _is_bound_shell(row or {}) else None
-        if (type(identity) is not dict or row.get('account_id') != account_id or row.get('owner') != owner
+        if (type(identity) is not dict or (owner_control and row.get('retired_from_view') == 1)
+                or row.get('account_id') != account_id or row.get('owner') != owner
                 or identity.get('session_id') != session_id or identity.get('workspace_id') != workspace_id
                 or identity.get('workspace') != workspace or identity.get('privacy') != 'normal'):
             raise JobStoreError('bound shell unavailable')
+        if owner_control and (row.get('id') != job_id or row.get('session_id') != session_id
+                              or row.get('workspace') != workspace or identity.get('account_id') != account_id
+                              or identity.get('owner') != owner):
+            raise JobStoreError('bound shell unavailable')
         old = row.get('terminate_control')
         if old is not None:
-            if (type(old) is not dict or old.get('id') != control_id or old.get('identity') != control_identity
-                    or old.get('args_sha256') != args_sha256):
+            if (type(old) is not dict or (not owner_control and (old.get('id') != control_id
+                    or old.get('identity') != control_identity or old.get('args_sha256') != args_sha256))):
                 raise JobStoreError('bound shell control conflict')
             if old.get('state') not in ('pending','claimed','requested','not_needed','unknown'):
                 raise JobStoreError('bound shell control unavailable')
+            if owner_control and old.get('state') == 'not_needed':
+                return 'not_needed'
+            if ((owner_control or cancel_watch) and _bound_shell_state(row) == 'running'
+                    and _cancel_pending_bound_watch(row)):
+                _save(jobs)
             return 'unknown' if old.get('state') in ('claimed','unknown') else 'already_requested'
+        if owner_control and _bound_shell_state(row) in ('done', 'failed'):
+            return 'not_needed'
         if (row.get('status') != 'running' or row.get('terminate_ready') is not True
                 or row.get('terminate_closed') is True
                 or not isinstance(row.get('worker_claim_sha256'),str)
@@ -863,6 +1379,8 @@ def request_bound_shell_terminate(job_id: str, *, account_id: str, owner: str, s
         row['terminate_control'] = {'version':1,'id':control_id,'identity':dict(control_identity),
             'args_sha256':args_sha256,'worker_claim_sha256':row['worker_claim_sha256'],
             'state':'pending','closed':False}
+        if owner_control or cancel_watch:
+            _cancel_pending_bound_watch(row)
         _save(jobs)
         return 'requested'
 
@@ -949,6 +1467,7 @@ def settle_bound_shell(job_id: str, nonce: str, command: bytes, *, child_waited:
         row["exit_code"] = worker_exit_code if child_waited else None
         row["ended_at"] = time.time() if child_waited else None
         _save(jobs)
+    _publish_bound_hint(job_id)
 
 
 def is_active(rec: Dict[str, Any]) -> bool:
@@ -1036,7 +1555,6 @@ def _launch_impl(
     workspace: Optional[str] = None,
     network: Optional[str] = None,
     approval_binding: Optional[str] = None,
-    extra_env: Optional[Dict[str, str]] = None,
     history_context: Optional[Dict[str, Any]] = None,
     run_id: Optional[str] = None,
     task_id: Optional[str] = None,
@@ -1044,6 +1562,7 @@ def _launch_impl(
     writable_roots: Optional[List[str]] = None,
     tool_id: Optional[str] = None,
     bound_reservation: Optional[Dict[str, Any]] = None,
+    foreground_wait_s: float = 0,
     _execution_gate: Optional[tuple[int, tuple[int, int]]] = None,
     _execution_state: Optional[dict] = None,
 ) -> Dict[str, Any]:
@@ -1129,7 +1648,6 @@ def _launch_impl(
                 hex_check = True
     except HexResolutionError as exc:
         raise ShellApprovalError(f"active project policy is unavailable: {exc}") from exc
-    actions = destructive_actions(command)
     if hex_check and os.name == "nt":
         from src.project_hex import require_hex_activation
         from src.openclank.windows_shell_worker import system_shell, CONTAINMENT
@@ -1163,6 +1681,9 @@ def _launch_impl(
         )
         if hex_check:
             containment = "bwrap-overlay"
+    classification = classify_shell_command(command, shell=shell)
+    actions = classification.actions
+    review = shell_execution_review(scope_owner, classification)
     network_mode = str(
         network or os.getenv("OPEN_CLANK_SHELL_NETWORK", "enabled")
     ).lower()
@@ -1173,10 +1694,12 @@ def _launch_impl(
         network=network_mode,
         workspace=active_workspace,
     )
-    if actions and approval_binding != expected_binding:
-        raise ShellApprovalError(
-            "destructive background command needs approval for its exact execution tuple"
-        )
+    if review.action == "deny":
+        raise ShellApprovalError(review.reason)
+    needs_binding = bool(actions) or review.action != "allow"
+    if needs_binding and approval_binding != expected_binding:
+        prefix = "destructive background command" if actions else "background command"
+        raise ShellApprovalError(f"{prefix} needs approval for its exact execution tuple")
     command_bytes = command.encode("utf-8")
     if len(command_bytes) > _MAX_COMMAND_BYTES:
         raise ValueError("background shell command exceeds 1 MiB")
@@ -1211,11 +1734,7 @@ def _launch_impl(
         "hex_check": hex_check,
         "native_shell_owner": bool(os.name == "nt" and hex_check),
         "destructive_actions": actions,
-        "approval_binding": approval_binding if actions else None,
-        # Non-secret transport flag: the worker applies the sudo -A askpass
-        # rewrite itself, AFTER the binding check, so approval always binds to
-        # the exact command the owner approved.
-        "sudo_askpass": bool(extra_env and extra_env.get("SUDO_ASKPASS")),
+        "approval_binding": approval_binding if needs_binding else None,
         "history_context": dict(history_context) if history_context else None,
         # The caller supplies the same roots already covered by its external
         # directory grant.  The worker validates them against that context;
@@ -1260,16 +1779,12 @@ def _launch_impl(
     for name in ("OPEN_CLANK_DATA_DIR", "OPEN_CLANK_SHELL_SANDBOX"):
         if os.environ.get(name):
             worker_env[name] = os.environ[name]
-    if extra_env:
-        # Merged after minimal_shell_env so allowlisted filtering cannot strip
-        # caller-provided values (e.g. the sudo askpass secret). Nothing here is
-        # written to the spec or the audit log.
-        worker_env.update({str(key): str(value) for key, value in extra_env.items()})
     if bound_reservation is not None:
         with _store_lock():
             jobs = _load()
             row = jobs.get(job_id)
-            if row != bound_reservation:
+            if (not _same_bound_reservation(row, bound_reservation)
+                    or (row.get('bound_watch') or {}).get('blocked_reason') == 'source_stopped'):
                 raise ValueError("shell reservation changed")
             row.update({"status":"spawning", "spawn_intent_at":time.time(), "command":redact_text(command),
                 "destructive_actions":actions, "containment":containment, "network":network_mode,
@@ -1306,6 +1821,8 @@ def _launch_impl(
                     input_parent.close()
                 else:
                     _BOUND_INPUTS[(bound_reservation["account_id"],job_id)]={"process":proc,"socket":input_parent,"nonce_hash":hashlib.sha256(bound_reservation["spawn_nonce"].encode()).hexdigest()}
+        if bound_reservation is not None:
+            _observe_bound_process(job_id, proc)
         assert proc.stdin is not None
         proc.stdin.write(command_bytes)
         proc.stdin.close()
@@ -1351,6 +1868,9 @@ def _launch_impl(
         "exit_code": None,
         "max_runtime_s": max_runtime_s,
         "followed_up": False,       # has the agent been re-invoked with the result?
+        # The foreground tool consumes the result itself. Allow recovery if
+        # its host disappears before handing the job back to the monitor.
+        "next_followup_at": time.time() + foreground_wait_s + 5 if foreground_wait_s else None,
         "log_path": str(log_path),
         "exit_path": str(exit_path),
         "child_pid_path": str(child_pid_path),
@@ -1384,11 +1904,16 @@ def _launch_impl(
                 raise JobStoreError('background reservation changed')
             rec.update({key:current[key] for key in ('cleanup_claim_sha256','child_settlement','retired_from_view') if key in current})
             if current.get('child_settlement') is not None:
-                rec.update({key:current.get(key) for key in ('status','exit_code','ended_at')})
+                rec.update({key: current[key] for key in (
+                    'status', 'exit_code', 'ended_at', 'signal', 'outcome', 'child_exit_code',
+                    'output_complete', 'tree_empty',
+                ) if key in current})
             jobs[job_id] = rec
         else:
             jobs[job_id] = rec
         _save(jobs)
+    if bound_reservation is None:
+        _observe_bound_process(job_id, proc, bound=False)
     return rec
 
 
@@ -1555,6 +2080,14 @@ def refresh() -> Dict[str, Dict[str, Any]]:
                 continue
             exit_path = Path(rec.get("exit_path", ""))
             if exit_path.exists():
+                outcome = read_shell_outcome(exit_path)
+                try:
+                    code = int(exit_path.read_text(encoding="ascii").strip())
+                except (OSError, ValueError):
+                    code = None
+                rec.update(outcome)
+                rec["exit_code"] = code
+                rec["signal"] = -code if code is not None and code < 0 else None
                 phase = _record_capture_phase(rec)
                 # A worker that still has descendants or an unstable root
                 # leaves an explicit reconciling state.  Never turn that into
@@ -1577,21 +2110,11 @@ def refresh() -> Dict[str, Dict[str, Any]]:
                         reason="capture worker exited before after-state reconciliation completed",
                     )
                     rec["ended_at"] = now
-                    try:
-                        code = int(exit_path.read_text(encoding="utf-8", errors="replace").strip() or "1")
-                    except Exception:
-                        code = 1
-                    rec["exit_code"] = code
-                    rec["signal"] = -code if code < 0 else None
+                    if rec.get("outcome") in (None, "exited"):
+                        rec["outcome"] = "reconciliation"
                     changed = True
                     continue
-                try:
-                    code = int(exit_path.read_text(encoding="utf-8", errors="replace").strip() or "1")
-                except Exception:
-                    code = 1
-                rec["exit_code"] = code
-                rec["status"] = "done" if code == 0 else "failed"
-                rec["signal"] = -code if code < 0 else None
+                rec["status"] = "done" if code == 0 and rec.get("outcome") in (None, "exited") else "failed"
                 rec["ended_at"] = now
                 changed = True
             elif (now - rec.get("started_at", now)) > rec.get("max_runtime_s", DEFAULT_MAX_RUNTIME_S):
@@ -1908,6 +2431,14 @@ def tail(
             with open(path, "rb") as handle:
                 handle.seek(start)
                 raw = handle.read(budget)
+        if os.name == "nt" and budget >= 4 and start + len(raw) < size:
+            # A byte cursor may end within a UTF-8 character. Leave that
+            # character for the next frame when the boundary came from us.
+            try:
+                raw.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                if exc.reason == "unexpected end of data" and exc.start > 0:
+                    raw = raw[:exc.start]
     next_cursor = start + len(raw)
     return {
         "job_id": job_id,
@@ -1921,6 +2452,7 @@ def tail(
         "returned_lines": raw.count(b"\n"),
         "output": redact_text(raw.decode("utf-8", errors="replace")),
         "exit_code": rec.get("exit_code"),
+            "outcome": rec.get("outcome"),
     }
 
 

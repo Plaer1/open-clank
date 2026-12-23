@@ -1,1 +1,0 @@
-For the icon, record who drew it and which file was exported. For the font, name its source, version, and any terms you have verified. If redistribution permission is unknown, record that open question before including a font file in the package.

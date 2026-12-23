@@ -2094,7 +2094,6 @@ export function _renderRunningTab() {
   });
 
   const tasks = _loadTasks();
-  const hasContent = true; // Pinned acquisitions are held in the server-owned Cookbook state.
   // Count anything that's really active: explicit 'running'/'queued' status,
   // OR a download whose tmux output is still showing live shard progress.
   // Without the output check, a task whose status got stuck at 'done' /
@@ -2107,38 +2106,13 @@ export function _renderRunningTab() {
   ).length;
   const activeCountHtml = activeCount ? ` <span class="cookbook-tab-count">${activeCount}</span>` : '';
 
-  let tabBar = body.querySelector('.cookbook-tabs');
-  if (!tabBar) return;
-  let runTab = tabBar.querySelector('.cookbook-tab[data-backend="Running"]');
-  if (hasContent && !runTab) {
-    runTab = document.createElement('button');
-    runTab.className = 'cookbook-tab';
-    runTab.dataset.backend = 'Running';
-    const _errCount = tasks.filter(t => t.status === 'error' || t.status === 'crashed').length;
-    runTab.innerHTML = `Active${activeCountHtml}${_errCount ? `<span class="cookbook-tab-error-dot"></span>` : ''}`;
-    tabBar.insertBefore(runTab, tabBar.firstChild);
-    runTab.addEventListener('click', () => {
-      tabBar.querySelectorAll('.cookbook-tab').forEach(t => t.classList.remove('active'));
-      runTab.classList.add('active');
-      body.querySelectorAll('.cookbook-group').forEach(g => {
-        g.classList.toggle('hidden', g.dataset.backendGroup !== 'Running');
-      });
-      setTimeout(() => _renderRunningTab(), 0);
-    });
-  } else if (runTab) {
-    const _errCount2 = tasks.filter(t => t.status === 'error' || t.status === 'crashed').length;
-    runTab.innerHTML = tasks.length ? `Active${activeCountHtml}${_errCount2 ? '<span class="cookbook-tab-error-dot"></span>' : ''}` : 'Active';
-    if (!hasContent) {
-      if (runTab.classList.contains('active')) {
-        const wfTab = tabBar.querySelector('.cookbook-tab[data-backend="Search"]');
-        if (wfTab) wfTab.click();
-      }
-      runTab.remove();
-    }
-  }
+  const badges = body.querySelector('.cookbook-task-badges');
+  if (!badges) return;
+  const hasErrors = tasks.some(t => t.status === 'error' || t.status === 'crashed');
+  badges.innerHTML = activeCountHtml + (hasErrors ? '<span class="cookbook-tab-error-dot"></span>' : '');
 
   let group = body.querySelector('.cookbook-group[data-backend-group="Running"]');
-  if (hasContent && !group) {
+  if (!group) {
     group = document.createElement('div');
     group.className = 'cookbook-group hidden';
     group.dataset.backendGroup = 'Running';
@@ -2152,9 +2126,7 @@ export function _renderRunningTab() {
       '</div>' +
       '<p class="memory-desc doclib-desc" style="margin-top:6px;">Active downloads, installs and model launches.</p>' +
       '</div>';
-    const firstGroup = body.querySelector('.cookbook-group');
-    if (firstGroup) body.insertBefore(group, firstGroup);
-    else body.appendChild(group);
+    body.querySelector('.cookbook-pages').prepend(group);
   }
 
   if (!group) return;
@@ -2162,10 +2134,6 @@ export function _renderRunningTab() {
   const countEl = group.querySelector('#running-count');
   if (countEl) countEl.textContent = activeCount;
 
-  if (!hasContent) {
-    group.remove();
-    return;
-  }
 
   const _adminCard = group.querySelector('.admin-card');
   if (_adminCard && !_adminCard.querySelector('.pinned-acquisition-status')) {

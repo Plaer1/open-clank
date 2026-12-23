@@ -49,7 +49,7 @@ function present(note, owner, epoch) {
   };
   const title = note.title || note.achievementKey || 'Achievement';
   const heading = note.rarity === 'ultra' ? 'Ultra rare earned' : 'Achievement earned';
-  const message = `${heading}: ${title}`;
+  const message = `${uiMessage(heading)}: ${uiMessage(title)}`;
   ui.showToast(message, {
     duration: 12000,
     action: note.sessionId ? 'Open task' : undefined,

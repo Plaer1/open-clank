@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 from src.openclank.driver_credential_callback import CredentialCallbackRequest, _canonical, valid_codex_oauth
 from src.openclank.mimo_projection import build_projection_snapshot
 from src.openclank.provider_callbacks import ManagedProviderCallbackError, ManagedProviderCallbacks
-from src.openclank.provider_store import MIMO_TOKEN_PLAN_ENDPOINTS, RefreshLeaseInvalid, supports_native_local_chat
+from src.openclank.provider_store import MIMO_TOKEN_PLAN_ENDPOINTS, RefreshLeaseInvalid, ShareDenied, supports_native_local_chat
 
 
 _CODEX_METHOD = "openai.chatgpt_subscription"
@@ -28,16 +28,36 @@ _CHAT_COMPLETIONS_ADAPTERS = frozenset({"openai-chat", "models-dev-openai-compat
 _METERED_TOOL_ADAPTERS = _CHAT_COMPLETIONS_ADAPTERS | {"anthropic-messages", "models-dev-anthropic"}
 
 
+_CATALOG_ONLY_SETTINGS = frozenset({"model_refresh_mode", "model_refresh_interval", "model_refresh_timeout"})
+
+
 def _api_tool_transport(family, adapter, lane):
     if (family, adapter) == ("xiaomi", "mimo-native"):
         return lane in {"metered_api", "subscription"}
     return lane == "metered_api" and adapter in _METERED_TOOL_ADAPTERS
 
 
+def _model_tools(capabilities, family, adapter, lane, catalog):
+    # Account discovery in older engines omitted the tool flag for Codex models.
+    # Never infer support for arbitrary API endpoints or override explicit denials.
+    if "tool_call" in capabilities:
+        return capabilities["tool_call"] is True
+    return ((family, adapter, lane, catalog) ==
+            ("openai", "openai-responses", "subscription", "codex-account-models")
+            and capabilities.get("subscription") is True
+            and capabilities.get("tools", True) is True)
+
+
+def _stored_model_tools(stored, route, projection):
+    return _model_tools(stored.capabilities, route.provider_id, projection["adapter_id"],
+                        route.billing_lane, (getattr(stored, "provenance", None) or {}).get("catalog"))
+
+
 def supports_foreground_route(route, *, tools=False, guarded_recall=False, owner=None) -> bool:
     """Admission preflight from public route metadata. The broker rechecks exact authority."""
     if ("chat.stream" not in route.operations or
-            (tools and route.capabilities.get("tool_call") is not True)):
+            (tools and not _model_tools(route.capabilities, route.family_id, route.adapter_id,
+                                       route.billing_lane, getattr(route, "catalog_source", None)))):
         return False
     if route.billing_lane == "local" and supports_native_local_chat(route.connection_kind, route.family_id, route.adapter_id, route.billing_lane):
         return True
@@ -179,7 +199,7 @@ class NativeManagedProvider:
         def revisions() -> tuple[int, int, int]:
             owner, grant_revision = self._owner, 0
             if grant_id:
-                scope = self._store.resolve_share_scope(recipient=self._owner, grant_id=grant_id)
+                scope = self._share_scope(grant_id)
                 if scope.connection_id != provider_id or route_id not in scope.model_route_ids:
                     raise ManagedProviderCallbackError("Native managed provider grant changed")
                 owner, grant_revision = scope.owner, scope.revision
@@ -241,7 +261,9 @@ class NativeManagedProvider:
             or parsed.username is not None or parsed.password is not None
             or parsed.query or parsed.fragment
             or (not deferred_gateway and provider.get("options", {}).get("baseURL") != endpoint)
-            or provider.get("options", {}).get("_openclankSettings")
+            # Catalog refresh preferences never change a generation request.
+            # Keep rejecting SDK overrides the native driver cannot honor.
+            or not set(provider.get("options", {}).get("_openclankSettings") or {}).issubset(_CATALOG_ONLY_SETTINGS)
             or not isinstance(family, str) or not family
             or options.get("_openclankModelRouteID") != route_id
             or "chat.stream" not in options.get("_openclankOperations", ())
@@ -260,6 +282,7 @@ class NativeManagedProvider:
 
     async def _actor_callback(self, parent, method, raw):
         from src.openclank.native_o08_turn import _unique
+        from src.openclank.workflow_delegation import AdmissionError
 
         try:
             payload = json.loads(raw, object_pairs_hook=_unique)
@@ -267,6 +290,16 @@ class NativeManagedProvider:
             return {"accepted": False}
         if type(payload) is not dict:
             return {"accepted": False}
+        if method == "actor_register" and set(payload) == {"child", "verifyAssignment"}:
+            turn = parent.o08_turn
+            if not (payload["verifyAssignment"] is True and turn and turn._planned_record
+                    and turn.identity == payload["child"] and self._is_current(parent)):
+                return {"accepted": False}
+            try:
+                planned = await turn._planned_binding.workflow.planned_scope(turn._planned["path"], turn._current)
+            except (AttributeError, KeyError, OSError, RuntimeError, ValueError):
+                return {"accepted": False}
+            return {"accepted": bool(planned and planned[1] == turn._planned["scope"] and self._is_current(parent))}
         if method == "actor_retire":
             if set(payload) != {"childIngressID", "child"} or type(payload["childIngressID"]) is not str:
                 return {"accepted": False}
@@ -280,13 +313,27 @@ class NativeManagedProvider:
                         and entry.o08_turn is not None and entry.o08_turn._retired):
                     await self._retire_entry(entry)
             return {"accepted": True}
+        if set(payload) == {"childIngressID", "child", "taskRef"}:
+            child = self._pending.get(payload["childIngressID"]) if isinstance(payload["childIngressID"], str) else None
+            if (child is None or child.o08_turn is None or child.o08_turn.identity != payload["child"]
+                    or not parent.o08_turn.owns_child(child.o08_turn) or not self._is_current(child)):
+                return {"accepted": False, "reason": "Planned dispatch is unavailable"}
+            try:
+                assignment = await child.o08_turn.start_planned_assignment(payload["taskRef"])
+            except (KeyError, OSError, RuntimeError, ValueError) as exc:
+                reason = str(exc) if isinstance(exc, AdmissionError) else "Planned assignment is unavailable"
+                return {"accepted": False, "reason": reason}
+            return {"accepted": True, "assignment": assignment}
         if (set(payload) != {"parentCall", "child", "tools", "effectiveModel"}
                 or type(payload["effectiveModel"]) is not str or not 1 <= len(payload["effectiveModel"]) <= 512 or type(payload["tools"]) is not list
                 or len(payload["tools"]) > 256 or any(type(tool) is not str for tool in payload["tools"])):
             return {"accepted": False}
-        child = await self.prepare_child(parent, payload["parentCall"], payload["child"],
-                                         allowed_tools=frozenset(payload["tools"]), cancel=None, runtime_model=payload["effectiveModel"])
-        return {"accepted": True, "ingress": child.to_wire()}
+        try:
+            child = await self.prepare_child(parent, payload["parentCall"], payload["child"],
+                                             allowed_tools=frozenset(payload["tools"]), cancel=None, runtime_model=payload["effectiveModel"])
+        except AdmissionError as exc:
+            return {"accepted": False, "reason": str(exc)}
+        return {"accepted": True, "ingress": child.to_wire(), **({"planned": True} if child.o08_turn._planned else {})}
 
     def _is_bound(self, entry: NativeDispatch) -> bool:
         return not self._closed and self._pending.get(entry.ingress_id) is entry and entry.live()
@@ -294,10 +341,16 @@ class NativeManagedProvider:
     def _is_current(self, entry: NativeDispatch) -> bool:
         return not entry.fenced and self._is_bound(entry)
 
+    def _share_scope(self, grant_id):
+        try:
+            return self._store.resolve_share_scope(recipient=self._owner, grant_id=grant_id)
+        except ShareDenied as exc:
+            raise ManagedProviderCallbackError("Native managed provider grant changed") from exc
+
     async def _require_grant_current(self, entry: NativeDispatch) -> None:
         if entry.grant_id:
-            grant = await asyncio.to_thread(self._store.get_share_grant, recipient=self._owner, grant_id=entry.grant_id)
-            if grant.state != "active" or grant.revision != entry.projection_revision[2]:
+            scope = await asyncio.to_thread(self._share_scope, entry.grant_id)
+            if scope.revision != entry.projection_revision[2] or entry.binding.model_route_id not in scope.model_route_ids:
                 raise ManagedProviderCallbackError("Native managed provider grant changed")
 
     def _resolve_actor(self, *, session_id: str, root_operation_id: str, actor_id: str, execution_revision: int) -> dict:
@@ -342,6 +395,15 @@ class NativeManagedProvider:
                     raise ManagedProviderCallbackError("Native parent actor stopped during enrollment")
                 child._detached = True
                 child._current = lambda: not child._retired and current()
+            if child._planned:
+                from time import time
+                from src.openclank.workflow_delegation import current_scope
+
+                reserved = child._planned["reservation"]
+                deadline = reserved[1] if reserved else None
+                original = child._current
+                child._current = lambda: (original() and (deadline is None or time() * 1000 < deadline)
+                    and current_scope(child._planned_binding, child._planned["scope"], child._planned_record))
             entry = await self.prepare(
                 session_id=parent.session_id, engine_session_id=identity["sessionID"],
                 root_operation_id=parent.root_operation_id, execution_revision=identity["executionRevision"],
@@ -412,6 +474,7 @@ class NativeManagedProvider:
         _parent: NativeDispatch | None = None,
         enroll_worker=None,
         interaction_mode: str = "chat",
+        pinned_route_id: str | None = None,
     ) -> NativeDispatch:
         if (interaction_mode not in ("chat", "agent", "plan") or (_parent is not None and interaction_mode != "chat")
                 or (interaction_mode == "plan" and o08_turn is None)
@@ -431,6 +494,7 @@ class NativeManagedProvider:
             if (
                 route.connection_id + "/" + route.model_id != runtime_model
                 or route.grant_id != grant_id
+                or (pinned_route_id is not None and route.model_route_id != pinned_route_id)
                 or (not local and route.billing_lane != "metered_api" and not (
                     route.billing_lane == "subscription" and route.connection_kind == "subscription"
                     and ((route.provider_id, route.adapter_id) == ("xiaomi", "mimo-native")
@@ -480,14 +544,14 @@ class NativeManagedProvider:
                     raise ManagedProviderCallbackError("Native O08 root binding is unavailable")
                 route_owner = self._owner
                 if grant_id:
-                    scope = await asyncio.to_thread(self._store.resolve_share_scope, recipient=self._owner, grant_id=grant_id)
+                    scope = await asyncio.to_thread(self._share_scope, grant_id)
                     if (scope.revision != revision[2] or scope.connection_id != route.connection_id
                             or route.model_route_id not in scope.model_route_ids):
                         raise ManagedProviderCallbackError("Native managed provider grant changed")
                     route_owner = scope.owner
                 stored_route = await asyncio.to_thread(self._store.get_model_route, owner=route_owner,
                                                        model_route_id=route.model_route_id)
-                if stored_route.revision != revision[1] or stored_route.capabilities.get("tool_call") is not True:
+                if stored_route.revision != revision[1] or not _stored_model_tools(stored_route, route, projection):
                     raise ManagedProviderCallbackError("Native O08 model tools are unavailable")
                 if any(tool.get("image_results") for tool in o08_turn.host_schemas):
                     from src.openclank.native_chat_tools import browser_image_route
@@ -527,7 +591,7 @@ class NativeManagedProvider:
                 supported_tools = (local or _api_tool_transport(route.provider_id, projection["adapter_id"], route.billing_lane)
                                    or projection.get("oauth_method") in {_CODEX_METHOD, _CLAUDE_METHOD})
                 if (grant_id or not supported_tools
-                    or stored_route.revision != revision[1] or stored_route.capabilities.get("tool_call") is not True):
+                    or stored_route.revision != revision[1] or not _stored_model_tools(stored_route, route, projection)):
                     raise ManagedProviderCallbackError("Native managed tools require an owned metered model with tools")
                 if manual_question:
                     projection["question_continuation"] = True
@@ -639,7 +703,13 @@ class NativeManagedProvider:
                 from src.constants import DATA_DIR
                 from .native_installed_skills import NativeInstalledSkills
 
-                entry.installed_skills = NativeInstalledSkills(DATA_DIR, self._owner, skill_user_text, memory_tool)
+                entry.installed_skills = NativeInstalledSkills(
+                    DATA_DIR, self._owner, skill_user_text, memory_tool,
+                    observation_scope={
+                        "chat_id": session_id, "root_id": root_operation_id,
+                        "engine_id": engine_session_id, "account_id": self._subject_id,
+                    } if actor_id == "main" else None,
+                )
                 projection["skills_source"] = True
             if _parent is not None and projection.get("oauth_method"):
                 self._store._admit_native_oauth_child(binding)
@@ -717,6 +787,8 @@ class NativeManagedProvider:
             result = await entry.installed_skills.use(skill["action"], skill["arguments"], call_id=skill["callID"],
                 current=lambda: self._is_current(entry), permitted=permitted)
             accepted = result is not None and await permitted()
+            if accepted and (observation := result.pop("skillUse", None)) is not None:
+                entry.o08_turn.capture_installed_skill_observation(skill["callID"], skill["receiptID"], observation)
             return self._oauth_reply(entry, {"accepted": True, "result": result} if accepted else {"accepted": False})
         if request.operation == "tool.chat.o08":
             if request.o08_method in {"workflow_snapshot", "checkpoint_register"}:

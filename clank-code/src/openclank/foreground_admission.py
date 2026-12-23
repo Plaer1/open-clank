@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import re
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping
@@ -267,6 +269,116 @@ async def _issue_native_foreground_proof(
     return proof
 
 
+_GENERATED_ISSUER = object()
+
+
+class NativeBoundCompletionProof:
+    """One active Host-owned dispatch for an issued background completion."""
+
+    def __init__(self, issuer, *, owner, account, chat, root, auth, barrier, admission,
+                 run, session, job, attempt, claim, engine, workspace_id, workspace, route_id, model):
+        if issuer is not _GENERATED_ISSUER:
+            raise ValueError("Host-issued completion proof required")
+        self.owner, self.account_id, self.chat_id, self.root_operation_id = owner, account, chat, root
+        self._auth, self._barrier, self._admission, self._run = auth, barrier, admission, run
+        self._session = session
+        self._job, self._attempt, self._claim = job, attempt, claim
+        self.engine_session_id, self.workspace_id, self.workspace = engine, workspace_id, workspace
+        self.route_id, self.model = route_id, model
+        self._active = True
+        self._opened = False
+        self.settled = False
+
+    def _snapshot(self, *, read_result=False):
+        from src.bg_jobs import native_bound_followup_current
+
+        return native_bound_followup_current(self._job, self._attempt, self._claim,
+            owner=self.owner, account_id=self.account_id, session_id=self.chat_id,
+            workspace_id=self.workspace_id, workspace=self.workspace, engine_session_id=self.engine_session_id,
+            route_id=self.route_id, runtime_model=self.model, read_result=read_result)
+
+    def scope_current(self, owner, chat_id, root_operation_id):
+        from core.models import get_session_manager_instance
+        from src import agent_runs
+
+        manager = get_session_manager_instance()
+        if (not self._active or (owner, chat_id, root_operation_id) != (
+                self.owner, self.chat_id, self.root_operation_id)
+                or agent_runs.get_run(chat_id) is not self._run or self._run.status != "running"
+                or self._run.root_operation_id != root_operation_id or self._admission.stop.is_set()
+                or manager is None or manager.sessions.get(chat_id) is not self._session
+                or self._session.owner != owner or self._session.workspace_id != self.workspace_id
+                or self._session.provider_model_route_id != self.route_id
+                or self._session.archived or getattr(self._session, "incognito", False)):
+            return False
+        try:
+            assert_foreground_credential(owner=owner, account=self.account_id, auth=self._auth,
+                barrier=self._barrier, admission=self._admission, credential_current=lambda: not self._auth.is_account_lifecycle_fenced(owner))
+            return True
+        except Exception:
+            return False
+
+    def current(self, owner, chat_id, root_operation_id):
+        from core.models import get_session_manager_instance
+
+        try:
+            manager = get_session_manager_instance()
+            return (self.scope_current(owner, chat_id, root_operation_id)
+                    and manager.get_session(chat_id) is self._session
+                    and self.scope_current(owner, chat_id, root_operation_id)
+                    and self._snapshot() is True)
+        except Exception:
+            return False
+
+    def open_input(self):
+        if self._opened or not self.current(self.owner, self.chat_id, self.root_operation_id):
+            raise _occupancy_unavailable()
+        snapshot = self._snapshot(read_result=True)
+        if (type(snapshot) is not dict or type(snapshot.get("exit_code")) is not int
+                or type(snapshot.get("shell_output")) is not str
+                or len(snapshot["shell_output"].encode("utf-8")) > 262144):
+            raise _occupancy_unavailable()
+        self._opened = True
+        result = json.dumps({"origin": "host_background_job", "job_id": self._job,
+            "exit_code": snapshot["exit_code"], "output": snapshot["shell_output"],
+            "outputRef": {"kind": "bound_shell", "jobID": self._job}}, ensure_ascii=False)
+        return result, snapshot.get("model_options"), snapshot.get("grant_id")
+
+    def revoke(self):
+        self._active = False
+
+
+async def _issue_native_bound_completion(*, owner, chat_id, envelope, context, completion, model, workspace):
+    from core.models import get_session_manager_instance
+    from src import agent_runs
+    from src.openclank.account_request_barrier import AccountRequestBarrier
+
+    account, auth, barrier, admission = foreground_account_context(owner, context)
+    if type(completion) is not tuple or len(completion) != 4 or type(barrier) is not AccountRequestBarrier:
+        raise _occupancy_unavailable()
+    job, attempt, claim, engine = completion
+    root = f"bg-followup:{job}:{attempt}"
+    run = agent_runs.get_run(chat_id)
+    manager = get_session_manager_instance()
+    session = manager.get_session(chat_id) if manager else None
+    if (not all(type(key) is str and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", key) for key in completion)
+            or not engine.startswith("ses_") or envelope.get("root_operation_id") != root
+            or run is None or run.owner != owner or run.root_operation_id != root or session is None
+            or envelope.get("mode") != "chat" or envelope.get("allowed_tools") != []
+            or envelope.get("interaction_policy") != "fail_on_interaction"
+            or envelope.get("no_memory") is not True or envelope.get("memory_read_allowed") is not False
+            or not workspace or not envelope.get("authority_workspace_id") or not envelope.get("provider_model_route_id")):
+        raise _occupancy_unavailable()
+    await assert_foreground_account(owner, account, auth, barrier, admission)
+    proof = NativeBoundCompletionProof(_GENERATED_ISSUER, owner=owner, account=account, chat=chat_id,
+        root=root, auth=auth, barrier=barrier, admission=admission, run=run, session=session, job=job, attempt=attempt, claim=claim,
+        engine=engine, workspace_id=envelope["authority_workspace_id"], workspace=workspace,
+        route_id=envelope["provider_model_route_id"], model=model)
+    if not proof.current(owner, chat_id, root):
+        raise _occupancy_unavailable()
+    return proof
+
+
 
 class GuardedNativeForeground:
     """A native foreground lane of one already-qualified guarded Host."""
@@ -328,14 +440,19 @@ class GuardedNativeForeground:
         from src.openclank.chat_source_bridge import guarded_source_mutation
 
         self._assert_current()
-        if type(proof) is not NativeForegroundProof or not proof.current(owner, chat, root):
+        if type(proof) not in (NativeForegroundProof, NativeBoundCompletionProof) or not proof.current(owner, chat, root):
             raise _occupancy_unavailable()
         async with guarded_source_mutation(state=self.state, owner=owner, chat_id=chat) as fence:
             if fence is None or fence.account != proof.account_id or not proof.current(owner, chat, root):
                 raise _occupancy_unavailable()
             self._assert_current()
             fence.validate(provider=self.provider, owner=owner, chat_id=chat)
-            handle = self.runtime.enter_browser(proof, owner=owner, chat=chat, root=root, connection_id=connection)
+            if type(proof) is NativeBoundCompletionProof:
+                from src.memory_scope import memory_owner
+
+                handle = self.runtime.enter(owner=memory_owner(owner), account_id=proof.account_id, connection_id=connection)
+            else:
+                handle = self.runtime.enter_browser(proof, owner=owner, chat=chat, root=root, connection_id=connection)
             admission = _GuardedNativeTurn(self, fence, proof, owner, chat, root)
             try:
                 yield admission
@@ -422,6 +539,8 @@ class _GuardedNativeTurn:
         try:
             self.lane._assert_current()
             self.fence.validate(provider=self.lane.provider, owner=self.owner, chat_id=self.chat)
+            if type(self.proof) is NativeBoundCompletionProof:
+                return self.proof.scope_current(self.owner, self.chat, self.root)
             return self.proof.current(self.owner, self.chat, self.root)
         except (ValueError, RuntimeError, PermissionError):
             return False

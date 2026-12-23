@@ -351,6 +351,8 @@ def _settings_for_user(settings: dict, user: str) -> dict:
                 scoped[key] = DEFAULT_SETTINGS[key]
             continue
         scoped[key] = prefs[key] if key in prefs else user_setting_default(key, user)
+    # Availability inherited from Agent mode does not grant unattended window reads.
+    scoped["desktop_window_read_consent"] = (prefs if user else scoped).get("desktop_accessibility_enabled") is True
     scoped["agent_settings_override"] = bool(user and "agent_settings" in prefs and prefs["agent_settings"] is not None)
     scoped["agent_settings_saved"] = prefs.get("agent_settings") or {}
     saved_agent = prefs.get("agent_settings") if isinstance(prefs.get("agent_settings"), dict) else {}
@@ -5199,6 +5201,14 @@ def setup_auth_routes(
             except Exception as exc:
                 _fail_operation(exc)
                 raise HTTPException(500, "User deleted; lifecycle verification failed") from exc
+        channels = getattr(request.app.state, "channel_runner", None)
+        erase_channels = getattr(channels, "erase_owner", None)
+        if target_subject_id and callable(erase_channels):
+            try:
+                await erase_channels(target_owner, target_subject_id)
+            except Exception as exc:
+                _fail_operation(exc)
+                raise HTTPException(500, "User deleted; channel state purge failed") from exc
         # delete_user removes the user's ApiToken rows, but the bearer-auth
         # middleware serves from an in-memory prefix->token cache that only
         # rebuilds when flagged dirty. Without this, a deleted user's already

@@ -14,6 +14,7 @@
 #ifndef SetupCredits
   #error SetupCredits must point to the release notice directory
 #endif
+#define ReleaseBeta "4.20"
 #define ThemeArt "..\static\brand\open-clank\installer\windows"
 #if Target == "windows-arm64"
   #define AllowedArchitecture "arm64"
@@ -25,9 +26,9 @@
 
 [Setup]
 AppId=OpenClank.Beta1.{#Target}
-AppName=Open Clank Beta 4 ({#Target})
+AppName=Open Clank Beta {#ReleaseBeta} ({#Target})
 AppVersion={#AppVersion}
-AppVerName=Open Clank {#AppVersion} Beta 4 ({#Target})
+AppVerName=Open Clank {#AppVersion} Beta {#ReleaseBeta} ({#Target})
 AppPublisher=Open Clank
 AppPublisherURL=https://github.com/Plaer1/open-clank
 DefaultDirName={localappdata}\Programs\Open Clank Beta\{#Target}
@@ -41,7 +42,7 @@ UninstallDisplayIcon={app}\open-clank.ico
 SetupIconFile=..\static\icons\open-clank-setup.ico
 UninstallFilesDir={app}
 OutputDir={#OutputRoot}
-OutputBaseFilename=Open-Clank-Beta-4-{#Target}-{#Edition}-Setup
+OutputBaseFilename=Open-Clank-Beta-{#ReleaseBeta}-{#Target}-{#Edition}-Setup
 Compression=lzma2/fast
 SolidCompression=no
 LicenseFile={#SetupCredits}\terms.rtf
@@ -62,6 +63,11 @@ DisableProgramGroupPage=no
 UsePreviousAppDir=no
 UsePreviousTasks=no
 SetupLogging=yes
+
+#if Target == "windows-x64"
+[Registry]
+Root: HKCU; Subkey: "Software\OpenClank\Installer\windows-x64"; ValueType: string; ValueName: "Edition"; ValueData: "{#AppVersion}|{#ReleaseBeta}|{#Edition}"; Flags: uninsdeletevalue uninsdeletekeyifempty
+#endif
 
 [Messages]
 ButtonNext=&Continue
@@ -346,7 +352,7 @@ begin
   TitleText := LabelOn(TitlePanel,'Open Clank Setup',ScaleX(39),ScaleY(6),ScaleX(170),ScaleY(26),$48bef6);
   TitleText.Font.Style := [fsBold];
   TitleText.Font.Size := 11;
-  Version := LabelOn(TitlePanel,'Beta 4 · Windows',TitlePanel.Width-ScaleX(234),ScaleY(8),ScaleX(132),ScaleY(21),$b0bfc5);
+  Version := LabelOn(TitlePanel,'Beta {#ReleaseBeta} · Windows',TitlePanel.Width-ScaleX(260),ScaleY(8),ScaleX(158),ScaleY(21),$b0bfc5);
   Version.Font.Name := 'Comic Clank Mono';
   Version.Alignment := taRightJustify;
   Version.Anchors := [akTop,akRight];

@@ -166,7 +166,7 @@ A = _Helper()
 
 
 def _done(call: Optional[dict], outcome: str, approved: bool, reply: Optional[dict] = None, started: Optional[float] = None, stages: Optional[dict] = None, **extra: Any) -> dict:
-    ok = outcome in ("performed", "ready", "read", "entered")
+    ok = outcome in ("performed", "ready", "read", "entered", "checkbox_verified")
     op_id = uuid.uuid4().hex
     timings = dict(stages or {})
     if started is not None:
@@ -287,9 +287,12 @@ async def _inspect_action(args: Any, approve: Callable[[str], Awaitable[bool]], 
 
 
 async def element_action(call: dict, args: Any, approve: Callable[[str], Awaitable[bool]], allow: Optional[dict] = None, state: Any = None) -> dict:
-    """click_element / secondary / set_value / type_element. Validation and the claim check come BEFORE the approval prompt;
+    """Target-bound accessibility actions. Validation and the claim check come before approval;
     the helper re-resolves the element again after it, and a stale element or changed window refuses without acting."""
     started = time.monotonic()
+    checkbox = call["action"] == "set_checkbox"
+    if checkbox and state is None:
+        return _done(call, "lease_required", False)
     if allow is not None and (allow.get("accessibility") is not True or allow.get("control") is not True):
         return _done(call, "setting_off", False, reason="desktop_accessibility_disabled" if allow.get("control") is True else "desktop_control_disabled")
     if not _platform_ok():
@@ -324,12 +327,22 @@ async def element_action(call: dict, args: Any, approve: Callable[[str], Awaitab
             if code:
                 return _done(call, code, True, stages=stages, reason=code)
         t1 = time.monotonic()
-        reply = await A.exchange(P.a11y_request_line(call), "act", REQUEST_TIMEOUT_S)
+        reply = await A.exchange(P.a11y_request_line(call), "checkbox" if checkbox else "act", REQUEST_TIMEOUT_S)
         stages["transport"] = int((time.monotonic() - t1) * 1000)
         if reply is None:
             await A.close()
             return _done(call, "outcome_unknown", True, started=started, stages=stages, message="Not repeated. Read the window again to see what happened.")
         if reply["ok"]:
+            if checkbox:
+                try:
+                    current = (A.epoch == epoch and A.active() and await state.epoch() == host_epoch
+                               and not await state.precheck(call, allow) and A.epoch == epoch and A.active())
+                except (OSError, RuntimeError):
+                    current = False
+                checked = reply["verified"] if current else "unknown"
+                outcome = {True: "checkbox_verified", False: "postcondition_unmet", "unknown": "outcome_unknown"}[checked]
+                return _done(call, outcome, True, {"verified": checked}, started, stages,
+                             verified=checked, dispatch=reply["dispatch"])
             return _done(call, "performed", True, reply, started, stages, message=PERFORMED, window_changed=reply["window_changed"], verified=reply.get("verified", "unknown"))
         code = reply["code"]
         if code in ("timeout", "action_failed", "invalid_reply"):

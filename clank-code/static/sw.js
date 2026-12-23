@@ -6,7 +6,7 @@
 //   - Other allowed static assets (icons/fonts/libs/translations): network-first, offline fallback.
 //   - API / non-GET: never cached.
 // Bump CACHE_NAME whenever the precache list or SW logic changes.
-const CACHE_NAME = 'open-clank-v372-module-graph';
+const CACHE_NAME = 'open-clank-v375-devices';
 
 // Mirror of static/js/appletRoutes.js SHELL_PATHS + SHELL_PATH_PREFIXES.
 // The service worker cannot import the ES module, so keep this list in sync
@@ -100,9 +100,15 @@ const PRECACHE = [
   '/static/js/liveThinkingThrottle.js',
   '/static/js/cookbookEntry.js',
   '/static/js/search-chat.js',
+  '/static/js/magicBox.js',
+  '/static/js/magicBoxActions.js',
+  '/static/css/magicBox.css',
   '/static/js/theme.js',
   '/static/js/censor.js',
   '/static/js/settings.js',
+  '/static/js/devices.js',
+  '/static/js/deviceControllers.js',
+  '/static/css/devices.css',
   '/static/js/admin.js',
   '/static/js/init.js',
   '/static/js/slashCommands.js',
@@ -215,6 +221,14 @@ const PRECACHE = [
   '/static/js/copal/notesCloseTransactions.js',
   '/static/js/copal/notesDocumentBuffers.js',
   '/static/js/copal/notesFeature.js',
+  '/static/js/copal/orbImageDrop.js',
+  '/static/js/editor/audioPlayer.js',
+  '/static/js/editor/photoCraft.js',
+  '/static/js/copal/orbVisuals.js',
+  '/static/js/navigationDrawer.js',
+  '/static/css/orbAudio.css',
+  '/static/css/orbVisuals.css',
+  '/static/js/copal/topics.css',
   '/static/js/copal/notesMedia.js',
   '/static/js/copal/notesModel.js',
   '/static/js/copal/notesResourceNavigation.js',
@@ -325,6 +339,8 @@ const PRECACHE = [
   '/static/js/historyView.js',
   '/static/js/interactionFeel.js',
   '/static/js/interactiveBuddy.js',
+  '/static/js/desktopWidgets.js?v=buddy2',
+  '/static/css/desktopWidgets.css?v=buddy2',
   '/static/js/knowledgeSnapshot.js',
   '/static/js/knowledgeSnapshotBundle.js',
   '/static/js/langIcons.js',
@@ -428,7 +444,7 @@ function safeAssetResponse(response) {
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then(cache => Promise.all(
-    PRECACHE.filter(path => cacheableAsset(path)).map(path =>
+    PRECACHE.filter(path => cacheableAsset(path.split('?')[0])).map(path =>
       fetch(path, { cache: 'reload' })
         .then(response => safeAssetResponse(response) ? cache.put(path, response) : null)
         .catch(() => null)

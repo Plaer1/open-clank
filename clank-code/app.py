@@ -623,6 +623,8 @@ auth_router = setup_auth_routes(
 app.include_router(auth_router)
 from routes.desktop_control_routes import setup_desktop_control_routes
 app.include_router(setup_desktop_control_routes())
+from routes.installer_update_routes import setup_installer_update_routes
+app.include_router(setup_installer_update_routes())
 from routes.annotator_routes import setup_annotator_routes
 app.include_router(setup_annotator_routes(
     source_root=Path(__file__).resolve().parent,
@@ -3863,6 +3865,27 @@ app.include_router(setup_browser_control_routes(
     policy_revision=app.state.browser_control_service.current_turn_policy_revision,
     service=app.state.browser_control_service,
 ))
+from src.openclank.devices.registry import DeviceRegistry
+from src.openclank.devices.delivery import Delivery
+from src.openclank.devices.wake import UnifiedPush
+from routes.device_routes import setup_device_routes
+from routes.device_delivery import setup_device_delivery_routes
+from routes.device_controllers import setup_device_controller_routes
+
+app.state.device_registry = DeviceRegistry()
+app.state.device_delivery = Delivery(app.state.device_registry, wake=UnifiedPush.from_env())
+app.include_router(setup_device_routes(
+    registry=app.state.device_registry,
+    auth_manager=auth_manager,
+    account_request_barrier=_account_request_barrier,
+))
+app.include_router(setup_device_delivery_routes(app.state.device_delivery))
+app.include_router(setup_device_controller_routes(
+    registry=app.state.device_registry,
+    delivery=app.state.device_delivery,
+    auth_manager=auth_manager,
+    account_request_barrier=_account_request_barrier,
+))
 logger.info("MCP routes initialized")
 
 # AI Interaction tools (debates, pipelines, self-managing AI, UI control)
@@ -3889,11 +3912,13 @@ app.include_router(setup_api_token_routes())
 def _build_channels():
     import httpx
     from core.constants import DATA_DIR as _CHANNEL_DATA_DIR
+    from core.database import SessionLocal
     from src.settings import load_settings as _load_channel_settings
     from src.openclank.channels.access import Access
     from src.openclank.channels.bridge import ChannelBridge
     from src.openclank.channels.discord import DiscordAdapter
     from src.openclank.channels.feishu import FeishuAdapter
+    from src.openclank.channels.journal import ChannelJournal
     from src.openclank.channels.wecom import WeComAdapter
     from src.openclank.channels.matrix import MatrixAdapter
     from src.openclank.channels.runner import ChannelRunner
@@ -3902,10 +3927,20 @@ def _build_channels():
     from routes.channel_routes import setup_channel_routes
     store = ChannelStore(os.path.join(_CHANNEL_DATA_DIR, "channels.json"))
     access = Access(store)
+    journal = ChannelJournal(SessionLocal)
+
+    def channels_enabled():
+        return _load_channel_settings().get("channels_enabled") is True
+    def channel_account(owner):
+        if auth_manager.is_account_lifecycle_fenced(owner):
+            return None
+        return auth_manager.account_id(owner)
+
     def bridge():
         client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://channel.local",
                                    headers={"Authorization": "Bearer " + (store.token() or "")})
-        return ChannelBridge(store, access, client)
+        return ChannelBridge(store, access, client, journal=journal, account_id=channel_account,
+                             global_enabled=channels_enabled)
     factories = {
         "telegram": lambda st: TelegramAdapter(lambda: st.secret("telegram", "token") or "", httpx.AsyncClient()),
         "discord": lambda st: DiscordAdapter(lambda: st.secret("discord", "token") or "", httpx.AsyncClient()),
@@ -3916,14 +3951,18 @@ def _build_channels():
     }
     def revoke_idle():
         from src.openclank.channels.channel_token import revoke
-        if store.token():                       # nothing to do (and nothing written) while channels were never on
+        if store.owner_account() and store.token():  # Leave a legacy installation dormant until the account is pinned.
             if store.owner():
                 revoke(store.owner(), lambda: app.state.invalidate_token_cache())
             store.set_token(None)
-    runner = ChannelRunner(store, global_enabled=lambda: bool(_load_channel_settings().get("channels_enabled")),
-                           adapter_factories=factories, bridge_factory=bridge, on_idle=revoke_idle)
+    runner = ChannelRunner(store, global_enabled=channels_enabled,
+                           adapter_factories=factories, bridge_factory=bridge, on_idle=revoke_idle, journal=journal)
     app.state.channel_runner = runner
-    app.include_router(setup_channel_routes(store, runner, invalidate=lambda: app.state.invalidate_token_cache()))
+    app.state.channel_journal = journal
+    app.include_router(setup_channel_routes(
+        store, runner, invalidate=lambda: app.state.invalidate_token_cache(),
+        journal=journal, account_id=channel_account,
+    ))
 _build_channels()
 
 logger.info("Webhook & API token routes initialized")
@@ -4286,7 +4325,12 @@ async def _lifespan(app):
     archive_profile_bound = False
     from src.openclank.python_kernel import KernelManager
     app.state.python_kernel_manager = KernelManager()
+    app.state.native_shell_pool = None
     try:
+        if native_agent and sys.platform == "linux":
+            from src.openclank.persistent_shell import PersistentShellPool
+
+            app.state.native_shell_pool = PersistentShellPool()
         profile_provider = canonical_memory_provider or memory_provider
         resolver = getattr(profile_provider, '_local_db_path', None)
         path = resolver() if callable(resolver) else None
@@ -4332,7 +4376,12 @@ async def _lifespan(app):
                 app.state.s06_admitted_callback = _s06_admitted_callback
         except Exception:
             logger.info('S06 admitted observation is unavailable')
-        yield
+        device_cleanup = asyncio.create_task(app.state.device_delivery.maintenance())
+        try:
+            yield
+        finally:
+            device_cleanup.cancel()
+            await asyncio.gather(device_cleanup, return_exceptions=True)
     finally:
         if started and _policy_capability_token is not None:
             _remove_runtime_capability_reader(_policy_capability_token)
@@ -4344,6 +4393,8 @@ async def _lifespan(app):
             if started:
                 await _shutdown_event()
         finally:
+            if app.state.native_shell_pool is not None:
+                await app.state.native_shell_pool.aclose()
             await asyncio.to_thread(app.state.python_kernel_manager.close_all)
             if archive_profile_bound:
                 from src.openclank.conversation_archive import release_conversation_archive_origin_profile

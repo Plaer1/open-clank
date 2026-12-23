@@ -1,4 +1,5 @@
 import { toolTimingIssuerFor, isAdmittedToolTimingTurn } from "../session/tool-timing"
+import { installHostReviewLookup } from "../permission/host-review"
 import type { ActorExecutionIdentity } from "../actor/turn"
 import { classifyFailure } from "@/provider/failure-classification"
 import { RETRY_MAX_DELAY_NO_HEADERS } from "@/session/retry"
@@ -58,6 +59,7 @@ export type RouteContext = Schema.Schema.Type<typeof RouteContext>
  * restores the previous value when the SDK call completes.
  */
 export type ManagedHostContext = {
+  permissionReview?: import("../permission/host-review").HostReview
   accountID?: string
   /** Original host user identity; never the provider billing account. */
   ownerAccountID?: string
@@ -91,6 +93,7 @@ export function actorOwnerFromPrompt(value: unknown, sessionID: string, rootOper
 
 type OriginalDelivery = {rootOperationID:string; host:AgentSideConnection; current:()=>boolean}
 const hostContexts = new Map<string, { context: ManagedHostContext; depth: number; original?:OriginalDelivery }>()
+installHostReviewLookup((sessionID) => currentHostContext(sessionID)?.permissionReview)
 
 function sameHostContext(left: ManagedHostContext, right: ManagedHostContext): boolean {
   const keys = new Set([...Object.keys(left), ...Object.keys(right)])
@@ -1298,6 +1301,8 @@ export async function activateActorOperation(
     throw new ManagedProviderError("Managed actor activation identity changed")
   if (hostContext.chatID && hostContext.chatID !== bootstrap.stableChatID)
     throw new ManagedProviderError("Managed actor host context changed")
+  const permissionReview = hostContext.permissionReview ?? currentHostContext(identity.sessionID)?.permissionReview
+  if (permissionReview) hostContext = { ...hostContext, permissionReview }
   const key = operationKey(identity.sessionID, identity.actorID, identity.executionRevision)
   if (operations.has(key)) throw new ManagedProviderError("A managed provider actor operation is already active")
   operations.set(key, operationAcquiring)

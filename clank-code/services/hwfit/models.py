@@ -193,10 +193,40 @@ def estimate_memory_gb(model, quant, ctx):
     """Estimate VRAM needed to serve a model. All weights must be loaded,
     even for MoE (all experts live in memory, only active ones compute per token).
     KV cache scales with active params for MoE (only active experts have KV state)."""
-    pb = params_b(model)
-    bpp = QUANT_BPP.get(quant, 0.58)
-    kv_params = _active_params_b(model)
-    return pb * bpp + 0.000008 * kv_params * ctx + 0.5
+    return memory_breakdown(model, quant, ctx, reserve_gib=0)["required_gib"]
+
+
+def memory_breakdown(model, quant, ctx, *, weights_gib=None, kv_type="q8_0",
+                     reserve_gib=None, compute_gib=0.5):
+    """One estimate in GiB. Legacy catalog heuristics are calibrated in GiB."""
+    weights = weights_gib or params_b(model) * QUANT_BPP.get(quant, 0.58)
+    cache_scale = {"q4_0": 0.5, "q8_0": 1.0, "f16": 2.0, "bf16": 2.0, "fp8": 1.0}
+    layers = model.get("num_hidden_layers")
+    kv_heads = model.get("num_key_value_heads")
+    head_dim = model.get("head_dim")
+    if (
+        model.get("model_type") not in {"deepseek_v2", "deepseek_v3", "deepseek_v32"}
+        and all(isinstance(value, int) and value > 0 for value in (layers, kv_heads, head_dim))
+        and not model.get("kv_lora_rank")
+    ):
+        kv = 2 * layers * kv_heads * head_dim * ctx * cache_scale.get(kv_type, 1.0) / 2**30
+        kv_source = "attention_geometry"
+    else:
+        kv = 0.000008 * _active_params_b(model) * ctx * cache_scale.get(kv_type, 1.0)
+        kv_source = "parameter_heuristic"
+    if reserve_gib is None:
+        vision = model.get("is_multimodal") or model.get("vision") or model.get("mmproj")
+        reserve_gib = 1.1 if vision else 0.4
+    return {
+        "weights_gib": weights,
+        "weights_source": "file_size" if weights_gib else "parameter_heuristic",
+        "kv_cache_gib": kv,
+        "kv_source": kv_source,
+        "compute_allowance_gib": compute_gib,
+        "reserved_margin_gib": reserve_gib,
+        "required_gib": weights + kv + compute_gib + reserve_gib,
+        "unmodeled": ["backend-specific allocations", "allocator fragmentation"],
+    }
 
 
 def _active_params_b(model):

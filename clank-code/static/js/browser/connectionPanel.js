@@ -1,4 +1,6 @@
 import { getWorkspaceId } from '../workspace.js';
+import { trusted as deviceOriginTrusted, localDesktop } from '../devices.js';
+import { uiMessage } from '../util/uiMessage.js';
 
 const ROOT = '/api/browser-control/connection';
 
@@ -79,6 +81,15 @@ export function mountBrowserConnectionPanel(header, { currentSession, status }) 
   const refreshButton = document.createElement('button');
   refreshButton.type = 'button';
   refreshButton.textContent = 'Refresh tabs';
+  const device = document.createElement('button');
+  device.type = 'button';
+  device.textContent = uiMessage('Choose a device');
+  device.hidden = !deviceOriginTrusted && !localDesktop;
+  device.addEventListener('click', () => document.dispatchEvent(new Event('openclank:choose-device')));
+  function syncDevice() {
+    const remote = !device.hidden && document.getElementById('device-target-current')?.hidden === false;
+    isolated.disabled = attach.disabled = profile.disabled = remote;
+  }
   const generationFor = () => ++generation;
   const current = (expected, sessionId) => !closed && generation === expected
     && currentSession() === sessionId && selectedSession === sessionId;
@@ -121,6 +132,12 @@ export function mountBrowserConnectionPanel(header, { currentSession, status }) 
   }
 
   function showReadback(value) {
+    if (!device.hidden) {
+      device.disabled = !!value.connected;
+      host.id = value.connected ? 'browser-local-connected' : '';
+      host.dataset.session = selectedSession;
+      syncDevice();
+    }
     const target = value.selectedTarget;
     selectedTargetId = target?.targetId || null;
     targetView = target || null;
@@ -394,7 +411,7 @@ export function mountBrowserConnectionPanel(header, { currentSession, status }) 
     }
     void refresh(generation, sessionId);
   });
-  body.append(state, isolated, profileHelp, modeLabel, attach, refreshButton, tabs, selection, capabilities,
+  body.append(state, device, isolated, profileHelp, modeLabel, attach, refreshButton, tabs, selection, capabilities,
     stopTab, pause, context, contextOrigin, excerptBox, addContext, receipt, disconnect);
   host.append(summary, body);
   header.append(host);
@@ -411,12 +428,14 @@ export function mountBrowserConnectionPanel(header, { currentSession, status }) 
     }).catch(() => {});
   };
   document.addEventListener('odysseus:session-selected', onSession);
+  document.addEventListener('openclank:device-target', syncDevice);
   return Object.freeze({
     refresh: () => refresh(),
     close: async () => {
       closed = true;
       clearTimeout(readbackTimer);
       document.removeEventListener('odysseus:session-selected', onSession);
+      document.removeEventListener('openclank:device-target', syncDevice);
       request?.abort();
       await closeCurrent();
       host.remove();

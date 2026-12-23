@@ -472,6 +472,9 @@ function _skillActions(card, sk, name, isPublished, valid) {
       if (valid()) _toggleSkillEdit(card, name);
     } },
     { id: 'test', label: 'Test', icon: _ICON.test, run: () => _testSkill(card, name) },
+
+    { id: 'feedback-trials', label: 'Revision feedback and trials', icon: _ICON.test, dialog: true,
+      run: () => _openSkillFeedback(sk) },
     { id: 'audit', label: 'Audit', icon: _ICON.test, run: () => _auditAllSkills() },
     { id: 'review', label: 'Reviewed metadata', icon: _ICON.edit, run: () => _skillMetadataReview(sk.skill_id || sk.id) },
   ];
@@ -2017,6 +2020,238 @@ function _skillMetadataStageBody(snapshot, name, aliases, domainRefs, requestKey
 function _skillMetadataValues(preview) {
   const metadata = preview.snapshot.metadata || {};
   return { name: metadata.name || '', aliases: (metadata.aliases || []).join('\n'), domainRefs: metadata.domain_refs || [] };
+}
+
+async function _openSkillFeedback(skill) {
+  const id = skill.skill_id || skill.id;
+  const scope = window.chatModule?.ratingAccountScope?.();
+  if (!id || !scope?.owner || document.body.dataset.accountId !== scope.owner) return;
+
+  const dialog = document.createElement('dialog');
+  dialog.className = 'modal-content';
+  dialog.style.cssText = 'max-width:min(92vw,720px);max-height:85vh;overflow:auto;';
+  dialog.innerHTML = `
+    <div class="modal-header"><h4>Revision feedback and trials</h4><span style="flex:1"></span><button type="button" class="close-btn" aria-label="Close">✖</button></div>
+    <div class="modal-body">
+      <p class="skill-review-status" role="status"></p>
+      <h5>Observed use ratings</h5><div class="skill-review-ratings"></div>
+      <div class="skill-review-policy"></div>
+      <h5>Tool-free trial</h5>
+      <p>Runs one text completion on the configured utility model. Review the result against your checklist.</p>
+      <form class="skill-trial-form">
+        <label>Skill revision <select name="revision" required></select></label>
+        <label>Example <textarea name="example" required maxlength="4000" rows="3" style="width:100%"></textarea></label>
+        <label>Expected output checklist, one item per line <textarea name="checklist" required maxlength="1928" rows="3" style="width:100%"></textarea></label>
+        <label>Fixture filename <input name="fixtureName" value="fixture.txt" maxlength="80"></label>
+        <label>Optional fixture text <textarea name="fixture" maxlength="2048" rows="2" style="width:100%"></textarea></label>
+        <button type="submit">Run trial</button>
+      </form>
+      <label>Trial history <select class="skill-trial-history"></select></label>
+      <button type="button" class="skill-trial-stop" hidden>Stop trial</button>
+      <button type="button" class="skill-trial-reconcile" hidden>Check previous dispatch</button>
+      <pre class="skill-trial-result" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+    </div>`;
+  document.body.append(dialog);
+  dialog.addEventListener('close', () => dialog.remove(), {once: true});
+  dialog.querySelector('.close-btn').onclick = () => dialog.close();
+  dialog.showModal();
+
+  const current = () => {
+    const now = window.chatModule?.ratingAccountScope?.();
+    return dialog.open && dialog.isConnected && now?.owner === scope.owner && now?.authEpoch === scope.authEpoch
+      && document.body.dataset.accountId === scope.owner;
+  };
+  const status = dialog.querySelector('.skill-review-status');
+  const ratings = dialog.querySelector('.skill-review-ratings');
+  const policyPanel = dialog.querySelector('.skill-review-policy');
+  const form = dialog.querySelector('.skill-trial-form');
+  const revision = form.elements.revision;
+  const run = form.querySelector('[type="submit"]');
+  const history = dialog.querySelector('.skill-trial-history');
+  const stop = dialog.querySelector('.skill-trial-stop');
+  const reconcile = dialog.querySelector('.skill-trial-reconcile');
+  const result = dialog.querySelector('.skill-trial-result');
+  const base = `${API}/api/skills/${encodeURIComponent(id)}`;
+  let comparison;
+  let activeRun;
+  let pollTimer;
+  let submitted;
+  dialog.addEventListener('close', () => clearTimeout(pollTimer), {once: true});
+
+  const request = async (path, body) => {
+    if (!current()) throw new Error('Skill account changed');
+    const response = await fetch(base + path, {
+      credentials: 'same-origin', cache: 'no-store',
+      ...(body !== undefined && {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}),
+    });
+    const value = await response.json();
+    if (!current()) throw new Error('Skill account changed');
+    if (!response.ok) throw new Error(typeof value?.detail === 'string' ? value.detail : 'Skill evidence unavailable');
+    return value;
+  };
+  const date = value => new Date(value * 1000).toLocaleDateString();
+  const addText = (parent, text) => {
+    const line = document.createElement('p');
+    line.textContent = text;
+    parent.append(line);
+  };
+  const showFeedback = async () => {
+    comparison = await request('/revision-feedback');
+    ratings.replaceChildren();
+    const selected = revision.value;
+    revision.replaceChildren();
+    for (const [index, row] of comparison.revisions.entries()) {
+      const c = row.counts;
+      const period = row.sample_size ? ` · ${date(row.first_at)} to ${date(row.last_at)}` : '';
+      addText(ratings, `Revision ${row.revision} (${row.content_hash.slice(0, 8)}): ${c.success} successes, ${c.failure} failures, ${c.correction} corrections, ${c.mismatch} mismatches, ${c.inconclusive} inconclusive · ${row.sample_size} rated uses (${row.graded} graded)${period}`);
+      revision.add(new Option(`Revision ${row.revision} (${row.content_hash.slice(0, 8)})`, String(index)));
+      if (row.revision === (skill.published_revision || skill.revision) && row.content_hash === (skill.published_hash || skill.content_hash)) {
+        revision.value = String(index);
+      }
+    }
+    if (selected && comparison.revisions[selected]) revision.value = selected;
+    if (!comparison.revisions.length) addText(ratings, 'No immutable revisions available.');
+    const legacy = Object.entries(comparison.unattributed).map(([key, count]) => `${key} ${count}`).join(', ');
+    if (legacy) addText(ratings, `Legacy feedback without a verified observed revision · ${legacy}`);
+    const policy = comparison.policy;
+    policyPanel.replaceChildren();
+    if (!policy.revision) return;
+    addText(policyPanel, `Auto-pause for published revision ${policy.revision} uses ${policy.failure_threshold} failures in the latest ${policy.minimum_uses} explicitly graded real uses. Restoring starts a fresh window.`);
+    if (policy.paused) addText(policyPanel, `Paused after ${policy.paused.failures} failures in ${policy.paused.graded} graded uses.`);
+    const threshold = document.createElement('select');
+    threshold.setAttribute('aria-label', 'Auto-pause failure threshold');
+    for (let value = 8; value <= policy.minimum_uses; value++) {
+      threshold.add(new Option(`${value} failures in ${policy.minimum_uses} uses`, String(value)));
+    }
+    threshold.value = String(policy.failure_threshold);
+    const button = document.createElement('button');
+    button.textContent = policy.paused ? 'Restore revision' : policy.enabled ? 'Turn off auto-pause' : 'Enable auto-pause';
+    button.onclick = async () => {
+      button.disabled = true;
+      try {
+        await request('/pause-policy', {revision: policy.revision, content_hash: policy.content_hash,
+          action: policy.paused ? 'restore' : policy.enabled ? 'disable' : 'enroll', failure_threshold: Number(threshold.value)});
+        await showFeedback();
+      } catch (error) {
+        if (current()) status.textContent = error.message;
+      } finally { button.disabled = false; }
+    };
+    if (!policy.enabled) policyPanel.append(threshold);
+    policyPanel.append(button);
+  };
+  const renderTrial = row => {
+    const running = ['prepared', 'admitted', 'running'].includes(row.state);
+    run.disabled = running;
+    stop.hidden = !running;
+    reconcile.hidden = row.state !== 'unknown';
+    const lines = [
+      `Revision ${row.inputs.revision} · ${row.state}`,
+      row.reason,
+      row.state === 'unknown' && 'Enter the original example, checklist and fixture to check the existing dispatch.',
+      `Model route: ${row.actual_route?.model_route || row.inputs.model_route}`,
+      `Usage: ${row.usage?.inputTokens ?? 'unknown'} input tokens, ${row.usage?.outputTokens ?? 'unknown'} output tokens · cost unknown`,
+      '',
+      'Expected output',
+      ...row.inputs.checklist.map(item => `□ ${item}`),
+      row.output ? `
+Output
+${row.output}` : '',
+    ].filter(Boolean);
+    result.textContent = lines.join('\n');
+    clearTimeout(pollTimer);
+    if (running) pollTimer = setTimeout(() => void refreshTrial(row.run_id), 1500);
+  };
+  const refreshTrial = async ref => {
+    if (!current() || activeRun !== ref) return;
+    try {
+      const row = await request(`/trials/${encodeURIComponent(ref)}`);
+      if (activeRun === ref) renderTrial(row);
+    } catch (error) {
+      if (current() && activeRun === ref) status.textContent = error.message;
+    }
+  };
+  const loadTrials = async (preferred = null) => {
+    const {trials} = await request('/trials');
+    history.replaceChildren(new Option('Select trial', ''));
+    for (const row of trials) {
+      history.add(new Option(`Revision ${row.inputs.revision} · ${date(row.created_at)} · ${row.state}`, row.run_id));
+    }
+    if (preferred) history.value = preferred;
+    if (preferred && history.value) {
+      activeRun = preferred;
+      renderTrial(trials.find(row => row.run_id === preferred));
+    }
+  };
+  history.onchange = () => {
+    clearTimeout(pollTimer);
+    activeRun = history.value;
+    if (activeRun) void refreshTrial(activeRun);
+    else {
+      result.textContent = '';
+      stop.hidden = true;
+      reconcile.hidden = true;
+      run.disabled = false;
+    }
+  };
+  const trialInput = () => {
+    const row = comparison?.revisions?.[revision.value];
+    return row && {revision: row.revision, content_hash: row.content_hash, example: form.elements.example.value,
+      checklist: form.elements.checklist.value.split('\n').map(line => line.trim()).filter(Boolean),
+      fixture_name: form.elements.fixtureName.value, fixture: form.elements.fixture.value};
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (!current() || run.disabled) return;
+    const input = trialInput();
+    if (!input) return;
+    const signature = JSON.stringify(input);
+    if (submitted?.signature !== signature) submitted = {signature, id: crypto.randomUUID()};
+    status.textContent = '';
+    run.disabled = true;
+    try {
+      const trial = await request('/trials', {...input, request_id: submitted.id});
+      submitted = null;
+      activeRun = trial.run_id;
+      renderTrial(trial);
+      await loadTrials(trial.run_id);
+    } catch (error) {
+      if (current()) {
+        status.textContent = error.message;
+        run.disabled = false;
+      }
+    }
+  };
+  stop.onclick = async () => {
+    const ref = activeRun;
+    stop.disabled = true;
+    try {
+      const row = await request(`/trials/${encodeURIComponent(ref)}/stop`, {});
+      if (activeRun === ref) renderTrial(row);
+    } catch (error) {
+      if (current()) status.textContent = error.message;
+    } finally { stop.disabled = false; }
+  };
+  reconcile.onclick = async () => {
+    const ref = activeRun;
+    if (!ref || !form.reportValidity()) return;
+    const input = trialInput();
+    if (!input) return;
+    reconcile.disabled = true;
+    status.textContent = '';
+    try {
+      const row = await request(`/trials/${encodeURIComponent(ref)}/reconcile`, {
+        ...input, request_id: crypto.randomUUID(),
+      });
+      if (activeRun === ref) renderTrial(row);
+    } catch (error) {
+      if (current()) status.textContent = error.message;
+    } finally { reconcile.disabled = false; }
+  };
+  try {
+    await Promise.all([showFeedback(), loadTrials()]);
+  } catch (error) {
+    if (current()) status.textContent = error.message;
+  }
 }
 
 async function _skillMetadataReview(skillID) {

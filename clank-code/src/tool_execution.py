@@ -1754,7 +1754,7 @@ async def _execute_tool_block_impl(
             )
 
             workspace = agent_cwd()
-            shell = find_bash() or (
+            shell = os.getenv("OPEN_CLANK_SHELL") or find_bash() or (
                 os.environ.get("ComSpec", "cmd.exe")
                 if os.name == "nt"
                 else "/bin/bash"
@@ -1781,6 +1781,7 @@ async def _execute_tool_block_impl(
                     cwd=workspace,
                     containment=containment,
                     network=network_mode,
+                    shell=shell,
                 )
                 history_context = None
                 run_id = _authenticated_run_id(session_id)
@@ -1822,13 +1823,8 @@ async def _execute_tool_block_impl(
             desc = f"bash (background): {short}"
             result = {
                 "output": (
-                    f"Started background job `{rec['id']}`. It is running detached; "
-                    f"do NOT wait for it or poll it. You will be automatically re-invoked "
-                    f"with its full output when it finishes. Continue with other work, or "
-                    f"end your turn now and resume when the result arrives. If the user "
-                    f"later asks to check progress or stop it, call the manage_bg_jobs "
-                    f"tool yourself (output or kill); do not tell them to run a tool "
-                    f"command, and do not surface raw tool syntax in your reply."
+                    f"Started detached background job `{rec['id']}`. End the turn without polling. "
+                    f"On request, use the job reference to check progress, read output or stop the job."
                 ),
                 "exit_code": 0,
                 "bg_job_id": rec["id"],
@@ -1895,7 +1891,10 @@ async def _execute_tool_block_impl(
     elif tool == "manage_bg_jobs":
         # Inspect/kill detached `bash` jobs; needs session_id to scope to chat.
         desc = f"manage_bg_jobs: {content.split(chr(10))[0][:80]}"
-        result = await _direct_fallback(tool, content, session_id=session_id, owner=owner) \
+        result = await _direct_fallback(
+            tool, content, progress_cb=progress_cb, session_id=session_id, owner=owner,
+            authority_workspace_id=authority_workspace_id, run_id=root_operation_id,
+        ) \
             or {"error": "manage_bg_jobs: execution failed", "exit_code": 1}
     elif tool in ("create_document", "update_document", "edit_document",
                   "suggest_document", "manage_documents"):

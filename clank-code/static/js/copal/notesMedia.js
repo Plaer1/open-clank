@@ -1,3 +1,4 @@
+import { uiMessage as t } from '../util/uiMessage.js';
 import { styledConfirm, styledPrompt } from '../dialogPrimitives.js';
 import { filesFacadeClient } from '../filesFacadeClient.js';
 import { captureFeedbackScope } from '../editor/feedbackScope.js';
@@ -32,8 +33,8 @@ export function disposeMediaLeaf(cache) {
 
 export function createNotesMedia({
   h, state, context, currentScope, bufferScope, activeLeaf, pickerScope, capturePickerOrigin, pickerOriginCurrent, registerReadingContextMenu,
-  recoverBlankLeaf, imageRecoveryInScope, commandButton, openSavedImage, showImageMountRecovery,
-  saveImageToChosenHost, sendImageRegionFeedback, disposeRawEditor, sourceEditBuffer, sourceValue, bindDeliverableContext,
+  recoverBlankLeaf, imageRecoveryInScope, commandButton, openSavedImage, showImageMountRecovery, closeImage,
+  chooseWritableHostFolder, disposeRawEditor, sourceEditBuffer, sourceValue, bindDeliverableContext,
   applyDocumentTransaction, updateSourceLeaf, updateLeafStatus, persist, render,
 }) {
   function renderMediaLeaf(cache, leaf, doc, current) {
@@ -228,7 +229,8 @@ export function createNotesMedia({
     }
     if (doc.kind === 'image-session') {
       const image = current.noteImages?.get(doc.id);
-      cache.header.replaceChildren(h('strong', {text:doc.name || 'Image'}));
+      cache.root.classList.add('orb-image-leaf');
+      cache.header.hidden = true;
       if (!image || !leaf.image?.viewId) {
         if (!image && leaf.image?.recovery?.sourceKey == null && leaf.image?.recovery?.draftId && !cache.blankRecoveryStarted) { cache.blankRecoveryStarted=true; cache.body.textContent='Checking image draft…'; void recoverBlankLeaf(current,leaf,cache).catch(error=>{if (current.noteLeafViews?.get(leaf.id)===cache) cache.body.textContent=error.message || 'Blank image recovery is unavailable.';}); }
         else if (!cache.blankRecoveryStarted) {
@@ -261,6 +263,7 @@ export function createNotesMedia({
       if (!imageView) { imageView={id:viewId,leafId:leaf.id,runtime:null,lifetime:null,mounting:false,mountAttempt:0,mountBlocked:false}; image.views.set(viewId,imageView); }
       if (imageView.leafId !== leaf.id) { cache.body.textContent='Image view identity conflict.'; return cache.root; }
       cache.imageId=doc.id; cache.imageViewId=viewId;
+      cache.photoActions ||= h('div', { class:'copal-popover-menu orb-photo-actions' });
       if (imageView.runtime && !imageView.mounting && !imageView.runtime.isEditorOpen()) { imageView.lifetime?.dispose(); imageView.lifetime=null; imageView.runtime=null; }
       if (imageView.mountBlocked && !imageView.mounting) showImageMountRecovery(current,image,imageView,cache,leaf.id);
       if (!imageView.runtime && !imageView.mounting && !imageView.mountBlocked) {
@@ -273,19 +276,40 @@ export function createNotesMedia({
         (async()=>{ try {
           if (image.initialLoad) await image.initialLoad;
           if (!currentView()) return;
-          const [{createImageRuntime},{default:modalManager}]=await Promise.all([import('../imps.js'),import('../modalManager.js')]);
+          const {createImageRuntime}=await import('../editor/photoCraft.js');
           if (image.initialLoad) await image.initialLoad;
           if (!currentView()) return;
           if (!authority.validateScope(session.captureTarget())) throw new Error('Image authority changed');
-          const retained=Boolean(session.getSceneAuthority());
+          const retained=Boolean(session.getPersistenceController()?.opened);
           view.lifetime=createEditorLifetime();
           const persistence=session.getPersistenceController()?.adapter || createImagePersistence({session,authority,filesClient:filesFacadeClient});
           const visible = () => root.isConnected && authority.isActive() && owner.window.visible && !owner.window.body.hidden
             && groupForLeaf(owner.noteWorkspace,leaf.id)?.activeLeafId === leaf.id;
           root.replaceChildren();
-          view.runtime=createImageRuntime({session,root,lifetime:view.lifetime,authority,persistence,modalManager,viewId,hostOriginal:image.hostOriginal,requestHostSave:()=>saveImageToChosenHost(owner,image),
-            onContextFeedback:(region, chat, isCurrent) => sendImageRegionFeedback(region, chat, () => currentView() && visible() && isCurrent()),
-          });
+          const status=(message,error=false)=>{ if (currentView()) owner.window?.setStatus(message,error); };
+          const saveExport=async file=>{
+            const valid=()=>currentView() && visible() && authority.validateScope(session.captureTarget());
+            const folder=await chooseWritableHostFolder(owner,valid,t('Image editor'));
+            if (!folder || !valid()) return;
+            const chosen=await styledPrompt(t('Save as copy'),{defaultValue:file.name,maxLength:200});
+            if (chosen==null || !valid()) return;
+            const ext=file.name.slice(file.name.lastIndexOf('.'));
+            const name=chosen.trim()+(chosen.trim().toLowerCase().endsWith(ext.toLowerCase()) ? '' : ext);
+            if (name.length>200 || name===ext || /[\/\\\x00-\x1f]/.test(name)) throw Error(t('Enter a file name.'));
+            const operationId=crypto.randomUUID();
+            const receipt=await filesFacadeClient.importFile(file,{operationId,itemId:operationId,
+              generation:folder.generation,destinationRef:folder.ref,name,collision:'fail'});
+            if (!valid()) return;
+            const result=receipt?.items?.find(item=>item.item_id===operationId);
+            if (result?.outcome==='conflict') throw Error(t('That file already exists. Choose another name.'));
+            if (receipt?.state!=='complete' || !['committed','unchanged'].includes(result?.outcome) || !result.resource_ref) {
+              throw Error(t('Check the destination before retrying. The copy could not be confirmed.'));
+            }
+            status(t('Saved')+' · '+name);
+          };
+          view.runtime=createImageRuntime({session,root,lifetime:view.lifetime,authority,persistence,windowRoot:owner.window.content || owner.window.root,
+            viewId,hostOriginal:image.hostOriginal,actions:cache.photoActions,saveExport,status,
+            close:()=>currentView() && visible() && !leaf.pinned && closeImage(leaf)});
           root.style.visibility='hidden';
           view.runtime.setVisible(visible());
           const runtime=view.runtime, attachmentSource=image.initialAttachment;
@@ -309,6 +333,7 @@ export function createNotesMedia({
           if (!currentView()) { view.runtime?.retireView?.(); return; }
           root.style.visibility='';
           view.runtime.setSharedCommands(Boolean(current.noteWorkbenchMenu));
+          if (view.runtime.isPhotoCraft && activeLeaf(owner.noteWorkspace)?.id === leaf.id) current.noteWorkbenchMenu?.setContextualMenus?.('document');
           view.runtime.setFocused(activeLeaf(owner.noteWorkspace)?.id === leaf.id);
           view.runtime.setVisible(visible());
           cache.status.hidden=true;

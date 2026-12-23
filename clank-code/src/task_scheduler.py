@@ -387,12 +387,14 @@ def _resolve_task_timezone(db, task) -> str | None:
     return None
 
 
+# Keep past runs available without offering or dispatching these actions.
+RETIRED_ACTIONS = frozenset({"theme_emoji_refresh", "tidy_sessions"})
+
 # Built-in "housekeeping" tasks seeded for every owner, keyed by action.
 # These are the canonical defaults — used both to seed and to revert a
 # built-in task the user has altered. schedule "daily" uses scheduled_time;
 # "cron" uses cron_expression.
 HOUSEKEEPING_DEFAULTS = {
-    "tidy_sessions":        {"name": "Chat Sessions Tidy",       "trigger_type": "event", "trigger_event": "session_created", "trigger_count": 5, "schedule": None, "scheduled_time": None, "cron_expression": None, "legacy_names": ["Tidy Chat Sessions"]},
     "consolidate_memory":   {"name": "Memory Tidy",              "trigger_type": "event", "trigger_event": "memory_added", "trigger_count": 5, "schedule": None, "scheduled_time": None, "cron_expression": None, "legacy_names": ["Tidy Memory"]},
     "tidy_research":        {"name": "Research Tidy",            "trigger_type": "event", "trigger_event": "research_completed", "trigger_count": 5, "schedule": None, "scheduled_time": None, "cron_expression": None, "legacy_names": ["Tidy Research"]},
     "summarize_emails":     {"name": "Email (Summary)",          "schedule": "cron",  "scheduled_time": None,    "cron_expression": "0 */2 * * *", "ship_paused": True, "legacy_names": ["Tidy Email (Summary)"]},
@@ -658,6 +660,8 @@ class TaskScheduler:
         # tasks could be double-dispatched.
         self._executing_lock = asyncio.Lock()
         self._pending_notifications = []  # completed task notifications
+        from src.openclank.notice_store import NoticeStore
+        self.notice_store = NoticeStore()
         self._task_defer_counts = {}
         # Strict serial execution — exactly one task runs at a time. Anything
         # else (manual trigger, scheduled dispatch, task chain) waits behind
@@ -999,6 +1003,10 @@ class TaskScheduler:
             expected_inventory,
         ):
             raise RuntimeError("scheduler runtime purge inventory changed")
+        # Account deletion calls this idempotent step with the immutable
+        # subject embedded in its fenced tombstone owner.
+        if normalized.startswith("deleted:") and self.notice_store.path.exists():
+            self.notice_store.purge(owner.strip().split(":", 1)[1])
         self._pending_notifications[:] = [
             item
             for item in self._pending_notifications
@@ -1665,7 +1673,7 @@ class TaskScheduler:
                     TaskRun.status.in_(("running", "queued"))
                 ).all()
                 retired = db.query(ScheduledTask).filter(
-                    ScheduledTask.action == "theme_emoji_refresh", ScheduledTask.status == "active"
+                    ScheduledTask.action.in_(RETIRED_ACTIONS), ScheduledTask.status == "active"
                 ).all()
                 for task in retired:
                     task.status, task.next_run = "paused", None
@@ -1797,6 +1805,7 @@ class TaskScheduler:
 
         self._running = True
         self._task = asyncio.create_task(self._loop())
+        self._notice_task = asyncio.create_task(self._notice_loop())
         # Internal background scanner that isn't a user-facing "task" — pure
         # infra (no LLM), shouldn't clutter the Tasks UI, fires on its own
         # cadence inside the scheduler process.
@@ -1842,7 +1851,7 @@ class TaskScheduler:
                 await self._task
             except asyncio.CancelledError:
                 pass
-        for attr in ("_note_pings_task", "_event_pings_task"):
+        for attr in ("_note_pings_task", "_event_pings_task", "_notice_task"):
             t = getattr(self, attr, None)
             if t:
                 t.cancel()
@@ -1854,6 +1863,19 @@ class TaskScheduler:
         if handles:
             await asyncio.gather(*handles, return_exceptions=True)
         logger.info("Task scheduler stopped")
+
+    async def _notice_loop(self):
+        """Keep deterministic observations independent of scheduled execution."""
+        from src.openclank.change_notices import tick_notices
+
+        while self._running:
+            await asyncio.sleep(10)
+            try:
+                state = getattr(self._session_manager, 'lifecycle_context', None)
+                if state is not None and self.notice_store.path.exists():
+                    await tick_notices(self.notice_store, state, owner_fenced=self._owner_lifecycle_fenced)
+            except Exception:
+                logger.exception("Scheduled notice observation failed")
 
     async def _note_pings_loop(self):
         """Built-in note-due scanner — ticks every 60s inside the scheduler.
@@ -3020,14 +3042,15 @@ class TaskScheduler:
             task = db.query(ScheduledTask).filter(ScheduledTask.id == task_id).first()
             if selected_run and not db.query(TaskRun.id).filter_by(id=run_id, task_id=task_id, status='queued').first():
                 return
-            if not task or task.status != "active":
+            if not task or task.status != "active" or task.action in RETIRED_ACTIONS:
                 # Task was paused/deleted while queued — record that outcome
                 # so the run row doesn't sit as "queued" forever.
                 stale = db.query(TaskRun).filter(TaskRun.id == run_id).first()
                 if stale and stale.status == "queued":
                     stale.status = "skipped"
                     stale.finished_at = _utcnow()
-                    stale.error = f"Task no longer active (status={task.status if task else 'deleted'})"
+                    stale.error = ("Task retired" if task and task.action in RETIRED_ACTIONS else
+                                   f"Task no longer active (status={task.status if task else 'deleted'})")
                     db.commit()
                 return
 
@@ -3530,7 +3553,6 @@ class TaskScheduler:
         "email_auto_translate",
         "extract_email_events",
         "classify_events",
-        "tidy_sessions",
         "consolidate_memory",
         "tidy_research",
         "test_skills",
@@ -5381,6 +5403,7 @@ class TaskScheduler:
             return
         from core.database import SessionLocal, CrewMember, ScheduledTask
         from core.database import Session as DbSession
+        from src.default_persona import factory_default, get_default_persona, inherits_legacy_assistant_voice
 
         db = SessionLocal()
         try:
@@ -5389,7 +5412,14 @@ class TaskScheduler:
                 CrewMember.is_default_assistant == True,  # noqa: E712
             ).first()
             if existing:
-                return  # already seeded
+                if inherits_legacy_assistant_voice(existing):
+                    factory = factory_default()
+                    db.query(CrewMember).filter_by(
+                        id=existing.id, owner=owner, is_default_assistant=True,
+                        name=existing.name, personality=existing.personality,
+                    ).update({"name": factory["name"], "personality": factory["system_prompt"]})
+                    db.commit()
+                return
 
             # Resolve a default model/endpoint from any existing session so the
             # assistant has something to call. The user can change this later.
@@ -5400,16 +5430,9 @@ class TaskScheduler:
             # ASSISTANT_TASK_FRAMING and are appended at run time by
             # _compose_assistant_prompt(), never stored on the row.
             try:
-                from src.default_persona import get_default_persona
-                _persona = get_default_persona(owner)
-                default_personality = _persona["system_prompt"]
-                assistant_name = _persona["name"]
+                persona = get_default_persona(owner)
             except Exception:
-                default_personality = (
-                    "You are a helpful, balanced assistant. Match your "
-                    "response style to the user's needs."
-                )
-                assistant_name = "Open Clank"
+                persona = factory_default()
 
             # Create the singleton session first (CrewMember.session_id links to it).
             session_id = await self._mint_session_id()
@@ -5434,10 +5457,10 @@ class TaskScheduler:
             assistant = CrewMember(
                 id=crew_id,
                 owner=owner,
-                name=assistant_name,
+                name=persona["name"],
                 avatar=None,
                 user_name=None,
-                personality=default_personality,
+                personality=persona["system_prompt"],
                 model=model,
                 endpoint_url=endpoint_url,
                 endpoint_id=endpoint_id,

@@ -5,10 +5,12 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
 import re
 import secrets
 from dataclasses import dataclass, field, replace
 from typing import Awaitable, Callable
+from urllib.parse import urlsplit
 
 from src.openclank import native_desktop_worker as desktop
 
@@ -55,6 +57,8 @@ class _ToolReceipt:
     desktop_digest: str | None = None
     desktop_approval: object = None
     desktop_epoch: int | None = None
+    desktop_needs: tuple = ()
+    desktop_decision: str | None = None
     question_id: str | None = None
     question_answered: bool | None = None
     optional_question: bool = False
@@ -67,6 +71,8 @@ class _ToolReceipt:
     invocation: asyncio.Task | None = None
     workflow_result: dict | None = None
     file_history: dict | None = None
+    display_result: tuple[int | None, str] | None = None
+    skill_use: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -183,8 +189,14 @@ class NativeO08Turn:
         self.identity = dict(sessionID=session_id, rootOperationID=root, actorID="main",
                              executionRevision=revision, innerTurnID=root)
         self.optional_question_changed = asyncio.Event() if "question" in known_tools else None
-        self.workflow_changed = asyncio.Event() if {"workflow_artifact", "write_file", "edit_file"}.intersection(self._host_tools) else None
+        self.workflow_changed = asyncio.Event() if known_tools or self._mcp_tools or self._host_tools else None
         self.workflow_results = []
+        self.review_changed = asyncio.Event()
+        self.review_messages = []
+        self._review_owner = ""
+        self._review_interactive = False
+        self._review_callback = None
+        self._delegation_reviewing = set()
         self._retired = False
         self._desktop_worker = None
         self._detached = False
@@ -194,6 +206,13 @@ class NativeO08Turn:
         self._parent = None
         self._workflow_task = None
         self._workflow_assignment = None
+        self._planned = None
+        self._planned_record = None
+        self._planned_binding = self._host_tools.get("workflow_artifact")
+        self._planned_start = None
+        if not _child and self._planned_binding is not None:
+            from src.openclank.workflow_delegation import snapshot
+            self._planned_start = snapshot(self._planned_binding)
         self._workflow_snapshot = None
         self._workflow_snapshot_delivered = False
         self._checkpoint = None
@@ -210,6 +229,46 @@ class NativeO08Turn:
         if registry_revision is not None and (type(registry_revision) is not str or not _SHA256.fullmatch(registry_revision)):
             raise ValueError("Native O08 registry revision is invalid")
         self.registry_revision = registry_revision
+
+    def bind_review(self, owner, interactive, callback):
+        self._review_owner = owner
+        self._review_interactive = interactive
+        self._review_callback = callback
+
+    def _emit_review(self, payload):
+        if len(self.review_messages) >= 128:
+            raise ValueError("Native review queue is full")
+        self.review_messages.append(payload)
+        self.review_changed.set()
+
+    def _host_review_decision(self, category):
+        from src.permission_mode import evaluate_review
+
+        return evaluate_review(self._review_owner, category, legacy_prompt=False, reusable_scope=False,
+            fail_on_interaction=not self._review_interactive or self._detached)
+
+    async def _review_host(self, category, detail, current, review=None):
+        if not await current():
+            return None
+        if not self._review_owner:
+            return "allow"
+        review = review or self._host_review_decision(category)
+        if review.action == "allow":
+            return "allow"
+        if review.action == "deny" or self._review_callback is None:
+            return None
+        root = self
+        while root._parent is not None:
+            root = root._parent
+        try:
+            approved = await self._review_callback(category, {
+                **detail, "review_reason": review.reason, "review_code": review.code,
+            }, current, root._emit_review)
+        except (ValueError, RuntimeError, OSError):
+            return None
+        if approved and await current() and self._host_review_decision(category).action != "deny":
+            return "approved"
+        return None
 
     @staticmethod
     def _actor_key(identity):
@@ -247,12 +306,19 @@ class NativeO08Turn:
                 or not await self._permitted("actor") or receipt.delegated or receipt.status is not None
                 or child_key[:3] in self._actor_keys or len(self._actor_keys) >= 64):
             return None
-        if "slice_path" in operation:
+        path = operation.get("slice_path")
+        if self._planned:
+            from src.openclank.workflow_delegation import AdmissionError
+            if path is not None and path != self._planned["path"]:
+                raise AdmissionError("Nested worker cannot replace the approved slice")
+            if self._planned_record is None:
+                raise AdmissionError("Parent workflow assignment is unavailable")
+            path = self._planned["path"]
+        if path is not None:
             from src.openclank.transcript_projection import get_mimo_state
 
-            path = operation["slice_path"]
             match = re.fullmatch(r"\.clanker/futures/([a-z0-9-]{1,60})/([a-z0-9-]{1,60})\.md", path) if isinstance(path, str) else None
-            binding = self._host_tools.get("workflow_artifact")
+            binding = self._planned_binding
             if not match or not binding or not await binding.current():
                 return None
             plan = get_mimo_state(binding.chat, owner=binding.owner).get("plan_state") or {}
@@ -262,10 +328,46 @@ class NativeO08Turn:
                     or association.get("workspace_id") != binding.workspace_id or member.get("relative_path") != path):
                 return None
         task_id = operation.get("task_id")
+        if self._planned and task_id is not None:
+            from src.openclank.workflow_delegation import AdmissionError
+            raise AdmissionError("Nested worker inherits the existing workflow task assignment")
         progress = ("workflow_artifact" in allowed_tools and type(task_id) is str
                     and len(task_id) <= 64 and re.fullmatch(r"T[0-9]+(?:\.[0-9]+)*", task_id))
         if "workflow_artifact" in allowed_tools and not progress:
             return None
+        planned_scope = await self._child_planned_scope(path, child_identity)
+        if planned_scope and not self._planned and not progress:
+            from src.openclank.workflow_delegation import AdmissionError
+            raise AdmissionError("Approved workflow slice requires an assigned native task")
+        call_id = parent_call["toolCallID"]
+
+        async def can_delegate():
+            return (self._calls.get(call_id) is receipt and not receipt.delegated and receipt.status is None
+                    and child_key[:3] not in self._actor_keys and len(self._actor_keys) < 64
+                    and await self._permitted("actor"))
+
+        if call_id in self._delegation_reviewing:
+            return None
+        self._delegation_reviewing.add(call_id)
+        try:
+            if not await self._review_host("delegation", {
+                "tool": "actor", "action": operation["action"], "binding": receipt.arguments_sha256,
+                "actor": child_identity["actorID"], "tools": sorted(allowed_tools),
+            }, can_delegate):
+                return None
+        finally:
+            self._delegation_reviewing.discard(call_id)
+        reservation = None
+        if planned_scope:
+            from src.openclank.workflow_delegation import reservation as reserve
+            if planned_scope != await self._child_planned_scope(path, child_identity) or not await can_delegate():
+                return None
+            try:
+                reservation = reserve(binding, identity=child_identity, receipt=receipt, approved=planned_scope,
+                                      start=self._planned_start, current=self._current)
+            except RuntimeError as exc:
+                from src.openclank.workflow_delegation import AdmissionError
+                raise AdmissionError("Planned workflow reservation unavailable") from exc
         # Reissue each selected binding against the same owner/workspace/connector revision.
         # Child receipts and invocation tasks belong to the child turn itself.
         def child_bindings(bindings):
@@ -290,7 +392,12 @@ class NativeO08Turn:
                               tool_limit=self._tool_limit, known_tools=allowed_tools & self._known_tools,
                               host_tools=child_bindings(self._host_tools), mcp_tools=child_bindings(self._mcp_tools), cron=self._cron, _child=True)
         child.identity = dict(child_identity)
+        child.bind_review(self._review_owner, self._review_interactive, self._review_callback)
         child._workflow_task = task_id if progress else None
+        if planned_scope:
+            child._planned = {"path": path, "scope": planned_scope, "reservation": reservation}
+            child._planned_binding = binding
+            child._planned_start = self._planned_start
         if self.registry_revision is not None or self._catalog_policy is not None:
             child._catalog_policy = self._catalog_policy or self._resolve_policy
         self._actor_keys.add(child_key[:3])
@@ -300,6 +407,64 @@ class NativeO08Turn:
         self._children[child_key] = child
         receipt.delegated = True
         return child
+
+    async def _child_planned_scope(self, path, identity):
+        from src.openclank.workflow_delegation import AdmissionError, previous_assignment
+        from src.openclank.workflow_checks import requirements
+        from src.openclank.transcript_projection import get_mimo_state
+
+        binding = self._planned_binding
+        if binding is None or not await binding.current():
+            if self._planned:
+                raise AdmissionError("Parent workflow assignment is unavailable")
+            return None
+        try:
+            prior = previous_assignment(binding, identity["actorID"], identity["sessionID"])
+            if path is None and prior:
+                raise AdmissionError("Resume requires the previous approved slice")
+            plan = get_mimo_state(binding.chat, owner=binding.owner).get("plan_state") or {} if path else {}
+            planned = await binding.workflow.planned_scope(path, self._current) if requirements(plan) else None
+            scope = planned[1] if planned else None
+            if self._planned and scope != self._planned["scope"]:
+                raise AdmissionError("Approved plan changed")
+            if prior and (scope is None or prior["planRevision"] != scope["planRevision"]
+                          or prior["planDigest"] != scope["planDigest"] or not path.endswith("/" + prior["slice"] + ".md")):
+                raise AdmissionError("Previous assignment is stale")
+            return scope
+        except AdmissionError:
+            raise
+        except (AttributeError, KeyError, OSError, RuntimeError, ValueError) as exc:
+            raise AdmissionError("Approved workflow assignment unavailable") from exc
+
+    async def start_planned_assignment(self, task_ref):
+        from src.openclank.workflow_checks import assignment, remember_assignment
+        from src.openclank.workflow_delegation import AdmissionError, confirm
+
+        binding = self._planned_binding
+        planned = self._planned
+        if planned is None or binding is None or not self._current() or self._planned_record is not None:
+            raise AdmissionError("Planned dispatch is unavailable")
+        plan_scope = await binding.workflow.planned_scope(planned["path"], self._current)
+        if plan_scope is None or plan_scope[1] != planned["scope"]:
+            raise AdmissionError("Approved plan changed")
+        plan, scope = plan_scope
+        inherited = self._parent._planned_record if self._parent else None
+        if inherited:
+            if (plan.get("workflow_assignments") or {}).get(inherited["slice"]) != inherited:
+                raise AdmissionError("Parent workflow assignment changed")
+            record = inherited
+        else:
+            if not isinstance(task_ref, dict) or task_ref.get("taskID") != self._workflow_task:
+                raise AdmissionError("Assigned native task unavailable")
+            record = assignment(plan, account=binding.account, workspace=binding.workspace_id,
+                                chat=binding.chat, slice_path=planned["path"], source=self.identity, task_ref=task_ref)
+            remember_assignment(owner=binding.owner, record=record, current=self._current)
+            self._workflow_assignment = task_ref["assignmentEventID"]
+        if planned["reservation"]:
+            operation, _ = planned["reservation"]
+            confirm(binding, identity=self.identity, operation=operation, approved=scope, current=self._current)
+        self._planned_record = record
+        return {key: record[key] for key in ("version", "planRevision", "slice", "objective", "criteria", "checks", "digest")}
 
     async def workflow_snapshot(self, raw):
         from src.openclank.driver_credential_callback import MAX_WORKFLOW_SNAPSHOT_BYTES
@@ -508,6 +673,16 @@ class NativeO08Turn:
         receipt.question_answered = answered
         return True
 
+    def release_invalid_answer(self, event):
+        """Reopen only the unsettled question the driver explicitly declined."""
+        receipt = self._calls.get(event.get("tool_call_id"))
+        if (receipt is not None and receipt.tool == "question" and receipt.status is None
+                and receipt.question_id is not None and receipt.question_id == event.get("question_id")
+                and receipt.receipt_id == event.get("receipt_id")
+                and receipt.arguments_sha256 == event.get("arguments_sha256")
+                and receipt.question_answered is not None):
+            receipt.question_answered = None
+
     def desktop_receipt(self, event):
         receipt = self._calls.get(event.get("tool_call_id"))
         if (receipt and self._current() and receipt.tool in desktop.CONFIRMED
@@ -610,6 +785,12 @@ class NativeO08Turn:
                 return False
         return True
 
+    def capture_installed_skill_observation(self, call_id, receipt_id, observation):
+        receipt = self._calls.get(call_id)
+        if (self._parent is None and self._current() and receipt is not None and receipt.tool == "skill"
+                and receipt.receipt_id == receipt_id and receipt.status is None and receipt.skill_use is None):
+            receipt.skill_use = observation
+
     async def installed_skill_current(self, call_id, receipt_id, *, load=False):
         if type(call_id) is not str or type(receipt_id) is not str:
             return False
@@ -656,7 +837,15 @@ class NativeO08Turn:
             fresh = await self._resolve_policy(tool)
         except (ValueError, RuntimeError, OSError):
             return False
-        return self._permits(fresh, tool) and (binding is None or await binding.current()) and self._current()
+        return (self._permits(fresh, tool) and (binding is None or await binding.current()) and self._current()
+                and self._desktop_review_current(tool))
+
+    def _desktop_review_current(self, tool):
+        from src.permission_mode import DESKTOP_REVIEW_CATEGORIES, evaluate_review
+
+        category = DESKTOP_REVIEW_CATEGORIES.get(tool)
+        return (not category or not self._review_owner
+                or evaluate_review(self._review_owner, category, legacy_prompt=False).action != "deny")
 
     async def _invocation_result(self, receipt, output):
         if output is None or not await self._permitted(receipt.tool):
@@ -680,6 +869,9 @@ class NativeO08Turn:
 
             if not receipt.result_current():
                 return {"accepted": False}
+            from src.openclank.native_tool_presentation import describe_native_host_result
+
+            receipt.display_result = describe_native_host_result(receipt.tool, output)
         receipt.invoked_output_sha256 = hashlib.sha256(output.encode()).hexdigest()
         if images:
             canonical = json.dumps([[image["mime"], image["data"]] for image in images], separators=(",", ":"))
@@ -768,13 +960,19 @@ class NativeO08Turn:
                     args = json.loads(data, object_pairs_hook=_unique)
                     inspect = tool == "inspect_desktop"
                     call = protocol.parse_inspect(args) if inspect else protocol.parse_call(args)
+                    if not inspect and not protocol.REGISTRY.claim_sequence_step(owner, self.identity["innerTurnID"], call):
+                        return denied
                     receipt.desktop_summary = protocol.inspect_summary(call) if inspect else protocol.approval_summary(call)
+                    receipt.desktop_needs = desktop.required_settings(tool, call)
                     receipt.desktop_digest = protocol.args_digest(args)
                     receipt.desktop_epoch = hoststate.STATE.epoch
                     receipt.desktop_approval = protocol.ApprovalRegistry(per_session=1)
                 except (ValueError, TypeError):
                     return denied
             self._calls[call_id] = receipt
+            if self._parent is None and kind == "host_tool" and self.workflow_changed is not None:
+                self.workflow_results.append({"type": "tool_start", "tool": tool, "id": call_id})
+                self.workflow_changed.set()
             return {"allowed": True, "receiptID": receipt_id}
         if method == "optional_question":
             arguments, question_id = payload["arguments"], payload["questionID"]
@@ -922,6 +1120,8 @@ class NativeO08Turn:
                 tool_source = {"message_id": message_id, "call_id": call_id,
                                "arguments_sha256": existing.arguments_sha256, "current": source_current,
                                "current_sync": source_current_sync, "retain_authority": retain_authority}
+                if self._review_owner and (self._detached or not self._review_interactive):
+                    tool_source["interaction_policy"] = "fail_on_interaction"
             existing.invoking = True
             if tool in desktop.TOOLS and tool in self._host_tools:
                 if binding.mode != "agent" or not binding.permission_name:
@@ -935,16 +1135,48 @@ class NativeO08Turn:
                         return (self._calls.get(call_id) is existing and existing.status is None
                                 and await self._permitted(tool))
 
-                    def consume(digest):
-                        from src.openclank.computer_control.hoststate import STATE
+                    from src.openclank.computer_control.hoststate import STATE
 
-                        allows = desktop.settings(binding.owner)
-                        enabled = allows["accessibility" if tool == "inspect_desktop" else "control"]
-                        return (enabled and desktop.authorized_owner(binding.owner, tool)
-                                and existing.desktop_epoch == STATE.epoch and digest == existing.desktop_digest
+                    needs = existing.desktop_needs
+                    def authorized():
+                        return (existing.desktop_epoch == STATE.epoch
+                                and desktop.authorized_owner(binding.owner, tool)
+                                and self._desktop_review_current(tool))
+
+                    async def pending():
+                        return (await live() and authorized() and self._review_interactive
+                                and not self._detached and self._review_owner == binding.owner)
+
+                    # Auto-mode engines may invoke directly without sending permission_request.
+                    # Ask through the host stream in that case, using the admitted arguments.
+                    if needs and existing.desktop_decision is None:
+                        if not authorized():
+                            return None
+                        if desktop.standing_consent(binding.owner, tool, needs):
+                            existing.desktop_decision = "setting"
+                        elif self._review_callback and await pending():
+                            root = self
+                            while root._parent is not None:
+                                root = root._parent
+                            accepted = await self._review_callback(binding.permission_name,
+                                {"tool": tool, "summary": existing.desktop_summary}, pending, root._emit_review)
+                            existing.desktop_decision = "once" if accepted and await pending() else "reject"
+                        if existing.desktop_decision in ("once", "setting"):
+                            existing.desktop_approval.grant(binding.owner, existing.receipt_id, existing.desktop_digest)
+
+                    if needs and existing.desktop_decision not in ("once", "setting"):
+                        return json.dumps({"exit_code": 1, "outcome": "approval_required",
+                                           "reason": "desktop_request_rejected" if existing.desktop_decision == "reject"
+                                           else "desktop_approval_unavailable"}), binding.current_owner
+
+                    def consume(digest):
+                        return (authorized() and digest == existing.desktop_digest
+                                and (existing.desktop_decision == "once"
+                                     or desktop.standing_consent(binding.owner, tool, needs))
                                 and existing.desktop_approval.consume(binding.owner, existing.receipt_id, digest))
 
-                    value = await self._desktop_worker.invoke(tool, arguments, live, consume, binding.desktop_opener)
+                    value = await self._desktop_worker.invoke(tool, arguments, live, consume, binding.desktop_opener,
+                        once=needs if existing.desktop_decision == "once" else ())
                     if value is None:
                         return None
                     output = json.dumps(value, ensure_ascii=False, allow_nan=False)
@@ -952,15 +1184,15 @@ class NativeO08Turn:
                         output = json.dumps({"exit_code": 1, "outcome": "result_too_large"})
                     return output, lambda: self._current() and binding.current_owner()
 
-                invocation = call_desktop()
+                invoke = call_desktop
             else:
                 def retain_workflow_authority(recheck, selector=None):
                     existing.result_recheck = recheck
                     existing.workflow_result = selector
 
-                invocation = binding.invoke(arguments, turn_current=self._current,
-                                            **({"identity": ({**self.identity, "toolCallID": call_id}
-                         if tool in {"update_plan", "workflow_artifact"} else self.identity)}
+                invoke = lambda: binding.invoke(arguments, turn_current=self._current,
+                    **({"identity": ({**self.identity, "toolCallID": call_id}
+                        if getattr(binding, "paired", None) is not None or tool in {"update_plan", "workflow_artifact", "manage_bg_jobs"} else self.identity)}
                                                if tool in self._host_tools else {}),
                                             **({"tool_source": tool_source} if tool_source is not None else {}),
                     **({"retain_authority": retain_workflow_authority} if tool == "workflow_artifact" else {}),
@@ -968,7 +1200,56 @@ class NativeO08Turn:
                     **({"checkpoint_source": checkpoint_source, "checkpoint_revision": checkpoint_revision,
                         "checkpoint_plan": checkpoint_plan} if checkpoint else {}),
                                             **({"qualify_gcf": True} if gcf_sources else {}))
-            if tool in self._host_tools and binding.permission_name:
+            from src.permission_mode import DESKTOP_REVIEW_CATEGORIES, HOST_REVIEW, host_review_category, sensitive_file_path
+
+            # Desktop consent flows through its mandatory exact receipt or the OS capture prompt.
+            category = host_review_category(tool, arguments) if self._review_owner and tool not in DESKTOP_REVIEW_CATEGORIES else None
+            if category:
+                path = ""
+                detail = {"tool": tool, "binding": existing.arguments_sha256,
+                          "actor": self.identity["actorID"]}
+                if category.startswith("file_"):
+                    value = arguments.get("path") or arguments.get("file_path") or arguments.get("directory") or ""
+                    if isinstance(value, str):
+                        path = os.path.realpath(os.path.join(getattr(binding, "workspace", None) or "", value))
+                        detail["source"] = path[:1024]
+                        if category == "file_read" and sensitive_file_path(path):
+                            category = "file_sensitive"
+                if category == "mcp_call":
+                    detail.update(server=binding.server_id, tool=binding.tool)
+                if category in {"network_read", "network_send"} and isinstance(arguments.get("url"), str):
+                    try:
+                        detail["destination"] = (urlsplit(arguments["url"]).hostname or "")[:253]
+                    except ValueError:
+                        pass
+
+                decision = self._host_review_decision(category)
+                if decision.action == "deny":
+                    return denied
+                if decision.action == "allow":
+                    category = None
+
+                async def reviewed(invoke):
+                    async def current():
+                        return (self._calls.get(call_id) is existing and existing.status is None
+                                and await self._permitted(tool))
+                    result = await self._review_host(category, detail, current, decision)
+                    if not result or not await current():
+                        return None
+                    if result == "allow":
+                        return await invoke()
+                    scope = (category, path)
+                    if category == "credential_change":
+                        scope = (category, self._review_owner, arguments.get("action"),
+                                 arguments.get("token_id"), arguments.get("name"))
+                    token = HOST_REVIEW.set(scope)
+                    try:
+                        return await invoke()
+                    finally:
+                        HOST_REVIEW.reset(token)
+
+            invocation = reviewed(invoke) if category else invoke()
+            if category or (tool in self._host_tools and binding.permission_name):
                 existing.invocation = asyncio.create_task(invocation)
                 existing.invocation.add_done_callback(lambda task: task.exception() if not task.cancelled() else None)
                 return {"accepted": True, "pending": True}
@@ -982,6 +1263,33 @@ class NativeO08Turn:
                 or not await self._permitted(tool) or existing.status is not None):
             return denied
         existing.output_sha256, existing.status = digest, status
+        # Show verified outcomes without carrying raw arguments, exceptions or tool output into chat.
+        if (self._parent is None and self.workflow_changed is not None
+                and not (status == "completed" and (tool == "question" or existing.skill_use is not None
+                         or existing.file_history or existing.workflow_result))):
+            exit_code = int(status == "rejected")
+            detail = ""
+            if status == "completed" and existing.display_result is not None:
+                exit_code, detail = existing.display_result
+            result = {"type": "tool_output", "tool": tool, "id": call_id,
+                      "status": "error" if exit_code else "completed", "exit_code": exit_code}
+            if status == "rejected":
+                reason = f"{tool} returned no result. Check its inputs and permissions."
+                if tool == "skill":
+                    reason = "The requested skill or reference was unavailable. Check the skill name and listed files."
+                elif tool == "question":
+                    reason = "No answer was provided. This does not grant permission."
+                result["output"] = reason + " The agent can continue."
+            elif detail:
+                result["output"] = detail
+            self.workflow_results.append(result)
+            self.workflow_changed.set()
+        if (status == "completed" and existing.skill_use is not None and self.workflow_changed is not None
+                and digest == existing.skill_use["bodySHA256"] and self._current()):
+            self.workflow_results.append({"type": "tool_output", "tool": tool, "id": call_id,
+                "status": "completed", "exit_code": 0,
+                "data": {"status": "completed", "rawOutput": {"metadata": {"skillUse": existing.skill_use}}}})
+            self.workflow_changed.set()
         if (status == "completed" and self._parent is None and existing.file_history and self.workflow_changed is not None
                 and self._current() and await self._result_authority_current(existing)):
             self.workflow_results.append({"type": "tool_output", "tool": tool, "id": call_id,

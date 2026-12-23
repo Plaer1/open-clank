@@ -193,6 +193,8 @@ async def test_native_dispatch_redeems_only_live_projection(managed_callbacks, m
         adapter_id=adapter, billing_lane="subscription" if subscription else "metered_api",
         kind="subscription" if subscription else "official", label="Fixture",
         normalized_url=None if lane == "token-plan-regional" else endpoint,
+        settings={"model_refresh_mode": "manual", "model_refresh_interval": None,
+                  "model_refresh_timeout": 30} if lane == "owned-api-host" else {},
     )
     account = store.create_account(
         owner=source_owner, connection_id=connection.id, account_id="fixture-key",

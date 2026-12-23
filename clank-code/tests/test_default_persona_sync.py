@@ -46,7 +46,7 @@ def manager(tmp_path, monkeypatch):
 
 def test_factory_default_when_never_edited(manager):
     record = get_default_persona("alice")
-    assert record["name"] == FACTORY_NAME == "Open Clank"
+    assert record["name"] == FACTORY_NAME == "clank"
     assert record["system_prompt"] == FACTORY_PROMPT
     assert record["is_factory"] is True
 
@@ -84,8 +84,10 @@ def test_assistant_edit_syncs_back_without_push_loop(manager):
 
 def test_reset_restores_factory_and_syncs(manager):
     set_default_persona("alice", name="Nyx", system_prompt="Speak in riddles.")
-    reset_default_persona("alice")
+    reset = reset_default_persona("alice")
     record = get_default_persona("alice")
+    assert record == reset and record["is_factory"] is True
+    assert default_persona._get_default_persona_with_origin("alice")[1] is not None
     assert record["name"] == FACTORY_NAME
     assert record["system_prompt"] == FACTORY_PROMPT
     assert manager._pushed[-1] == (
@@ -237,3 +239,76 @@ def test_review_rejects_stale_persona_and_preserves_saved_state(manager, monkeyp
     assert get_default_persona("alice", preset_manager=manager)["system_prompt"] == "Be direct."
     endpoint = next(r.endpoint for r in setup_preset_routes(manager).routes if r.path == "/api/presets")
     assert "default_personas" not in asyncio.run(endpoint())
+
+
+def test_upgrade_keeps_authored_legacy_persona_fields(manager):
+    legacy_name = default_persona.LEGACY_FACTORY_NAME
+    legacy_prompt = default_persona.LEGACY_FACTORY_PROMPT
+    defaults = {**manager.presets, "default_personas": {
+        "prompt-only": {"system_prompt": legacy_prompt},
+        "name-only": {"name": legacy_name},
+        "legacy-edited": {"name": legacy_name, "system_prompt": "Use examples."},
+        "explicit-original": {"name": legacy_name, "system_prompt": legacy_prompt},
+    }}
+    assert manager.save(defaults)
+    assert get_default_persona("prompt-only") == {
+        "name": FACTORY_NAME, "system_prompt": legacy_prompt, "is_factory": False,
+    }
+    assert get_default_persona("name-only") == {
+        "name": legacy_name, "system_prompt": FACTORY_PROMPT, "is_factory": False,
+    }
+    assert get_default_persona("legacy-edited")["system_prompt"] == "Use examples."
+    legacy_crew = SimpleNamespace(is_default_assistant=True, owner="new-owner",
+                                  name=legacy_name, personality=legacy_prompt)
+    assert default_persona.inherits_legacy_assistant_voice(legacy_crew)
+    legacy_crew.owner = "explicit-original"
+    assert not default_persona.inherits_legacy_assistant_voice(legacy_crew)
+    legacy_crew.owner = "new-owner"
+    legacy_crew.personality = "Edited before the persona record existed."
+    assert not default_persona.inherits_legacy_assistant_voice(legacy_crew)
+
+
+def test_custom_legacy_tuning_and_injects_are_preserved(manager):
+    legacy = {"name": "Custom", "system_prompt": default_persona.LEGACY_FACTORY_PROMPT,
+              "temperature": 0.3, "max_tokens": 2000, "inject_suffix": "Use citations."}
+    assert manager.save({**manager.presets, "custom": legacy})
+    assert manager.load()["custom"] == legacy
+
+
+def test_factory_research_and_reminder_voice(manager):
+    from src.deep_research import DeepResearcher
+    from src.reminder_personas import synthesis_system_prompt
+
+    researcher = DeepResearcher.__new__(DeepResearcher)
+    researcher.owner = "alice"
+    expected = f"You are clank. {FACTORY_PROMPT}"
+    assert researcher._persona_voice_message() == [{"role": "system", "content": expected}]
+    assert synthesis_system_prompt("", owner="alice").startswith(expected)
+
+
+def test_scheduler_upgrades_only_inherited_assistant_voice(manager, tmp_path, monkeypatch):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from core import database
+    from src.task_scheduler import TaskScheduler
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'crew.db'}")
+    database.Session.__table__.create(engine)
+    database.CrewMember.__table__.create(engine)
+    sessions = sessionmaker(bind=engine)
+    monkeypatch.setattr(database, "SessionLocal", sessions)
+    legacy_name = default_persona.LEGACY_FACTORY_NAME
+    legacy_prompt = default_persona.LEGACY_FACTORY_PROMPT
+    with sessions.begin() as db:
+        db.add(database.CrewMember(id="alice", name=legacy_name, owner="alice",
+                                   personality=legacy_prompt, is_default_assistant=True, greeting="Keep greeting"))
+        db.add(database.CrewMember(id="bob", name=legacy_name, owner="bob",
+                                   personality="Custom assistant instructions", is_default_assistant=True))
+    scheduler = SimpleNamespace(_skip_owner_maintenance=lambda _owner: False)
+    for owner in ("alice", "bob"):
+        asyncio.run(TaskScheduler.ensure_assistant_defaults(scheduler, owner))
+    with sessions() as db:
+        alice, bob = db.get(database.CrewMember, "alice"), db.get(database.CrewMember, "bob")
+        assert (alice.name, alice.personality, alice.greeting) == (FACTORY_NAME, FACTORY_PROMPT, "Keep greeting")
+        assert (bob.name, bob.personality) == (legacy_name, "Custom assistant instructions")

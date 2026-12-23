@@ -1,1 +1,0 @@
-Five counters remain and it is the other player's turn. Removing one or two is legal. Removing three is illegal. After a legal removal, if the pile is empty, the player who just moved wins.

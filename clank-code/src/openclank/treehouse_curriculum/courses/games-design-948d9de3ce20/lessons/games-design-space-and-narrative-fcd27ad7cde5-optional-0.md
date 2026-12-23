@@ -1,1 +1,0 @@
-Trace your route one passage at a time. For a locked branch, say what fact changes and what the player can do afterward. For instance, a guard can open a side door only after the game remembers a conversation.

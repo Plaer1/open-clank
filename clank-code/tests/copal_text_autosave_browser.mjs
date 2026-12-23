@@ -13,6 +13,7 @@ const docs = new Map([note('journal','Diary/Today.md'), note('ordinary','Outside
 const catalog = {accountId:'account-a', revision:1, configuredIds:['diary'], descriptors:{diary:{
   enabled:true, provider:'copal', source:{workspaceId:'default', corpus:'notes', root:['Diary']}}}};
 const writes = [];
+let stream, catalogReads = 0, bodyReads = 0;
 let hold = false, release = null;
 const page = '<html><body><script type="module">import Copal,{fixture} from "/static/js/copal.js"; window.Copal=Copal; window.fixture=fixture;</script></body></html>';
 const overrides = {'/static/js/copal.js':readFileSync('static/js/copal.js','utf8')+'\nexport const fixture={state,notesFeature,acceptJournalCatalog};'};
@@ -23,8 +24,12 @@ const request = async (req,res) => {
   if (path.endsWith('/status')) json({account_id:'account-a',storage_namespace:'user:a'});
   else if (path.endsWith('/copal_entry_visibility')) json({value:{}});
   else if (path.endsWith('/planning')) json({tracks:[],floatingTodos:[]});
-  else if (path.endsWith('/events')) {res.writeHead(200,{'content-type':'text/event-stream'});res.write(': test\n\n');}
-  else if (path.endsWith('/documents')) json({docs:[...docs.values()]});
+  else if (path.endsWith('/events')) {res.writeHead(200,{'content-type':'text/event-stream'});stream=res; res.write(': test\n\n');}
+  else if (path.endsWith('/documents')) {
+    catalogReads++;
+    if(req.url.includes('projection=metadata')) json({projection:'metadata',snapshot:'snap-'+catalogReads,docs:[docs.get('journal')]});
+    else json({docs:[...docs.values()]});
+  }
   else if (path.includes('/documents/') && docs.has(path.split('/').at(-1))) {
     const doc=docs.get(path.split('/').at(-1));
     if (req.method === 'PUT') {
@@ -33,9 +38,10 @@ const request = async (req,res) => {
       writes.push({id:doc.id,...payload});
       assert.equal(payload.base,doc.head);
       doc.text=payload.content; doc.head='head-'+writes.length; doc.resource.revision.value=doc.head;
+      stream?.write('event: document\ndata: '+JSON.stringify({doc,actionId:payload.actionId})+'\n\n');
       if (hold) await new Promise(resolve=>{release=resolve;});
       json({outcome:'committed',actionId:payload.actionId,doc});
-    } else json(doc);
+    } else { bodyReads++; json(doc); }
   } else json({});
   return true;
 };
@@ -52,6 +58,11 @@ await withCopalBrowser({page,overrides,request}, async ({evaluate,until,cdp})=>{
     await evaluate("[...document.querySelectorAll('.cm-content')].find(el=>el.offsetWidth).focus()");
     await cdp('Input.insertText',{text});
   };
+  const space = async () => {
+    for (const type of ['keyDown','keyUp']) {
+      await cdp('Input.dispatchKeyEvent',{type,key:' ',code:'Space',windowsVirtualKeyCode:32,...(type==='keyDown'?{text:' '}:{})});
+    }
+  };
   const saveShortcut = async () => {
     for (const type of ['keyDown','keyUp']) {
       await cdp('Input.dispatchKeyEvent',{type,key:'s',code:'KeyS',windowsVirtualKeyCode:83,modifiers:2});
@@ -62,6 +73,9 @@ await withCopalBrowser({page,overrides,request}, async ({evaluate,until,cdp})=>{
     assert.equal(writes.length,n);
   };
   await select('journal');
+  await evaluate(`fixture.notesFeature.showJournal({accountId:'account-a',workspace:'default',descriptor:${JSON.stringify({...catalog.descriptors.diary,id:'diary'})},catalogRevision:1})`);
+  await wait(300);
+  const initialReads = [catalogReads,bodyReads];
   // At this cadence the old 80ms layout write and 250ms recovery write
   // would each have serialized storage between successive keystrokes.
   await evaluate(`window.storageWrites=[];const put=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.includes('-layout')||k.includes('draft'))storageWrites.push(k);return put.call(this,k,v)}`);
@@ -70,17 +84,27 @@ await withCopalBrowser({page,overrides,request}, async ({evaluate,until,cdp})=>{
   assert.deepEqual(await evaluate('storageWrites'),[],'typing must not serialize the layout or recovery snapshot per key');
   hold=true; await waitForWrites(1);
   assert.match(writes[0].content,/ABCDE/);
-  await type('F'); await wait(1300); assert.equal(writes.length,1,'newer text waits for the outstanding receipt');
-  hold=false;release(); await waitForWrites(2); assert.match(writes[1].content,/ABCDEF/);
-  await type('G'); await select('ordinary'); await waitForWrites(3,400);
-  assert.match(writes[2].content,/ABCDEFG/);
+  await space(); await cdp('Input.insertText',{text:'F'}); await wait(2200); assert.equal(writes.length,1,'newer text waits for the outstanding receipt');
+  await evaluate(`window.editorFocus = document.activeElement; window.savedShell = document.querySelector('.copal-notes-workspace')`);
+  hold=false;release(); await waitForWrites(2); assert.match(writes[1].content,/ABCDE F/);
+  await wait(1250);
+  assert.deepEqual(await evaluate('[editorFocus===document.activeElement,savedShell.isConnected]'),[true,true]);
+  assert.deepEqual([catalogReads,bodyReads],initialReads,'local saves should not reload the binder or document');
+  await space();
+  await cdp('Input.insertText',{text:'G'});
+  await select('ordinary'); await waitForWrites(3,400);
+  assert.match(writes[2].content,/ABCDE F G/);
   await type('M');await wait(1400);
   assert.equal(writes.length,3,'ordinary files keep their explicit save policy');
   await saveShortcut();
   await waitForWrites(4,400);
   assert.equal(writes[3].id,'ordinary');assert.match(writes[3].content,/M/);
   await select('journal'); await type('H'); await saveShortcut(); await waitForWrites(5,400);
-  await wait(1400);
+  await wait(2200);
   assert.equal(writes.length,5,'manual Save cancels the scheduled publication for that edit');
   assert.equal(writes[4].id,'journal');assert.match(writes[4].content,/H/);
+  const reads = catalogReads + bodyReads;
+  stream.write('event: document\ndata: '+JSON.stringify({doc:{id:'journal',head:'remote'},actionId:'other-client'})+'\n\n');
+  for (let i=0;i<100 && reads===catalogReads+bodyReads;i++) await wait(20);
+  assert.ok(catalogReads+bodyReads>reads,'other clients still invalidate the cached document');
 });

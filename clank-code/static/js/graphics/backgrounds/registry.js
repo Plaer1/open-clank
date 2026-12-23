@@ -11,8 +11,6 @@
 //   picker         'shown' | 'hidden' (still valid for saved themes, not offered) | 'absent' (CSS-only extras)
 //   create         renderer factory (contract: ../background-canvas.js); none for a CSS-only pattern
 //   controls       control schema (./controls.js); keys are stored in preferences
-//   frameBudget    paints per second; a divisor of 60 (60, 30, 20, 15), because any other value is
-//                  rounded down by whole display frames (24 became 20 on a 60 Hz screen)
 //   surfaceBudget  backing-store class (BACKGROUND_SURFACE_BUDGETS)
 //   layer          canvas z-index: -1 sits behind the shell in the isolated body, 0 is the older stacking
 //   emoji          true, or a function, when the renderer draws theme emoji artwork
@@ -40,23 +38,21 @@ import * as embers from './embers.js';
 const TABLE = [
   { id: 'clanker-routefield', label: 'Clanker Signal Routes', create: routefield.create, controls: routefield.controls },
   { id: 'clanker-kene-weave', label: 'Shipibo Kene-Inspired Signal Weave', create: keneWeave.create,
-    controls: keneWeave.keneWeaveControls, frameBudget: 20 },
+    controls: keneWeave.keneWeaveControls },
   { id: 'clanker-signal-weave', label: 'Signal Loom', create: keneWeave.create,
-    controls: keneWeave.signalWeaveControls, frameBudget: 20 },
+    controls: keneWeave.signalWeaveControls },
   { id: 'clanker-lcars', label: 'Clanker LCARS', picker: 'hidden', create: lcars.create, controls: lcars.controls,
     variant: lcars.variant, sync: lcars.sync },
   { id: 'clanker-gem-drift', label: 'Clanker Gem Drift', picker: 'hidden', create: gemDrift.create,
-    controls: gemDrift.controls, frameBudget: 20 },
+    controls: gemDrift.controls },
   { id: 'clanker-emoji-drift', label: 'Clanker Emoji Drift', create: emojiDrift.create, controls: emojiDrift.controls,
     surfaceBudget: 'artwork', emoji: true },
   { id: 'clanker-matrix-rain', label: 'Clanker Matrix Rain', create: codeRain.create, controls: codeRain.matrixRainControls,
     surfaceBudget: 'artwork', emoji: () => getBackgroundEffectControlValue('clanker-matrix-rain', 'splashEmojiMix', false) },
   { id: 'clanker-emoji-rain', label: 'Clanker Emoji Rain', create: codeRain.create, controls: codeRain.emojiRainControls,
     surfaceBudget: 'artwork', emoji: true },
-  // 60: fast streaks need every display frame, and this is the cheapest canvas to draw
-  // (measured; see .clanker/robonotes/ui-overhaul/frame-clock-and-backgrounds.md).
   { id: 'clanker-starfield', label: 'Clanker Starfield', create: starfield.create, controls: starfield.controls,
-    frameBudget: 60, surfaceBudget: 'hd' },
+    surfaceBudget: 'hd' },
   { id: 'clanker-sweep', label: 'Clanker Sweep', picker: 'absent' },
   { id: 'clanker-blueprint', label: 'Clanker Blueprint', picker: 'absent' },
   { id: 'dots', label: 'Dots', scalable: false },
@@ -74,7 +70,6 @@ function defineBackground(entry) {
   return Object.freeze({
     picker: 'shown',
     create: null,
-    frameBudget: 30,
     surfaceBudget: 'standard',
     layer: -1,
     ...entry,

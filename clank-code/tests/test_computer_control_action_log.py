@@ -1,6 +1,7 @@
 """P5: the actions-only text log (M2-P05). Off by default; On writes one plain line per action from the receipts, nothing private."""
 import json
 import tempfile
+from unittest.mock import AsyncMock
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,14 @@ def log_file():
     AL.PATH_OVERRIDE = None
 
 
+async def logged_input(call, approve, settings):
+    # Pixel input requires a bound frame broker even with the fake helper.
+    state = AsyncMock()
+    state.epoch.return_value = 0
+    state.precheck.return_value = None
+    return await L.control_action(call, approve, settings, state if call["action"] in P.PIXEL_ACTIONS else None)
+
+
 def lines():
     return AL.read()
 
@@ -31,8 +40,8 @@ def test_off_writes_nothing_and_creates_no_file(log_file):
     async def go():
         e = Env()
         for allow in (None, OFF):
-            await L.control_action(BEGIN, e.approve, allow)
-            await L.control_action(CLICK, e.approve, allow)
+            await logged_input(BEGIN, e.approve, allow)
+            await logged_input(CLICK, e.approve, allow)
             await L.control_status({"action": "stop"})
         return e
     run(go())
@@ -45,11 +54,11 @@ def test_on_writes_one_line_per_action_with_no_private_field():
     secret = "top-secret-typed-text"
     async def go():
         e = Env()
-        await L.control_action(BEGIN, e.approve, ON)
-        await L.control_action(CLICK, e.approve, ON)
-        await L.control_action({"observation": "aaaaaaaaaaaaaaaa", "action": "type", "text": secret}, e.approve, ON)
-        await L.control_action({"observation": "aaaaaaaaaaaaaaaa", "action": "key", "keys": ["Control", "s"]}, e.approve, ON)
-        await L.control_action({"observation": "aaaaaaaaaaaaaaaa", "action": "paste", "text": secret}, e.approve, ON)
+        await logged_input(BEGIN, e.approve, ON)
+        await logged_input(CLICK, e.approve, ON)
+        await logged_input({"observation": "aaaaaaaaaaaaaaaa", "action": "type", "text": secret}, e.approve, ON)
+        await logged_input({"observation": "aaaaaaaaaaaaaaaa", "action": "key", "keys": ["Control", "s"]}, e.approve, ON)
+        await logged_input({"observation": "aaaaaaaaaaaaaaaa", "action": "paste", "text": secret}, e.approve, ON)
         await L.control_status({"action": "stop"})
     run(go())
     got = lines()
@@ -64,8 +73,8 @@ def test_element_actions_and_reads_log_app_role_and_hashes_only():
     async def go():
         e = AEnv()
         await C.inspect_action(STATE, e.approve, ON)
-        await L.control_action(CLICK_EL, e.approve, ON)
-        await L.control_action(SET_EL, e.approve, ON)
+        await logged_input(CLICK_EL, e.approve, ON)
+        await logged_input(SET_EL, e.approve, ON)
         await C.A.close()
     run(go())
     got = lines()
@@ -80,9 +89,9 @@ def test_element_actions_and_reads_log_app_role_and_hashes_only():
 def test_refused_and_stopped_actions_are_logged_as_such():
     async def go():
         e = Env()
-        await L.control_action(BEGIN, e.approve, ON)
+        await logged_input(BEGIN, e.approve, ON)
         e.allow = False
-        await L.control_action(CLICK, e.approve, ON)                      # refused by the person
+        await logged_input(CLICK, e.approve, ON)                      # refused by the person
         e.allow = True
 
         async def stop_now():
@@ -92,8 +101,8 @@ def test_refused_and_stopped_actions_are_logged_as_such():
         async def approve(d):
             await stop_now()
             return await orig(d)
-        await L.control_action(KEY, approve, ON)                           # stopped while waiting
-        await L.control_action({"observation": "aaaaaaaaaaaaaaaa", "action": "click", "x": 1, "y": 1, "frame": {"width": 9, "height": 9}}, e.approve, ON)   # no session now
+        await logged_input(KEY, approve, ON)                           # stopped while waiting
+        await logged_input({"observation": "aaaaaaaaaaaaaaaa", "action": "click", "x": 1, "y": 1, "frame": {"width": 9, "height": 9}}, e.approve, ON)   # no session now
     run(go())
     results = [x.split()[2] for x in lines()]
     assert results == ["result=active", "result=approval_required", "result=taken_over", "result=unavailable"], results

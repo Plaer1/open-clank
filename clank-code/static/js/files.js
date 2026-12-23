@@ -1,3 +1,6 @@
+import { uiMessage } from './util/uiMessage.js';
+import { trusted as trustedDevices } from './devices.js';
+import { mountAudioPlayer } from './editor/audioPlayer.js';
 import { createExplorerLayout, showExplorerCustomization } from './editor/explorerLayout.js';
 import { isChatResource, dispatchFilesDestination, destinationLabel } from './copal/resourceDestinations.js';
 import { acknowledgeVisible } from './achievementProducer.js';
@@ -27,12 +30,12 @@ import {
   buildInternalDragPayload,
   parseInternalDragPayload,
   validateDropTarget,
-  FILES_TRANSFER_MIME,
+  FILES_TRANSFER_MIME, FILES_IMAGES_MIME,
   FILES_MAX_DRAG_ITEMS,
   scopeKey,
 } from './filesSelectionModel.js';
 import { createWindowNavigation } from './copal/navigation.js';
-import { createFilesCanvasImagePayload, FILES_CANVAS_IMAGE_MIME } from './editor/clipboard-and-drop.js';
+import { createFilesCanvasImagePayload, FILES_CANVAS_IMAGE_MIME, CANVAS_MAX_IMPORT_BYTES } from './editor/clipboard-and-drop.js';
 import { openFolderHistory, openResourceHistory } from './historyView.js';
 import { openGitWorkbenchWindow } from './gitWorkbench.js';
 import { openContextActionMenu, registerAdapter } from './custom-context-menu.js';
@@ -145,6 +148,7 @@ const state = {
   pane: null,
   previewController: null,
   previewHandle: null,
+  audioSettings: { volume:1, muted:false },
   viewPreferences: {},
   thumbnailObserver: null,
   thumbnailLoader: null,
@@ -1737,7 +1741,9 @@ function canvasPayloadForEntry(entry, model, commandId = operationId('files-canv
   if (!source) return null;
   const context = filesCanvasGestureContext(entry, model, commandId);
   return Object.freeze({
-    payload: createFilesCanvasImagePayload({ ...entry, ref: source.resource_ref, resource_ref: source.resource_ref, resource_key: source.resource_key, revision: entry.revision || source.revision }, {
+    payload: createFilesCanvasImagePayload({ ...entry,
+      capabilities:entry.capabilities.filter(capability => ['read','open','download','export'].includes(capability)),
+      ref: source.resource_ref, resource_ref: source.resource_ref, resource_key: source.resource_key, revision: entry.revision || source.revision }, {
       account: state.owner, workspace: context.workspace, operationId: commandId, itemId: source.item_id, context,
     }), context,
   });
@@ -2707,7 +2713,8 @@ function installFilesGestures(body) {
     const intent = transferIntent({ platform: navigator.platform, metaKey: event.metaKey, ctrlKey: event.ctrlKey, shiftKey: event.shiftKey, altKey: event.altKey });
     if (intent.intent === 'reject') { event.preventDefault(); setStatus(intent.reason, true); return; }
     const selectedEntries = model.selectedEntries();
-    const singleCanvasImage = selectedEntries.length === 1 && isCanvasImageEntry(selectedEntries[0]);
+    const imageSelection = selectedEntries.length > 0 && selectedEntries.every(entry =>
+      !isDirectory(entry) && /^image\//i.test(entry.mime_type || entry.media_type || entry.mime || ''));
     const payload = buildInternalDragPayload({
       scope: model.scope, generation: filesPolicyGeneration(),
       policyGeneration: filesPolicyGeneration(), owner: state.owner,
@@ -2723,10 +2730,10 @@ function installFilesGestures(body) {
     const sourceCapabilities = model.selectedEntries().map(transferCapabilities);
     const allowedMove = sourceCapabilities.length > 0 && sourceCapabilities.every((capability) => capability.move);
     const allowedCopy = sourceCapabilities.length > 0 && sourceCapabilities.every((capability) => capability.copy);
-    // A plain drag of one readable image is also a Canvas handoff. Keep the
+    // A plain drag of readable images is also an Orb handoff. Keep the
     // Files payload's default move intent so a Files destination still rejects
-    // an unavailable move; Canvas consumes its separate MIME as a copy.
-    const canvasDefaultCopy = singleCanvasImage && intent.intent === 'move' && !allowedMove && allowedCopy;
+    // an unavailable move; Orb opens the source without moving it.
+    const canvasDefaultCopy = imageSelection && intent.intent === 'move' && !allowedMove && allowedCopy;
     if (!allowedMove && !allowedCopy) {
       event.preventDefault();
       setStatus('These items cannot be moved or copied by Files.', true);
@@ -2742,17 +2749,21 @@ function installFilesGestures(body) {
     // drop target still computes and validates the actual current intent.
     event.dataTransfer.effectAllowed = canvasDefaultCopy ? 'copy' : allowedMove && allowedCopy ? 'copyMove' : allowedCopy ? 'copy' : 'move';
     event.dataTransfer.setData(FILES_TRANSFER_MIME, JSON.stringify(payload));
+    if (imageSelection) event.dataTransfer.setData(FILES_IMAGES_MIME, '1');
     // An image drag has a separate, strict handoff for Canvas. It is emitted
     // only for one currently selected image and carries the same immutable
     // Files gesture context as the generic drag operation.
     if (model.selectedEntries().length === 1) {
       const imageEntry = model.selectedEntries()[0];
-      const handoff = canvasPayloadForEntry(imageEntry, model, state.gesture.commandId);
+      const handoff = Number.isSafeInteger(imageEntry.size) && imageEntry.size <= CANVAS_MAX_IMPORT_BYTES
+        ? canvasPayloadForEntry(imageEntry, model, state.gesture.commandId) : null;
       if (handoff) event.dataTransfer.setData(FILES_CANVAS_IMAGE_MIME, JSON.stringify(handoff.payload));
     }
     // Generic text is a display value only. Sealed refs never enter URI/text clipboard lanes.
     event.dataTransfer.setData('text/plain', `${payload.sources.length} selected Files item${payload.sources.length === 1 ? '' : 's'}`);
-    setStatus(`${payload.sources.length} item${payload.sources.length === 1 ? '' : 's'} · ${canvasDefaultCopy ? 'copy to Canvas' : intent.intent}`);
+    setStatus(canvasDefaultCopy
+      ? (window.openClankI18n?.t?.('Open in Orb · {0}') ?? 'Open in Orb · {0}').replace('{0}', String(payload.sources.length))
+      : `${payload.sources.length} item${payload.sources.length === 1 ? '' : 's'} · ${intent.intent}`);
   });
   body.addEventListener('dragend', () => {
     if (state.gesture?.type === 'drag') cancelFilesGesture('completed');
@@ -3751,6 +3762,7 @@ function renderEntries() {
       // Keep this row mounted between click and dblclick. Remounting also
       // restarts expired thumbnails, whose policy refresh can cancel the open.
       applyModelSelection(model, { render: false });
+      followPreview(model);
       syncVisibleSelection(model, entriesHost);
       updateManagedActionControl();
       const capabilities = model.selectedEntries().map(transferCapabilities);
@@ -3780,6 +3792,7 @@ function renderEntries() {
           body.scrollTop = Math.floor(Math.max(0, Math.min(model.orderedKeys().length - 1, target)) / columns) * rowHeight;
         }
         applyModelSelection(model);
+        followPreview(model);
         requestAnimationFrame(() => {
           const targetRow = state.shell?.querySelector(`[data-files-selection-key="${CSS.escape(key)}"]`);
           if (!targetRow || !body?.contains(targetRow)) return;
@@ -3795,6 +3808,7 @@ function renderEntries() {
         });
         return;
       }
+      if (event.key === ' ' && !options.pickerMode) return;
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
       if (directory) {
@@ -3893,7 +3907,7 @@ function renderColumns() {
       });
       item.append(iconNode(entry, { size: 17, className: 'files-column-icon', open: directory }), el('span', { class: 'files-column-name', text: entry.name }));
       item.addEventListener('click', (event) => {
-        state.activeColumnIndex = index;
+        activateColumn(index);
         columnModel.select(selectionKey, options.pickerMode ? {} : event);
         column.selection = new Set(columnModel.selectedKeys());
         state.selected = new Set(column.selection);
@@ -3987,6 +4001,7 @@ async function handleColumnEntryKeydown(event, { columnIndex, entryIndex, entry,
     state.selected = new Set(model.selectedKeys());
     state.treeSelection = null; options.onSelection?.(model.selectedEntries()[0] || null);
     focusColumnEntry(columnIndex, targetIndex);
+    followPreview(model);
     return;
   }
   if (options.pickerMode && (event.key === 'Enter' || event.key === ' ')) {
@@ -4153,18 +4168,28 @@ async function loadColumnMore(index) {
   }
 }
 
+function audioEntry(entry) {
+  return entry?.preview_url && entry.capabilities?.includes('preview') &&
+    previewKind(entry, entryPath(entry)) === 'audio';
+}
+
+function followPreview(model) {
+  if (options.pickerMode) return;
+  const entries = model.selectedEntries();
+  const entry = entries.length === 1 && entries[0];
+  if (!entry || !isPreviewable(entry, entryPath(entry))) return closePreview();
+  if (state.previewHandle !== entry.resource_ref && (audioEntry(entry) || state.previewHandle)) {
+    void previewEntry(entry, entryPath(entry));
+  }
+}
+
 function closePreview() {
   state.previewController?.abort?.();
   state.previewController = null;
   state.previewHandle = null;
   const preview = state.shell?.querySelector('[data-files-preview]');
   if (!preview) return;
-  const media = preview.querySelector('audio, img');
-  if (media) {
-    if (media.tagName === 'AUDIO') media.pause();
-    media.removeAttribute('src');
-    if (media.tagName === 'AUDIO') media.load();
-  }
+  preview.querySelector('img')?.removeAttribute('src');
   preview.hidden = true;
   preview.replaceChildren();
 }
@@ -4180,11 +4205,11 @@ async function previewEntry(entry, path, isCurrent = () => true) {
   }
   closePreview();
   const controller = new AbortController(); state.previewController = controller;
+  state.previewHandle = entry.resource_ref;
   preview.hidden = false; preview.replaceChildren(el('div', { class: 'files-preview-loading', text: 'Loading preview…' }));
   let kind = previewKind(entry, path);
   const provider = state.provider;
   const owner = state.owner, lifecycle = state.lifecycleGeneration, policy = filesPolicyGeneration(), workspace = copalWorkspace();
-  let handle = null;
   let url = entry.preview_url || entry.download_url;
   try {
     if (entry.format?.formatId === 'iwi' && !entry.format?.providerRevision) {
@@ -4264,90 +4289,73 @@ async function previewEntry(entry, path, isCurrent = () => true) {
         const valid=()=>!controller.signal.aborted && state.previewController===controller && state.owner===owner && state.lifecycleGeneration===lifecycle && filesPolicyGeneration()===policy && copalWorkspace()===workspace;
         try{const copal=window.copalModule || await import('./copal.js');if(valid())await copal.openResource(entry.resource_ref,{expectedRevision:entry.revision,isCurrent:valid});}catch(error){if(valid())setStatus(error.message || 'Editor recording review unavailable.',true);}
       });content.append(video,open);
-    } else if (kind === 'image' || kind === 'audio') {
-      // Let the browser media engine consume the opaque authorized Rust
-      // stream. This avoids assembling a second full-size Blob in the Files
-      // UI and keeps audio seeking/range requests useful for recordings.
-      const media = kind === 'image'
-        ? el('img', { class: 'files-preview-image', src: url, alt: entry.name || displayName(path), loading: 'lazy' })
-        : el('audio', { class: 'files-preview-audio-engine', preload: 'metadata', src: url, 'aria-label': `Audio preview for ${entry.name || displayName(path)}` });
-      media.addEventListener('error', () => setStatus('Preview unavailable', true), { once: true });
-      if(kind==='image')media.addEventListener('load',()=>{markTrustedJpegRepresentation(media,{source:media.src,mediaType:entry.media_type,key:String(entry.resource_ref||entry.resource_id||'')});state.graphicalMedia?.refresh();},{once:true});
-      if (kind === 'image') {
-        const viewport = el('div', { class: 'files-preview-image-viewport' }, media);
-        const meta = el('div', { class: 'files-preview-meta files-preview-media-meta' });
-        const fit = el('button', { type: 'button', class: 'files-preview-transport-button active', text: 'Fit', 'aria-pressed': 'true' });
-        const actual = el('button', { type: 'button', class: 'files-preview-transport-button', text: 'Actual size', 'aria-pressed': 'false' });
-        const zoomOut = el('button', { type: 'button', class: 'files-preview-transport-button', text: '−', 'aria-label': 'Zoom out' });
-        const zoomIn = el('button', { type: 'button', class: 'files-preview-transport-button', text: '+', 'aria-label': 'Zoom in' });
-        const zoomLabel = el('span', { class: 'files-preview-zoom-label', text: 'Fit' });
-        const controls = el('div', { class: 'files-preview-image-controls', role: 'group', 'aria-label': 'Image size' }, fit, actual, zoomOut, zoomLabel, zoomIn);
-        let fitted = true;
-        let zoom = 1;
-        const updateImage = () => {
-          fit.classList.toggle('active', fitted);
-          fit.setAttribute('aria-pressed', fitted ? 'true' : 'false');
-          actual.classList.toggle('active', !fitted && zoom === 1);
-          actual.setAttribute('aria-pressed', !fitted && zoom === 1 ? 'true' : 'false');
-          zoomLabel.textContent = fitted ? 'Fit' : `${Math.round(zoom * 100)}%`;
-          if (fitted) {
-            media.style.width = '';
-            media.style.maxWidth = '100%';
-            media.style.maxHeight = '260px';
-          } else {
-            media.style.width = media.naturalWidth ? `${Math.max(1, Math.round(media.naturalWidth * zoom))}px` : '';
-            media.style.maxWidth = 'none';
-            media.style.maxHeight = 'none';
-          }
-          state.graphicalMedia?.refresh();
+    } else if (kind === 'audio') {
+      // Keep the opaque authorized stream for browser range seeking.
+      if (!audioEntry(entry)) throw new Error(window.openClankI18n?.t('Preview unavailable') ?? 'Preview unavailable');
+      const tracks = state.entries.filter(audioEntry);
+      const index = tracks.findIndex(track => track.resource_ref === entry.resource_ref);
+      const move = offset => {
+        const target = index >= 0 && tracks[index + offset];
+        if (!target) return null;
+        return () => {
+          if (controller.signal.aborted || !state.entries.includes(target) || state.owner !== owner ||
+              state.lifecycleGeneration !== lifecycle || filesPolicyGeneration() !== policy || copalWorkspace() !== workspace) return;
+          const { model } = activateColumn(state.activeColumnIndex);
+          model.select(entrySelectionKey(target), {});
+          applyModelSelection(model);
+          void previewEntry(target, entryPath(target));
+          preview.querySelector('.files-preview-transport-button:not(:disabled)')?.focus();
         };
-        fit.addEventListener('click', () => { fitted = true; updateImage(); });
-        actual.addEventListener('click', () => { fitted = false; zoom = 1; updateImage(); });
-        zoomOut.addEventListener('click', () => { fitted = false; zoom = Math.max(0.25, Math.round((zoom - 0.25) * 100) / 100); updateImage(); });
-        zoomIn.addEventListener('click', () => { fitted = false; zoom = Math.min(4, Math.round((zoom + 0.25) * 100) / 100); updateImage(); });
-        media.addEventListener('load', () => {
-          const type = handle?.media_type || entry.media_type || 'Image';
-          const size = handle?.size ?? entry.size;
-          meta.textContent = [
-            media.naturalWidth && media.naturalHeight ? `${media.naturalWidth} × ${media.naturalHeight}` : null,
-            type,
-            Number.isFinite(Number(size)) ? formatBytes(size) : null,
-          ].filter(Boolean).join(' · ');
-          updateImage();
-        }, { once: true });
-        content.append(controls, meta, viewport);
-      } else {
-        const play = el('button', { type: 'button', class: 'files-preview-transport-button', text: 'Play', 'aria-label': 'Play preview' });
-        const seek = el('input', { type: 'range', class: 'files-preview-seek', min: '0', max: '0', value: '0', step: '0.1', 'aria-label': 'Seek audio preview' });
-        const time = el('span', { class: 'files-preview-time', text: '0:00 / 0:00' });
-        const mute = el('button', { type: 'button', class: 'files-preview-transport-button', text: 'Mute', 'aria-pressed': 'false' });
-        const volume = el('input', { type: 'range', class: 'files-preview-volume', min: '0', max: '1', value: '1', step: '0.05', 'aria-label': 'Preview volume' });
-        const transport = el('div', { class: 'files-preview-transport' }, play, seek, time, mute, volume);
-        const meta = el('div', { class: 'files-preview-meta files-preview-media-meta', text: [handle?.media_type || entry.media_type || 'Audio', formatBytes(handle?.size ?? entry.size)].filter(Boolean).join(' · ') });
-        const clock = value => { const numeric = Number(value); const seconds = Number.isFinite(numeric) ? Math.max(0, numeric) : 0; return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`; };
-        const update = () => { seek.max = String(Number.isFinite(media.duration) ? media.duration : 0); seek.value = String(media.currentTime || 0); time.textContent = `${clock(media.currentTime)} / ${clock(media.duration)}`; };
-        play.addEventListener('click', async () => {
-          if (media.paused) { try { await media.play(); } catch (_) { setStatus('Audio playback was blocked', true); } }
-          else media.pause();
-        });
-        mute.addEventListener('click', () => { media.muted = !media.muted; });
-        volume.addEventListener('input', () => {
-          media.volume = Math.max(0, Math.min(1, Number(volume.value) || 0));
-          if (media.volume > 0) media.muted = false;
-        });
-        media.addEventListener('volumechange', () => {
-          volume.value = String(media.volume);
-          const muted = media.muted || media.volume === 0;
-          mute.textContent = muted ? 'Unmute' : 'Mute';
-          mute.setAttribute('aria-pressed', muted ? 'true' : 'false');
-        });
-        media.addEventListener('play', () => { play.textContent = 'Pause'; });
-        media.addEventListener('pause', () => { play.textContent = 'Play'; });
-        media.addEventListener('loadedmetadata', update);
-        media.addEventListener('timeupdate', update);
-        seek.addEventListener('input', () => { media.currentTime = Number(seek.value) || 0; });
-        content.append(meta, media, transport);
-      }
+      };
+      mountAudioPlayer({el, content, url:entry.preview_url, name:entry.name, signal:controller.signal,
+        details:[entry.media_type || entry.name.split('.').pop(),formatBytes(entry.size)].filter(Boolean).join(' · '),
+        previous:move(-1), next:move(1), settings:state.audioSettings});
+    } else if (kind === 'image') {
+      const media = el('img', { class: 'files-preview-image', src: url, alt: entry.name || displayName(path), loading: 'lazy' });
+      media.addEventListener('error', () => setStatus('Preview unavailable', true), { once: true });
+      media.addEventListener('load',()=>{markTrustedJpegRepresentation(media,{source:media.src,mediaType:entry.media_type,key:String(entry.resource_ref||entry.resource_id||'')});state.graphicalMedia?.refresh();},{once:true});
+      const viewport = el('div', { class: 'files-preview-image-viewport' }, media);
+      const meta = el('div', { class: 'files-preview-meta files-preview-media-meta' });
+      const fit = el('button', { type: 'button', class: 'files-preview-transport-button active', text: 'Fit', 'aria-pressed': 'true' });
+      const actual = el('button', { type: 'button', class: 'files-preview-transport-button', text: 'Actual size', 'aria-pressed': 'false' });
+      const zoomOut = el('button', { type: 'button', class: 'files-preview-transport-button', text: '−', 'aria-label': 'Zoom out' });
+      const zoomIn = el('button', { type: 'button', class: 'files-preview-transport-button', text: '+', 'aria-label': 'Zoom in' });
+      const zoomLabel = el('span', { class: 'files-preview-zoom-label', text: 'Fit' });
+      const controls = el('div', { class: 'files-preview-image-controls', role: 'group', 'aria-label': 'Image size' }, fit, actual, zoomOut, zoomLabel, zoomIn);
+      let fitted = true;
+      let zoom = 1;
+      const updateImage = () => {
+        fit.classList.toggle('active', fitted);
+        fit.setAttribute('aria-pressed', fitted ? 'true' : 'false');
+        actual.classList.toggle('active', !fitted && zoom === 1);
+        actual.setAttribute('aria-pressed', !fitted && zoom === 1 ? 'true' : 'false');
+        zoomLabel.textContent = fitted ? 'Fit' : `${Math.round(zoom * 100)}%`;
+        if (fitted) {
+          media.style.width = '';
+          media.style.maxWidth = '100%';
+          media.style.maxHeight = '260px';
+        } else {
+          media.style.width = media.naturalWidth ? `${Math.max(1, Math.round(media.naturalWidth * zoom))}px` : '';
+          media.style.maxWidth = 'none';
+          media.style.maxHeight = 'none';
+        }
+        state.graphicalMedia?.refresh();
+      };
+      fit.addEventListener('click', () => { fitted = true; updateImage(); });
+      actual.addEventListener('click', () => { fitted = false; zoom = 1; updateImage(); });
+      zoomOut.addEventListener('click', () => { fitted = false; zoom = Math.max(0.25, Math.round((zoom - 0.25) * 100) / 100); updateImage(); });
+      zoomIn.addEventListener('click', () => { fitted = false; zoom = Math.min(4, Math.round((zoom + 0.25) * 100) / 100); updateImage(); });
+      media.addEventListener('load', () => {
+        const type = entry.media_type || 'Image';
+        const size = entry.size;
+        meta.textContent = [
+          media.naturalWidth && media.naturalHeight ? `${media.naturalWidth} × ${media.naturalHeight}` : null,
+          type,
+          Number.isFinite(Number(size)) ? formatBytes(size) : null,
+        ].filter(Boolean).join(' · ');
+        updateImage();
+      }, { once: true });
+      content.append(controls, meta, viewport);
     } else {
       const response = await fetch(url, { credentials: 'same-origin', signal: controller.signal });
       if (!response.ok) throw new Error(`Preview failed (${response.status})`);
@@ -4370,13 +4378,13 @@ async function previewEntry(entry, path, isCurrent = () => true) {
       }
       content.append(el('pre', { class: 'files-preview-text', text: bounded.text + suffix }));
     }
-    if (!isCurrent()) {
+    if (controller.signal.aborted || !isCurrent()) {
       if (state.previewController === controller) closePreview();
       return;
     }
     preview.replaceChildren(head, content);
   } catch (error) {
-    if (!isCurrent()) {
+    if (controller.signal.aborted || !isCurrent()) {
       if (state.previewController === controller) closePreview();
       return;
     }
@@ -4400,7 +4408,7 @@ async function previewEntry(entry, path, isCurrent = () => true) {
         preview.replaceChildren(el('div', { class: 'files-preview-error', text: error.message || 'Preview unavailable' }));
       }
     }
-  } finally { if (state.previewController === controller) state.previewController = null; }
+  }
 }
 
 async function openDirectory(requestedPath) {
@@ -6276,6 +6284,7 @@ async function launchManagedSourceApp(app, { resourceRef = '', exact = false } =
 async function openManagedEntry(entry, capturedCurrent = () => true) {
   if (!capturedCurrent()) return false;
   if (options.pickerMode && !(options.sharedNavigationTarget && isChatResource(entry))) return confirmPickerEntry(entry);
+  if (audioEntry(entry)) return previewEntry(entry, entryPath(entry), capturedCurrent);
   if (isPublishedLibraryEntry(entry)) {
     if (entry.capabilities?.includes('preview')) await previewEntry(entry, entryPath(entry));
     else if (entry.capabilities?.includes('download')) await downloadEntry(entry);
@@ -7243,6 +7252,10 @@ function mount() {
       el('div', {'data-files-collections':'',class:'files-tree',role:'tree','aria-label':'Library collections'})));
   favoritesSection.dataset.filesCategory='favorites';
   workspacesSection.dataset.filesCategory='workspaces';
+  if (trustedDevices) worktreeSection.append(el('button', {
+    type:'button', class:'admin-btn-sm', text:uiMessage('Phone files'),
+    onclick:async () => (await import('./phoneFiles.js')).phoneFiles(),
+  }));
   worktreeSection.dataset.filesCategory='locations';
   sidebar.append(favoritesSection, workspacesSection, worktreeSection);
   sidebar.append(collectionsSection);
@@ -7533,13 +7546,24 @@ function mount() {
       closePreview();
       return;
     }
-    if (event.code !== 'Space' || event.defaultPrevented) return;
-    if (event.target instanceof Element && event.target.closest('input, textarea, select, button, [contenteditable="true"]')) return;
-    const entry = state.entries.find(item => state.selected.has(entrySelectionKey(item)));
+    if (options.pickerMode || event.defaultPrevented || (event.code !== 'Space' && event.key !== ' ') ||
+        event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || inputTarget || event.target?.isContentEditable) return;
+    const row = event.target?.closest?.('[data-files-selection-key]');
+    if (!row && event.target?.closest?.('button, a, [role="button"]')) return;
+    if (row && state.mode === 'columns') activateColumn(columnIndexForNode(row));
+    const entry = row ? state.entries.find(item => entrySelectionKey(item) === row.dataset.filesSelectionKey)
+      : state.entries.find(item => state.selected.has(entrySelectionKey(item)));
     if (!entry || !isPreviewable(entry, entryPath(entry))) return;
     event.preventDefault();
-    void previewEntry(entry, entryPath(entry));
+    event.stopPropagation();
+    if (event.repeat) return;
+    if (state.previewHandle === entry.resource_ref) closePreview();
+    else void previewEntry(entry, entryPath(entry));
   };
+  listen(window, 'pagehide', closePreview);
+  listen(document, 'click', event => {
+    if (event.target?.closest?.('#settings-logout-btn')) closePreview();
+  }, {capture:true});
   listen(state.shell, 'keydown', handleFilesKeys);
   listen(sidebar, 'keydown', event => {
     if (!state.shell.contains(sidebar)) handleFilesKeys(event);

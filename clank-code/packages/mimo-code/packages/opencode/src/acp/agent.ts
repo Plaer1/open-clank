@@ -2002,6 +2002,7 @@ export class Agent implements ACPAgent {
       _meta?: {
         odysseus?: {
           tools?: Record<string, boolean>
+          permission_review?: unknown
           system_prompt?: string
           persona?: string
           mode?: string
@@ -2195,6 +2196,7 @@ export class Agent implements ACPAgent {
         ...(typeof managedRoute.preferredAccountID === "string" ? { preferredAccountID: managedRoute.preferredAccountID } : {}),
       } })
     }
+    const permissionReview = (await import("../permission/host-review")).parseHostReview(odysseus?.permission_review)
     const hostContextForOperation = () => {
       const scope = ManagedProvider.currentScope(sessionID)
       let ownerMetadataOffered = false
@@ -2204,6 +2206,7 @@ export class Agent implements ACPAgent {
       ) : undefined
       try { log.debug("source_owner_prompt",{offered:ownerMetadataOffered,accepted:!!ownerAccountID}) } catch { /* diagnostic only */ }
       return {
+        ...(permissionReview ? { permissionReview } : {}),
         ...(ownerAccountID ? { ownerAccountID } : {}),
         ...(scope?.accountID
           ? { accountID: scope.accountID }

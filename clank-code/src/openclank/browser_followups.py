@@ -24,6 +24,40 @@ _EPOCH = uuid.uuid4().hex
 _LEGACY = {"code": "LEGACY_ACTOR_INPUT", "message": "This chat uses the mapped actor inbox."}
 
 
+def _saved_turn(chat, owner, account, marker, run):
+    """Recover only the error attached to this exact browser turn and account."""
+    from core.database import BrowserTurnReceipt, ChatMessage, SessionLocal
+    from src.openclank import native_browser_recovery
+
+    with SessionLocal() as db:
+        receipt = db.get(BrowserTurnReceipt, (chat, marker))
+        if not receipt or (run and run != receipt.root_id):
+            return None
+        root = receipt.root_id
+        saved = native_browser_recovery.get(chat, owner, root)
+        if not saved or saved.get("account") != account or saved.get("marker") != marker:
+            return None
+        status = saved.get("status")
+        if status == "done":
+            return root, "completed", None
+        if status == "stopped":
+            return root, "failed", "The queued turn was stopped."
+        if status != "error":
+            return None
+        row = db.query(ChatMessage.meta_data).filter_by(
+            id=saved.get("assistant_id"), session_id=chat, role="assistant",
+        ).first()
+        try:
+            metadata = json.loads(row[0]) if row else None
+        except (TypeError, ValueError):
+            metadata = None
+        failure = metadata.get("error") if isinstance(metadata, dict) else None
+        detail = failure.get("error") if isinstance(failure, dict) else None
+        if not isinstance(detail, str) or not detail.strip():
+            detail = "The agent stopped without saving an error description for this queued turn."
+        return root, "failed", detail[:500]
+
+
 def _public(row, owner=None):
     data = json.loads(row["payload"])
     state, reason = row["state"], row["reason"]
@@ -32,26 +66,19 @@ def _public(row, owner=None):
         state, reason = "failed", "Server restarted before dispatch. Retry to authorize this saved message."
     elif row["epoch"] != _EPOCH and state == "running":
         state, reason = "failed", "Server restarted during dispatch. Check the saved turn before sending again."
-        if owner:
-            from core.database import BrowserTurnReceipt, SessionLocal
-            from src.openclank import native_browser_recovery
-            with SessionLocal() as db:
-                receipt = db.get(BrowserTurnReceipt, (row["chat"], row["marker"]))
-                root = receipt.root_id if receipt else None
-            saved = native_browser_recovery.get(row["chat"], owner, root) if root else None
-            if saved and saved.get("account") == row["account"] and saved.get("status") in {"done","error","stopped"}:
-                state = "completed" if saved["status"] == "done" else "failed"
-                reason = None if state == "completed" else "Saved turn " + saved["status"]
-                row = dict(row, run=root)
+        if owner and (saved := _saved_turn(row["chat"], owner, row["account"], row["marker"], row["run"])):
+            root, state, reason = saved
+            row = dict(row, run=root)
     return {"requestID": row["marker"], "mode": "after-turn", "state": state, "createdAt": row["created"],
             "text": data["text"], "attachmentUploadIDs": data["uploadIDs"], "turnPolicy": data["turnPolicy"],
             "workspaceId": data["workspaceId"], "routeId": data["routeId"], "modelOptions": data.get("modelOptions"),
+            **({"reviewRevision": data["reviewRevision"]} if data.get("reviewRevision") is not None else {}),
             "runID": row["run"], "failureReason": reason, "retryable": retryable}
 
 
 def _canonical(body):
     from src.tool_policy import normalize_turn_policy_snapshot
-    allowed = {"requestID", "text", "uploadIDs", "turnPolicy", "modelOptions", "workspaceId", "routeId"}
+    allowed = {"requestID", "text", "uploadIDs", "turnPolicy", "modelOptions", "workspaceId", "routeId", "reviewRevision"}
     if type(body) is not dict or set(body) - allowed:
         raise ValueError("Unknown queue fields")
     marker = str(uuid.UUID(body["requestID"], version=4))
@@ -68,6 +95,9 @@ def _canonical(body):
     p = normalize_turn_policy_snapshot(body["turnPolicy"])
     if p["incognito"] or p["compareMode"]:
         raise ValueError("A saved chat is required")
+    revision = body.get("reviewRevision")
+    if revision is not None and (type(revision) is not int or not 0 <= revision < 10**15):
+        raise ValueError("Invalid review revision")
     options = body.get("modelOptions")
     if options is not None and (type(options) is not dict or len(json.dumps(options)) > 32768):
         raise ValueError("Invalid model options")
@@ -83,6 +113,12 @@ class BrowserFollowups:
         self.stopping = defaultdict(set)
         self.jobs = {}
         self.grants = defaultdict(dict)
+
+    def bound_dispatch_blocker(self, chat):
+        """Yield automatic completions to foreground admission, Stop and queued messages."""
+        return (next(iter(self.stopping.get(chat, ())), None)
+                or next(iter(self.preparing.get(chat, ())), None)
+                or self.jobs.get(chat))
 
     def foreground_start(self, chat):
         if self.stopping.get(chat):
@@ -253,7 +289,7 @@ class BrowserFollowups:
                     if previous and not previous.settled.done():
                         _log.info("Follow-up %s waiting for previous run %s", marker, previous.run_id)
                     if previous and not await asyncio.shield(previous.settled):
-                        raise RuntimeError("Previous turn cleanup could not be confirmed")
+                        raise HTTPException(503, "Previous turn cleanup could not be confirmed")
                     while stops := self.stopping.get(chat):
                         await asyncio.gather(*(asyncio.shield(settled) for settled in tuple(stops)))
                     with SessionLocal.begin() as db:
@@ -266,15 +302,24 @@ class BrowserFollowups:
                     run = await self.dispatch(scope, owner, account, current, ceiling, chat, marker, json.loads(claimed[0]))
                     self.update(chat, marker, account, run=run.run_id)
                     settled = await asyncio.shield(run.settled)
-                    if not settled or run.status != "done":
-                        raise RuntimeError("Turn stopped" if run.status == "stopped" else "Turn failed; see saved chat for details")
-                    self.update(chat, marker, account, state="completed")
+                    if not settled:
+                        raise HTTPException(503, "The queued turn ended but its cleanup could not be confirmed.")
+                    if run.status == "stopped":
+                        raise HTTPException(409, "The queued turn was stopped.")
+                    if run.status != "done":
+                        saved = _saved_turn(chat, owner, account, marker, run.run_id)
+                        if not saved:
+                            raise HTTPException(503, "The queued turn ended without a confirmed reply. Check chat history before resending.")
+                        _, state, reason = saved
+                        self.update(chat, marker, account, state=state, reason=reason)
+                    else:
+                        self.update(chat, marker, account, state="completed")
                 except Exception as exc:
                     _log.warning("Follow-up %s failed: %s", marker, type(exc).__name__)
-                    reason = exc.detail if isinstance(exc, HTTPException) else str(exc) if isinstance(exc, RuntimeError) else None
+                    reason = exc.detail if isinstance(exc, HTTPException) else None
                     if isinstance(reason, dict):
-                        reason = reason.get("message") or reason.get("code")
-                    self.update(chat, marker, account, state="failed", reason=str(reason or "Follow-up admission failed")[:500])
+                        reason = reason.get("message") or reason.get("error") or reason.get("code")
+                    self.update(chat, marker, account, state="failed", reason=(reason if isinstance(reason, str) and reason else "The queued message could not be confirmed. Check chat history before resending.")[:500])
                 del grants[marker]
         except Exception:
             _log.exception("Follow-up worker failed for chat %s", chat)
@@ -297,7 +342,10 @@ class BrowserFollowups:
                 session = db.query(Session).filter_by(id=chat, owner=owner, archived=False).first()
                 if not session or (session.workspace_id or "") != body["workspaceId"] or session.provider_model_route_id != body["routeId"]:
                     raise HTTPException(409, "Queued workspace or model route changed")
-            request = Request(dict(scope, headers=scope["headers"]+[(b"x-client-turn-id",marker.encode())],
+            headers = scope["headers"] + [(b"x-client-turn-id", marker.encode())]
+            if body.get("reviewRevision") is not None:
+                headers.append((b"x-openclank-review-revision", str(body["reviewRevision"]).encode()))
+            request = Request(dict(scope, headers=headers,
                 state=dict(scope["state"], queued_followup=True)))
             now = effective_receipt_policy_ceiling(request, owner, chat, body, self.session_manager,
                 verified_native_workspace=body["workspaceId"])
@@ -316,5 +364,5 @@ class BrowserFollowups:
             response = await self.chat_stream(await _json_request_for_chat(request,payload))
             run = agent_runs.get_run(chat)
             if not run or run.client_turn_id != marker or response.headers.get("x-agent-run-id") != run.run_id:
-                raise RuntimeError("Queued turn acceptance could not be confirmed")
+                raise HTTPException(503, "Queued turn acceptance could not be confirmed")
             return run

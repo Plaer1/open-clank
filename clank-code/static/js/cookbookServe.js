@@ -12,7 +12,7 @@ import { providerLogo } from './providers.js';
 import { modelColor } from './chatRenderer.js';
 import { bindMenuDismiss, dismissOrRemove } from './escMenuStack.js';
 import { openCookbookDependencies } from './cookbook-diagnosis.js';
-import { _hwfitCache } from './cookbook-hwfit.js';
+import { _hwfitCache, fitEstimateLabel, fitEstimateDetails } from './cookbook-hwfit.js';
 import { topPortalZ } from './toolWindowZOrder.js';
 
 // Shared state/functions injected by init()
@@ -1493,8 +1493,9 @@ function _rerenderCachedModels() {
       const _knownCtxDefault = _knownModelContextMax({ ...m, repo_id: repo });
       const _ctxDefault = _knownCtxDefault ? String(_knownCtxDefault) : (m.context_length || m.context || '20000');
       const _ctxSavedValue = sv('ctx', _ctxDefault);
-      const _ctxValue = _isMiniMaxMSeries && ['20000', '32768'].includes(String(_ctxSavedValue)) ? _ctxDefault : _ctxSavedValue;
-      panelHtml += `<label class="hwfit-context-label">${_l('Context','Max tokens per request. Calculate suggests a value from model limit + selected GPU VRAM; edit manually to override.')}<span class="hwfit-context-control"><input type="text" class="hwfit-sf" data-field="ctx" value="${esc(_ctxValue)}" /><button type="button" class="hwfit-context-calc-btn cookbook-btn" title="Calculate and use suggested context from scanned hardware">Auto</button></span><span class="hwfit-auto-ctx-note"></span></label>`;
+      const _ctxValue = !sv('_fitSeed', false) && _isMiniMaxMSeries && ['20000', '32768'].includes(String(_ctxSavedValue))
+        ? _ctxDefault : _ctxSavedValue;
+      panelHtml += `<label class="hwfit-context-label">${_l('Context','llama.cpp uses a total context shared by its parallel slots. Other runners use their own context settings.')}<span class="hwfit-context-control"><input type="text" class="hwfit-sf" data-field="ctx" value="${esc(_ctxValue)}" /><button type="button" class="hwfit-context-calc-btn cookbook-btn" title="Apply a suggested context from scanned hardware">Auto</button></span><span class="hwfit-auto-ctx-note"></span><span class="hwfit-requested-ctx-note" aria-live="polite"></span></label>`;
       panelHtml += `<label class="hwfit-backend-vllm hwfit-backend-sglang">${_l('Max Seqs','Maximum concurrent requests. Lower = less memory. Default 4 — prosumer GPUs often OOM on vLLM default 256 during CUDA graph capture.')}<input type="text" class="hwfit-sf" data-field="max_seqs" value="${esc(sv('max_seqs', '4'))}" placeholder="4" /></label>`;
       // GPU "auto" field removed — the GPU button strip below already
       // writes data-field="gpus" (the canonical comma-separated device
@@ -1728,6 +1729,12 @@ function _rerenderCachedModels() {
       panelHtml += `<button class="cookbook-btn hwfit-serve-schedule-arrow" type="button" aria-haspopup="menu" aria-label="More launch actions" title="More launch actions">${uiIcon("chevron-down", 10)}</button>`;
       panelHtml += `</span>`;
       panelHtml += `</div>`;
+      panelHtml += `<div class="hwfit-serve-actions hwfit-managed-local" style="display:none">
+        <span class="hwfit-managed-local-status" aria-live="polite"></span>
+        <button type="button" class="cookbook-btn hwfit-managed-local-stage">Managed CPU serve</button>
+        <button type="button" class="cookbook-btn hwfit-managed-local-cancel" hidden>Cancel staging</button>
+        <button type="button" class="cookbook-btn hwfit-managed-local-stop" hidden>Drain and stop</button>
+      </div>`;
       panelHtml += `</div>`;
 
       item.classList.add('doclib-card-expanded');
@@ -1830,6 +1837,11 @@ function _rerenderCachedModels() {
       const _ctxEl0 = panel.querySelector('[data-field="ctx"]');
       const _ctxAutoNote = panel.querySelector('.hwfit-auto-ctx-note');
       const _ctxCalcBtn = panel.querySelector('.hwfit-context-calc-btn');
+      const _ctxRequestedNote = panel.querySelector('.hwfit-requested-ctx-note');
+      const _fitQuant = String(sv('_fitQuant', '') || '');
+      let quantRequest = _fitQuant;
+      let contextProbeRevision = 0;
+      let contextProbeTimer;
       if (_ctxEl0) _ctxEl0.dataset.autoCtx = '0';
       panel._contextProfileData = panel._contextProfileData || null;
       function _collectServeFields() {
@@ -1839,6 +1851,93 @@ function _rerenderCachedModels() {
           else f[el.dataset.field] = el.value;
         });
         return f;
+      }
+      const managedLocal = panel.querySelector('.hwfit-managed-local');
+      if (managedLocal) {
+        const endpoint = '/api/cookbook/local-serve';
+        const note = managedLocal.querySelector('.hwfit-managed-local-status');
+        const stage = managedLocal.querySelector('.hwfit-managed-local-stage');
+        const cancel = managedLocal.querySelector('.hwfit-managed-local-cancel');
+        const stop = managedLocal.querySelector('.hwfit-managed-local-stop');
+        let state;
+        let timer;
+        let requesting = false;
+        async function requestManaged(suffix = '', init) {
+          const response = await fetch(endpoint + suffix, { credentials: 'same-origin', ...init });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.detail || 'Managed serve request failed');
+          return data;
+        }
+        function paintManaged() {
+          const fields = _collectServeFields();
+          const eligible = !_selectedServeTarget(panel).host && fields.backend === 'llamacpp'
+            && fields.llama_mode === 'cpu';
+          managedLocal.style.display = eligible && state?.supported ? '' : 'none';
+          stage.disabled = requesting || state?.busy;
+          stage.textContent = state?.model ? 'Swap managed model' : 'Managed CPU serve';
+          cancel.hidden = !state?.busy || state?.draining;
+          stop.hidden = !state?.model || state?.busy;
+          note.textContent = state?.error || (state?.draining ? 'Draining the previous model…'
+            : state?.busy ? 'Checking overlap and staging…'
+              : state?.model ? `${state.running ? 'Active' : 'Unavailable'} · ${state.model}` : '');
+        }
+        async function refreshManaged() {
+          if (!panel.isConnected) return;
+          clearTimeout(timer);
+          try {
+            state = await requestManaged();
+            paintManaged();
+            if (state.busy) timer = setTimeout(refreshManaged, 1200);
+          } catch {
+            managedLocal.style.display = 'none';
+          }
+        }
+        async function mutateManaged(suffix, init) {
+          if (requesting) return;
+          requesting = true;
+          paintManaged();
+          try {
+            state = await requestManaged(suffix, init);
+            timer = setTimeout(refreshManaged, 300);
+          } catch (error) {
+            uiModule.showToast(error.message);
+          } finally {
+            requesting = false;
+            paintManaged();
+          }
+        }
+        stage.addEventListener('click', async () => {
+          if (!_validateCtx(true)) return;
+          const fields = _collectServeFields();
+          if (_selectedServeTarget(panel).host || fields.backend !== 'llamacpp' || fields.llama_mode !== 'cpu') return;
+          const file = _safeGgufRelPath(fields.gguf_file);
+          if (!file || !m.path) {
+            uiModule.showToast('Select a scanned local GGUF file');
+            return;
+          }
+          if (quantRequest && !file.toLowerCase().includes(quantRequest.toLowerCase())) {
+            uiModule.showToast(`Select the ${quantRequest} GGUF, or explicitly choose a different file.`);
+            return;
+          }
+          const root = String(m.path).replace(/\/+$/, '');
+          const path = m.is_local_dir ? `${root}/${repo}/${file}`
+            : `${root}/models--${repo.replaceAll('/', '--')}/snapshots/${file}`;
+          await mutateManaged('', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: repo, path, context: Number(fields.ctx),
+              parallel: Number(fields.llama_parallel || 1), expected_revision: state.revision,
+            }),
+          });
+        });
+        cancel.addEventListener('click', () => mutateManaged(
+          `/cancel?operation_id=${encodeURIComponent(state.operation_id || '')}`, { method: 'POST' },
+        ));
+        stop.addEventListener('click', () => mutateManaged(
+          `?expected_revision=${state.revision}`, { method: 'DELETE' },
+        ));
+        panel.addEventListener('change', paintManaged);
+        refreshManaged();
       }
       function _updateRecommendedCtx(apply = true) {
         if (!_ctxEl0) return;
@@ -1887,18 +1986,40 @@ function _rerenderCachedModels() {
         }
       }
       async function _loadContextProfile() {
+        const revision = ++contextProbeRevision;
         const target = _selectedServeTarget(panel);
         const host = (target.host || '').trim();
         const params = new URLSearchParams({ model: repo });
+        const fields = _collectServeFields();
+        const context = Number(fields.ctx);
+        const backend = fields.backend || 'vllm';
+        if (Number.isInteger(context) && context > 0) params.set('ctx', String(context));
+        params.set('engine', backend);
+        if (target.platform) params.set('platform', target.platform);
+        if (fields.gpus) params.set('devices', fields.gpus);
+        if (backend === 'llamacpp') {
+          if (/^\d+$/.test(fields.llama_parallel || '')) params.set('parallel', fields.llama_parallel);
+          if (fields.cache_type) params.set('kv_type', fields.cache_type);
+          if (fields.llama_mode === 'cpu') params.set('cpu_only', 'true');
+          const weights = _selectedGgufSizeGb(m, fields.gguf_file);
+          if (weights > 0) params.set('serve_weights_gb', String(weights));
+          const fileQuant = (fields.gguf_file || '').match(/(?:^|[-.])(I?Q[2-8](?:_[A-Z0-9]+)+)(?=[.-]|$)/i)?.[1];
+          if (fileQuant) params.set('serve_quant', fileQuant.toUpperCase());
+        } else if (backend === 'vllm' || backend === 'sglang') {
+          if (fields.tp) params.set('gpu_count', fields.tp);
+          if (/^\d+$/.test(fields.max_seqs || '')) params.set('parallel', fields.max_seqs);
+          if (Number(fields.gpu_mem) > 0 && Number(fields.gpu_mem) <= 1) params.set('gpu_fraction', fields.gpu_mem);
+          if (fields.vllm_kv_cache_dtype) params.set('kv_type', fields.vllm_kv_cache_dtype);
+        }
         const profileModelPath = panel.querySelector('[data-field="model_path"]')?.value?.trim();
         if (profileModelPath && profileModelPath !== repo) params.set('model_path', profileModelPath);
         if (host) {
           params.set('host', host);
-          const _sp = (_serverByVal?.(target.serverKey || host) || (_es.servers || []).find(s => s.host === host) || {}).port;
-          if (_sp) params.set('ssh_port', _sp);
+          if (target.port) params.set('ssh_port', target.port);
         }
         const res = await fetch(`/api/hwfit/profiles?${params}`);
         const data = await res.json();
+        if (revision !== contextProbeRevision) return {};
         const ctxMax = Number(data && data.model_ctx_max) || 0;
         const weightsGb = Number(data && data.model_weights_gb) || 0;
         if (data && data.system && typeof data.system === 'object' && !data.system.error) {
@@ -1907,8 +2028,15 @@ function _rerenderCachedModels() {
         panel._contextProfileData = data || null;
         if (weightsGb > 0) panel._modelWeightsGb = weightsGb;
         if (ctxMax > 0) {
-          panel._modelCtxMax = Math.max(ctxMax, _knownModelContextMax(m) || 0);
-          _clampCtx(false);
+          panel._modelCtxMax = ctxMax;
+        }
+        if (_ctxRequestedNote) {
+          const fit = data?.requested;
+          _ctxRequestedNote.textContent = fit ? fitEstimateLabel(fit) : 'Context estimate unavailable';
+          if (fit?.context_per_slot != null) {
+            _ctxRequestedNote.textContent += ` · ~${fit.context_per_slot.toLocaleString()} tokens per slot`;
+          }
+          _ctxRequestedNote.title = fitEstimateDetails(fit);
         }
         if (_ctxAutoNote && data?.model_probe_error && (!ctxMax || !weightsGb)) {
           _ctxAutoNote.textContent = data.model_probe_error;
@@ -1916,21 +2044,33 @@ function _rerenderCachedModels() {
         }
         return { ctxMax, weightsGb, data };
       }
-      function _clampCtx(announce) {
-        if (!_ctxEl0) return;
+      function _validateCtx(announce = false) {
+        if (!_ctxEl0) return true;
         const cap = panel._modelCtxMax > 0 ? panel._modelCtxMax : ABSOLUTE_CTX_MAX;
-        const v = parseInt(_ctxEl0.value, 10);
-        if (Number.isFinite(v) && v > cap) {
-          _ctxEl0.value = String(cap);
-          _ctxEl0.title = `Capped to ${panel._modelCtxMax > 0 ? "this model's trained limit" : "the maximum sane context"} (${cap}).`;
-          if (announce) uiModule.showToast(`Context capped to ${cap}`);
-          updateCmd();
-        }
+        const v = Number(_ctxEl0.value);
+        const valid = Number.isInteger(v) && v > 0 && v <= cap;
+        _ctxEl0.setAttribute('aria-invalid', String(!valid));
+        _ctxEl0.title = valid ? '' : `Enter a context from 1 to ${cap.toLocaleString()} tokens, or select Auto.`;
+        if (!valid && announce) uiModule.showToast(_ctxEl0.title);
+        return valid;
+      }
+      function _refreshRequestedFit() {
+        contextProbeRevision++;
+        clearTimeout(contextProbeTimer);
+        contextProbeTimer = setTimeout(() => {
+          if (panel.isConnected) _loadContextProfile().catch(() => {});
+        }, 250);
       }
       if (_ctxEl0) {
         _ctxEl0.addEventListener('input', () => { _ctxEl0.dataset.autoCtx = '0'; });
-        _ctxEl0.addEventListener('change', () => { _ctxEl0.dataset.autoCtx = '0'; _clampCtx(false); _updateRecommendedCtx(false); });
-        _ctxEl0.addEventListener('blur', () => _clampCtx(false));
+        _ctxEl0.addEventListener('change', () => { _validateCtx(); _updateRecommendedCtx(false); });
+        panel.addEventListener('change', event => {
+          if (event.target.dataset.field === 'gguf_file') quantRequest = '';
+          if (['ctx', 'backend', 'gpus', 'tp', 'llama_mode', 'llama_parallel', 'cache_type',
+            'vllm_kv_cache_dtype', 'max_seqs', 'gpu_mem', 'model_path', 'gguf_file'].includes(event.target.dataset.field)) {
+            _refreshRequestedFit();
+          }
+        });
         if (_ctxCalcBtn) {
           let _ctxAutoTouchHandled = false;
           const _runContextAuto = async () => {
@@ -1947,7 +2087,14 @@ function _rerenderCachedModels() {
               _ctxCalcBtn.textContent = '...';
             }
             try {
-              await _loadContextProfile();
+              const { data } = await _loadContextProfile();
+              if (data?.proposed) {
+                _ctxEl0.value = String(data.proposed.context);
+                updateCmd();
+                _validateCtx();
+                _refreshRequestedFit();
+                return;
+              }
             } catch (err) {
               if (_ctxAutoNote) {
                 _ctxAutoNote.textContent = 'context scan failed';
@@ -1961,7 +2108,8 @@ function _rerenderCachedModels() {
             _ctxEl0.dataset.autoCtx = '1';
             _updateRecommendedCtx(true);
             _ctxEl0.dataset.autoCtx = '0';
-            _clampCtx(false);
+            _validateCtx();
+            _refreshRequestedFit();
           };
           _ctxCalcBtn.addEventListener('pointerup', (ev) => {
             if (ev.pointerType !== 'touch') return;
@@ -1978,7 +2126,7 @@ function _rerenderCachedModels() {
             await _runContextAuto();
           });
         }
-        _clampCtx(false);   // fix any stale/preset value already present
+        _validateCtx();
         _updateRecommendedCtx(false);
       }
 
@@ -3228,7 +3376,10 @@ function _rerenderCachedModels() {
         // stale preset or typo (e.g. 16000000) overflows and, with a quantized
         // KV cache, can crash the GPU. Skip only if the user hand-edited the raw
         // command (then we respect their literal text).
-        if (!_cmdManuallyEdited) _clampCtx(true);
+        if (!_cmdManuallyEdited && !_validateCtx(true)) {
+          _restoreLaunchBtn();
+          return;
+        }
         if (!_cmdManuallyEdited) updateCmd();
         // Pasted commands often carry hidden newlines / CRs / tabs from copies
         // out of model cards or wrapped help text. The backend cmd allowlist
@@ -3244,6 +3395,12 @@ function _rerenderCachedModels() {
           else serveState[el.dataset.field] = el.value;
         });
         serveState.backend = serveState.backend || (_detectBackend(m).backend) || 'vllm';
+        if (!_cmdManuallyEdited && quantRequest && serveState.backend === 'llamacpp'
+            && !String(serveState.gguf_file || '').toLowerCase().includes(quantRequest.toLowerCase())) {
+          _restoreLaunchBtn();
+          uiModule.showToast(`Select the ${quantRequest} GGUF, or explicitly choose a different file.`);
+          return;
+        }
         const launchTarget = _selectedServeTarget(panel);
         if (serveState.backend === 'llamacpp' && serveState.vision && !/(?:^|\s)(?:--mmproj|--clip_model_path)\b/.test(launchCmd)) {
           _restoreLaunchBtn();
@@ -3892,7 +4049,8 @@ export async function openServePanelForRepo(repo, fields) {
       // Mirror the launch-time save: stamp _forceBackend so the panel's
       // sv() helper treats these seeded fields as authoritative, not as
       // overridable defaults.
-      const _seeded = { ...fields, _forceBackend: true };
+      const prior = fields._fitSeed ? byRepo[repo] : null;
+      const _seeded = { ...prior, ...fields, _forceBackend: true };
       byRepo[repo] = _seeded;
       localStorage.setItem(SERVE_STATE_KEY, JSON.stringify(_redactServeStateForStorage({ _byRepo: byRepo, _lastUsed: _seeded })));
     } catch {}

@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from collections.abc import Iterable, Mapping
 
 from core.stats_models import StatsEvent, StatsPriceSchedule
+from .standard_rates import REVISION, SOURCES, equivalent_key, standard_schedules
 
 PRICE_CATEGORIES = (
     "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens",
@@ -167,7 +168,7 @@ def _schedule_index(schedules, cancel_event=None, deadline=None):
     return index
 
 
-def _schedule_for(event: StatsEvent, schedules: Iterable[StatsPriceSchedule] | Mapping, category: str, cancel_event=None, deadline=None):
+def _local_schedule_for(event: StatsEvent, schedules: Iterable[StatsPriceSchedule] | Mapping, category: str, cancel_event=None, deadline=None):
     metadata = event.event_metadata if isinstance(event.event_metadata, Mapping) else {}
     lane = metadata.get("billing_lane")
     if not isinstance(lane, str) or not lane:
@@ -205,6 +206,14 @@ def _schedule_for(event: StatsEvent, schedules: Iterable[StatsPriceSchedule] | M
     if len(matches) > 1:
         raise PricingError("multiple active schedules match one event")
     return matches[0] if matches else None
+
+
+def _schedule_for(event, schedules, category, cancel_event=None, deadline=None):
+    authoritative = _local_schedule_for(event, schedules, category, cancel_event, deadline)
+    if authoritative is not None:
+        return authoritative
+    key = equivalent_key(event, category)
+    return standard_schedules().get(key) if key else None
 
 
 def _billed(event: StatsEvent, category: str) -> PriceComponent | None:
@@ -352,6 +361,11 @@ def cost_envelope(events: Iterable[StatsEvent], schedules: Iterable[StatsPriceSc
     report.update({"schema": "open-clank.stats.v1", "scope": dict(scope or {}),
                    "formula_revision": "s03-exact-v1", "provenance": {"source": "stats_events", "price_authority": "stats_price_schedules"},
                    "warnings": ["unpriced_categories"] if report["coverage"]["unpriced"] else []})
+    if any(c.get("revision") == REVISION for c in report["components"]):
+        report["provenance"]["equivalent"] = {
+            "revision": REVISION, "sources": [source for source, _ in SOURCES.values()],
+            "date": "2026-12-18",
+        }
     return report
 
 

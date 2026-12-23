@@ -1,1 +1,0 @@
-With valid inputs 2 and 8, the program should report the matching effective speed and position, then return status 0. Input 11 should produce no output and return status 2. Compare these predictions with your own runs. The printed label speed=5 stays the same while the effective value changes. The unchecked conversion also allows text such as pear to become zero.

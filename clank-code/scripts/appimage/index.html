@@ -53,7 +53,7 @@ function setMaximized(active) {
 }
 const setup = {render(state) {
   wizard.render(state);
-  bar.querySelector('.oc-platform').textContent = wizard.t('Beta 4 · Linux');
+  bar.querySelector('.oc-platform').textContent = wizard.t('Beta 4.20 · Linux');
   closeButton.disabled = state.phase === 'working';
   const first = document.querySelector('.oc-actions button');
   if (first?.dataset.intent === 'close') first.remove();

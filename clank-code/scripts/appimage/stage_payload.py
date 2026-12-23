@@ -1,4 +1,4 @@
-"""Stage current Beta 4 sources, a private CPython and the activated Linux helpers."""
+"""Stage current Beta 4.20 sources, a private CPython and the activated Linux helpers."""
 import argparse
 import json
 import os
@@ -190,7 +190,7 @@ cd "$here" || exit 1
 exec "$here/python/bin/python3" -B -m src.openclank.linux_host_apps --worker "$@"
 ''')
     host.chmod(0o755)
-    identity = {"channel":"Beta 4", "emoji_artwork": with_emoji, "source_commit":source_commit,
+    identity = {"channel":"Beta 4.20", "emoji_artwork": with_emoji, "source_commit":source_commit,
         "app_sha256":digest(out/"app.py"), "engine_sha256":record["binary"]["sha256"],
         "stylesheet_sha256":digest(out/"static/style.css")}
     if source_manifest_sha256 is not None:

@@ -11,6 +11,8 @@
  * Junction spawn styling and its own rare upward drop.
  */
 
+import { backgroundRandom, shuffleBackground } from './backgrounds/shared.js';
+
 export const JUNCTION_RAIN_DEFAULTS = Object.freeze({
   quantity: 4, // Junction registry is 6.3; its source clamp makes 4 effective.
   speed: .33,
@@ -77,9 +79,9 @@ function sourceCharset(mode, charset, emojiCharset) {
   return graphemes(JUNCTION_KATAKANA);
 }
 
-function sourceVariety(charset, charVariety) {
+function sourceVariety(charset, charVariety, random) {
   const count = Math.max(1, Math.ceil(charset.length * charVariety));
-  return charset.slice(0, count);
+  return count === charset.length ? charset : shuffleBackground(charset.slice(), random).slice(0, count);
 }
 
 function directionForSpawn(controls, random) {
@@ -179,7 +181,7 @@ function initialSplashDrop(index, scene, controls, random) {
  * Direct-port scene construction. Source `cols` becomes bounded `columns`;
  * both matrix and emoji follow the same viewport-font density formula.
  */
-export function createJunctionRainScene({ width, height, size = 1, mode = 'matrix', controls: rawControls = {}, emojiCharset = '', random = Math.random } = {}) {
+export function createJunctionRainScene({ width, height, size = 1, mode = 'matrix', controls: rawControls = {}, emojiCharset = '', random = backgroundRandom } = {}) {
   const controls = sourceControls(rawControls);
   const safeWidth = Math.max(1, number(width, 1));
   const safeHeight = Math.max(1, number(height, 1));
@@ -201,13 +203,13 @@ export function createJunctionRainScene({ width, height, size = 1, mode = 'matri
     controls,
     reducedFrameSeeded: false,
   };
-  scene.variety = sourceVariety(scene.charset, controls.charVariety);
+  scene.variety = sourceVariety(scene.charset, controls.charVariety, random);
   scene.drops = Array.from({ length: scene.columns }, (_, index) => initialSplashDrop(index, scene, controls, random));
   return scene;
 }
 
 /** Advance each falling stream once per paint, independently of frame cadence. */
-export function stepJunctionRain(scene, { controls: rawControls = scene.controls, deltaSeconds = 0, reduced = false, random = Math.random } = {}) {
+export function stepJunctionRain(scene, { controls: rawControls = scene.controls, deltaSeconds = 0, reduced = false, random = backgroundRandom } = {}) {
   if (reduced) {
     if (!scene.reducedFrameSeeded) {
       scene.drops.forEach((drop, index) => {

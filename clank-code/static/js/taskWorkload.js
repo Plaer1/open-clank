@@ -1,6 +1,7 @@
 import { getWorkspaceId } from './workspace.js';
 import { currentChatWorkStatus } from './chatWorkStatus.js';
 import { openAgentRunInspector } from './agentRunInspector.js';
+import { attentionGroups } from './workAttention.js';
 
 const SOURCES = [
   ['native_task', 'Chat commitments'], ['native_actor', 'Chat executions'],
@@ -24,18 +25,25 @@ const node = (tag, text, className) => {
 export function mountTaskWorkload(container) {
   let stopped = false, controller = null, generation = 0, authEpoch = 0, selected = 0, detailController = null;
   let goalController = null, goalGeneration = 0, goalMutation = null;
+  let needsYou = false, attentionEpoch = 0;
   const pages = new Map(), pending = new Map();
   const root = node('div', null, 'task-workload');
   const header = node('div', null, 'task-workload-header');
   header.append(node('h3', 'Workload'));
   const refreshButton = node('button', 'Refresh');
   refreshButton.type = 'button';
-  header.append(refreshButton);
+  const attentionButton = node('button', 'Needs you');
+  attentionButton.type = 'button';
+  attentionButton.setAttribute('aria-pressed', 'false');
+  header.append(refreshButton, attentionButton);
   const summary = node('p', 'Loading observations…', 'task-workload-summary');
   const chatStatus = node('section', null, 'task-workload-chat-status');
   const content = node('div', null, 'task-workload-sources');
   const detail = node('section', null, 'task-workload-detail');
-  root.append(header, summary, chatStatus, detail, content);
+  const attentionStatus = node('p');
+  attentionStatus.setAttribute('role', 'status');
+  attentionStatus.hidden = true;
+  root.append(header, summary, chatStatus, detail, attentionStatus, content);
   container.append(root);
   const scope = () => ({ chat: window.sessionModule?.getCurrentSessionId?.() || '', workspace: getWorkspaceId() || '', account: document.body?.dataset?.accountId || '', authEpoch });
   const sameScope = (a, b) => a.chat === b.chat && a.workspace === b.workspace && a.account === b.account && a.authEpoch === b.authEpoch;
@@ -44,6 +52,9 @@ export function mountTaskWorkload(container) {
   const visible = () => !stopped && document.visibilityState !== 'hidden' && root.isConnected;
   function render() {
     if (stopped) return;
+    chatStatus.hidden = detail.hidden = needsYou;
+    attentionStatus.hidden = !needsYou;
+    if (needsYou) { renderAttention(); return; }
     const count = category => [...pages.values()].reduce((n, page) => n + page.items.filter(row => row.displayCategory === category).length, 0);
     summary.textContent = `Observed: ${count('commitment')} commitments · ${count('execution')} executions · ${count('routine')} routines. Counts cover loaded pages only.`;
     chatStatus.replaceChildren(node('h4', 'Current chat · loaded observations'));
@@ -118,6 +129,151 @@ export function mountTaskWorkload(container) {
     }
     const unavailable = node('p', `${MISSING.join(', ')}: unavailable. Their absence here does not mean they are empty or complete.`, 'task-workload-coverage');
     content.append(unavailable);
+  }
+  const attentionSources = ['chat_attention', 'channel_attention', 'scheduler_wait', 'memory_job'];
+  function attentionURL(source, captured, target = {}) {
+    if (source === 'channel_attention') return '/api/channels/receipts';
+    if (source === 'chat_attention') return captured.chat && `/api/orchestration/${encodeURIComponent(captured.chat)}/work-attention`;
+    const query = new URLSearchParams({limit: '50'});
+    if (captured.workspace) query.set('workspace_id', captured.workspace);
+    if (target.cursor) query.set('cursor', target.cursor);
+    return source === 'memory_job'
+      ? `/api/orchestration/${encodeURIComponent(captured.chat)}/workload-jobs/memory_job?${query}`
+      : `/api/tasks/observations/${source}?${query}`;
+  }
+  async function readAttentionSource(source, captured, target) {
+    const path = attentionURL(source, captured, target);
+    if (!path) throw Error('Source unavailable');
+    const response = await fetch(path, {credentials:'same-origin', cache:'no-store', signal:controller.signal});
+    if (!response.ok) throw Error('Source unavailable');
+    const data = await response.json();
+    if (source === 'channel_attention') {
+      if (!data.receipts || !data.reply_parts || (data.review !== undefined && !Array.isArray(data.review))) throw Error('Channel coverage unavailable');
+      return {availability:'partial', value:data};
+    }
+    if (source === 'chat_attention') {
+      if (data.scope !== 'current_chat' || !Array.isArray(data.items) || data.items.length > 65
+          || !['available','partial','unavailable'].includes(data.coverage)) throw Error('Chat coverage unavailable');
+      return {availability:data.coverage, items:data.items};
+    }
+    const page = data.sources?.[source];
+    if (!page || !Array.isArray(page.items)) throw Error('Source unavailable');
+    return page;
+  }
+  async function loadAttention() {
+    if (!needsYou || !visible() || !controller) return;
+    const ticket = ++attentionEpoch, epoch = generation, captured = scope();
+    const current = () => visible() && needsYou && ticket === attentionEpoch && epoch === generation && sameScope(captured, scope());
+    await Promise.all(['chat_attention','channel_attention'].map(async source => {
+      try {
+        const page = await readAttentionSource(source, captured);
+        if (current()) pages.set(source, page);
+      } catch {
+        if (current()) pages.set(source, {availability:'unavailable', items:[]});
+      }
+    }));
+    if (current()) render();
+  }
+  function renderAttention() {
+    const captured = scope();
+    const groups = attentionGroups(pages, captured.chat);
+    const labels = {chat_attention:'Current chat requests and plan', channel_attention:'Retained channel delivery for this account',
+      scheduler_wait:'Live task waits in this workspace', memory_job:'Source-linked Memery jobs in this chat'};
+    summary.textContent = groups.length ? `${groups.length} items in the loaded scope.` : 'No attention reasons observed in the loaded scope.';
+    content.replaceChildren();
+    for (const group of groups) {
+      const item = node('div', null, 'task-workload-row');
+      item.append(node('strong', group.title));
+      const counts = new Map();
+      for (const reason of group.reasons) counts.set(reason.label, (counts.get(reason.label) || 0) + 1);
+      item.append(node('small', [...counts].map(([text,count]) => count > 1 ? `${count} × ${text}` : text).join(' · ')));
+      const button = node('button', group.action);
+      button.type = 'button';
+      button.addEventListener('click', () => void openAttention(group, button));
+      item.append(button);
+      content.append(item);
+    }
+    const coverage = node('section');
+    coverage.append(node('h4', 'Coverage'));
+    for (const source of attentionSources) {
+      const page = pages.get(source);
+      const availability = page?.availability || 'not loaded';
+      const row = node('p', `${labels[source]} · ${availability}`, 'task-workload-coverage');
+      if (page?.nextCursor) {
+        const more = node('button', 'Load more');
+        more.type = 'button'; more.disabled = pending.has(source);
+        more.addEventListener('click', () => void load(source, page.nextCursor));
+        row.append(' ', more);
+      }
+      coverage.append(row);
+    }
+    coverage.append(node('p', 'Other chats and review sources are outside this view.', 'task-workload-coverage'));
+    content.append(coverage);
+  }
+  async function openAttention(group, button) {
+    const captured = scope(), epoch = generation, reason = group.next;
+    const current = () => visible() && needsYou && epoch === generation && sameScope(captured, scope());
+    if (!current()) return;
+    button.disabled = true;
+    attentionStatus.textContent = '';
+    try {
+      if (reason.source === 'scheduler_wait') {
+        const tasks = await import('./tasks.js');
+        if (!current()) return;
+        const opened = await tasks.openTaskWait(reason.sessionId, reason.taskId, reason.id, current);
+        if (!opened && current()) {
+          const page = pages.get(reason.source);
+          if (page) pages.set(reason.source, {...page, items:page.items.map(row =>
+            row.sourceRef?.nativeId === reason.id ? {...row, attention:undefined} : row)});
+          render();
+          attentionStatus.textContent = 'Task request unavailable. Refresh to check the current state.';
+        }
+        return;
+      }
+      const page = await readAttentionSource(reason.source, captured, reason);
+      const fresh = attentionGroups(new Map([[reason.source, page]]), captured.chat)
+        .some(item => item.key === group.key && item.reasons.some(value => value.id === reason.id && value.kind === reason.kind
+          && value.cardId === reason.cardId && value.revision === reason.revision));
+      if (!current()) return;
+      if (!fresh) throw Error('Request changed');
+      if (reason.kind === 'channel') {
+        const settings = await import('./settings.js');
+        if (current()) settings.openSettings('integrations');
+        return;
+      }
+      if (reason.kind === 'memory_review') {
+        const modal = document.getElementById('memory-modal');
+        const inspect = modal?.querySelector('[data-memory-tab="inspect"]');
+        if (!inspect) throw Error('Missing destination');
+        modal.classList.remove('hidden');
+        inspect.click();
+        return;
+      }
+      let target;
+      if (reason.kind === 'plan_review') {
+        const dock = document.getElementById('mimo-plan-dock');
+        if (dock?.dataset.chatId === captured.chat && !dock.hidden) target = dock;
+      } else {
+        const selector = reason.kind === 'question' ? '.mimo-question-card' : '.permission-card';
+        target = [...document.querySelectorAll('#chat-history ' + selector)].find(card =>
+          card.dataset.sessionId === captured.chat && card.dataset.interactive !== 'false'
+          && (reason.kind === 'question'
+            ? card.dataset.hostRequestId === reason.id && card.dataset.requestId === reason.cardId
+              && (!reason.revision || card.dataset.questionRevision === String(reason.revision))
+            : card.dataset.requestId === reason.id));
+      }
+      if (!target?.isConnected) throw Error('Missing destination');
+      target.tabIndex = -1;
+      target.scrollIntoView({block:'center'});
+      target.focus({preventScroll:true});
+    } catch {
+      if (current()) {
+        attentionStatus.textContent = 'Request or original surface is unavailable. Refresh to check the current state.';
+        if (attentionSources.slice(0, 2).includes(reason.source)) void loadAttention();
+      }
+    } finally {
+      if (button.isConnected) button.disabled = false;
+    }
   }
   // The one worker inspector (agentRunInspector.js) lives in this detail region; the shared chat-visible panel hosts this
   // Workload, so there is no second inspector surface. Relations come from the pages already loaded here.
@@ -220,7 +376,7 @@ export function mountTaskWorkload(container) {
         throw new Error('Native observation scope changed');
       const previous = cursor ? pages.get(source)?.items || [] : [];
       const seen = new Set(), items = [];
-      for (const item of [...previous, ...page.items]) {
+      for (const item of [...previous, ...page.items.map(item => ({...item, attentionCursor:cursor}))]) {
         const key = refKey(item);
         if (!key) throw new Error('Invalid source identity');
         if (!seen.has(key)) { seen.add(key); items.push(item); }
@@ -324,8 +480,9 @@ export function mountTaskWorkload(container) {
     void loadPeers(null,epoch,captured);
     void loadWorkflows(null,epoch,captured);
     void loadGoal(epoch, captured);
+    void loadAttention();
   }
-  function changed() { controller?.abort(); goalController?.abort(); goalGeneration++; goalMutation = null; detailController?.abort(); selected++; detail.replaceChildren(); generation++; pages.clear(); pending.clear(); if (visible()) refresh(); else render(); }
+  function changed() { controller?.abort(); goalController?.abort(); goalGeneration++; goalMutation = null; detailController?.abort(); selected++; detail.replaceChildren(); attentionStatus.textContent = ''; generation++; pages.clear(); pending.clear(); if (visible()) refresh(); else render(); }
   function authChanged() { authEpoch++; changed(); }
   function goalChanged(event) {
     const value=event.detail, captured=scope();
@@ -338,6 +495,23 @@ export function mountTaskWorkload(container) {
     }
   }
   refreshButton.addEventListener('click', refresh);
+  attentionButton.addEventListener('click', () => {
+    needsYou = !needsYou;
+    attentionEpoch++;
+    attentionButton.setAttribute('aria-pressed', String(needsYou));
+    attentionStatus.textContent = '';
+    render();
+    if (needsYou) void loadAttention();
+  });
+  function attentionChanged(event) {
+    if (needsYou && event.detail?.sessionId === scope().chat) {
+      pages.delete('chat_attention');
+      render();
+      void loadAttention();
+    }
+  }
+  const attentionEvents = ['openclank:work-attention','odysseus:interactive-resolved','odysseus:chat-stop-confirmed'];
+  for (const event of attentionEvents) document.addEventListener(event, attentionChanged);
   document.addEventListener('odysseus:session-selected', changed);
   document.addEventListener('openclank:goal-observation-change', goalChanged);
   document.addEventListener('openclank:auth-context-changed', authChanged);
@@ -353,6 +527,7 @@ export function mountTaskWorkload(container) {
     window.removeEventListener('openclank:auth-context-changed', authChanged);
     window.removeEventListener('workspace-change', changed);
     document.removeEventListener('visibilitychange', changed);
+    for (const event of attentionEvents) document.removeEventListener(event, attentionChanged);
     root.remove();
   }};
 }

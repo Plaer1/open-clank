@@ -12,7 +12,7 @@ import math
 import copy
 
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 import hashlib
 import base64
@@ -52,6 +52,7 @@ from src.openclank.provider_credentials import (
     unseal_credential,
 )
 from src.openclank.provider_family_catalog import bundled_provider_family_catalog
+from src.openclank import provider_pressure, provider_price_order
 from src.secret_storage import keyed_digest
 
 
@@ -590,6 +591,7 @@ class AccountSelection:
     execution_revision: Optional[int] = None
     model_route_id: Optional[str] = None
     method_policy: Optional[Mapping[str, Any]] = None
+    retry_block: Optional[tuple[str, int]] = None
 
     def to_wire(self) -> dict[str, Any]:
         """Managed-provider v1 ``accountBinding`` representation."""
@@ -610,6 +612,9 @@ class AccountSelection:
         }
         if self.method_policy is not None:
             result["methodPolicy"] = dict(self.method_policy)
+        if self.retry_block is not None:
+            reason, wait_ms = self.retry_block
+            result["retryBlock"] = {"reason": reason, "waitMs": wait_ms}
         if self.scope_kind == "actor_execution":
             if self.session_id is not None:
                 result["sessionID"] = self.session_id
@@ -726,6 +731,28 @@ class ReceivedShareProjection:
     accounts: tuple[ProviderAccount, ...]
     model_routes: tuple[ProviderModelRoute, ...]
     health_by_account: Mapping[str, tuple[Mapping[str, Any], ...]]
+    disabled_model_route_ids: frozenset[str]
+
+
+def received_model_slot_id(grant_id: str, model_route_id: str) -> str:
+    return f"model_{keyed_digest(model_route_id, context=f'provider-share:{grant_id}:model')[:24]}"
+
+
+def received_model_opt_outs(recipient: str) -> frozenset[str]:
+    from routes.prefs_routes import RECEIVED_MODEL_OPT_OUTS_KEY, _load_for_user
+
+    try:
+        values = _load_for_user(recipient).get(RECEIVED_MODEL_OPT_OUTS_KEY, [])
+    except (OSError, ValueError) as exc:
+        raise ProviderStoreError("Recipient model preferences are unavailable") from exc
+    if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
+        raise ProviderStoreError("Recipient model preferences are invalid")
+    return frozenset(values)
+
+
+def received_model_disabled(recipient: str, grant_id: str, model_route_id: str) -> bool:
+    disabled = received_model_opt_outs(recipient)
+    return bool(disabled) and received_model_slot_id(grant_id, model_route_id) in disabled
 
 
 def provider_family_display_name(family_id: str | None) -> str | None:
@@ -961,6 +988,8 @@ class ProviderStore:
                 if len(grants) != 1:
                     raise ShareDenied('cross-model grant unavailable')
                 grant = grants[0]
+                if received_model_disabled(grant.recipient, grant.id, route.id):
+                    raise ShareDenied('shared model is disabled by the recipient')
                 selector = AccountSelector.parse(grant.account_selector)
                 if selector.mode == 'explicit_accounts': allowed = set(selector.account_ids)
             option_id = _shared_request_option_route_id(admission.owner, grant.id, route.id) if grant else route.id
@@ -1500,6 +1529,8 @@ class ProviderStore:
                 recipient=binding.owner,connection_id=connection.id,billing_lane=binding.billing_lane,state='active').first()
             if grant is None or not AccountSelector.parse(grant.account_selector).includes(account.id) or not ModelSelector.parse(grant.model_selector).includes(route.id):
                 raise ShareDenied('provider share grant is unavailable')
+            if received_model_disabled(grant.recipient, grant.id, route.id):
+                raise ShareDenied('shared model is disabled by the recipient')
         if connection.family_id=='anthropic' and connection.billing_lane=='subscription':
             _check_method_policy(_binding_method_policy(binding),binding.credential_owner,account)
         if connection.family_id in {"openai", "anthropic"} and connection.billing_lane == "subscription":
@@ -1514,11 +1545,34 @@ class ProviderStore:
         holder_id = _required(holder_id, "holder_id")
         if not re.fullmatch(r"pwg_[0-9a-f]{32}", holder_id):
             raise ProviderValidationError("invalid worker generation")
-        with self._transaction() as db:
+        with self._credential_transaction() as db:
             self._unenrolled_lease_query(db,db.query(ProviderCredentialLease).filter_by(owner=owner, holder_id=holder_id)).delete(synchronize_session=False)
             # Refresh rows have no consumer-owner column. The unique holder is
             # supplied by the trusted callback instance, never by the client.
             db.query(ProviderRefreshLease).filter_by(holder_id=holder_id).delete(synchronize_session=False)
+            provider_pressure.retire_holder(db, owner, holder_id, _utc(self._clock()))
+
+    @classmethod
+    def _admit_provider_pressure(cls, db, binding, account, holder_id, timestamp):
+        if binding.billing_lane != "local" and binding.model_route_id:
+            for health, model_scope in (
+                (db.get(ProviderAccountHealth, account.id), False),
+                (db.get(ProviderAccountModelHealth, (account.id, binding.model_route_id)), True),
+            ):
+                if health is None or cls._health_available(
+                    health.state, health.cooldown_until, quota_reset_at=health.quota_reset_at,
+                    now=timestamp, model_scope=model_scope,
+                ):
+                    continue
+                until = max(health.cooldown_until or timestamp, health.quota_reset_at or timestamp)
+                wait_ms = _epoch_milliseconds(until) - _epoch_milliseconds(timestamp)
+                wait = f"; retry after {wait_ms} ms" if wait_ms else ""
+                raise NoEligibleAccount(f"provider target unavailable ({health.state}){wait}")
+        block = provider_pressure.admit(db, binding, account, holder_id, timestamp)
+        if block is not None:
+            reason, wait_ms = block
+            wait = f"; retry after {wait_ms} ms" if wait_ms else ""
+            raise NoEligibleAccount(f"provider target {reason.replace('_', ' ')}{wait}")
 
     @staticmethod
     def _detach(db: Any, row: Any) -> Any:
@@ -2208,6 +2262,34 @@ class ProviderStore:
                 query = query.filter(ProviderAccount.deleted_at.is_(None))
             rows = query.order_by(ProviderAccount.sort_order, ProviderAccount.id).all()
             return self._detach_many(db, rows)
+
+    @_preferences_before_provider
+    def account_metered_price(self, *, owner: str, account_id: str, route_id: str,
+                              value: Any = _MISSING, expected_revision: Optional[int] = None):
+        from routes.prefs_routes import _load_for_user, _update_for_user
+
+        owner = _owner(owner)
+        prefs_owner = provider_price_order.preference_owner(owner)
+        with self._transaction() as db:
+            account = self._require_account(db, owner, account_id)
+            connection = self._require_connection(db, owner, account.connection_id)
+            route = self._require_route(db, owner, route_id)
+            if (connection.billing_lane != "metered_api" or account.auth_class != "metered"
+                    or route.connection_id != connection.id or not route.enabled
+                    or db.query(ProviderAccountEntitlement).filter_by(
+                        account_id=account.id, model_route_id=route.id, eligible=True,
+                    ).first() is None):
+                raise ProviderValidationError("price estimate requires an entitled metered model")
+            today = _utc(self._clock()).date()
+            entries = _load_for_user(prefs_owner).get(provider_price_order.RATES)
+            if value is not _MISSING:
+                self._require_revision(account.revision, expected_revision)
+                try:
+                    entries = provider_price_order.update_rates(entries, connection, account, route, today, value)
+                except ValueError as exc:
+                    raise ProviderValidationError(str(exc)) from None
+                _update_for_user(prefs_owner, {provider_price_order.RATES: entries})
+            return provider_price_order.current_rates(entries, connection, account, route, today)
 
     def update_account(
         self,
@@ -4299,6 +4381,8 @@ class ProviderStore:
                 model_selector = ModelSelector.parse(grant.model_selector)
                 if resolved_route is None or not model_selector.includes(resolved_route.id):
                     raise ShareDenied("requested model is outside the granted subset")
+                if received_model_disabled(grant.recipient, grant.id, resolved_route.id):
+                    raise ShareDenied("shared model is disabled by the recipient")
                 grant_accounts = (
                     set(account_selector.account_ids)
                     if account_selector.mode == "explicit_accounts"
@@ -4658,7 +4742,18 @@ class ProviderStore:
                         raise ProviderConflict(
                             "provider rotation cursor changed; retry root assignment"
                         )
-                selected = candidates[position % len(candidates)]
+                ranked = None
+                if grant_id is None and private_authority is None and source == "round_robin":
+                    ranked = provider_price_order.rank(
+                        db, owner=owner, connection=connection, route=resolved_route,
+                        candidates=candidates, timestamp=timestamp,
+                    )
+                if ranked is not None:
+                    cheapest = [account for cost, account in ranked if cost == ranked[0][0]]
+                    selected = cheapest[position % len(cheapest)]
+                    candidates = [account for _, account in ranked]
+                else:
+                    selected = candidates[position % len(candidates)]
 
             if claude_subscription:
                 _check_method_policy(method_policy, credential_owner, selected)
@@ -4928,6 +5023,7 @@ class ProviderStore:
         trusted_refresh_check=None,
         success_continuity: Optional[Mapping[str, Any]] = None,
         trusted_success_check=None,
+        pressure_holder_id: Optional[str] = None,
         now: Optional[datetime] = None,
     ) -> AccountSelection:
         """Record one safe outcome and conservatively choose a pre-commit failover.
@@ -4973,9 +5069,11 @@ class ProviderStore:
             retry_after_ms = min(retry_after_ms, 30 * 24 * 60 * 60 * 1000)
         timestamp = _utc(now or self._clock())
         exhausted = False
+        exhausted_wait_ms = 0
         result: Optional[AccountSelection] = None
 
-        with self._transaction() as db:
+        transaction = self._credential_transaction if pressure_holder_id is not None else self._transaction
+        with transaction() as db:
             existing = db.query(ProviderOperationBinding).filter_by(id=binding_id, owner=owner).first()
             if existing is not None:
                 self._reject_enrolled(db, existing)
@@ -5125,6 +5223,24 @@ class ProviderStore:
                 attempt_entry["retry_after_ms"] = retry_after_ms
             row.attempts = list(row.attempts or ()) + [attempt_entry]
 
+            pressure_attempt = False
+            status = evidence.get("httpStatus") if evidence else None
+            confirmed = (
+                normalized_outcome == "transient" and evidence is not None
+                and evidence["kind"] == "transient" and status in {500, 502, 503, 504, 529}
+            )
+            if selected is not None and pressure_holder_id is not None:
+                try:
+                    current = self._current_credential_authority(db, row, selected.credential_version)
+                except ProviderStoreError:
+                    current = None
+                if current is not None:
+                    pressure_attempt = provider_pressure.finish(
+                        db, row, current, pressure_holder_id, timestamp,
+                        success=normalized_outcome in {"success", "invalid_output"},
+                        transient_http=confirmed,
+                    )
+
             if selected is not None:
                 health = db.query(ProviderAccountHealth).filter(
                     ProviderAccountHealth.account_id == selected.id
@@ -5151,11 +5267,12 @@ class ProviderStore:
                 elif normalized_outcome == "quota":
                     delay_ms = 60_000 if retry_after_ms is None else retry_after_ms
                     health.state = "cooldown"
-                    health.cooldown_until = timestamp + timedelta(
-                        milliseconds=delay_ms
-                    )
-                    # A local cooldown is not a provider-observed reset.
-                    health.quota_reset_at = None
+                    health.cooldown_until = max(health.cooldown_until or timestamp,
+                                                timestamp + timedelta(milliseconds=delay_ms))
+                    # Retain an observed reset separately from the local cooldown.
+                    exhausted_wait_ms = max(0, _epoch_milliseconds(max(
+                        health.cooldown_until, health.quota_reset_at or timestamp,
+                    )) - _epoch_milliseconds(timestamp))
                     health.last_error_code = "quota"
                 elif normalized_outcome in {"transient", "unknown"}:
                     health.last_error_code = normalized_outcome
@@ -5192,9 +5309,26 @@ class ProviderStore:
                 and normalized_outcome in {"auth", "quota", "entitlement"}
             )
             if not may_rotate:
+                retry_block = None
                 if normalized_outcome not in {"success"}:
                     row.attempt += 1
+                if (pressure_holder_id is not None and selected is not None and row.model_route_id is not None
+                        and row.billing_lane != "local" and row.state != "committed" and normalized_outcome == "transient"):
+                    safe_retry = (confirmed and status in {503, 529}) or (
+                        status == 429 and evidence["kind"] == "throttle"
+                    )
+                    if not safe_retry:
+                        retry_block = ("unconfirmed", 0)
+                    elif not pressure_attempt:
+                        retry_block = ("stale_admission", 0)
+                    elif sum(1 for item in row.attempts if item.get("account_id") == selected.id and item.get("outcome") == "transient") <= 2:
+                        retry_block = provider_pressure.admit(
+                            db, row, selected, pressure_holder_id, timestamp, retry=True,
+                            not_before=timestamp + timedelta(milliseconds=retry_after_ms or 0),
+                        )
                 result = self._selection_from_binding(db, row, sticky=True)
+                if retry_block is not None:
+                    result = replace(result, retry_block=retry_block)
             else:
                 allowed_account_ids: Optional[set[str]] = None
                 if row.grant_id:
@@ -5226,6 +5360,8 @@ class ProviderStore:
                         raise ShareDenied(
                             "provider model is outside the grant before retry"
                         )
+                    if received_model_disabled(grant.recipient, grant.id, route.id):
+                        raise ShareDenied("shared model is disabled by the recipient")
                     if account_selector.mode == "explicit_accounts":
                         allowed_account_ids = set(account_selector.account_ids)
 
@@ -5308,8 +5444,11 @@ class ProviderStore:
                     )
 
         if exhausted:
+            cause = {"auth": "credentials rejected", "quota": "provider quota",
+                     "entitlement": "model entitlement"}[normalized_outcome]
+            wait = f"; wait at least {exhausted_wait_ms} ms" if exhausted_wait_ms else ""
             raise NoEligibleAccount(
-                "every eligible provider account was attempted before commitment"
+                f"every eligible provider account was attempted before commitment ({cause}{wait})"
             )
         if result is None:  # pragma: no cover - defensive invariant
             raise ProviderConflict("provider attempt did not produce a binding")
@@ -6086,6 +6225,8 @@ class ProviderStore:
             if expected_driver_projection is not None and driver_projection != expected_driver_projection:
                 raise ProviderConflict("driver projection changed before credential lease")
             timestamp = _utc(now if now is not None else self._clock())
+            if not defer_disclosure:
+                self._admit_provider_pressure(db, binding, account, holder_id, timestamp)
             lease, grant = self._prepare_credential_lease(binding=binding, account=account,
                 owner=owner, holder_id=holder_id, timestamp=timestamp, ttl_seconds=ttl_seconds,
                 driver_projection=driver_projection)
@@ -6251,6 +6392,7 @@ class ProviderStore:
                     operation_id=binding.operation_id,
                 )
 
+            self._admit_provider_pressure(db, binding, account, holder_id, timestamp)
             credentials = unseal_credential(
                 account.credential_envelope,
                 CredentialScope(
@@ -7291,11 +7433,52 @@ class ProviderStore:
             row.state = "revoked"
             return self._detach(db, row)
 
+    def set_received_model_enabled(
+        self,
+        *,
+        recipient: str,
+        grant_id: str,
+        model_slot_id: str,
+        enabled: bool,
+    ) -> None:
+        from routes.prefs_routes import RECEIVED_MODEL_OPT_OUTS_KEY, _load_for_user, _save_for_user_unlocked
+
+        recipient = _owner(recipient)
+        # Serialize the preference with the grant and route checks.
+        with self._credential_transaction() as db:
+            projections = self._received_share_projections_in_db(
+                db, recipient=recipient, grant_id=_required(grant_id, "grant_id"),
+            )
+            projection = projections[0]
+            route = next(
+                (route for route in projection.model_routes
+                 if received_model_slot_id(grant_id, route.id) == model_slot_id),
+                None,
+            )
+            if route is None:
+                raise ShareDenied("shared model is outside the granted subset")
+            if enabled and not (route.enabled and projection.connection.enabled):
+                raise ShareDenied("shared model was disabled by its owner")
+            prefs = _load_for_user(recipient)
+            disabled = set(prefs.get(RECEIVED_MODEL_OPT_OUTS_KEY, []))
+            if enabled == (model_slot_id not in disabled):
+                return
+            if enabled:
+                disabled.discard(model_slot_id)
+            else:
+                disabled.add(model_slot_id)
+            prefs[RECEIVED_MODEL_OPT_OUTS_KEY] = sorted(disabled)
+            try:
+                _save_for_user_unlocked(recipient, prefs)
+            except OSError as exc:
+                raise ProviderStoreError("Recipient model preferences could not be saved") from exc
+
     def resolve_share_scope(
         self,
         *,
         recipient: str,
         grant_id: str,
+        include_recipient_disabled: bool = False,
     ) -> ShareScope:
         recipient = _owner(recipient)
         with self._transaction() as db:
@@ -7339,6 +7522,13 @@ class ProviderStore:
                     ProviderModelRoute.id.in_(model_selector.model_route_ids)
                 )
             model_ids = tuple(sorted(value for value, in model_query.all()))
+            if not include_recipient_disabled:
+                disabled = received_model_opt_outs(recipient)
+                if disabled:
+                    model_ids = tuple(
+                        route_id for route_id in model_ids
+                        if received_model_slot_id(row.id, route_id) not in disabled
+                    )
 
             return ShareScope(
                 grant_id=row.id,
@@ -7421,7 +7611,6 @@ class ProviderStore:
                 connection is None
                 or connection.owner != grant.owner
                 or connection.deleted_at is not None
-                or not connection.enabled
                 or connection.billing_lane != grant.billing_lane
             ):
                 raise ShareDenied("provider share connection is unavailable")
@@ -7433,7 +7622,6 @@ class ProviderStore:
         ).order_by(ProviderAccount.id).all()
         routes = db.query(ProviderModelRoute).filter(
             ProviderModelRoute.connection_id.in_(connection_ids),
-            ProviderModelRoute.enabled.is_(True),
             ProviderModelRoute.deleted_at.is_(None),
         ).order_by(ProviderModelRoute.id).all()
         accounts_by_connection: dict[tuple[str, str], list[ProviderAccount]] = {}
@@ -7529,6 +7717,7 @@ class ProviderStore:
                         ),
                     }
 
+        disabled = received_model_opt_outs(recipient)
         projections: list[ReceivedShareProjection] = []
         for grant in grants:
             account_selector = AccountSelector.parse(grant.account_selector)
@@ -7540,12 +7729,16 @@ class ProviderStore:
                 )
                 if account_selector.includes(account.id)
             )
+            routes_for_grant = routes_by_connection.get((grant.owner, grant.connection_id), ())
+            disabled_route_ids = frozenset(
+                route.id for route in routes_for_grant
+                if disabled and received_model_slot_id(grant.id, route.id) in disabled
+            )
             selected_routes = tuple(
                 route
-                for route in routes_by_connection.get(
-                    (grant.owner, grant.connection_id), ()
-                )
+                for route in routes_for_grant
                 if model_selector.includes(route.id)
+                and (route.enabled or route.id in disabled_route_ids or model_selector.mode == "explicit_models")
             )
             health_by_account: dict[str, tuple[Mapping[str, Any], ...]] = {}
             if "detailed_health" in set(grant.disclosure_fields or ()):
@@ -7564,6 +7757,7 @@ class ProviderStore:
                     accounts=selected_accounts,
                     model_routes=selected_routes,
                     health_by_account=health_by_account,
+                    disabled_model_route_ids=disabled_route_ids,
                 )
             )
 
@@ -8376,6 +8570,7 @@ class ProviderStore:
         params: Mapping[str, Any],
         trusted_refresh_check=None,
         trusted_success_check=None,
+        pressure_holder_id: Optional[str] = None,
     ) -> dict[str, Any]:
         selection = self.record_account_attempt(
             owner=owner,
@@ -8389,6 +8584,7 @@ class ProviderStore:
             trusted_refresh_check=trusted_refresh_check,
             success_continuity=params.get('successContinuity'),
             trusted_success_check=trusted_success_check,
+            pressure_holder_id=pressure_holder_id,
             retry_after_ms=(
                 int(params["retryAfterMs"])
                 if params.get("retryAfterMs") is not None
@@ -8549,6 +8745,7 @@ class ProviderStore:
                 params=params,
                 trusted_refresh_check=trusted_refresh_check,
                 trusted_success_check=trusted_success_check,
+                pressure_holder_id=holder_id,
             ),
             "_openclank/provider-store/v1/credential/lease": lambda: self.managed_credential_lease(
                 owner=owner,

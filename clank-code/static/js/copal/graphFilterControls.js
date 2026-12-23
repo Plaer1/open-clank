@@ -24,7 +24,7 @@ export function mountGraphFilters({ element, graphState, facets = {}, mode = 'jo
   const live = () => !disposed && isCurrent();
   let observedRoot = null;
   function boundPopup() {
-    const graphRoot = element.closest('.copal-graph-wrap');
+    const graphRoot = element.closest('.copal-graph-wrap,.orb-graph-inspector');
     if (graphRoot !== observedRoot) {
       if (observedRoot) boundsObserver?.unobserve(observedRoot);
       observedRoot = graphRoot; if (graphRoot) boundsObserver?.observe(graphRoot);
@@ -84,7 +84,7 @@ export function mountGraphFilters({ element, graphState, facets = {}, mode = 'jo
     for (const kind of (facets.kinds || []).map(item => item.value)) graphState.activeKinds.add(kind);
     graphState.activeFolders.clear(); graphState.activeTags.clear();
     for (const values of Object.values(graphState.activeProperties)) values.clear();
-    graphState.includeOfficial = (mode === 'journal' || mode === 'wiki'); changed();
+    graphState.includeOfficial = (mode === 'guide' || mode === 'journal' || mode === 'wiki'); changed();
   }, { 'aria-label':'Reset graph filters' });
   const categories = mode === 'galaxy' ? [['kinds','Kinds']] : [['kinds','Kinds'],['folders','Folders'],['tags','Tags']];
   const triggers = new Map(categories.map(([category, label]) => {
@@ -126,7 +126,10 @@ export function mountGraphFilters({ element, graphState, facets = {}, mode = 'jo
       entries.push([name, label(value, false), () => selected(category).delete(value)]);
     for (const [key, values] of Object.entries(graphState.activeProperties)) for (const value of values)
       entries.push([key, label(value, true), () => setChoice(values, value, false, true)]);
-    if (graphState.includeOfficial) entries.push(['Official docs', 'included', () => { graphState.includeOfficial = false; }]);
+    if (mode !== 'guide' && mode !== 'galaxy') {
+      const baseline = mode === 'journal' || mode === 'wiki';
+      if (graphState.includeOfficial !== baseline) entries.push(['Official docs', baseline ? 'excluded' : 'included', () => { graphState.includeOfficial = baseline; }]);
+    }
     chips.replaceChildren(...entries.map(([key, value, remove]) => button(`${key}: ${value} ×`, () => {
       if (!live()) return; remove(); changed(); if (picker?.render) picker.render();
     }, { class:'copal-btn copal-graph-filter-chip', title:`Remove ${key}: ${value}`, 'aria-label':`Remove ${key}: ${value}` })));
@@ -190,7 +193,8 @@ export function mountGraphFilters({ element, graphState, facets = {}, mode = 'jo
     if (mode !== 'galaxy') {
       const official = node('input', { type:'checkbox', 'aria-label':'Include official documentation' }); official.checked = graphState.includeOfficial;
       official.addEventListener('change', () => { if (live()) { graphState.includeOfficial = official.checked; changed(); } });
-      surface.append(keySearch, choices, node('label', { class:'copal-graph-filter-option' }, official, 'Include official documentation'),
+      surface.append(keySearch, choices);
+      if (mode !== 'guide') surface.append(node('label', { class:'copal-graph-filter-option' }, official, 'Include official documentation'),
         node('small', { text:'A selected folder can also opt its official documents in.' }));
       keySearch.addEventListener('input', () => { limit = PAGE; render(); });
     }

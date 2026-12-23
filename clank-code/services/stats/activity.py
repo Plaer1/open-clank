@@ -123,7 +123,8 @@ def _active_seconds(times: list[datetime]) -> float | None:
                for left, right in zip(ordered, ordered[1:]))
 
 
-def _tool_usage_links(db, owner, scope, projection, truncated, *, cancel_event=None, deadline=None):
+def _tool_usage_links(db, owner, scope, projection, truncated, *, cancel_event=None, deadline=None,
+                      retain_events=False):
     """Match only uniquely attributed admitted usage; incomplete input refuses links."""
     if truncated or projection.coverage != "complete":
         return {"links": {}, "reason": "usage_incomplete"}
@@ -140,6 +141,7 @@ def _tool_usage_links(db, owner, scope, projection, truncated, *, cancel_event=N
         if raw is not None: raw.set_progress_handler(None, 0)
     if len(receipts) > MAX_FACTS: return {"links": {}, "reason": "receipt_cap"}
     candidates = defaultdict(set)
+    linked_events = {}
     main_usage = defaultdict(list)
     for event in projection.events:
         _check(cancel_event, deadline)
@@ -157,6 +159,8 @@ def _tool_usage_links(db, owner, scope, projection, truncated, *, cancel_event=N
                     attribution["session"], attribution["root"], attribution["actor"], attribution["execution"])
         if handle and event.operation_id:
             candidates[handle].add((event.operation_id,attribution["binding"],attribution["binding_revision"],kind,origin))
+            if retain_events and event.observation_scope != "root":
+                linked_events[handle] = event
     for event in projection.events:
         attribution=(event.event_metadata or {}).get("tool_usage_attribution")
         if (event.actor_kind == "subagent" and isinstance(attribution,dict)
@@ -172,7 +176,11 @@ def _tool_usage_links(db, owner, scope, projection, truncated, *, cancel_event=N
                 or payload.get("instance_id") != attribution.get("holder")): continue
         matches=main_usage.get((owner,receipt.operation_id,receipt.session_id,receipt.root_operation_id,attribution.get("holder")), ())
         if len(matches) == 1: add(attribution,matches[0],"main",receipt.id)
-    return {"links": {key:"linked" for key,values in candidates.items() if len(values)==1}, "reason": None}
+    links = {key: "linked" for key, values in candidates.items() if len(values) == 1}
+    result = {"links": links, "reason": None}
+    if retain_events:
+        result["events"] = {key: event for key, event in linked_events.items() if key in links}
+    return result
 
 
 def project_activity(*, owner: str, messages: list[dict], sessions: list[dict], events: list[dict], actors: list[dict],

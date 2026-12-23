@@ -25,7 +25,7 @@ from fastapi import APIRouter, Header, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.routing import APIRoute
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StrictBool
 
 from core.middleware import require_admin
 from src.auth_helpers import allowed_model_ids, effective_user, require_user
@@ -56,6 +56,7 @@ from src.openclank.chat_routing import (
     shared_provider_group_id,
 )
 from src.openclank.provider_store import (
+    received_model_slot_id,
     AccountSelector,
     BillingLaneMismatch,
     IdempotencyResult,
@@ -237,6 +238,17 @@ class AccountUpdate(_StrictModel):
     api_key: Optional[SecretStr] = None
 
 
+class MeteredAccountRates(_StrictModel):
+    currency: str = Field(min_length=3, max_length=3)
+    input_per_million: str = Field(min_length=1, max_length=14)
+    output_per_million: str = Field(min_length=1, max_length=14)
+    valid_through: str = Field(min_length=10, max_length=10)
+
+
+class MeteredAccountPrice(_StrictModel):
+    price: Optional[MeteredAccountRates]
+
+
 class AccountEnable(_StrictModel):
     enabled: bool
 
@@ -296,6 +308,10 @@ class ShareUpdate(_StrictModel):
 
 class ModelShareToggle(_StrictModel):
     enabled: bool
+
+
+class ReceivedModelToggle(_StrictModel):
+    enabled: StrictBool
 
 
 class ToolsUpdate(_StrictModel):
@@ -578,9 +594,11 @@ def _received_share_json(projection: Any) -> dict[str, Any]:
     for route in projection.model_routes:
         models.append(
             {
-                "slot_id": _slot_id("model", row.id, route.id),
+                "slot_id": received_model_slot_id(row.id, route.id),
                 "model_id": route.provider_model_id,
                 "display_name": route.display_name,
+                "recipient_enabled": route.id not in projection.disabled_model_route_ids,
+                "owner_enabled": bool(connection.enabled and route.enabled),
                 "operations": list(route.operations or ()),
                 "capabilities": dict(route.capabilities or {}),
             }
@@ -2639,6 +2657,27 @@ def setup_provider_v1_routes(
         response.headers["ETag"] = _etag(row.revision)
         return _account_json(row)
 
+    @router.get("/accounts/{account_id}/prices/{route_id}")
+    def get_account_price(account_id: str, route_id: str, request: Request):
+        try:
+            price = store.account_metered_price(owner=_provider_owner(request), account_id=account_id, route_id=route_id)
+        except ProviderStoreError as exc:
+            _raise_store_error(exc)
+        return {"price": price}
+
+    @router.put("/accounts/{account_id}/prices/{route_id}")
+    def put_account_price(account_id: str, route_id: str, payload: MeteredAccountPrice, request: Request,
+                          if_match: Optional[str] = Header(default=None, alias="If-Match")):
+        try:
+            price = store.account_metered_price(
+                owner=_provider_owner(request, write=True), account_id=account_id, route_id=route_id,
+                value=payload.price.model_dump() if payload.price is not None else None,
+                expected_revision=_if_match(if_match),
+            )
+        except ProviderStoreError as exc:
+            _raise_store_error(exc)
+        return {"price": price}
+
     @router.patch("/accounts/{account_id}")
     async def update_account(
         account_id: str,
@@ -3703,6 +3742,20 @@ def setup_provider_v1_routes(
         response.headers["ETag"] = _etag(row.revision)
         return _owned_share_json(row)
 
+    @router.put("/shares/received/{grant_id}/models/{model_slot_id}")
+    def set_received_model_enabled(
+        grant_id: str, model_slot_id: str, payload: ReceivedModelToggle, request: Request,
+    ):
+        recipient = _provider_owner(request, write=True)
+        try:
+            store.set_received_model_enabled(
+                recipient=recipient, grant_id=grant_id, model_slot_id=model_slot_id,
+                enabled=payload.enabled,
+            )
+        except ProviderStoreError as exc:
+            _raise_store_error(exc)
+        return {"recipient_enabled": payload.enabled}
+
     @router.post("/shares")
     def create_share(
         payload: ShareCreate,
@@ -4153,8 +4206,6 @@ def setup_provider_v1_routes(
             route for route in (*own, *shared)
             if allowed is None or route.model_route_id in allowed or route.provider_model_id in allowed
         ]
-        if not visible:
-            return None
         try:
             selected = _configured_text_route(owner=owner, purpose="chat", provider_store=store)
         except ManagedOperationUnavailable as exc:
@@ -4164,6 +4215,8 @@ def setup_provider_v1_routes(
             for route in visible:
                 if (route.public_endpoint_id, route.model_route_id) == (selected.public_endpoint_id, selected.model_route_id):
                     return route
+        if not visible:
+            return None
         bindings = [b for b in store.list_route_bindings(owner=owner) if b.purpose == "chat"]
         by_id = {route.model_route_id: route for route in visible}
         if not bindings and selected is None:
@@ -4214,6 +4267,7 @@ def setup_provider_v1_routes(
             selected = _effective_catalog_default(owner, own_routes, shared_routes, allowed)
         except ChatRouteUnavailable:
             selected = None  # A stale saved choice can still be repaired from the catalog.
+            result["default_chat_unavailable"] = True
         if selected:
             result["default_chat"] = {
                 "endpoint_id": selected.public_endpoint_id,

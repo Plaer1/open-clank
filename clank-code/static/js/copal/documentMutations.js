@@ -120,10 +120,21 @@ export function createDocumentMutations({
       doc.head = receipt.revision.value;
       state.documentWriteVersions.set(doc.id, ++state.documentWriteVersion);
       acceptIndexedDocument(receipt.doc, scope);
-      invalidateJournalDocuments();
-      // A failed projection read must never turn a committed write into a failed
-      // save or make the buffer retry against its previous head.
-      try { await refreshIndexedDocument(doc.id, scope); } catch (_) { /* next invalidation retries the read */ }
+      const bufferedText = options.viaBuffer && !rerender && ['note','wiki','markdown'].includes(doc.kind)
+        && typeof receipt.doc.text === 'string' && receipt.doc.name === doc.name;
+      if (bufferedText) {
+        // The validated PUT already returns the same resource view as GET.
+        // Refreshing the whole binder remounts the editor during typing.
+        const notes = featureFor('notes');
+        notes?.updateJournalRow?.(receipt.doc);
+        state.acknowledgedEdits ||= new Map();
+        state.acknowledgedEdits.set(receipt.actionId, { id:doc.id, head:doc.head, scope });
+        if (state.acknowledgedEdits.size > 128) state.acknowledgedEdits.delete(state.acknowledgedEdits.keys().next().value);
+        void notes?.invalidateBaseLeaves?.(doc.id)?.catch(() => {});
+      } else {
+        invalidateJournalDocuments();
+        try { await refreshIndexedDocument(doc.id, scope); } catch (_) { /* next invalidation retries the read */ }
+      }
       if (!current()) return options.returnReceipt ? { outcome:'failed', message:'The editing session changed' } : false;
       if (/^---\n[\s\S]*?^copal_type:\s*["']?event["']?\s*$/m.test(content)) {
         const planning = await api('/planning', {}, scope.workspace);
@@ -137,7 +148,10 @@ export function createDocumentMutations({
       setViewStatus(view, newerEdits ? 'Saved captured version · newer edits unsaved'
         : taskProjection && taskProjection.status !== 'ready' ? 'Saved · indexing pending' : 'Saved');
       const active = state.view;
-      for (const [openView] of visibleViewEntries()) if (openView !== view) renderView(openView);
+      for (const [openView] of visibleViewEntries()) {
+        if (bufferedText && ['notes','wiki','clankshop','achievements','treehouse'].includes(openView)) continue;
+        if (openView !== view) renderView(openView);
+      }
       if (rerender) renderView(view);
       activateView(active, {navigation:false});
       return options.returnReceipt ? receipt : true;

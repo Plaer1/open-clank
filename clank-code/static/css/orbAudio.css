@@ -1,0 +1,16 @@
+.files-preview:has(.orb-audio) { overflow-wrap:anywhere; }
+.files-preview-content.orb-audio { grid-template-columns:minmax(0,1fr); gap:4px; }
+.orb-audio .orb-audio-row, .orb-audio .files-preview-transport {
+  display:flex; align-items:center; gap:8px; width:min(100%,620px);
+}
+.orb-audio .files-preview-transport { flex-wrap:wrap; justify-content:center; }
+.orb-audio .files-preview-transport-button { min-height:40px; max-width:100%; }
+.orb-audio .orb-audio-cover {
+  display:grid; place-items:center; flex:none; width:54px; height:54px; overflow:hidden;
+  border-radius:6px; font-size:24px; background:color-mix(in srgb,var(--brand-color,var(--red)) 17%,var(--panel));
+}
+.orb-audio img { width:54px; height:54px; object-fit:contain; }
+.orb-audio strong, .orb-audio span[role], .orb-audio .files-preview-meta { display:block; }
+.orb-audio .files-preview-time { font-size:12px; opacity:.85; white-space:nowrap; }
+.orb-audio input { min-width:0; height:36px; }
+.orb-audio .files-preview-volume { min-width:72px; }

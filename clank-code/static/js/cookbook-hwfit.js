@@ -472,6 +472,7 @@ function _scanSig() {
     u: document.getElementById('hwfit-usecase')?.value || '',
     s: document.getElementById('hwfit-search')?.value?.trim() || '',
     q: document.getElementById('hwfit-quant')?.value || '',
+    e: document.getElementById('hwfit-engine')?.value || '',
     c: _ctxValue(),
     g: (tc && typeof tc._activeCount === 'number') ? String(tc._activeCount) : '',
     gg: (tc && tc._activeGroup) ? String(tc._activeGroup) : '',
@@ -832,6 +833,8 @@ export async function _hwfitFetch(fresh = false, opts = {}) {
       if (useCase) params.set('use_case', useCase);
       if (quantPref) params.set('quant', quantPref);
       if (targetCtx) params.set('ctx', String(targetCtx));
+      const engine = document.getElementById('hwfit-engine')?.value;
+      if (engine) params.set('engine', engine);
       // Fit-only filter — set by the dot in the Fit column header.
       const _fitOnly = (() => { try { return localStorage.getItem('hwfit_fit_only_v1') === '1'; } catch { return false; } })();
       if (_fitOnly) params.set('fit_only', '1');
@@ -900,6 +903,15 @@ export async function _hwfitFetch(fresh = false, opts = {}) {
       const _ramAvail = data.system?.total_ram_gb || 0;
       const _lib = await _ensureOllamaLib();
       const _olRows = _ollamaToHwfitRows(_lib, _vramAvail, _ramAvail);
+      if (targetCtx || quantPref || params.get('engine') === 'ollama') {
+        for (const row of _olRows) {
+          row.requested = {
+            context: targetCtx || 0, quant: quantPref || 'Unknown', run_mode: 'no_fit',
+            engine: 'ollama', status: 'estimated', reason: 'tag_metadata_unknown',
+          };
+        }
+        if (params.has('fit_only')) _olRows.length = 0;
+      }
       // Search filter on Ollama rows: HF API already filters by search; do the
       // same client-side over Ollama name + description so the search box
       // works consistently across both sources.
@@ -1324,6 +1336,34 @@ function _sortHwfitRows(models) {
   return rows;
 }
 
+export function fitEstimateLabel(fit) {
+  if (fit?.status === 'fits_estimate' && fit.memory?.measured_at
+      && Date.now() / 1000 - fit.memory.measured_at > 60) return 'Stale estimate';
+  return ({
+    above_model_context: 'Above model limit',
+    over_budget: 'Over budget',
+    quantization_unavailable: 'Different quant',
+    engine_or_device_incompatible: 'Engine mismatch',
+    stale_memory_reading: 'Stale estimate',
+    free_memory_unknown: 'Capacity estimate',
+    device_group_unverified: 'GPU pool unverified',
+    tag_metadata_unknown: 'Tag fit unknown',
+  })[fit?.reason] || 'Estimated fit';
+}
+
+export function fitEstimateDetails(fit) {
+  if (!fit?.memory) return '';
+  const m = fit.memory;
+  const gib = value => value == null ? 'unknown' : `${Number(value).toFixed(2)} GiB`;
+  return [
+    `Weights ${gib(m.weights_gib)}, KV ${gib(m.kv_cache_gib)}, compute ${gib(m.compute_allowance_gib)}, reserve ${gib(m.reserved_margin_gib)}`,
+    `Available ${gib(m.available_gib)} (${m.capacity_source.replaceAll('_', ' ')}), headroom ${gib(m.headroom_gib)}`,
+    `Weights ${m.weights_source.replaceAll('_', ' ')}, KV ${m.kv_source.replaceAll('_', ' ')}`,
+    fit.context_per_slot == null ? '' : `About ${fit.context_per_slot.toLocaleString()} tokens per llama.cpp slot`,
+    'Memory estimate. Backend readiness requires a separate check.',
+  ].filter(Boolean).join('\n');
+}
+
 export function _hwfitRenderList(el, models) {
   if (!el) return;
   models = _sortHwfitRows(models);
@@ -1384,21 +1424,28 @@ export function _hwfitRenderList(el, models) {
   }
   html += '</div>';
   for (const m of models) {
-    const fitColor = _fitColors[m.fit_level] || 'var(--fg-muted)';
+    const request = m.requested;
+    const requestLabel = request && fitEstimateLabel(request);
+    const level = request
+      ? { does_not_fit: 'too_tight', estimated: '', fits_estimate: requestLabel === 'Stale estimate' ? '' : 'good' }[request.status]
+      : m.fit_level;
+    const fitColor = _fitColors[level] || 'var(--fg-muted)';
     const score = m.score?.toFixed?.(1) ?? m.score ?? '0';
     let tpsRaw = m.speed_tps ?? 0;
     if (tpsRaw > 9999) tpsRaw = 9999;
     const tps = tpsRaw > 0 ? (tpsRaw >= 100 ? Math.round(tpsRaw) : tpsRaw.toFixed(1)) : '?';
     const pcount = m.parameter_count || '?';
-    const ctx = m.context ? (m.context >= 1024 ? (m.context / 1024).toFixed(0) + 'k' : m.context) : '?';
-    const fitLabel = (m.fit_level || '').replace('_', ' ');
-    const modeLabel = _modeLabel(m);
-    const vramLabel = m.required_gb ? m.required_gb.toFixed(1) + 'G' : '?';
+    const tokens = request?.context ?? m.context;
+    const ctx = tokens ? (tokens % 1024 === 0 ? (tokens / 1024) + 'k' : tokens) : '?';
+    const fitLabel = requestLabel || (m.fit_level || '').replace('_', ' ');
+    const modeLabel = _modeLabel(request ? { ...m, run_mode: request.run_mode } : m);
+    const footprint = request?.memory?.required_gib ?? m.required_gb;
+    const vramLabel = footprint ? footprint.toFixed(1) + ' GiB' : '?';
     const moeBadge = m.is_moe ? '<span class="hwfit-badge hwfit-moe">MoE</span>' : '';
     const imgBadge = m.is_image_gen ? '<span class="hwfit-badge" style="background:color-mix(in srgb, var(--red) 20%, transparent);color:var(--red);font-size:8px;padding:1px 4px;border-radius:3px;margin-left:4px;">IMG</span>' : '';
     const dlDot = (_cachedModelIds && (_cachedModelIds.has(m.name) || [..._cachedModelIds].some(id => id === m.name?.split('/').pop()))) ? '<span class="hwfit-dl-dot" title="Downloaded">\u25CF</span>' : '';
     html += `<div class="hwfit-row" data-model="${esc(m.name)}">`;
-    html += `<span class="hwfit-col hwfit-fit" style="color:${fitColor}">${esc(fitLabel)}</span>`;
+    html += `<span class="hwfit-col hwfit-fit" title="${esc(fitEstimateDetails(request))}" style="color:${fitColor}">${esc(fitLabel)}</span>`;
     // Append quant to the title when it's not already in the repo name. The
     // suffix strips quant-parts the name already contains — e.g. for
     // QuantTrio/MiniMax-M2-AWQ + quant=AWQ-4bit we just show "(4bit)", not
@@ -1422,7 +1469,7 @@ export function _hwfitRenderList(el, models) {
     html += `<span class="hwfit-col hwfit-c-params" title="Original total model parameters, not quantized storage size.">${esc(pcount)}</span>`;
     // Truncate the Quant cell to 9 chars + ellipsis so long tags like
     // "FP4-MoE-Mixed" don't push neighboring columns. Full tag stays in title.
-    const _qRaw = m.quant || '?';
+    const _qRaw = request?.quant || m.quant || '?';
     const _qShort = _qRaw.length > 9 ? _qRaw.slice(0, 9) + '…' : _qRaw;
     html += `<span class="hwfit-col hwfit-c-quant" title="${esc(_qRaw)}">${esc(_qShort)}</span>`;
     html += `<span class="hwfit-col hwfit-c-ctx">${m.is_image_gen ? '\u2014' : ctx}</span>`;
@@ -1634,8 +1681,13 @@ export function _expandModelRow(row, modelData) {
   if (modelData.is_image_gen) {
     html += `<button class="cookbook-btn cookbook-run-btn hwfit-quickrun-btn" title="Download + run as an image endpoint">Run Image</button>`;
   } else {
-    html += `<button class="cookbook-btn cookbook-run-btn hwfit-quickrun-btn" title="Download + launch with smart defaults">Run</button>`;
+    if (!modelData.requested) {
+      html += `<button class="cookbook-btn cookbook-run-btn hwfit-quickrun-btn" title="Download + launch with smart defaults">Run</button>`;
+    }
     html += `<button class="cookbook-btn hwfit-serve-expand-btn" title="Configure & serve">Configure</button>`;
+    if (modelData.proposed) {
+      html += `<button class="cookbook-btn hwfit-serve-suggestion-btn">Use ${modelData.proposed.context.toLocaleString()} tokens · ${esc(modelData.proposed.quant)}</button>`;
+    }
   }
   html += `</div>`;
   if (modelData.is_image_gen) {
@@ -1964,8 +2016,7 @@ export function _expandModelRow(row, modelData) {
   }
 
   // Wire configure button — open the model's Serve panel.
-  const configBtn = panel.querySelector('.hwfit-serve-expand-btn');
-  if (configBtn) {
+  for (const configBtn of panel.querySelectorAll('.hwfit-serve-expand-btn, .hwfit-serve-suggestion-btn')) {
     configBtn.addEventListener('click', async () => {
       const repo = modelData.name;
       const short = repo?.split('/').pop();
@@ -1985,7 +2036,19 @@ export function _expandModelRow(row, modelData) {
       // to the Serve tab, fetches the cached list, and expands this model's card.
       try {
         const { openServePanelForRepo } = await import('./cookbookServe.js');
-        await openServePanelForRepo(repo);
+        const fit = configBtn.classList.contains('hwfit-serve-suggestion-btn')
+          ? modelData.proposed : modelData.requested;
+        const fields = fit ? {
+          backend: fit.engine, ctx: String(fit.context), _fitQuant: fit.quant, _fitSeed: true,
+        } : undefined;
+        if (fields && fit.gpu_indices?.length) {
+          fields.gpus = fit.gpu_indices.join(',');
+          fields.tp = String(fit.gpu_indices.length);
+        }
+        if (fields && fit.run_mode === 'cpu_only' && fit.engine === 'llamacpp') fields.llama_mode = 'cpu';
+        if (fields && ['vllm', 'sglang'].includes(fit.engine)) fields.max_seqs = String(fit.parallel || 1);
+        if (fields && fit.parallel && fit.engine === 'llamacpp') fields.llama_parallel = String(fit.parallel);
+        await openServePanelForRepo(repo, fields);
       } catch (e) {
         uiModule.showToast('Could not open Serve: ' + (e && e.message ? e.message : e));
       }
@@ -2173,12 +2236,7 @@ export function _hwfitInit() {
   const engine = document.getElementById('hwfit-engine');
   if (engine) _bindHwfitEnginePicker(engine);
   if (engine) engine.addEventListener('change', () => {
-    const list = document.getElementById('hwfit-list');
-    if (list && _hwfitCache && Array.isArray(_hwfitCache.models)) {
-      _hwfitRenderList(list, _applyEngineFilter(_hwfitCache.models));
-    } else {
-      _hwfitFetch();
-    }
+    _hwfitFetch();
   });
   if (ctx && !ctx.dataset.bound) {
     ctx.dataset.bound = '1';

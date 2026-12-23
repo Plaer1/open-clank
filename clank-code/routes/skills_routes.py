@@ -227,6 +227,32 @@ _VERDICT_PROSE_RE = re.compile(
 )
 
 
+class ObservedSkillFeedback(BaseModel):
+    chat_id: str = Field(min_length=1, max_length=512)
+    call_id: str = Field(min_length=1, max_length=512)
+    observation_ref: str = Field(min_length=48, max_length=48)
+    signal: Optional[Literal["success", "failure", "correction", "mismatch", "inconclusive"]] = None
+    rating_revision: int = Field(default=0, ge=0)
+
+
+class ExplicitSkillTrial(BaseModel):
+    request_id: uuid.UUID
+    revision: int = Field(ge=1)
+    content_hash: str = Field(min_length=64, max_length=64)
+    example: str = Field(min_length=1, max_length=4000)
+    checklist: List[str] = Field(min_length=1, max_length=8)
+    fixture_name: str = Field(default="fixture.txt", min_length=1, max_length=80)
+    fixture: str = Field(default="", max_length=2048)
+    model_route_id: Optional[str] = Field(default=None, max_length=180)
+
+
+class SkillPauseRequest(BaseModel):
+    revision: int = Field(ge=1)
+    content_hash: str = Field(min_length=64, max_length=64)
+    action: Literal["enroll", "disable", "restore"]
+    failure_threshold: int = Field(default=8, ge=8, le=10)
+
+
 class SkillAddRequest(BaseModel):
     # Recording provenance is qualified only by the dedicated human route arm.
     recordingTarget: Optional[dict] = None
@@ -929,8 +955,13 @@ def cancel_owner_skill_job_handles(owner: Optional[str]) -> int:
     preview fingerprint while preventing a live task from recreating a skill
     after its owner-scoped tree has been staged for deletion.
     """
+    from services.memory.skill_trials import owner_tasks
+
     owner_key = str(owner or "").strip().lower()
-    cancelled = 0
+    trials = owner_tasks(owner_key, suppress=True)
+    for task in trials:
+        task.cancel()
+    cancelled = len(trials)
     for jobs, handles in (
         (_skill_test_jobs, _skill_test_handles),
         (_skill_audit_jobs, _skill_audit_handles),
@@ -969,7 +1000,11 @@ async def quiesce_owner_skill_job_handles(
         _skill_job_persistence_suspended.add(owner_key)
     joined: set[asyncio.Task] = set()
     while True:
-        selected: set[asyncio.Task] = set()
+        from services.memory.skill_trials import owner_tasks
+
+        selected: set[asyncio.Task] = set(owner_tasks(owner_key, suppress=not persist))
+        for task in selected:
+            task.cancel()
         for jobs, handles, include_global in (
             (_skill_test_jobs, _skill_test_handles, False),
             (_skill_audit_jobs, _skill_audit_handles, True),
@@ -2632,6 +2667,119 @@ def setup_skills_routes(skills_manager: SkillsManager) -> APIRouter:
         else:
             skills_manager.record_mismatch(stable_id, user)
         return {"ok": True, "signal": body.signal}
+
+    def _observed_skill_owner(request):
+        owner = _owner(request)
+        origin = _skill_foreground_origin(request, owner) if owner else None
+        if origin is None:
+            raise HTTPException(403, "Signed-in skill owner required")
+        return owner, origin
+
+    @router.get("/{skill_id}/revision-feedback")
+    async def revision_feedback(request: Request, skill_id: str):
+        from services.memory.skill_observations import comparison
+
+        owner, (account, *_) = _observed_skill_owner(request)
+        try:
+            return await asyncio.to_thread(comparison, skills_manager, owner, account, skill_id)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+
+    @router.post("/{skill_id}/observed-feedback")
+    async def submit_observed_feedback(request: Request, skill_id: str, body: ObservedSkillFeedback):
+        from services.memory.skill_observations import observed_rating
+        from src.openclank.session_operations import HistoryOperationError
+
+        owner, (account, *_) = _observed_skill_owner(request)
+        try:
+            return await asyncio.to_thread(observed_rating, skills_manager, owner, account, skill_id,
+                body.chat_id, body.call_id, body.observation_ref, body.signal, body.rating_revision)
+        except (LookupError, HistoryOperationError) as exc:
+            raise HTTPException(404, "Observed use unavailable") from exc
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @router.get("/{skill_id}/trials")
+    async def list_explicit_trials(request: Request, skill_id: str):
+        from services.memory.skill_trials import status
+
+        owner, (account, *_) = _observed_skill_owner(request)
+        try:
+            return {"trials": status(skills_manager, owner, account, skill_id)}
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+
+    @router.get("/{skill_id}/trials/{run_id}")
+    async def explicit_trial_status(request: Request, skill_id: str, run_id: str):
+        from services.memory.skill_trials import status
+
+        owner, (account, *_) = _observed_skill_owner(request)
+        try:
+            return status(skills_manager, owner, account, skill_id, run_id)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+
+    def _check_trial_input(body):
+        if (not body.example.strip() or any(not item.strip() or len(item) > 240 for item in body.checklist)
+                or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}", body.fixture_name)):
+            raise HTTPException(422, "An example, short checklist and fixture filename are required")
+
+    @router.post("/{skill_id}/trials/{run_id}/reconcile")
+    async def reconcile_explicit_trial(request: Request, skill_id: str, run_id: str, body: ExplicitSkillTrial):
+        from services.memory.skill_trials import prepare, status
+
+        _check_trial_input(body)
+        owner, (account, *_) = _observed_skill_owner(request)
+        try:
+            previous = status(skills_manager, owner, account, skill_id, run_id)
+            route = _selected_skill_route(owner=owner, model_route_id=previous["inputs"]["model_route"])
+            row, _ = prepare(skills_manager, owner, account, skill_id, body, route, reconcile_ref=run_id)
+            return row
+        except (LookupError, ValueError) as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @router.post("/{skill_id}/trials")
+    async def start_explicit_trial(request: Request, skill_id: str, body: ExplicitSkillTrial):
+        from services.memory.skill_trials import prepare, start
+
+        owner, origin = _observed_skill_owner(request)
+        _check_trial_input(body)
+        context = None
+        try:
+            route = _selected_skill_route(owner=owner, model_route_id=body.model_route_id)
+            context = await _skill_prepare_detached(origin, owner)
+            row, messages = prepare(skills_manager, owner, context[0], skill_id, body, route)
+            if messages is not None:
+                start(skills_manager, owner, context, skill_id, row["run_id"], messages,
+                      run_in_admission=_skill_detached_admission)
+                context = None
+            return row
+        except (LookupError, ValueError) as exc:
+            raise HTTPException(409, str(exc)) from exc
+        finally:
+            if context is not None:
+                await context[2].release(context[3])
+
+    @router.post("/{skill_id}/trials/{run_id}/stop")
+    async def stop_explicit_trial(request: Request, skill_id: str, run_id: str):
+        from services.memory.skill_trials import stop
+
+        owner, (account, *_) = _observed_skill_owner(request)
+        try:
+            return await stop(skills_manager, owner, account, skill_id, run_id)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+
+    @router.post("/{skill_id}/pause-policy")
+    async def change_skill_pause(request: Request, skill_id: str, body: SkillPauseRequest):
+        from services.memory.skill_observations import set_policy
+
+        owner, (account, *_) = _observed_skill_owner(request)
+        try:
+            return await asyncio.to_thread(set_policy, skills_manager, owner, account, skill_id,
+                body.revision, body.content_hash, body.action, body.failure_threshold)
+        except LookupError as exc:
+            raise HTTPException(409, str(exc)) from exc
 
     @router.get("/{skill_id}")
     async def get_skill(request: Request, skill_id: str):

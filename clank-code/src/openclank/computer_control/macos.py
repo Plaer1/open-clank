@@ -249,6 +249,33 @@ def ax_text(element, attribute):
         cf.CFRelease(value)
 
 
+def ax_checkbox_value(element):
+    _, cf = _ax()
+    value = ax_copy(element, 'AXValue')
+    if not value:
+        return None
+    try:
+        cf.CFBooleanGetTypeID.restype = ctypes.c_ulong
+        cf.CFBooleanGetValue.argtypes = [c_void_p]
+        cf.CFBooleanGetValue.restype = c_bool
+        cf.CFNumberGetTypeID.restype = ctypes.c_ulong
+        cf.CFNumberIsFloatType.argtypes = [c_void_p]
+        cf.CFNumberIsFloatType.restype = c_bool
+        cf.CFNumberGetValue.argtypes = [c_void_p, c_long, c_void_p]
+        cf.CFNumberGetValue.restype = c_bool
+        kind = cf.CFGetTypeID(value)
+        if kind == cf.CFBooleanGetTypeID():
+            return bool(cf.CFBooleanGetValue(value))
+        if kind == cf.CFNumberGetTypeID() and not cf.CFNumberIsFloatType(value):
+            number = ctypes.c_int64()
+            # kCFNumberSInt64Type. An AX mixed value (2) is outside the boolean scope.
+            if cf.CFNumberGetValue(value, 4, ctypes.byref(number)) and number.value in (0, 1):
+                return bool(number.value)
+        return None
+    finally:
+        cf.CFRelease(value)
+
+
 def ax_array(element, attribute, limit=1200):
     _, cf = _ax(); value = ax_copy(element, attribute)
     if not value: return []

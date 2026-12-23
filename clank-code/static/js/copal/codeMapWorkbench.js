@@ -23,7 +23,7 @@ export function codeMapThemePalette(style) {
     if(/^#[\da-f]{3}$/i.test(text))return '#'+[...text.slice(1)].map(c=>c+c).join('');
     const rgb=/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/.exec(text);
     return rgb&&rgb.slice(1).every(n=>Number(n)<=255)?'#'+rgb.slice(1).map(n=>Number(n).toString(16).padStart(2,'0')).join(''):null;};
-  const choices={background:['--panel','--bg'],node:['--fg'],group:['--accent'],selected:['--accent-focus','--accent'],label:['--fg'],containment:['--border'],exact:['--color-accent','--accent'],inferred:['--color-warning','--fg'],import:['--color-success','--accent']};
+  const choices={background:['--panel','--bg'],node:['--clanker-sky','--fg'],group:['--clanker-lilac','--accent'],selected:['--clanker-pink','--accent-focus','--accent'],label:['--fg'],containment:['--border'],exact:['--clanker-lime','--color-accent','--accent'],inferred:['--clanker-coral','--color-warning','--fg'],import:['--clanker-gold','--color-success','--accent']};
   return Object.fromEntries(Object.entries(choices).flatMap(([key,names])=>{const color=names.map(n=>hex(style.getPropertyValue(n))).find(Boolean);return color?[[key,color]]:[];}));
 }
 export function codeMapIndexKey(index={}) {

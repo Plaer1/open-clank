@@ -1,34 +1,32 @@
-# Open Clank · Beta 4
+# Open Clank · Beta 4.20
 
-![Open Clank Beta 4 banner with a gold robot in a Santa hat and a giant eye rising over snowy mountains.](docs/assets/beta4-celestial-eye.png)
+![Open Clank Beta 4.20 banner with a golden robot, a goose and a holiday feast.](docs/assets/beta420-banner.png)
 
 Open Clank is a self-hosted workspace for chat, notes, files and code. Keep a journal page beside the source it describes, ask an agent to edit a file, then review the changes in chat.
 
-[What's new in Beta 4](docs/beta4.md) · [Get started](#get-started) · [Explore the workspace](#journal-source-and-graph) · [See the backgrounds](#make-the-workspace-yours)
+[What's new in Beta 4.20](docs/beta4.md) · [Get started](#get-started) · [Explore the workspace](#journal-source-and-graph) · [See the backgrounds](#make-the-workspace-yours)
 
 ## Journal, source, and graph
 
 Open **Copal → Editor** to use **the orb**. Split the view to keep two files open side by side. In Journal, connect pages with `[[page names]]` and follow backlinks. The editor can render Markdown and pictures inside supported code comments.
 
-![Open Clank Editor displaying agent_loop.py, with Rick Astley at the microphone inside its rendered Python docstring.](docs/assets/agent-loop-editor.webp)
+![Open Clank Editor displaying agent_loop.py, with a portrait of Rick Astley in the Python docstring.](docs/assets/agent-loop-editor.webp)
 
 *The image is part of [agent_loop.py](src/agent_loop.py). Open the file in Editor and its docstring renders in place.*
 
-![Journal open in Editor, with project notes in the sidebar and links on the welcome page.](docs/assets/journal.webp)
+![Journal open in Editor, with the page list on the left and links on the welcome page.](docs/assets/journal.webp)
 
-**Graph** lets you follow connections. Choose Journal for your notes or Wiki for wiki pages. In Code, open a project folder, expand a file into symbols, and follow a call to its definition.
+**Graph** lets you follow connections. Choose Journal for your notes or Wiki for wiki pages. Use Open folder… to open a project, expand a file into symbols, and follow a call to its definition.
 
-![Code Graph in Editor showing the agent loop and its indexed Python symbols.](docs/assets/code-graph.webp)
+![Graph showing links between pages of the Open Clank guide.](docs/assets/code-graph.webp)
 
-**Files** opens the same workspace as a directory. Here the agent loop sits alongside its settings, run tracking, and accounting modules.
+**Files** opens the same workspace as a directory. Here you can open agent_loop.py or constants.py in the editor.
 
-![Files displaying the workspace’s src folder and four Python modules in Details view.](docs/assets/files.webp)
+![Files displaying two Python modules in a shared folder in Details view.](docs/assets/files.webp)
 
 ## Learn, plan, and pick up where you left off
 
-**TreeHouse**, the pre-alpha learning suite, connects lessons with hands-on practice. A lesson on recursive calls leads straight to induction and recursive data. Follow the connection now or resume it later.
-
-![The Recursive calls lesson shows related topics and the prerequisite for practice.](static/docs/media/manual-treehouse-linked-lesson/preview.webp)
+TreeHouse groups topics by category. Search by name and expand a topic to follow related links.
 
 - **Tasks, Calendar, and Timeline** separate your next steps from scheduled agent work. Sync your calendar and revisit project milestones.
 - **Memery** brings approved facts and preferences into later chats. **History** lets you inspect a file change and restore an earlier version.
@@ -40,21 +38,33 @@ Tile chat beside your editor. Point **Buddy** at a control or select a word to a
 
 ![Six Open Clank backgrounds: Signal Routes, Kene-inspired Signal Weave, Signal Loom, Emoji Drift, Matrix Rain, and Emoji Rain.](docs/assets/backgrounds.webp)
 
-## Image tools
+## Edit images in the Orb
 
-Image mode is in alpha. Open a file to edit its layers, paint on the canvas, or mark a region for feedback in chat.
+Drop an image into any Orb view. Choose tools on the left and manage layers, colors and adjustments on the right. Save a PSD to keep layers editable or export a PNG to share. The editor runs locally and needs WebGL2 or WebGPU.
 
-![The Rickroll frame open in Editor’s Alpha image mode, with tools on the left and Layers on the right.](docs/assets/image-editor-alpha.webp)
+![The Orb image editor with a picture open, tools on the left and layers on the right.](docs/assets/orb-image-editor.webp)
+
+[Image editor guide](docs/image-editor.md) · In the editor, choose **Help → Image editor guide**.
+
+## Pair an Android phone
+
+Use **Settings → Devices → Pair a device** to connect [Android Companion](docs/android-companion.md). Choose what to share on the phone. Ask Buddy about selected text, set alarms or browse a shared folder. The Journal manual includes **Android Companion**.
+
+## Find things fast
+
+Press **F2** or **Ctrl+K** for Magic Box. Launch tools, switch windows or type @ to search chats. In Files, select audio and press Space to preview it. Graph opens the guide on first use. Usage separates estimates from reported costs.
 
 ## Get started
 
-1. Find the [published releases](https://github.com/Plaer1/open-clank/releases) and check the version on the download. Beta 4 targets Windows x64, Linux x86_64 and Apple Silicon Macs. Choose **with-emoji** for the offline Kitchen artwork or **no-emoji** for a smaller download. Follow the [setup guide](docs/setup.md).
+**Windows 11 x64**. Stay on [Beta 4](https://github.com/Plaer1/open-clank/releases/tag/v0.1.4). Both 4.20 installers failed the first chat during testing.
+
+1. Download [Beta 4.20](https://github.com/Plaer1/open-clank/releases/tag/v1.4.20-beta.4.20) for Linux x86_64 or Apple Silicon Macs. Choose **with-emoji** for the offline Kitchen artwork or **no-emoji** for a smaller download. Follow the [setup guide](docs/setup.md).
 2. Open the local address printed by the launcher and create the first administrator account. In **Settings → Provider/Model Management**, add a local model server, API provider, or supported subscription. Usage and billing depend on the provider.
 3. Start a chat and choose a working folder, or open **Copal → Journal** to write your first page. **Tools → Instruction Manual** opens the illustrated guides in Editor.
 
 For an isolated Linux x86_64 server, use [Open Clank with Minimal](docs/minimal.md).
 
-Building from source? Start in [clank-code/]() and follow the [source setup guide](docs/setup.md).
+Building from source? Start in [clank-code/](./) and follow the [source setup guide](docs/setup.md).
 
 Agents use the server account’s OS permissions. Read the [security guide](../.github/SECURITY.md) before granting access to personal files.
 

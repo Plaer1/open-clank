@@ -25,13 +25,17 @@ pub struct Info {
 
 /// The accessibility bus as the core sees it. The real layer talks D-Bus; tests use a fake tree.
 pub trait A11yBus {
-    type Obj: Clone;
+    type Obj: Clone + PartialEq;
     /// The accessibility bus is reachable and accessibility is switched on.
     async fn ready(&mut self) -> Result<(), BusErr>;
     async fn apps(&mut self) -> Result<Vec<Self::Obj>, BusErr>;
     async fn info(&mut self, o: &Self::Obj) -> Result<Info, BusErr>;
     async fn children(&mut self, o: &Self::Obj) -> Result<Vec<Self::Obj>, BusErr>;
     async fn do_action(&mut self, o: &Self::Obj, index: usize) -> Result<bool, BusErr>;
+    /// Window identity fields, without a value or subtree read.
+    async fn window_signature(&mut self, o: &Self::Obj) -> Result<(String, String), BusErr>;
+    /// Read the current boolean state of one checkbox. Mixed or missing state is indeterminate.
+    async fn checkbox_state(&mut self, o: &Self::Obj) -> Result<Option<bool>, BusErr>;
     async fn set_text(&mut self, o: &Self::Obj, text: &str) -> Result<bool, BusErr>;
     async fn insert_text(&mut self, o: &Self::Obj, text: &str) -> Result<bool, BusErr>;
     async fn set_number(&mut self, o: &Self::Obj, v: f64) -> Result<bool, BusErr>;

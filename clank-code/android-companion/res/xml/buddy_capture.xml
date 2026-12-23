@@ -1,0 +1,6 @@
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/buddy_capture_description"
+    android:canTakeScreenshot="true"
+    android:canRetrieveWindowContent="false"
+    android:canPerformGestures="false"
+    android:accessibilityFeedbackType="feedbackGeneric"/>

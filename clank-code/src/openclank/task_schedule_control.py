@@ -56,7 +56,7 @@ def delete_settled_task(db, *, owner, account, task_id, workspace_id, expected_r
 def apply_schedule(db, *, owner, account, task_id, action, workspace_id=None,
                    expected_revision=None, include_legacy=False, strict_schedule=False):
     """Apply within caller's already-open transaction; no running-work control."""
-    from src.task_scheduler import compute_next_run
+    from src.task_scheduler import RETIRED_ACTIONS, compute_next_run
     task = scoped_task(db, owner=owner, account=account, task_id=task_id,
                        workspace_id=workspace_id, include_legacy=include_legacy, bounded=expected_revision is not None)
     if not task: raise ValueError('task unavailable')
@@ -65,6 +65,8 @@ def apply_schedule(db, *, owner, account, task_id, action, workspace_id=None,
     if action == 'pause':
         task.status = 'paused'
     elif action == 'resume':
+        if task.action in RETIRED_ACTIONS:
+            raise ValueError('task retired')
         if (task.trigger_type or 'schedule') == 'schedule':
             next_run = compute_next_run(task.schedule, task.scheduled_time, task.scheduled_day,
                                         task.scheduled_date, cron_expression=task.cron_expression)

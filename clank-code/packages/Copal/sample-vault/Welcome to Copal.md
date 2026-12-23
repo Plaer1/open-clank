@@ -2,7 +2,6 @@
 type: project-note
 title: Welcome to Copal
 tags: [copal, okf, treehouse]
-course: Copal Foundations
 status: active
 ---
 
@@ -10,11 +9,11 @@ status: active
 
 Copal is a local-first Obsidian-class vault app with a task/timeline engine.
 
-Open [[Treehouse Learning Map]] for skill-tree/LMS ideas.
+Open [[Treehouse Learning Map]] for topic categories.
 
 ## Immediate Tasks
 
-- [ ] Read Markdown files from disk #reader #course/copal-foundations 📅 2026-07-15 🔼
+- [ ] Read Markdown files from disk #reader  📅 2026-07-15 🔼
 - [/] Preserve Dataview blocks as inert readable blocks #reader [scheduled:: 2026-07-10]
 - [x] Clone external references ✅ 2026-07-08
 

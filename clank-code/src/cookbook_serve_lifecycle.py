@@ -176,11 +176,22 @@ async def _tick() -> None:
 
 
 async def cookbook_serve_lifecycle_loop() -> None:
-    """Forever-loop. Registered as a startup task in app.py."""
-    await asyncio.sleep(20)  # let the rest of startup settle
-    while True:
-        try:
-            await _tick()
-        except Exception as e:
-            logger.warning(f"cookbook_serve_lifecycle tick failed: {e}")
-        await asyncio.sleep(60)
+    """Recover managed endpoints and stop expired scheduler-owned serves."""
+    from src.openclank.cookbook_local_swap import SwapError, local_swaps_for
+
+    managed = local_swaps_for(Path(COOKBOOK_STATE_FILE))
+    try:
+        if managed.path.is_file():
+            try:
+                await managed.start()
+            except SwapError:
+                logger.exception("Managed local serve recovery unavailable")
+        await asyncio.sleep(20)  # let the rest of startup settle
+        while True:
+            try:
+                await _tick()
+            except Exception as e:
+                logger.warning(f"cookbook_serve_lifecycle tick failed: {e}")
+            await asyncio.sleep(60)
+    finally:
+        await managed.close()

@@ -1398,7 +1398,13 @@ export const layer: Layer.Layer<
             const classification = SessionRetry.decide(parse(error), "stream", "live-step")
             if (!classification.retryable) return yield* Effect.fail(error)
             const decision = yield* Effect.promise(() => ManagedProvider.recordSessionAttempt(ctx.sessionID, error, actor?.actorID, actor?.executionRevision))
-            if (!decision.retry) return yield* Effect.fail(error)
+            if (!decision.retry) {
+              const wait = decision.retryBlock?.waitMs
+              if (wait) return yield* Effect.fail(new Error(
+                `${classification.message}. Wait at least ${Math.ceil(wait / 1000)} seconds before retrying.`, { cause: error },
+              ))
+              return yield* Effect.fail(error)
+            }
             const base = decision.rotated ? 0 : Math.min(500 * 2 ** attempt, 5_000)
             const delay = decision.rotated ? 0 : Math.max(Math.max(1, Math.round(base * (0.75 + Math.random() * 0.5))), decision.retryAfterMs ?? 0)
             if (!ManagedProvider.reserveRetryWait(ctx.sessionID, actor?.actorID, actor?.executionRevision, delay)) return yield* Effect.fail(error)
@@ -1407,6 +1413,14 @@ export const layer: Layer.Layer<
               message: decision.rotated ? "Trying another eligible provider account" : "Retrying the same provider account", next: Date.now() + delay,
               phase: "stream", scope: "live-step", hostCode: classification.hostCode })
             yield* Effect.sleep(delay)
+            if (!decision.rotated) {
+              yield* Effect.tryPromise({
+                try: () => ManagedProvider.renewSessionRetry(ctx.sessionID, actor?.actorID, actor?.executionRevision),
+                catch: (failure) => failure instanceof Error
+                  ? new Error(`${classification.message}. ${failure.message}`, { cause: error })
+                  : error,
+              })
+            }
             return yield* managedRetry(oneAttempt, attempt + 1)
           })))
 

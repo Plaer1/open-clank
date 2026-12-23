@@ -1,1 +1,0 @@
-h=0.2+0.5×(−0.4)=0. A separate placement mask can return zero for every road cell and allow trees elsewhere, without changing any height values.

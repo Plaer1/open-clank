@@ -12,7 +12,7 @@ Open Clank is a self-hosted AI workspace for turning ideas into finished work. Y
 
 [[Journal|Copal]] is an open-source alternative to Obsidian. Its built-in [[Editor|file editor]] handles text, code and images. [[Graph]] maps links between journal pages, dependencies in your workspace and the files your notes refer to.
 
-Learn in [[TreeHouse]], a pre-alpha learning management suite. Track milestones on [Timeline](clank://timeline), [[Tasks and Continuations|schedule tasks]] and [[Calendar and Email|sync your calendar]].
+Browse topics in [[TreeHouse]]. Track milestones on [Timeline](clank://timeline), [[Tasks and Continuations|schedule tasks]] and [[Calendar and Email|sync your calendar]].
 
 {{manual-media:manual-graph-source-scope}}
 
@@ -20,7 +20,7 @@ Learn in [[TreeHouse]], a pre-alpha learning management suite. Track milestones 
 """,
     'openclank-docs-getting-work-done': """# Getting Work Done
 
-Suppose an agent drew the wrong part of a reference image. Instead of describing “the thing in the corner,” open the saved image in [[Editor]], select the region and choose **File → Feedback on image region…**. The original chat receives a draft with the file revision and the region. Add the correction, review the recipient and send. [[Deliverables]] shows the same workflow for a chart, slide or moment in a recording.
+Open an image in [[Editor]], export a copy and attach it to the original chat. See [[Deliverables]] for feedback on slides and recordings.
 
 Working on source? Give [[Chat and Workspaces|the chat a working folder]]. Open saved changes in [[Graph]] to follow a call back to its definition. If the next step belongs to you, keep it in [[Tasks and Continuations|Meatbag Tasks]]; if it should run later, schedule a Clanker Task.
 """,
@@ -92,7 +92,7 @@ Approve the terminal in the browser. Use `--no-browser` to open the displayed UR
 """,
     'openclank-docs-editor': """# Editor
 
-Keep a source file, its reference image and your notes open in the same Editor. An image tab brings its own canvas, layers and history. Use **Files** on Editor’s left rail to browse folders, **Text** to return to writing, **Wiki** to read linked pages and **Graph** to follow their connections.
+Keep a source file, its reference image and your notes open in the same Editor. An image tab brings its own canvas, layers and history. Use **Files** on Editor’s left rail to browse folders, **Text** to return to writing, **Wiki** to read linked pages and **Graph** to follow their connections. On narrow screens, use the menu button to open and close the sidebar. Journal pages save two seconds after typing stops. Save host files explicitly.
 
 ## Explore the workspace
 
@@ -114,7 +114,7 @@ Editor and Wiki share a page’s draft and Undo history. If the disk copy change
 
 ## Media and source reveal
 
-[[OpenClank/Files and Imps#Image projects in Editor|Keep an image’s layers]], [[Deliverables|review a recording or export a deck]], or select a rendered example in [[Markdown Formatting Demo]] to see its underlying Markdown.
+[[Image Editor|Keep an image’s layers]], [[Deliverables|review a recording or export a deck]], or select a rendered example in [[Markdown Formatting Demo]] to see its underlying Markdown.
 """,
     'openclank-docs-formatting-demo': """# Markdown Formatting Demo
 
@@ -162,16 +162,11 @@ Open [Files](clank://files) from Editor’s rail to browse your folders and open
 
 ## Image projects in Editor
 
-Crop or paint on the canvas, or choose **+ Import** to add another image as a layer. Layers and History belong to the active image. Pick the output by what you’ll need later:
+Drop an image into any Orb view or choose **Images**. See [[Image Editor|how to edit layers and export a copy]].
 
-| What you want | File menu |
-| --- | --- |
-| Reopen the layers for another edit | **Export layered project…**; reopen with **Import image project…** |
-| Give someone the finished picture | **Download PNG** |
-| Save a second image in Files | **Save as copy…** |
-| Update the writable original | **Save file** |
+## Audio preview
 
-**Open image draft…** resumes a retained edit. If the original has changed, keep your working copy and see [[Recovery]].
+Select an audio file in Files and press Space to preview. Use the arrows to move between files and Escape to close.
 
 ## Browse and open
 
@@ -189,7 +184,7 @@ In a Files tab, use **Split right** or **Split below** to keep the source and de
 """,
     'openclank-docs-graph': """# Graph
 
-Open [Graph](clank://graph) from the Editor rail. In **Graph view**, choose **Journal** for linked notes, **Wiki** for linked wiki pages, or **Code** for relationships in saved source code.
+Open [Graph](clank://graph) from the Editor rail. The guide opens on first use. Search on the left and inspect links and filters on the right. In **Graph view**, choose **Journal** for linked notes, **Wiki** for linked wiki pages, or **Code** for relationships in saved source code.
 
 {{manual-media:manual-graph-source-scope}}
 
@@ -311,7 +306,7 @@ Open the repository root in Files and select its managed chat. Choose **Files �
 """,
     'openclank-docs-settings-themes': """# Settings and Themes
 
-Use **Find a setting…** to jump to a control. Theme and keyboard bindings are browser-local. Provider connections and launcher visibility belong to your account. [Settings](clank://settings).
+Use **Find a setting…** to jump to a control. Your theme follows your account unless you save a browser override. Keyboard shortcuts are local to this browser. Provider connections and launcher visibility belong to your account. [Settings](clank://settings). Configure Vibe Check at the bottom of AI Defaults. The command is always available. In Settings and Cookbook, the same menu button opens and closes navigation.
 
 ## Files, Editor and agent access
 
@@ -373,7 +368,7 @@ The repository backup helper covers its `data/` directory. Check for Journal sto
 """,
     'openclank-docs-limits': """# Limits and Platform Support
 
-Check your exact package and checksum. [Beta 2 release and artifact records](https://github.com/Plaer1/open-clank/releases/tag/v1.0.3-beta.2).
+Check your exact package and checksum. [Release downloads and checksums](https://github.com/Plaer1/open-clank/releases).
 
 | Platform | Support |
 | --- | --- |
@@ -451,7 +446,7 @@ See [[Chat and Workspaces#See what the chat is using|Inspect the context of a ch
 
 ## Find a chat or search the web
 
-Use **Search conversations** on the sidebar or rail, or press Ctrl+K, to find text in saved chats. For web retrieval, enable **Web search** in the composer and open the returned source cards. If retrieval is unavailable, check the reported route. The administrator sets search providers, credentials and fallback order in **Settings → Provider/Model Management**.
+Open **Magic Box** with F2 or Ctrl+K. Launch tools, switch windows or type @ to search saved chats. For web retrieval, enable **Web search** in the composer and open the returned source cards. If retrieval is unavailable, check the reported route. The administrator sets search providers, credentials and fallback order in **Settings → Provider/Model Management**.
 
 ## Run Deep Research
 
@@ -509,7 +504,7 @@ Open **Usage** from the sidebar or rail. Visit **Sessions** for one run or **Usa
 
 In **Sessions**, choose a date range and **Usage timezone**, then filter by provider, model, account or workspace as available. Open a session to see its saved messages, tools, sources and transport attempts. **Open matching conversation** returns to the chat. Use the session export for content and **Usage → Export CSV** for numeric data in scope.
 
-**Reported** values came from the producer. **Estimated** values use available inputs and pricing. **Unknown** or **Partial** means some evidence is missing. Reported zero is a measurement. For context and worker evidence, see [[Chat and Workspaces#See what the chat is using|Model context]] or [[Chat and Workspaces#Inspect a worker or a saved plan|Subagents]].
+Use **Quality** to review failed tools and recent edits. Missing prices leave costs unknown. **Reported** values came from the producer. **Estimated** values use available inputs and pricing. **Unknown** or **Partial** means some evidence is missing. Reported zero is a measurement. For context and worker evidence, see [[Chat and Workspaces#See what the chat is using|Model context]] or [[Chat and Workspaces#Inspect a worker or a saved plan|Subagents]].
 
 ## Compare usage and activity
 
@@ -558,33 +553,14 @@ The Library’s native `.memes` export carries structured page data. Use Markdow
 """),
     ('openclank-docs-treehouse', 'TreeHouse', """# TreeHouse
 
-Open [TreeHouse](clank://treehouse) to continue a Main Quest in Programming, Games, AI or Open Clank. Your resume point follows your account across workspaces.
-
-## Explore a Quest
-
-Choose **Explore Quests** and open a Quest. **Connected lessons** shows where the idea is used again. A prerequisite for practice still leaves the lesson and conceptual response open.
-
-{{manual-media:manual-treehouse-linked-lesson}}
-
-Use **Your work** to check the task and its evidence. **Save draft** lets you resume. **Submit response** records your answer. For practical work, choose the outcome and **Save attempt**. A blocked or failed attempt stays pending. To record success, confirm **I achieved the stated outcome** and attach the required evidence. Self-reported work keeps that status until reviewed or verified.
-
-{{manual-media:manual-treehouse-practice-evidence}}
-
-## Progress and resets
-
-**Skills** shows required-work progress. **Library → Search learning** finds a lesson. After an update, review **Previous answer** before copying it into a new response.
-
-Choose the narrowest reset scope you want. A Main Quest reset includes its electives. Resets clear work, drafts and resume points in that scope. Historical awards and private courses are separate.
+Open [TreeHouse](clank://treehouse) and search by name or choose Open Clank, AI, Programming or Games. Expand a topic to follow related links. Clear the search and select **All topics** to see the full list.
 
 ## Achievements
 
-Open **Copal → Achievements** and select an award. **How to earn it** gives its requirement. For earned awards, **Completion evidence** shows saved evidence counts and references where available. For a learning award, use **Library → Search learning** to find the lesson and check its submissions. **Settings → Advanced → Achievements** manages notifications and account-wide award reset.
+Open **Copal → Achievements** to check your first launch, first chat reply, first saved theme and first file saved in the Orb. Each unlocks once per account.
 
-## Private courses and authoring
+Manage notifications or reset awards under **Settings → Advanced → Achievements**.
 
-Open **Private courses** for your own courses and those shared with you. Eligible courses offer completion records under **Records**. **Author → Open source** uses your Files grant. Save in Editor and reload the lesson. Course sharing uses separate grants from sharing the source files.
-
-If shared quests need activation, private learning stays available. Ask the operator to back up the store and follow the [upgrade guide](https://github.com/Plaer1/open-clank/blob/main/clank-code/docs/upgrading.md). Then choose **Recheck shared quests**.
 """),
     ('openclank-docs-workspace-hexes', 'Workspace Hexes', """# Workspace Hexes
 
@@ -750,7 +726,7 @@ For an interactive widget, **Widget state… → Capture current state** lets yo
 
 ## Hand off an edit
 
-Open the saved file and the original chat’s feedback panel. Pick the smallest useful target: **Feedback on image region…**, **Feedback on file or selection…** for a workbook cell or slide object, or **HTML source Properties → Feedback on source element…**. For saved HTML or SVG, **Design handoff to an actor…** includes the destination, appearance and assets. Review the revision and recipient before sending.
+Open the saved file and the original chat’s feedback panel. Pick the smallest useful target: **Feedback on file or selection…** for a workbook cell or slide object, or **HTML source Properties → Feedback on source element…**. For saved HTML or SVG, **Design handoff to an actor…** includes the destination, appearance and assets. Review the revision and recipient before sending.
 
 ## Review a recording
 
@@ -764,7 +740,7 @@ Show **Buddy** from the main sidebar. Click the eye, choose **Explain this to me
 
 Buddy sends a question in a new chat using the Instruction Manual. Use a regular chat with a working model and finish your draft and attachments first. To read the guide without a model, open **Tools → Instruction Manual**.
 
-Change Buddy’s **Look** or turn off **Show buddy** under **Settings → Buddy**.
+Change Buddy’s **Look** or turn off **Show buddy** under **Settings → Buddy**. Automatic adds the winter hat in December. Standard keeps it off. Drag widgets by their headers.
 """),
     ('openclank-docs-clankshop', 'Clankshop', """# Clankshop
 
@@ -777,6 +753,8 @@ Turn on **Live** to observe eligible chats. Select a worker to see its latest ac
 - **Workshop** shows each worker’s station and reported action.
 - **Drift** turns tool activity into speed and traffic. Under **Route**, **Mega Highway** uses a shared road and **Highway Spaghetti** uses branches that merge.
 - **Idle** shows activity meters and the robot eye.
+
+Drift and Idle move gently while waiting. This adds no work to the counters. Workshop waits for activity.
 
 Counters describe the activity of loaded chats. For the outcome, open the chat or check [[Tasks and Continuations]]. **View settings → Pause in background** pauses the scene when you leave its window.
 
@@ -812,12 +790,13 @@ Choose **Enable audio**. Under **Audio settings**, adjust **Music volume**, **Ef
 - [[Wiki Recipes|Link and embed pages]]
 - [[Markdown Formatting Demo|See Markdown examples]]
 - [[Graph|Explore page links and code relationships]]
-- [[TreeHouse|Follow a course or build one]]
+- [[TreeHouse|Browse topics and check achievements]]
 
 ## Create and review files
 - [[Editor|Work in the Editor]]
 - [[Source Editing|Edit code and rich comments]]
-- [[Files and Imps|Browse files and edit images]]
+- [[Files and Imps|Browse files]]
+- [[Image Editor|Edit layers and export images]]
 - [[Desktop Capture and Host Opening|Capture the screen and open host files]]
 - [[Deliverables|Review workbooks, slides and recordings]]
 
@@ -826,18 +805,82 @@ Choose **Enable audio**. Under **Audio settings**, adjust **Music volume**, **Ef
 - [[Calendar and Email|Manage calendars, Timeline and email]]
 
 ## Configure and troubleshoot
+- [[Android Companion|Pair and use an Android phone]]
 - [[Settings and Themes|Change settings and appearance]]
 - [[Workspace Hexes|Set workspace rules]]
 - [[Recovery|Recover after an interruption]]
 - [[Limits and Platform Support|Check platform support]]
 - [[Credits and Included Components|Look up components and credits]]
 """),
+    ('openclank-docs-android-companion', 'Android Companion', """# Android Companion
+
+Install Open Clank Companion on Android 12 or later. Pairing connects one phone to one account. It does not sign you in to the browser.
+
+## Pair your phone
+
+1. Sign in at https://openclank.dev or an HTTPS subdomain. Open **Settings → Devices → Pair a device**.
+2. On the phone, tap **Scan pairing code** or enter the site and code manually. Tap **Review connection**.
+3. Check the site, account and six digits. If they match, tap **Confirm on phone**, then **Confirm pairing** on the computer within two minutes. If the code expires, start again.
+4. Enable only the actions you want on the phone. In a saved chat, open **+ → Choose a device → Use device**. After changing permissions, refresh and select the phone again.
+
+## Alarms and files
+
+Tap **Set up Companion alarms**, allow notifications and exact alarms, then enable **Manage Companion alarms**. Use **My alarms** to enable, disable or delete them. These alarms are separate from Clock and survive disconnection.
+
+Use **Share phone storage** or **Share via Android folder picker** to select a folder. Browse it in **Files → Locations → Phone files**. Enable **Allow new files in shared folder** for uploads. Use **Stop sharing folder** to withdraw access.
+
+## Ask Buddy
+
+Sign in to the paired site in your phone browser first. Tap **Float Buddy**, allow display over other apps, then tap Buddy and choose **Explain this**. Enable **Buddy screenshot** in Android Accessibility when prompted, or share a screenshot to **Explain this**. Drag and resize the box, then tap **Explain area**. Only the crop goes to the host for local text recognition.
+
+For selected text, choose **Explain this** from the selection or Share menu, then **Explain text**. Review the text in the browser before starting a chat. If the link expires or asks you to sign in, sign in first and repeat the selection.
+
+## Share the screen
+
+For live viewing, tap **Share screen** on the unlocked phone and approve Android’s prompt. Open **Settings → Devices → View screen**. Stop from the notification or tap **Stop sharing**. Sharing ends after ten minutes. Protected windows may appear blank.
+
+## Phone tools
+
+Open **Linux and phone tools** to see what is available. Under **Phone permissions**, enable battery status, diagnostics, timers or settings panels individually. Opening Termux or Linux Terminal requires the corresponding app or environment on the phone.
+
+## Background access and disconnection
+
+Keep Companion open or tap **Allow while locked** for alarms, status and shared files. Android may delay requests during sleep. Use **Stop background access** to end it. Restart access after a reboot or update. Screen sharing and opening apps require an unlocked phone.
+
+**Disconnect and revoke** ends access. **Forget on this phone** clears only the local pairing. Revoke the old entry in **Settings → Devices** too.
+"""),
+    ('openclank-docs-image-editor', 'Image Editor', """# Image Editor
+
+Drop an image into any Orb view or open it from [[Files and Imps|Files]]. To start a blank canvas, choose **Images** and use **File → New**. Editing runs locally and requires WebGL2 or WebGPU.
+
+## Edit a layer
+
+Select a layer on the right. Choose a tool on the left and adjust its options above the canvas. To draw without changing the original layer, add a layer with **+** in **Layers** and paint there.
+
+## Keep your work
+
+Use **File** directly above the canvas before closing the tab. The Orb’s top menu controls the workspace.
+
+- **Save As…** downloads a copy. Keep the PSD if you want to edit the layers later.
+- **Export → Quick Export as PNG** saves a flat copy to share.
+
+To share an edit in chat, attach the exported file. The original attachment stays unchanged.
+
+## Orb controls
+
+Open **Image** beside **Split** on the tab bar.
+
+- **Panels** shows or hides the side panels.
+- **Copy to Files…** appears after a download. Choose a destination to store that copy in Open Clank.
+- **Download original layered project** appears only for an older layered draft. It keeps the original JSON.
+
+To return to this guide, use **Help → Image editor guide** inside the editor.
+"""),
 )
 
 # Only these first-party media IDs may be expanded in each article.
 ARTICLE_ASSETS = {'openclank-docs-home': ('manual-graph-source-scope',),
  'openclank-docs-graph': ('manual-graph-source-scope',),
- 'openclank-docs-treehouse': ('manual-treehouse-linked-lesson', 'manual-treehouse-practice-evidence'),
  'openclank-docs-source-editing': ('manual-editor-rich-comments', 'manual-editor-find-and-replace'),
  'openclank-docs-journal': ('manual-editor-journal-navigation',),
  'openclank-docs-deliverables': ('manual-workbook-to-pdf', 'manual-recording-review')}

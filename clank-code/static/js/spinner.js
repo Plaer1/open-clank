@@ -374,6 +374,78 @@ class Spinner {
   }
 }
 
+// A response may mount several spinners. Only the animation frames advance.
+export function chatCaptionIndex() {
+    return Math.floor(Math.random() * 34);
+}
+class ChatSpinner extends Spinner {
+    _createElement() {
+        const el = super._createElement();
+        el.style.cssText += 'white-space:pre-wrap;display:inline-block;max-width:100%;overflow-wrap:anywhere;';
+        el.tabIndex = 0;
+        el.setAttribute('role', 'img');
+        const refresh = () => this.updateDisplay();
+        // A shorter status must not move the hover target out from under the pointer.
+        el.addEventListener('pointerenter', event => {
+            if (event.pointerType === 'touch') return;
+            el.style.minWidth = 'min(100%, ' + el.offsetWidth + 'px)';
+            el.style.minHeight = el.offsetHeight + 'px';
+            this.hovered = true;
+            refresh();
+        });
+        el.addEventListener('pointerleave', () => {
+            el.style.minWidth = el.style.minHeight = '';
+            this.hovered = false;
+            refresh();
+        });
+        el.addEventListener('focus', refresh);
+        el.addEventListener('blur', () => { this.touchDetails = false; refresh(); });
+        el.addEventListener('pointerup', event => {
+            if (event.pointerType === 'touch') {
+                this.touchDetails = !this.touchDetails;
+                refresh();
+            }
+        });
+        return el;
+    }
+
+    showError(message) {
+        this.error = message;
+        this.updateDisplay();
+    }
+
+    updateMessage(message) {
+        this.error = null;
+        super.updateMessage(message);
+    }
+
+    updateDisplay() {
+        const el = this.element;
+        if (!el) return;
+        const strings = window.openClankI18n;
+        if (this.phrase == null && strings) {
+            const key = 'chat.waiting.' + String(this.index + 1).padStart(2, '0');
+            const phrase = strings.key(key);
+            this.phrase = phrase && phrase !== key ? phrase : '';
+        }
+        const raw = this.error || this.message;
+        const status = strings?.t(raw) || raw;
+        if (el.title !== status) {
+            el.title = status;
+            el.setAttribute('aria-label', status);
+        }
+        const details = this.hovered || this.touchDetails || el.matches(':focus-visible');
+        const label = this.error || details ? status : this.phrase || status;
+        el.textContent = label + ' ' + this.frames[this.currentFrame % this.frames.length];
+    }
+}
+
+export function createChat(message, style = "right", animation = "wave", index = chatCaptionIndex()) {
+    const spinner = new ChatSpinner(message, style, animation);
+    spinner.index = index;
+    return spinner;
+}
+
 /**
  * Create a new spinner instance
  */
@@ -420,5 +492,5 @@ export function createLoadingRow(text = 'Loading…', size = 16) {
 
 export { Spinner };
 
-const spinnerModule = { create, createWhirlpool, createLoadingRow, Spinner };
+const spinnerModule = { create, createChat, chatCaptionIndex, createWhirlpool, createLoadingRow, Spinner };
 export default spinnerModule;

@@ -1,1 +1,0 @@
-For example, a sign could show that the bridge is short and exposed while the tunnel is longer and sheltered. After a pickup, a change to the counter and a brief sound can confirm what happened. Check that essential feedback is still visible with sound off or without relying on a color difference.

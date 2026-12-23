@@ -423,6 +423,14 @@ struct GroomParams {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MemoryHealthParams {
+    owner: String,
+    workspace_id: String,
+    horizon_days: i64,
+}
+
+#[derive(Debug, Deserialize)]
 struct MemoryMutationParams {
     id: String,
     #[serde(default)]
@@ -4409,6 +4417,21 @@ impl MemeryWorker {
             "code_index_scheduler" => self.code_index_scheduler(decode(arguments)?).await,
             "code_index" => self.code_index(decode(arguments)?).await,
             "groom" => self.groom(decode(arguments)?).await,
+            "memory_health" => {
+                reject_agent_bridge_internal_tool("memory_health")?;
+                let request: MemoryHealthParams = decode(arguments)?;
+                let scope = request_scope(Some(request.owner), Some(request.workspace_id), true)?;
+                let (graph, partial) = self.graph_store.graph_health_snapshot(&scope)
+                    .map_err(|_| WorkerError::internal_error("Memory graph health unavailable", None))?;
+                let forecast = self.provider.decay_preview(&scope.owner, &scope.workspace_id, request.horizon_days)
+                    .await.map_err(|_| WorkerError::invalid_params("Memory forecast unavailable", None))?;
+                Ok(serde_json::json!({
+                    "nodes": graph.nodes.iter().map(|node| &node.id).collect::<Vec<_>>(),
+                    "edges": graph.edges.iter().map(|edge| (&edge.src_id, &edge.dst_id)).collect::<Vec<_>>(),
+                    "partial": partial,
+                    "forecast": forecast,
+                }))
+            }
             _ => Err(WorkerError::invalid_params("unknown operation", None)),
         }
     }

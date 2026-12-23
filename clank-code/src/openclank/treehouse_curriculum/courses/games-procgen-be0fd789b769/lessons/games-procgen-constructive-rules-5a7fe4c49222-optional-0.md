@@ -1,1 +1,0 @@
-The next string is ABAAB. A digger tends to leave a connected trail as it moves, for example, but that alone does not guarantee a particular route length. Give the corresponding strength and gap for the method you chose.

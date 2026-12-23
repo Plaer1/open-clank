@@ -6,6 +6,14 @@ import { registerAdapter } from '../custom-context-menu.js';
 import { createCodeMapScene, mountGraphRendererControl } from './codeMapScene.js';
 import { codeMapThemePalette } from './codeMapWorkbench.js';
 
+const colors=['#62C7E8','#A8DE53','#F6BE48','#FF776E','#ED6AB0','#B7A7E8'];
+export const guideColors={Overview:colors[0],Editor:colors[1],Chat:colors[2],Timeline:colors[3],Settings:colors[4],Tools:colors[5]};
+export const kindColors={event:colors[3],track:colors[5],base:colors[1]};
+function groupColor(group) {
+  let key=0;
+  for (const ch of group) key=(key*31+ch.charCodeAt(0))>>>0;
+  return colors[key%colors.length];
+}
 const surfaces=new WeakMap();
 
 export function mountDocumentMap(viewport, {nodes, settings, presentation, select, open, journalName, family='journal', controls, onPresentation, canvasLabel='Journal graph', savedCamera, onCamera, viewState}) {
@@ -14,7 +22,6 @@ export function mountDocumentMap(viewport, {nodes, settings, presentation, selec
   const documents = new Map(nodes.map(node=>[ids.get(node.id),node]));
   const scope = family+':'+crypto.randomUUID();
   const paths = new Map();
-  const kindColors={event:'#22c55e',track:'#a78bfa',base:'#f59e0b'};
   let surface=viewState && surfaces.get(viewState);
   if(!surface){
     surface={table:false,tableState:{},pins:new Map()};
@@ -23,7 +30,7 @@ export function mountDocumentMap(viewport, {nodes, settings, presentation, selec
   const pins=surface.pins;
   const visiblePins=()=>Array.from(pins,([id,p])=>({...p,id:ids.get(id)})).filter(p=>p.id);
 let exportsMenu, pinButton, updateRenderer;
-const allowWasm=family==='journal'||family==='wiki';
+const allowWasm=family==='guide'||family==='journal'||family==='wiki';
   const updatePin = () => {if(pinButton){pinButton.disabled=!ids.has(selectedId);pinButton.textContent=pins.has(selectedId)?'Unpin item':'Pin item';}};
   let rows = [], connections = [], selectedId = null, table = null;
   const selectItem = item => {
@@ -108,7 +115,9 @@ onChange:snapshot=>{
       paused=!paused;scene.setLayoutPaused(paused);
       pause.textContent=paused?'Resume layout':'Pause layout';
     });
-    options.append(pause,button('Recalculate layout',()=>scene.relayout()));
+    button('Center selection',()=>scene.revealSelected());
+    button('Reset layout',()=>scene.relayout());
+    button('Export',()=>{options.open=true;exportsMenu.show();});
     exportsMenu=mountSourceGraphExport(options,()=>({
       family,presentation,nodes:rows,edges:connections,
       positions:(scene.settledPositions()||[]).flatMap(p=>documents.has(p.id)?[{...p,id:documents.get(p.id).id}]:[]),
@@ -145,8 +154,10 @@ onChange:snapshot=>{
       };
       for (const node of visible) {
         const id = ids.get(node.id), parts = String(node.label).split('/').filter(Boolean);
-        const label = (family==='journal'||family==='wiki') ? parts.pop() || node.label : String(node.label);
-        if (family!=='journal'&&family!=='wiki') {
+        const topic = family==='guide' && node.doc?.tags?.[0];
+        const label = (family==='guide'||family==='journal'||family==='wiki') ? parts.pop() || node.label : String(node.label);
+        if (topic) parts.splice(0,parts.length,topic);
+        if (family!=='guide'&&family!=='journal'&&family!=='wiki') {
           const parentId=node.parentId ?? primaryTracks.get(node.id);
           const parent=visibleIds.has(parentId) ? ids.get(parentId) : null;
           const kind=node.kind==='track' || parents.has(node.id) ? 'folder' : 'file';
@@ -162,9 +173,9 @@ onChange:snapshot=>{
             parent = group(paths.get(path),part,parent,'folder');
           }
         }
-        geometry.set(id,{id,label,kind:'file',parent,color:kindColors[node.kind]});
+        geometry.set(id,{id,label,kind:'file',parent,color:guideColors[topic] || kindColors[node.kind] || groupColor(parts[0] || label[0] || '')});
       }
-      for (const node of geometry.values()) if (node.parent && (family==='journal'||family==='wiki')) {
+      for (const node of geometry.values()) if (node.parent && (family==='guide'||family==='journal'||family==='wiki')) {
         edges.push({from:node.parent,to:node.id,relation:'containment',state:'structure'});
       }
       for (const link of links) edges.push({from:ids.get(link.from),to:ids.get(link.to),relation:link.type==='contains' || link.type==='primary' ? 'containment' : link.type,state:'exact'});

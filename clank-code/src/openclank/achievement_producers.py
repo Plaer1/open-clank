@@ -17,7 +17,7 @@ from typing import Any, Mapping
 from src.auth_helpers import effective_user
 from src.constants import DATA_DIR
 from src.openclank.copal_treehouse_repository import TreeHouseRepository
-from src.openclank.treehouse_achievements import ActivityEvent, TreeHouseAchievementEngine
+from src.openclank.treehouse_achievements import ACTIVE_FAMILIES, ActivityEvent, TreeHouseAchievementEngine
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +29,8 @@ def record_activity(request, family: str, occurrence_id: str, facts: Mapping[str
     Immutable account identity is resolved from the authenticated request. The
     existing ledger owns dedupe and reset boundaries; this is not another engine.
     """
+    if family not in ACTIVE_FAMILIES:
+        return False
     try:
         owner = effective_user(request)
         manager = getattr(request.app.state, "auth_manager", None)
@@ -67,7 +69,7 @@ def record_account_activity(account: str, family: str, occurrence_id: str, facts
     delivery to its engine. Genuine actions and explicit resume drain the same
     account's pending receipts; no background polling or second award authority.
     """
-    if not account or not occurrence_id or str(account).lower() in {"local-installation", "installer", "maintenance", "template_seed", "test_fixture", "import", "background_maintenance"}:
+    if family not in ACTIVE_FAMILIES or not account or not occurrence_id or str(account).lower() in {"local-installation", "installer", "maintenance", "template_seed", "test_fixture", "import", "background_maintenance"}:
         return False
     repo = repository or TreeHouseRepository(Path(os.environ.get("TREEHOUSE_REPOSITORY_PATH") or Path(DATA_DIR) / "treehouse.sqlite3"))
     identity = hashlib.sha256(f"{account}\0{workspace_id or ''}\0{family}\0{occurrence_id}".encode()).hexdigest()

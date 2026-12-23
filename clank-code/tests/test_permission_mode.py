@@ -12,7 +12,10 @@ import pytest
 import routes.prefs_routes as prefs_routes
 from src.permission_mode import (
     auto_approves,
+    evaluate_review,
     permission_mode_for_owner,
+    review_preference,
+    validate_review_preference,
 )
 
 
@@ -32,6 +35,102 @@ def _set_mode(owner, mode):
 
 def test_default_is_manual(prefs_file):
     assert permission_mode_for_owner("alice") == "manual"
+
+
+def test_review_default_requires_an_explicit_fresh_account_marker(prefs_file, tmp_path, monkeypatch):
+    import json
+
+    auth = tmp_path / "auth.json"
+    auth.write_text(json.dumps({"users": {
+        "fresh": {"account_id": "fresh-id", "is_admin": True, "review_preference_version": 1},
+        "existing": {"account_id": "existing-id", "is_admin": True},
+    }}))
+    monkeypatch.setenv("OPEN_CLANK_AUTHORITY_AUTH_PATH", str(auth))
+    assert evaluate_review("fresh", "file_read", legacy_prompt=True).action == "allow"
+    assert evaluate_review("existing", "file_read", legacy_prompt=True).action == "scoped"
+    _set_mode("fresh", "manual")
+    assert evaluate_review("fresh", "file_read", legacy_prompt=True).action == "scoped"
+    assert review_preference({"permission_mode": "manual"}, fresh_eligible=True)["profile"] == "legacy"
+
+
+def test_review_preferences_choose_strictest_effect_and_fail_closed_unattended(prefs_file):
+    prefs_routes._save_for_user_unlocked("alice", {"permission_mode": "yolo", "permission_review": {
+        "version": 1,
+        "profile": "routine",
+        "overrides": {"file_delete": "deny", "file_edit": "ask"},
+    }})
+    assert evaluate_review("alice", ("file_list", "file_delete"), legacy_prompt=False).action == "deny"
+    assert evaluate_review("alice", ("file_list", "file_edit"), legacy_prompt=False).choices("workspace") == ("once", "reject")
+    assert evaluate_review("alice", "file_list", legacy_prompt=False).action == "allow"
+    assert evaluate_review("alice", "shell_execute", legacy_prompt=False, fail_on_interaction=True).action == "deny"
+    prefs_file.write_text("corrupt")
+    assert evaluate_review("alice", "shell_execute", legacy_prompt=True).action == "scoped"
+
+
+def test_review_import_rejects_unsafe_allow():
+    with pytest.raises(ValueError, match="separate authority"):
+        validate_review_preference({"version": 1, "profile": "routine", "overrides": {"elevation": "allow"}})
+
+
+@pytest.mark.asyncio
+async def test_api_token_changes_obey_review_and_account_scope(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from core import database
+    from src import permission_mode
+    from src.agent_tools.admin_tools import do_manage_tokens
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'tokens.sqlite3'}")
+    database.ApiToken.__table__.create(engine)
+    sessions = sessionmaker(bind=engine)
+    monkeypatch.setattr(database, "SessionLocal", sessions)
+    overrides = {"credential_change": "deny"}
+    monkeypatch.setattr(permission_mode, "_load_review", lambda owner: (
+        {"profile": "routine", "overrides": overrides if owner == "alice" else {}}, "manual",
+    ))
+    with sessions.begin() as db:
+        for identifier, owner, kind in (("mine", "alice", "api"), ("foreign", "bob", "api"),
+                                        ("device", "alice", "tui")):
+            db.add(database.ApiToken(id=identifier, owner=owner, name=identifier,
+                                      token_hash="fixture-hash", token_prefix="fixture", client_kind=kind))
+    assert (await do_manage_tokens('{"action":"create"}', owner="alice"))["blocked"]
+    assert (await do_manage_tokens('{"action":"delete","token_id":"mine"}', owner="alice"))["blocked"]
+    assert [token["id"] for token in (await do_manage_tokens('{"action":"list"}', owner="alice"))["tokens"]] == ["mine"]
+    overrides.clear()
+    assert (await do_manage_tokens('{"action":"delete","token_id":"mine"}', owner="alice"))["blocked"]
+    for identifier in ("foreign", "device", "mine"):
+        token = permission_mode.HOST_REVIEW.set(("credential_change", "alice", "delete", identifier, None))
+        try:
+            assert (await do_manage_tokens('{"action":"create"}', owner="alice"))["blocked"]
+            result = await do_manage_tokens('{"action":"delete","token_id":"' + identifier + '"}', owner="alice")
+            assert result["exit_code"] == (0 if identifier == "mine" else 1)
+        finally:
+            permission_mode.HOST_REVIEW.reset(token)
+
+
+def test_strict_shell_approval_is_exact_once_and_rechecked(prefs_file, tmp_path):
+    from src import shell_policy
+
+    strict = {"version": 1, "profile": "strict", "overrides": {}}
+    prefs_routes._save_for_user_unlocked("alice", {"permission_review": strict})
+    context = _shell_ctx("alice", str(tmp_path))
+
+    async def respond(event):
+        request = event["data"]
+        assert request["options"] == ["once", "reject"]
+        assert request["detail"]["effects"]
+        identity = {"owner": "alice", "session_id": context["session_id"]}
+        resolve = shell_policy.resolve_shell_approval
+        assert not resolve(request["request_id"], "always", **identity)
+        assert resolve(request["request_id"], "once", **identity)
+        assert not resolve(request["request_id"], "once", **identity)
+        strict["overrides"]["shell_execute"] = "deny"
+        prefs_routes._save_for_user_unlocked("alice", {"permission_review": strict})
+
+    context["progress_cb"] = respond
+    with pytest.raises(shell_policy.ShellApprovalError, match="Blocked by your review settings"):
+        asyncio.run(shell_policy.require_shell_approval("echo test", ctx=context, cwd=str(tmp_path), containment="none"))
     assert permission_mode_for_owner("") == "manual"
     assert permission_mode_for_owner(None) == "manual"
 

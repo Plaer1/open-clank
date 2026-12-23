@@ -119,7 +119,7 @@ def build(bundle, target, output, tools, qualification, emoji_pack=None):
                     '/DSetupCredits=' + str(credits), '/DBundleRoot=' + str(bundle), '/DAppVersion=' + payload['version'], *defines, '/DOutputRoot=' + str(output), str(SOURCE)], check=True, timeout=1800)
     if digest(payload_checksums) != payload_checksums_sha256:
         raise RuntimeError('Portable payload checksum manifest changed during compilation')
-    installer = output / f'Open-Clank-Beta-4-{target}-{edition}-Setup.exe'
+    installer = output / f'Open-Clank-Beta-4.20-{target}-{edition}-Setup.exe'
     if not installer.is_file() or installer.stat().st_size >= 2 * 1024**3:
         raise RuntimeError('Installer is missing or exceeds the release asset limit; preserve outputs')
     checksum = digest(installer)

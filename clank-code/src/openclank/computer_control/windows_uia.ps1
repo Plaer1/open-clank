@@ -85,6 +85,49 @@ function Hide-Value($i) {
   return ($i.value -ne $null -and (Looks-Secret $i.value))
 }
 function Sig($i) { "$($i.role)|$($i.name)|$($i.id)|" + ($i.actions -join ',') }
+function Runtime-Id($e) { ($e.GetRuntimeId() -join '.') }
+function Window-Ids($wins) { (($wins | ForEach-Object { Runtime-Id $_ }) -join '|') }
+function Resolve-Path($root, $path) {
+  $cur = $root
+  foreach ($n in $path) {
+    $c = $Walker.GetFirstChild($cur); $k = 0
+    while ($c -ne $null -and $k -lt $n) { $c = $Walker.GetNextSibling($c); $k++ }
+    if ($c -eq $null) { return $null }
+    $cur = $c
+  }
+  return $cur
+}
+function Set-Checkbox($req, $s, $cur, $info, $path) {
+  if ($req.checked -isnot [bool]) { return Bad 'invalid_request' }
+  if ($info.role -ne 'checkbox' -or (Hide-Value $info)) { return Bad 'not_actionable' }
+  $expectedRuntimeId = $s.checkboxIds[($path -join '.')]
+  if (-not $expectedRuntimeId -or (Runtime-Id $cur) -ne $expectedRuntimeId) { return Bad 'stale_element' }
+  $pattern = $null
+  if (-not $cur.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { return Bad 'not_actionable' }
+  $before = "$($pattern.Current.ToggleState)"
+  if ($before -notin @('On', 'Off')) { return Bad 'checkbox_state_unreadable' }
+  $want = if ($req.checked) { 'On' } else { 'Off' }
+  $result = @{ ok = $true; outcome = 'checkbox_state'; dispatch = 'none'; verified = $true }
+  if ($before -ne $want) {
+    $pattern.Toggle()
+    $result.dispatch = 'once'
+    $result.verified = 'unknown'
+    try {
+      $app = (Apps)[$s.pid]
+      if ($null -ne $app -and (Proc-Start $s.pid) -eq $s.start -and (Window-Ids $app.windows) -eq $s.winIds) {
+        $win = @($app.windows)[$s.window]
+        if ($null -ne $win -and (Runtime-Id $win) -eq $s.winId -and $win.Current.Name -eq $s.title) {
+          $live = Resolve-Path $win $path
+          if ($null -ne $live -and (Runtime-Id $live) -eq $expectedRuntimeId -and (Role-Name $live) -eq 'checkbox') {
+            $after = "$($pattern.Current.ToggleState)"
+            if ($after -in @('On', 'Off')) { $result.verified = ($after -eq $want) }
+          }
+        }
+      }
+    } catch {}
+  }
+  Out-Line $result
+}
 function Proc-Start($pid_) { try { return "$((Get-Process -Id $pid_).StartTime.ToFileTimeUtc())" } catch { return '0' } }
 function Top-Windows() {
   $kids = $UIA::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
@@ -128,7 +171,7 @@ function Do-State($req) {
   if ($idx -ge $wins.Count) { return Bad 'no_such_window' }
   $win = $wins[$idx]
   $sid = ([guid]::NewGuid().ToString('N')).Substring(0, 16)
-  $sigs = @{}; $recs = New-Object System.Collections.ArrayList
+  $sigs = @{}; $checkboxIds = @{}; $recs = New-Object System.Collections.ArrayList
   $stack = New-Object System.Collections.Stack
   $stack.Push(@{ e = $win; path = @(); parent = -1 })
   $cutNodes = $false; $cutDepth = $false; $script:hiddenCount = 0
@@ -140,6 +183,7 @@ function Do-State($req) {
     [void]$recs.Add(@{ info = $info; path = $it.path; kids = New-Object System.Collections.ArrayList })
     if ($it.parent -ge 0) { [void]$recs[$it.parent].kids.Add($me) }
     $sigs[($it.path -join '.')] = Sig $info
+    if ($info.role -eq 'checkbox') { $checkboxIds[($it.path -join '.')] = Runtime-Id $it.e }
     $children = @(); $c = $Walker.GetFirstChild($it.e)
     while ($c -ne $null) { $children += , $c; $c = $Walker.GetNextSibling($c) }
     if ($it.path.Count -ge $MAX_DEPTH) { if ($children.Count -gt 0) { $cutDepth = $true } }
@@ -160,8 +204,8 @@ function Do-State($req) {
     return $node
   }
   $tree = Build 0
-  $Snaps[$sid] = @{ pid = $a.pid; start = (Proc-Start $a.pid); name = $a.name; window = $idx; title = (Node-Info $win).name; sigs = $sigs; made = Get-Date }
-  $tgt = @{ version = 1; backend = 'uia/1'; targetKind = 'window'; stableTargetHandle = "uia:$($a.pid):$($Snaps[$sid].start):$idx"; processStartIdentity = "$($a.pid):$($Snaps[$sid].start)"; targetGeneration = $sid; focusState = 'showing'; permission = 'accessibility'; actionCapabilities = @('click', 'set_value', 'type', 'focus') }
+  $Snaps[$sid] = @{ pid = $a.pid; start = (Proc-Start $a.pid); name = $a.name; window = $idx; title = (Node-Info $win).name; sigs = $sigs; winId = (Runtime-Id $win); winIds = (Window-Ids $wins); checkboxIds = $checkboxIds; made = Get-Date }
+  $tgt = @{ version = 1; backend = 'uia/1'; targetKind = 'window'; stableTargetHandle = "uia:$($a.pid):$($Snaps[$sid].start):$idx"; processStartIdentity = "$($a.pid):$($Snaps[$sid].start)"; targetGeneration = $sid; focusState = 'showing'; permission = 'accessibility'; actionCapabilities = @('click', 'set_value', 'type', 'focus', 'set_checkbox') }
   Out-Line @{ ok = $true; snapshot_id = $sid; target = $tgt; app = @{ name = $a.name; pid = $a.pid }; window = @{ index = $idx; title = $Snaps[$sid].title; showing = $true; active = $false; windows = $wins.Count; modal = $false; modal_open = $false; blocked_by_modal = $false; occlusion = 'unknown' }
     coordinate_space = 'window'; tree = $tree; truncated = @{ nodes = $cutNodes; depth = $cutDepth }; counts = @{ nodes = $recs.Count; hidden = $script:hiddenCount }
     limits = @{ max_nodes = $MAX_NODES; max_depth = $MAX_DEPTH; deepest_seen = 0 }; controls = @{ unnamed_actionable = 0; missing = 'unknown: the tree lists only what the application exposes' } }
@@ -178,15 +222,12 @@ function Do-Act($req) {
   if ($s.window -ge $wins.Count -or (Node-Info $wins[$s.window]).name -ne $s.title) { return Bad 'window_changed' }
   $saved = $s.sigs[($path -join '.')]
   if ($saved -eq $null) { return Bad 'no_such_element' }
-  $cur = $wins[$s.window]
-  foreach ($n in $path) {
-    $c = $Walker.GetFirstChild($cur); $k = 0
-    while ($c -ne $null -and $k -lt $n) { $c = $Walker.GetNextSibling($c); $k++ }
-    if ($c -eq $null) { return Bad 'stale_element' }
-    $cur = $c
-  }
+  if ($req.action -eq 'set_checkbox' -and ((Runtime-Id $wins[$s.window]) -ne $s.winId -or (Window-Ids $wins) -ne $s.winIds)) { return Bad 'window_changed' }
+  $cur = Resolve-Path $wins[$s.window] $path
+  if ($cur -eq $null) { return Bad 'stale_element' }
   $info = Node-Info $cur
   if ((Sig $info) -ne $saved) { return Bad 'stale_element' }
+  if ($req.action -eq 'set_checkbox') { return Set-Checkbox $req $s $cur $info $path }
   $verified = 'unknown'
   switch ($req.action) {
     'click' {
@@ -226,7 +267,7 @@ function Do-Act($req) {
 }
 function Run-A11y($req) {
   switch ($req.op) {
-    'handshake' { Out-Line @{ ok = $true; backend = 'uia/1'; accessibility = 'ready'; actions = @('click', 'secondary', 'set_value', 'type', 'focus'); limits = @{ nodes = $MAX_NODES; depth = $MAX_DEPTH; value_chars = $MAX_VALUE } } }
+    'handshake' { Out-Line @{ ok = $true; backend = 'uia/1'; accessibility = 'ready'; actions = @('click', 'secondary', 'set_value', 'type', 'focus', 'set_checkbox'); limits = @{ nodes = $MAX_NODES; depth = $MAX_DEPTH; value_chars = $MAX_VALUE } } }
     'list_apps' {
       $list = @()
       foreach ($a in (Apps).Values) {

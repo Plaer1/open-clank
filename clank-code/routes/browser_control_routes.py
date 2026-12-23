@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 from typing import Any, Callable, Literal
 from urllib.parse import urlsplit
@@ -10,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.openclank.browser_control_broker import browser_control_binding_token
+from src.openclank.devices.local_mcp import BINDING, Desktop, executable, local_origin
 from src.openclank.browser_control_service import BrowserActionOutcomeUnknown, BrowserControlRejected
 from src.auth_helpers import effective_user, require_privilege
 
@@ -44,6 +46,11 @@ class _CloseRequest(BaseModel):
     session_id: str = Field(min_length=1, max_length=256)
     client_id: str = Field(pattern=r"^[a-f0-9]{32}$")
     client_generation: int = Field(ge=1)
+
+
+class _DeviceRequest(_CloseRequest):
+    binding: str | None = Field(pattern=r"^[A-Za-z0-9_-]{1,256}$")
+    tab: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,256}$")
 
 
 class _StopTabRequest(_CloseRequest):
@@ -128,6 +135,120 @@ def setup_browser_control_routes(
                         int(original.get("workspaceRevision", -1)))
         if current != original:
             raise HTTPException(409, {"code": "BROWSER_BINDING_CHANGED", "message": "Browser chat changed while the request was in progress"})
+
+    def forget_device(key):
+        previous = service.paired_targets.pop(key, None)
+        if isinstance(previous, Desktop):
+            previous.close()
+
+    def device_scope(request, session_id):
+        from src.openclank.devices.adapter import selection_key
+
+        owner = effective_user(request)
+        account = auth_manager.account_id(owner) if owner else None
+        if not account or auth_manager.is_account_lifecycle_fenced(owner):
+            raise HTTPException(403, "Device account is unavailable.")
+        key = selection_key(request, account, session_id)
+        if local_origin(request) and not auth_manager.is_admin(owner):
+            raise HTTPException(403, "Only a local administrator can connect Gribble.")
+        try:
+            require_privilege(request, "can_use_browser")
+        except HTTPException as exc:
+            if exc.status_code == 403:
+                forget_device(key)
+            raise
+        session = session_manager.get_session(session_id)
+        if (session is None or session.owner != owner or session.archived or session.incognito):
+            raise HTTPException(404, "Choose a saved chat for this device.")
+        return key, str(session.workspace_id or "")
+
+    @router.get("/api/browser-control/connection/device")
+    async def read_device(request: Request, session_id: str):
+        key, workspace = device_scope(request, session_id)
+        target = service.paired_targets.get(key)
+        # Retain a stale choice until the user explicitly clears or replaces it.
+        # A revoked device must never turn into a local Playwright session.
+        if not target:
+            return {"device": None}
+        try:
+            target.device(key[0])
+            if target.workspace == workspace:
+                return {"device": target.public()}
+        except HTTPException:
+            pass
+        return {"device": dict(target.public(), stale=True, tab=None, url=None, title=None)}
+
+    async def device_request(request, body, *, listing):
+        from routes.device_routes import web_account
+        from src.openclank.devices.adapter import select_device
+
+        key, workspace = device_scope(request, body.session_id)
+        local = local_origin(request)
+        if local:
+            owner, account = effective_user(request), key[0]
+        else:
+            owner, account = web_account(request, auth_manager)
+        if account != key[0] or not service.admit_ui_generation(
+                owner=owner, client_id=body.client_id, generation=body.client_generation):
+            raise HTTPException(409, "Device selection was superseded.")
+        if body.binding is None:
+            if listing or body.tab:
+                raise HTTPException(422, "Choose a paired device first.")
+            forget_device(key)
+            return {"device": None}
+
+        try:
+            credential = request.app.state.capture_original_credential(request, owner, account)
+        except ValueError:
+            raise HTTPException(403, "Your device login changed. Sign in again.") from None
+
+        def current():
+            return credential() and service.ui_generation_is_current(
+                owner=owner, client_id=body.client_id, generation=body.client_generation)
+
+        if local:
+            if body.binding != BINDING or body.tab or listing:
+                raise HTTPException(403, "Select Gribble on this computer.")
+            if key not in service.paired_targets and len(service.paired_targets) >= 2048:
+                raise HTTPException(409, "Clear an unused chat device selection first.")
+            if any(isinstance(item, Desktop) and not item.worker.done() and other != key
+                   for other, item in service.paired_targets.items()):
+                raise HTTPException(409, "Disconnect the existing Gribble session first.")
+            executable()
+            desktop = Desktop(account, workspace, local)
+            try:
+                if not await asyncio.wait_for(desktop.ready, 15):
+                    raise HTTPException(503, "Gribble MCP did not advertise browser controls.")
+                if not current() or device_scope(request, body.session_id) != (key, workspace):
+                    raise HTTPException(409, "Device selection was superseded.")
+                forget_device(key)
+                service.paired_targets[key] = desktop
+                return {"device": desktop.public()}
+            except TimeoutError:
+                raise HTTPException(504, "Gribble MCP startup timed out.") from None
+            finally:
+                if service.paired_targets.get(key) is not desktop:
+                    desktop.close()
+
+        result = await select_device(binding=body.binding, tab=body.tab, workspace=workspace,
+                                     account=account, origin=key[3], listing=listing, current=current)
+        if not current() or device_scope(request, body.session_id) != (key, workspace):
+            raise HTTPException(409, "Device selection was superseded.")
+        if listing:
+            return result
+        result.device(account)
+        if key not in service.paired_targets and len(service.paired_targets) >= 2048:
+            raise HTTPException(409, "Clear an unused chat device selection first.")
+        service.paired_targets[key] = result
+        return {"device": result.public()}
+
+    @router.post("/api/browser-control/connection/device")
+    async def choose_device(request: Request, body: _DeviceRequest):
+        return await device_request(request, body, listing=False)
+
+    @router.post("/api/browser-control/connection/device/tabs")
+    async def device_tabs(request: Request, body: _DeviceRequest):
+        return await device_request(request, body, listing=True)
 
     @router.get("/api/browser-control/connection")
     async def connection_state(request: Request, session_id: str, readback_only: bool = False):

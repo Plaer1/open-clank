@@ -783,6 +783,8 @@ def setup_session_routes(
     @router.get("/session/{sid}/mimo-state")
     async def get_mimo_state(request: Request, sid: str, refresh: bool = False):
         """Return the owner-scoped negotiated Open Clank agent control-plane snapshot."""
+        from src.openclank.workflow_checks import public_plan
+
         owner = _verify_session_owner(request, sid, session_manager)
         with SessionLocal() as db:
             row = db.query(DbSession.provider_model_route_id, DbSession.mimo_state).filter_by(id=sid, owner=owner).first()
@@ -809,9 +811,13 @@ def setup_session_routes(
                 state.update(foreground.inspect_session_state(sid, owner=owner))
         if not state:
             return {"available": False, "native_route_selected": True, "reason": "SESSION_NOT_READY", "retryable": True}
+        if isinstance(state.get("plan_state"), dict):
+            state["plan_state"] = public_plan(state["plan_state"])
         return {"available": True, "native_route_selected": True, **state}
 
     async def _plan_write(request: Request, sid: str, operation: str):
+        from src.openclank.workflow_checks import public_plan
+
         # Freeze the authenticated account before the first suspension.
         owner = effective_user(request)
         auth = getattr(request.app.state, "auth_manager", None)
@@ -850,7 +856,7 @@ def setup_session_routes(
                         plan = save_plan_draft(sid, owner, str(body.get("plan") or ""), current_authority=current)
                 else:
                     plan = clear_plan(sid, owner, current_authority=current)
-                return {"ok": True, "plan_state": plan}
+                return {"ok": True, "plan_state": public_plan(plan)}
             except KeyError as exc:
                 raise HTTPException(404, "Session plan is unavailable") from exc
             except (TypeError, ValueError, AttributeError, json.JSONDecodeError) as exc:

@@ -1,1 +1,0 @@
-A adds 2 when first and 6 when second, for an average of 4. B adds 0 when first and 4 when second, for an average of 2. The shares add to 6. Each player gets at least what they could earn alone.

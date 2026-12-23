@@ -458,3 +458,35 @@ description = "Synthetic harness import action ID"
 regexTarget = "secret"
 paths = ['^clank-code/tests/harness_memory_import\.mjs$']
 regexes = ['^0b3cdfd1-5b6e-4716-b484-651105fe109d$']
+
+[[allowlists]]
+targetRules = ["generic-api-key"]
+description = "Public Gribble pairing verification key"
+condition = "AND"
+regexTarget = "secret"
+paths = ['(^|/)(clank-code/)?docs/gribble-v1\.json$']
+regexes = ['^MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEMgqUgmnahO4HUMve41Gn0AEPTfZjaNDOXdavhZKXQSxWLZSrv5JeSo_aZAw_m2H2tXPBxl_xCSLF9Kr8X36Onw$']
+
+[[allowlists]]
+targetRules = ["generic-api-key"]
+description = "RFC 8291 section 5 test vector"
+condition = "AND"
+regexTarget = "secret"
+paths = ['(^|/)(clank-code/)?tests/test_device_wake\.py$']
+regexes = ['^BTBZMqHH6r4Tts7J_aSIgg$']
+
+[[allowlists]]
+targetRules = ["generic-api-key"]
+description = "Appearance message ID in the localization ledger"
+condition = "AND"
+regexTarget = "secret"
+paths = ['(^|/)(clank-code/)?static/i18n/ledger\.json$']
+regexes = ['^ui\.appearance\.85a7b4e8$']
+
+[[allowlists]]
+targetRules = ["generic-api-key"]
+description = "Two message IDs in the affected translations"
+condition = "AND"
+regexTarget = "secret"
+paths = ['(^|/)(clank-code/)?static/i18n/(ar|bg|bn|bs|cs|da|de|el|en|es|es-419|fa|fi|fr|hi|hr|hu|id|it|ja|ko|ms|nl|no|pa-Guru|pl|pt|pt-BR|ro|ru|sv|sw|th|tr|uk|ur|vi|zh-Hans|zh-Hant)\.json$']
+regexes = ['^ui\.memery\.c229f9b7$', '^ui\.inconclusive\.4593dc6d$']

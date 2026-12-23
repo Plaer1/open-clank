@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { withCopalBrowser } from './helpers/copal_browser_fixture.mjs';
 
-const page = `<button data-copal-view="notes">Editor</button><a href="/editor" data-copal-view="notes">Editor</a><link rel="stylesheet" href="/static/style.css"><script type="module">
+const page = `<button data-copal-view="notes">Editor</button><a href="/editor" data-copal-view="notes">Editor</a><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/js/workbenchMenu.css"><script type="module">
   import Copal, { fixture } from '/static/js/copal.js';
   Object.assign(window, { Copal, fixture });
 </script>`;
@@ -50,6 +50,8 @@ await withCopalBrowser({ page, request, overrides:{
   '/static/js/copal.js':copal + '\nexport const fixture = { state, notesFeature };',
   '/static/js/files.js':browser,
 } }, async ({ cdp, evaluate, until }) => {
+  const resize = width => cdp('Emulation.setDeviceMetricsOverride', {width, height:820, mobile:false, deviceScaleFactor:1});
+  await resize(1280);
   const start = async () => {
     await until('Boolean(window.Copal)');
     await evaluate("Copal.open('notes', false)");
@@ -158,6 +160,23 @@ await withCopalBrowser({ page, request, overrides:{
   assert.equal(await evaluate("document.activeElement.closest('[data-group-id]')?.getAttribute('aria-label')"),'Editor pane 2');
   await evaluate("document.querySelector('.active-group [data-orb-split-menu]').click();document.querySelector('.active-group [data-orb-split=below]').click()");
   await until("document.querySelectorAll('.copal-note-group').length===3 && document.querySelector('[data-stored-orientation=vertical]')");
+  for (const width of [768,375,320]) {
+    await resize(width);
+    await until("document.querySelectorAll('.copal-note-group').length===1 && document.querySelector('.orb-pane-picker')?.options.length===3");
+    assert.equal(await evaluate("!!document.querySelector('.copal-notes-explorer')"), false);
+    assert.equal(await evaluate("document.body.scrollWidth <= innerWidth && [...document.querySelectorAll('.copal-notes-main,.copal-note-tabs,.copal-note-view-header')].every(e => e.scrollWidth <= e.clientWidth + 1)"), true);
+    await evaluate("document.querySelector('[data-orb-sidebar-toggle]').click()");
+    await until("document.querySelector('.copal-shell-scrim') && document.querySelector('.copal-notes-explorer')");
+    if (width === 768) {
+      await cdp('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+      await cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    } else await evaluate("document.querySelector('.copal-shell-scrim').click()");
+    await until("document.activeElement.matches('[data-orb-sidebar-toggle]')");
+    await evaluate("{ const p=document.querySelector('.orb-pane-picker'); p.selectedIndex="+(width===375?0:2)+";p.dispatchEvent(new Event('change')); }");
+    assert.equal(await evaluate("document.querySelector('.active-group').getAttribute('aria-label')"), width===375?'Editor pane 1':'Editor pane 3');
+  }
+  await resize(1280);
+  await until("document.querySelectorAll('.copal-note-group').length===3");
   await evaluate("history.replaceState(null,'','/')");
   const splitOrigin = await evaluate('performance.timeOrigin');
   await cdp('Page.reload');

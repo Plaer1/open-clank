@@ -6,6 +6,9 @@ export async function beginAttachmentEdit({file,capture,isCurrent,open,commit,fe
   const source={v:1,kind:capture.sourceKind || 'pending_file',id:capture.sourceId || crypto.randomUUID(),locator:capture.sourceLocator || null,digest:sourceDigest,owner:capture.owner,workspace:capture.workspace,chatId:capture.sourceChatId===undefined ? capture.sid : capture.sourceChatId};
   const opened=await open(file,isCurrent,source), {session,runtime}=opened;
   const target=session.captureTarget(); if (target.scope.accountId!==capture.owner || target.scope.workspaceId!==capture.workspace) throw new Error('Attachment owner or workspace changed');
+  // PhotoCraft edits a detached copy. Completion is a local download, never
+  // an implicit upload or replacement of the originating conversation file.
+  if (runtime.isPhotoCraft) return opened;
   let applying=false;
   opened.installApply(async () => {
     if (applying || runtime.attachmentApplyStatus()) throw new Error('This attachment result requires recovery; it will not be uploaded again');

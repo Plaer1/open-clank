@@ -1,6 +1,8 @@
-# Open Clank Beta 4
+# Open Clank Beta 4.20
 
-The application reports version `1.0.3`. Include **Beta 4**, your platform and your installer filename when reporting an issue.
+The application reports version `1.4.20`. Include **Beta 4.20**, your platform and your installer filename when reporting an issue.
+
+**Windows 11 x64** users should stay on [Beta 4](https://github.com/Plaer1/open-clank/releases/tag/v0.1.4). Both 4.20 installers opened, but the native agent failed on the first chat. This release omits the Windows installers.
 
 ## Work in the orb
 
@@ -18,12 +20,13 @@ Use Buddy’s picker to select a word, adjust the selection handles or drag acro
 
 ## Choose a download
 
-Find the Beta 4 entry on [GitHub Releases](https://github.com/Plaer1/open-clank/releases). Each installer has a matching `.sha256` file. The smaller edition uses regular emoji. The larger one includes the offline Kitchen artwork.
+Companion 0.10 is a separate Android 12+ APK. It uses a release signing key and cannot update an existing debug install in place. Removing a debug install clears its local data and requires pairing again. [Pair a phone](android-companion.md)
+
+Find the Beta 4.20 entry on [GitHub Releases](https://github.com/Plaer1/open-clank/releases/tag/v1.4.20-beta.4.20). Each installer has a matching `.sha256` file. The smaller edition uses regular emoji. The larger one includes the offline Kitchen artwork.
 
 | Platform | Smaller download | With Kitchen artwork |
 | --- | --- | --- |
-| Linux x86_64 | `Open-Clank-Beta-4-linux-x86_64-no-emoji.AppImage` | `Open-Clank-Beta-4-linux-x86_64-with-emoji.AppImage` |
-| Apple Silicon | `Open-Clank-Beta-4-macos-arm64-no-emoji-Setup.dmg` | `Open-Clank-Beta-4-macos-arm64-with-emoji-Setup.dmg` |
-| Windows 11 x64 | `Open-Clank-Beta-4-windows-x64-no-emoji-Setup.exe` | `Open-Clank-Beta-4-windows-x64-with-emoji-Setup.exe` |
+| Linux x86_64 | `Open-Clank-Beta-4.20-linux-x86_64-no-emoji.AppImage` | `Open-Clank-Beta-4.20-linux-x86_64-with-emoji.AppImage` |
+| Apple Silicon | `Open-Clank-Beta-4.20-macos-arm64-no-emoji-Setup.dmg` | `Open-Clank-Beta-4.20-macos-arm64-with-emoji-Setup.dmg` |
 
 [Setup](setup.md) · [Upgrading](upgrading.md) · [Backup and restore](backup-restore.md) · [Known limits](known-limits.md) · [Minimal on Linux](minimal.md)

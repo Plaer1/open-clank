@@ -1,1 +1,0 @@
-Check the PNG dimensions and transparent corner. In Godot the edited color should appear and the dark mark should stay at the lower left. The collection rule reads game state independently of the icon's color. Include what you actually observed. A failed or unavailable export stays pending.

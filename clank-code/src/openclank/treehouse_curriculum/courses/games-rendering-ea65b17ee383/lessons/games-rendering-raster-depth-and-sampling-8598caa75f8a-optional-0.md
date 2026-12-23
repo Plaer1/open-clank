@@ -1,1 +1,0 @@
-For the checkerboard, check whether the filter samples enough of the distant pattern. For the decal, check whether two surfaces compete for the same depth. A suitable decal technique or a change in placement may address the second problem.

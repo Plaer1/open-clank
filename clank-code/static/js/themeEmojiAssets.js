@@ -11,9 +11,22 @@ let activeLoads = 0;
 const loadWaiters = [];
 let catalogState = 'loading';
 let cacheEpoch = 0;
+let batchSize = 0;
+const BATCH_MIME = 'application/vnd.openclank.emoji-batch';
+
+// Defer URL creation. A scene samples a few dozen of ~150,000 entries.
+class Artwork {
+  constructor(id, kind, suffix) {
+    this.id = id;
+    this.kind = kind;
+    this.suffix = suffix;
+  }
+  get src() { return `/api/theme-emoji/${this.kind}/${encodeURIComponent(this.id)}${this.suffix}`; }
+}
 
 export function invalidateThemeEmojiAssets() {
   cacheEpoch++;
+  batchSize = 0;
   catalogPromise = null;
   catalogIndexPromise = null;
   loaded.clear();
@@ -56,9 +69,10 @@ export function getThemeEmojiCatalog() {
       if (googleResult.value?.packRevision) params.set('pack', googleResult.value.packRevision);
       const suffix = params.size ? `?${params}` : '';
       const kitchen = kitchenResult.value?.split(/\r?\n/).filter(Boolean) || [];
-      const entries = (Array.isArray(google) ? google : []).map(entry => ({ id: entry.id, kind: 'google',
-        src: `/api/theme-emoji/google/${encodeURIComponent(entry.id)}${suffix}` }));
-      for (const id of kitchen) entries.push({ id, kind: 'kitchen', src: `/api/theme-emoji/kitchen/${encodeURIComponent(id)}${suffix}` });
+      const batch = googleResult.value?.batchSize;
+      batchSize = Number.isInteger(batch) && batch > 1 ? Math.min(24, batch) : 0;
+      const entries = (Array.isArray(google) ? google : []).map(entry => new Artwork(entry.id, 'google', suffix));
+      for (const id of kitchen) entries.push(new Artwork(id, 'kitchen', suffix));
       if (!entries.length) throw googleResult.reason || kitchenResult.reason || new Error('Emoji catalogue is empty');
       catalogState = 'ready';
       return entries;
@@ -118,7 +132,60 @@ function rasterCacheKey(id, maxDimension) {
   return `${id}:${maxDimension}`;
 }
 
-function loadImage(entry, maxDimension, signal) {
+async function fetchBatch(ids, signal) {
+  const query = new URLSearchParams({ids:ids.join(',')});
+  const response = await fetch('/api/theme-emoji/batch?' + query, {
+    mode:'same-origin', credentials:'same-origin', redirect:'error', signal,
+  });
+  // An older server or a large SVG batch can still use the individual URLs.
+  if ([404, 413, 414].includes(response.status)) return null;
+  if (!response.ok || response.headers.get('Content-Type')?.split(';')[0] !== BATCH_MIME) {
+    throw new Error(`Emoji batch request failed (${response.status})`);
+  }
+  const data = new DataView(await response.arrayBuffer());
+  if (data.byteLength < 4 || data.byteLength > 2097152 || data.getUint32(0) !== 0x4f434231) {
+    throw new Error('Invalid emoji batch');
+  }
+  const blobs = new Map();
+  let cursor = 4;
+  for (const id of ids) {
+    if (cursor + 5 > data.byteLength) throw new Error('Missing emoji frame');
+    const type = [null, 'image/webp', SVG_MEDIA_TYPE][data.getUint8(cursor)];
+    const size = data.getUint32(cursor + 1);
+    cursor += 5;
+    if (!type || !size || cursor + size > data.byteLength) throw new Error('Invalid emoji frame');
+    blobs.set(id, new Blob([new Uint8Array(data.buffer, cursor, size)], {type}));
+    cursor += size;
+  }
+  if (cursor !== data.byteLength) throw new Error('Unexpected trailing emoji data');
+  return blobs;
+}
+
+function groupMisses(queue, maxDimension, signal) {
+  const batches = new Map();
+  if (!batchSize || queue.length < 2) return batches;
+  const misses = new Set();
+  for (const {id} of queue) {
+    const key = rasterCacheKey(id, maxDimension);
+    if (!loaded.has(key) && !pending.has(key)) misses.add(id);
+  }
+  const ids = [...misses];
+  for (let i = 0; i + 1 < ids.length; i += batchSize) {
+    const group = ids.slice(i, i + batchSize);
+    let promise;
+    // Start only as a decode slot becomes available. Drop each frame after use.
+    const take = async id => {
+      const frames = await (promise ??= fetchBatch(group, signal));
+      const blob = frames?.get(id);
+      frames?.delete(id);
+      return blob;
+    };
+    for (const id of group) batches.set(id, take);
+  }
+  return batches;
+}
+
+function loadImage(entry, maxDimension, signal, take) {
   const cached = getThemeEmojiAsset(entry.id, { maxDimension });
   if (cached) return Promise.resolve(cached);
   const key = rasterCacheKey(entry.id, maxDimension);
@@ -134,11 +201,14 @@ function loadImage(entry, maxDimension, signal) {
     let abort;
     try {
       if (signal?.aborted || epoch !== cacheEpoch) return null;
-      const response = await fetch(entry.src, { mode: 'same-origin', credentials: 'same-origin', redirect: 'error', signal });
-      if (!response.ok) throw new Error(`Emoji artwork request failed (${response.status})`);
-      const mime = response.headers.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase();
+      let blob = take ? await take(entry.id) : null;
+      if (!blob) {
+        const response = await fetch(entry.src, { mode: 'same-origin', credentials: 'same-origin', redirect: 'error', signal });
+        if (!response.ok) throw new Error(`Emoji artwork request failed (${response.status})`);
+        blob = await response.blob();
+      }
+      const mime = blob.type.split(';', 1)[0].trim().toLowerCase();
       if (!SUPPORTED_IMAGE_TYPES.has(mime)) throw new Error('Unsupported emoji artwork type');
-      const blob = await response.blob();
       if (signal?.aborted || epoch !== cacheEpoch) return null;
       sourceUrl = URL.createObjectURL(blob);
       const aborted = new Promise((_, reject) => {
@@ -191,17 +261,19 @@ function loadImage(entry, maxDimension, signal) {
 
 export async function preloadThemeEmojiAssets(ids, { concurrency = 6, maxDimension = 0, signal, onAsset } = {}) {
   maxDimension = Math.max(0, Math.min(512, Math.floor(Number(maxDimension) || 0)));
+  const epoch = cacheEpoch;
   const byId = await getCatalogIndex();
   const results = new Array(ids.length).fill(null);
   const queue = ids.map((id, index) => ({ id, index })).filter(item => byId.has(item.id));
+  const batches = groupMisses(queue, maxDimension, signal);
   let cursor = 0;
   const workers = Math.max(1, Math.min(6, Math.floor(Number(concurrency) || 6), queue.length || 1));
   await Promise.all(Array.from({ length: workers }, async () => {
-    while (!signal?.aborted && cursor < queue.length) {
+    while (!signal?.aborted && epoch === cacheEpoch && cursor < queue.length) {
       const item = queue[cursor++];
-      const asset = await loadImage(byId.get(item.id), maxDimension, signal);
+      const asset = await loadImage(byId.get(item.id), maxDimension, signal, batches.get(item.id));
       results[item.index] = asset;
-      if (!signal?.aborted && typeof onAsset === 'function') onAsset(asset, item.id, item.index);
+      if (!signal?.aborted && epoch === cacheEpoch && typeof onAsset === 'function') onAsset(asset, item.id, item.index);
     }
   }));
   return results;

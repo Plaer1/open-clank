@@ -1,1 +1,0 @@
-A player can control a character and send a request to collect a coin. The server can still decide whether the character was close enough and whether the coin remained available. Describe separately who connects to whom, who supplies input, and who confirms the pickup.

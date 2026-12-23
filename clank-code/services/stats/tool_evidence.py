@@ -190,3 +190,40 @@ def quality_events(owner, evidence):
                      "source_ref": source, "session_handle": source.get("session_handle"),
                      "source_state": "available", "body_state": "published" if source.get("authority") == "conversation_archive" else "unpublished"})
     return rows
+
+
+_EDIT_TOOLS = {"edit_file", "write_file", "edit", "write", "multiedit",
+               "multi_edit", "apply_patch", "patch", "str_replace_editor"}
+_REVIEW_TOOLS = _EDIT_TOOLS | {"bash", "shell", "read", "read_file", "glob", "grep",
+                               "webfetch", "websearch", "task", "skill", "search"}
+
+
+def review_history(owner, facts, limit=50):
+    """Recent observed calls across sessions. Never expose inputs, errors or custom tool names."""
+    from heapq import nlargest
+    rows = {"edits": [], "failures": []}
+    for fact in facts:
+        if fact.get("owner") != owner:
+            raise ValueError("tool evidence owner does not match scope")
+        if not fact.get("terminal") or not fact.get("session_id"):
+            continue
+        status = fact.get("status")
+        tool = (fact.get("tool_name") or "").lower()
+        if status in {"failed", "error", "denied", "rejected"}:
+            kind = "failures"
+        elif status == "completed" and tool in _EDIT_TOOLS:
+            kind = "edits"
+        else:
+            continue
+        source = fact.get("source_ref") or {}
+        handle = identity_handle(owner, "session_id", fact["session_id"])
+        if source.get("authority") != "conversation_archive" or source.get("session_handle") != handle:
+            continue
+        part = source.get("part_id")
+        if not isinstance(part, str) or not part or len(part) > 128 or any(ord(c) < 32 for c in part):
+            continue
+        rows[kind].append({"session_handle": handle, "part_id": part,
+                           "tool": tool if tool in _REVIEW_TOOLS else None,
+                           "time_ms": fact.get("event_time_ms")})
+    return {key: {"count": len(items), "items": nlargest(limit, items,
+            key=lambda item: item["time_ms"] or 0)} for key, items in rows.items()}

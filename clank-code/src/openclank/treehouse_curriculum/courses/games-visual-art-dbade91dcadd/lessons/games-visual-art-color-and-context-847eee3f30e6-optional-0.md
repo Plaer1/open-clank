@@ -1,1 +1,0 @@
-Keep the gray patches numerically identical and describe how each looked to you. A label, outline, or shape change can communicate a critical state even when two colors look similar.

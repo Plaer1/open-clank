@@ -1,4 +1,5 @@
 import { clearGcfSessionViews } from '../session/gcf-session-view'
+import { installHostReviewLookup } from "../permission/host-review"
 import { toolTimingIssuerFor, isAdmittedToolTimingTurn, admittedToolTimingGeneration } from "../session/tool-timing"
 import type { ActorExecutionIdentity } from "../actor/turn"
 import { classifyFailure } from "@/provider/failure-classification"
@@ -9,7 +10,7 @@ import { Effect, Schema } from "effect"
 import path from "node:path"
 import { createHash, randomUUID } from "node:crypto"
 import { Auth } from "@/auth"
-import { installCaptureScope, attachCaptureAttempt, retireCaptureAttempt, flushCaptures, flushCaptureScope, markCaptureRetry, captureSdkEvidence, captureScopeEvidence, scopeBinding, replaceCapturedScope, takeSdkFailureReset, takeSdkCodexWindows, takeSdkFailureDispatch, refreshCaptureIdentity } from "@/provider/logging-transport"
+import { installCaptureScope, attachCaptureAttempt, retireCaptureAttempt, flushCaptures, flushCaptureScope, markCaptureRetry, captureSdkEvidence, captureScopeEvidence, scopeBinding, replaceCapturedScope, takeSdkFailureReset, takeSdkCodexWindows, takeSdkFailureDispatch, takeSdkFailureHttpStatus, refreshCaptureIdentity } from "@/provider/logging-transport"
 import { isPinnedAnthropicModel } from "@/provider/anthropic-origin"
 import type { AnthropicFailureProbe } from "@/provider/fallback-terminal-witness"
 import { AccountSelection } from "@/provider/account-selection"
@@ -60,6 +61,7 @@ export type RouteContext = Schema.Schema.Type<typeof RouteContext>
  * restores the previous value when the SDK call completes.
  */
 export type ManagedHostContext = {
+  permissionReview?: import("../permission/host-review").HostReview
   accountID?: string
   /** Original host user identity; never the provider billing account. */
   ownerAccountID?: string
@@ -93,6 +95,7 @@ export function actorOwnerFromPrompt(value: unknown, sessionID: string, rootOper
 
 type OriginalDelivery = {rootOperationID:string; host:AgentSideConnection; current:()=>boolean}
 const hostContexts = new Map<string, { context: ManagedHostContext; depth: number; original?:OriginalDelivery }>()
+installHostReviewLookup((sessionID) => currentHostContext(sessionID)?.permissionReview)
 
 function sameHostContext(left: ManagedHostContext, right: ManagedHostContext): boolean {
   const keys = new Set([...Object.keys(left), ...Object.keys(right)])
@@ -1327,6 +1330,8 @@ export async function activateActorOperation(
     throw new ManagedProviderError("Managed actor activation identity changed")
   if (hostContext.chatID && hostContext.chatID !== bootstrap.stableChatID)
     throw new ManagedProviderError("Managed actor host context changed")
+  const permissionReview = hostContext.permissionReview ?? currentHostContext(identity.sessionID)?.permissionReview
+  if (permissionReview) hostContext = { ...hostContext, permissionReview }
   const key = operationKey(identity.sessionID, identity.actorID, identity.executionRevision)
   if (operations.has(key)) throw new ManagedProviderError("A managed provider actor operation is already active")
   operations.set(key, operationAcquiring)
@@ -1861,6 +1866,7 @@ export type AttemptDecision = {
   retry: boolean
   rotated: boolean
   retryAfterMs?: number
+  retryBlock?: AccountSelection.Binding["retryBlock"]
 }
 
 function qualifiedControl(operation:ActiveOperation) {
@@ -1995,17 +2001,34 @@ async function recordSessionOutcome(
     operation.transientRetries += 1
   }
   const retry =
-    !next.committed &&
+    !next.committed && !next.retryBlock &&
     ((rotated && ["auth", "quota", "entitlement"].includes(classification.outcome)) ||
       (classification.outcome === "transient" && operation.transientRetries <= 2))
-  if (retry) markCaptureRetry(operation.scope, previousScope)
+  if (retry && (rotated || operation.binding.billingLane === "local")) markCaptureRetry(operation.scope, previousScope)
   return {
     outcome: classification.outcome,
     retry,
     rotated,
+    ...(next.retryBlock ? {retryBlock: next.retryBlock} : {}),
     ...(classification.httpStatus === undefined ? {} : { httpStatus: classification.httpStatus }),
     ...(classification.retryAfterMs === undefined ? {} : { retryAfterMs: classification.retryAfterMs }),
   }
+}
+
+/** Recheck the exact account, credential revision, and grant after the retry delay. */
+export async function renewSessionRetry(sessionID: string, actorID?: string, revision?: number): Promise<void> {
+  const operation = requireOperation(sessionID, actorID, revision)
+  const binding = operation.binding
+  if (binding.billingLane === "local") return
+  const previousScope = operation.scope
+  const host = connection()
+  const leased = await leaseBinding(operation.routeValue, binding)
+  if (activeOperation(sessionID, actorID, revision) !== operation || operation.binding !== binding ||
+      operation.scope !== previousScope || connection() !== host) {
+    throw new ManagedProviderError("Managed retry binding changed")
+  }
+  operation.scope = leased.scope
+  markCaptureRetry(operation.scope, previousScope)
 }
 
 /** Reserve a cumulative local interactive wait without shortening provider hints. */
@@ -2024,8 +2047,15 @@ export async function recordSessionAttempt(sessionID: string, error: unknown, ac
   operation.refreshContinuity=undefined
   const classification=classifyAttempt(error, takeSdkFailureReset(error, operation.scope), takeSdkCodexWindows(error, operation.scope))
   const valid=!!continuity && refreshContinuityCurrent(continuity)
-  const observed=takeSdkFailureDispatch(error, valid ? continuity!.oldScope : operation.scope)
-  return recordSessionOutcome(sessionID, {...classification,...(observed && classification.httpStatus===observed.httpStatus
+  const attemptedScope = valid ? continuity!.oldScope : operation.scope
+  const observed=takeSdkFailureDispatch(error, attemptedScope)
+  const status = takeSdkFailureHttpStatus(error, attemptedScope)
+  if (classification.outcome === "transient" && status !== classification.httpStatus) {
+    delete classification.evidence.httpStatus
+    delete classification.evidence.providerReset
+    delete classification.evidence.codexWindows
+  }
+  return recordSessionOutcome(sessionID, {...classification,...(observed && classification.evidence.httpStatus===observed.httpStatus
     && classification.evidence.kind!=='malformed_success' ? {dispatchObservation:observed,
       ...(valid ? {refreshContinuity:{version:1 as const,admissionID:continuity!.admissionID,
         previousCredentialRevision:continuity!.before.credentialRevision!,credentialRevision:operation.binding.credentialRevision!}} : {})} : {})}, actorID, executionRevision)
