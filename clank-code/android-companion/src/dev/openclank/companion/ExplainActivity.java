@@ -62,13 +62,19 @@ public final class ExplainActivity extends Activity {
         Intent intent = getIntent();
         boolean process = Intent.ACTION_PROCESS_TEXT.equals(intent.getAction());
         boolean share = Intent.ACTION_SEND.equals(intent.getAction());
-        if ((process || share) && "text/plain".equals(intent.getType())) {
-            CharSequence value = intent.getCharSequenceExtra(process ? Intent.EXTRA_PROCESS_TEXT : Intent.EXTRA_TEXT);
+        boolean assist = Intent.ACTION_ASSIST.equals(intent.getAction());
+        if (assist || ((process || share) && "text/plain".equals(intent.getType()))) {
+            CharSequence value = assist ? "" : intent.getCharSequenceExtra(process ? Intent.EXTRA_PROCESS_TEXT : Intent.EXTRA_TEXT);
             if (value == null) { finish(); return; }
             hint.setText("Review up to 2,000 characters. Only this text will be sent.");
             text = new EditText(this);
             text.setGravity(Gravity.TOP);
             text.setTextColor(brand.fg);
+            if (assist) {
+                hint.setText("Enter up to 2,000 characters. Tap Explain text to send them to your paired host.");
+                text.setHint("What would you like explained?");
+                text.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2000)});
+            }
             text.setText(value.toString());
             root.addView(text,new LinearLayout.LayoutParams(-1,0,1));
         } else {
