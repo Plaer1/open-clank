@@ -136,6 +136,7 @@ public final class MainActivity extends Activity {
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         action("Linux and phone tools",BLUE,() -> LinuxTools.show(this));
         action("My alarms",brand.panel,this::alarms);
+        action("Android controls",brand.panel,this::androidControls);
         if (client.binding().isEmpty()) {
             text("Pair this phone",24,PAPER);
             text("On your computer, sign in and open Settings → Devices → Pair a device.",16,PAPER);
@@ -272,6 +273,38 @@ public final class MainActivity extends Activity {
             PhoneAlarms.perform(this,"alarms."+operation,params);
             alarms();
         } catch (Exception error) { status.setText("Alarm changed or permission lost. Reopen My alarms."); }
+    }
+
+    private void androidControls() {
+        android.net.Uri app = android.net.Uri.parse("package:" + getPackageName());
+        String[] labels = {
+            "Default apps → Digital assistant",
+            "Wi-Fi and internet",
+            "Volume",
+            "Data Saver exception",
+            "Companion notifications",
+            "Alarms and reminders",
+            "Display over other apps",
+            "All files access"
+        };
+        Intent[] targets = {
+            new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
+            new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY),
+            new Intent(Settings.Panel.ACTION_VOLUME),
+            new Intent(Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS,app),
+            new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()),
+            new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,app),
+            new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,app),
+            new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,app)
+        };
+        new AlertDialog.Builder(this).setTitle("Android controls")
+            .setItems(labels,(dialog,index) -> {
+                try {
+                    startActivity(targets[index]);
+                } catch (ActivityNotFoundException | SecurityException unavailable) {
+                    Toast.makeText(this,"Open Android Settings and search for " + labels[index],Toast.LENGTH_LONG).show();
+                }
+            }).setNegativeButton("Close",null).show();
     }
 
     private boolean notifications() {
