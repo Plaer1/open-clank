@@ -2980,6 +2980,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof w
   });
 }
 
+// A single request can be displayed in chat, Tasks and Workshop simultaneously.
+// The host arbitrates across tabs. This lock spans replacements within this page.
+const permissionSubmissions = new Set();
+
 /**
  * Inline permission prompt (C1). The agent's turn is blocked server-side
  * until the human answers the request or the turn is stopped.
@@ -2995,14 +2999,21 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
   // Live events and session restore can deliver the same request to this view.
   const existing = Array.from(chatBox.querySelectorAll('.permission-card[data-request-id]')).find(
     item => item.dataset.requestId === pq.request_id && item.dataset.sessionId === sessionId);
-  const offer = JSON.stringify([pq.revision, pq.choices, pq.options, pq.once_or_reject, !!renderOptions.onceOrReject]);
+  const key = JSON.stringify([account, sessionId, pq.request_id]);
+  const offer = JSON.stringify([pq.revision, pq.choices, pq.options, pq.once_or_reject, !!renderOptions.onceOrReject,
+    pq.permission_type, pq.detail]);
+  const restoreFocus = existing?.contains(document.activeElement);
   if (existing) {
-    if (existing.dataset.permissionReceipt === 'true' || existing.permissionOffer === offer) return existing;
+    if (existing.permissionKey === key && (existing.permissionClosed || existing.permissionOffer === offer ||
+        (Number.isSafeInteger(existing.permissionPayload?.revision) &&
+         (!Number.isSafeInteger(pq.revision) || pq.revision < existing.permissionPayload.revision)))) return existing;
+    existing.permissionSuperseded = true;
     existing.remove();
   }
 
   const card = document.createElement('div');
   card.permissionOffer = offer;
+  card.permissionKey = key;
   card.className = 'ask-user-card permission-card';
   card.setAttribute('role', 'group');
   card.dataset.requestId = pq.request_id;
@@ -3131,9 +3142,19 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
   status.setAttribute('role', 'status');
   card.appendChild(status);
 
-  const finish = (message, submitted = false) => {
+  if (!choices.length) {
+    status.textContent = 'Approval choices are unavailable. Reload to check the request, or stop the turn in chat.';
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Reload';
+    retry.addEventListener('click', () => window.location.reload());
+    list.appendChild(retry);
+  }
+
+  const finish = (message, submitted = false, notify = true) => {
     if (answered) return;
     answered = true;
+    card.permissionClosed = true;
     if (control && card.popover === 'manual') {
       if (card.matches(':popover-open')) card.hidePopover();
       card.setAttribute('role', 'group');
@@ -3142,14 +3163,28 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
     }
     list.remove();
     status.textContent = message;
+    if (!notify || account !== document.body?.dataset.accountId) return;
+    for (const peer of document.querySelectorAll('.permission-card[data-request-id]')) {
+      if (peer !== card && peer.permissionKey === key) peer.closePeerPermission?.(message);
+    }
     document.dispatchEvent(new CustomEvent('odysseus:interactive-resolved', {
       detail: { sessionId, kind: 'permission', requestId: pq.request_id, submitted },
     }));
   };
-  card.dismissPermission = (message) => { if (!submitting) finish(message); };
+  card.closePeerPermission = message => finish(message, false, false);
+  card.dismissPermission = message => finish(message);
 
   const answer = async ({ id: optionId, scope, lifetime }) => {
-    if (submitting || answered || !card.isConnected || account !== document.body?.dataset.accountId) return;
+    if (submitting || answered || !card.isConnected || account !== document.body?.dataset.accountId ||
+        permissionSubmissions.has(key)) return;
+    if (Array.from(document.querySelectorAll('.permission-card[data-request-id]')).some(peer =>
+        peer.permissionKey === key && Number.isSafeInteger(peer.permissionPayload?.revision) &&
+        (!Number.isSafeInteger(pq.revision) || peer.permissionPayload.revision > pq.revision))) {
+      finish('This offer changed. Review the latest request in chat.', false, false);
+      card.permissionClosed = false; // A newer revision can replace this stale view.
+      return;
+    }
+    permissionSubmissions.add(key);
     submitting = true;
     status.textContent = '';
     // An Allow on a control/read card starts (or restarts) the Stop watch with a long quiet window: the helper needs a moment to report active.
@@ -3166,9 +3201,11 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
             method: 'POST', body, credentials: 'same-origin',
             signal: AbortSignal.timeout(30000),
           });
+      if (answered || card.permissionSuperseded || account !== document.body?.dataset.accountId) return;
       if (res.status === 503) {
         let detail = {};
         try { detail = await res.json(); } catch (_) {}
+        if (answered || card.permissionSuperseded || account !== document.body?.dataset.accountId) return;
         if (detail.detail === 'Could not save this approval. The action is still waiting.') {
           status.textContent = detail.detail;
           return;
@@ -3180,7 +3217,7 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
       }
       if (res.ok) {
         const result = typeof res.json === 'function' ? await res.json().catch(() => ({})) : {};
-        if (account !== document.body?.dataset.accountId) return;
+        if (answered || card.permissionSuperseded || account !== document.body?.dataset.accountId) return;
         const savedScope = typeof result?.remembered_scope === 'string' ? result.remembered_scope.trim() : '';
         if (savedScope) {
           card.dataset.permissionReceipt = 'true';
@@ -3212,11 +3249,13 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
         status.textContent = 'Could not confirm whether the operation ran or an approval was saved. Try again.';
       }
     } catch (e) {
+      if (answered) return;
       console.warn('permission resolve failed:', e);
       status.textContent = e.name === 'TimeoutError'
         ? 'The answer timed out. Operation and saved approval status are unknown.'
         : 'Could not confirm whether the operation ran or an approval was saved. Try again.';
     } finally {
+      permissionSubmissions.delete(key);
       submitting = false;
       if (!answered) controls.forEach(control => { control.disabled = false; });
     }
@@ -3245,8 +3284,13 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
     list.appendChild(row);
   });
 
+  chatBox.appendChild(card);
+  if (restoreFocus) {
+    // A refreshed offer must never move focus onto a grant.
+    status.tabIndex = -1;
+    (list.querySelector('[data-option-id="reject"]') || status).focus({ preventScroll: true });
+  }
   if (control) {
-    chatBox.appendChild(card);
     if (!renderOptions.container && card.showPopover && card.isConnected && chatBox.getClientRects().length
         && !document.querySelector('.permission-card[popover]')) {
       card.setAttribute('popover', 'manual');
@@ -3264,7 +3308,6 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
     return card;
   }
 
-  chatBox.appendChild(card);
   const reviewCode = pq.detail?.review_code;
   const categories = Array.isArray(pq.detail?.review_categories)
     ? pq.detail.review_categories.filter(key => typeof key === 'string' && /^[a-z_]{1,32}$/.test(key))

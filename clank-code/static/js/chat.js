@@ -647,7 +647,7 @@ import {
     if (_readSessionState('permission', sessionId)?.request_id === requestId) {
       _clearSessionState('permission', sessionId);
     }
-    for (const card of document.querySelectorAll('#chat-history .permission-card[data-request-id]')) {
+    for (const card of document.querySelectorAll('.permission-card[data-request-id]')) {
       if (card.dataset.sessionId === sessionId && card.dataset.requestId === requestId) {
         card.dismissPermission?.(message);
       }
@@ -721,14 +721,30 @@ import {
       const state = response.ok ? await response.json() : null;
       if (seq !== _sessionStateRestoreSeq || _inputOwner !== owner || sessionModule.getCurrentSessionId() !== sessionId ||
           sessionModule.getSessionNavigationToken() !== navToken) return;
-      if (!permission && !_readSessionState('permission', sessionId) && owner) {
+      const currentPermission = _readSessionState('permission', sessionId);
+      if (state && Object.hasOwn(state, 'pending_permission') && owner &&
+          JSON.stringify(currentPermission) === JSON.stringify(permission)) {
+        // A live answer or changed offer during this fetch wins over the readback.
+        const pending = state.pending_permission;
+        if (pending === null || (pending?.request_id && pending.session_id === sessionId)) {
+          if (permission?.request_id && permission.request_id !== pending?.request_id) {
+            _closePermissionCard(sessionId, permission.request_id, 'This request is no longer pending.');
+          }
+          if (pending) {
+            const restored = pending.request_id === permission?.request_id
+              ? { approval_run_id: permission.approval_run_id, ...pending } : pending;
+            _storeSessionState('permission', sessionId, restored);
+            chatRenderer.renderPermissionCard(restored, sessionId, { restored: true });
+          }
+        }
+      } else if (!permission && !currentPermission && owner && !Object.hasOwn(state || {}, 'pending_permission')) {
         // Older versions stored a single card under the chat ID alone. Read it
         // after the authenticated session owner check and restore single-use decisions.
         const legacyKey = `openclank-agent-permission-${sessionId}`;
         try {
           const legacy = JSON.parse(sessionStorage.getItem(legacyKey) || 'null');
           if (legacy?.request_id && (!legacy.session_id || legacy.session_id === sessionId)) {
-            const migrated = { ...legacy, choices: [{ id: 'once' }, { id: 'reject' }], once_or_reject: true };
+            const migrated = { ...legacy, once_or_reject: true };
             _storeSessionState('permission', sessionId, migrated);
             sessionStorage.removeItem(legacyKey);
             chatRenderer.renderPermissionCard(migrated, sessionId, { restored: true, onceOrReject: true });

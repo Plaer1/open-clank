@@ -61,6 +61,7 @@ class El {
   remove() { this.parent.children = this.parent.children.filter(c => c !== this) }
   scrollIntoView() {}
   focus() { focused = this }
+  contains(node) { return this.all(e => e === node).length > 0 }
   all(p, o = []) { if (p(this)) o.push(this); this.children.forEach(c => c.all(p, o)); return o }
   querySelectorAll(sel) {
     return this.all(e => sel.includes('data-request-id') ?
@@ -70,11 +71,16 @@ class El {
 }
 let focused = null
 const chat = new El('div')
-const doc = { getElementById: () => chat, createElement: t => new El(t), dispatchEvent() {} }
+const workshop = new El('div')
+const doc = {
+  get activeElement() { return focused },
+  getElementById: () => chat, createElement: t => new El(t), dispatchEvent() {},
+  querySelectorAll: selector => [...chat.querySelectorAll(selector), ...workshop.querySelectorAll(selector)],
+}
 const renderer = (fetch, watchControlStop) => new Function('document', 'exactOperationDetails',
   'hasAdditionalOperationDetails', 'verifiedOperationExplanation', 'window', 'console', 'FormData',
   'approvalChoices', 'approvalReview', 'fetch', 'watchControlStop', 'CustomEvent',
-  `${helperSrc}; ${cardSrc}; return renderPermissionCard`)(doc, exactOperationDetails,
+  `const permissionSubmissions = new Set(); ${helperSrc}; ${cardSrc}; return renderPermissionCard`)(doc, exactOperationDetails,
   hasAdditionalOperationDetails, async () => null, {}, console, class { append() {} },
   approvalChoices, approvalReview, fetch, watchControlStop, class {})
 const render = renderer()
@@ -96,11 +102,15 @@ assert.ok(none.textContent.includes('Details unavailable'))
 
 // Old cards lacking server limits never gain remembered choices on restore.
 const other = render({ request_id: 'r4', permission_type: 'edit', detail: { filepath: '/a/b' } }, 's1')
-assert.deepEqual(buttons(other), [])
-assert.deepEqual(buttons(evil), [])
+assert.deepEqual(buttons(other).map(b => b.textContent), ['Reload'])
+assert.deepEqual(buttons(evil).map(b => b.textContent), ['Reload'])
+assert.deepEqual(approvalChoices({ choices: {}, options: ['once'] }, {}), [])
 const changed = render({ request_id: 'r4', permission_type: 'edit', options: ['once', 'reject'] }, 's1')
 assert.deepEqual(buttons(changed).map(b => b.dataset.optionId), ['once', 'reject'])
-const narrowed = render({ request_id: 'r4', permission_type: 'edit', options: ['reject'] }, 's1')
+buttons(changed)[0].focus()
+const narrowed = render({ request_id: 'r4', permission_type: 'edit', options: ['reject'], revision: 2 }, 's1', { restored: true })
+assert.equal(focused, buttons(narrowed)[0])
+assert.equal(render({ request_id: 'r4', permission_type: 'edit', options: ['once'], revision: 1 }, 's1'), narrowed)
 assert.equal(changed.isConnected, false)
 assert.deepEqual(buttons(narrowed).map(b => b.dataset.optionId), ['reject'])
 assert.deepEqual(approvalChoices({ choices: [], options: ['once'] }, {}), [])
@@ -112,8 +122,8 @@ const skill = { request_id: 'native_perm_skill', permission_type: 'skill', choic
   remember_skill: 'compose.verify', approval_account: 'alice', detail: { tool: 'skill', patterns: ['compose.verify'] } }
 const persistent = render(skill, 's1')
 assert.deepEqual(buttons(persistent).map(b => b.textContent),
-  ['Yes once', 'Yes foreveralice · skill · compose.verify · Across this account until revoked', 'No'])
-assert.deepEqual(buttons(render({...skill, request_id: 'native_perm_shop'}, 's1', { onceOrReject: true })).map(b => b.textContent), ['Yes once', 'No'])
+  ['Yes once', 'Yes foreveralice · skill · compose.verify · Across this account until revoked', 'Reject'])
+assert.deepEqual(buttons(render({...skill, request_id: 'native_perm_shop'}, 's1', { onceOrReject: true })).map(b => b.textContent), ['Yes once', 'Reject'])
 
 const mixed = {
   request_id: 'shell_perm_mixed', session_id: 's1', permission_type: 'shell',
@@ -229,4 +239,36 @@ once.L.click(); once.L.click(); await settle()
 assert.equal(resolveCalls, 1, 'a pending answer suppresses duplicate clicks')
 assert.ok(stale.textContent.includes('This approval is unavailable'))
 assert.deepEqual(buttons(stale), [])
+let release
+let submissions = 0
+const shared = renderer(() => new Promise(resolve => { submissions++; release = resolve }))
+const offer = { ...mixed, request_id: 'shared', choices: ['once', {id:'workspace',scope:'This workspace'}, 'reject'] }
+const main = shared(offer, 's1')
+const shop = shared(offer, 's1', { container: workshop, restored: true })
+const saving = buttons(shop)[1].L.click()
+await buttons(main)[0].L.click()
+assert.equal(submissions, 1)
+release({ ok: true, json: async () => ({ remembered_scope: 'This workspace' }) })
+await saving
+assert.equal(shop.dataset.permissionReceipt, 'true')
+assert.deepEqual(buttons(main), [])
+assert.equal(shared({ ...offer, choices: ['reject'] }, 's1', { container: workshop }), shop)
+const stopped = shared({ ...offer, request_id: 'stopped' }, 's1')
+const late = buttons(stopped)[0].L.click()
+stopped.dismissPermission('The turn was stopped.')
+release({ ok: true, json: async () => ({ remembered_scope: 'workspace' }) })
+await late
+assert.ok(stopped.textContent.includes('The turn was stopped.'))
+assert.equal(stopped.dataset.permissionReceipt, undefined)
+const old = shared({ ...offer, request_id: 'changing', revision: 1 }, 's1')
+shared({ ...offer, request_id: 'changing', revision: 2 }, 's1', { container: workshop })
+await buttons(old)[0].L.click()
+assert.equal(submissions, 2, 'stale view never submitted')
+const refreshed = shared({ ...offer, request_id: 'changing', revision: 2 }, 's1')
+assert.equal(buttons(refreshed).length, 3)
+const replacedSubmission = buttons(refreshed)[0].L.click()
+const replacement = shared({ ...offer, request_id: 'changing', revision: 3, choices: ['reject'] }, 's1')
+release({ ok: false, status: 409 })
+await replacedSubmission
+assert.deepEqual(buttons(replacement).map(b => b.dataset.optionId), ['reject'])
 console.log('control_approval_card ok')

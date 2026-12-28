@@ -99,7 +99,7 @@ export function approvalReview(payload, { showMatches = false } = {}) {
 }
 
 export function approvalChoices(payload, review, onceOrReject = false) {
-  const entries = Array.isArray(payload.choices) ? payload.choices : payload.options;
+  const entries = Object.hasOwn(payload, 'choices') ? payload.choices : payload.options;
   const byId = new Map((Array.isArray(entries) ? entries : []).map(entry =>
     [typeof entry === 'string' ? entry : entry?.id ?? entry?.optionId, entry]));
   return [
@@ -107,7 +107,7 @@ export function approvalChoices(payload, review, onceOrReject = false) {
     { id: 'chat', label: 'Yes for this chat', lifetime: 'Until this chat is reset or the grant is revoked' },
     { id: 'workspace', label: 'Yes for this workspace', lifetime: 'Across chats in this workspace until revoked' },
     { id: 'always', label: 'Yes forever', lifetime: 'Across this account until revoked' },
-    { id: 'reject', label: 'No', lifetime: '' },
+    { id: 'reject', label: 'Reject', lifetime: '' },
   ].flatMap(choice => {
     const entry = byId.get(choice.id);
     if (!entry) return [];
