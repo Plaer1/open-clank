@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { STATE_TEXT, chatUnits, unitState } from '../static/js/copal/clankshopModel.js';
 import {
   workerStatus, workshopCalls, workshopContribution, workshopTarget,
+  workshopGroup, workshopParent, workshopRun,
 } from '../static/js/copal/clankshopWorkshop.js';
 
 const worker = {
@@ -19,6 +20,68 @@ test('Workshop labels distinguish waiting, blocked, finished and unavailable wor
   const labels = states.map(input => workerStatus[unitState(input)]);
   assert.ok(labels.every(label => label.trim().length > 0));
   assert.equal(new Set(labels).size, states.length);
+});
+
+test('active, blocked and inactive workers have separate textual roster groups', () => {
+  const groups = {
+    Active: ['working', 'starting'],
+    'Needs attention': ['permission', 'question', 'failed'],
+    Inactive: ['idle', 'done', 'unavailable'],
+  };
+  for (const [group, states] of Object.entries(groups)) {
+    for (const state of states) assert.equal(workshopGroup({ state }), group);
+  }
+});
+
+test('a parent in another chat must be uniquely identified within the same account', () => {
+  const parent = { ...worker, id: 'parent', actorId: 'main', chatId: 'parent-chat' };
+  const child = { ...worker, parentRef: { nativeId: parent.actorId, sessionId: parent.sessionId } };
+  const unrelated = [
+    { ...parent, accountId: 'other' }, { ...parent, sessionId: 'other' },
+    { ...parent, actorId: 'other' }, { ...parent, live: false }, child,
+  ];
+  assert.equal(workshopParent(child, unrelated), null);
+  assert.equal(workshopParent(child, [...unrelated, parent]), parent);
+  assert.equal(workshopParent(child, [parent, { ...parent, id: 'duplicate', chatId: 'other' }]), null);
+  assert.equal(workshopParent(worker, [parent]), null);
+  const chats = [{ id: worker.chatId }, { id: parent.chatId }];
+  const model = { account: worker.accountId, chats, units: [child, parent] };
+  assert.equal(workshopTarget(model, workshopParent(child, model.units).id, false).chatId, parent.chatId);
+});
+
+const receipt = (sourceSequence, overrides = {}) => ({
+  ...worker, sourceSequence, sourceRef: { session_handle: 'history' },
+  state: 'terminal', outcome: 'success', ...overrides,
+});
+const snapshotOf = (...events) => ({
+  state: 'baseline', events: new Map(events.map(event => [event.sourceSequence, event])),
+});
+
+test('details count only terminal results for this run and choose the latest event by sequence', () => {
+  const last = receipt(8, { state: 'progress', outcome: null });
+  const snapshot = snapshotOf(last, receipt(1), receipt(2, { outcome: 'failure' }), receipt(3),
+    receipt(4, { outcome: 'cancelled' }), receipt(9, { executionRevision: 2 }),
+    receipt(10, { accountId: 'other' }), receipt(11, { actorId: 'other' }));
+  assert.deepEqual(workshopRun(worker, snapshot), { completed: 2, failed: 1, last, session: null });
+  assert.deepEqual(workshopRun(worker, snapshotOf()), { completed: 0, failed: 0, last: null, session: null });
+  assert.deepEqual(workshopRun(worker, null), { completed: null, failed: null, last: null, session: null });
+  const success = receipt(3);
+  assert.deepEqual(workshopRun(worker, { ...snapshotOf(success), state: 'partial' }),
+    { completed: 1, failed: null, last: success, session: null });
+});
+
+test('lifetime chat totals require unambiguous session handles and a matching account', () => {
+  const session = { key: 'history', name: worker.name, tools: 17 };
+  const other = { key: 'other', name: worker.name, tools: 31 };
+  const totals = { account_id: worker.accountId, sessions: [other, session] };
+  const snapshot = snapshotOf(receipt(1), receipt(2));
+  assert.equal(workshopRun(worker, snapshot, totals).session, session);
+  assert.equal(workshopRun(worker, snapshot, { ...totals, account_id: 'other' }).session, null);
+  assert.equal(workshopRun(worker, snapshot, { ...totals, sessions: [other] }).session, null);
+  for (const sourceRef of [null, {}, { session_handle: 'other' }]) {
+    const ambiguous = snapshotOf(receipt(1), receipt(2, { sourceRef }));
+    assert.equal(workshopRun(worker, ambiguous, totals).session, null);
+  }
 });
 
 test('observed calls belong to one execution, even when names match', () => {
@@ -39,7 +102,7 @@ test('unknown usage stays distinct from zero, and preview never claims live work
   const summary = (snapshot, extra) => workshopContribution({ ...worker, ...extra }, snapshot, calls);
   assert.match(summary(null), /Calls unavailable/);
   assert.match(summary({ state: 'partial' }), /Calls unavailable/);
-  assert.match(summary({ state: 'complete' }), /0 calls seen/);
+  assert.match(summary({ state: 'baseline' }), /0 calls seen/);
   assert.match(summary(null, { reportedTokens: 0 }), /0 reported tokens/);
   for (const reportedTokens of [null, undefined, -1, Infinity]) {
     assert.match(summary(null, { reportedTokens }), /Tokens unavailable/);

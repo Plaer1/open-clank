@@ -1,3 +1,5 @@
+@import './clankshopWorkshopArt.css';
+
 /* Workshop keeps the current run beside its chat. The observer's recent
    receipts have a different scope from the account history below the list. */
 .clankshop[data-clankshop-mode="workshop"] .clankshop-list {
@@ -63,6 +65,51 @@
   font-size: .92em;
   font-variant-numeric: tabular-nums;
 }
+.cs-worker-counts span + span::before { content: ' · '; }
+.cs-worker-context {
+  grid-column: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-inline-size: 0;
+}
+.cs-worker-group {
+  grid-column: 1 / -1;
+  font-weight: 700;
+  padding: 4px 7px;
+  border-block-end: 1px solid var(--border);
+}
+.clankshop .cs-worker-parent {
+  grid-column: 1 / -1;
+  color: inherit;
+  font: inherit;
+  height: auto;
+  padding: 6px;
+  min-height: 2.25rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: transparent;
+  border: none;
+  border-block-start: 1px solid var(--border);
+  text-align: start;
+  cursor: pointer;
+}
+.cs-worker-parent span { text-decoration: underline; }
+.clankshop-selected:has(.cs-worker-fact) {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.clankshop .cs-worker-fact {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 6px;
+  margin-block: 3px;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+.cs-worker-fact select { max-width: 100%; }
 .clankshop .cs-follow-worker {
   cursor: pointer;
   font-size: 1.1rem;

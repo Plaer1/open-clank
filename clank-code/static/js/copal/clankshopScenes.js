@@ -58,7 +58,29 @@ export function factoryBackdrop() {
   const deck = y => `<g transform="translate(0 ${y})">
     <path d="M5 -5h206v24H5Z" fill="${panel}"/>
     <path d="M6 0h204M6 18h204" stroke="${edge}" stroke-width="2"/>
+    <g class="cs-lit-bench" display="none">
+      <path d="M7-3l10-12h180l12 12v4H7Z" fill="${raised}" stroke="${ink}" stroke-width="2"/>
+      <path d="M18-12h178M9 19h198" stroke="${gold}" stroke-width="4"/>
+      <path d="M17-10h180l9 9H9Z" fill="${gold}" opacity=".22"/>
+      <path d="M17-12h180" stroke="${paper}" stroke-width="1.5"/>
+    </g>
     ${[32,82,132,182].map(x => `<ellipse cx="${x}" rx="21" ry="5" fill="${raised}" stroke="${edge}"/>`).join('')}
+  </g>`;
+  // Mirror the control panels and folded arms outside the worker rows.
+  const equipment = `<g stroke-linejoin="round">
+    <g class="cs-station-console" display="none">
+      <path d="M6 46h32v44H6Z" fill="${raised}" stroke="${ink}" stroke-width="3"/>
+      <path d="M8 50h28v22H8Z" fill="${well}" stroke="${sky}" stroke-width="3"/>
+      <circle cx="22" cy="61" r="6" fill="none" stroke="${sky}" stroke-width="3"/>
+      <path d="M12 81h12m3 0h5" stroke="${gold}" stroke-width="5"/>
+    </g>
+    <g class="cs-station-arm" display="none">
+      <path d="M8 30h48v8H8Z" fill="${gold}" stroke="${ink}" stroke-width="2"/>
+      <path d="M19 33 45 46l15 25" stroke="${ink}" stroke-width="13" fill="none"/>
+      <path d="M19 33 45 46l15 25" stroke="${gold}" stroke-width="7" fill="none"/>
+      <circle cx="45" cy="46" r="7" fill="${raised}" stroke="${gold}" stroke-width="4"/>
+      <path d="m50 81 4-10h13l4 10" fill="none" stroke="${paper}" stroke-width="4"/>
+    </g>
   </g>`;
   const conduit = (y,accent) => `<g transform="translate(16 ${y})">
     <path d="M0 0h448" stroke="${ink}" stroke-width="12"/>
@@ -88,6 +110,7 @@ export function factoryBackdrop() {
       <path d="M12 26h192M9 95h198M9 179h198" stroke="${accent}" stroke-width="3"/>
       <text x="13" y="20" fill="${paper}" font-size="16" font-weight="800" letter-spacing="1">${name.toUpperCase()}</text>
       <g transform="translate(40 30) scale(.68)">${stationArt[i]}</g>
+      ${equipment}<g transform="translate(216 0) scale(-1 1)">${equipment}</g>
       ${deck(152)}${deck(247)}
       <path d="M20 270h176l-10 14H30Z" fill="${raised}"/>
       <path d="M62 277h92" stroke="${edge}" stroke-width="6" stroke-dasharray="5 6"/>
@@ -286,6 +309,16 @@ export const driftHazard = () => `<ellipse cy="13" rx="24" ry="5" fill="${ink}" 
 
 export function idleHousing() {
   // The host turns this SVG clockwise. Draw the dynamo upright in a 380 × 640 frame.
+  // Mirror one shoulder fitting around the hub. Skins leave the gauge and
+  // installed contacts untouched so each remains readable on every finish.
+  const finish = (name, paint, fitting) => `
+    <g class="cs-idle-${name}" style="opacity:var(--cs-${name},0)">
+      ${['','translate(380 0) scale(-1 1)','translate(0 640) scale(1 -1)','translate(380 640) scale(-1 -1)']
+        .map(transform => `<g transform="${transform || 'translate(0 0)'}">${fitting}</g>`).join('')}
+      <circle cx="190" cy="320" r="178" stroke="${paint}" stroke-width="6" fill="none"/>
+    </g>`;
+  const copper = 'color-mix(in srgb,var(--clanker-gold,#f6be48) 45%,var(--color-error,#ff776e))';
+  const mint = 'var(--color-success,#8dd85d)';
   // Each new part closes one contact around the eye, starting at twelve o'clock.
   const contacts = Array.from({length:16}, (_, i) => `
     <g transform="rotate(${i * 22.5} 190 320)">
@@ -324,6 +357,23 @@ export function idleHousing() {
       <circle cx="190" cy="51" r="14" fill="${sky}"/><circle cx="194" cy="46" r="5" fill="${paper}"/>
       ${gauge('input',101,sky)}
       <circle cx="190" cy="320" r="182" fill="${raised}" stroke="${ink}" stroke-width="8"/>
+        ${finish('copper', copper, `
+          <path d="M25 62h36v81H25z" fill="${raised}" stroke="${ink}" stroke-width="6"/>
+          <path d="M21 82l44-9m-44 28 44-9m-44 28 44-9m-44 28 44-9"
+            fill="none" stroke="${copper}" stroke-linecap="round" stroke-width="13"/>
+          <circle cx="43" cy="169" r="19" stroke="${ink}" stroke-width="5" fill="${copper}"/>
+          <path d="M36 176l14-14" stroke="${ink}" stroke-width="6"/>`)}
+        ${finish('glacier', sky, `
+          <path d="M56 175 8 135l16-8L12 50l35 24 18-46 25 40-29 13Z"
+            fill="${sky}" stroke="${ink}" stroke-width="6"/>
+          <path d="M56 164 23 67l24 16 17-42Z" fill="${paper}" opacity=".69"/>
+          <path d="M38 156l18 20-18 25-18-25Z" fill="${sky}" stroke="${ink}" stroke-width="5"/>`)}
+        ${finish('aurora', mint, `
+          <path d="M24 167Q4 12 115 30L96 52Q44 44 60 159Z"
+            fill="${mint}" stroke="${ink}" stroke-width="6"/>
+          <path d="M33 149Q20 40 95 41Q40 50 52 149Z" fill="${sky}"/>
+          <path d="M44 125Q49 160 79 166Q49 171 44 204Q38 171 9 166Q38 160 44 125Z"
+            fill="var(--clanker-gold,#f6be48)" stroke="${ink}" stroke-width="5"/>`)}
       <circle cx="190" cy="320" r="149" fill="${base}" stroke="${edge}" stroke-width="5"/>
       ${contacts}
       ${gauge('output',541,gold)}

@@ -107,6 +107,7 @@ export function chatUnits(chat, { actors = null, companion = null, permission = 
     return { ...base, id, accountId: account, actorId, sessionId: ref.sessionId, permissionRef: permit ? permission.request_id : null, executionRevision: ref.executionRevision,
       parentRef: parent, requestRef: sameRun ? asked.get(key) || null : null,
       name: String(display || actorId).slice(0, 80), live: true, colour: colourFor(id),
+      task: !display && typeof item.title === 'string' && item.title !== actorId ? item.title.slice(0,200) : null,
       state: unitState({ status: item.nativeStatus, outcome: item.nativeOutcome, companionState: sameRun ? current.state : null,
         question: sameRun && asked.has(key), permission: !!permit }) };
   });

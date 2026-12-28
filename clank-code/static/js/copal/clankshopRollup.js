@@ -1,3 +1,5 @@
+import { createShopHistory } from './clankshopHistory.js';
+
 const format = value => Number.isFinite(value) ? value.toLocaleString() : 'Unavailable';
 const hasTools = tools => !!tools && tools.state !== 'unavailable' && tools.coverage?.state !== 'unavailable';
 const tokens = metric => {
@@ -6,15 +8,110 @@ const tokens = metric => {
   return metric.state === 'reported' ? amount.toLocaleString() : `${amount.toLocaleString()} (${metric.state})`;
 };
 
-export function createShopRollup({ el, openChat }) {
+function createTrackingControls(el) {
+  let account, human, pending;
+  const label = el('strong', {text:'Tracking unavailable'});
+  const status = el('p', {role:'status'});
+  const button = (name, text) => el('button', {type:'button', class:`cs-tracking-${name}`, text});
+  const toggle = button('toggle', 'Enable tracking');
+  const clear = button('clear', 'Clear human counts');
+  const confirm = button('confirm', 'Confirm clear');
+  const cancel = button('cancel', 'Cancel');
+  const prompt = el('div', {hidden:true, class:'cs-tracking-prompt'},
+    el('p', {text:'Clear saved human counts? Tool history and earned upgrades stay.'}), confirm, cancel);
+  const node = el('section', {class:'cs-tracking'},
+    el('p', {text:'Counts typing, clicks, navigation and new notes. Only aggregate counts are saved. Private sessions, sensitive fields and game controls are excluded.'}),
+    el('p', {text:'These approximate counts affect gameplay only. Tool upgrades work with tracking off.'}),
+    toggle, clear, prompt, status);
+
+  function render() {
+    const ready = account && typeof human?.enabled === 'boolean' && Number.isSafeInteger(human.generation);
+    label.textContent = !ready ? 'Tracking unavailable' : human.enabled ? 'Tracking is on' : 'Tracking is off';
+    toggle.textContent = human?.enabled ? 'Pause tracking' : 'Enable tracking';
+    toggle.disabled = !ready || !!pending || !prompt.hidden;
+    clear.disabled = !ready || !!pending;
+    clear.hidden = !prompt.hidden;
+    confirm.disabled = cancel.disabled = !!pending;
+  }
+
+  function update(nextAccount, next) {
+    if (account !== nextAccount || !nextAccount) {
+      pending = null;
+      status.textContent = '';
+      prompt.hidden = true;
+    } else if (human?.generation !== next?.generation) {
+      prompt.hidden = true;
+    }
+    account = nextAccount;
+    human = next;
+    render();
+  }
+
+  async function mutate(action) {
+    if (pending || !account || !Number.isSafeInteger(human?.generation)) return;
+    const request = {expected_account_id:account, generation:human.generation, action};
+    const post = body => fetch('/api/stats/v1/clankshop/human', {
+      method:'POST', credentials:'same-origin', cache:'no-store',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify(body),
+    });
+    pending = request;
+    status.textContent = 'Saving…';
+    render();
+    try {
+      let response = await post(request);
+      const stale = response.status === 409;
+      if (stale && pending === request) response = await post({expected_account_id:account, action:'status'});
+      if (!response.ok) throw new Error();
+      const detail = await response.json();
+      if (pending !== request) return;
+      if (detail.account_id !== account || !Number.isSafeInteger(detail.human?.generation) ||
+          typeof detail.human.enabled !== 'boolean') throw new Error();
+      if (detail.human.generation >= human.generation) {
+        human = detail.human;
+        document.dispatchEvent(new CustomEvent('openclank:human-tracking', {detail}));
+      }
+      status.textContent = stale ? 'Settings changed elsewhere. Review and try again.'
+        : action === 'clear' ? 'Human counts cleared.' : '';
+    } catch {
+      if (pending === request) status.textContent = 'Could not save. Refresh and try again.';
+    } finally {
+      if (pending === request) {
+        pending = null;
+        prompt.hidden = true;
+        render();
+        if (node.ownerDocument?.activeElement === node.ownerDocument?.body)
+          (action === 'clear' ? clear : toggle).focus?.({preventScroll:true});
+      }
+    }
+  }
+  toggle.addEventListener('click', () => mutate(human.enabled ? 'pause' : 'enable'));
+  clear.addEventListener('click', () => {
+    prompt.hidden = false;
+    status.textContent = '';
+    render();
+    cancel.focus?.();
+  });
+  cancel.addEventListener('click', () => {
+    prompt.hidden = true;
+    render();
+    clear.focus?.();
+  });
+  confirm.addEventListener('click', () => mutate('clear'));
+  render();
+  return {node, label, update};
+}
+
+export function createShopRollup({ el, openChat, now = Date.now }) {
   let report = null;
+  const tracking = createTrackingControls(el);
+  const chart = createShopHistory(el, now);
   const completed = el('strong', {class:'cs-lifetime-tools', text:'Unavailable'});
   const actions = el('strong', {class:'cs-lifetime-human', text:'Unavailable'});
   const partial = el('span', {class:'cs-history-coverage'});
   const heading = el('summary', {}, el('strong', {text:'All time'}),
     el('span', {class:'cs-lifetime'},
       el('span', {}, completed, ' ', el('span', {text:'Completed calls'}), partial),
-      el('span', {}, actions, ' ', el('span', {text:'Human actions'}))));
+      el('span', {}, actions, ' ', el('span', {text:'Human actions'}), tracking.label)));
   const breakdown = el('p', {class:'cs-human-counts'});
   const days = el('ol', {class:'cs-human-days', tabIndex:0, 'aria-label':'Daily human activity (UTC)'});
   const history = el('details', {class:'cs-human-history', hidden:true},
@@ -25,7 +122,7 @@ export function createShopRollup({ el, openChat }) {
   const chatKeys = new WeakMap();
   const status = el('p', { class:'clankshop-line', role:'status' });
   const search = el('input', { type:'search', placeholder:'Search saved chats and actors', 'aria-label':'Search saved chats and actors' });
-  const node = el('details', { class:'cs-history' }, heading, breakdown, history, summary,
+  const node = el('details', { class:'cs-history' }, heading, tracking.node, breakdown, history, chart.node, summary,
     progression, search, status, roster);
 
   function parts(target, values) {
@@ -44,6 +141,8 @@ export function createShopRollup({ el, openChat }) {
   }
 
   function updateHuman(human) {
+    tracking.update(report?.account_id, human);
+    chart.update(report, human);
     actions.textContent = format(human?.total);
     parts(breakdown, human ? counts(human) : []);
     days.replaceChildren();
@@ -70,6 +169,7 @@ export function createShopRollup({ el, openChat }) {
         return { label:`${label} · ${actor.scope}`, actorLabel:label, scope:actor.scope,
           calls:actor.tools, key:`actor:${actor.key}`,
           detail:[callCount(actor.tools), known && `${format(actor.completed_tools)} completed`,
+            known && `${format(actor.failed_tools)} failed`,
             `${tokens(actor.attributed_tokens?.input_tokens)} attributed input tokens`,
             `${tokens(actor.attributed_tokens?.output_tokens)} attributed output tokens`, 'Session-scoped actor'],
           session:sessions.get(actor.session) };
@@ -116,6 +216,10 @@ export function createShopRollup({ el, openChat }) {
     node,
     updateHuman,
     update(value, state = '') {
+      if (report?.account_id !== value?.account_id) {
+        search.value = '';
+        history.open = node.open = false;
+      }
       report = value;
       updateHuman(report?.human);
       completed.textContent = format(hasTools(report?.tools) ? report.tools.completed_calls : null);
