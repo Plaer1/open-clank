@@ -744,7 +744,7 @@ async def build_chat_context(
     _preface_kwargs = dict(
         message=_ctx_msg,
         session=sess,
-        use_web=use_web and not skip_web,
+        use_web=str(use_web).lower() == "true" and not skip_web,
         use_memory=mem_enabled and not has_persistent_engine,
         time_filter=time_filter,
         preset_system_prompt=preset.system_prompt,

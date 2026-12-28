@@ -508,6 +508,7 @@ async def _build_context_owner_probe(
     message="hello",
     preface=(),
     prior_messages=(),
+    use_web=None,
 ):
     captured = {
         "prefs_owner": None,
@@ -545,6 +546,7 @@ async def _build_context_owner_probe(
         )
 
     def fake_build_context_preface(**kwargs):
+        captured["preface_web"] = kwargs["use_web"]
         captured["preface_owner"] = kwargs["owner"]
         captured["preface_use_memory"] = kwargs["use_memory"]
         return list(preface), [], []
@@ -587,9 +589,23 @@ async def _build_context_owner_probe(
         message=message,
         session_id="session-1",
         incognito=incognito,
+        use_web=use_web,
     )
 
     return ctx, captured
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("raw, expected", [
+    ("false", False), (False, False), (None, False), ("invalid", False),
+    ("true", True), (True, True),
+])
+async def test_chat_preface_requires_explicit_web_opt_in(monkeypatch, raw, expected):
+    _, captured = await _build_context_owner_probe(
+        monkeypatch, {"current_user": "alice"}, use_web=raw,
+        message="Compare the two supplied case summaries and identify the material differences.",
+    )
+    assert captured["preface_web"] is expected
 
 
 @pytest.mark.asyncio
@@ -626,6 +642,7 @@ async def test_build_chat_context_uses_api_token_owner_for_compaction_scope(monk
         "preface_owner": "alice",
         "compact_owner": "alice",
         "preface_use_memory": False,
+        "preface_web": False,
     }
 
 
@@ -645,6 +662,7 @@ async def test_build_chat_context_keeps_cookie_user_owner_scope(monkeypatch):
         "preface_owner": "bob",
         "compact_owner": "bob",
         "preface_use_memory": False,
+        "preface_web": False,
     }
 
 

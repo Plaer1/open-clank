@@ -2557,7 +2557,7 @@ def setup_chat_routes(
             session_id=session,
             preset_id=preset_id,
             att_ids=att_ids,
-            use_web=use_web,
+            use_web=use_web if _search_enabled else False,
             use_rag=use_rag,
             time_filter=time_filter,
             incognito=incognito,
