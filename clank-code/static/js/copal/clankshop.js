@@ -902,6 +902,11 @@ export function createClankshopFeature() {
           <path d="M-50 0h-8m11-21 -6-5m23-13 -4-8m84 47h8m-11-21 6-5m-23-13 4-8"/>
           <ellipse rx="51" ry="33"/>
         </g>
+        <g class="cs-beat-edge" pointer-events="none" fill="none" stroke="var(--drive-gold)" opacity="0">
+          <rect x="-18" width="396" height="640" rx="10" stroke-width="15" opacity=".05"/>
+          <rect x="-18" width="396" height="640" rx="10" stroke-width="7" opacity=".09"/>
+          <rect x="-18" width="396" height="640" rx="10" stroke-width="3" opacity=".24"/>
+        </g>
       </svg>`;
       for (const key of ['track','rails','lanes','encounters','car-trails','drift-car-svg','traffic-strips','storefronts','drift-city','drift-industrial','strike','strike-flare'])
         fields.set(key,course.querySelector('.cs-'+key));
@@ -965,6 +970,8 @@ export function createClankshopFeature() {
         el('p',{text:'Positive values delay pickups. Use this if you hear the beat late.'}),
         el('label',{},el('span',{text:'Timing offset'}),value('timing-offset','0 ms'),offset),reset);
       toy.replaceChildren(course);
+      fields.set('beat-edge',course.querySelector('.cs-beat-edge'));
+      fields.set('exhaust',course.querySelectorAll('.cs-exhaust'));
       playStatus.replaceChildren(stats,calibration);
       return;
     }
@@ -1013,13 +1020,18 @@ export function createClankshopFeature() {
 
     const panel = presentation();
     const reading = panel.reading();
-    const pulse = panel.active() && !still ? (audio?.beatPhase() || 0) : 1;
-    root.style.setProperty('--cs-pulse', String(1 - pulse));
     const lightFrame = force || now - lastReadoutAt >= 240;
     if (lightFrame) lastReadoutAt = now;
     if (mode === 'workshop') { paintWorkshop(lightFrame); return; }
     if (mode === 'drift') {
       const road = panel.road;
+      // Keep beat feedback inside the SVG. Rewriting the applet's inline
+      // style also forces a synchronous visibility check by its window menu.
+      const glow = panel.active() && !still ? 1 - (audio?.beatPhase() || 0) : 0;
+      if (fields.get('glow') !== glow) {
+        fields.get('beat-edge').setAttribute('opacity',glow.toFixed(3));
+        fields.set('glow',glow);
+      }
       // Still mode needs every timing boundary, but no scenery interpolation.
       const gate=road.gates[0];
       const cue=[gate?.id,gate?.ready,road.glint>0,road.judgement,road.streak,road.targetLane].join('/');
@@ -1180,9 +1192,16 @@ export function createClankshopFeature() {
     car.setAttribute('transform',posture);
     const crew=Array.from(trafficByPanel.get(panel)?.values() || []);
     const energy=crew.reduce((sum,member)=>sum+trafficRate(member),0);
-    car.style.setProperty('--cs-exhaust',String(still ? 0 : Math.min(.9,energy/12)));
+    const exhaust = still ? 0 : Math.min(.9,energy/12);
+    if (mesh.exhaust!==exhaust) {
+      for (const flame of fields.get('exhaust')) flame.setAttribute('opacity',String(exhaust));
+      mesh.exhaust=exhaust;
+    }
     const livery=crew.length ? crew[road.pickups % crew.length].unit.colour : '#75d8dc';
-    car.style.setProperty('--cs-livery',livery);
+    if (mesh.livery!==livery) {
+      car.setAttribute('color',livery);
+      mesh.livery=livery;
+    }
     car.classList.toggle('cs-car-glint', !still && road.glint > 0 && road.judgement!=='miss');
     const result={perfect:'Perfect',good:'Good',miss:'Miss',auto:'Hit'}[road.judgement];
     const judgement=fields.get('judgement'), hide=!(road.glint>0 && result);

@@ -255,7 +255,7 @@ export function driftStorefronts() {
 }
 
 export function driftCar() {
-  const paint = `var(--cs-livery,${sky})`;
+  const paint = 'currentColor';
   // Buddy's visor doubles as the rear glass. Mirror the fenders around the lane centre.
   const fender = `<path d="M26-15 38-24h9l-4 8-13 6Z" fill="${paint}"/>
     <path d="M26-16 38-9l6 13v19l-8 7H22l-8-12Z" fill="${paint}"/>
@@ -263,7 +263,7 @@ export function driftCar() {
     <path d="M11 10h30l-4 11H15Z" fill="${coral}"/>
     <path d="M17 14h18" stroke="#fff" stroke-width="2"/>
     <path d="M21 26h12v8H21Z" fill="${edge}"/>
-    <g stroke="none" opacity="var(--cs-exhaust,0)">
+    <g class="cs-exhaust" stroke="none" opacity="0">
       <path d="M21 33h12l-5 18Z" fill="${sky}"/>
       <path d="M24 33h6l-3 10Z" fill="#fff"/>
     </g>`;
