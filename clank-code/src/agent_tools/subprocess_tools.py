@@ -466,6 +466,21 @@ class BashTool:
         except (TypeError, ValueError):
             foreground_wait_s = 30.0
         try:
+            if "privilege" in actions and sys.platform in ("darwin", "linux"):
+                from src.openclank.os_authorization import dialog_argv, run_dialog
+                from src.shell_policy import sandbox_policy
+                admin_current = ctx.get("admin_current")
+                if (network_mode != "enabled" or sandbox_policy() == "required"
+                        or not callable(admin_current) or not await admin_current()):
+                    raise ShellApprovalError("Administrator access requires a foreground admin chat and host execution.")
+                argv = dialog_argv(content, cwd)
+                await require_shell_approval(content, ctx=ctx, cwd=cwd, containment="os-dialog",
+                                             network=network_mode, shell=shell)
+                result = await run_dialog(argv, cwd, admin_current, _BoundedCapture(TOOL_RESULT_PREVIEW_BYTES))
+                result["containment"] = "os-dialog"
+                result["coverage"] = {"kind": "DeclaredRootsBaseline", "before": baseline_before,
+                                      "after": _declared_root_receipt(workspace)}
+                return result
             pool = ctx.get("native_shell_pool")
             key = ctx.get("native_shell_key")
             if (

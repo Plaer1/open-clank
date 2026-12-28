@@ -462,8 +462,8 @@ try {
     window.__codeModule = code.default;
     await code.default.open();
   })()`);
-  await waitFor("document.querySelectorAll('.code-tree-row').length === 2 && document.querySelector('[data-explorer-root-more]')", 'lazy first workspace page');
-  assert.equal(await evaluate("window.__testBrowseRequests.filter(request => request.path === '/work').length"), 1, `Code must not drain the workspace cursor during mount: ${JSON.stringify(await evaluate('window.__testChildBodies'))}`);
+  await waitFor("document.querySelectorAll('.code-tree-row').length === 3 && !document.querySelector('[data-explorer-root-more]')", 'automatic workspace continuation');
+  assert.equal(await evaluate("window.__testBrowseRequests.filter(request => request.path === '/work').length"), 2, `Code must fill the short workspace sidebar automatically: ${JSON.stringify(await evaluate('window.__testChildBodies'))}`);
   const folderRef = 'rr1.path:%2Fwork%2Fsrc';
   const openTreeMenu = async selector => {
     await evaluate(`document.querySelector(${JSON.stringify(selector)}).dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2,clientX:20,clientY:80}))`);
@@ -486,7 +486,6 @@ try {
   await evaluate("document.querySelector('#styled-prompt-input').value = 'nested'; document.querySelector('#styled-prompt-ok').click()");
   await waitFor("window.__newDirectory?.name === 'nested'", 'create beneath captured folder');
   assert.equal(await evaluate("window.__newDirectory.parent_ref"), folderRef);
-  await evaluate("document.querySelector('[data-explorer-root-more]').click()");
   await waitFor("document.querySelectorAll('.code-tree-row').length === 3", 'continued workspace tree');
   const initial = await evaluate(`(() => ({
     names: [...document.querySelectorAll('.code-tree-row')].map(row => row.querySelector('.code-tree-name')?.textContent),

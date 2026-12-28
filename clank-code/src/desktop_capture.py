@@ -29,6 +29,7 @@ MAX_CAPTURE_BYTES = 64 * 1024 * 1024
 CAPTURE_TIMEOUT_SECONDS = 15
 CAPTURE_PREF = "desktop_capture_enabled"
 CONTROL_FRAME_CAPTURE = contextvars.ContextVar("control_frame_capture", default=None)
+CAPTURE_APPROVAL = contextvars.ContextVar("capture_approval", default=None)
 _NATIVE_CACHE = Path(os.environ.get("OPEN_CLANK_DATA_DIR", "/tmp/openclank-data")) / "cache" / "native" / "desktop-capture"
 
 
@@ -394,10 +395,11 @@ async def capture_desktop(
     ocr_runner: Callable[..., Any] | None = None,
     metadata_reader: Callable[..., Any] | None = None,
     cancel_event: asyncio.Event | None = None,
+    _approved: bool = False,
 ) -> dict[str, Any]:
     if not owner:
         raise DesktopCaptureError("desktop capture requires an owner", code="owner_required")
-    if not capture_enabled(owner):
+    if not _approved and not capture_enabled(owner):
         raise DesktopCaptureError("desktop capture is disabled for this owner", code="opt_in_required")
     if cancel_event and cancel_event.is_set():
         raise DesktopCaptureError("desktop capture was cancelled", code="cancelled")
@@ -418,7 +420,7 @@ async def capture_desktop(
             try:
                 target_metadata = await _await_capture_job(linux_capture("screenshot", request, owner, Path(output)), cancel_event)
             except NativeCaptureError as exc:
-                raise DesktopCaptureError("Linux desktop capture is unavailable", code=exc.code) from exc
+                raise DesktopCaptureError("Linux desktop capture is unavailable. Check the desktop portal and its screenshot dialog.", code=exc.code) from exc
             except asyncio.CancelledError as exc:
                 raise DesktopCaptureError("desktop capture was cancelled", code="cancelled") from exc
         else:
@@ -431,14 +433,14 @@ async def capture_desktop(
             except asyncio.CancelledError as exc:
                 raise DesktopCaptureError("desktop capture was cancelled", code="cancelled") from exc
             except PermissionError as exc:
-                raise DesktopCaptureError("screen recording permission is unavailable", code="permission_required") from exc
+                raise DesktopCaptureError(_capture_permission_hint(), code="permission_required") from exc
             except OSError as exc:
                 raise DesktopCaptureError("desktop capture is unavailable on this host", code="unavailable") from exc
             if cancel_event and cancel_event.is_set():
                 raise DesktopCaptureError("desktop capture was cancelled", code="cancelled")
             if isinstance(result, Mapping) and int(result.get("returncode", 0)) != 0:
                 code = str(result.get("value", {}).get("error", "permission_required")) if isinstance(result.get("value"), Mapping) else "permission_required"
-                raise DesktopCaptureError("desktop capture failed", code=code)
+                raise DesktopCaptureError(_capture_permission_hint() if code == "permission_required" else "desktop capture failed", code=code)
         path = Path(output)
         if not path.is_file():
             raise DesktopCaptureError("desktop capture produced no image", code="unavailable")
@@ -580,6 +582,12 @@ async def _run_capture(argv: list[str], *, timeout: int) -> dict[str, Any]:
     return result
 
 
+def _capture_permission_hint():
+    if sys.platform == "darwin":
+        return "Check System Settings → Privacy & Security → Screen & System Audio Recording for Open Clank."
+    return "Screen capture is unavailable. Check the host desktop's screen capture permissions."
+
+
 async def capture_tool(content: str, ctx: Mapping[str, Any]) -> dict[str, Any]:
     request = json.loads(content or "{}")
     if not isinstance(request, dict):
@@ -589,9 +597,11 @@ async def capture_tool(content: str, ctx: Mapping[str, Any]) -> dict[str, Any]:
 
     if evaluate_review(owner, "desktop_observe", legacy_prompt=False).action == "deny":
         raise DesktopCaptureError("Desktop capture is blocked by your review settings.", code="permission_denied")
-    if request.get("action") == "readiness" and sys.platform.startswith("linux"):
+    if request.get("action") == "readiness":
         if not owner:
             raise DesktopCaptureError("desktop capture requires an owner", code="owner_required")
+        if not sys.platform.startswith("linux"):
+            return {"version": 1, "state": "unverified", "enabled": capture_enabled(owner)}
         from src.openclank.native_capture_linux import run as linux_capture, NativeCaptureError
         from src.openclank.native_capture_ocr_linux import readiness as ocr_readiness
         try:
@@ -617,12 +627,20 @@ async def capture_tool(content: str, ctx: Mapping[str, Any]) -> dict[str, Any]:
             raise
         except Exception as exc:
             raise DesktopCaptureError("Files importer is unavailable", code="files_unavailable") from exc
+    approve = CAPTURE_APPROVAL.get()
+    approved = False
+    if approve is not None and request.get("action") not in ("readiness", "correct"):
+        from src.openclank.computer_control.protocol import args_digest
+        approved = await approve(owner, args_digest(request))
+        if approved is not True:
+            raise DesktopCaptureError("Desktop capture approval expired or was revoked. Check Settings → Permissions.",
+                                      code="permission_denied")
     if (sys.platform.startswith("linux") and request.get("action", "capture") == "capture"
         and request.get("target", "portal") == "portal" and request.get("crop") is None
         and request.get("scale", 1) == 1 and request.get("ocr", False) is False):
         observer = CONTROL_FRAME_CAPTURE.get()
         if observer is not None:
-            if not capture_enabled(owner): raise DesktopCaptureError("desktop capture is disabled for this owner", code="opt_in_required")
+            if not approved and not capture_enabled(owner): raise DesktopCaptureError("desktop capture is disabled for this owner", code="opt_in_required")
             observed = await observer()
             if observed is not None: return observed
     metadata_reader = None
@@ -657,5 +675,6 @@ async def capture_tool(content: str, ctx: Mapping[str, Any]) -> dict[str, Any]:
             raise DesktopCaptureError("immutable original is unavailable", code="invalid_original")
         original = {**dict(original), "ocr": authoritative.get("metadata", {}).get("ocr"), "revision": authoritative.get("source_revision")}
         return await correct_capture(original, owner=owner, text=request["text"], boxes=request["boxes"])
-    result = await capture_desktop(request, owner=owner, importer=importer, metadata_reader=metadata_reader, ocr_runner=ocr_runner)
+    result = await capture_desktop(request, owner=owner, importer=importer, metadata_reader=metadata_reader,
+                                   ocr_runner=ocr_runner, _approved=approved)
     return result

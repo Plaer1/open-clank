@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.permission_authority import bind_test_workspace
+
 from src import bg_jobs, shell_policy, shell_worker
 from src.agent_tools.subprocess_tools import BashTool, PythonTool, _BoundedCapture
 from src.shell_policy import (
@@ -260,9 +262,9 @@ def test_destructive_approval_is_bound_to_exact_execution_tuple(
     monkeypatch,
 ):
     monkeypatch.setattr("src.constants.DATA_DIR", str(tmp_path / "data"))
-    shell_policy._approval_grant_store.cache_clear()
     workspace = str(tmp_path / "workspace")
     Path(workspace).mkdir()
+    bind_test_workspace(monkeypatch, tmp_path, workspace)
     execution_cwd = str(Path(workspace) / "nested")
     Path(execution_cwd).mkdir()
     events = []
@@ -340,17 +342,14 @@ def test_destructive_approval_is_bound_to_exact_execution_tuple(
                 network="enabled",
             )
 
-    try:
-        asyncio.run(scenario())
-    finally:
-        shell_policy._approval_grant_store.cache_clear()
+    asyncio.run(scenario())
 
 
 def test_shell_workspace_approval_uses_stable_identity(tmp_path, monkeypatch):
     monkeypatch.setattr("src.constants.DATA_DIR", str(tmp_path / "data"))
-    shell_policy._approval_grant_store.cache_clear()
     workspace = str(tmp_path / "workspace")
     Path(workspace).mkdir()
+    bind_test_workspace(monkeypatch, tmp_path, workspace)
     events = []
 
     async def scenario():
@@ -391,17 +390,14 @@ def test_shell_workspace_approval_uses_stable_identity(tmp_path, monkeypatch):
                 containment="bwrap",
             )
 
-    try:
-        asyncio.run(scenario())
-    finally:
-        shell_policy._approval_grant_store.cache_clear()
+    asyncio.run(scenario())
 
 
 def test_shell_workspace_reset_rejects_pending_approval(tmp_path, monkeypatch):
     monkeypatch.setattr("src.constants.DATA_DIR", str(tmp_path / "data"))
-    shell_policy._approval_grant_store.cache_clear()
     workspace = str(tmp_path / "workspace")
     Path(workspace).mkdir()
+    bind_test_workspace(monkeypatch, tmp_path, workspace)
 
     async def scenario():
         surfaced = asyncio.Event()
@@ -428,10 +424,7 @@ def test_shell_workspace_reset_rejects_pending_approval(tmp_path, monkeypatch):
         with pytest.raises(shell_policy.ShellApprovalError, match="rejected"):
             await task
 
-    try:
-        asyncio.run(scenario())
-    finally:
-        shell_policy._approval_grant_store.cache_clear()
+    asyncio.run(scenario())
 
 
 def test_shell_approval_binding_changes_with_every_execution_dimension(tmp_path):
@@ -528,8 +521,8 @@ def test_shell_approval_resolves_symlink_ownership_and_no_clobber_facts(tmp_path
 
 def test_cancelled_shell_approval_drops_pending_request(tmp_path, monkeypatch):
     monkeypatch.setattr("src.constants.DATA_DIR", str(tmp_path / "data"))
-    shell_policy._approval_grant_store.cache_clear()
     workspace = str(tmp_path)
+    bind_test_workspace(monkeypatch, tmp_path, workspace)
     events = []
 
     async def scenario():
@@ -561,10 +554,7 @@ def test_cancelled_shell_approval_drops_pending_request(tmp_path, monkeypatch):
             session_id="chat-cancel",
         )
 
-    try:
-        asyncio.run(scenario())
-    finally:
-        shell_policy._approval_grant_store.cache_clear()
+    asyncio.run(scenario())
 
 
 def test_destructive_background_launch_rejects_unbound_approval(

@@ -1,4 +1,16 @@
 @import url('../css/orbAudio.css');
+[data-orb-touch-hold], [data-orb-touch-hold] * { -webkit-user-drag:none; }
+/* Only object rows owned by the custom menu suppress mobile native callouts. */
+html[data-openclank-custom-context-menu] :is([data-copal-context-object="file"], [data-copal-context-object="copal-document"], [data-copal-context-object="copal-folder"], [data-copal-context-object="workspace"]) {
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+html[data-openclank-custom-context-menu] [data-copal-context-object] :is(input, textarea, [contenteditable="true"]) {
+  -webkit-touch-callout:default;
+  -webkit-user-select:text;
+  user-select:text;
+}
 /* Image actions live in the pane tab strip. Keep the canvas in its flexing grid row. */
 .copal-notes-window .orb-image-leaf > .copal-note-view-header { display:none; }
 .copal-notes-window .orb-image-leaf > .copal-note-leaf-content { grid-row:2; }
@@ -359,4 +371,26 @@ height:100%;
   .copal-notes-window .copal-workspace-status:not(.error) { display: none; }
   .copal-notes-window .copal-modal-content { max-width: 100vw; max-height: 100dvh; }
   .copal-notes-window .copal-editor-activity-rail { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+}
+
+/* Give a short image pane room to draw after rotating a phone. */
+@media (max-height: 500px) {
+  .copal-notes-window.orb-photo-active .workbench-menubar { display:none; }
+  .copal-notes-window.orb-photo-active .copal-note-tabs { min-height:32px; height:32px; flex-basis:32px; }
+}
+
+@media (max-width:600px) {
+  .copal-notes-window .workbench-menubar { height:auto; }
+  .copal-notes-window .workbench-menu-navigation { height:auto; flex-wrap:wrap; }
+  .copal-notes-window .workbench-menu-trigger { padding-inline:5px; max-width:100%; overflow-wrap:anywhere; white-space:normal; }
+  /* Keep document controls reachable with several tabs or long translated labels. */
+  .copal-notes-window .copal-note-tab-scroll {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(94px,100%),1fr));
+    grid-auto-rows:100%;
+    overflow-y:auto;
+    scroll-snap-type:y proximity;
+  }
+  .copal-notes-window .copal-note-tab-scroll .copal-note-tab { min-width:0; scroll-snap-align:start; }
+  .copal-notes-window .copal-note-tab-empty { display:none; }
 }

@@ -2068,7 +2068,11 @@ class TaskScheduler:
                 status = {'state':result.get('state','unavailable'), 'owner_count':result.get('owner_count',0),
                           'unavailable_count':result.get('unavailable_count',0)}
                 if status != self._s05_registry_status and status['state'] != 'ready':
-                    logger.warning('Completed-turn registry is unavailable or partial')
+                    if not status['owner_count'] and not status['unavailable_count'] and result.get('state') == 'unavailable':
+                        logger.info('Completed-turn registry waiting for the first account')
+                    else:
+                        logger.warning('Completed-turn registry state=%s owners=%s unavailable=%s',
+                                       status['state'], status['owner_count'], status['unavailable_count'])
                 self._s05_registry_status = status
             except asyncio.CancelledError:
                 while not work.done():

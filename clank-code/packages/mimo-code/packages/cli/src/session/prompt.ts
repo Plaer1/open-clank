@@ -2414,7 +2414,12 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                   ...req.metadata, openclankTool: callingTool,
                   ...(typeof args?.method === "string" ? { method: args.method.toUpperCase().slice(0, 16) } : {}),
                 } } : {}),
-                ...(managedHostContext?.permissionReview ? { hostReview: managedHostContext.permissionReview } : {}),
+                // Engine-local operations do not pass through the host invocation gate.
+                // Task asks are emitted only for changes to another actor's checklist.
+                ...(nativeO08 && (req.permission === "webfetch" || req.permission === "task")
+                  ? { hostReview: { network_read: "scoped" as const, delegation: "scoped" as const,
+                      ...managedHostContext?.permissionReview } }
+                  : managedHostContext?.permissionReview ? { hostReview: managedHostContext.permissionReview } : {}),
                 sessionID: input.session.id,
                 tool: { messageID: input.processor.message.id, callID: options.toolCallId },
                 ruleset: Agent.runtimePermission(input.agent, input.session.permission),
@@ -2989,9 +2994,11 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                 const problem = checkMcpToolArguments(entry, mcpBeforeOutput.args)
                 if (problem) return yield* Effect.fail(new RecoverableError(`${problem}. The tool's schema:\n${renderMcpToolFunctions([entry])}`))
               }
-              const mcpMetadata = /^lifetools_.+_control_desktop$/.test(key)
+              const mcpMetadata = /^lifetools_.+_(control|inspect|capture)_desktop$/.test(key)
                 ? { args: mcpBeforeOutput.args }
                 : { openclankMcp: !key.startsWith("lifetools_"),
+                    // Bind the host decision to the full invocation without exposing credentials in cards.
+                    openclankArgumentDigest: createHash("sha256").update(JSON.stringify(mcpBeforeOutput.args)).digest("hex"),
                     ...(typeof mcpBeforeOutput.args?.method === "string"
                       ? { method: mcpBeforeOutput.args.method.toUpperCase().slice(0, 16) } : {}) }
               yield* ctx.ask({ permission: key, metadata: mcpMetadata, patterns: ["*"], always: ["*"] })

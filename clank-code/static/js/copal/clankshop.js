@@ -1135,23 +1135,34 @@ export function createClankshopFeature() {
     return write;
   }
 
-  // The permission card is the chat's own card (same wording, same route), limited to Allow once and Reject.
+  // Use the same server-bound choices and reply route as chat.
   function drawCards() {
     const keep = new Set();
     for (const [chatId, payload] of model.permissions) {
       const chat=model.chats.find(row=>row.id===chatId);
       if (!chat) continue;
-      const key=JSON.stringify([chatId,payload.request_id,payload.revision]);
+      const key=JSON.stringify([chatId,payload.request_id,payload.revision,payload.choices]);
       let holder=permissionCards.get(key);
       if (!holder) {
         holder=el('div',{class:'clankshop-card'},el('strong',{text:`Waiting in ${chat.name || 'a chat'}`}));
-        renderPermissionCard(payload,chatId,{container:holder,onceOrReject:true});
+        holder.dataset.chatId=chatId;
+        renderPermissionCard(payload,chatId,{container:holder,restored:true});
         permissionCards.set(key,holder);
       }
       if (cardsEl.children[keep.size]!==holder) cardsEl.insertBefore(holder,cardsEl.children[keep.size] || null);
       keep.add(key);
     }
-    for (const [key,holder] of permissionCards) if (!keep.has(key)) { holder.remove(); permissionCards.delete(key); }
+    for (const [key,holder] of permissionCards) {
+      if (keep.has(key)) continue;
+      const chatId=holder.dataset.chatId;
+      if (holder.isConnected && holder.querySelector('[data-permission-receipt="true"]') &&
+          model.chats.some(chat=>chat.id===chatId) && !model.permissions.has(chatId)) {
+        holder.querySelector('strong')?.remove();
+        continue;
+      }
+      holder.remove();
+      permissionCards.delete(key);
+    }
   }
 
   async function loadUnits(chat, signal) {
@@ -1234,6 +1245,18 @@ export function createClankshopFeature() {
     const mine=++epoch, signal=abort.signal, account=model.account;
     const visibleChats=()=>chooseChats(sessionModule.getSessions?.() || [],{incognitoIds:incognitoIds(),limit:settings.followed_chat_limit});
     const {shown,more}=visibleChats();
+    if (account) {
+      const observed = await Promise.allSettled(shown.map(chat =>
+        getJson(`/api/session/${encodeURIComponent(chat.id)}/mimo-state?refresh=true`, signal)));
+      if (mine!==epoch || !active() || preview || model.account!==account) return;
+      shown.forEach((chat, index) => {
+        const state = observed[index].status === 'fulfilled' ? observed[index].value : null;
+        if (!state || !Object.hasOwn(state, 'pending_permission')) return;
+        const payload = state.pending_permission;
+        if (payload?.request_id && payload.session_id === chat.id) model.permissions.set(chat.id, payload);
+        else model.permissions.delete(chat.id);
+      });
+    }
     let failures=0, units=[];
     if (model.live && account) {
       const results=await Promise.allSettled(shown.map(chat=>loadUnits(chat,signal)));
@@ -1505,7 +1528,7 @@ export function createClankshopFeature() {
         await openAppDestination('clank://achievements',null,{sourceKind:'clankshop'});
     });
     const profile=el('details',{},el('summary',{text:'Profile card'}),profileActor,profileTheme,profileBadges,profilePreview,saveProfile);
-    liveOnly=el('div',{class:'cs-live-controls'},earnedLine,galleryButton,cardsEl,profile,
+    liveOnly=el('div',{class:'cs-live-controls'},earnedLine,galleryButton,profile,
       el('details',{},el('summary',{text:'Draft a chat message'}),el('div',{class:'clankshop-send'},sendChat,sendText,sendBtn)));
     workerSearch=el('input',{type:'search',placeholder:'Search current workers','aria-label':'Search current workers'});
     workerSearch.addEventListener('input',drawWorkers);
@@ -1517,7 +1540,7 @@ export function createClankshopFeature() {
       }}}));
     }});
     const side=el('section',{class:'clankshop-side',tabIndex:0,'aria-label':'Clankshop controls and activity'},
-      el('h3',{text:'Now'}),lineEl,audioStatus,playStatus,el('h3',{text:'Workers'}),
+      cardsEl,el('h3',{text:'Now'}),lineEl,audioStatus,playStatus,el('h3',{text:'Workers'}),
       workerSearch,listEl,selectedDetail,selectedOpen,sendNote,rollup.node,liveOnly);
     const debugMenu=el('details',{class:'cs-debug-menu',id:'clankshop-debug-settings'},el('summary',{text:'Debug settings'}),advanced,soundSettings,previewPanel);
     const visual=el('div',{class:'clankshop-visual'},stage,toy);

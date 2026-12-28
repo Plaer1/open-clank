@@ -9,6 +9,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
+import sqlite3
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Container, Iterable, Optional
@@ -90,7 +93,9 @@ class ReadOnlyAuthSnapshot:
     def routine_review_default(self, username: str) -> bool:
         record = self._users.get(str(username or "").strip().lower()) or {}
         version = record.get("review_preference_version")
-        return self.is_admin(username) and type(version) is int and version == 1
+        account = self.account_id(username)
+        return bool(account and (self.is_admin(username) or self._first_run_owner == account)
+                    and type(version) is int and version == 1)
 
     def regular_agent_enabled(self, username: str) -> bool:
         from core.auth import regular_agent_access
@@ -159,6 +164,130 @@ def canonical_workspace_id(owner: str, identifier: str) -> str:
     return identifier
 
 
+# Non-file tools have no Location. Never feed these digests to the compatibility
+# prefix/wildcard matcher. "execute" on a location-less operation binding is
+# consent only and cannot contribute to People or Agent filesystem authority.
+_EXACT_OPERATION = "exact:v1:"
+_APPROVAL_ERRORS = (OSError, ValueError, OverflowError, sqlite3.Error)
+
+
+def _exact_action(action: str) -> bool:
+    return (isinstance(action, str) and re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_.:-]{0,127}", action) is not None
+            and action.lower() not in {"elevation", "credential_change", "shell_input"})
+
+
+def exact_approval_digest(action: str, target: dict) -> str:
+    """Bind the server-verified action, target identities and effects, never a UI label."""
+    if not _exact_action(action) or not isinstance(target, dict) or not target:
+        raise ValueError("An exact approval requires an action and target")
+    encoded = json.dumps([_EXACT_OPERATION, action, target], sort_keys=True,
+                         separators=(",", ":"), allow_nan=False).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _exact_scope(owner, session_id, workspace_id, account_id, incognito, repository, auth):
+    if incognito or not all(isinstance(x, str) and x == x.strip() for x in (session_id, workspace_id, account_id)):
+        return None
+    context = _authority_context(owner, repository=repository, auth=auth)
+    if not context:
+        return None
+    repo, subject = context
+    if account_id and subject != account_id:
+        return None
+    if workspace_id:
+        workspace_id = repo.legacy_target("workspace", subject + ":" + workspace_id, fallback=workspace_id)
+        workspace = repo.get_workspace(workspace_id)
+        if workspace.archived or workspace.owner_subject_id != subject:
+            return None
+    return repo, subject, workspace_id
+
+
+def exact_approval_choices(*, owner: str, session_id: str = "", workspace_id: str = "",
+                           account_id: str = "", incognito: bool = False, repository=None, auth=None) -> tuple[str, ...]:
+    """Available lifetimes after the caller verifies policy and target eligibility."""
+    try:
+        scope = _exact_scope(owner, session_id, workspace_id, account_id, incognito, repository, auth)
+    except _APPROVAL_ERRORS:
+        scope = None
+    if not scope:
+        return ("once", "reject")
+    return ("once", *(("chat",) if session_id else ()),
+            *(("workspace",) if scope[2] else ()), "always", "reject")
+
+
+def _exact_ref(action, digest):
+    if not _exact_action(action) or not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
+        raise ValueError("Invalid exact operation")
+    return _EXACT_OPERATION + digest
+
+
+def record_exact_approval(*, owner: str, action: str, digest: str, lifetime: str,
+                          session_id: str = "", workspace_id: str = "", account_id: str = "",
+                          incognito: bool = False, expires_at=None, label: str = "",
+                          repository=None, auth=None, on_create=None) -> bool:
+    """Save a reusable scope. False means NOT saved, never permission to run."""
+    if lifetime not in ("chat", "workspace", "always") or (lifetime == "chat" and not session_id):
+        return False
+    try:
+        resource_ref = _exact_ref(action, digest)
+        scope = _exact_scope(owner, session_id, workspace_id, account_id, incognito, repository, auth)
+        if scope is None:
+            return False
+        repo, subject, workspace = scope
+        if lifetime == "workspace" and not workspace:
+            return False
+        expiry = _expiry_unix_ms(expires_at)
+        if expiry is not None and expiry <= int(time.time() * 1000):
+            return False
+        # Caller supplies only a redacted, server-generated scope description.
+        description = " ".join(label.split())[:160] if isinstance(label, str) else ""
+        import uuid
+        identifier = "binding-" + uuid.uuid4().hex
+        saved = repo.create_binding(
+            binding_id=identifier,
+            actor_subject_id=subject, subject_id=subject, binding_class="operation",
+            operation=_EXACT_OPERATION + action, capabilities=("execute",),
+            resource_ref=resource_ref, lifetime=lifetime, expires_unix_ms=expiry,
+            workspace_id=(workspace or None) if lifetime != "always" else None,
+            chat_id=session_id if lifetime == "chat" else None,
+            approval_details=(action, description or "Exact operation", digest[:12]),
+        )
+        if on_create is not None and saved.id == identifier:
+            # Only the caller that created this row may undo a failed engine reply.
+            on_create(lambda: repo.revoke_binding(identifier, actor_subject_id=subject))
+        return True
+    except _APPROVAL_ERRORS:
+        return False
+
+
+def match_exact_approval(*, owner: str, action: str, digest: str, session_id: str = "",
+                         workspace_id: str = "", account_id: str = "", incognito: bool = False,
+                         repository=None, auth=None) -> bool:
+    """Re-read live consent. Callers must still verify current tool and device access."""
+    try:
+        resource_ref = _exact_ref(action, digest)
+        scope = _exact_scope(owner, session_id, workspace_id, account_id, incognito, repository, auth)
+        if scope is None:
+            return False
+        repo, subject, workspace = scope
+        for binding in repo.list_bindings(subject_id=subject, binding_class="operation", resource_ref=resource_ref):
+            if (binding.operation != _EXACT_OPERATION + action
+                    or (binding.expires_unix_ms is not None and binding.expires_unix_ms <= int(time.time() * 1000))
+                    or binding.subject_kind != "user" or binding.location_id or binding.capabilities != ("execute",)):
+                continue
+            if binding.lifetime == "always" and not binding.chat_id and not binding.workspace_id:
+                return True
+            if (binding.workspace_id or "") != workspace:
+                continue
+            if binding.lifetime == "workspace" and workspace and not binding.chat_id:
+                return True
+            if binding.lifetime == "chat" and session_id and binding.chat_id == session_id:
+                return True
+        return False
+    except _APPROVAL_ERRORS:
+        return False
+
+
 def _path_within(root: str, target: str) -> bool:
     try:
         normalized_root = os.path.normcase(os.path.abspath(str(root)))
@@ -204,6 +333,8 @@ def _location_for_scope(
     target_path: str = "",
 ) -> Location | None:
     """Location for one approval, preferring the stable Workspace identity."""
+    if target_path:
+        target_path = os.path.realpath(target_path)
     identifier = str(workspace_id or "").strip()
     if identifier:
         identifier = repository.legacy_target("workspace", subject_id + ":" + identifier, fallback=identifier)
@@ -220,6 +351,8 @@ def _location_for_scope(
         if not location.enabled or location.availability != "available":
             return None
         if capability not in location.capabilities:
+            return None
+        if target_path and not _path_within(location.canonical_path, target_path):
             return None
         return location
     return location_for_path(repository, target_path, capability)
@@ -286,11 +419,22 @@ def record_operation_approval(
             workspace_id=stable_workspace,
             target_path=target_path,
         )
-        if location is None and capability != "execute":
+        # Shell consent is independent of file access only when bound to
+        # the complete execution tuple produced by shell_approval_binding.
+        if location is None and not (
+            permission_type == "native-shell-destructive" and isinstance(resource, str)
+            and re.fullmatch("[0-9a-f]{64}", resource)
+        ):
             return False
+        if pattern != "*" and capability in ("read", "write"):
+            if not os.path.isabs(pattern):
+                return False
+            pattern = os.path.realpath(pattern)
+            if not _path_within(location.canonical_path, pattern):
+                return False
         if stable_workspace:
             stable_workspace = repo.legacy_target("workspace", subject_id + ":" + stable_workspace, fallback=stable_workspace)
-        binding = repo.create_binding(
+        repo.create_binding(
             actor_subject_id=subject_id,
             binding_class="operation",
             subject_kind="user",
@@ -303,10 +447,10 @@ def record_operation_approval(
             capabilities=[capability],
             lifetime=lifetime,
             expires_unix_ms=_expiry_unix_ms(expires_at),
+            approval_details=(str(permission_type), str(pattern), str(resource or "")),
         )
-        repo.store_approval_details(binding.id, str(permission_type), str(pattern), str(resource or ""))
         return True
-    except (FilePolicyError, OSError, ValueError, OverflowError):
+    except _APPROVAL_ERRORS:
         return False
 
 
@@ -366,6 +510,8 @@ def match_operation_approval(
         stable_workspace = str(workspace_id or "").strip()
         if stable_workspace:
             stable_workspace = repo.legacy_target("workspace", subject_id + ":" + stable_workspace, fallback=stable_workspace)
+        if filepath:
+            filepath = os.path.realpath(filepath)
         if repo.approval_match(subject_id=subject_id, permission_type=str(permission_type), filepath=filepath,
             resource=resource, session_id=str(session_id or ""), workspace_id=stable_workspace):
             return True
@@ -393,5 +539,5 @@ def match_operation_approval(
             workspace_id=stable_workspace or None,
             chat_id=str(session_id or "").strip() or None,
         )
-    except (FilePolicyError, OSError, ValueError, OverflowError):
+    except _APPROVAL_ERRORS:
         return False

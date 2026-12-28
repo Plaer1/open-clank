@@ -334,14 +334,21 @@ export function mountCodeGraphWorkbench(options) {
   const pipelineReport=el('ol',{'aria-label':'Pipeline stages',role:'status',hidden:true});
   const rawPaths=el('section',{'aria-label':'Current file path matches'});
   const list=el('div',{class:'code-workbench-list',role:'listbox','aria-label':'Code resources','data-code-list':true});
-  const more=button('Load more',()=>run(null,{more:true}),{disabled:true});
+  const continuation=el('span',{'data-code-evidence-continuation':true,'aria-hidden':'true',style:'display:block;height:1px',hidden:true});
+  let sidebarPending=false,sidebarCursor=null,sidebarSequence=null;
+  const sidebarSeen=new Set();
+  const sidebarObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+    if(!entries.some(entry=>entry.isIntersecting)||sidebarPending||!current()||qualifiedImpact||!sidebarCursor||sidebarCursor!==data.next_cursor||!codeCanContinue(data,limits())||sidebarSeen.has(sidebarCursor)||!query)return;
+    sidebarObserver.disconnect();sidebarPending=true;sidebarSeen.add(sidebarCursor);
+    void Promise.resolve(run(null,{more:true})).finally(()=>{sidebarPending=false;if(current())show(data);});
+  },{rootMargin:'120px'}):null;
   const previousWindow=button('Previous resources',()=>{windowStart=Math.max(0,windowStart-limits().mounted);show(data);});
   const nextWindow=button('Next resources',()=>{if(windowStart+limits().mounted<(data.nodes.length||data.raw_file_matches?.length||0)){windowStart+=limits().mounted;show(data);}});
   const windowLabel=el('p',{'data-code-window':true});
   const explorer=el('aside',{class:'code-workbench-explorer','aria-label':'Code explorer'},
     el('h3',{text:'Explore'}),el('div',{class:'code-workbench-search'},searchMode,search,searchButton,pathPrefix,symbolKinds),semanticControls,
     ...(options.menuIntegrated?[]:[el('div',{class:'code-workbench-tabs',role:'group','aria-label':'Code scope'},overview,catalog,symbolTab,folderFacets)]),
-    ...Object.values(facets),pipeline,pipelineReport,rawPaths,list,el('div',{class:'code-workbench-tabs'},previousWindow,nextWindow),windowLabel,more);
+    ...Object.values(facets),pipeline,pipelineReport,rawPaths,list,el('div',{class:'code-workbench-tabs'},previousWindow,nextWindow),windowLabel,continuation);
   const viewport=el('div',{class:'code-workbench-viewport','data-code-viewport':true,tabindex:0,role:'region','aria-label':'Code graph. Arrow keys pan; plus and minus zoom.'});
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 1200 700');svg.setAttribute('aria-hidden','true');
   const defs=document.createElementNS(svg.namespaceURI,'defs'),marker=document.createElementNS(svg.namespaceURI,'marker');
@@ -791,7 +798,11 @@ export function mountCodeGraphWorkbench(options) {
     if(data.raw_windows?.length||data.source_window)detail.textContent=JSON.stringify({state:'explicit_noncanonical_window',source_window:data.source_window,windows:data.raw_windows},null,2);
     detail.dataset.receipt=JSON.stringify(data.receipt);
     counts.textContent+=` Filter options returned this page: ${data.facet_returned||0}; unique loaded: ${facetBuckets}; continuation limit ${limits().loadedFacetBuckets} buckets across axes (oversized pages rejected).${data.next_cursor&&facetLimit?' More options remain beyond this presentation limit.':data.next_cursor&&data.nodes.length>=limits().loaded?' Use Folders & filters for independent option pages.':''}`;
-    more.disabled=qualifiedImpact || !codeCanContinue(data,limits());
+    sidebarObserver?.disconnect();
+    if(sidebarSequence!==query){sidebarSequence=query;sidebarSeen.clear();}
+    sidebarCursor=data.next_cursor;
+    continuation.hidden=qualifiedImpact||!codeCanContinue(data,limits())||sidebarSeen.has(sidebarCursor);
+    if(!continuation.hidden&&!sidebarPending)sidebarObserver?.observe(continuation);
     for(const [key,control]of Object.entries(facets)){const value=control.value,rows=data.facets?.[key]||[];control.replaceChildren(el('option',{value:'',text:`All ${key}`}),...rows.map(row=>el('option',{value:row.value,text:`${row.value||'(root)'} · ${row.exactness==='exact'?row.count:'?'} ${row.unit}`})));if(value&&!rows.some(row=>row.value===value))control.append(el('option',{value,text:`${value} · outside result`}));control.value=value;}
     diagnostics.querySelector('pre').textContent=JSON.stringify({facets:data.facets,omissions:data.omissions,channels:data.channels,capabilities:data.capabilities},null,2);updateActions();
   }
@@ -828,7 +839,7 @@ export function mountCodeGraphWorkbench(options) {
     return controls.map(([id,label,menu,control])=>({id:'graph.evidence-'+id,label,menu,disabledReason:control.disabled||id==='focus'&&!selected?'Unavailable for the current evidence.':'',run:()=>control.click()}));
   }
   restoreTopology(workspace);install();paintIndex();if(workspace)startIndex();
-  function dispose(){if(disposed)return;disposed=true;comparisonOffer=null;pendingComparisonNavigation=null;fragmentSerial++;recordedFragment=null;indexSerial++;indexRelease?.();indexRelease=null;actionSerial++;preferenceSerial++;capabilitySerial++;resourceAborter.abort();semanticAborter?.abort();resetVectorIndex();aborter.abort();model?.dispose();pointers.clear();observer.disconnect();}
+  function dispose(){if(disposed)return;sidebarObserver?.disconnect();disposed=true;comparisonOffer=null;pendingComparisonNavigation=null;fragmentSerial++;recordedFragment=null;indexSerial++;indexRelease?.();indexRelease=null;actionSerial++;preferenceSerial++;capabilitySerial++;resourceAborter.abort();semanticAborter?.abort();resetVectorIndex();aborter.abort();model?.dispose();pointers.clear();observer.disconnect();}
   return {applyQualifiedImpact,inspectResource,configureSettings(){actionSerial++;resourceAborter.abort();resourceAborter=new AbortController();model.dispose();selected=null;query=null;windowStart=0;positions.clear();install();},run,selectWorkspace,isCurrent:current,isMounted:()=>!disposed&&element.isConnected,
     snapshot:()=>model.snapshot(),camera:()=>({...camera}),presentationStats:()=>({positionCount:positions.size}),menuCapture,menuIsCurrent,menuCommands,dispose};
 }

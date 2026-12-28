@@ -250,6 +250,7 @@ async def capture_guarded_o08_policy(
         barrier = getattr(state, "account_request_barrier", None)
         if mode == "agent" and permission_prefix and barrier and getattr(runtime, "managed_o08_intercepts", False):
             intercepts = NativeAgentIntercepts(state, auth, barrier, owner, account, chat, workspace or None, workspace_id,
+                                               private=bool(frozen["turnPolicy"].get("incognito")),
                                                background_route=background_route)
         if intercepts is None:
             supported = supported - NATIVE_AGENT_INTERCEPTS

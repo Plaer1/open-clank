@@ -6278,7 +6278,7 @@ async function initUnifiedIntegrations() {
           failed += Number(d.failed || 0);
         };
         if (vcfParts.length) await _postImport({ vcf: vcfParts.join('\n') });
-        if (csvParts.length) await _postImport({ csv: csvParts.join('\n') });
+        for (const csv of csvParts) await _postImport({ csv });
         if (!vcfParts.length && !csvParts.length) throw new Error('No contact data found');
         const msg = `Imported ${imported}/${total}` + (failed ? ` (${failed} failed)` : '');
         uiModule.showToast ? uiModule.showToast(msg) : null;
@@ -7818,6 +7818,10 @@ function cancelFileAccessRead() {
 function clearFileAccessAuthority() {
   _fileAccessState = null;
   el('permission-review-categories')?.replaceChildren();
+  el('permission-review-description')?.replaceChildren();
+  el('permission-review-result')?.replaceChildren();
+  el('permission-review-undo')?.remove();
+  el('permission-grant-filter')?.remove();
   const panel = fileAccessPanel();
   for (const id of fileAccessReadLists) el(id)?.replaceChildren();
   for (const card of panel?.querySelectorAll('.admin-card') || []) {
@@ -8352,7 +8356,26 @@ function renderOperationApprovals(state, usersById) {
   const list = el('odysseus-agent-grants');
   if (!list) return;
   const bindings = state.operation_approvals || [];
-  list.replaceChildren(...bindings.map(binding => {
+  const previous = el('permission-grant-filter');
+  const filter = document.createElement('select');
+  filter.id = 'permission-grant-filter';
+  filter.className = 'settings-select';
+  filter.setAttribute('aria-label', settingsText('Operation approvals'));
+  const groups = { all: 'All', active: 'Active', chat: 'Chat', workspace: 'Workspace', always: 'Account', device: 'Desktop permissions' };
+  const inGroup = (binding, group) => {
+    if (group === 'all') return true;
+    if (group === 'active') return fileBindingStatus(binding) === 'active';
+    if (group === 'device') return ['desktop_input', 'desktop_observe'].includes(binding.approval?.permission_type);
+    return binding.lifetime === group;
+  };
+  for (const [id, label] of Object.entries(groups)) {
+    const count = bindings.filter(item => inGroup(item, id)).length;
+    if (count) filter.add(new Option(`${settingsText(label)} (${count})`, id));
+  }
+  if (previous && [...filter.options].some(option => option.value === previous.value)) filter.value = previous.value;
+  previous?.remove();
+  if (filter.options.length > 1) list.before(filter);
+  const rows = bindings.map(binding => {
     const approval = binding.approval || {};
     const operation = approval.permission_type || binding.operation || 'Operation approval';
     const target = [approval.pattern, approval.resource].filter(Boolean).join(' · ');
@@ -8373,7 +8396,9 @@ function renderOperationApprovals(state, usersById) {
       row.append(operationExpiryControls(binding, endpoint));
     }
     return row;
-  }));
+  });
+  filter.onchange = () => list.replaceChildren(...rows.filter((_, i) => inGroup(bindings[i], filter.value)));
+  filter.onchange();
   if (!bindings.length) list.textContent = 'No saved operation approvals.';
 }
 
@@ -8472,7 +8497,34 @@ function initFileAccessControls() {
   bindReset('odysseus-permissions-reset-all', 'all_agent', () => ({}), 'All agent permissions');
 }
 
-function renderPermissionReview(settings, owner, epoch) {
+// Keep only the local policy reason, never command text, targets or chat contents.
+let lastPermissionReason = null;
+document.addEventListener('openclank:auth-context-changed', () => { lastPermissionReason = null; });
+document.addEventListener('openclank:permission-review-reason', ({detail}) => {
+  if (!detail?.accountId || detail.accountId !== fileAccessOwner()) return;
+  const reasons = {
+    'legacy-review': 'Existing permission behavior applies.',
+    'routine-review': 'Your Routine profile requires approval for this operation.',
+    'strict-review': 'Your Strict profile requires approval.',
+    'override-ask': 'Your review settings require approval.',
+    'override-scoped': 'No matching approval was found.',
+  };
+  const reason = Object.hasOwn(reasons, detail.code) ? reasons[detail.code] : 'This operation requires review.';
+  const categories = Array.isArray(detail.categories) ? detail.categories : [];
+  lastPermissionReason = { owner: detail.accountId, reason, categories };
+  renderLastPermissionReason();
+});
+
+function renderLastPermissionReason() {
+  const row = el('permission-last-reason');
+  if (!row || lastPermissionReason?.owner !== fileAccessOwner()) return;
+  const labels = lastPermissionReason.categories
+    .filter(key => Object.hasOwn(row.reviewCategories, key))
+    .map(key => settingsText(row.reviewCategories[key]));
+  row.textContent = [settingsText('Why was I asked?'), ...new Set(labels), settingsText(lastPermissionReason.reason)].join(' · ');
+}
+
+function renderPermissionReview(settings, owner, epoch, undoReview) {
   const profile = el('permission-review-profile'), recipe = el('permission-review-recipe');
   const fields = el('permission-review-categories'), status = el('permission-review-status');
   const description = el('permission-review-description'), save = el('permission-review-save');
@@ -8534,21 +8586,33 @@ function renderPermissionReview(settings, owner, epoch) {
     }
   };
   clearPreview();
-  const choices = { ask: 'Ask every time', deny: 'Block', allow: 'Allow when authorized' };
+  const choices = { allow: 'Allow when authorized', scoped: 'Ask until remembered', ask: 'Ask every time', deny: 'Block' };
+  const modeName = settings.legacy_mode === 'yolo' ? 'YOLO' : settingsText(settings.legacy_mode === 'auto' ? 'Auto' : 'Manual');
+  const savedName = settings.value.profile === 'legacy' ? modeName :
+    settingsText(settings.value.profile === 'routine' ? 'Routine' : 'Strict');
+  const role = {owner: 'Owner', admin: 'Administrator', member: 'Member'}[settings.role];
+  const origin = {saved: 'Saved choice', mode: 'Saved choice', inherited: 'Inherited default', legacy: 'Legacy settings preserved'}[settings.origin];
   const render = () => {
     profile.value = draft.profile;
     recipe.disabled = false;
-    const profileDescription = document.createElement('span');
-    profileDescription.textContent = {
-      legacy: `Current mode is ${settings.legacy_mode}. Routine permits authorized inspection and ordinary edits and asks about higher-impact operations.`,
+    const profileDescription = {
+      legacy: 'Routine permits authorized inspection and ordinary edits and asks about higher-impact operations.',
       routine: 'Allow authorized inspection and ordinary edits. Ask about higher-impact operations.',
-      strict: 'Require review for supported operations unless you set a routine exception.',
+      strict: 'Ask every time unless you set an exception.',
     }[draft.profile];
-    const adminNotice = document.createElement('span');
-    adminNotice.textContent = 'Admin authentication is unavailable in chat. Use a trusted local terminal or your operating system’s admin interface.';
-    description.replaceChildren(profileDescription, ' ', adminNotice);
+    const summary = document.createElement('strong');
+    summary.textContent = [settingsText(role), settingsText('Agent access') + ' ' + settingsText(settings.agent_enabled ? 'On' : 'Off'),
+      settingsText('Saved profile') + ' ' + savedName, settingsText(origin)].join(' · ');
+    const why = document.createElement('span');
+    why.id = 'permission-last-reason';
+    why.reviewCategories = settings.categories || {};
+    why.style.display = 'block';
+    description.replaceChildren(summary, document.createElement('br'),
+      draft.profile === 'legacy' && settings.value.profile !== 'legacy' ? modeName + ' · ' : '', settingsText(profileDescription),
+      document.createElement('br'), settingsText('Admin authorization reuse is unavailable. Authentication stays with your operating system.'), why);
+    renderLastPermissionReason();
     fields.replaceChildren();
-    routine.hidden = settings.value.profile !== 'legacy';
+    routine.hidden = settings.value.profile !== 'legacy' || draft.profile !== 'legacy';
     if (draft.profile === 'legacy') return;
     for (const [category, name] of Object.entries(settings.categories)) {
       const row = document.createElement('div');
@@ -8558,10 +8622,12 @@ function renderPermissionReview(settings, owner, epoch) {
       select.id = `permission-review-${category}`;
       select.className = 'settings-select';
       label.htmlFor = select.id;
-      label.textContent = name;
-      select.add(new Option('Use profile', ''));
+      label.textContent = settingsText(name);
+      select.add(new Option(settingsText('Use profile'), ''));
       for (const [value, text] of Object.entries(choices)) {
-        if (value !== 'allow' || settings.allow_categories.includes(category)) select.add(new Option(text, value));
+        if (value === 'allow' && !settings.allow_categories.includes(category)) continue;
+        if (value === 'scoped' && !settings.scoped_categories.includes(category)) continue;
+        select.add(new Option(settingsText(text), value));
       }
       select.value = draft.overrides[category] || '';
       select.onchange = () => {
@@ -8574,7 +8640,7 @@ function renderPermissionReview(settings, owner, epoch) {
       fields.append(row);
     }
   };
-  const commit = async value => {
+  const commit = async (value, undoing = false) => {
     if (save.disabled || !current()) return;
     clearPreview();
     const card = el('settings-permission-review');
@@ -8584,15 +8650,17 @@ function renderPermissionReview(settings, owner, epoch) {
       const response = await checkedFetch('/api/prefs/permission_review', {
         method: 'PUT', credentials: 'same-origin', signal: AbortSignal.timeout(12000),
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({value, expected_account_id: owner}),
+        body: JSON.stringify({value, expected_account_id: owner,
+          expected_review: {value: settings.value, origin: settings.origin, legacy_mode: settings.legacy_mode}}),
       });
       const result = await response.json();
       if (!current() || result.account_id !== owner) return;
-      renderPermissionReview({...settings, value: result.value}, owner, epoch);
+      renderPermissionReview({...settings, ...result}, owner, epoch,
+        undoing ? undefined : settings.origin === 'saved' ? settings.value : null);
       status.textContent = 'Review settings saved.';
       document.dispatchEvent(new Event('openclank:permission-review-changed'));
-    } catch {
-      if (current()) status.textContent = 'Could not save review settings.';
+    } catch (error) {
+      if (current()) status.textContent = error.message || 'Could not save review settings.';
     } finally {
       if (owner === fileAccessOwner() && epoch === _fileAccessEpoch) card.inert = false;
     }
@@ -8621,7 +8689,16 @@ function renderPermissionReview(settings, owner, epoch) {
     status.textContent = conflicts.length ? `Kept your choices for ${conflicts.join(', ')}. Review and save.` : 'Recipe preview. Review and save.';
   };
   save.onclick = () => void commit(selectedReview());
-  routine.onclick = () => void commit({version: draft.version, profile: 'routine', overrides: {}});
+  routine.onclick = () => void commit({...draft, profile: 'routine'});
+  el('permission-review-undo')?.remove();
+  if (undoReview !== undefined) {
+    const undo = document.createElement('button');
+    undo.type = 'button';
+    undo.id = 'permission-review-undo';
+    undo.textContent = settingsText('Undo');
+    undo.onclick = () => void commit(undoReview, true);
+    routine.after(undo);
+  }
   render();
 }
 

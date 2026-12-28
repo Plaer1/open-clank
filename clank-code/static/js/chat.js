@@ -711,8 +711,7 @@ import {
     const navToken = sessionModule.getSessionNavigationToken();
     const questionRevision = _questionRevisions.get(sessionId) || 0;
     _renderPlanDock(_readSessionState('plan', sessionId));
-    const permission = _readSessionState('permission', sessionId);
-    if (permission) chatRenderer.renderPermissionCard(permission, sessionId, { restored: true });
+    const permissionAtStart = JSON.stringify(_readSessionState('permission', sessionId));
     try {
       const response = await fetch(`${API_BASE}/api/session/${encodeURIComponent(sessionId)}/mimo-state?refresh=true`, {
         credentials: 'same-origin',
@@ -721,19 +720,21 @@ import {
       const state = response.ok ? await response.json() : null;
       if (seq !== _sessionStateRestoreSeq || _inputOwner !== owner || sessionModule.getCurrentSessionId() !== sessionId ||
           sessionModule.getSessionNavigationToken() !== navToken) return;
-      if (!permission && !_readSessionState('permission', sessionId) && owner) {
-        // Older versions stored a single card under the chat ID alone. Read it
-        // after the authenticated session owner check and restore single-use decisions.
-        const legacyKey = `openclank-agent-permission-${sessionId}`;
-        try {
-          const legacy = JSON.parse(sessionStorage.getItem(legacyKey) || 'null');
-          if (legacy?.request_id && (!legacy.session_id || legacy.session_id === sessionId)) {
-            const migrated = { ...legacy, choices: [{ id: 'once' }, { id: 'reject' }], once_or_reject: true };
-            _storeSessionState('permission', sessionId, migrated);
-            sessionStorage.removeItem(legacyKey);
-            chatRenderer.renderPermissionCard(migrated, sessionId, { restored: true, onceOrReject: true });
-          }
-        } catch (_) {}
+      if (owner && state && Object.hasOwn(state, 'pending_permission') &&
+          JSON.stringify(_readSessionState('permission', sessionId)) === permissionAtStart) {
+        const pending = state.pending_permission;
+        const previous = _readSessionState('permission', sessionId);
+        const live = pending?.request_id && pending.session_id === sessionId;
+        if (previous?.request_id && (!live || pending.request_id !== previous.request_id)) {
+          _closePermissionCard(sessionId, previous.request_id, 'This approval is no longer pending.');
+        }
+        if (live) {
+          _storeSessionState('permission', sessionId, {
+            ...pending, approval_run_id: pending.approval_run_id ||
+              (pending.request_id === previous?.request_id ? previous.approval_run_id : undefined),
+          });
+          chatRenderer.renderPermissionCard(pending, sessionId, { restored: true });
+        }
       }
       if (state?.plan_state) _setStoredPlan(state.plan_state, sessionId);
       // An older readback cannot erase a question received/resolved meanwhile.
@@ -1107,6 +1108,17 @@ import {
     window.addEventListener('online', reconcileQueue);
     window.addEventListener('pageshow', reconcileQueue);
     document.addEventListener('visibilitychange', reconcileQueue);
+    const refreshCurrentApproval = () => {
+      const sid = sessionModule.getCurrentSessionId();
+      if (sid && !document.hidden && _inputOwner) void restoreSessionState(sid);
+    };
+    window.addEventListener('online', refreshCurrentApproval);
+    window.addEventListener('pageshow', refreshCurrentApproval);
+    document.addEventListener('visibilitychange', refreshCurrentApproval);
+    const approvalBroadcast = typeof BroadcastChannel === 'function' ? new BroadcastChannel('openclank-approval-settled') : null;
+    if (approvalBroadcast) approvalBroadcast.onmessage = ({ data }) => {
+      if (data?.account === _inputOwner && data.sessionId === sessionModule.getCurrentSessionId()) refreshCurrentApproval();
+    };
     reconcileQueue();
     window.addEventListener('workspace-change', reloadComposerQueue);
     uiModule.el('incognito-toggle')?.addEventListener('change', reloadComposerQueue);
@@ -1115,6 +1127,9 @@ import {
     document.addEventListener('odysseus:interactive-resolved', (event) => {
       const detail = event.detail || {};
       if (!detail.sessionId || !['question','permission'].includes(detail.kind) || !detail.requestId) return;
+      if (detail.kind === 'permission' && detail.submitted && _inputOwner) {
+        approvalBroadcast?.postMessage({ account: _inputOwner, sessionId: detail.sessionId });
+      }
       const current = _readSessionState(detail.kind, detail.sessionId);
       if (!current || (current.request_id !== detail.requestId &&
           (detail.kind !== 'question' || current.native_request_id !== detail.requestId))) return;
@@ -6876,7 +6891,7 @@ export async function handleChatSubmit(e, replacement = null, uiExplanation = fa
   window.addEventListener('popstate', invalidateFileAdditions);
   window.addEventListener('pagehide', invalidateFileAdditions);
   uiModule.el('incognito-toggle')?.addEventListener('change', invalidateFileAdditions);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) invalidateFileAdditions(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) fileHandlerModule.abortActiveAdditions(); });
   const invalidateOutsideChat = event => {
     if (fileHandlerModule.isOtherApplet(event.detail?.modal?.querySelector('.oc-applet-frame') || event.target)) {
       invalidateFileAdditions();

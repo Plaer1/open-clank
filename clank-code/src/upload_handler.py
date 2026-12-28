@@ -306,9 +306,9 @@ class UploadHandler:
         try:
             import magic
             self.file_detector = magic.Magic(mime=True)
-        except Exception:
+        except Exception as exc:
             self.file_detector = None
-            logger.warning("python-magic not available, falling back to basic detection")
+            logger.info("Optional MIME detector unavailable (%s), using extension detection", type(exc).__name__)
 
         # In-memory index cache to avoid O(N) disk I/O on every request
         self._index_cache: Optional[Dict[str, Any]] = None
@@ -721,11 +721,13 @@ class UploadHandler:
         if self.file_detector:
             try:
                 file_obj.seek(0)
-                content_type = self.file_detector.from_buffer(file_obj.read(1024))
-                file_obj.seek(0)
+                try:
+                    content_type = self.file_detector.from_buffer(file_obj.read(1024))
+                finally:
+                    file_obj.seek(0)
             except Exception as e:
                 logger.warning(f"Failed to detect content type: {e}")
-        
+
         if not content_type or content_type == "application/octet-stream":
             _, ext = os.path.splitext(original_filename.lower())
             if ext:

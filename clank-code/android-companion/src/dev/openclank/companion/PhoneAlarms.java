@@ -1,6 +1,5 @@
 package dev.openclank.companion;
 
-import android.Manifest;
 import android.app.Activity;
 import android.app.AlarmManager;
 import android.app.NotificationChannel;
@@ -10,7 +9,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -45,15 +43,21 @@ public final class PhoneAlarms extends BroadcastReceiver {
         c.getSystemService(NotificationManager.class).createNotificationChannel(channel);
     }
 
+    static void openNotifications(Activity activity) {
+        try {
+            activity.startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, activity.getPackageName()));
+        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+            android.widget.Toast.makeText(activity, "Open Settings → Apps → Companion → Notifications.",
+                android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
     static void request(Activity a) {
         ensureChannel(a);
         NotificationManager notifications = a.getSystemService(NotificationManager.class);
-        if (Build.VERSION.SDK_INT >= 33 && a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-            a.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 704);
-        } else if (!notifications.areNotificationsEnabled()) {
-            a.startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, a.getPackageName()));
+        if (!notifications.areNotificationsEnabled()) {
+            openNotifications(a);
         } else if (notifications.getNotificationChannel(CHANNEL).getImportance() == NotificationManager.IMPORTANCE_NONE) {
             a.startActivity(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
                     .putExtra(Settings.EXTRA_APP_PACKAGE, a.getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL));

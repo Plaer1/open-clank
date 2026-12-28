@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.openclank.companion" android:versionCode="10" android:versionName="0.10">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.openclank.companion" android:versionCode="21" android:versionName="0.21">
     <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
@@ -14,10 +14,64 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
-    <queries><package android:name="com.android.virtualization.terminal"/><package android:name="com.termux"/></queries>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="android.permission.READ_SYSTEM_PREFERENCES"/>
+    <uses-permission android:name="android.permission.WRITE_SYSTEM_PREFERENCES"/>
+    <uses-permission android:name="android.permission.MANAGE_MEDIA"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+    <uses-permission android:name="android.permission.TURN_SCREEN_ON"/>
+    <uses-permission android:name="android.permission.NFC"/>
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
+    <uses-permission android:name="android.permission.MANAGE_ASSISTANT_AUDIO"/>
+    <uses-feature android:name="android.hardware.nfc" android:required="false"/>
+    <uses-feature android:name="android.hardware.wifi" android:required="false"/>
+    <queries><intent><action android:name="action.PREFERENCE_SERVICE"/></intent><package android:name="com.android.virtualization.terminal"/><package android:name="com.termux"/></queries>
     <application android:label="Open Clank Companion" android:icon="@drawable/icon"
         android:allowBackup="false" android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
+        <service android:name=".Assist" android:exported="true" android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter><action android:name="android.service.voice.VoiceInteractionService"/></intent-filter>
+            <meta-data android:name="android.voice_interaction" android:resource="@xml/assistant"/>
+        </service>
+        <service android:name=".AssistSessions" android:exported="true" android:permission="android.permission.BIND_VOICE_INTERACTION"/>
+        <service android:name=".AssistantSpeech" android:exported="true" android:permission="android.permission.BIND_SPEECH_RECOGNITION_SERVICE">
+            <intent-filter><action android:name="android.speech.RecognitionService"/></intent-filter>
+        </service>
+        <receiver android:name=".Admin" android:label="Companion · Lock screen" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/admin"/>
+            <intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED"/></intent-filter>
+        </receiver>
+        <service android:name=".Alerts" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
+        </service>
+        <activity android:name=".AlarmScreen" android:exported="false" android:showWhenLocked="true" android:excludeFromRecents="true"/>
+        <service android:name=".VrFocus" android:exported="true" android:permission="android.permission.BIND_VR_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.vr.VrListenerService"/></intent-filter>
+        </service>
+        <activity android:name=".InputCheck" android:exported="false"/>
+        <activity android:name=".PhoneTools" android:exported="false"/>
+        <activity android:name=".AssistantPanel" android:exported="true" android:label="Ask Clank">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="application/vnd.openclank.ask"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".ToolPanel" android:exported="false" android:supportsPictureInPicture="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"/>
         <service android:name=".AlarmPlayer" android:foregroundServiceType="mediaPlayback" android:exported="false"/>
         <receiver android:name=".PhoneAlarms" android:exported="false">
             <intent-filter>

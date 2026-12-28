@@ -8,6 +8,57 @@ from fastapi.testclient import TestClient
 import routes.prefs_routes as prefs_routes
 
 
+@pytest.mark.parametrize("role,marker,mode,origin,profile", [
+    ("owner", 1, None, "inherited", "routine"),
+    ("admin", 1, None, "inherited", "routine"),
+    ("admin", None, None, "legacy", "legacy"),
+    ("admin", True, None, "legacy", "legacy"),
+    ("admin", 1, "manual", "mode", "legacy"),
+    ("owner", None, "yolo", "mode", "legacy"),
+    ("member", 1, None, "legacy", "legacy"),
+])
+def test_review_origin_switch_and_undo(tmp_path, monkeypatch, role, marker, mode, origin, profile):
+    monkeypatch.setattr(prefs_routes, "PREFS_FILE", str(tmp_path / "prefs.json"))
+    monkeypatch.setattr(prefs_routes, "binder_owner", lambda _request: ("alice", "account-a"))
+    app = FastAPI()
+    app.state.auth_manager = SimpleNamespace(
+        users={"alice": {"review_preference_version": marker}},
+        login_theme_owner=lambda: "alice" if role == "owner" else None,
+        is_admin=lambda _: role == "admin",
+        get_privileges=lambda _: {"can_use_agent": role != "member"},
+        is_account_lifecycle_fenced=lambda _: False,
+    )
+    app.include_router(prefs_routes.setup_prefs_routes())
+    prior = {"permission_mode": mode} if mode else {}
+    prefs_routes._save_for_user_unlocked("alice", prior)
+    url = "/api/prefs/permission_review"
+    client = TestClient(app)
+    state = client.get(url).json()
+    assert state["role"] == role and state["agent_enabled"] is (role != "member")
+    assert state["origin"] == origin and state["value"]["profile"] == profile
+    assert "elevation" not in state["scoped_categories"]
+    assert "desktop_input" not in state["allow_categories"]
+
+    def change(expected, value):
+        return client.put(url, json={
+            "expected_account_id": "account-a", "value": value,
+            "expected_review": {key: expected[key] for key in ("origin", "value", "legacy_mode")},
+        })
+
+    custom = {"version": 1, "profile": "strict",
+              "overrides": {"file_edit": "allow", "git_remote": "scoped", "file_delete": "deny"}}
+    saved = change(state, custom).json()
+    assert saved["origin"] == "saved" and TestClient(app).get(url).json()["value"] == custom
+    assert change(state, None).status_code == 409
+    routine = change(saved, {**custom, "profile": "routine"}).json()
+    assert routine["value"]["overrides"] == custom["overrides"]
+    assert change(routine, custom).json()["value"] == custom
+    assert change(saved, None).json()["origin"] == origin
+    assert prefs_routes._load_for_user("alice") == prior
+    prefs_routes._save_for_user_unlocked("alice", {"permission_review": {"version": 0}})
+    assert client.get(url).status_code == 422
+
+
 def test_shell_review_preview_compares_saved_and_draft_without_running(tmp_path, monkeypatch):
     monkeypatch.setattr(prefs_routes, "PREFS_FILE", str(tmp_path / "prefs.json"))
     monkeypatch.setattr(prefs_routes, "binder_owner", lambda _request: ("alice", "account-a"))

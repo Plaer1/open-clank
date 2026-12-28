@@ -2235,3 +2235,30 @@ def test_import_receipt_finds_only_its_upload_and_preserves_per_file_problems(tm
     rejected = upload()["items"][0]
     assert rejected["error"]["code"] == "MEMORY_PROVIDER_QUOTA_EXHAUSTED"
     assert rejected["error"]["retryable"] is True
+
+
+@pytest.mark.parametrize("reason, expected", [
+    ("operation_unsupported", "does not advertise photo description support"),
+    ("selection_missing", "no available selected model route"),
+    ("route_unavailable", "no available selected model route"),
+])
+def test_photo_preflight_distinguishes_unsupported_from_unavailable(tmp_path, monkeypatch, reason, expected):
+    from uuid import uuid4
+    db = tmp_path / "fm.db"
+    _db(db)
+    monkeypatch.setattr("services.memory.import_batch.seal_job_manifest", lambda **_: {})
+    monkeypatch.setattr("src.auth_helpers.require_privilege", lambda *_: "alice")
+    monkeypatch.setattr(memory_routes, "get_current_user", lambda _: "alice")
+    monkeypatch.setattr("src.openclank.modality_facade.managed_route_preflight", lambda **_: {
+        "configured": False, "binding_revision": 1, "eligible_routes": [], "unconfigured_reason": reason,
+    })
+    router = memory_routes.setup_memory_routes(SimpleNamespace(), SimpleNamespace(),
+        memory_provider=SimpleNamespace(_fm_db_path=str(db), provider_id="fixture"))
+    submit = next(r.endpoint for r in router.routes if r.path == "/api/memory/import-batches" and "POST" in r.methods)
+    photo = BytesIO()
+    Image.new("RGB", (2, 2)).save(photo, format="PNG")
+    result = asyncio.run(submit(request=_import_request(), session=None, action_key=str(uuid4()),
+        files=[UploadFile(file=BytesIO(photo.getvalue()), filename="photo.png")]))
+    error = result["items"][0]["error"]
+    assert error["code"] == "MEMORY_PHOTO_ROUTE_UNCONFIGURED"
+    assert expected in error["message"]

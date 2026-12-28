@@ -785,7 +785,9 @@ export class Agent implements ACPAgent {
               return
             }
 
-            if (res.outcome.optionId !== "reject" && permission.permission == "edit") {
+            // Managed edit/write/apply_patch own the atomic commit. Echoing
+            // the diff here bypasses their fingerprint check and races the write.
+            if (!ManagedProvider.enabled() && res.outcome.optionId !== "reject" && permission.permission == "edit") {
               const metadata = permission.metadata || {}
               const filepath = typeof metadata["filepath"] === "string" ? metadata["filepath"] : ""
               const diff = typeof metadata["diff"] === "string" ? metadata["diff"] : ""

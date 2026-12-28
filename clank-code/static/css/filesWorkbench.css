@@ -160,3 +160,64 @@
 .files-shell.files-editor-navigation > .files-main { grid-column:1; }
 [data-editor-sidebar="files"] .files-sidebar { width:100%; height:100%; box-sizing:border-box; border:0; }
 [data-editor-sidebar="files"] .files-sidebar [hidden] { display:none !important; }
+
+/* Reflow by pane width: split panes and pickers can be narrower than the window. */
+.files-shell .files-main { container:files-main / inline-size; }
+.files-shell .files-browser-body,
+.files-shell .files-path,
+.files-shell .files-pane-status,
+.files-shell .files-operation-shelf { min-width:0; max-width:100%; box-sizing:border-box; }
+.files-shell .files-pane-status { overflow-wrap:anywhere; }
+.files-shell .files-toolbar > select { min-width:0; max-width:100%; }
+.files-shell .files-mode-grid,
+.files-shell .files-mode-gallery { grid-template-columns:repeat(auto-fill,minmax(min(var(--files-tile-width,110px),100%),1fr)); }
+.files-shell .files-columns-browser { width:100%; max-width:100%; }
+.files-shell .files-preview-head { min-width:0; overflow-wrap:anywhere; }
+.files-shell .files-preview-head > :first-child { min-width:0; }
+.files-shell .files-preview-transport { flex-wrap:wrap; max-width:100%; }
+.files-shell .files-preview-transport input { min-width:0; }
+.files-shell .files-phone-browser { flex:1 1 0; min-width:0; min-height:0; overflow:hidden; }
+.files-sidebar .oc-explorer-tree__continuation { min-height:1px; padding:4px 8px; font-size:11px; opacity:.6; }
+.files-sidebar .files-tree-group .files-tree-group .files-tree-group .files-tree-group .files-tree-group { margin-inline-start:0; padding-inline-start:0; border-inline-start:0; }
+.files-action-menu { box-sizing:border-box; max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px); overflow:auto; }
+.files-action-menu-item { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+
+@container files-main (max-width:600px) {
+  .files-shell .files-details-grid { min-width:0; }
+  .files-shell .files-mode-list .files-entry,
+  .files-shell .files-mode-details .files-entry,
+  .files-shell .files-sort-header { grid-template-columns:var(--files-preview-size,28px) minmax(0,1fr) 64px; gap:6px; }
+  .files-shell .files-entry-kind,
+  .files-shell .files-entry-modified,
+  .files-shell .files-sort-column:nth-child(3),
+  .files-shell .files-sort-column:nth-child(5) { display:none; }
+  .files-shell .files-mode-details .files-entry-frame { padding-inline-end:30px; }
+  .files-shell .files-path { flex-shrink:0; white-space:normal; overflow-wrap:anywhere; padding:4px 8px; max-height:5em; overflow-y:auto; }
+  .files-shell .files-breadcrumb { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:middle; }
+  .files-shell .files-search-group { flex-basis:100%; }
+  .files-shell .files-toolbar-button > span:not(.files-button-glyph) { display:none; }
+  .files-shell .files-toolbar-button { max-width:100%; }
+  .files-shell .files-phone-browser .files-toolbar-button { white-space:normal; overflow-wrap:anywhere; }
+  .files-shell .files-phone-browser .files-toolbar-button > span:not(.files-button-glyph) { display:inline; }
+  .files-shell .files-operation-shelf > button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+  .files-shell .files-toolbar-spacer { display:none; }
+  .files-shell .files-preview { margin-inline:4px; }
+}
+
+@container files-main (max-width:360px) {
+  .files-shell .files-mode-list .files-entry,
+  .files-shell .files-mode-details .files-entry,
+  .files-shell .files-sort-header { grid-template-columns:var(--files-preview-size,28px) minmax(0,1fr); }
+  .files-shell .files-entry-size,
+  .files-shell .files-sort-column:nth-child(4) { display:none; }
+}
+
+@container files-main (max-width:600px) {
+  .files-shell .files-columns-browser { flex-direction:column; overflow:visible; }
+  .files-shell .files-column { flex:1 0 auto; max-width:100%; box-sizing:border-box; }
+  .files-shell .files-column:not(:last-child) .files-column-list { max-height:9rem; }
+  .files-shell .files-column-list { max-height:55dvh; }
+  .files-shell .files-size-label { max-width:100%; white-space:normal; flex-wrap:wrap; }
+  .files-shell .files-size-select { min-width:0; max-width:100%; }
+  .files-shell .files-toolbar > button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+}

@@ -100,7 +100,7 @@ export function createO08ToolBridge(input: {
     let stage = "authorizing the call"
     try {
       const admission = await input.callback.o08(input.ingressID, input.ingressHash, "admit",
-        { ...call, kind, argumentsSHA256, ...(kind === "host_tool" && (name === "control_desktop" || name === "inspect_desktop") && { arguments: argumentsJSON }), ...(intercepted && { messageID: assistantMessageID }) }, abort)
+      { ...call, kind, argumentsSHA256, ...(kind === "host_tool" && (name === "control_desktop" || name === "inspect_desktop" || name === "capture_desktop") && { arguments: argumentsJSON }), ...(intercepted && { messageID: assistantMessageID }) }, abort)
       if (admission.allowed !== true || typeof admission.receiptID !== "string" || !/^[0-9a-f]{32}$/.test(admission.receiptID)) {
         throw new Error("Native Chat tool was denied")
       }

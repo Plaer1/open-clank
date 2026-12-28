@@ -1,3 +1,4 @@
+import { orderJournalRows, insertJournalRow } from './journalTreeOrder.js';
 import { createOrbImageDrop } from './orbImageDrop.js';
 import { hostRasterMime, hostRasterTrail, hostRasterFingerprint, writeHostRaster } from '../editor/hostRasterOriginal.js';
 import { CANVAS_MAX_IMPORT_BYTES, readBoundedImportBlob } from '../editor/clipboard-and-drop.js';
@@ -100,7 +101,7 @@ import { createDisposer } from './disposer.js';
 import { isOfficialDocument } from './graphModel.js';
 import { openResourceHistory } from '../historyView.js';
 import { visibleWindowBounds } from '../windowResize.js';
-import { createImageSessionRegistry, saveDistinctImageSessions, admitRecoveredBlank } from '../editor/imageSession.js';
+import { createImageSessionRegistry, saveDistinctImageSessions, admitRecoveredBlank, hasBlankIdentity } from '../editor/imageSession.js';
 
 // Existing dismissal/keyboard ownership stays in overlays; only presentation
 // is clamped to the owning applet when its local action menu opens.
@@ -393,7 +394,7 @@ export function createNotesFeature({
   activateNotes, renderTimeline, openEventEditor, renderBaseEditor = null, baseAdapter = null, loadBaseAdapter = null, resourceBufferRegistry = null, saveResource = null, uploadAttachment = null, commitAttachment = null, abortAttachment = null,
   makeEditableWikiCopy = null, canCopyWikiArticle = null, getContext = null, getDocumentContexts = null, registerGlobalOpener = true,
   presentationId = 'notes', getSharedDocumentState = null, onSourceChanged = null, onSaveStateChanged = null, afterRender:onRendered = null, wikiCommands = null, closeWikiTab = null, toggleParentSidebar = null, manualFooter = null,
-  loadJournalPage = null, loadJournalDocument = null, loadDocumentIndex = () => loadDocuments(false),
+  loadJournalPage = null, loadJournalDocument = null, onJournalCreated = () => {}, loadDocumentIndex = () => loadDocuments(false),
   createWikiArticle = null, importWikiMemes = null, exportWikiMemes = null, onEditorTabActive = null, editorModePanel = null,
 }) {
   let persistTimer = null;
@@ -447,7 +448,7 @@ export function createNotesFeature({
 
   const { renderMediaLeaf, renderDeliverableLeaf } = createNotesMedia({
     h, state, context, currentScope, bufferScope, activeLeaf, pickerScope, capturePickerOrigin, pickerOriginCurrent, registerReadingContextMenu,
-    recoverBlankLeaf, imageRecoveryInScope, commandButton, openSavedImage:(options) => resourceOpener(options), showImageMountRecovery,
+    restoreEmptyCanvas, recoverBlankLeaf, imageRecoveryInScope, commandButton, openSavedImage:(options) => resourceOpener(options), showImageMountRecovery,
     closeImage:leaf=>requestCloseLeaves([leaf]),
     saveImageToChosenHost, chooseWritableHostFolder, sendImageRegionFeedback, disposeRawEditor, sourceEditBuffer, sourceValue, bindDeliverableContext,
     applyDocumentTransaction, updateSourceLeaf, updateLeafStatus, persist, render,
@@ -463,7 +464,7 @@ export function createNotesFeature({
     const binder = workspace?.left.binderContext;
     return journalDocuments && binder && journalDocuments.get(binder, {
       hidden:workspace.left.showDotFolders,
-      sort:workspace.left.sort,
+      sort:workspace.left.sort === 'modified' ? 'modified' : 'name',
     });
   }
 
@@ -746,7 +747,13 @@ export function createNotesFeature({
     if (!workspace) return false;
     const active = activeLeaf(workspace);
     const group = groupForLeaf(workspace, workspace.activeLeafId);
-    const image = [active, ...(group?.tabs || []), ...workspaceLeaves(workspace)].find(leaf => leaf?.view === 'image');
+    // Recovery placeholders and read-only image previews are not running image
+    // editors. Keep those tabs, but let Images start a usable blank workspace.
+    // A live session is registered before mounting, so repeated launch clicks
+    // still focus the same editor while its assets are loading.
+    const owner = context(), scope = currentScope(owner);
+    const image = [active, ...(group?.tabs || []), ...workspaceLeaves(workspace)].find(leaf =>
+      leaf?.view === 'image' && leaf.image?.viewId && owner.noteImages?.get(leaf.docId)?.scope === scope);
     if (!image) return false;
     setActive(groupForLeaf(workspace, image.id).id, image.id);
     return true;
@@ -893,6 +900,23 @@ export function createNotesFeature({
     const local=bufferScope(owner);
     return !!local && !!recovery?.scope && recovery.scope.accountId===local.accountId &&
       recovery.scope.workspaceId===local.workspace && document.body.dataset.accountId===local.accountId;
+  }
+
+  function restoreEmptyCanvas(owner, leaf) {
+    const saved = leaf.image?.recovery, scope = currentScope(owner);
+    if (!scope || !leaf.image?.viewId || !imageRecoveryInScope(saved, owner) ||
+        !hasBlankIdentity(saved) || saved.sessionId !== leaf.image.sessionId ||
+        leaf.docId !== 'image-session:' + saved.sessionId) return;
+    for (const entries of retiredImages.values()) {
+      if (entries.has(leaf.docId)) return;
+    }
+    owner.noteImageRegistry ||= createImageSessionRegistry();
+    owner.noteImages ||= new Map();
+    const session = owner.noteImageRegistry.restore(saved);
+    const image = {session, scope, views:new Map(), readyViews:new Map(), blank:true,
+      draftName:'Untitled image', presetSize:null, restoreDraft:false};
+    owner.noteImages.set(leaf.docId, image);
+    return image;
   }
 
   async function recoverBlankLeaf(owner,leaf,cache) {
@@ -1101,6 +1125,7 @@ export function createNotesFeature({
     for (const timer of state.saveTimers?.values?.() || []) clearTimeout(timer);
     for (const leafId of [...(current.noteLeafViews?.keys() || [])]) disposeLeaf(leafId);
     current.noteKeyHandler && current.window?.root?.removeEventListener('keydown', current.noteKeyHandler);
+    current.noteJournalPagingObserver?.disconnect(); current.noteJournalPagingObserver = null;
     current.noteShellScope?.dispose(); current.noteShellScope = null;
     current.noteDrawerRelease?.();
     current.noteKeyHandler = null;
@@ -2539,7 +2564,8 @@ export function createNotesFeature({
     for (const leafId of [...(current?.noteLeafViews?.keys() || [])]) disposeLeaf(leafId);
     if (current?.noteKeyHandler) current.window.root.removeEventListener('keydown', current.noteKeyHandler);
     if (current) {
-      current.noteShellScope?.dispose(); current.noteShellScope = null;
+      current.noteJournalPagingObserver?.disconnect(); current.noteJournalPagingObserver = null;
+    current.noteShellScope?.dispose(); current.noteShellScope = null;
       current.noteDrawer = null;
       current.noteDrawerRelease?.(); current.noteDrawerRelease = null;
       current.noteResourceRequestController?.abort?.(); current.noteResourceRequestController = null;
@@ -2816,10 +2842,15 @@ export function createNotesFeature({
   }
 
   async function createDatabaseNote(name, content = '', properties = {}) {
+    const owner = context(), scope = currentScope(owner), binder = owner?.noteWorkspace?.left.binderContext;
+    const stillCurrent = () => context() === owner && currentScope(owner) === scope && owner?.noteWorkspace?.left.binderContext === binder;
     const relations = databaseRelations(content, state.docs, { name });
     const result = await api('/documents', { method:'POST', body:JSON.stringify({ name, kind:'note', content, properties, relations }) });
+    if (!stillCurrent()) return result.doc;
+    onJournalCreated();
+    invalidateJournalDocuments();
     await loadDocuments(false);
-    open(result.doc.id, { intent:'newTab' });
+    if (stillCurrent()) open(result.doc.id, { intent:'newTab' });
     return result.doc;
   }
 
@@ -3248,15 +3279,20 @@ export function createNotesFeature({
       });
       return;
     }
+    const capturedCurrent = context(), capturedScope = currentScope(), binder = workspace.left.binderContext;
+    const stillCurrent = () => isContextCurrent() && context() === capturedCurrent && currentScope() === capturedScope
+      && capturedCurrent?.noteWorkspace === workspace && workspace.left.binderContext === binder;
     showForm(editorNewPageLabel(workspace, folder), [['name', 'Name', initial || 'Untitled'], ['content', 'Starting text', '', 'textarea']], async ({ name, content }) => {
-      if (!isContextCurrent()) throw new Error('The captured Editor target changed. Reopen New.');
-      const binder = workspace.left.binderContext;
+      if (!stillCurrent()) throw new Error('The captured Editor target changed. Reopen New.');
       const prefix = binder?.descriptor.source.root.join('/') || '';
       const target = prefix && !name.startsWith(prefix+'/') ? prefix+'/'+name : name;
       if (binder?.descriptor.source.corpus === 'wiki') {
         const result = await api('/documents', {method:'POST',body:JSON.stringify({name:target,corpus:'wiki',kind:'wiki',content})});
+        if (!stillCurrent()) return;
+        onJournalCreated();
+        invalidateJournalDocuments();
         await loadDocuments(false);
-        open(result.doc.id,{intent:'newTab'});
+        if (stillCurrent()) open(result.doc.id,{intent:'newTab'});
       } else await createDatabaseNote(target,content);
     });
   }
@@ -4084,6 +4120,15 @@ export function createNotesFeature({
 
   function fileTree(docs, workspace, basePath = [], folders = null) {
     const current = context();
+    const treeScope = currentScope(current);
+    const orderKey = 'openclank-journal-order:' + JSON.stringify([state.accountId, state.workspace,
+      workspace.left.binderContext?.descriptor.source.workspaceId || state.workspace,
+      workspace.left.binderContext?.descriptor.source.corpus || (presentationId === 'wiki' ? 'wiki' : 'notes')]);
+    let savedOrder = {};
+    try { savedOrder = JSON.parse(localStorage.getItem(orderKey) || '{}'); } catch {}
+    if (!savedOrder || typeof savedOrder !== 'object' || Array.isArray(savedOrder)) savedOrder = {};
+    const parentOf = doc => doc.name.split('/').slice(0, -1).join('/');
+    const idsFor = path => Array.isArray(savedOrder[path]) ? savedOrder[path].filter(id => typeof id === 'string') : [];
     // Reuse the immutable tree between shell renders when the document set
     // and navigation state are unchanged.  Shell refreshes otherwise rebuild
     // thousands of rows even though every row's source and handlers remain
@@ -4092,7 +4137,7 @@ export function createNotesFeature({
     const cacheKey = JSON.stringify([
       currentScope(current), basePath, folders?.key, folders?.paths,
       docs.map((doc) => [doc.id, doc.name, doc.head, doc.updatedAt ?? doc.ts]),
-      workspace.left.sort, workspace.left.showDotFolders, workspace.left.expanded,
+      workspace.left.sort, savedOrder, workspace.left.showDotFolders, workspace.left.expanded,
       workspace.left.selected, workspace.settings?.showTutorialFolder, activeLeaf(workspace)?.docId || null,
     ]);
     if (current?.noteFileTreeCache?.key === cacheKey) return current.noteFileTreeCache.tree;
@@ -4116,9 +4161,41 @@ export function createNotesFeature({
     const expanded = new Set(workspace.left.expanded);
     const selectedIds = new Set(workspace.left.selected);
     const modifiedAt = doc => doc.updatedAt ?? (Date.parse(doc.ts) / 1000 || 0);
-    const sorted = (values) => [...values].sort((a, b) => workspace.left.sort === 'modified'
+    const sorted = values => workspace.left.sort === 'manual' ? orderJournalRows(values, idsFor(values[0] ? parentOf(values[0]) : '')) : [...values].sort((a, b) => workspace.left.sort === 'modified'
       ? modifiedAt(b) - modifiedAt(a) || a.name.localeCompare(b.name)
       : a.name.localeCompare(b.name));
+    const reorder = async (sourceId, targetId, after) => {
+      if (context() !== current || current.noteWorkspace !== workspace || currentScope(current) !== treeScope) throw new Error('This Journal changed. Try again.');
+      const source = journalRow(sourceId, workspace), target = journalRow(targetId, workspace);
+      if (!source || !target || !canManageCopalDocument(source) || !canManageCopalDocument(target) || source.id === target.id) return;
+      if ((source.kind === 'wiki') !== (target.kind === 'wiki')) throw new Error('Move pages within the same Journal corpus.');
+      const path = parentOf(target);
+      const siblings = sorted(docs.filter(doc => parentOf(doc) === path));
+      const ids = [...new Set([...siblings.map(doc => doc.id), ...idsFor(path)])];
+      const next = insertJournalRow(ids, source.id, target.id, after);
+      if (!next) return;
+      if (parentOf(source) !== path) {
+        const name = [path, source.name.split('/').pop()].filter(Boolean).join('/');
+        await renameNote(source, name);
+        if (context() !== current || current.noteWorkspace !== workspace || currentScope(current) !== treeScope) return;
+      }
+      const order = {...savedOrder, [path]:next};
+      localStorage.setItem(orderKey, JSON.stringify(order));
+      savedOrder = order;
+      workspace.left.sort = 'manual';
+      for (const owner of documentContexts()) owner.noteShellCache = null;
+      persist(true); render();
+      requestAnimationFrame(() => {
+        if (context() === current && current.noteWorkspace === workspace && currentScope(current) === treeScope) {
+          current.window.body.querySelector(`[data-document-id="${CSS.escape(source.id)}"]`)?.focus({preventScroll:true});
+        }
+      });
+    };
+    const reorderNeighbor = async (doc, offset) => {
+      const siblings = sorted(docs.filter(item => parentOf(item) === parentOf(doc)));
+      const target = siblings[siblings.findIndex(item => item.id === doc.id) + offset];
+      if (target) await reorder(doc.id, target.id, offset > 0);
+    };
     const draw = (node, parent, path = []) => {
       for (const [name, folder] of [...node.folders].sort(([a], [b]) => a.localeCompare(b))) {
         const full = [...path, name].join('/'); let isOpen = expanded.has(full);
@@ -4152,8 +4229,11 @@ export function createNotesFeature({
           event.preventDefault(); event.stopPropagation();
           const id = event.dataTransfer.getData('text/x-copal-document');
           const doc = journalRow(id, workspace);
-          if (doc && !officialBranch) {
-            try { await renameNote(doc, `${full}/${doc.name.split('/').pop()}`); }
+          if (doc && canManageCopalDocument(doc) && !officialBranch && context() === current && current.noteWorkspace === workspace && parentOf(doc) !== full) {
+            try {
+              if (folders && (doc.kind === 'wiki' ? 'wiki' : 'notes') !== workspace.left.binderContext?.descriptor.source.corpus) throw new Error('Move pages within the same Journal corpus.');
+              await renameNote(doc, `${full}/${doc.name.split('/').pop()}`);
+            }
             catch (error) { context().window.setStatus(error.message, true); }
           }
         });
@@ -4255,7 +4335,32 @@ export function createNotesFeature({
           workspace.left.selected = []; open(doc.id);
         } },
           fileGlyph(doc), h('span', { text:displayName(doc) }), ...(doc.readOnly ? [h('small', { class:'copal-readonly-badge', text:'RO', title:'Read only', 'aria-label':'Read only' })] : []));
-        if (canManageCopalDocument(doc)) openButton.addEventListener('dragstart', (event) => event.dataTransfer.setData('text/x-copal-document', doc.id));
+        if (canManageCopalDocument(doc)) {
+          openButton.addEventListener('dragstart', (event) => {
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/x-copal-document', doc.id);
+          });
+          const clearInsertion = () => { row.style.boxShadow = ''; delete row.dataset.journalInsertion; };
+          row.addEventListener('dragover', event => {
+            if (!event.dataTransfer.types.includes('text/x-copal-document')) return;
+            event.preventDefault(); event.stopPropagation();
+            const after = event.clientY >= row.getBoundingClientRect().top + row.getBoundingClientRect().height / 2;
+            row.dataset.journalInsertion = after ? 'after' : 'before';
+            row.style.boxShadow = `inset 0 ${after ? '-2' : '2'}px var(--accent, currentColor)`;
+            event.dataTransfer.dropEffect = 'move';
+          });
+          row.addEventListener('dragleave', clearInsertion);
+          row.addEventListener('dragend', clearInsertion);
+          row.addEventListener('drop', async event => {
+            const id = event.dataTransfer.getData('text/x-copal-document');
+            if (!id) return;
+            event.preventDefault(); event.stopPropagation();
+            const after = row.dataset.journalInsertion === 'after';
+            clearInsertion();
+            try { await reorder(id, doc.id, after); }
+            catch (error) { context()?.window.setStatus(error.message, true); }
+          });
+        }
         const menuItems=h('div',{class:'copal-popover-menu'});
         const menu = wirePopover(h('details', { class:'copal-file-menu' }, h('summary', { title:`Actions for ${doc.name}`, 'aria-label':`Actions for ${doc.name}`, text:'⋯' }),
           menuItems));
@@ -4278,6 +4383,8 @@ export function createNotesFeature({
               { id:'copal-document-reveal', label:'Reveal path' },
               ...(!captured.managed || captured.kind === 'timeline' ? [] : [
                 { id:'copal-document-rename', label:'Rename or move' },
+                { id:'copal-document-up', label:'Move up (manual order)', disabled:sorted(node.docs)[0]?.id === doc.id },
+                { id:'copal-document-down', label:'Move down (manual order)', disabled:sorted(node.docs).at(-1)?.id === doc.id },
                 { id:'copal-document-trash', label:'Trash' },
               ]),
             ];
@@ -4306,6 +4413,10 @@ export function createNotesFeature({
             if (command === 'copal-document-split-right') { open(target.id, { intent:'splitRight' }); return true; }
             if (command === 'copal-document-split-below') { open(target.id, { intent:'splitBelow' }); return true; }
             if (command === 'copal-document-reveal') { revealInExplorer(target, workspace); persist(true); render(); return true; }
+            if ((command === 'copal-document-up' || command === 'copal-document-down') && captured.managed) {
+              await reorderNeighbor(target, command === 'copal-document-up' ? -1 : 1);
+              return true;
+            }
             if (command === 'copal-document-rename' && captured.managed && captured.kind !== 'timeline') {
               showForm(`Rename ${target.name}`, [['name', 'Path', target.name]], async ({ name }) => {
                 const liveContext = context();
@@ -4332,7 +4443,7 @@ export function createNotesFeature({
           if(!menu.open)return;
           const request={adapterContext:resourceAdapter.capture()};
           menuItems.replaceChildren(...resourceAdapter.commands(request).map(command=>commandButton(command.label,()=>{
-            menu.open=false;void resourceAdapter.execute(command.id,request);
+            menu.open=false;void resourceAdapter.execute(command.id,request).catch(error => context()?.window.setStatus(error.message,true));
           },{disabled:command.disabled===true})));
         });
         row.append(openButton, menu); parent.append(row);
@@ -5024,6 +5135,9 @@ export function createNotesFeature({
   }
 
   function leftSidebar(workspace) {
+    const current = context();
+    current.noteJournalPagingObserver?.disconnect();
+    current.noteJournalPagingObserver = null;
     const binding=explorerBinding(workspace);
     const folderMode=binding==='folder';
     const aside = h('aside', { id:`copal-${presentationId}-left-sidebar`, class:'copal-notes-explorer', 'aria-label':binding === 'binder' && workspace.left.tab === 'files' ? 'Journal explorer' : 'Explorer', 'data-journal-explorer':binding === 'binder' && workspace.left.tab === 'files' ? 'true' : false });
@@ -5145,6 +5259,7 @@ export function createNotesFeature({
       };
       if (localBinding) {
         explorerOverflowItems.append(
+          explorerMenuItem('Manual order', () => { workspace.left.sort = 'manual'; persist(true); render(); }, { role:'menuitemradio', 'aria-checked':String(workspace.left.sort === 'manual') }),
           explorerMenuItem('Sort by name', () => { workspace.left.sort = 'name'; persist(true); render(); }, { role:'menuitemradio', 'aria-checked':String(workspace.left.sort === 'name') }),
           explorerMenuItem('Sort by modified', () => { workspace.left.sort = 'modified'; persist(true); render(); }, { role:'menuitemradio', 'aria-checked':String(workspace.left.sort === 'modified') }),
           explorerMenuItem('Open Timeline', () => open(TIMELINE_DOCUMENT.id)),
@@ -5171,12 +5286,23 @@ export function createNotesFeature({
         if (!page?.loading || scopedDocs.length) listingSection.append(fileTree(scopedDocs,workspace,localPath,folders));
         if (page?.loading) listingSection.append(h('p', {role:'status', text:'Loading Journal pages…'}));
         if (page?.error) listingSection.append(h('p', {role:'alert', text:page.error.message || 'Journal pages are unavailable.'}));
-        if (page?.error || page?.cursor) {
-          const more = commandButton(page.error ? 'Retry' : 'Load more', () => {
-            void page.more();
-            render();
-          }, {disabled:page.loading});
-          listingSection.append(more);
+        current.noteJournalPagingObserver?.disconnect();
+        current.noteJournalPagingObserver = null;
+        if (page?.error) {
+          listingSection.append(commandButton('Retry', () => { void page.more(); render(); }, {disabled:page.loading}));
+        } else if (page?.cursor && !page.loading) {
+          const sentinel = h('div', {'aria-hidden':'true', style:'height:1px', 'data-journal-continuation':'true'});
+          listingSection.append(sentinel);
+          requestAnimationFrame(() => {
+            if (!sentinel.isConnected || context() !== current || current.noteWorkspace !== workspace) return;
+            const observer = new IntersectionObserver(entries => {
+              if (!entries.some(entry => entry.isIntersecting)) return;
+              observer.disconnect();
+              if (sentinel.isConnected && context() === current && current.noteWorkspace === workspace) { void page.more(); }
+            }, {rootMargin:'160px'});
+            current.noteJournalPagingObserver = observer;
+            observer.observe(sentinel);
+          });
         }
         body.append(listingSection);
       } else body.append(editorFilesExplorer(workspace));
@@ -5895,8 +6021,9 @@ export function createNotesFeature({
     const leaf=activeLeaf(workspace);
     const imageEntry = current.noteImages?.get(leaf?.docId);
     const runtime = imageEntry?.views?.get(leaf?.image?.viewId)?.runtime;
+    current.window.root?.classList.toggle('orb-photo-active', Boolean(runtime?.isPhotoCraft));
     current.noteWorkbenchMenu?.setContextualMenus?.(leaf?.view === 'files' ? 'files'
-      : imageEntry && !runtime?.isPhotoCraft ? 'image' : 'document');
+      : runtime?.isPhotoCraft ? 'photocraft' : imageEntry ? 'image' : 'document');
     for (const image of current.noteImages?.values() || []) {
       for (const view of image.views.values()) view.runtime?.setFocused(view.leafId === leaf?.id);
     }

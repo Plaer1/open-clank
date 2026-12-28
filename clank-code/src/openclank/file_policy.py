@@ -2781,6 +2781,23 @@ class FilePolicyRepository(CanonicalCompatibility):
             chat_id=chat_id, operation_id=operation_id, request_digest=request_digest,
             binding_id=binding_id, expected_generation=expected_generation)
 
+    @staticmethod
+    def erase_chat_approvals(connection: sqlite3.Connection, *, subject_id: str, chat_id: str) -> int:
+        """Use the chat deletion transaction. Erase disabled grants too so they cannot be restored."""
+        if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='file_policy_bindings'").fetchone():
+            return 0
+        count = connection.execute(
+            """DELETE FROM file_policy_bindings WHERE subject_id=? AND subject_kind='user'
+               AND binding_class='operation' AND chat_id=?""", (subject_id, chat_id),
+        ).rowcount
+        if count:
+            FilePolicyRepository._audit(
+                connection, generation=FilePolicyRepository._bump(connection), event="reset",
+                actor_subject_id=subject_id, target_type="approvals", target_id=chat_id,
+                reason_code="chat_deleted", details={"count": count},
+            )
+        return count
+
     def create_binding(
         self,
         *,
@@ -2799,6 +2816,7 @@ class FilePolicyRepository(CanonicalCompatibility):
         binding_id: str | None = None,
         migration_source: str | None = None,
         migration_key: str | None = None,
+        approval_details: tuple[str, str, str] | None = None,
     ) -> PolicyBinding:
         actor = str(actor_subject_id or "").strip()
         subject = str(subject_id or "").strip()
@@ -2809,6 +2827,8 @@ class FilePolicyRepository(CanonicalCompatibility):
             raise FilePolicyError("actor and subject are required", code="subject_required")
         if binding_class not in BINDING_CLASSES:
             raise FilePolicyError("unsupported binding class", code="invalid_binding_class")
+        if approval_details is not None and binding_class != "operation":
+            raise FilePolicyError("approval details require an operation", code="invalid_binding_class")
         if subject_kind not in SUBJECT_KINDS:
             raise FilePolicyError("unsupported subject kind", code="invalid_subject_kind")
         if lifetime not in LIFETIMES:
@@ -2856,7 +2876,29 @@ class FilePolicyRepository(CanonicalCompatibility):
                 if location_id and workspace["location_id"] != str(location_id):
                     connection.rollback()
                     raise FilePolicyError("workspace does not belong to location", code="workspace_location_mismatch")
-            generation = self._bump(connection)
+            # Serialize simultaneous replies for the same grant. Consent and
+            # its visible scope must commit together or neither may survive.
+            if approval_details is not None and lifetime != "once":
+                existing = connection.execute(
+                    """SELECT b.* FROM file_policy_bindings b
+                       JOIN file_policy_approval_details d ON d.binding_id=b.id
+                       WHERE b.binding_class='operation' AND b.status='active'
+                         AND b.subject_kind=? AND b.subject_id=? AND b.operation=? AND b.resource_ref=?
+                         AND b.location_id IS ? AND b.workspace_id IS ? AND b.chat_id IS ?
+                         AND b.capabilities_json=? AND b.lifetime=? AND b.expires_unix_ms IS ? LIMIT 1""",
+                    (subject_kind, subject, operation, resource_ref, location_id, workspace_id, chat_id,
+                     _json(caps), lifetime, expires_unix_ms),
+                ).fetchone()
+                if existing:
+                    connection.rollback()
+                    return self._binding(existing)
+            # A consent receipt does not change the underlying Files capability.
+            # Bumping here would invalidate the very invocation waiting for it.
+            # Revocation and all access/identity mutations still fence live work.
+            consent = (approval_details is not None and binding_class == "operation"
+                       and (operation in {"native-file-mutation", "native-shell-destructive"}
+                            or str(operation).startswith("exact:v1:")))
+            generation = self._generation(connection) if consent else self._bump(connection)
             remaining = 1 if lifetime == "once" else None
             try:
                 connection.execute(
@@ -2894,6 +2936,11 @@ class FilePolicyRepository(CanonicalCompatibility):
             except sqlite3.IntegrityError as exc:
                 connection.rollback()
                 raise FilePolicyError("binding identity already exists", code="duplicate_binding") from exc
+            if approval_details is not None:
+                connection.execute(
+                    """INSERT INTO file_policy_approval_details(binding_id,permission_type,pattern,resource)
+                       VALUES (?,?,?,?)""", (identifier, *approval_details),
+                )
             self._audit(
                 connection,
                 generation=generation,
@@ -3045,6 +3092,7 @@ class FilePolicyRepository(CanonicalCompatibility):
         *,
         subject_id: str | None = None,
         binding_class: str | None = None,
+        resource_ref: str | None = None,
         include_inactive: bool = False,
     ) -> list[PolicyBinding]:
         self.expire_bindings()
@@ -3056,6 +3104,9 @@ class FilePolicyRepository(CanonicalCompatibility):
         if binding_class is not None:
             clauses.append("binding_class=?")
             params.append(str(binding_class))
+        if resource_ref is not None:
+            clauses.append("resource_ref=?")
+            params.append(resource_ref)
         if not include_inactive:
             clauses.append("status='active'")
         query = "SELECT * FROM file_policy_bindings"

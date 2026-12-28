@@ -521,6 +521,25 @@ class AcpSupervisorAdapter:
     def mapped_sessions(self, owner: str | None = None) -> dict[str, str]:
         return self._pool.mapped_sessions(owner=owner)
 
+    def pending_permission_for(self, session_id: str, *, owner: str) -> dict | None:
+        from src.openclank.transcript_projection import get_projection
+        from src.openclank.tui_interactions import _matches
+
+        # An owner can have several workers. Inspect only existing live turns.
+        pool = self._pool
+        for worker in tuple(getattr(pool, "_workers", {}).values()):
+            if pool._key(worker._owner) != pool._key(owner) or not worker.is_alive():
+                continue
+            handler = worker.permission_handler
+            if not handler or not handler.pending_requests:
+                continue
+            for item in tuple(handler.pending_requests.values()):
+                if item.odysseus_session_id != session_id:
+                    continue
+                if _matches(item, owner, session_id, get_projection(session_id, owner=owner)):
+                    return item.payload()
+        return None
+
     def permission_handler_for(
         self,
         owner: str | None,

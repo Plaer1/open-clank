@@ -11,7 +11,7 @@ const page = `<!doctype html><link rel="stylesheet" href="/static/style.css"><sc
 import Copal, { conflictFixture } from '/static/js/copal.js';
 window.Copal = Copal; window.fixture = conflictFixture;
 </script>`;
-const overrides = { '/static/js/copal.js':fs.readFileSync('static/js/copal.js', 'utf8') + '\nexport const conflictFixture = {state, notesFeature, loadDocuments, showDocumentConflict};\n' };
+const overrides = { '/static/js/copal.js':fs.readFileSync('static/js/copal.js', 'utf8') + '\nexport const conflictFixture = {state, notesFeature, acceptJournalCatalog, showDocumentConflict};\n' };
 const request = async (req, res) => {
   if (!req.url.startsWith('/api/')) return false;
   const pathname = new URL(req.url, 'http://fixture').pathname;
@@ -38,8 +38,14 @@ const request = async (req, res) => {
 
 await withCopalBrowser({ page, overrides, request }, async ({ evaluate, until }) => {
   await until('Boolean(window.fixture)');
-  await evaluate('Copal.init();');
-  await evaluate('fixture.loadDocuments(false);');
+  await evaluate("Copal.init(); Copal.open('notes')");
+  await until("fixture.state.accountId === 'account-a' && fixture.state.documentsLoaded");
+  // Only configured Journal pages autosave subsequent edits after a conflict.
+  await evaluate(`fixture.acceptJournalCatalog({
+    accountId:'account-a', revision:1, configuredIds:['journal'],
+    descriptors:{journal:{id:'journal',revision:1,enabled:true,provider:'copal',
+      source:{workspaceId:'default',corpus:'notes',root:[]}}}
+  })`);
   await evaluate(`window.remote = structuredClone(fixture.state.docs[0]); fixture.notesFeature.getSettings(); fixture.state.docs[0].properties = {side:'local'}; fixture.notesFeature.queueSave(fixture.state.docs[0], 'local body'); fixture.showDocumentConflict(fixture.state.docs[0], 'local body', window.remote, 'notes')`);
   await evaluate(`fixture.state.docs[0].properties = {side:'newer'}; fixture.notesFeature.queueSave(fixture.state.docs[0], 'newer body'); [...document.querySelectorAll('dialog[open] button')].find(b=>b.textContent==='Save mine over latest').click()`);
   assert.equal(requests.length, 0, 'changed draft needs a new comparison before writing');

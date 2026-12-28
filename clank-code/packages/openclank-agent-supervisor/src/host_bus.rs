@@ -49,7 +49,12 @@ pub async fn serve(
         .parent()
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "missing socket parent"))?;
     std::fs::create_dir_all(parent)?;
-    std::fs::set_permissions(parent, std::fs::Permissions::from_mode(0o700))?;
+    std::fs::set_permissions(parent, std::fs::Permissions::from_mode(0o700)).map_err(|e| {
+        io::Error::new(
+            e.kind(),
+            format!("set supervisor runtime directory permissions: {e}"),
+        )
+    })?;
     match std::fs::symlink_metadata(socket_path) {
         Ok(metadata) if metadata.file_type().is_socket() => std::fs::remove_file(socket_path)?,
         Ok(_) => {
@@ -62,9 +67,12 @@ pub async fn serve(
         Err(error) => return Err(error),
     }
 
-    let listener = UnixListener::bind(socket_path)?;
+    let listener = UnixListener::bind(socket_path)
+        .map_err(|e| io::Error::new(e.kind(), format!("bind supervisor socket: {e}")))?;
     let result = async {
-        std::fs::set_permissions(socket_path, std::fs::Permissions::from_mode(0o600))?;
+        std::fs::set_permissions(socket_path, std::fs::Permissions::from_mode(0o600)).map_err(
+            |e| io::Error::new(e.kind(), format!("set supervisor socket permissions: {e}")),
+        )?;
         let expected_uid = nix::unistd::geteuid().as_raw();
         let binding: Arc<str> = Arc::from(expected_session);
         let mut handles = JoinSet::new();

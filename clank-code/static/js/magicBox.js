@@ -86,8 +86,9 @@ export function open(base, initial, origin) {
     close();
     return false;
   }
-  function change(prefix) {
-    input.value = prefix ? prefix + ' ' : '';
+  function change(prefix, keepQuery = false) {
+    const query = keepQuery ? input.value.trimStart().slice(state.prefix.length).trim() : '';
+    input.value = (prefix ? prefix + ' ' : '') + query;
     input.focus();
     refresh();
   }
@@ -181,7 +182,7 @@ export function open(base, initial, origin) {
     Object.assign(state,{prefix,query:query.toLowerCase(),messages:[],files:[],workspaces:[],errors:[],pending:0});
     for (const button of dialog.querySelectorAll('[data-prefix]')) button.setAttribute('aria-pressed',String(button.dataset.prefix === prefix));
     const providers = [];
-    if (!privateChat() && query.length <= 256 && !calculate(query)) {
+    if (!privateChat() && query.length <= 256 && (prefix || !calculate(query))) {
       if (query && (!prefix || prefix === '@')) providers.push(['Chats','messages']);
       if (query && (!prefix || prefix === '#')) providers.push(['Files','files']);
       if (prefix === '!' || (!prefix && query)) providers.push(['Workspaces','workspaces']);
@@ -213,7 +214,7 @@ export function open(base, initial, origin) {
     button.dataset.prefix = prefix;
     if (prefix) button.append(node('kbd',prefix));
     button.append(t(label));
-    button.addEventListener('click',() => change(prefix),{signal});
+    button.addEventListener('click',() => change(prefix, true),{signal});
     buttons.append(button);
   }
   dialog.querySelector('.magic-hint').textContent = t('↑ ↓ Select · Tab Scope · Enter Open · Esc Close');
@@ -249,10 +250,8 @@ export function open(base, initial, origin) {
       const chips = [...buttons.children];
       const index = chips.findIndex(b => b.dataset.prefix === state.prefix);
       const chip = chips[(index + (event.shiftKey ? -1 : 1) + chips.length) % chips.length];
-      const query = input.value.trimStart().slice(state.prefix.length).trim();
-      input.value = (chip.dataset.prefix ? chip.dataset.prefix + ' ' : '') + query;
+      change(chip.dataset.prefix, true);
       chip.scrollIntoView({block:'nearest',inline:'nearest'});
-      refresh();
     } else select(state.selected + (event.key === 'ArrowUp' ? -1 : 1));
   },{signal,capture:true});
   for (const event of ['odysseus:session-selected','openclank:auth-context-changed']) document.addEventListener(event,close,{signal});

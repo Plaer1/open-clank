@@ -3,7 +3,8 @@ uvicorn>=0.55
 python-multipart
 python-dotenv
 PyYAML>=6.0
-httpx>=0.29
+httpx[socks]>=0.29
+python-magic>=0.4.27; sys_platform == "linux"
 httpcore>=1.0,<2.0
 pydantic>=2.14.4
 pydantic-settings>=2.16.3

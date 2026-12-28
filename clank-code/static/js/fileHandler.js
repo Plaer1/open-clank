@@ -31,9 +31,13 @@ export function setDraftScopeCapture(capture) {
   _captureDraftScope = capture;
 }
 
-export function invalidateFileAdditions() {
+function abortActiveAdditions() {
   _additionLifetime.abort();
   _additionLifetime = new AbortController();
+}
+
+export function invalidateFileAdditions() {
+  abortActiveAdditions();
   _pickerAddition = null;
 }
 
@@ -233,14 +237,20 @@ export function init(apiBase) {
  * Open file picker dialog
  */
 export function openPicker() {
-  _pickerAddition = captureFileAddition();
-  if (_pickerAddition.current()) document.getElementById('file-input')?.click();
+  // Android hides the page while the system picker owns the screen. Preserve
+  // the original draft guard, then bind to the processing lifetime on return.
+  _pickerAddition = _captureDraftScope?.();
+  const input = document.getElementById('file-input');
+  if (!input || !_pickerAddition?.()) return;
+  input.oncancel = () => { _pickerAddition = null; };
+  input.click();
 }
 
 export function takePickerAddition() {
-  const addition = _pickerAddition;
+  const scope = _pickerAddition;
   _pickerAddition = null;
-  return addition;
+  if (!scope?.()) return null;
+  return captureFileAddition();
 }
 
 /**
@@ -568,6 +578,7 @@ const fileHandlerModule = {
   isOtherApplet,
   captureFileAddition,
   setDraftScopeCapture,
+  abortActiveAdditions,
   invalidateFileAdditions,
   renderAttachStrip,
   removePending,

@@ -6,8 +6,8 @@ import os
 from pathlib import Path
 import sys
 
-TOOLS = {"control_desktop", "inspect_desktop", "control_desktop_status"}
-CONFIRMED = {"control_desktop", "inspect_desktop"}
+CONFIRMED = {"control_desktop", "inspect_desktop", "capture_desktop"}
+TOOLS = CONFIRMED | {"control_desktop_status"}
 LIMIT = 256 * 1024
 
 
@@ -21,7 +21,7 @@ def _line(message):
 def authorized_owner(owner, tool):
     from src.tool_security import owner_is_admin_or_single_user, owner_regular_agent_enabled
 
-    return owner_is_admin_or_single_user(owner) or (tool == "inspect_desktop" and owner_regular_agent_enabled(owner))
+    return owner_is_admin_or_single_user(owner) or (tool in {"inspect_desktop", "capture_desktop"} and owner_regular_agent_enabled(owner))
 
 
 def settings(owner):
@@ -29,12 +29,15 @@ def settings(owner):
 
     return {name: get_user_setting(key, owner, False) is True for name, key in (
         ("control", "desktop_control_enabled"), ("accessibility", "desktop_accessibility_enabled"),
+        ("capture", "desktop_capture_enabled"),
         ("action_log", "desktop_action_log_enabled"), ("multi_agent", "desktop_multi_agent_same_app_enabled"),
     )}
 
 
 def required_settings(tool, call):
     from src.openclank.computer_control import protocol
+    if tool == "capture_desktop":
+        return () if call.get("action") in ("readiness", "correct") else ("capture",)
     if tool == "inspect_desktop":
         return () if call["action"] == "handshake" else ("accessibility",)
     if (call["action"] in protocol.ELEMENT_ACTIONS + protocol.SEQUENCE_ACTIONS
@@ -44,13 +47,97 @@ def required_settings(tool, call):
     return ("control",)
 
 
+def device_identity():
+    import platform
+    # Keep local filesystem identities out of card labels. A copied profile must
+    # not authorize an unrelated machine with the same friendly hostname.
+    try:
+        home = Path.home().stat()
+    except (RuntimeError, OSError):
+        return ()
+    return (sys.platform, platform.node(), os.getuid() if hasattr(os, "getuid") else os.getenv("USERNAME"),
+            os.getenv("WAYLAND_DISPLAY"), os.getenv("DISPLAY"), home.st_dev, home.st_ino)
+
+
+def approval_scope(tool, call):
+    """A reusable decision authorizes a target and effect. Each dispatch still needs its exact receipt."""
+    from src.openclank.computer_control import protocol
+    from src.openclank.operation_approvals import exact_approval_digest
+    from src.permission_mode import DESKTOP_REVIEW_CATEGORIES
+
+    action = call.get("action", "capture")
+    target = dict(call)
+    label = action.replace("_", " ")
+    if tool == "inspect_desktop":
+        if action == "handshake" or "pid" in call.get("app", {}):
+            return {}
+        if "app" in call:
+            label += " · " + call["app"]["name"]
+    elif tool == "capture_desktop":
+        if action != "capture" or "window_id" in call or call.get("target") == "window":
+            return {}
+        label = capture_summary(call)
+    elif action in protocol.ELEMENT_ACTIONS:
+        element = call["target"]
+        if not all(element.values()):
+            return {}
+        target.pop("snapshot_id")
+        target.pop("element")
+        label += " · " + element["app"] + " · " + element["role"]
+    elif action != "begin" or call.get("clipboard"):
+        # Coordinates, file transfers, clipboard writes and sequence steps have no stable reusable target.
+        return {}
+    device = device_identity()
+    if not device or not device[1]:
+        return {}
+    machine = device[1]
+    category = DESKTOP_REVIEW_CATEGORIES[tool]
+    digest = exact_approval_digest(category, {"tool": tool, "device": device, "target": target})
+    return {"action": category, "digest": digest, "label": f"{machine} · {label}"}
+
+
+def capture_summary(call):
+    if call.get("action") == "readiness":
+        return "Check desktop capture readiness"
+    if call.get("action") == "correct":
+        return "Correct OCR on an existing capture"
+    target = call.get("target", "portal" if sys.platform.startswith("linux") else "display")
+    detail = call.get("window_id") or call.get("display") or call.get("region") or call.get("crop")
+    return (f"Capture {target}" + (f" {detail}" if detail else "") +
+            (" with OCR" if call.get("ocr") else "") + " and save in Files")
+
+
+def with_guidance(result):
+    """Give the agent a concrete recovery step without mistaking OS denial for a missing Clank grant."""
+    reason = result.get("reason") or result.get("outcome")
+    if reason in {"desktop_accessibility_disabled", "desktop_control_disabled"}:
+        hint = "Check Open Clank Settings → Permissions → Desktop permissions."
+    elif reason in {"no_interactive_session", "no_wayland_session"}:
+        hint = "Run Open Clank in the signed-in desktop session on the host."
+    elif reason in {"accessibility_disabled", "bus_unavailable", "denied", "permission_required"}:
+        if sys.platform == "darwin":
+            hint = "Check System Settings → Privacy & Security → Accessibility for Open Clank."
+        elif sys.platform == "win32":
+            hint = "Check that the target window is in the same Windows session and is not elevated."
+        elif reason in {"accessibility_disabled", "bus_unavailable"}:
+            hint = "Check the host desktop's Accessibility settings and AT-SPI service."
+        else:
+            hint = "Desktop sharing was not granted in the system chooser. Wait for the user before trying again."
+    else:
+        return result
+    return {**result, "hint": hint}
+
+
 def standing_consent(owner, tool, needs):
     """A general Agent entitlement is not a standing grant to read windows."""
     from src.permission_mode import DESKTOP_REVIEW_CATEGORIES, _load_review
     if not needs:
         return True
     review, _ = _load_review(owner)
-    if review["profile"] == "strict" or review["overrides"].get(DESKTOP_REVIEW_CATEGORIES[tool]) in ("ask", "deny"):
+    categories = {DESKTOP_REVIEW_CATEGORIES[tool]}
+    if "accessibility" in needs:
+        categories.add("desktop_observe")
+    if review["profile"] == "strict" or any(review["overrides"].get(c) in ("ask", "deny", "scoped") for c in categories):
         return False
     enabled = settings(owner)
     if not all(enabled.get(key) is True for key in needs):
@@ -108,7 +195,13 @@ class NativeDesktopWorker:
                             finally:
                                 hoststate.STATE.cancel_windows_launch(*scope, turn)
                         else:
+                            # One invocation checks the same target before approval, before input and after input.
+                            scoped = ()
+                            if (request["op"] == "precheck" and active
+                                    and active["checkbox_once"] and active["args"] == request.get("call")):
+                                scoped = active["checkbox_once"]
                             reply = hoststate.handle_broker(hoststate.STATE, self.owner, self.identity, request,
+                                checkbox_once=scoped,
                                 account=self.account, holder=self, holder_current=self.current)
                 elif event.get("op") == "approve" and active and self.current() and await active["current"]():
                     reply = active["consume"](event["extra"]["digest"])
@@ -128,7 +221,7 @@ class NativeDesktopWorker:
                 self.active["future"].set_exception(RuntimeError("Desktop worker disconnected"))
             self.close()
 
-    async def invoke(self, name, arguments, current, consume, opener, *, once=()):
+    async def invoke(self, name, arguments, current, consume, opener, *, once=(), approval_source=None):
         async with self.lock:
             if self.closed or not self.current() or not await current():
                 return None
@@ -143,12 +236,14 @@ class NativeDesktopWorker:
                 self.reader = asyncio.create_task(self._read())
             future = asyncio.get_running_loop().create_future()
             self.active = {"future": future, "current": current, "consume": consume, "opener": opener,
-                           "approved": False, "args": arguments}
+                           "approved": False, "args": arguments,
+                       "checkbox_once": tuple(once) if (name == "control_desktop" and arguments.get("action") == "set_checkbox"
+                                                       and approval_source in ("once", "grant")) else ()}
             try:
                 allowed = settings(self.owner)
                 # One call only. Never write account preferences or change capture/logging.
                 allowed.update(dict.fromkeys(once, True))
-                allowed["standing_consent"] = name in CONFIRMED and not once
+                allowed["standing_consent"] = approval_source == "setting"
                 await self._send({"tool": name, "args": arguments, "settings": allowed})
                 return await asyncio.wait_for(future, timeout=150)
             except (OSError, ValueError, RuntimeError, TimeoutError, asyncio.CancelledError):
@@ -219,7 +314,7 @@ async def _serve():
                 result = await linux.control_action(args, approve, message["settings"], handle)
             else:
                 raise ValueError("Unknown desktop tool")
-            wire.write(_line({"result": result}))
+            wire.write(_line({"result": with_guidance(result)}))
         except (OSError, RuntimeError, ValueError):
             wire.write(_line({"result": {"outcome": "unavailable", "exit_code": 1}}))
 

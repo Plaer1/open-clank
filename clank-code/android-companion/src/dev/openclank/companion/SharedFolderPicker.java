@@ -23,6 +23,14 @@ final class SharedFolderPicker {
     private final SharedStorage storage;
     private final Consumer<File> selected;
 
+    private boolean localOnly;
+    static void local(Activity activity, Consumer<File> selected) {
+        SharedFolderPicker picker = new SharedFolderPicker(activity, selected);
+        picker.localOnly = true;
+        if (Environment.isExternalStorageManager()) picker.browse(null, null);
+        else picker.requestAccess();
+    }
+
     static void show(Activity activity, Consumer<File> selected) {
         SharedFolderPicker picker = new SharedFolderPicker(activity, selected);
         if (Environment.isExternalStorageManager()) picker.browse(null, null);
@@ -97,6 +105,7 @@ final class SharedFolderPicker {
     }
 
     private void confirm(File root, File folder) {
+        if (localOnly) { selected.accept(folder); return; }
         String scope = root.equals(folder) ? "This shares the entire accessible storage volume."
                 : "This shares all accessible files and subfolders in this folder.";
         secure(new AlertDialog.Builder(activity).setTitle("Share for reading?")

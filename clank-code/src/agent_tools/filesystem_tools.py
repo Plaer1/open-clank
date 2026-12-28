@@ -17,6 +17,7 @@ import uuid
 import weakref
 from typing import Optional, Dict, Any, Tuple, List, Awaitable, Callable
 
+from src.openclank.live_approval import LiveApproval, pending_card
 from src.constants import MAX_READ_CHARS, MAX_DIFF_LINES, MAX_OUTPUT_CHARS
 from core.atomic_io import (
     AtomicFileChange,
@@ -67,8 +68,14 @@ async def _agent_request(ctx: dict, tool: str, operation: str, path: str, payloa
 
         category = {
             "read_file": "file_read", "ls": "file_list", "glob": "file_list",
-            "grep": "file_sensitive", "edit_file": "file_edit",
+            "edit_file": "file_edit",
         }.get(tool)
+        if tool == "grep":
+            from src.openclank.routine_search import search_review_category
+            category = search_review_category(tool, {**payload, "path": path}, workspace=workspace)
+            if category == "file_read":
+                # Older services reject this mode instead of ignoring a new filter.
+                payload["mode"] = "routine_literal"
         if tool == "write_file" and operation == "replace":
             category = "file_overwrite"
         if category == "file_read" and sensitive_file_path(os.path.realpath(path)):
@@ -494,6 +501,8 @@ async def _agent_search(content: str, ctx: dict, *, content_search: bool) -> Opt
         lines.append(f"No matches for {pattern!r} under {root}")
     else:
         search_state = "complete"
+    if payload.get("mode") == "routine_literal":
+        lines.append("[Sensitive files excluded.]")
     page = {"unit": "file", "cursor": 0, "next_cursor": None, "has_more": not complete,
             "resumable": False, "complete": complete, "returned": len(matches),
             "total": len(matches) if complete else None}
@@ -1056,6 +1065,7 @@ class _PendingFileApproval:
     authority: FileApprovalAuthority | None = None
     options: tuple[str, ...] = ("once", "chat", "workspace", "always", "reject")
     claimed: list[bool] = field(default_factory=lambda: [False], compare=False, repr=False)
+    live: LiveApproval = field(default_factory=LiveApproval, compare=False, repr=False)
 
 
 _PENDING_FILE_APPROVALS: Dict[str, _PendingFileApproval] = {}
@@ -1121,6 +1131,7 @@ async def _require_file_approval(
     category = {"move": "file_move", "restore": "file_move", "trash": "file_delete", "delete": "file_delete"}.get(action, action)
     def review():
         return evaluate_review(owner, category, legacy_prompt=legacy_prompt,
+                               reusable_scope=not ctx.get("approval_once_only"),
                                fail_on_interaction=ctx.get("interaction_policy") == "fail_on_interaction")
     decision = review()
     if decision.action == "deny":
@@ -1194,17 +1205,15 @@ async def _require_file_approval(
     with _PENDING_FILE_APPROVALS_LOCK:
         _PENDING_FILE_APPROVALS[request_id] = pending
     try:
-        await progress_cb({
-            "type": "permission_request",
-            "data": {
-                "request_id": request_id,
-                "session_id": session_id,
-                "permission_type": f"{'manage_files ' if legacy_prompt else ''}{action} · exact {binding[:12]}",
-                "detail": {**detail, "review_reason": decision.reason, "review_code": decision.code, "binding": binding},
-                "options": list(pending.options),
-                "always_pattern": "*",
-            },
-        })
+        await progress_cb(pending.live.publish({
+            "request_id": request_id,
+            "session_id": session_id,
+            "permission_type": f"{'manage_files ' if legacy_prompt else ''}{action} · exact {binding[:12]}",
+            "detail": {**detail, "review_reason": decision.reason, "review_code": decision.code,
+                       "review_categories": [category], "binding": binding},
+            "options": list(pending.options),
+            "always_pattern": "*",
+        }, "Only this file operation on these exact paths"))
         option_id = await future
         await _assert_file_approval_current(ctx, owner=owner, session_id=session_id, workspace_id=authority_workspace_id)
         latest = review()
@@ -1213,7 +1222,7 @@ async def _require_file_approval(
         if option_id not in pending.options:
             raise PermissionError("invalid file approval option")
         if latest.action == "ask" and option_id in {"chat", "workspace", "always"}:
-            option_id = "once"
+            raise PermissionError("Review policy changed before approval could be saved")
         if option_id in {"chat", "workspace", "always"}:
             try:
                 from src.openclank.permission_grants import grant_scope_for_lifetime
@@ -1248,9 +1257,10 @@ async def _require_file_approval(
                         target_path=workspace,
                     )
                     if not persisted:
-                        option_id = "once"
+                        raise ValueError("Grant was not saved")
+                    pending.live.settled.set_result(option_id)
                 else:
-                    option_id = "once"
+                    raise ValueError("Missing approval scope")
             except Exception as exc:
                 raise PermissionError(
                     "could not persist the bound file approval"
@@ -1259,6 +1269,7 @@ async def _require_file_approval(
             raise PermissionError("file mutation was rejected")
         return binding
     finally:
+        pending.live.close()
         with _PENDING_FILE_APPROVALS_LOCK:
             _PENDING_FILE_APPROVALS.pop(request_id, None)
 
@@ -1275,6 +1286,11 @@ def current_file_approval(request_id: str, *, owner: str, session_id: str, accou
         return pending
 
 
+def pending_file_card(*, owner: str, session_id: str, account_id: str):
+    return pending_card(_PENDING_FILE_APPROVALS, _PENDING_FILE_APPROVALS_LOCK,
+                        owner=owner, session_id=session_id, account_id=account_id)
+
+
 def resolve_file_approval(
     request_id: str,
     option_id: str,
@@ -1283,6 +1299,7 @@ def resolve_file_approval(
     session_id: str,
     account_id: str = '',
     expected_pending=None,
+    settlements=None,
 ) -> bool:
     if option_id not in {"once", "chat", "workspace", "always", "reject"}:
         return False
@@ -1303,6 +1320,8 @@ def resolve_file_approval(
             return False
         future = pending.future
         pending.claimed[0] = True
+        if settlements is not None:
+            settlements.append(pending.live.settled)
 
     def finish() -> None:
         if not future.done():

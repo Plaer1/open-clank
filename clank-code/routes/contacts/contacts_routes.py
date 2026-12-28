@@ -108,7 +108,18 @@ def _load_local_contacts() -> List[Dict]:
             return []
         data = json.loads(LOCAL_CONTACTS_FILE.read_text(encoding="utf-8"))
         rows = data.get("contacts", data) if isinstance(data, dict) else data
-        return [_normalize_contact(c) for c in (rows or []) if isinstance(c, dict)]
+        # Preserve all legacy rows, but give duplicate IDs independent, stable handles.
+        result = []
+        seen = set()
+        for index, row in enumerate(rows or []):
+            if not isinstance(row, dict):
+                continue
+            contact = _normalize_contact(row)
+            if not row.get("uid") or contact["uid"] in seen:
+                contact["uid"] = str(uuid.uuid5(uuid.NAMESPACE_URL, f"local-contact:{index}:{row.get('uid')}"))
+            seen.add(contact["uid"])
+            result.append(contact)
+        return result
     except Exception as e:
         logger.error(f"Failed to load local contacts: {e}")
         return []
@@ -192,11 +203,11 @@ def _parse_vcards(text: str) -> List[Dict]:
                 # components with ", ".
                 if ":" in name_part:
                     raw = name_part.split(":", 1)[1]
-                    parts = [_vunesc(p).strip() for p in raw.split(";")]
+                    parts = [_vunesc(p).strip() for p in re.split(r"(?<!\\);", raw)]
                     contact["address"] = ", ".join(p for p in parts if p)
             elif name_part.startswith("UID:"):
                 contact["uid"] = _vunesc(name_part[4:])
-        if contact["name"] or contact["emails"]:
+        if contact["name"] or contact["emails"] or contact["phones"] or contact["address"]:
             contacts.append(contact)
     return contacts
 
@@ -403,6 +414,8 @@ def _create_contact(name: str, email: str = "", address: str = "", phones: Optio
         contacts = _load_local_contacts()
         email_l = email.lower()
         for c in contacts:
+            if (c.get("name") or "").strip().casefold() != name.strip().casefold():
+                continue
             if email_l and email_l in [e.lower() for e in c.get("emails", [])]:
                 return True
             if phone_list and any(p in (c.get("phones") or []) for p in phone_list):
@@ -458,26 +471,7 @@ def _import_vcards(text: str) -> Dict:
     from urllib.parse import quote
     cfg = _get_carddav_config()
     if not cfg.get("url"):
-        parsed = _parse_vcards(text)
-        contacts = _load_local_contacts()
-        existing = {
-            e.lower()
-            for c in contacts
-            for e in (c.get("emails") or [])
-            if e
-        }
-        imported = 0
-        for c in parsed:
-            emails = [e for e in (c.get("emails") or []) if e]
-            if emails and any(e.lower() in existing for e in emails):
-                continue
-            contacts.append(_normalize_contact(c))
-            for e in emails:
-                existing.add(e.lower())
-            imported += 1
-        if imported:
-            _save_local_contacts(contacts)
-        return {"imported": imported, "failed": 0, "total": len(parsed)}
+        return _merge_local_contacts(_parse_vcards(text))
     try:
         base_url = _carddav_base_url(cfg)
     except ValueError as e:
@@ -531,93 +525,80 @@ def _import_vcards(text: str) -> Dict:
     return {"imported": imported, "failed": failed, "total": len(blocks)}
 
 
-def _import_csv_contacts(text: str) -> Dict:
-    """Import contacts from CSV. Supports common headers:
-    name/full_name/display_name, email/email_address/e-mail, phone/tel.
-    Falls back to first columns as name,email,phone when no headers exist."""
-    raw = (text or "").strip()
-    if not raw:
-        return {"imported": 0, "failed": 0, "total": 0, "error": "No CSV data found"}
-
-    try:
-        sample = raw[:2048]
-        dialect = csv.Sniffer().sniff(sample)
-    except Exception:
-        dialect = csv.excel
-
-    stream = io.StringIO(raw)
-    try:
-        has_header = csv.Sniffer().has_header(raw[:2048])
-    except Exception:
-        has_header = True
-
-    rows = []
-    if has_header:
-        reader = csv.DictReader(stream, dialect=dialect)
-        for row in reader:
-            lowered = {str(k or "").strip().lower(): (v or "").strip() for k, v in row.items()}
-            name = (
-                lowered.get("name") or lowered.get("full name") or lowered.get("full_name")
-                or lowered.get("display name") or lowered.get("display_name")
-                or lowered.get("fn") or ""
-            )
-            email = (
-                lowered.get("email") or lowered.get("email address")
-                or lowered.get("email_address") or lowered.get("e-mail")
-                or lowered.get("mail") or ""
-            )
-            phone = lowered.get("phone") or lowered.get("telephone") or lowered.get("tel") or ""
-            rows.append((name, email, phone))
-    else:
-        stream.seek(0)
-        reader = csv.reader(stream, dialect=dialect)
-        for row in reader:
-            cols = [(c or "").strip() for c in row]
-            if not any(cols):
-                continue
-            rows.append((
-                cols[0] if len(cols) > 0 else "",
-                cols[1] if len(cols) > 1 else "",
-                cols[2] if len(cols) > 2 else "",
-            ))
-
-    imported = 0
-    failed = 0
-    total = 0
-    existing_emails = {
-        e.lower()
-        for c in _fetch_contacts()
-        for e in (c.get("emails") or [])
-        if e
-    }
-    for name, email, phone in rows:
-        email = (email or "").strip()
-        name = (name or "").strip() or (email.split("@")[0] if email else "")
-        if not email:
-            continue
-        total += 1
-        if email.lower() in existing_emails:
-            continue
-        ok = _create_contact(name, email)
-        if ok:
-            imported += 1
-            existing_emails.add(email.lower())
-            # If the CSV had a phone number, rewrite the just-created row
-            # through the richer update path so phone lands in CardDAV too.
-            if phone:
-                try:
-                    contacts = _fetch_contacts(force=True)
-                    created = next((c for c in contacts if email.lower() in [e.lower() for e in c.get("emails", [])]), None)
-                    if created and created.get("uid"):
-                        _update_contact(created["uid"], name, [email], [phone])
-                except Exception:
-                    pass
-        else:
+def _merge_local_contacts(rows):
+    contacts = _load_local_contacts()
+    by_uid = {c["uid"]: c for c in contacts}
+    imported = skipped = failed = 0
+    for row in rows:
+        card = _normalize_contact(row)
+        if not any(card[k] for k in ("name", "emails", "phones", "address")):
             failed += 1
-
+            continue
+        existing = by_uid.get(card["uid"])
+        if not row.get("uid"):
+            existing = next((c for c in contacts if all(
+                c[k] == card[k] for k in ("name", "emails", "phones", "address")
+            )), None)
+        if existing is None:
+            contacts.append(card)
+            by_uid[card["uid"]] = card
+        elif not row.get("uid") or existing == card:
+            skipped += 1
+            continue
+        else:
+            existing.update(card)
+        imported += 1
     if imported:
-        _contact_cache["fetched_at"] = None
-    return {"imported": imported, "failed": failed, "total": total}
+        _save_local_contacts(contacts)
+    return dict(imported=imported, skipped=skipped, failed=failed, total=len(rows))
+
+
+def _import_csv_contacts(text: str) -> Dict:
+    raw = text.lstrip("\ufeff")
+    try:
+        dialect = csv.Sniffer().sniff(raw[:4096], delimiters=",;\t")
+    except csv.Error:
+        dialect = csv.excel
+    aliases = {
+        "name": "name", "full name": "name", "display name": "name", "fn": "name",
+        "email": "emails", "email address": "emails", "e-mail": "emails", "mail": "emails",
+        "phone": "phones", "telephone": "phones", "tel": "phones", "mobile": "phones",
+        "address": "address", "uid": "uid",
+    }
+    rows = []
+    fields = None
+    try:
+        for values in csv.reader(io.StringIO(raw, newline=""), dialect, strict=True):
+            if not any(v.strip() for v in values):
+                continue
+            if fields is None:
+                fields = [aliases.get(re.sub(r" [0-9]+$", "", v.strip().lower().replace("_", " "))) for v in values]
+                if any(fields):
+                    continue
+                fields = ["name", "emails", "phones", "address"]
+            card = {"emails": [], "phones": []}
+            for key, value in zip(fields, values):
+                value = value.strip()
+                if not key or not value:
+                    continue
+                if value.startswith("'") and value[1:2] in ("=", "+", "-", "@"):
+                    value = value[1:]
+                if key in ("emails", "phones"):
+                    card[key].append(value)
+                else:
+                    card[key] = value
+            rows.append(card)
+    except csv.Error:
+        return dict(imported=0, failed=1, total=1, error="Invalid CSV data")
+    if not rows:
+        return dict(imported=0, failed=0, total=0, error="No CSV data found")
+    if not _carddav_configured(_get_carddav_config()):
+        return _merge_local_contacts(rows)
+    valid = [c for c in rows if any(c.get(k) for k in ("name", "phones", "emails", "address"))]
+    result = _import_vcards(_contacts_to_vcf(valid)) if valid else dict(imported=0, failed=0)
+    result["total"] = len(rows)
+    result["failed"] += len(rows) - len(valid)
+    return result
 
 
 def _contacts_to_vcf(contacts: List[Dict]) -> str:
@@ -628,25 +609,30 @@ def _contacts_to_vcf(contacts: List[Dict]) -> str:
             uid=c.get("uid") or str(uuid.uuid4()),
             emails=c.get("emails") or [],
             phones=c.get("phones") or [],
+            address=c.get("address") or "",
         )
         for c in contacts
     )
 
 
 def _contacts_to_csv(contacts: List[Dict]) -> str:
-    out = io.StringIO()
+    out = io.StringIO(newline="")
     writer = csv.writer(out)
-    writer.writerow(["name", "email", "phone"])
-    for c in contacts:
-        emails = c.get("emails") or [""]
-        phones = c.get("phones") or [""]
-        max_len = max(len(emails), len(phones), 1)
-        for i in range(max_len):
-            writer.writerow([
-                c.get("name") or "",
-                emails[i] if i < len(emails) else "",
-                phones[i] if i < len(phones) else "",
-            ])
+    columns = [("name", "name")]
+    for key in ("emails", "phones"):
+        count = max([1] + [len(c.get(key) or []) for c in contacts])
+        columns.extend((key, key[:-1] + (f" {i+1}" if i else "")) for i in range(count))
+    columns.extend([("address", "address"), ("uid", "uid")])
+    writer.writerow([label for _, label in columns])
+    for card in contacts:
+        row = []
+        for key, label in columns:
+            value = card.get(key) or ""
+            if key in ("emails", "phones"):
+                index = int(label.split()[1]) - 1 if " " in label else 0
+                value = value[index] if index < len(value) else ""
+            row.append("'" + value if value.startswith(("=", "+", "-", "@")) else value)
+        writer.writerow(row)
     return out.getvalue()
 
 
@@ -655,21 +641,13 @@ def _update_contact(uid: str, name: str, emails: List[str], phones: List[str], a
     cfg = _get_carddav_config()
     if not _carddav_configured(cfg):
         contacts = _load_local_contacts()
-        found = False
-        out = []
-        for c in contacts:
-            if c.get("uid") == uid:
-                # Preserve existing address when caller passes "" (only
-                # updating name/emails/phones, not touching address).
-                addr = address if address else c.get("address", "")
-                out.append(_normalize_contact({"uid": uid, "name": name, "emails": emails, "phones": phones, "address": addr}))
-                found = True
-            else:
-                out.append(c)
-        if not found:
-            out.append(_normalize_contact({"uid": uid, "name": name, "emails": emails, "phones": phones, "address": address}))
-        _save_local_contacts(out)
-        return True
+        for index, contact in enumerate(contacts):
+            if contact["uid"] == uid:
+                contacts[index] = _normalize_contact(dict(uid=uid, name=name, emails=emails,
+                                                          phones=phones, address=address))
+                _save_local_contacts(contacts)
+                return True
+        return False
 
     vcard = _build_vcard(name, "", uid=uid, emails=emails, phones=phones, address=address)
     # Use the real resource href (handles externally-created contacts whose
@@ -680,7 +658,7 @@ def _update_contact(uid: str, name: str, emails: List[str], phones: List[str], a
         r = httpx.put(
             url,
             data=vcard.encode("utf-8"),
-            headers={"Content-Type": "text/vcard; charset=utf-8"},
+            headers={"Content-Type": "text/vcard; charset=utf-8", "If-Match": "*"},
             auth=auth,
             timeout=10,
         )
@@ -780,6 +758,8 @@ def setup_contacts_routes():
             name = email.split("@")[0] if email else (phones[0] if phones else "Contact")
         contacts = _fetch_contacts()
         for c in contacts:
+            if (c.get("name") or "").strip().casefold() != name.strip().casefold():
+                continue
             if email and email.lower() in [e.lower() for e in c.get("emails", [])]:
                 return {"success": True, "message": "Already exists", "contact": c}
             if phones and any(p in (c.get("phones") or []) for p in phones):
@@ -816,7 +796,7 @@ def setup_contacts_routes():
         # in the JSON body) would otherwise reach .strip() and 500 with an
         # AttributeError instead of degrading to a clean "no data" response.
         text = str(data.get("vcf") or data.get("text") or "")
-        csv_text = str(data.get("csv") or "")
+        csv_text = data["csv"] if isinstance(data.get("csv"), str) else ""
         if text.strip():
             if "BEGIN:VCARD" not in text.upper():
                 return {"success": False, "error": "No vCard data found"}
@@ -890,18 +870,23 @@ def setup_contacts_routes():
     @router.put("/{uid}")
     async def edit_contact(uid: str, data: dict, _admin: str = Depends(require_admin)):
         """Edit an existing contact — name / emails / phones / address."""
-        name = (data.get("name") or "").strip()
-        emails = data.get("emails")
-        phones = data.get("phones")
-        if emails is None and data.get("email"):
-            emails = [data["email"]]
-        emails = [e.strip() for e in (emails or []) if e and e.strip()]
-        phones = [p.strip() for p in (phones or []) if p and p.strip()]
-        address = (data.get("address") or "").strip()
-        if not name and not emails and not address:
-            return {"success": False, "error": "Name, email, or address required"}
-        if not name and emails:
-            name = emails[0].split("@")[0]
+        current = next((c for c in _fetch_contacts(force=True) if c["uid"] == uid), None)
+        if current is None:
+            return {"success": False, "error": "Contact not found"}
+        fields = dict(current)
+        for key in ("name", "address", "phones", "emails"):
+            if key in data:
+                fields[key] = data[key]
+        for key in ("email", "phone"):
+            if key in data and key + "s" not in data:
+                fields[key + "s"] = [data[key]]
+            if not isinstance(fields.get(key + "s"), (list, type(None))):
+                return {"success": False, "error": "Expected a list of " + key + "s"}
+            fields.pop(key, None)
+        card = _normalize_contact(fields)
+        name, emails, phones, address = (card[k] for k in ("name", "emails", "phones", "address"))
+        if not any((name, emails, phones, address)):
+            return {"success": False, "error": "Name, email, phone, or address required"}
         ok = _update_contact(uid, name, emails, phones, address)
         return {"success": ok}
 

@@ -4156,22 +4156,31 @@ def setup_chat_routes(
         if option_id not in ("once", "chat", "workspace", "always", "reject"):
             raise HTTPException(400, "option_id must be once|chat|workspace|always|reject")
         owner = effective_user(request) or ""
+        reusable = option_id in {"chat", "workspace", "always"}
+        receipt = {"ok": True, "remembered_scope": option_id} if reusable else {"ok": True}
         if request_id.startswith("native_perm_"):
             supervisor, current = browser_native_interaction(request, owner)
-            if option_id not in ("once", "always", "reject") or supervisor is None:
+            if supervisor is None or not current():
                 raise HTTPException(409, "permission request stale, foreign, or already answered")
             handler = supervisor.native_permission_handler_for(owner)
-            if handler is None or not await handler.resolve(
-                request_id, option_id, owner=owner, session_id=session_id, current=current,
-            ):
+            from src.openclank.native_permission_handler import ApprovalSaveError
+            try:
+                resolved = handler is not None and await handler.resolve(
+                    request_id, option_id, owner=owner, session_id=session_id, current=current,
+                )
+            except ApprovalSaveError:
+                raise HTTPException(503, "Could not save this approval. The action is still waiting.") from None
+            if not resolved:
                 raise HTTPException(409, "permission request stale, foreign, or already answered")
-            return {"ok": True}
+            return receipt
         if request_id.startswith("sudo_perm_"):
             from src.shell_policy import SHELL_ELEVATION_UNAVAILABLE
 
             raise HTTPException(410, SHELL_ELEVATION_UNAVAILABLE)
         sup = getattr(request.app.state, "mimo_supervisor", None)
-        if sup and hasattr(sup, "permission_handler_for"):
+        if getattr(sup, "backend_name", None) == "rust":
+            handler = None
+        elif sup and hasattr(sup, "permission_handler_for"):
             handler = sup.permission_handler_for(
                 owner,
                 request_id=request_id,
@@ -4179,7 +4188,9 @@ def setup_chat_routes(
         else:
             handler = getattr(sup, "permission_handler", None) if sup else None
         resolved = False
+        settlements = []
         if handler is not None:
+            pending = getattr(handler, "pending_requests", {}).get(request_id)
             if hasattr(handler, "resolve_for"):
                 resolved = handler.resolve_for(
                     request_id,
@@ -4189,6 +4200,8 @@ def setup_chat_routes(
                 )
             else:
                 resolved = handler.resolve(request_id, option_id)
+            if resolved and reusable and getattr(pending, "settled", None) is not None:
+                settlements.append(pending.settled)
         if not resolved:
             from src.agent_tools.filesystem_tools import current_file_approval, resolve_file_approval
             # Managed pending requests carry an immutable account and exact
@@ -4214,9 +4227,10 @@ def setup_chat_routes(
                         raise ValueError('approval authority unavailable')
                     assert_foreground_credential(**proof)
                     resolved = resolve_file_approval(request_id, option_id, owner=owner, session_id=session_id,
-                                                     account_id=account, expected_pending=pending)
+                                                     account_id=account, expected_pending=pending, settlements=settlements)
                 else:
-                    resolved = resolve_file_approval(request_id, option_id, owner=owner, session_id=session_id)
+                    resolved = resolve_file_approval(request_id, option_id, owner=owner, session_id=session_id,
+                                                     settlements=settlements)
             except Exception:
                 resolved = False
         if not resolved:
@@ -4232,10 +4246,21 @@ def setup_chat_routes(
                 owner=owner,
                 session_id=session_id,
                 account_id=shell_account,
+                settlements=settlements,
             )
         if not resolved:
             raise HTTPException(409, "permission request is stale, foreign, or already answered")
-        return {"ok": True}
+        if reusable:
+            # Claiming the callback is not proof that the operation grant was saved.
+            if not settlements:
+                raise HTTPException(409, "Could not confirm saved approval")
+            try:
+                saved = await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(settlements[0])), 10)
+            except asyncio.TimeoutError:
+                raise HTTPException(504, "Approval still processing. Check the chat before retrying.")
+            if saved != option_id:
+                raise HTTPException(409, "Approval could not be saved. The operation was not authorized.")
+        return receipt
 
     @router.get("/api/mimo/permission-grants")
     async def list_permission_grants(request: Request) -> Dict[str, Any]:
@@ -4265,7 +4290,7 @@ def setup_chat_routes(
             _verify_session_owner(request, session_id)
             revoked = store.revoke_scope(owner=owner, session_id=session_id)
             pending = 0
-            if sup and hasattr(sup, "permission_handler_for"):
+            if getattr(sup, "backend_name", None) != "rust" and hasattr(sup, "permission_handler_for"):
                 handler = sup.permission_handler_for(owner)
                 if handler and hasattr(handler, "reject_scope"):
                     pending = handler.reject_scope(session_id=session_id)
@@ -4325,10 +4350,11 @@ def setup_chat_routes(
                 pass
             revoked = store.revoke_scope(
                 owner=owner,
+                workspace=legacy_workspace,
                 workspace_id=workspace_id,
             )
             pending = 0
-            if sup and hasattr(sup, "permission_handler_for"):
+            if getattr(sup, "backend_name", None) != "rust" and hasattr(sup, "permission_handler_for"):
                 handler = sup.permission_handler_for(owner)
                 if handler and hasattr(handler, "reject_scope"):
                     pending = handler.reject_scope(
@@ -4350,6 +4376,13 @@ def setup_chat_routes(
                 workspace=legacy_workspace,
                 authority_workspace_id=workspace_id,
             )
+        from src.openclank.foreground_admission import native_foreground_supervisor
+        native = native_foreground_supervisor(request.app.state)
+        if hasattr(native, "native_permission_handler_for"):
+            handler = native.native_permission_handler_for(owner)
+            if handler:
+                domain = {"session_id": session_id} if scope == "chat" else {"workspace_id": workspace_id}
+                pending += await handler.reject_pending(owner=owner, **domain)
         return {"ok": True, "scope": scope, "revoked": revoked, "pending_rejected": pending}
 
     @router.post("/api/session/{session_id}/question")

@@ -135,12 +135,12 @@ def test_find_admin_user_ignores_invalid_auth_shape(tmp_path, monkeypatch, paylo
 # --- admin-only gate: a bearer/non-admin caller is rejected ----------------
 
 def _admin_mgr(is_admin):
-    return SimpleNamespace(is_admin=lambda u: is_admin, is_configured=True)
+    return SimpleNamespace(is_admin=lambda u: is_admin, is_configured=True, users={"alice": {}, "bob": {}})
 
 
 def _req(current_user, *, api_token=False, is_admin=False):
     return SimpleNamespace(
-        state=SimpleNamespace(current_user=current_user, api_token=api_token),
+        state=SimpleNamespace(current_user=current_user, api_token=api_token, authenticated=True),
         headers={},
         app=SimpleNamespace(state=SimpleNamespace(auth_manager=_admin_mgr(is_admin))),
     )

@@ -58,7 +58,7 @@ export const ViewImageTool = Tool.define(
             permission: "read",
             patterns: [filepath],
             always: ["*"],
-            metadata: {},
+            metadata: { filepath },
           })
 
           if (!stat) {

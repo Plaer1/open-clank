@@ -13,7 +13,7 @@ from sqlalchemy import or_, and_
 from dateutil.rrule import rrulestr
 
 from core.database import SessionLocal, CalendarCal, CalendarDeletedEvent, CalendarEvent
-from src.calendar_time import imported_exdates, source_tzid, source_zone
+from src.calendar_time import recurrence_data, import_metadata, imported_exdates, source_tzid, source_zone
 from src.auth_helpers import effective_user, require_user
 from src.upload_limits import read_upload_limited, ICS_MAX_BYTES
 from src.upload_handler import reserve_upload_references
@@ -126,9 +126,19 @@ def _export_calendar(name, events):
     calendar = Calendar()
     calendar.add("version", "2.0")
     calendar.add("prodid", "-//Open Clank//Calendar//EN")
-    calendar.add("x-wr-calname", _ics_escape(name))
+    calendar.add("x-wr-calname", " ".join(name.splitlines()))
     for ev in events:
-        calendar.add_component(build_vevent(_event_payload(ev)))
+        event = build_vevent(_event_payload(ev))
+        raw = recurrence_data(ev).get("ics")
+        if raw:
+            from icalendar import Event
+            original = Event.from_ical(raw)
+            event.update(original)
+            for alarm in original.subcomponents:
+                event.add_component(alarm)
+        if ev.status == "cancelled":
+            event["STATUS"] = "CANCELLED"
+        calendar.add_component(event)
     return calendar.to_ical()
 
 
@@ -569,13 +579,7 @@ _RRULE_EXPANSION_LIMIT = 1000
 
 
 def _recurrence_exdates(ev: CalendarEvent) -> list[str]:
-    raw = getattr(ev, "recurrence_exdates", "") or ""
-    if not raw:
-        return []
-    try:
-        values = json.loads(raw)
-    except Exception:
-        return []
+    values = recurrence_data(ev).get("exdates", [])
     if not isinstance(values, list):
         return []
     return [str(v) for v in values if isinstance(v, str) and v.strip()]
@@ -605,7 +609,9 @@ def _expand_rrule(
     """
     duration = ev.dtend - ev.dtstart
 
-    if not ev.rrule or not ev.rrule.strip():
+    metadata = recurrence_data(ev)
+    extra = metadata.get("rdates", [])
+    if not extra and (not ev.rrule or not ev.rrule.strip()):
         # Non-recurring — return the base event as-is. list_events
         # already filters non-recurring rows with the overlap check
         # in SQL, so we don't re-check here.
@@ -632,7 +638,17 @@ def _expand_rrule(
             r"(UNTIL=\d{8}(?:T\d{6})?)Z", r"\1", rrule_str, flags=_re.IGNORECASE
         )
     try:
-        rule = rrulestr(rrule_str, dtstart=dtstart)
+        if extra:
+            from dateutil.rrule import rruleset
+            rule = rruleset()
+            rule.rdate(dtstart)
+            if rrule_str:
+                rule.rrule(rrulestr(rrule_str, dtstart=dtstart))
+            for value in extra:
+                dt = datetime.fromisoformat(value)
+                rule.rdate(dt.replace(tzinfo=timezone.utc).astimezone(zone) if zone else dt)
+        else:
+            rule = rrulestr(rrule_str, dtstart=dtstart)
     except Exception as ex:
         logger.warning(
             "Failed to parse rrule=%r for event %s: %s", ev.rrule, ev.uid, ex
@@ -656,7 +672,7 @@ def _expand_rrule(
     results = []
     truncated = False
     base = _event_to_dict(ev)
-    exdates = set(_recurrence_exdates(ev))
+    exdates = set(_recurrence_exdates(ev)) | set(metadata.get("overrides", []))
 
     if zone:
         expand_start = expand_start.replace(tzinfo=timezone.utc)
@@ -1070,6 +1086,7 @@ def setup_calendar_routes(upload_handler=None) -> APIRouter:
                 CalendarEvent.status != "cancelled",
                 CalendarCal.owner == owner,
                 or_(
+                    CalendarEvent.recurrence_exdates.contains('"rdates": ["'),
                     # Non-recurring: event times must overlap the query window
                     and_(
                         or_(CalendarEvent.rrule == "", CalendarEvent.rrule.is_(None)),
@@ -1236,7 +1253,7 @@ def setup_calendar_routes(upload_handler=None) -> APIRouter:
         db = SessionLocal()
         try:
             ev = _get_or_404_event(db, base_uid, owner)
-            is_occurrence_delete = scope in {"occurrence", "instance"} and "::" in uid and bool(ev.rrule)
+            is_occurrence_delete = scope in {"occurrence", "instance"} and "::" in uid and bool(ev.rrule or recurrence_data(ev).get("rdates"))
             is_caldav = ev.calendar and ev.calendar.source == "caldav"
             if is_occurrence_delete:
                 key = _occurrence_exdate_key(uid, ev)
@@ -1245,7 +1262,9 @@ def setup_calendar_routes(upload_handler=None) -> APIRouter:
                 exdates = _recurrence_exdates(ev)
                 if key not in exdates:
                     exdates.append(key)
-                ev.recurrence_exdates = json.dumps(sorted(exdates))
+                data = recurrence_data(ev)
+                data["exdates"] = sorted(exdates)
+                ev.recurrence_exdates = json.dumps(data if "ics" in data else data["exdates"])
                 if is_caldav:
                     ev.caldav_sync_pending = "update"
                 db.commit()
@@ -1352,6 +1371,18 @@ def setup_calendar_routes(upload_handler=None) -> APIRouter:
                 db.commit()
                 db.refresh(target_cal)
 
+            # Keep the original identity separate from the globally unique local row ID.
+            identities = {}
+            masters = {}
+            overrides = {}
+            for row in db.query(CalendarEvent).filter_by(calendar_id=target_cal.id):
+                data = recurrence_data(row)
+                if data.get("uid"):
+                    identities[data["uid"], data.get("rid")] = row
+                    if not data.get("rid"):
+                        masters[data["uid"]] = row
+                    else:
+                        overrides.setdefault(data["uid"], set()).add(data["rid"])
             imported = skipped = repaired = 0
             for comp in cal_data.walk():
                 if comp.name != "VEVENT":
@@ -1367,41 +1398,31 @@ def setup_calendar_routes(upload_handler=None) -> APIRouter:
                     skipped += 1
                     continue
 
-                # Dedup INSIDE this user's target calendar only — same
-                # source-uid + same dtstart in the same target = duplicate.
-                source_uid = str(comp.get("uid", "")) or None
-                if source_uid:
-                    src_dtstart = dtstart.dt
-                    # Normalize to the SAME naive form import_ics stores, so a
-                    # re-import of a tz-aware event matches the existing row.
-                    # The old code stripped tzinfo WITHOUT converting to UTC
-                    # (wall clock), while storage converts to UTC first, so
-                    # every re-import of a TZID event created a duplicate.
-                    naive_src = _ics_naive_dtstart(src_dtstart)
-                    existing = (
-                        db.query(CalendarEvent)
-                        .filter(
-                            CalendarEvent.calendar_id == target_cal.id,
-                            CalendarEvent.dtstart == naive_src,
-                            CalendarEvent.summary == str(comp.get("summary", "")),
-                        )
-                        .first()
-                    )
-                    if existing:
-                        # An import predating the clamp below may have stored
-                        # this same event with a non-positive duration, which
-                        # the list_events overlap filter hides. Re-importing
-                        # lands here and would skip without touching that row,
-                        # so the event would stay invisible. Backfill the clamp
-                        # onto the stored row before skipping it.
-                        fixed_end = _ensure_positive_duration(
-                            existing.dtstart, existing.dtend, bool(existing.all_day)
-                        )
-                        if fixed_end != existing.dtend:
-                            existing.dtend = fixed_end
-                            repaired += 1
-                        skipped += 1
-                        continue
+                source_uid = str(comp.get("uid", ""))
+                rid = None
+                if "recurrence-id" in comp:
+                    original = comp["recurrence-id"].dt
+                    fmt = "%Y-%m-%dT%H:%M" if isinstance(original, datetime) else "%Y-%m-%d"
+                    rid = _ics_naive_dtstart(original).strftime(fmt)
+                existing = identities.get((source_uid, rid)) if source_uid else None
+                if existing is not None:
+                    skipped += 1
+                    continue
+                # Only repair invalid legacy rows. Title and time alone are not an identity.
+                legacy = db.query(CalendarEvent).filter(
+                    CalendarEvent.calendar_id == target_cal.id,
+                    CalendarEvent.dtstart == _ics_naive_dtstart(dtstart.dt),
+                    CalendarEvent.summary == str(comp.get("summary", "")),
+                    CalendarEvent.dtend <= CalendarEvent.dtstart,
+                ).first()
+                if legacy and not recurrence_data(legacy).get("uid"):
+                    legacy.dtend = _ensure_positive_duration(legacy.dtstart, legacy.dtend, bool(legacy.all_day))
+                    if source_uid:
+                        legacy.recurrence_exdates = json.dumps(dict(uid=source_uid, rid=rid, ics=import_metadata(comp), exdates=imported_exdates(comp)))
+                        identities[source_uid, rid] = legacy
+                    repaired += 1
+                    skipped += 1
+                    continue
 
                 dt_val = dtstart.dt
                 all_day = isinstance(dt_val, date) and not isinstance(dt_val, datetime)
@@ -1433,6 +1454,14 @@ def setup_calendar_routes(upload_handler=None) -> APIRouter:
                     else:
                         end_dt = start_dt + timedelta(hours=1)
 
+                if not dtend and "duration" in comp:
+                    end_dt = _ics_naive_dtstart(dt_val + comp["duration"].dt)
+                extra = comp.get("rdate", [])
+                dates = [_ics_naive_dtstart(item.dt).isoformat()
+                         for group in (extra if isinstance(extra, list) else [extra])
+                         for item in group.dts if isinstance(item.dt, date)]
+                metadata = dict(uid=source_uid, rid=rid, ics=import_metadata(comp),
+                                exdates=imported_exdates(comp), rdates=dates)
                 end_dt = _ensure_positive_duration(start_dt, end_dt, all_day)
 
                 ev = CalendarEvent(
@@ -1446,12 +1475,24 @@ def setup_calendar_routes(upload_handler=None) -> APIRouter:
                     all_day=all_day,
                     is_utc=row_is_utc,
                     tzid=source_tzid(dt_val),
-                    recurrence_exdates=json.dumps(imported_exdates(comp)),
+                    recurrence_exdates=json.dumps(metadata),
+                    status="cancelled" if str(comp.get("status", "")).upper() == "CANCELLED" else "confirmed",
                     rrule=(comp.get("rrule").to_ical().decode() if comp.get("rrule") else ""),
                 )
                 db.add(ev)
+                if source_uid:
+                    identities[source_uid, rid] = ev
+                    if rid:
+                        overrides.setdefault(source_uid, set()).add(rid)
+                    else:
+                        masters[source_uid] = ev
                 imported += 1
 
+            for key in overrides.keys() & masters.keys():
+                master = masters[key]
+                data = recurrence_data(master)
+                data["overrides"] = sorted(overrides[key])
+                master.recurrence_exdates = json.dumps(data)
             db.commit()
             return {
                 "ok": True,
@@ -1481,7 +1522,6 @@ def setup_calendar_routes(upload_handler=None) -> APIRouter:
             cal = _get_or_404_calendar(db, cal_id, owner)
             events = db.query(CalendarEvent).filter(
                 CalendarEvent.calendar_id == cal_id,
-                CalendarEvent.status != "cancelled",
             ).all()
 
             ics_data = _export_calendar(cal.name, events)

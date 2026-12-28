@@ -44,20 +44,27 @@ export async function resolveEditorHostFolder(client, savedFolder, trail, signal
   const folder = row => row.provider === 'host' && row.kind === 'folder' && row.capabilities?.includes('children');
   const anchors = places.entries.filter(folder);
   let cursor = null;
+  const seen = new Set();
+  const continuation = next => {
+    if (next && (next === cursor || seen.has(next))) throw new Error('Host folder listing did not advance. Try again.');
+    if (cursor) seen.add(cursor);
+    return next || null;
+  };
   do {
     const page = await client.children(host.ref, {signal, cursor, limit:200});
     anchors.push(...page.entries.filter(folder));
-    cursor = page.next_cursor;
+    cursor = continuation(page.next_cursor);
   } while (cursor);
   const start = steps.findLastIndex(step => anchors.some(row => row.id === step.id));
   if (start < 0) return null;
   let current = anchors.find(row => row.id === steps[start].id);
   for (const step of steps.slice(start + 1)) {
     const parent = current;
+    seen.clear();
     do {
       const page = await client.children(parent.ref, {signal, cursor, query:step.name, limit:200});
       current = page.entries.find(row => row.id === step.id && folder(row));
-      cursor = page.next_cursor;
+      cursor = continuation(page.next_cursor);
     } while (!current && cursor);
     if (!current) return null;
     cursor = null;

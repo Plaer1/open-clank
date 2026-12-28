@@ -87,6 +87,11 @@ assert.ok(card.textContent.includes('This acts on your real desktop. Effects are
 assert.deepEqual(buttons(card).map(b => b.textContent), ['Allow once', 'Reject'])
 assert.equal(focused.textContent, 'Reject')
 assert.ok(!buttons(card).some(b => b.L.keydown))
+const desktopGrant = render({ request_id: 'native_perm_device', permission_type: T, detail: { summary: text256, review_reason: 'Consent required for this window.' },
+  choices: [{id: 'once'}, {id: 'chat', scope: 'Device A'}, {id: 'always', scope: 'Device A'}, {id: 'reject'}] }, 's1')
+assert.deepEqual(buttons(desktopGrant).map(b => b.dataset.optionId), ['once', 'chat', 'always', 'reject'])
+assert.ok(desktopGrant.textContent.includes('Device A'))
+assert.ok(desktopGrant.textContent.includes('Consent required for this window.'))
 const evil = render({ request_id: 'r2', permission_type: T, detail: { summary: '<img src=x onerror=alert(1)>' } }, 's1')
 assert.ok(evil.textContent.includes('<img src=x onerror=alert(1)>'))
 assert.equal(evil.all(e => e.tag === 'img').length, 0)
@@ -96,16 +101,15 @@ assert.ok(none.textContent.includes('Details unavailable'))
 
 // Old cards lacking server limits never gain remembered choices on restore.
 const other = render({ request_id: 'r4', permission_type: 'edit', detail: { filepath: '/a/b' } }, 's1')
-assert.deepEqual(buttons(other).map(b => b.textContent), ['Allow once', 'Reject'])
-assert.ok(other.textContent.includes('Agent requests permission: edit'))
+assert.deepEqual(buttons(other).map(b => b.textContent), ['Yes once', 'No'])
+assert.ok(other.textContent.includes('Review a file edit'))
 assert.ok(!other.textContent.includes('Effect details unavailable'))
 
 const skill = { request_id: 'native_perm_skill', permission_type: 'skill', once_or_reject: true,
   remember_skill: 'compose.verify', approval_account: 'alice', detail: { tool: 'skill', patterns: ['compose.verify'] } }
 const persistent = render(skill, 's1')
-assert.deepEqual(buttons(persistent).map(b => b.textContent),
-  ['Allow once', 'Always allowalice · skill · compose.verify · Across this account until revoked', 'Reject'])
-assert.deepEqual(buttons(render({...skill, request_id: 'native_perm_shop'}, 's1', { onceOrReject: true })).map(b => b.textContent), ['Allow once', 'Reject'])
+assert.deepEqual(buttons(persistent).map(b => b.textContent), ['Yes once', 'No'])
+assert.deepEqual(buttons(render({...skill, request_id: 'native_perm_shop'}, 's1', { onceOrReject: true })).map(b => b.textContent), ['Yes once', 'No'])
 
 const mixed = {
   request_id: 'shell_perm_mixed', session_id: 's1', permission_type: 'shell',
@@ -128,10 +132,17 @@ assert.ok(disclosure[0].textContent.includes(mixed.detail.command))
 assert.ok(disclosure[0].textContent.includes(mixed.detail.binding))
 
 const scoped = render({
-  ...mixed, request_id: 'shell_perm_scoped', options: ['once', 'chat', 'always', 'reject'],
+  ...mixed, request_id: 'shell_perm_scoped', choices: [
+    { id: 'once' },
+    { id: 'chat', scope: 'This command only' },
+    { id: 'workspace', scope: 'This command only' },
+    { id: 'always', scope: 'This command only' },
+    { id: 'reject' },
+  ],
 }, 's1')
-assert.deepEqual(buttons(scoped).map(b => b.dataset.optionId), ['once', 'chat', 'always', 'reject'])
-assert.ok(buttons(scoped)[1].textContent.includes('Exact operation · aaaaaaaaaaaa'))
+assert.deepEqual(buttons(scoped).map(b => b.dataset.optionId), ['once', 'chat', 'workspace', 'always', 'reject'])
+assert.ok(buttons(scoped)[1].textContent.includes('Yes for this chatThis command only'))
+assert.ok(buttons(scoped)[3].textContent.includes('Yes foreverThis command only'))
 const sudo = render({ ...mixed, request_id: 'sudo_perm_1', sudo_password: true }, 's1')
 assert.equal(sudo, null)
 const elevated = render({

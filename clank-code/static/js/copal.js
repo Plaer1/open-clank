@@ -733,15 +733,22 @@ export function getFilesMutationBridgeInstallations() {
 }
 
 async function renameNote(doc, name) {
+  const scope = saveScope();
+  const originalName = doc.name;
   // A rename advances the document head. Commit the current Editor snapshot
   // first so the same user's pending body edit is not left behind on the old
   // CAS base and reported later as an unrelated external conflict.
   if (!await notesFeature?.resolveDirtyDocuments?.([doc.id], { force:true, title:'Rename document' })) {
     throw new Error('The document was not renamed; resolve its unsaved changes first.');
   }
+  if (!sameSaveScope(scope, saveScope()) || doc.name !== originalName) {
+    throw new Error('This Journal or document changed. Try the move again.');
+  }
   const result = await api(`/documents/${encodeURIComponent(doc.id)}/rename`, { method:'POST', body:JSON.stringify({ name }) });
-  invalidateJournalDocuments();
-  await loadDocuments();
+  if (sameSaveScope(scope, saveScope())) {
+    invalidateJournalDocuments();
+    await loadDocuments();
+  }
   return result;
 }
 
@@ -1054,6 +1061,7 @@ function buildDocumentFeature(view) { return createNotesFeature({
   loadDocumentIndex:() => pendingSourceLoad(false),
   loadJournalPage,
   loadJournalDocument,
+  onJournalCreated:() => documentSources.invalidateJournal(),
   loadBaseAdapter:() => loadBaseFeature().then(feature => feature.sheetAdapter),
   makeEditableWikiCopy,
   canCopyWikiArticle:canMakeEditableWikiCopy,
@@ -1116,7 +1124,7 @@ const {
   openFilesTab, getActiveFilesBrowser,
 } = createEditorDock({
   h, open, updateRoute, getEditor, featureFor, getWikiWorkspace:() => wikiWorkspace,
-  openConfiguredJournal, openBlankImage:() => openBlankImage(), suspendGraph:graphSurface.suspendGraph,
+  openConfiguredJournal, suspendGraph:graphSurface.suspendGraph,
 });
 export {
   init, manageJournals, openFilesTab, getActiveFilesBrowser,

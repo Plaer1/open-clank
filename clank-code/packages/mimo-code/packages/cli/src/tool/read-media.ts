@@ -120,7 +120,7 @@ function define<ID extends string>(id: ID, kind: MediaKind) {
           permission: "read",
           patterns: [filepath],
           always: ["*"],
-          metadata: {},
+          metadata: { filepath },
         })
 
         if (!stat) return yield* missingFile(fs, filepath)

@@ -270,7 +270,7 @@ class LocalServerManager:
     @staticmethod
     def _probe(url: str, path: str, *, timeout: float = 1.5) -> tuple[bool, str]:
         try:
-            response = httpx.get(url.rstrip("/") + path, timeout=timeout, follow_redirects=False)
+            response = httpx.get(url.rstrip("/") + path, timeout=timeout, follow_redirects=False, trust_env=False)
         except httpx.ConnectError:
             return False, "connection refused"
         except httpx.HTTPError as exc:
@@ -308,6 +308,7 @@ class LocalServerManager:
         try:
             response = httpx.get(
                 url.rstrip("/") + "/api/auth/status",
+                trust_env=False,
                 timeout=timeout,
                 follow_redirects=False,
             )
@@ -523,7 +524,7 @@ class LocalServerManager:
                 if allow_auth_setup:
                     present, presence_detail = self._presence_probe(profile.url, require_identity=True)
                     if present:
-                        return ServerStatus(True, process.pid, profile.url, False, presence_detail)
+                        return ServerStatus(True, process.pid, profile.url, False, f"{presence_detail}, chat readiness unverified ({detail})")
                 time.sleep(0.25)
             raise ServerManagerError(f"Open Clank did not become ready: {detail}; see {self.log_path}")
         except Exception:

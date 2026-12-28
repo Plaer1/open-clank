@@ -1,3 +1,4 @@
+from threading import RLock
 from types import SimpleNamespace
 
 from fastapi import APIRouter, FastAPI
@@ -64,7 +65,10 @@ class _FakeSessionManager:
     def save_sessions(self):
         self.saved = True
 
-    def replace_messages(self, session_id, messages):
+    async def replace_messages_guarded(self, session_id, messages, *, _expected_history):
+        from core.session_manager import _history_fingerprint
+        if _history_fingerprint(self.session) != _expected_history:
+            return False
         if session_id != self.session.id:
             return False
         self.replaced_messages = list(messages)
@@ -82,6 +86,7 @@ class _FakeSession:
     owner = "session-owner"
 
     def __init__(self, history):
+        self._history_lock = RLock()
         self.history = history
         self.message_count = len(history)
 

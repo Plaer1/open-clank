@@ -53,6 +53,9 @@ export function createExplorerTree({
   loadRootPage = null,
   rootNextCursor = null,
   onActivate = null,
+  orderSiblings = null,
+  onReorder = null,
+  onMove = null,
   renderIcon = null,
   actions = null,
   onAction = null,
@@ -66,6 +69,7 @@ export function createExplorerTree({
   emptyLabel = 'No items',
   loadingLabel = 'Loading…',
   loadMoreLabel = 'Load more',
+  autoLoadMore = false,
   retryLabel = 'Retry',
   currentValue = 'page',
   typeaheadDelay = DEFAULT_TYPEAHEAD_DELAY,
@@ -92,8 +96,42 @@ export function createExplorerTree({
   let rootFailedRequest = null;
   let rootCursor = rootNextCursor;
   let rootPagesLoaded = typeof loadRootPage === 'function' ? 1 : 0;
+  let draggedId = null;
+  let dropRow = null;
   let typeahead = '';
   let typeaheadTimer = null;
+  const pageCursors = new Map();
+  const continuationObserver = autoLoadMore && typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting || !container.contains(entry.target)) continue;
+        const id = entry.target.getAttribute('data-explorer-continuation');
+        void loadMore(id || null);
+      }
+    }, { rootMargin: '120px 0px' }) : null;
+
+  const continuation = (node, level) => {
+    if (!autoLoadMore) {
+      const more = element('button', classNames('more', 'oc-explorer-tree__more', node, level), loadMoreLabel);
+      more.type = 'button';
+      if (!node) more.setAttribute('data-explorer-root-more', '');
+      more.addEventListener('click', () => { void loadMore(node?.id ?? null); });
+      return more;
+    }
+    const sentinel = element('div', 'oc-explorer-tree__continuation', loadingLabel);
+    sentinel.setAttribute('data-explorer-continuation', node?.id ?? '');
+    sentinel.setAttribute('role', 'status');
+    return sentinel;
+  };
+
+  const checkPageCursor = (id, cursor, page, append) => {
+    const seen = append ? pageCursors.get(id) || new Set() : new Set();
+    if (cursor != null) seen.add(cursor);
+    if (page.nextCursor != null && seen.has(page.nextCursor)) {
+      throw new Error('Folder listing stopped repeating pages. Refresh to try again.');
+    }
+    pageCursors.set(id, seen);
+  };
 
   if (!container.hasAttribute?.('role')) container.setAttribute('role', 'tree');
   if (ariaLabel && !container.hasAttribute?.('aria-label')) container.setAttribute('aria-label', ariaLabel);
@@ -232,6 +270,7 @@ export function createExplorerTree({
     abortNode(id);
     for (const childId of [...node.children]) removeNode(childId);
     nodes.delete(id);
+    pageCursors.delete(id);
     itemElements.delete(id);
     if (focusedId === id) focusedId = null;
     if (activeId === id) activeId = null;
@@ -314,6 +353,11 @@ export function createExplorerTree({
         if (!retained.has(oldId) && oldNode?.parentId === (parent ? parent.id : null)) removeNode(oldId);
       }
     }
+    if (typeof orderSiblings === 'function') {
+      const ordered = orderSiblings([...next], parent ? publicNode(parent) : null);
+      if (Array.isArray(ordered) && ordered.length === next.length
+        && new Set(ordered).size === next.length && ordered.every(id => seen.has(id))) next.splice(0, next.length, ...ordered);
+    }
     if (parent) {
       parent.children = next;
       parent.nextCursor = nextCursor;
@@ -333,6 +377,44 @@ export function createExplorerTree({
       emitError(error, { phase: 'actions', id: node.id });
       return [];
     }
+  };
+
+  function reorder(id, targetId, position = 'before') {
+    const node = nodes.get(String(id));
+    const target = nodes.get(String(targetId));
+    if (destroyed || !onReorder || !node || !target || node === target
+      || node.parentId !== target.parentId || !['before', 'after'].includes(position)) return false;
+    const parent = node.parentId == null ? null : nodes.get(node.parentId);
+    const siblings = parent ? parent.children : rootIds;
+    const next = siblings.filter(candidate => candidate !== node.id);
+    next.splice(next.indexOf(target.id) + (position === 'after' ? 1 : 0), 0, node.id);
+    try {
+      // Persist first: a failed save leaves the visible order intact.
+      onReorder([...next], parent ? publicNode(parent) : null);
+      if (parent) parent.children = next;
+      else rootIds = next;
+      render();
+      return true;
+    } catch (error) { emitError(error, { phase: 'reorder', id }); return false; }
+  }
+
+  const clearDrop = () => {
+    if (dropRow) { dropRow.removeAttribute('data-explorer-drop'); dropRow.style && (dropRow.style.boxShadow = ''); }
+    dropRow = null;
+  };
+
+  const canDrop = (source, node, position) => {
+    if (!source || source === node || (position !== 'inside' && (!onReorder || source.parentId !== node.parentId))
+      || (position === 'inside' && (!onMove || !node.branch))) return false;
+    let ancestor = node;
+    while (ancestor) { if (ancestor === source) return false; ancestor = nodes.get(ancestor.parentId); }
+    return true;
+  };
+
+  const dropPosition = (event, row, node) => {
+    const box = row.getBoundingClientRect();
+    const fraction = (event.clientY - box.top) / Math.max(1, box.height);
+    return node.branch && fraction > .25 && fraction < .75 ? 'inside' : fraction < .5 ? 'before' : 'after';
   };
 
   const activate = (node, trigger = 'programmatic') => {
@@ -402,6 +484,14 @@ export function createExplorerTree({
   const handleKeydown = (event, id) => {
     const node = nodes.get(id);
     if (!node || destroyed) return;
+    if (onReorder && event.altKey && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault();
+      const siblings = node.parentId == null ? rootIds : nodes.get(node.parentId)?.children || [];
+      const down = event.key === 'ArrowDown';
+      const target = siblings[siblings.indexOf(id) + (down ? 1 : -1)];
+      if (target) reorder(id, target, down ? 'after' : 'before');
+      return;
+    }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       moveFocus(id, event.key === 'ArrowDown' ? 1 : -1);
@@ -468,6 +558,41 @@ export function createExplorerTree({
     const row = element('div', classNames('row', 'oc-explorer-tree__row', node, level));
     row.setAttribute('data-explorer-row', '');
     applyAttributes(row, rowAttributes, node, level, 'row-attributes');
+    if (onReorder || onMove) {
+      row.setAttribute('draggable', 'true');
+      if (onReorder) item.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
+      row.addEventListener('dragstart', event => {
+        if (event.target !== row && event.target?.closest?.('button')) { event.preventDefault(); return; }
+        event.stopPropagation();
+        draggedId = node.id;
+        event.dataTransfer?.setData('application/x-openclank-tree-item', node.id);
+        if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+      });
+      row.addEventListener('dragover', event => {
+        const source = nodes.get(draggedId);
+        const position = dropPosition(event, row, node);
+        if (!canDrop(source, node, position)) { clearDrop(); return; }
+        event.preventDefault(); event.stopPropagation();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+        clearDrop(); dropRow = row;
+        row.setAttribute('data-explorer-drop', position);
+        if (row.style) row.style.boxShadow = position === 'inside' ? 'inset 0 0 0 2px currentColor' : `inset 0 ${position === 'before' ? '2px' : '-2px'} 0 currentColor`;
+      });
+      row.addEventListener('dragleave', () => { if (dropRow === row) clearDrop(); });
+      row.addEventListener('drop', event => {
+        if (dropRow !== row) return;
+        event.preventDefault(); event.stopPropagation();
+        const source = nodes.get(draggedId);
+        const position = dropPosition(event, row, node);
+        clearDrop(); draggedId = null;
+        if (!canDrop(source, node, position)) return;
+        if (position === 'inside') {
+          Promise.resolve().then(() => onMove?.(publicNode(source), publicNode(node)))
+            .catch(error => emitError(error, { phase:'move', id:source.id }));
+        } else reorder(source.id, node.id, position);
+      });
+      row.addEventListener('dragend', () => { clearDrop(); draggedId = null; });
+    }
     if (node.branch) {
       const toggleButton = element('button', classNames('toggle', 'oc-explorer-tree__toggle', node, level));
       toggleButton.type = 'button';
@@ -508,7 +633,7 @@ export function createExplorerTree({
       for (const record of records) {
         const button = element('button', classNames('action', 'oc-explorer-tree__action', node, level));
         button.type = 'button';
-        button.tabIndex = -1;
+        button.tabIndex = onReorder ? 0 : -1;
         const actionLabel = String(record.label ?? record.title ?? record.id ?? 'Action');
         button.setAttribute('aria-label', actionLabel);
         button.title = String(record.title ?? actionLabel);
@@ -585,10 +710,7 @@ export function createExplorerTree({
           group.append(element('div', classNames('status', 'oc-explorer-tree__status', node, level), emptyLabel));
         }
         if (node.nextCursor != null) {
-          const more = element('button', classNames('more', 'oc-explorer-tree__more', node, level), loadMoreLabel);
-          more.type = 'button';
-          more.addEventListener('click', () => { void loadMore(node.id); });
-          group.append(more);
+          group.append(continuation(node, level));
         }
       }
       item.append(group);
@@ -598,6 +720,7 @@ export function createExplorerTree({
 
   function render() {
     if (destroyed) return;
+    continuationObserver?.disconnect();
     const hadFocus = !!container.contains?.(document.activeElement);
     const visible = visibleIds();
     if (!focusedId || !visible.includes(focusedId)) focusedId = visible[0] ?? null;
@@ -627,13 +750,12 @@ export function createExplorerTree({
       error.append(retryButton);
       fragment.append(error);
     } else if (rootCursor != null && typeof loadRootPage === 'function') {
-      const more = element('button', classNames('more', 'oc-explorer-tree__more', null, 0), loadMoreLabel);
-      more.type = 'button';
-      more.setAttribute('data-explorer-root-more', '');
-      more.addEventListener('click', () => { void loadMore(null); });
-      fragment.append(more);
+      fragment.append(continuation(null, 0));
     }
     container.replaceChildren(fragment);
+    if (continuationObserver) {
+      for (const sentinel of container.querySelectorAll('[data-explorer-continuation]')) continuationObserver.observe(sentinel);
+    }
     if (hadFocus && focusedId) itemElements.get(focusedId)?.focus?.({ preventScroll: true });
   }
 
@@ -658,6 +780,7 @@ export function createExplorerTree({
       const pending = controllers.get(node.id);
       if (destroyed || controller.signal.aborted || pending?.requestId !== requestId) return false;
       const page = normalizePage(result);
+      if (autoLoadMore) checkPageCursor(node.id, cursor, page, append);
       reconcileChildren(node.id, page.items, {
         append,
         nextCursor: page.nextCursor,
@@ -701,6 +824,7 @@ export function createExplorerTree({
       const result = await loadRootPage(Object.freeze({ cursor, append, signal: controller.signal }));
       if (destroyed || controller.signal.aborted || rootRequest?.requestId !== requestId) return false;
       const page = normalizePage(result);
+      if (autoLoadMore) checkPageCursor(null, cursor, page, append);
       reconcileChildren(null, page.items, { append, shouldRender: false });
       rootCursor = page.nextCursor;
       rootPagesLoaded = append ? rootPagesLoaded + 1 : 1;
@@ -750,23 +874,25 @@ export function createExplorerTree({
     if (id == null) {
       if (destroyed || rootLoading || rootCursor == null) return false;
       const loaded = await loadRoots({ cursor: rootCursor, append: true });
-      if (!loaded && rootFailedRequest?.stale) return refreshRoots({ recursive: false });
+      if (!loaded && rootFailedRequest?.stale && !autoLoadMore) return refreshRoots({ recursive: false });
       return loaded;
     }
     const node = nodes.get(String(id));
     if (destroyed || !node?.branch || node.loading || node.nextCursor == null) return false;
     const loaded = await loadNode(node.id, { cursor: node.nextCursor, append: true });
-    if (!loaded && node.failedRequest?.stale) return refresh(node.id, { recursive: false });
+    if (!loaded && node.failedRequest?.stale && !autoLoadMore) return refresh(node.id, { recursive: false });
     return loaded;
   }
 
   function retry(id = null) {
     if (id == null) {
       if (destroyed || rootLoading || !rootFailedRequest) return Promise.resolve(false);
+      if (rootFailedRequest.stale) return refreshRoots({ recursive: false });
       return loadRoots(rootFailedRequest);
     }
     const node = nodes.get(String(id));
     if (destroyed || !node?.branch || node.loading || !node.failedRequest) return Promise.resolve(false);
+    if (node.failedRequest.stale) return refresh(node.id, { recursive: false });
     return loadNode(node.id, node.failedRequest);
   }
 
@@ -825,6 +951,7 @@ export function createExplorerTree({
 
   function setRoots(nextRoots, { preserve = true, nextCursor = null, pagesLoaded = null } = {}) {
     if (destroyed) return false;
+    pageCursors.delete(null);
     rootRequest?.controller.abort();
     rootRequest = null;
     rootLoading = false;
@@ -887,6 +1014,8 @@ export function createExplorerTree({
   function destroy() {
     if (destroyed) return;
     destroyed = true;
+    continuationObserver?.disconnect();
+    pageCursors.clear();
     clearTypeahead();
     rootRequest?.controller.abort();
     rootRequest = null;
@@ -908,6 +1037,7 @@ export function createExplorerTree({
 
   return Object.freeze({
     setRoots,
+    reorder,
     reconcile,
     expand,
     collapse,

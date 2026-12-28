@@ -104,6 +104,26 @@ def test_s02a_search_scope_revoke_cursor_and_mode_with_real_service(tmp_path, mo
     try:
         found = asyncio.run(client.request("content_search", str(root), {"query": "a*b", "mode": "literal", "file_glob": "*.py"}))
         assert found["data"]["matches"] == [str(root / "star.py")]
+        (root / "api.KEY").write_text("a*b", encoding="utf-8")
+        bounded = asyncio.run(client.request("content_search", str(root), {"query": "a*b", "mode": "routine_literal"}))
+        assert bounded["data"]["matches"] == [str(root / "star.py")]
+        assert bounded["data"]["eligible_files"] == 1
+        from routes import prefs_routes
+        from src import tool_execution
+        from src.agent_tools.filesystem_tools import _agent_search
+        from src.openclank import files_service_client
+        monkeypatch.setattr(files_service_client, "agent_client_for", lambda *args, **kwargs: client)
+        monkeypatch.setattr(tool_execution, "get_active_workspace", lambda: str(root))
+        monkeypatch.setattr(prefs_routes, "PREFS_FILE", str(tmp_path / "prefs.json"))
+        prefs_routes._save_for_user_unlocked("alice", {
+            "permission_review": {"version": 1, "profile": "routine", "overrides": {}},
+        })
+        background = {"owner": "alice", "interaction_policy": "fail_on_interaction"}
+        result = asyncio.run(_agent_search('{"pattern":"a*b"}', background, content_search=True))
+        assert [item["path"] for item in result["matches"]] == [str(root / "star.py")]
+        assert "Sensitive files excluded" in result["output"]
+        blocked = asyncio.run(_agent_search('{"pattern":"a*b","include_hidden":true}', background, content_search=True))
+        assert blocked["blocked"] is True
         for payload in [{"query": "a*b", "cursor": 7}, {"query": "a.*b", "mode": "regex"}]:
             with pytest.raises(FilesServiceError) as unsupported:
                 asyncio.run(client.request("content_search", str(root), payload))

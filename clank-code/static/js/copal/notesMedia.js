@@ -33,7 +33,7 @@ export function disposeMediaLeaf(cache) {
 
 export function createNotesMedia({
   h, state, context, currentScope, bufferScope, activeLeaf, pickerScope, capturePickerOrigin, pickerOriginCurrent, registerReadingContextMenu,
-  recoverBlankLeaf, imageRecoveryInScope, commandButton, openSavedImage, showImageMountRecovery, closeImage,
+  restoreEmptyCanvas, recoverBlankLeaf, imageRecoveryInScope, commandButton, openSavedImage, showImageMountRecovery, closeImage,
   chooseWritableHostFolder, disposeRawEditor, sourceEditBuffer, sourceValue, bindDeliverableContext,
   applyDocumentTransaction, updateSourceLeaf, updateLeafStatus, persist, render,
 }) {
@@ -228,7 +228,7 @@ export function createNotesMedia({
       return cache.root;
     }
     if (doc.kind === 'image-session') {
-      const image = current.noteImages?.get(doc.id);
+      const image = current.noteImages?.get(doc.id) || restoreEmptyCanvas(current, leaf);
       cache.root.classList.add('orb-image-leaf');
       cache.header.hidden = true;
       if (!image || !leaf.image?.viewId) {
@@ -333,11 +333,15 @@ export function createNotesMedia({
           if (!currentView()) { view.runtime?.retireView?.(); return; }
           root.style.visibility='';
           view.runtime.setSharedCommands(Boolean(current.noteWorkbenchMenu));
-          if (view.runtime.isPhotoCraft && activeLeaf(owner.noteWorkspace)?.id === leaf.id) current.noteWorkbenchMenu?.setContextualMenus?.('document');
+          if (view.runtime.isPhotoCraft && activeLeaf(owner.noteWorkspace)?.id === leaf.id) {
+            current.noteWorkbenchMenu?.setContextualMenus?.('photocraft');
+            owner.window.root?.classList.add('orb-photo-active');
+          }
           view.runtime.setFocused(activeLeaf(owner.noteWorkspace)?.id === leaf.id);
           view.runtime.setVisible(visible());
           cache.status.hidden=true;
           cache.status.style.display='none';
+          owner.window?.setStatus('');
           image.readyViews?.get(viewId)?.resolve(view.runtime); image.readyViews?.delete(viewId);
         } catch (error) {
           image.readyViews?.get(viewId)?.reject(error); image.readyViews?.delete(viewId);

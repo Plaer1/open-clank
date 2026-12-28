@@ -807,6 +807,15 @@ function onContextMenu(event) {
   if (!enabled() || event.defaultPrevented) return;
   if (event.target.closest?.('.openclank-context-menu')) { event.preventDefault(); return; }
   if (heldTouch?.target.contains(event.target) && withinGrace(heldTouch.time, FEEL.heldTouchMs, Date.now())) { event.preventDefault(); return; }
+  // Native contextmenu may arrive before our timer, without a pointerType.
+  if (longPressOrigin?.target.contains(event.target)) {
+    const origin = longPressOrigin;
+    if (renderMenu(capture({ target:origin.element, clientX:origin.x, clientY:origin.y, detail:1, pointerType:'touch' }))) {
+      heldTouch = { target:origin.target, id:origin.id, time:Date.now() };
+      event.preventDefault();
+      return;
+    }
+  }
   if (event.pointerType === 'touch' && (event.target.closest?.('[draggable="true"]') || editableTarget(event.target))) return;
   closeMenu({ restore:false });
   if (renderMenu(capture(event))) {
@@ -829,29 +838,49 @@ function onKeyboardContextMenu(event) {
 export function initCustomContextMenu() {
   if (window.__openClankContextMenuInitialized) return;
   window.__openClankContextMenuInitialized = true;
+  const syncTouchCallouts = () => document.documentElement.toggleAttribute('data-openclank-custom-context-menu', enabled());
+  syncTouchCallouts();
+  let heldRow;
+  function releaseRow() {
+    heldRow?.removeAttribute('data-orb-touch-hold');
+    heldRow = null;
+  }
+  window.addEventListener('blur', releaseRow);
+  document.addEventListener('pointerup', releaseRow, true);
+  document.addEventListener('pointercancel', releaseRow, true);
   const cancelLongPress = () => {
     cancelLongPressTimer?.();
     cancelLongPressTimer = null;
     longPressOrigin = null;
   };
   document.addEventListener('contextmenu', event => {
-    cancelLongPress();
     onContextMenu(event);
+    cancelLongPress();
   });
   document.addEventListener('pointerdown', event => {
     cancelLongPress();
     heldTouch = null;
+    releaseRow();
     const target = event.target instanceof Element ? event.target : null;
     if (!target || target.closest('.openclank-context-menu')) return;
     if (active && !active.anchor?.contains(target)) closeMenu({ restore:false });
+    const object = target.closest('[data-copal-context-object]');
     if (!enabled() || event.pointerType !== 'touch' || !event.isPrimary
-      || target.closest('[draggable="true"],' + PROTECTED_TARGETS) || editableTarget(target)) return;
-    longPressOrigin = { id:event.pointerId, x:event.clientX, y:event.clientY };
+      || target.closest(PROTECTED_TARGETS) || editableTarget(target)
+      || (target.closest('[draggable="true"]') && !object)) return;
+    // Android starts native dragging before our hold timer. Reserve this
+    // touch only, leaving mouse drags and native text selection intact.
+    if (object?.matches('[draggable="true"]')) {
+      heldRow = object;
+      heldRow.setAttribute('data-orb-touch-hold', '');
+    }
+    const owner = object || target;
+    longPressOrigin = { id:event.pointerId, x:event.clientX, y:event.clientY, target:owner, element:target };
     cancelLongPressTimer = after(FEEL.longPressMs, () => {
       cancelLongPress();
       if (!target.isConnected) return;
       if (renderMenu(capture({ target, clientX:event.clientX, clientY:event.clientY, detail:1, pointerType:'touch' }))) {
-        heldTouch = { target, id:event.pointerId, time:Date.now() };
+        heldTouch = { target:owner, id:event.pointerId, time:Date.now() };
       }
     });
   }, true);
@@ -876,8 +905,7 @@ export function initCustomContextMenu() {
   }, true);
   document.addEventListener('pointercancel', cancelLongPress, true);
   document.addEventListener('click', event => {
-    if (heldTouch && event.detail !== 0 && withinGrace(heldTouch.time, FEEL.heldTouchMs, Date.now())) {
-      heldTouch = null;
+    if (heldTouch?.target.contains(event.target) && event.detail !== 0 && withinGrace(heldTouch.time, FEEL.heldTouchMs, Date.now())) {
       event.preventDefault(); event.stopImmediatePropagation();
       return;
     }
@@ -903,7 +931,10 @@ export function initCustomContextMenu() {
   });
   window.addEventListener('resize', repositionMenu);
   window.visualViewport?.addEventListener('resize', repositionMenu);
-  window.addEventListener('odysseus-context-menu-changed', () => { if (active && !active.explicit && !enabled()) closeMenu(); });
+  window.addEventListener('odysseus-context-menu-changed', () => {
+    syncTouchCallouts();
+    if (active && !active.explicit && !enabled()) closeMenu();
+  });
   window.openClankContextMenu = Object.freeze({ enabled, close:closeMenu, registerAdapter, openContextActionMenu });
 }
 export function registerAdapter(element, adapter) {

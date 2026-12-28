@@ -803,6 +803,7 @@ export const ActorTool = Tool.define(
             metadata: {
               description: op.description,
               subagent_type: op.subagent_type,
+              ...(op.actor_id ? { actor_id: op.actor_id } : {}),
             },
           })
         }

@@ -296,7 +296,12 @@ export function mountWorkbenchMenu({ host, container, before = null, id = host?.
     palette?.close({restore:false});
     const visibleMenus = context === 'files' ? FILES_WORKBENCH_MENUS
       : context === 'image' ? [...WORKBENCH_MENUS, ...IMAGE_WORKBENCH_MENUS] : WORKBENCH_MENUS;
-    for (const button of triggers) button.hidden = !visibleMenus.includes(button.dataset.workbenchMenu);
+    for (const button of triggers) {
+      button.hidden = !visibleMenus.includes(button.dataset.workbenchMenu);
+      // The embedded image editor owns File. Keep the host's distinct tab,
+      // folder and workspace actions reachable under their own menu.
+      button.textContent = context === 'photocraft' && button.dataset.workbenchMenu === 'File' ? 'Workspace' : button.dataset.workbenchMenu;
+    }
     if (openedIndex >= 0 && triggers[openedIndex].hidden) close({restore:false});
     if (!triggers.some(button => !button.hidden && button.tabIndex === 0)) rove(visibleIndices()[0]);
   }
@@ -393,8 +398,8 @@ export function mountWorkbenchMenu({ host, container, before = null, id = host?.
         event.preventDefault(); const visible=visibleIndices(), next = event.key === 'Home' ? visible[0] : visible.at(-1); rove(next); triggers[next].focus();
       } else if (event.key === 'Tab') close({ restore:false });
       else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey && event.key !== ' ') {
-        const next = menuNames.map((name, i) => ({ name, i })).find((item) => !triggers[item.i].hidden && item.i > index && item.name.toLowerCase().startsWith(event.key.toLowerCase()))
-          || menuNames.map((name, i) => ({ name, i })).find((item) => !triggers[item.i].hidden && item.name.toLowerCase().startsWith(event.key.toLowerCase()));
+        const next = triggers.map((button, i) => ({ name:button.textContent, i })).find((item) => !triggers[item.i].hidden && item.i > index && item.name.toLowerCase().startsWith(event.key.toLowerCase()))
+          || triggers.map((button, i) => ({ name:button.textContent, i })).find((item) => !triggers[item.i].hidden && item.name.toLowerCase().startsWith(event.key.toLowerCase()));
         if (next) { event.preventDefault(); if (popup) openMenu(next.i, { focusItem:false }); else { rove(next.i); triggers[next.i].focus(); } }
       }
     });

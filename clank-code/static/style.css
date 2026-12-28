@@ -2265,7 +2265,7 @@ body.bg-pattern-clanker-emoji-rain {
       align-items:center;
       text-align:center;
       pointer-events:none;
-      animation: welcome-enter 0.4s ease-out both;
+      animation: welcome-enter 0.4s ease-out backwards;
       transition: opacity 0.3s ease, transform 0.3s ease;
     }
     #welcome-screen .welcome-sub,
@@ -4125,6 +4125,10 @@ body.bg-pattern-clanker-emoji-rain {
     .overflow-menu-item:hover {
       opacity: 1;
       background: color-mix(in srgb, var(--red) 10%, transparent);
+    }
+    #overflow-plus-btn:not(.mode-disabled, :disabled, [aria-disabled="true"]),
+    #overflow-attach-btn:not(.mode-disabled, :disabled, [aria-disabled="true"]) {
+        opacity: 1;
     }
     #overflow-attach-btn {
       position: relative;
@@ -40813,6 +40817,22 @@ body.theme-frosted .modal {
   background: color-mix(in srgb, var(--accent, var(--red)) 10%, var(--panel));
 }
 .ask-user-option:disabled { cursor: default; }
+.permission-card > .ask-user-options {
+  flex-flow: row wrap;
+}
+.permission-card .ask-user-option {
+  flex: 1 1 9rem;
+  width: auto;
+  text-align: start;
+}
+.permission-card .ask-user-option-desc {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+.permission-card .ask-user-option:focus-visible {
+  outline: 2px solid var(--accent, var(--red));
+  outline-offset: 2px;
+}
 .permission-detail,
 .permission-status {
   margin: 0 0 8px;

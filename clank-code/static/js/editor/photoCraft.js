@@ -7,11 +7,36 @@ import { filesFacadeClient } from '../filesFacadeClient.js';
 const assets = new URL('../../vendor/photocraft/', import.meta.url);
 const template = `<!doctype html><html><head><meta charset="utf-8">
   <base href="${assets.href}">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <style>
     html,body,canvas{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;color:inherit}
     body{background:#212327;color:#fff8e6}
-    canvas{display:block;touch-action:none}#photocraft_loading,#photocraft_stopped{position:absolute;inset:0;padding:1rem;font:14px system-ui}
+    canvas{display:block;touch-action:none}
+    #orb_touch_tools,#orb_panel_navigation{display:none}
+    @media(max-width:679px){
+      body{position:fixed;inset:0;overflow:clip}
+      #photocraft_canvas{height:calc(100% - 96px - env(safe-area-inset-bottom))}
+      #orb_touch_tools{position:absolute;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;height:calc(96px + env(safe-area-inset-bottom));
+        padding:2px max(2px,env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) max(2px,env(safe-area-inset-left));
+        background:inherit;border-top:1px solid currentColor;box-sizing:border-box}
+      #orb_touch_tools button,#orb_panel_navigation button{font:12px system-ui;min-width:40px;min-height:44px;flex:1;padding:2px;
+        border:1px solid currentColor;border-radius:5px;background:inherit;color:inherit;touch-action:manipulation}
+      body.orb-panels-open #photocraft_canvas{width:max(680px,100%);height:max(720px,calc(100% - 140px - env(safe-area-inset-bottom)));
+        transform:translate(min(0px,calc(100vw - 680px)),min(0px,calc(100vh - 140px - env(safe-area-inset-bottom) - 720px)))}
+      body.orb-tools-open #photocraft_canvas{transform:none}
+      body.orb-panels-open #orb_panel_navigation{position:fixed;left:0;right:0;bottom:calc(96px + env(safe-area-inset-bottom));
+        display:flex;gap:2px;height:44px;background:inherit}
+      #orb_touch_tools button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+    }
+    @media(min-width:350px) and (max-width:679px) and (max-height:400px){
+      #photocraft_canvas{height:calc(100% - 48px - env(safe-area-inset-bottom))}
+      #orb_touch_tools{grid-template-columns:repeat(8,minmax(0,1fr));height:calc(48px + env(safe-area-inset-bottom))}
+      body.orb-panels-open #photocraft_canvas{height:max(720px,calc(100% - 92px - env(safe-area-inset-bottom)));
+        transform:translate(min(0px,calc(100vw - 680px)),min(0px,calc(100vh - 92px - env(safe-area-inset-bottom) - 720px)))}
+      body.orb-tools-open #photocraft_canvas{transform:none}
+      body.orb-panels-open #orb_panel_navigation{bottom:calc(48px + env(safe-area-inset-bottom))}
+    }
+    #photocraft_loading,#photocraft_stopped{position:absolute;inset:0;padding:1rem;font:14px system-ui}
     #photocraft_loading:not([hidden]){display:grid;place-content:center;justify-items:center;gap:10px}
     #photocraft_loading::before{content:"";width:120px;height:3px;background:linear-gradient(90deg,#62c7e8 16.6%,#f6be48 16.6% 33.3%,#a8de53 33.3% 50%,#ff776e 50% 66.6%,#ed6ab0 66.6% 83.3%,#b7a7e8 83.3%)}
   </style>
@@ -30,13 +55,19 @@ function createStudio({windowRoot, session, authority, persistence, hostOriginal
   const alive = () => !disposed && authority.validateScope(session.captureTarget());
   const check = () => { if (!alive()) throw new Error(t('The image workspace changed.')); };
   const dirty = () => loaded && (frame.contentWindow?.orbPhoto?.dirty() ?? true);
-  let compact = false;
+  let compact = false, panelsHidden = false;
+  const setPanels = hidden => {
+    frame.contentWindow.orbPhoto?.panels?.(!hidden && compact);
+    if (panelsHidden === hidden) return;
+    frame.contentWindow.orbPhoto.command('Tab');
+    panelsHidden = hidden;
+  };
   function adaptPanels() {
     if (!loaded || !slot?.visible || !frame.offsetWidth) return;
     const narrow = frame.offsetWidth < 680;
     if (compact === narrow) return;
     compact = narrow;
-    frame.contentWindow.orbPhoto.command('Tab', true);
+    setPanels(narrow);
   }
   const measure = () => {
     if (disposed) return;
@@ -53,8 +84,13 @@ function createStudio({windowRoot, session, authority, persistence, hostOriginal
     Object.assign(frame.style, {left:left+'px', top:top+'px', width:rect.width+'px', height:rect.height+'px'});
     adaptPanels();
   };
-  const resize = new ResizeObserver(measure);
-  const layout = new MutationObserver(measure);
+  let layoutFrame = 0;
+  const scheduleMeasure = () => {
+    cancelAnimationFrame(layoutFrame);
+    layoutFrame = requestAnimationFrame(measure);
+  };
+  const resize = new ResizeObserver(scheduleMeasure);
+  const layout = new MutationObserver(scheduleMeasure);
   layout.observe(windowRoot, {subtree:true, childList:true, attributes:true, attributeFilter:['data-drawer','hidden']});
   resize.observe(windowRoot);
   const ready = new Promise((resolve,reject) => {
@@ -70,6 +106,10 @@ function createStudio({windowRoot, session, authority, persistence, hostOriginal
       doc.body.style.backgroundColor=theme.getPropertyValue('--bg');
       const stopped = doc.getElementById('photocraft_stopped');
       if (stopped) stopped.prepend(t('Image failed to load')+' ');
+      if (loader && !child.orbPhoto) {
+        loader.dataset.failed = 'true';
+        loader.textContent = t('Image editor failed to start. Reopen the image to retry.');
+      }
       const inspect = () => {
         const loading = doc.getElementById('photocraft_loading');
         if (!loading && child.orbPhoto) {
@@ -99,6 +139,9 @@ function createStudio({windowRoot, session, authority, persistence, hostOriginal
         } catch { /* keep feedback in the source pane */ }
         if (alive()) view.status?.(t('Could not open the documentation.'),true);
       });
+      child.addEventListener('orb-image-panels', () => {
+        if (alive() && slot?.visible && loaded) setPanels(!panelsHidden);
+      });
       child.addEventListener('orb-image-close', () => {
         if (alive() && slot?.visible && slot.root.isConnected) slot.close?.();
       });
@@ -115,10 +158,38 @@ function createStudio({windowRoot, session, authority, persistence, hostOriginal
           }
         }, true);
       }
-      child.addEventListener('orb-export', ({detail}) => {
+      const copy = doc.createElement('button');
+      copy.type = 'button';
+      copy.disabled = true;
+      copy.title = t('Export image');
+      copy.textContent = t('Copy to Files…');
+      copy.onclick = async () => {
+        if (!alive() || !slot?.visible || !lastExport) return;
+        copy.disabled = true;
+        try { await slot.copyExport?.(lastExport); }
+        finally { copy.disabled = false; }
+      };
+      doc.getElementById('orb_panel_navigation')?.append(copy);
+      child.addEventListener('orb-export', event => {
+        const {detail} = event;
         if (!alive() || !(detail?.blob instanceof child.Blob) || !detail.blob.size) return;
         if (!/^[^\\/\x00-\x1f]{1,200}\.(?:png|jpeg|jpg|webp|psd|psb|pcraft|ora|tiff?)$/i.test(detail.name)) return;
         lastExport = new File([detail.blob],detail.name,{type:detail.blob.type});
+        // The browser's download handler belongs to the outer document.
+        // Claim the iframe click only after dispatching its validated copy.
+        if (event.cancelable && slot?.visible && slot.root.isConnected) {
+          const link = document.createElement('a');
+          link.download = lastExport.name;
+          link.href = URL.createObjectURL(lastExport);
+          try {
+            link.click();
+            event.preventDefault();
+          } finally {
+            setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+          }
+        }
+        copy.disabled = !slot?.copyExport;
+        copy.title = detail.name;
         for (const s of slots.values()) s.update();
       });
     }, {once:true});
@@ -155,7 +226,8 @@ function createStudio({windowRoot, session, authority, persistence, hostOriginal
       check();
       const key = {open:'o', save:'s', undo:'z', redo:'z', panels:'Tab'}[action];
       if (!key || !loaded) return false;
-      frame.contentWindow.orbPhoto.command(key, action==='redo' || action==='panels');
+      if (action === 'panels') setPanels(!panelsHidden);
+      else frame.contentWindow.orbPhoto.command(key, action==='redo');
       return true;
     },
     recoveryStatus:() => ({state:'ready',canRetryCopy:false}),
@@ -178,6 +250,7 @@ function createStudio({windowRoot, session, authority, persistence, hostOriginal
     dispose() {
       if (!disposed) {
         disposed=true;
+        cancelAnimationFrame(layoutFrame);
         resize.disconnect();
         layout.disconnect();
         booted?.disconnect();
@@ -247,15 +320,18 @@ export function createImageRuntime(options) {
       save.title=file.name;
       save.onclick=async()=>{
         save.disabled=true;
-        try { check(); await saveExport(file); }
-        catch(error) { options.status?.(error.message,true); }
+        try { await copyExport(file); }
         finally { save.disabled=false; }
       };
       actions.append(save);
     }
   }
   const actions = options.actions || document.createElement('span');
-  const view = {id:viewId, root, update, visible:false, close:options.close, status:options.status};
+  const copyExport = saveExport && (async file => {
+    try { check(); await saveExport(file); }
+    catch(error) { options.status?.(error.message,true); }
+  });
+  const view = {id:viewId, root, update, copyExport, visible:false, close:options.close, status:options.status};
   studio.add(view);
   update();
   const valid = token => !retired && token?.owner === view && token.revision===studio.revision && authority.validateScope(session.captureTarget());

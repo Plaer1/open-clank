@@ -1,6 +1,7 @@
 import { maximizeChatVisibleWindow } from '../modalSnap.js';
 import { maximizeApplet, restoreAppletPlacement } from '../tileManager.js';
 import { uiIcon } from '../uiIcons.js';
+import { installOrbVisuals } from './orbVisuals.js';
 import * as Modals from '../modalManager.js';
 import { makeWindowDraggable } from '../windowDrag.js';
 import {
@@ -33,6 +34,7 @@ export function createOpenClankWindow({
   chatVisibleMaximize = false,
   focusTarget = null,
 }) {
+  installOrbVisuals();
   const existing = document.getElementById(id);
   const existingWindow = existing?.__openClankWindow || existing?.__copalWindow;
   if (existingWindow) return existingWindow;

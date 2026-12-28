@@ -59,6 +59,10 @@ class FakeElement {
   getAttribute(name) { return this.attributes.has(String(name)) ? this.attributes.get(String(name)) : null; }
   hasAttribute(name) { return this.attributes.has(String(name)); }
   removeAttribute(name) { this.attributes.delete(String(name)); }
+  querySelectorAll(selector) {
+    if (selector === '[data-explorer-continuation]') return walk(this).filter(node => node.hasAttribute('data-explorer-continuation'));
+    return [];
+  }
   addEventListener(type, callback) {
     if (!this.listeners.has(type)) this.listeners.set(type, new Set());
     this.listeners.get(type).add(callback);
@@ -419,4 +423,128 @@ test('entries without server/injected stable identity are rejected', () => {
     roots: [{ name: 'path-looking-but-not-identity', kind: 'file' }],
     loadPage: async () => ({ items: [] }),
   }), /stable identity/);
+});
+
+test('automatic sidebars load three pages, stop repeated cursors, and disconnect on destroy', async () => {
+  const previous = globalThis.IntersectionObserver;
+  const observers = [];
+  globalThis.IntersectionObserver = class {
+    targets = [];
+    constructor(callback) { this.callback = callback; observers.push(this); }
+    observe(target) { this.targets.push(target); }
+    disconnect() { this.targets = []; }
+    intersect() { this.callback(this.targets.map(target => ({ target, isIntersecting:true }))); }
+  };
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  try {
+    const calls = [];
+    const { container, tree, document } = fixture({
+      roots:[{ ref:'root', name:'Root', kind:'directory' }],
+      autoLoadMore:true,
+      loadPage:async (_node, { cursor }) => {
+        calls.push(cursor);
+        return { items:[{ ref:`child-${cursor || 0}`, name:`Child ${cursor || 0}`, kind:'file' }],
+          nextCursor:cursor === '2' ? null : cursor === '1' ? '2' : '1' };
+      },
+    });
+    await tree.expand('root');
+    tree.focus('child-0');
+    assert.equal(byClass(container, 'oc-explorer-tree__more'), undefined);
+    observers[0].intersect(); await settle();
+    observers[0].intersect(); await settle();
+    assert.deepEqual(calls, [null, '1', '2']);
+    assert.equal(tree.getNode('root').children.length, 3);
+    assert.equal(document.activeElement.getAttribute('data-explorer-id'), 'child-0');
+    assert.equal(observers[0].targets.length, 0);
+    tree.destroy();
+    assert.equal(observers[0].targets.length, 0);
+    let rootCalls = 0;
+    const rootFixture = fixture({ autoLoadMore:true, roots:[{ ref:'a', name:'A', kind:'file' }], rootNextCursor:'1',
+      loadRootPage:async () => { rootCalls += 1; return { items:[], nextCursor:'1' }; },
+    });
+    observers[1].intersect(); await settle();
+    assert.equal(rootCalls, 1);
+    assert.match(byClass(rootFixture.container, 'oc-explorer-tree__status--error').children[0].textContent, /repeating pages/);
+    observers[1].intersect(); await settle();
+    assert.equal(rootCalls, 1, 'a broken cursor must not cause automatic request loops');
+    assert(byClass(rootFixture.container, 'oc-explorer-tree__retry'));
+    rootFixture.tree.destroy();
+    let staleCalls = 0;
+    const stale = fixture({autoLoadMore:true, rootNextCursor:'expired',
+      loadRootPage:async ({cursor}) => {
+        staleCalls += 1;
+        if (cursor) throw Object.assign(new Error('Listing expired'), {code:'stale_cursor'});
+        return {items:[{ref:'fresh',name:'Fresh',kind:'file'}],nextCursor:null};
+      },
+    });
+    observers[2].intersect(); await settle();
+    assert.equal(staleCalls, 1, 'stale automatic pages stop instead of refreshing in a loop');
+    assert(byClass(stale.container, 'oc-explorer-tree__retry'));
+    await stale.tree.retry();
+    assert.deepEqual(stale.tree.snapshot().roots, ['fresh']);
+    stale.tree.destroy();
+  } finally {
+    if (previous === undefined) delete globalThis.IntersectionObserver;
+    else globalThis.IntersectionObserver = previous;
+  }
+});
+
+
+test('opt-in sibling order survives appending provider pages and refresh', async () => {
+  let saved = ['c', 'a', 'b'];
+  const pages = [];
+  const { container, tree } = fixture({
+    roots:[{ref:'root', name:'Root', kind:'directory'}],
+    loadPage:async (_node, {cursor}) => { pages.push(cursor); return cursor
+      ? {items:[{ref:'c', name:'C', kind:'file'}]}
+      : {items:[{ref:'a', name:'A', kind:'file'}, {ref:'b', name:'B', kind:'file'}],nextCursor:'provider-cursor'}; },
+    orderSiblings:(ids, parent) => parent ? ids.sort((a,b) => saved.indexOf(a)-saved.indexOf(b)) : ids,
+    onReorder:ids => { saved = ids; },
+  });
+  await tree.expand('root');
+  await tree.loadMore('root');
+  assert.deepEqual(tree.getNode('root').children, ['c','a','b']);
+  assert.deepEqual(pages, [null,'provider-cursor']);
+  item(container,'b').dispatch('keydown',{key:'ArrowUp',altKey:true});
+  assert.deepEqual(saved,['c','b','a']);
+  assert.equal(tree.reorder('a','c','before'),true);
+  assert.deepEqual(saved,['a','c','b']);
+  assert.equal(tree.reorder('root','a'),false);
+  await tree.refresh('root');
+  assert.deepEqual(tree.getNode('root').children,['a','c','b']);
+  tree.destroy();
+});
+
+test('reorder failure preserves the original tree and opts out by default', () => {
+  const roots = ['a','b'].map(ref => ({ref,name:ref,kind:'file'}));
+  const disabled = fixture({roots});
+  assert.equal(disabled.tree.reorder('a','b','after'),false);
+  disabled.tree.destroy();
+  const errors = [];
+  const {tree} = fixture({roots,onReorder:() => { throw new Error('storage full'); },onError:error => errors.push(error.message)});
+  assert.equal(tree.reorder('a','b','after'),false);
+  assert.deepEqual(tree.snapshot().roots,['a','b']);
+  assert.deepEqual(errors,['storage full']);
+  tree.destroy();
+});
+
+test('folder center drop moves while row edge reorders and descendants reject cycles', async () => {
+  const moves = [];
+  const {container,tree} = fixture({
+    roots:[{ref:'root',name:'Root',kind:'directory'}],
+    loadPage:async () => ({items:[{ref:'a',name:'A',kind:'file'},{ref:'folder',name:'Folder',kind:'directory'}]}),
+    onReorder:() => {}, onMove:(source,target) => moves.push([source.id,target.id]),
+  });
+  await tree.expand('root');
+  const row = id => byAttribute(item(container,id),'data-explorer-row');
+  const source = row('a'); const target = row('folder');
+  target.getBoundingClientRect = () => ({top:0,height:40});
+  source.dispatch('dragstart',{dataTransfer:{setData(){}}});
+  assert.equal(target.dispatch('dragover',{clientY:20,dataTransfer:{}}).defaultPrevented,true);
+  target.dispatch('drop',{clientY:20});
+  await Promise.resolve(); await Promise.resolve();
+  assert.deepEqual(moves,[['a','folder']]);
+  row('root').dispatch('dragstart',{dataTransfer:{setData(){}}});
+  assert.equal(target.dispatch('dragover',{clientY:20,dataTransfer:{}}).defaultPrevented,false);
+  tree.destroy();
 });

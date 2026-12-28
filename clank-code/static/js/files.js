@@ -1,4 +1,5 @@
 import { uiMessage } from './util/uiMessage.js';
+import { installOrbVisuals } from './copal/orbVisuals.js';
 import { trusted as trustedDevices } from './devices.js';
 import { mountAudioPlayer } from './editor/audioPlayer.js';
 import { createExplorerLayout, showExplorerCustomization } from './editor/explorerLayout.js';
@@ -101,6 +102,7 @@ let clipboardCapture = 0;
 
 export function createFilesBrowser(options = {}) {
   if (!options.container) throw new TypeError('Files needs a host container.');
+  installOrbVisuals();
   if (!document.querySelector('[data-files-workbench-style]')) { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = new URL('../css/filesWorkbench.css', import.meta.url).href; link.dataset.filesWorkbenchStyle = ''; document.head.append(link); }
   let browserResize = null;
   const readRecoveries = new Map();
@@ -172,6 +174,7 @@ const state = {
   historyRestore: null,
   renderEpoch: 0,
   contextAdapterDispose: null,
+  phoneLocation: null,
   ready: false,
   policyRead: null,
   resumeProjection: null,
@@ -905,6 +908,47 @@ function mountExplorerTree(roots = state.navigationRoots, alternateContainer = n
   const container = alternateContainer || state.sidebar?.querySelector('[data-files-tree]');
   if (!container) return null;
   if (!alternateContainer) destroyExplorerTree();
+  const orderKey = state.owner ? `files-tree-order:${encodeURIComponent(state.owner)}:${state.currentWorkspaceId || ''}:${treeOptions.persistenceKey || (alternateContainer ? 'collections' : 'locations')}` : '';
+  const orders = (() => { try { const value = JSON.parse(localStorage.getItem(orderKey) || '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; } catch { return {}; } })();
+  const parentOrderKey = parent => JSON.stringify(parent ? [parent.data.provider, parent.data.resource_id || parent.id] : ['roots']);
+  const reorderStep = (context, offset) => {
+    const node = controller.getNode(context.id);
+    const siblings = node?.parentId == null ? controller.snapshot().roots : controller.getNode(node.parentId)?.children || [];
+    const target = siblings[siblings.indexOf(context.id) + offset];
+    if (target) controller.reorder(context.id, target, offset < 0 ? 'before' : 'after');
+  };
+  const moveTreeNode = async (id, destination = null) => {
+    const source = controller.getNode(id);
+    if (!source?.parentId || source.data.favoriteRoot || !transferCapabilities(source.data).move) {
+      setStatus('This sidebar item cannot be moved to another folder.', true); return;
+    }
+    const captured = captureTreeCommands(controller, id, source.data);
+    const current = () => isCommandCaptureCurrent(captured);
+    const model = state.selectionModels.get(captured.selection?.filesScope);
+    if (!model || !current()) return;
+    if (!destination) {
+      const { createResourcePicker } = await import('./copal/resourcePicker.js');
+      if (!current()) return;
+      destination = await new Promise(resolve => {
+        let selected = null;
+        const picker = createResourcePicker({ client:filesFacadeClient, purpose:'folder', accountScope:state.owner,
+          workspaceScope:copalWorkspace(), generation:filesPolicyGeneration(), originWindow:state.nativeWindow,
+          getGeneration:filesPolicyGeneration, getAccountScope:() => state.owner, getWorkspaceScope:copalWorkspace,
+          isOriginCurrent:current, rootLabel:`Move ${source.data.name} to…`,
+          isCompatible:resource => resource.provider === source.data.provider && resource.capabilities?.write ? '' : 'Choose a writable folder in the same provider.',
+          onSelect:resource => { selected = { ...resource, resource_ref:resource.ref, resource_id:resource.resourceId,
+            capabilities:Object.entries(resource.capabilities).filter(([,value]) => value).map(([key]) => key) }; return true; },
+          onClose:cancelled => resolve(cancelled ? null : selected),
+        });
+        void picker.open();
+      });
+    }
+    if (!destination || !current()) return;
+    await executeSelectedFilesTransfer('move', { model, destination });
+    if (!listeners.signal.aborted) await controller.refresh(source.parentId, {recursive:false});
+    const target = controller.snapshot().nodes.find(node => node.data.resource_id === destination.resource_id);
+    if (target && !listeners.signal.aborted) await controller.refresh(target.id, {recursive:false});
+  };
   const controller = createExplorerTree({
     container,
     roots: roots.filter(editorResourceAllowed).map(root => explorerEntry(root)),
@@ -913,6 +957,9 @@ function mountExplorerTree(roots = state.navigationRoots, alternateContainer = n
     isBranch: node => !node.unavailable && isDirectory(node),
     ariaLabel: treeOptions.ariaLabel || 'Available host files and folders',
     emptyLabel: treeOptions.emptyLabel || 'No locations available',
+    autoLoadMore: true,
+    rootNextCursor: treeOptions.rootNextCursor ?? null,
+    loadRootPage: treeOptions.loadRootPage || null,
     loadPage: async (node, { cursor, signal }) => {
       const resourceRef = String(node.resource_ref || '').trim();
       if (!resourceRef) throw new Error('Refresh the authorized Files roots before browsing.');
@@ -951,7 +998,39 @@ function mountExplorerTree(roots = state.navigationRoots, alternateContainer = n
       { className: 'files-tree-glyph' },
     ),
     onError: error => setStatus(error.message || 'Folder unavailable', true),
-    actions:treeOptions.actions, onAction:treeOptions.onAction,
+    orderSiblings: (ids, parent) => {
+      const saved = orders[parentOrderKey(parent)];
+      if (!Array.isArray(saved)) return ids;
+      const ranks = new Map(saved.map((id, index) => [id, index]));
+      return ids.sort((a, b) => (ranks.get(a) ?? Infinity) - (ranks.get(b) ?? Infinity));
+    },
+    onReorder: options.pickerMode ? null : (ids, parent) => {
+      if (!orderKey) throw new Error('Sign in before saving sidebar order.');
+      const key = parentOrderKey(parent);
+      // Retain unloaded siblings: paging cursors always keep their provider order.
+      const previous = Array.isArray(orders[key]) ? orders[key] : [];
+      const loaded = new Set(ids);
+      const next = { ...orders, [key]: [...ids, ...previous.filter(id => !loaded.has(id))] };
+      localStorage.setItem(orderKey, JSON.stringify(next));
+      Object.assign(orders, next);
+      setStatus('Sidebar order saved');
+    },
+    onMove: options.pickerMode ? null : (source, target) => {
+      const destination = controller.getNode(target.id)?.data;
+      if (!destination?.capabilities?.includes('write') || !destination.capabilities.includes('children')) {
+        setStatus('Choose an authorized destination folder.', true); return;
+      }
+      return moveTreeNode(source.id, destination);
+    },
+    actions: (node, context) => [
+      ...(typeof treeOptions.actions === 'function' ? treeOptions.actions(node, context) || [] : treeOptions.actions || []),
+      ...(!options.pickerMode ? [
+        { id:'sidebar-up', label:'Move up in sidebar', icon:'↑', onInvoke:(_node, context) => reorderStep(context, -1) },
+        { id:'sidebar-down', label:'Move down in sidebar', icon:'↓', onInvoke:(_node, context) => reorderStep(context, 1) },
+        ...(!node.favoriteRoot && node.tree_ancestors?.length && transferCapabilities(node).move ? [{ id:'sidebar-move', label:'Move to folder…', icon:glyphIcon('folder',12), onInvoke:(_node, context) => moveTreeNode(context.id) }] : []),
+      ] : []),
+    ],
+    onAction:treeOptions.onAction,
     classes: {
       item: 'files-tree-item',
       row: 'files-tree-row',
@@ -1351,12 +1430,19 @@ async function loadNavigationRoots(options = {}) {
 function renderFavorites() {
   const container = state.sidebar?.querySelector('[data-files-favorites]');
   if (!container) return;
-  const visible = state.favoriteVisibleCount || 50;
-  const roots = state.favorites.slice(0,visible).map(item => ({ ...item, tree_id:item.resource_id || item.placeId || item.path, tree_namespace:'favorite', favoriteRoot:true }));
-  if (state.favoriteTree) state.favoriteTree.setRoots(roots.map(explorerEntry));
+  const roots = state.favorites.map(item => ({ ...item, tree_id:item.resource_id || item.placeId || item.path, tree_namespace:'favorite', favoriteRoot:true }));
+  const firstPage = roots.slice(0, 50);
+  const nextCursor = roots.length > 50 ? 50 : null;
+  if (state.favoriteTree) state.favoriteTree.setRoots(firstPage.map(explorerEntry), { nextCursor, pagesLoaded: 1 });
   else {
     container.replaceChildren();
-    state.favoriteTree = mountExplorerTree(roots,container,{ persistenceKey:'favorites', emptyLabel:'No favorites yet',
+    state.favoriteTree = mountExplorerTree(firstPage,container,{ persistenceKey:'favorites', emptyLabel:'No favorites yet',
+      rootNextCursor: nextCursor,
+      loadRootPage: ({ cursor }) => {
+        const current = state.favorites.map(item => explorerEntry({ ...item, tree_id:item.resource_id || item.placeId || item.path, tree_namespace:'favorite', favoriteRoot:true }));
+        const offset = Number(cursor);
+        return { items:current.slice(offset, offset + 50), nextCursor:current.length > offset + 50 ? offset + 50 : null };
+      },
       actions:node => node.favoriteRoot ? [...(node.unavailable ? [{id:'retry',label:'Retry',icon:glyphIcon('refresh',12)}] : []), ...(!node.pinned ? [{id:'remove',label:'Remove Favorite shortcut',icon:glyphIcon('close',12)}] : [])] : [],
       onAction:async (action,node) => {
         if (action === 'retry') return loadNavigationRoots({force:true});
@@ -1369,8 +1455,6 @@ function renderFavorites() {
       },
     });
   }
-  container.querySelector('[data-files-favorites-more]')?.remove();
-  if (state.favorites.length > visible) container.append(el('button',{type:'button','data-files-favorites-more':'',text:'Load more Favorites',onclick:() => { state.favoriteVisibleCount = visible + 50; renderFavorites(); }}));
   updateTreeHighlight();
 }
 
@@ -4627,6 +4711,7 @@ function stopActiveFolderWatch() {
 }
 
 function syncActiveFolderWatch() {
+  if (state.phoneLocation) return;
   const column = activeColumn();
   const resourceRef = String(column?.resourceRef || '');
   const watchable = state.provider === 'host'
@@ -4737,6 +4822,7 @@ function cancelReveal() {
 }
 
 async function openManagedDirectory(entry, parentIndex = state.columns.length - 1, navigation = {}) {
+  closePhoneFiles();
   clearFilesReadRecovery('folder');
   clearFilesReadRecovery('library');
   if (!editorResourceAllowed(entry)) throw new Error('Chats belong in Chats or Library, outside Editor.');
@@ -5049,6 +5135,53 @@ async function searchActive(value) {
   return false;
 }
 
+function closePhoneFiles() {
+  const location = state.phoneLocation;
+  if (!location) return;
+  state.phoneLocation = null;
+  state.lifecycleGeneration += 1;
+  location.controller.abort();
+  location.host.remove();
+  for (const [child, hidden] of location.children) child.hidden = hidden;
+  resumeFolderWatch();
+}
+
+async function openPhoneFiles(initial) {
+  if (!trustedDevices) return false;
+  if (options.pickerMode || options.navigationOnly) {
+    // Orb's explorer is a picker adapter; phone transfers open the regular
+    // Files tab instead of passing opaque phone IDs to Editor's file picker.
+    return options.surface === 'editor' ? (await import('./files.js')).openPhoneFiles(initial) : false;
+  }
+  await open();
+  closePhoneFiles();
+  state.lifecycleGeneration += 1;
+  cancelFilesGesture('phone-location');
+  closePreview();
+  abortFilesImports();
+  stopActiveFolderWatch();
+  state.contentController?.abort();
+  state.contentController = null;
+  const main = state.shell.querySelector('.files-main');
+  const children = [...main.children].map(child => [child, child.hidden]);
+  const controller = new AbortController();
+  const host = el('section', {class:'files-phone-browser files-main', 'aria-label':'Phone files'});
+  const location = state.phoneLocation = {controller, host, children};
+  for (const [child] of children) child.hidden = true;
+  main.append(host);
+  try {
+    const {mountPhoneFiles} = await import('./phoneFiles.js');
+    if (state.phoneLocation !== location || controller.signal.aborted) return false;
+    mountPhoneFiles(host, {initial, signal:controller.signal, onExit:closePhoneFiles, onNavigation:toggleNavigation, renderEntryIcon:item=>iconNode({name:item.name,kind:item.folder?'folder':'file'},{size:24}), renderToolbarIcon:name=>namedGlyph(name,{size:15,className:'files-button-glyph'})});
+  } catch (error) {
+    if (state.phoneLocation === location) { closePhoneFiles(); setStatus(error.message || 'Phone files unavailable', true); }
+    return false;
+  }
+  // Auth boundaries terminate in-flight reads/writes and discard opaque IDs.
+  document.addEventListener('openclank:auth-context-changed', closePhoneFiles, {once:true, signal:controller.signal});
+  return true;
+}
+
 async function refreshBrowser({ hierarchyProvider = null } = {}) {
   const refreshLifecycle = state.lifecycleGeneration;
   const refreshContent = state.contentGeneration;
@@ -5187,6 +5320,7 @@ async function openClankerHome(controller, generation) {
 }
 
 async function openProvider(provider, { rootsConfirmed = false } = {}) {
+  closePhoneFiles();
   clearFilesReadRecovery('folder');
   clearFilesReadRecovery('library');
   cancelReveal();
@@ -6669,6 +6803,7 @@ async function addHostLocation() {
 }
 
 function handleWindowClosed() {
+  closePhoneFiles();
   clearFilesReadRecovery();
   resetFilesReadRetry();
   categoryObserver?.disconnect();
@@ -7005,6 +7140,7 @@ async function refreshManagedFilesProjection(snapshot, lifecycle) {
 }
 
 function handleFilesPolicyChanged(snapshot = state.resumeProjection || captureFilesProjection()) {
+  closePhoneFiles();
   state.ready = false;
   state.resumeProjection = null;
   const read = { snapshot };
@@ -7252,9 +7388,9 @@ function mount() {
       el('div', {'data-files-collections':'',class:'files-tree',role:'tree','aria-label':'Library collections'})));
   favoritesSection.dataset.filesCategory='favorites';
   workspacesSection.dataset.filesCategory='workspaces';
-  if (trustedDevices) worktreeSection.append(el('button', {
+  if (trustedDevices && (!options.pickerMode || options.surface === 'editor')) worktreeSection.append(el('button', {
     type:'button', class:'admin-btn-sm', text:uiMessage('Phone files'),
-    onclick:async () => (await import('./phoneFiles.js')).phoneFiles(),
+    onclick:() => openPhoneFiles(),
   }));
   worktreeSection.dataset.filesCategory='locations';
   sidebar.append(favoritesSection, workspacesSection, worktreeSection);
@@ -7598,6 +7734,7 @@ async function open({focus = true} = {}) {
 }
 
 function resumeFolderWatch() {
+  if (state.phoneLocation) return;
   if (!state.nativeWindow?.visible) return;
   syncActiveFolderWatch();
   if (!state.ready || !state.refreshOnResume) return;
@@ -7855,7 +7992,7 @@ function commandDirectory(treeEntry, context, entries, column) {
 }
 
 function isCommandCaptureCurrent(snapshot, policy = snapshot?.policy, ownedController = null) {
-  if(!snapshot)return false;
+  if(!snapshot || state.phoneLocation)return false;
   const stillSelected = snapshot.context === 'folder' || snapshot.context === 'navigation' || snapshot.treeEntry === (state.treeSelection || null);
   const column = state.columns[snapshot.columnIndex] || null;
   const model = validateFilesSelectionGuard({ ...snapshot.selection, filesGeneration:policy });
@@ -8319,10 +8456,10 @@ const api = {
     return model;
   },
   explorerLayout, customizeExplorer, setEditorRoot, captureEditorExplorerTarget,
-  id, hooks, parentWindow: options.parentWindow, captureCommands, isCommandCaptureCurrent, commandDescriptors, open, openLibraryCollection, revealResource, revealWorkspaceResource,
+  id, hooks, parentWindow: options.parentWindow, captureCommands, isCommandCaptureCurrent, commandDescriptors, open, openPhoneFiles, openLibraryCollection, revealResource, revealWorkspaceResource,
   get element() { return state.shell; }, get sidebar() { return state.sidebar; }, get sidebarSeparator() { return state.sidebarSeparator; }, get window() { return state.nativeWindow; },
-  getCurrentDirectory: () => { const column = activeColumn(); return column?.resourceRef ? { ...column, resource_ref:column.resourceRef, resource_id:column.resourceId, kind:'folder' } : null; },
-  getSelection: () => state.treeSelection ? [state.treeSelection] : ensureSelectionModel(activeColumn()).selectedEntries(),
+  getCurrentDirectory: () => { if (state.phoneLocation) return null; const column = activeColumn(); return column?.resourceRef ? { ...column, resource_ref:column.resourceRef, resource_id:column.resourceId, kind:'folder' } : null; },
+  getSelection: () => state.phoneLocation ? [] : state.treeSelection ? [state.treeSelection] : ensureSelectionModel(activeColumn()).selectedEntries(),
   getContext: () => hooks.__odysseusGetActiveFilesContext(),
   openDirectory: entry => openManagedDirectory(facadeEntry(entry), null),
   importBrowserReportFile,
@@ -8386,6 +8523,10 @@ for (const name of ['__openClankFilesGestureSnapshot','__openClankFilesTransferC
   };
 }
 export async function open(options) { return (await openEditorFiles(options))?.window ?? null; }
+export async function openPhoneFiles(initial) {
+  const browser = await openEditorFiles();
+  return browser ? browser.openPhoneFiles(initial) : false;
+}
 
 /** Use the active Files tab's authorized destination and creation flow. */
 export async function newFile() {

@@ -35,12 +35,12 @@
 .copal-editor-graph-sidebar .copal-graph-legend-disclosure select { display:block; margin-bottom:5px; height:auto; max-width:100%; }
 .copal-editor-graph-sidebar .copal-graph-legend-disclosure option { padding:4px; text-overflow:ellipsis; }
 .copal-editor-graph-body > .copal-graph-wrap[data-graph-family] { min-height:0; height:100%; }
-.copal-editor-graph .document-graph-tools { padding:0; max-height:30cqh; overflow:auto; }
+.copal-editor-graph .document-graph-tools { flex:1 1 100%; min-width:0; max-width:100%; box-sizing:border-box; padding:0; max-height:30cqh; overflow:auto; }
 .copal-editor-graph .copal-document-map { min-height:140px; }
 @container (max-width:810px) {
   .orb-graph-inspector { position:absolute; grid-row:2; inset-block:0; inset-inline-end:0; width:min(90cqi,320px); }
   .copal-editor-graph .copal-graph-controls { gap:4px; padding:2px; }
-  .copal-editor-graph .document-graph-tools { max-height:105px; }
+  .copal-editor-graph .document-graph-tools { max-height:min(35dvh,210px); }
 }
 .copal-timeline-controls .orb-date-range { margin-inline:auto; font-size:12px; font-weight:600; }
 .copal-timeline-controls > button:first-child { box-shadow:inset 0 -2px var(--clanker-sky,var(--accent)); }
@@ -52,3 +52,179 @@
 }
 .orb-timeline-notice + .copal-timeline-scroll .copal-timeline-v2 { min-height:100%; }
 .copal-timeline-controls :is(input,select,button) { max-width:100%; min-width:0; }
+
+/* Shared Orb palette. Keep these on the surface root: the embedded Image
+   Editor reads the same resolved tokens, including on a cold first entry. */
+:is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) {
+  --orb-accent:var(--accent,var(--red));
+  --orb-paper:var(--bg);
+  --orb-rail:color-mix(in srgb,var(--panel) 86%,var(--bg));
+  --orb-toolbar:color-mix(in srgb,var(--panel) 64%,var(--bg));
+  --orb-divider:color-mix(in srgb,var(--fg) 30%,var(--panel));
+  --orb-muted:color-mix(in srgb,var(--fg) 76%,var(--bg));
+  --orb-selection:color-mix(in srgb,var(--orb-accent) 16%,var(--orb-toolbar));
+  --orb-success:var(--color-success,var(--green));
+  --orb-error:var(--color-error,#ff776e);
+  color:var(--fg);
+  font-family:var(--font-family,system-ui,sans-serif);
+  scrollbar-color:var(--orb-divider) transparent;
+}
+body.theme-clanker-dark :is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) {
+  --orb-accent:var(--clanker-sky);
+  --orb-success:var(--clanker-lime);
+  --orb-error:var(--clanker-coral);
+}
+body.theme-clanker-light :is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) {
+  --orb-accent:var(--clanker-accent-ink,#0e3b7a);
+  --orb-paper:#fffdf7;
+  --orb-rail:var(--sidebar-bg,#edf3fa);
+  --orb-toolbar:color-mix(in srgb,var(--orb-rail) 55%,white);
+  --orb-divider:color-mix(in srgb,var(--fg) 36%,var(--orb-rail));
+  --orb-muted:var(--color-muted,#53626e);
+  --orb-selection:var(--clanker-raised,#dceaf0);
+  --orb-success:var(--color-success,#2e7031);
+  --orb-error:var(--clanker-error-ink,#b02a37);
+}
+
+/* Bridge older component variables without changing the surrounding chat.
+   Resolve palette sources above before mapping component backgrounds here. */
+body :is(.copal-view-window, .copal-event-editor-window, .files-window) > .copal-workspace,
+body :is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) :is(.copal-notes-workspace, .files-shell) {
+  --bg:var(--orb-paper);
+  --panel:var(--orb-toolbar);
+  --border:var(--orb-divider);
+  --border-color:var(--orb-divider);
+  --input-bg:var(--orb-paper);
+  --input-border:var(--orb-divider);
+  --accent:var(--orb-accent);
+  --accent-primary:var(--orb-accent);
+  --accent-color:var(--orb-accent);
+  --accent-focus:var(--orb-accent);
+  --hover-bg:var(--orb-selection);
+  --error-color:var(--orb-error);
+}
+body .copal-dialog {
+  background:var(--orb-paper);
+  color:var(--fg);
+  border-color:var(--orb-divider);
+}
+body :is(.copal-view-window, .copal-event-editor-window, .files-window) :is(.copal-view, .copal-note-group-body, .copal-note-reading, .copal-note-editing-surface, .files-main, .copal-bases-workspace) {
+  background-color:var(--orb-paper);
+}
+body :is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) :is(.copal-workspace-header, .copal-notes-sidebar, .copal-notes-explorer, .copal-editor-activity-rail, .files-sidebar, .files-shared-navigation) {
+  background-color:var(--orb-rail);
+  border-color:var(--orb-divider);
+}
+body :is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) :is(.copal-note-tabs, .copal-note-view-header, .copal-note-status, .workbench-menubar, .copal-graph-toolbar, .copal-timeline-controls, .copal-tasks-controls, .copal-base-toolbar, .files-toolbar, .files-sort-header, .copal-popover-menu, .copal-editor-file-menu-items) {
+  background-color:var(--orb-toolbar);
+  border-color:var(--orb-divider);
+}
+body :is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) :is(button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline:2px solid var(--orb-accent);
+  outline-offset:-2px;
+}
+body :is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) :is(button, input, select, textarea) { accent-color:var(--orb-accent); }
+body :is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) :is(button:disabled, input:disabled, select:disabled, textarea:disabled) { opacity:.5; cursor:default; }
+body :is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) :is(.copal-empty, .files-empty, .copal-note-breadcrumb, .copal-workspace-status:not(.error), .files-pane-status) { color:var(--orb-muted); opacity:1; }
+body :is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) :is(.copal-btn.danger, .error, .files-error, [role=alert]) { color:var(--orb-error); }
+body :is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) :is(.files-entry.selected, .files-column-entry.selected, .copal-file-entry.active, .copal-wiki-page[aria-current=page], .copal-command-row:hover) { background:var(--orb-selection); color:var(--fg); border-color:var(--orb-accent); }
+
+/* Brand hues carry function: gold actions, sky navigation, lilac knowledge,
+   pink images, lime completion and coral warnings. Text keeps readable ink. */
+body:is(.theme-clanker-dark, .theme-clanker-light) :is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) .copal-btn.primary {
+  background:var(--clanker-gold);
+  color:#191a1e;
+  border-color:color-mix(in srgb,var(--clanker-gold) 65%,var(--fg));
+}
+body :is(.copal-view-window, .files-window, .copal-dialog) :is(.copal-btn:not(:disabled), .files-toolbar-button:not(:disabled), .copal-popover-menu button:not(:disabled), .copal-editor-file-menu-items button:not(:disabled)):hover { background:var(--orb-selection); color:var(--fg); }
+body .copal-view-window .copal-editor-activity-rail button { --orb-mode-color:var(--clanker-sky,var(--orb-accent)); box-shadow:inset 0 -2px var(--orb-mode-color); }
+body .copal-view-window .copal-editor-activity-rail [data-editor-journal-button] { --orb-mode-color:var(--clanker-gold,var(--orb-accent)); }
+body .copal-view-window .copal-editor-activity-rail [data-editor-mode-button=wiki] { --orb-mode-color:var(--clanker-lilac,var(--orb-accent)); }
+body .copal-view-window .copal-editor-activity-rail [data-editor-mode-button=graph] { --orb-mode-color:var(--clanker-lime,var(--orb-accent)); }
+body .copal-view-window .copal-editor-activity-rail [data-editor-mode-button=image] { --orb-mode-color:var(--clanker-pink,var(--orb-accent)); }
+body .copal-view-window .copal-editor-activity-rail :is([aria-current=page], [aria-pressed=true]) { background:var(--orb-selection); color:var(--fg); }
+body .copal-view-window :is(.copal-wiki-navigation, .copal-base-browser) { border-inline-start:3px solid var(--clanker-lilac,var(--orb-accent)); }
+body .copal-view-window :is(.copal-tasks-controls, .copal-stage-editor) { border-block-start:2px solid var(--clanker-lime,var(--orb-accent)); }
+body .copal-view-window .copal-graph-wrap {
+  --copal-graph-event:var(--clanker-coral,var(--orb-accent));
+  --copal-graph-wiki:var(--clanker-lilac,var(--orb-accent));
+  --copal-graph-base:var(--clanker-lime,var(--orb-accent));
+}
+body .copal-view-window :is(.copal-timeline-toolbar, .copal-timeline-scroll) {
+  --copal-timeline-accent:var(--orb-accent);
+  --copal-timeline-progress:var(--clanker-lime,var(--orb-accent));
+}
+body .copal-view-window :is(.copal-asset-view, .copal-canvas-view, .copal-base-leaf-toolbar) { border-block-start:2px solid var(--clanker-pink,var(--orb-accent)); }
+body .copal-view-window .oc-topics { color:var(--fg); }
+body .copal-view-window .oc-topic-groups > section { border-block-start-color:var(--clanker-lilac,var(--orb-accent)); }
+body .copal-view-window .oc-topic-groups > section:nth-child(3n+2) { border-block-start-color:var(--clanker-sky,var(--orb-accent)); }
+body .copal-view-window .oc-topic-groups > section:nth-child(3n) { border-block-start-color:var(--clanker-pink,var(--orb-accent)); }
+body .copal-view-window .oc-milestones [data-earned=true] > span:first-child { color:var(--orb-success); }
+body .copal-view-window .copal-note-leaf-content a { color:var(--orb-accent); text-decoration:underline; text-underline-offset:.14em; }
+body :is(.copal-view-window, .files-window, .copal-dialog) ::selection { background:var(--orb-selection); color:var(--fg); }
+
+/* Match the activity rail, file types and tools to the same six brand inks. */
+body:is(.theme-clanker-dark,.theme-clanker-light) :is(.copal-view-window,.files-window) {
+  :is(.copal-editor-activity-rail,.copal-note-tab-label,.files-shell,.copal-notes-sidebar,.copal-note-header-actions,.copal-text-start-actions,.orb-graph-actions,.copal-timeline-controls) {
+    svg[data-icon] { color:var(--orb-mode-color,var(--clanker-sky)); }
+    svg:is([data-icon=archive],[data-icon=journal],[data-icon=star-filled],[data-icon=clock],[data-icon=home]) { color:var(--clanker-gold); }
+    svg:is([data-icon=image],[data-icon=gallery],[data-icon=photo],[data-icon=video]) { color:var(--clanker-pink); }
+    svg:is([data-icon=chat],[data-icon=download],[data-icon=graph],[data-icon=refresh],[data-icon=check]) { color:var(--clanker-lime); }
+    svg:is([data-icon=library],[data-icon=markdown],[data-icon=puzzle],[data-icon=workspace],[data-icon=research],[data-icon=search]) { color:var(--clanker-lilac); }
+    svg:is([data-icon=locations],[data-icon=trash],[data-icon=delete],[data-icon=error]) { color:var(--clanker-coral); }
+  }
+  .copal-editor-activity-rail button { box-shadow:none; }
+  .copal-editor-activity-rail button:is(.active,[aria-pressed=true],[aria-current=page]) {
+    box-shadow:inset 3px 0 var(--orb-mode-color);
+    background:color-mix(in srgb,var(--orb-mode-color) 16%,var(--orb-rail));
+  }
+  .files-shell .files-sort-header { background:var(--orb-toolbar); border-color:var(--orb-divider); }
+  .files-shell .files-sort-header-button.active { background:var(--orb-selection); color:var(--orb-accent); }
+}
+body.theme-clanker-light :is(.copal-view-window,.files-window) :is(.files-shell,.copal-editor-activity-rail,.copal-note-tab-label,.copal-notes-sidebar) svg[data-icon] {
+  filter:drop-shadow(0 1px 0 #20222b) drop-shadow(0 -0.6px 0 #20222b);
+}
+.copal-editor-graph .document-graph-tools > * { min-width:0; max-width:100%; box-sizing:border-box; overflow-wrap:anywhere; white-space:normal; }
+.copal-editor-graph .document-graph-tools .copal-graph-ctrl[aria-pressed=true] { background:var(--orb-selection); color:var(--orb-accent); border-color:var(--orb-accent); }
+.copal-editor-graph .orb-graph-actions { flex-wrap:wrap; background:var(--orb-toolbar); border-block-end:2px solid var(--clanker-lime,var(--orb-accent)); }
+body .copal-view-window .copal-text-start-actions .copal-btn:first-child { border-color:var(--orb-accent); background:var(--orb-selection); }
+body .copal-view-window .copal-note-leaf-content :is(h1,h2,h3):not([contenteditable] *) {
+  border-inline-start:3px solid var(--orb-accent);
+  padding-inline-start:.45em;
+}
+body .copal-view-window .copal-note-leaf-content h2:not([contenteditable] *) { border-inline-start-color:var(--clanker-lilac,var(--orb-accent)); }
+body .copal-view-window .copal-note-leaf-content h3:not([contenteditable] *) { border-inline-start-color:var(--clanker-lime,var(--orb-accent)); }
+
+/* Planning windows need a full-width command row below the title on phones. */
+@media (max-width:600px) {
+  .copal-view-window .copal-workspace-header:has(.copal-window-actions .copal-search) {
+    flex-wrap:wrap;
+    row-gap:5px;
+    .copal-workspace-title { flex:1; min-width:0; }
+    .copal-workspace-title small, .copal-workspace-status:not(.error) { display:none; }
+    .copal-window-actions { order:2; flex:1 0 100%; flex-wrap:nowrap; gap:4px; }
+    .copal-search { flex:1; width:0; min-width:0; }
+    .copal-btn[aria-label] { min-width:32px; color:var(--orb-accent); }
+    .copal-btn[aria-label] span:has(svg) { display:inline-flex; }
+  }
+  .copal-view-window .copal-task-row[data-task-id] {
+    flex-wrap:wrap;
+    font-size:12px;
+    gap:5px 8px;
+    .copal-task-cell { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+    .copal-task-cell-title { order:-1; flex:1 0 calc(100% - 32px); }
+    .copal-task-cell-check { order:-2; }
+    .copal-task-title { white-space:normal; overflow-wrap:anywhere; text-align:start; }
+    .copal-task-cell-track { flex-basis:100%; }
+    .copal-task-status { color:var(--orb-accent); }
+  }
+}
+
+@container clankshop (max-width:480px) and (orientation:portrait) {
+  .copal-view-window .clankshop-body {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,3fr) minmax(0,2fr);
+  }
+  .copal-view-window .clankshop-visual { width:100%; box-sizing:border-box; }
+  .copal-view-window .clankshop-side { border-block-start:2px solid var(--orb-accent); }
+}

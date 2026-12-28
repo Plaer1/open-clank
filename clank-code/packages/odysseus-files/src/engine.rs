@@ -436,6 +436,7 @@ pub struct SearchMatch {
 
 #[derive(Default)]
 pub(crate) struct SearchDetails {
+    pub routine: bool,
     pub excludes: Vec<String>,
     pub deadline: Option<Instant>,
     pub locations: bool,
@@ -7081,6 +7082,20 @@ fn unavailable_search_descendant(error: &io::Error) -> bool {
     ) || (cfg!(target_os = "macos") && error.raw_os_error() == Some(9))
 }
 
+// Keep aligned with permission_mode.sensitive_file_path. Filter before opening
+// a file so neither matching nor scan statistics disclose its contents.
+fn sensitive_search_name(name: &std::ffi::OsStr) -> bool {
+    let Some(name) = name.to_str() else { return true };
+    let name = name.to_ascii_lowercase();
+    matches!(name.as_str(), ".ssh" | ".gnupg" | ".aws" | ".azure" | ".kube" | ".env" |
+        ".netrc" | ".npmrc" | ".pypirc" | "credentials" | "credentials.json" |
+        "secrets.json" | "id_rsa" | "id_ed25519" | "id_ecdsa" | "authorized_keys" |
+        "known_hosts" | ".gitconfig" | ".bashrc" | ".bash_profile" | ".bash_logout" |
+        ".zshrc" | ".zprofile" | ".zshenv" | ".profile" | ".tcshrc" | ".cshrc")
+        || name.starts_with(".env.") || name.ends_with(".pem")
+        || name.ends_with(".p12") || name.ends_with(".key")
+}
+
 fn search_walk(
     root: &Path,
     options: &SearchOptions,
@@ -7109,6 +7124,13 @@ fn search_walk(
         if timed_out() {
             result.partial_reasons.insert("timeout");
             break;
+        }
+        if details.routine && (if depth == 0 {
+            path.iter().any(sensitive_search_name)
+        } else {
+            path.file_name().is_none_or(sensitive_search_name)
+        }) {
+            continue;
         }
         if depth > 0 && details.excludes.iter().any(|pattern|
             glob_path_matches(root, &path, pattern, options.case_sensitive))
@@ -7770,6 +7792,27 @@ fn file_name_matches(path: &Path, needle: &str, case_sensitive: bool) -> bool {
     } else {
         name.to_lowercase().contains(needle)
     }
+}
+
+#[test]
+fn routine_search_excludes_sensitive_descendants_before_reading() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::create_dir(root.join("Credentials")).unwrap();
+    for path in ["Credentials/plain.txt", "cert.KEY", "Secrets.json", "KNOWN_HOSTS", "plain.txt"] {
+        fs::write(root.join(path), b"needle").unwrap();
+    }
+    let options = SearchOptions {
+        query: "needle".into(), glob: false, file_glob: None, max_results: 10,
+        max_entries: 100, max_depth: 10, max_bytes_per_file: 100,
+        include_hidden: false, case_sensitive: true,
+    };
+    let details = SearchDetails { routine: true, ..Default::default() };
+    let result = search_walk(root, &options, &details, None, true).unwrap();
+    assert_eq!(result.eligible_files, 1);
+    assert_eq!(result.matches, vec![root.join("plain.txt")]);
+    let unrestricted = search_walk(root, &options, &SearchDetails::default(), None, true).unwrap();
+    assert_eq!(unrestricted.matches.len(), 5);
 }
 
 #[cfg(test)]

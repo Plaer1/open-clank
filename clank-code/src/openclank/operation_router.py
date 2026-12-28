@@ -748,6 +748,13 @@ class ManagedOperationRouter:
                 "binding_revision": binding_revision,
                 "eligible_routes": choices,
             }
+            if normalized_operation == "vision.describe" and not result["configured"]:
+                available_ids = {route.id for route, _connection in rows}
+                result["unconfigured_reason"] = (
+                    "selection_missing" if selected_binding_id is None else
+                    "operation_unsupported" if selected_binding_id in available_ids else
+                    "route_unavailable"
+                )
             if include_provider_family and selected_binding_id:
                 selected = next((choice for choice in choices if choice["model_route_id"] == selected_binding_id), None)
                 result["selected_provider_family"] = selected.get("provider_family") if selected else None

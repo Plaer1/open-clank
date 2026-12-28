@@ -157,7 +157,12 @@ def erase_retained_content(db, *, owner, session_id, upload_handler=None, source
     if rag is None or not rag.healthy:
         raise RuntimeError("Conversation search-index owner is unavailable")
     from src.openclank.chat_ratings import purge_chat
-    purge_chat(db,account=archive.resolve_owner(owner),chat_id=session_id)
+    from src.openclank.file_policy import FilePolicyRepository
+    account = archive.resolve_owner(owner)
+    purge_chat(db,account=account,chat_id=session_id)
+    FilePolicyRepository.erase_chat_approvals(
+        db.connection().connection.driver_connection, subject_id=account, chat_id=session_id,
+    )
     archive.begin_chat_erasure(owner=owner, chat_id=session_id)
     rag.erase_external_chat_references(owner=owner, workspace_id=ARCHIVE_INDEX_SCOPE, chat_id=session_id)
     if upload_handler:

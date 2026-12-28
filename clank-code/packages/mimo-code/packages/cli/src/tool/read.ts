@@ -176,7 +176,7 @@ export const ReadTool = Tool.define(
         permission: "read",
         patterns: [filepath],
         always: ["*"],
-        metadata: {},
+        metadata: { filepath },
       })
 
       if (!stat) return yield* missingFile(fs, filepath)

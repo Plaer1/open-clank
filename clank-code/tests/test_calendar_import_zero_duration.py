@@ -195,3 +195,46 @@ def test_imported_local_recurrence_preserves_weekday_and_exclusions_across_dst()
     ]
     assert wire["dtstart"].params["TZID"] == "America/Los_Angeles"
     assert imported_exdates(wire) == ["2026-11-03T05:00"]
+
+
+def test_import_schedule_and_roundtrip():
+    from icalendar import Calendar
+    eps = _endpoints()
+    def load(*entries):
+        data = "BEGIN:VCALENDAR\nVERSION:2.0\n"
+        for entry in entries:
+            data += f"BEGIN:VEVENT\nSUMMARY:Practice\n{entry}\nEND:VEVENT\n"
+        upload = _FakeUpload((data + "END:VCALENDAR\n").encode())
+        return asyncio.run(eps["import"](_request(), file=upload, calendar_name="Roundtrip"))
+
+    start = "DTSTART:20261207T100000Z"
+    result = load(
+        f"UID:A\n{start}\nDURATION:PT3H\nRRULE:FREQ=WEEKLY;COUNT=3\n"
+        "ORGANIZER:mailto:host@example.org\nATTENDEE:mailto:guest@example.org\n"
+        "BEGIN:VALARM\nACTION:DISPLAY\nDESCRIPTION:Bring shoes\nTRIGGER:-PT15M\nEND:VALARM",
+        "UID:A\nRECURRENCE-ID:20261214T100000Z\nDTSTART:20261214T130000Z",
+        f"UID:B\n{start}\nRDATE:20261210T100000Z",
+        "UID:D\nDTSTART;VALUE=DATE:20261212\nDURATION:P3D",
+        f"UID:E\n{start}\nSTATUS:CANCELLED",
+    )
+    extra = load(f"UID:C\n{start}")
+    assert extra["imported"] == 1
+    assert load(f"UID:C\n{start}")["skipped"] == 1
+    rows = asyncio.run(eps["list"](_request(), start="2026-12-01", end="2027-01-01",
+                                    calendar=result["calendar_id"]))["events"]
+    assert len(rows) == 7
+    assert [r["dtstart"][:16] for r in rows if "12-14" in r["dtstart"]] == ["2026-12-14T13:00"]
+    assert any("12-10" in r["dtstart"] for r in rows)
+    assert any("12-07T13:00" in r["dtend"] for r in rows)
+    assert any("12-15" in r["dtend"] for r in rows)
+    with cr.SessionLocal() as db:
+        events = db.query(CalendarEvent).filter_by(calendar_id=result["calendar_id"]).all()
+        name = "Training, fixtures; 2026"
+        cal = Calendar.from_ical(cr._export_calendar(name, events))
+    assert str(cal["x-wr-calname"]) == name
+    entries = {str(e["uid"]): e for e in cal.walk("VEVENT") if "recurrence-id" not in e}
+    assert set(entries) == set("ABCDE")
+    assert str(entries["E"]["status"]) == "CANCELLED"
+    assert str(entries["A"]["organizer"]) == "mailto:host@example.org"
+    assert str(entries["A"]["attendee"]) == "mailto:guest@example.org"
+    assert entries["A"].walk("VALARM")[0]["trigger"].dt.total_seconds() == -900

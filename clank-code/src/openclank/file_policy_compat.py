@@ -237,7 +237,7 @@ class CanonicalCompatibility:
                     continue
                 if row['workspace_id'] and row['workspace_id'] != workspace_id:
                     continue
-                if row['resource'] and row['resource'] != resource:
+                if row['resource'] != resource:
                     continue
                 if row['workspace_id']:
                     ws = conn.execute('SELECT * FROM file_policy_workspaces WHERE id=? AND archived=0 AND owner_subject_id=?', (row['workspace_id'], subject_id)).fetchone()

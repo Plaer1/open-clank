@@ -10,7 +10,7 @@ import json
 import re
 import threading
 import time
-from typing import Any, Mapping, Optional
+from typing import Any, Callable, Mapping, Optional
 
 STREAM_MAX = 1 << 20
 TEXT_MAX = 256
@@ -621,7 +621,9 @@ class ApprovalRegistry:
     def __init__(self, ttl: float = APPROVAL_TTL_S, per_session: int = APPROVAL_PER_SESSION):
         self._ttl, self._cap = ttl, per_session
         self._lock = threading.Lock()
-        self._rows: dict[tuple[str, str], list[tuple[str, float]]] = {}
+        self._rows: dict[tuple[str, str], list[tuple[str, float, tuple[str, ...], Optional[Callable]]]] = {}
+        # Read-only precheck metadata. Never consulted by consume or temporary_settings.
+        self._checkbox_checks: dict[tuple[str, str, str], tuple[float, tuple[str, ...]]] = {}
         self._sequence_attempts: dict[tuple[str, str, str, int], float] = {}
 
     def claim_sequence_step(self, owner: str, session_id: str, call: Mapping[str, Any]) -> bool:
@@ -637,34 +639,72 @@ class ApprovalRegistry:
             self._sequence_attempts[key] = now + CHECKBOX_SEQUENCE_TTL_S
             return True
 
-    def grant(self, owner: str, session_id: str, digest: str, now: Optional[float] = None) -> None:
+    def grant(self, owner: str, session_id: str, digest: str, now: Optional[float] = None, *,
+              once=(), current: Optional[Callable[[], bool]] = None) -> None:
         now = time.monotonic() if now is None else now
+        once = tuple(once)
+        if set(once) - {"control", "accessibility", "capture"}:
+            raise ValueError("Unknown desktop approval")
         with self._lock:
             rows = [r for r in self._rows.get((owner, session_id), []) if r[1] > now]
-            rows.append((digest, now + self._ttl))
+            rows.append((digest, now + self._ttl, once, current))
             self._rows[(owner, session_id)] = rows[-self._cap:]
+
+    def temporary_settings(self, owner: str, session_id: str, digest: str) -> tuple[str, ...]:
+        """Only for preflight. The action must still consume this exact approval."""
+        now = time.monotonic()
+        with self._lock:
+            return next((r[2] for r in self._rows.get((owner, session_id), [])
+                         if r[0] == digest and r[1] > now), ())
+
+    def checkbox_settings(self, owner: str, session_id: str, call: Mapping[str, Any]) -> tuple[str, ...]:
+        """The worker checks one target before approval, before dispatch and after dispatch."""
+        digest = args_digest(call)
+        now = time.monotonic()
+        with self._lock:
+            for key, expiry, needs, _ in self._rows.get((owner, session_id), ()):
+                if key == digest and expiry > now:
+                    self._checkbox_checks = {k: v for k, v in self._checkbox_checks.items() if v[0] > now}
+                    if len(self._checkbox_checks) >= 256:
+                        self._checkbox_checks.pop(next(iter(self._checkbox_checks)))
+                    # Empty until consumption succeeds. Revocation removes this marker.
+                    self._checkbox_checks[(owner, session_id, digest)] = (expiry, ())
+                    return needs
+            expiry, needs = self._checkbox_checks.get((owner, session_id, digest), (0, ()))
+            return needs if expiry > now else ()
 
     def revoke(self, owner: Optional[str] = None, session_id: Optional[str] = None) -> int:
         """Drop pending approvals (a human takeover): for one (owner, session) or, with no arguments, all of them."""
         with self._lock:
             keys = [k for k in self._rows if (owner is None or k[0] == owner) and (session_id is None or k[1] == session_id)]
+            for key in list(self._checkbox_checks):
+                if (owner is None or key[0] == owner) and (session_id is None or key[1] == session_id):
+                    del self._checkbox_checks[key]
             n = sum(len(self._rows.pop(k)) for k in keys)
             return n
 
-    def consume(self, owner: str, session_id: str, digest: str, *, enabled: bool = True, now: Optional[float] = None) -> bool:
-        if not enabled:
-            return False
+    def consume(self, owner: str, session_id: str, digest: str, *, enabled: bool = True,
+                capability: Optional[str] = None, now: Optional[float] = None) -> bool:
         now = time.monotonic() if now is None else now
         with self._lock:
             rows = [r for r in self._rows.get((owner, session_id), []) if r[1] > now]
             hit = next((r for r in rows if r[0] == digest), None)
             if hit is not None:
+                if not enabled and capability not in hit[2]:
+                    return False
                 rows.remove(hit)
             if rows:
                 self._rows[(owner, session_id)] = rows
             else:
                 self._rows.pop((owner, session_id), None)
-            return hit is not None
+        if hit is None or (hit[3] is not None and hit[3]() is not True):
+            return False
+        if capability == "control" and hit[2]:
+            with self._lock:
+                key = (owner, session_id, digest)
+                if self._checkbox_checks.get(key) == (hit[1], ()):
+                    self._checkbox_checks[key] = (hit[1], hit[2])
+        return True
 
 
 REGISTRY = ApprovalRegistry()

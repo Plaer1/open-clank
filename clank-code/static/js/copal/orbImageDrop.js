@@ -8,7 +8,7 @@ const translate = key => globalThis.openClankI18n?.t?.(key) ?? key;
 const raster = new Set(['image/png','image/jpeg','image/gif','image/webp','image/avif','image/bmp']);
 const attachmentZone = '.copal-codemirror-host,[data-timeline-event-id],[data-copal-context-object="treehouse"],[data-orb-attach]';
 
-async function prepareFile(file, scope) {
+export async function prepareFile(file, scope) {
   const check = classifyCanvasDrop({files:[file]});
   if (!check.ok || !raster.has(file.type)) throw new Error(check.reason || 'Unsupported image format.');
   await decodeCanvasImportBlob(file, check);

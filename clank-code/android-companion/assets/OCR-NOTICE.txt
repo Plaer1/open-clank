@@ -1,0 +1,11 @@
+Offline text recognition
+Tesseract4Android 4.9.0 by Adaptech and contributors
+https://github.com/adaptech-cz/Tesseract4Android
+Tesseract OCR and the tessdata_fast English model by the Tesseract project
+https://github.com/tesseract-ocr/tesseract and https://github.com/tesseract-ocr/tessdata_fast
+Apache License 2.0, see OCR-Apache-2.0.txt.
+
+The native distribution includes Leptonica, JPEG and PNG support.
+https://github.com/DanBloomberg/leptonica
+https://github.com/libjpeg-turbo/libjpeg-turbo
+https://github.com/pnggroup/libpng

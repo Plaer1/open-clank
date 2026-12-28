@@ -826,3 +826,24 @@ def test_search_projection_preserves_managed_terminal_failure(state, code):
     response = SearchService().project_managed(prepared, managed)
     assert response.status == state and response.error["code"] == code
     assert response.account_id == "a" and response.model_route == "r"
+
+
+def test_photo_preflight_reports_selected_route_failure_without_substitution(operation_environment):
+    store, factory, artifacts = operation_environment
+    _route(store, connection_id="photo-text", route_id="photo-text", model_id="alias-text", operation="chat.complete")
+    _route(store, connection_id="photo-image", route_id="photo-image", model_id="alias-image", operation="vision.describe")
+    router = ManagedOperationRouter(session_factory=factory, artifact_store=artifacts)
+    def check(owner="alice"):
+        return router.route_preflight(owner=owner, purpose="memory", operation="vision.describe")
+    assert check()["unconfigured_reason"] == "selection_missing"
+    store.put_route_binding(owner="alice", purpose="memory", model_route_ids=("photo-text",), expected_revision=0)
+    assert check()["unconfigured_reason"] == "operation_unsupported"
+    assert check()["selected_model_route_id"] == "photo-text"
+    store.put_route_binding(owner="alice", purpose="memory", model_route_ids=("photo-image",), expected_revision=1)
+    assert check()["configured"] is True
+    assert check()["selected_model_route_id"] == "photo-image"
+    assert check("bob")["eligible_routes"] == []
+    with factory() as db:
+        db.get(ProviderConnection, "photo-image").enabled = False
+        db.commit()
+    assert check()["unconfigured_reason"] == "route_unavailable"

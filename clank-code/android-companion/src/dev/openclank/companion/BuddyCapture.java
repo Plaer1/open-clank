@@ -58,6 +58,16 @@ public final class BuddyCapture extends AccessibilityService {
         if (requireAccess(context)) active.shoot();
     }
 
+    static Intent review(Context context, Bitmap image) {
+        pending = image;
+        String nonce = key = UUID.randomUUID().toString();
+        new Handler(context.getMainLooper()).postDelayed(() -> {
+            Bitmap stale = take(nonce);
+            if (stale != null) stale.recycle();
+        }, 10000);
+        return new Intent(context, ExplainActivity.class).putExtra("shot", nonce);
+    }
+
     static Bitmap take(String token) {
         if (token == null || !token.equals(key)) return null;
         Bitmap result = pending;
@@ -91,13 +101,7 @@ public final class BuddyCapture extends AccessibilityService {
                         try { pending = gpu.copy(Bitmap.Config.ARGB_8888, false); }
                         finally { gpu.recycle(); }
                         if (pending == null) { failed(); return; }
-                        String nonce = key = UUID.randomUUID().toString();
-                        new Handler(getMainLooper()).postDelayed(() -> {
-                            Bitmap stale = take(nonce);
-                            if (stale != null) stale.recycle();
-                        }, 10000);
-                        startActivity(new Intent(BuddyCapture.this, ExplainActivity.class)
-                            .putExtra("shot", nonce).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                        startActivity(review(BuddyCapture.this, pending).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     } catch (RuntimeException e) { failed(); }
                 }
             });

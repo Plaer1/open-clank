@@ -1,5 +1,7 @@
 import asyncio
 
+import pytest
+
 from src.openclank.acp_bridge import PermissionHandler
 from src.openclank.computer_control import protocol as P
 
@@ -16,7 +18,8 @@ def _handler(answer, ctx=None, prompts=None):
     async def on_request(req):
         if prompts is not None:
             prompts.append(req)
-        req.resolve(answer)
+        if not req.resolve(answer):
+            assert req.resolve("reject")
 
     h.on_request(on_request)
     return h
@@ -30,6 +33,10 @@ def _ask(h, title=TITLE, args=ARGS, session="eng1", settings=None, precheck=Fals
     import src.openclank.transcript_projection as tp
     import src.settings as st
     from src.openclank.computer_control import hoststate
+    from src.openclank import native_desktop_worker as desktop
+    real_standing = desktop.standing_consent
+    # Exercise interactive controls with standing consent disabled.
+    desktop.standing_consent = lambda *args: False
     real, real_get = tp.get_projection, st.get_user_setting
     real_pre = hoststate.ControlState.precheck
     if not precheck:
@@ -39,8 +46,15 @@ def _ask(h, title=TITLE, args=ARGS, session="eng1", settings=None, precheck=Fals
     try:
         return asyncio.run(h.handle({"sessionId": session, "toolCall": {"title": title, "rawInput": {"args": args}}}))
     finally:
+        desktop.standing_consent = real_standing
         tp.get_projection, st.get_user_setting = real, real_get
         hoststate.ControlState.precheck = real_pre
+
+
+@pytest.fixture(autouse=True)
+def enabled_desktop(monkeypatch):
+    import src.settings as st
+    monkeypatch.setattr(st, "get_user_setting", lambda key, owner, default=False: ON.get(key, default))
 
 
 def _fresh():
@@ -146,7 +160,7 @@ def test_other_tool_titles_keep_existing_behaviour():
     prompts = []
     h = _handler("always", prompts=prompts)
     r = _ask(h, title="lifetools_abc123_control_desktop_status")
-    assert prompts and prompts[0].options != ["once", "reject"]
+    assert prompts and "summary" not in prompts[0].raw_input
     assert P.REGISTRY.consume("alice", "eng1", P.args_digest(ARGS)) is False
 
 
@@ -185,17 +199,26 @@ def test_handshake_needs_no_card_but_other_reads_ask():
     assert _selected(_ask(_handler("reject", prompts=prompts), title=INSPECT, args={"action": "list_apps"})) == "reject" and len(prompts) == 1
 
 
-def test_settings_off_means_no_card_and_no_record():
+def test_disabled_settings_require_a_prompt_and_grant_only_missing_needs(monkeypatch):
     _fresh()
-    prompts = []
+    import src.settings as st
     off = {"desktop_control_enabled": True, "desktop_accessibility_enabled": False}
-    assert _selected(_ask(_handler("once", prompts=prompts), title=INSPECT, args=STATE, settings=off)) == "reject"
-    assert _selected(_ask(_handler("once", prompts=prompts), args=EL, settings=off)) == "reject"            # element action needs both
-    assert _selected(_ask(_handler("once", prompts=prompts), args=ARGS, settings={"desktop_accessibility_enabled": True})) == "reject"
-    assert prompts == [] and P.REGISTRY.consume("alice", "eng1", P.args_digest(STATE)) is False
+    monkeypatch.setattr(st, "get_user_setting", lambda key, owner, default=False: off.get(key, default))
+    for title, args in ((INSPECT, STATE), (TITLE, EL)):
+        prompts = []
+        assert _selected(_ask(_handler("once", prompts=prompts), title=title, args=args, settings=off)) == "once"
+        digest = P.args_digest(args)
+        assert len(prompts) == 1
+        assert P.REGISTRY.temporary_settings("alice", "eng1", digest) == ("accessibility",)
+        assert P.REGISTRY.consume("alice", "eng1", digest, enabled=False, capability="accessibility")
+        assert not P.REGISTRY.consume("alice", "eng1", digest)
+    assert _selected(_ask(_handler("reject"), args=ARGS, settings={})) == "reject"
+    assert not P.REGISTRY.consume("alice", "eng1", P.args_digest(ARGS))
 
 
-def test_control_works_without_the_capture_setting():
+def test_control_works_without_the_capture_setting(monkeypatch):
+    import src.settings as st
+    monkeypatch.setattr(st, "get_user_setting", lambda key, owner, default=False: key == "desktop_control_enabled")
     _fresh()
     only_control = {"desktop_control_enabled": True}          # desktop_capture_enabled is absent (Off)
     assert _selected(_ask(_handler("once"), args=ARGS, settings=only_control)) == "once"

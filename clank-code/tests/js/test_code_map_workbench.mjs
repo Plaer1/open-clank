@@ -28,7 +28,11 @@ class MiniNode {
  focus(){if(this.isConnected)document.activeElement=this;}
  getBoundingClientRect(){return {left:0,top:0,width:900,height:600};}
 }
-function dom(){globalThis.Element=MiniNode;const body=new MiniNode('body');body._connected=true;globalThis.document=Object.assign(new EventTarget(),{body,activeElement:body,createElement:tag=>new MiniNode(tag),createElementNS:(_ns,tag)=>new MiniNode(tag)});globalThis.window=Object.assign(new EventTarget(),{devicePixelRatio:1});globalThis.ResizeObserver=class{observe(){}disconnect(){this.closed=true;}};globalThis.MutationObserver=class{observe(){}disconnect(){this.closed=true;}};const root=new MiniNode('main');body.append(root);return root;}
+function dom(){globalThis.sidebarObservers=[];globalThis.IntersectionObserver=class {
+  constructor(callback){this.callback=callback;this.targets=new Set();sidebarObservers.push(this);}
+  observe(target){this.targets.add(target);}disconnect(){this.targets.clear();}
+  intersect(){this.callback([...this.targets].map(target=>({target,isIntersecting:true})));}
+};globalThis.Element=MiniNode;const body=new MiniNode('body');body._connected=true;globalThis.document=Object.assign(new EventTarget(),{body,activeElement:body,createElement:tag=>new MiniNode(tag),createElementNS:(_ns,tag)=>new MiniNode(tag)});globalThis.window=Object.assign(new EventTarget(),{devicePixelRatio:1});globalThis.ResizeObserver=class{observe(){}disconnect(){this.closed=true;}};globalThis.MutationObserver=class{observe(){}disconnect(){this.closed=true;}};const root=new MiniNode('main');body.append(root);return root;}
 const tick=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
 const base=new URL('../../native/memery/crates/memery-core/tests/fixtures/',import.meta.url);
 const golden=name=>JSON.parse(fs.readFileSync(new URL(`code_map_${name}.json`,base),'utf8'));
@@ -153,9 +157,27 @@ test('selected DOM option preserves focus and panel dismissal returns it to open
 test('narrow panel selection never leaves keyboard focus in the newly hidden explorer',async()=>{
  const f=fixture({width:390});await f.status(pending);await f.button('Explore').fire('click');const item=f.root.querySelector('[data-code-map-id]');item.focus();await item.fire('click');for(let n=document.activeElement;n;n=n.parentNode)assert.equal(n.hidden,false,'Focused element must not be inside a hidden panel');f.workbench.dispose();
 });
-test('real model page continuation stays receipt-bound and mounts only 100 explorer options',async()=>{
- const f=fixture({transport:visual=>{const request=visual.request,v=golden('published'),repo={...v.nodes[0],id:'repo',label:'Repository',kind:'repository',parent:null},base=v.nodes[1],offset=request.cursor?199:0;v.root='repo';v.nodes=[repo,...Array.from({length:199},(_,i)=>({...base,id:`file-${offset+i}`,label:`file-${offset+i}.py`,parent:'repo'}))];v.edges=[];v.page={returned_nodes:200,returned_edges:0,remaining_nodes:request.cursor?0:199,remaining_edges:0,complete:!!request.cursor,next_cursor:request.cursor?null:'next-200',truncated:false};return measure(v);}});
- await f.status(ready);assert.equal(f.root.querySelectorAll('[data-code-map-id]').length,100);await f.button('Load more').fire('click');await tick();assert.equal(f.requests.length,2);assert.equal(f.requests[1].visual.request.cursor,'next-200');assert.deepEqual(f.requests[1].visual.request.expected_authority,f.workbench.snapshot().authority);assert.equal(f.workbench.snapshot().nodes.length,399);assert.equal(f.root.querySelectorAll('[data-code-map-id]').length,100);await f.button('Next').fire('click');assert.equal(f.root.querySelectorAll('[data-code-map-id]').length,100);assert.equal(f.button('Load more').disabled,true);f.workbench.dispose();
+test('automatic sidebar continuation stays receipt-bound and mounts only 100 explorer options',async()=>{
+ const f=fixture({transport:visual=>{const request=visual.request,v=golden('published'),repo={...v.nodes[0],id:'repo',label:'Repository',kind:'repository',parent:null},base=v.nodes[1],page=request.cursor?Number(request.cursor.split('-')[1])/200:0,offset=page*199;v.operation=request.operation;v.relations=request.relations;v.direction=request.direction;v.root='repo';v.nodes=[repo,...Array.from({length:199},(_,i)=>({...base,id:`file-${offset+i}`,label:`file-${offset+i}.py`,parent:'repo'}))];v.edges=[];v.page={returned_nodes:200,returned_edges:0,remaining_nodes:page===3?0:199,remaining_edges:0,complete:page===3,next_cursor:page===3?null:`next-${(page+1)*200}`,truncated:false};return measure(v);}});
+ await f.status(ready);await f.workbench.menuCommands(f.workbench.menuCapture()).find(command=>command.id==='graph.explorer').run();
+ assert.equal(f.root.querySelectorAll('[data-code-map-id]').length,100);
+ assert(!f.root.querySelectorAll('button').some(b=>b.textContent==='Load more'));
+ assert(!f.workbench.menuCommands(f.workbench.menuCapture()).some(command=>command.id==='graph.more'));
+ const paging=sidebarObservers.find(observer=>[...observer.targets].some(target=>target.getAttribute('data-code-map-continuation')!==null));
+ assert(paging,'visible explorer observes its continuation');
+ const initial=f.requests.length;assert.equal(initial,2,'existing initial discovery may preload the second page');
+ paging.intersect();paging.intersect();await tick();
+ assert.equal(f.requests.length,initial+1,'duplicate intersections share one pending read');
+ assert.equal(f.requests.at(-1).visual.request.cursor,'next-400');
+ assert.deepEqual(f.requests.at(-1).visual.request.expected_authority,f.workbench.snapshot().authority);
+ paging.intersect();await tick();
+ assert.equal(f.requests.length,initial+2);
+ assert.equal(f.requests.at(-1).visual.request.cursor,'next-600');
+ assert.equal(f.workbench.snapshot().nodes.length,797);
+ assert.equal(f.root.querySelectorAll('[data-code-map-id]').length,100);
+ paging.intersect();await tick();assert.equal(f.requests.length,initial+2,'complete stream stops');
+ await f.button('Next').fire('click');assert.equal(f.root.querySelectorAll('[data-code-map-id]').length,100);
+ f.workbench.dispose();assert.equal(paging.targets.size,0);paging.intersect();await tick();assert.equal(f.requests.length,initial+2);
 });
 test('explicit reindex-required error offers Retry without starting a second job automatically',async()=>{
  const f=fixture({transport:()=>measure({schema:'open-clank.code-map/v1',mode:'map',error:{code:'reindex_required',message:'Public'},cost:golden('preview').cost})});await f.status(ready);assert.equal(f.workbench.snapshot().error.code,'reindex_required');assert.equal(f.button('Retry indexing').hidden,false);assert.equal(f.subscriptions.length,1);await f.button('Retry indexing').fire('click');assert.equal(f.subscriptions.length,2);assert.equal(f.released,1);f.workbench.dispose();

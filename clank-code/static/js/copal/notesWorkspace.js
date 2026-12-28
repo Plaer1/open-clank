@@ -6,7 +6,7 @@ export const NOTES_SELECTION_VERSION = 1;
 const UNKNOWN_WORKSPACE_STATE = Symbol('unknown-workspace-state');
 const MODES = new Set(['live', 'source', 'reading']);
 const PREVIEW_LAYOUTS = new Set(['inline', 'side-by-side']);
-const FILE_SORTS = new Set(['name', 'modified']);
+const FILE_SORTS = new Set(['name', 'modified', 'manual']);
 
 // Panel registry: id → { label, allowedSides, defaultSide, defaultOrder }
 // Files and Search are left-locked (drag/drop and search-focus semantics);

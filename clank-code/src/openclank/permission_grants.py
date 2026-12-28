@@ -92,12 +92,8 @@ class GrantStore:
             actor_subject_id=subject_id, subject_id=subject_id, binding_class="operation",
             capabilities=["execute"], operation="skill",
             resource_ref=approval_resource_ref("skill", skill_name, resource),
+            approval_details=("skill", skill_name, resource),
         )
-        try:
-            self.repository.store_approval_details(binding.id, "skill", skill_name, resource)
-        except Exception:
-            self.repository.revoke_binding(binding.id, actor_subject_id=subject_id)
-            raise
         return binding.id
 
     def list_records(self, *, owner):

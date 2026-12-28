@@ -6,6 +6,8 @@ import pathlib
 
 import pytest
 
+from tests.permission_authority import bind_test_workspace
+
 from core.atomic_io import file_fingerprint
 from src.agent_tools.filesystem_tools import (
     ApplyPatchTool,
@@ -76,6 +78,7 @@ async def test_file_workspace_approval_uses_stable_identity(tmp_path, monkeypatc
     source = workspace / "note.txt"
     source.write_text("note", encoding="utf-8")
     monkeypatch.setattr("src.constants.DATA_DIR", str(data_dir))
+    bind_test_workspace(monkeypatch, tmp_path, workspace)
     surfaced = []
 
     async def approve(payload):

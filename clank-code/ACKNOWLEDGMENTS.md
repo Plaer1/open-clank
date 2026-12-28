@@ -128,3 +128,11 @@ We preserve that historical credit:
 ## PhotoCraft
 
 The Orb embeds [PhotoCraft v0.24.6](https://github.com/storytold/photocraft) for local image editing. See the [distribution notes](static/vendor/photocraft/README.md), [notice](static/vendor/photocraft/NOTICE), [attributions](static/vendor/photocraft/ATTRIBUTION.md), [MIT](static/vendor/photocraft/LICENSE-MIT) and [Apache 2.0](static/vendor/photocraft/LICENSE-APACHE) licenses.
+
+## Android Companion
+
+[@quackadoodlegpt](https://github.com/quackadoodlegpt) built a typed assistant and an Android controls menu in [PR #18](https://github.com/Plaer1/open-clank/pull/18) and reported testing them on an Android 15 emulator. His work covered the default assistant, Internet, volume, Data Saver, notifications, exact alarms, overlays and shared storage. Companion incorporates those ideas into its existing assistant and device tools.
+
+## Bug fixes and testing
+
+Thanks to [@quackadoodlegpt](https://github.com/quackadoodlegpt) for the Beta 4.20 bug reports, reproductions and fixes across search, contacts, calendar, chat, compaction and startup, including the work to make CSV imports and exports round-trip correctly.

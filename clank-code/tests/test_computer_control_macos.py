@@ -59,14 +59,14 @@ def test_ax_snapshot_hides_secure_children_and_refuses_stale_process(monkeypatch
     assert json.loads(output.getvalue().splitlines()[-1]) == {"ok": False, "code": "target_gone"}
 
 
-def test_mac_launch_proof_uses_bound_task_and_owner_scope(monkeypatch):
+def test_mac_launch_proof_uses_bound_connection_and_owner_scope(monkeypatch):
     import time
     import pytest
     from src.openclank.computer_control import hoststate as state_module
     class Pipe:
         def __init__(self, secret, kind):
             self.name = "/tmp/oc-fake/s"; self.deadline = time.monotonic() + 15
-            self.entry = {"pid": 321, "platform": "macos", "port": 77}
+            self.entry = {"pid": 321, "platform": "macos", "connection": 77}
             import threading
             self.done = threading.Event(); self.done.set()
         def take(self):
@@ -77,8 +77,8 @@ def test_mac_launch_proof_uses_bound_task_and_owner_scope(monkeypatch):
     monkeypatch.setattr(state_module.sys, "platform", "darwin")
     monkeypatch.setattr(H.macos, "LaunchSocket", Pipe)
     monkeypatch.setattr(H.macos, "helper_alive", lambda entry: True)
-    monkeypatch.setattr(H.macos, "terminate_helper", lambda entry: calls.append(("terminate", entry["port"])) or True)
-    monkeypatch.setattr(H.macos, "close_helper", lambda entry: calls.append(("close", entry["port"])))
+    monkeypatch.setattr(H.macos, "terminate_helper", lambda entry: calls.append(("terminate", entry["connection"])) or True)
+    monkeypatch.setattr(H.macos, "close_helper", lambda entry: calls.append(("close", entry["connection"])))
     state = state_module.ControlState()
     token = state.reserve_macos_launch("owner", "session", "actor", "control")["reservation"]
     with pytest.raises(state_module.HelperRefused): state.register_helper(321, "control")
@@ -147,3 +147,27 @@ def test_ax_secondary_requires_exposed_action(monkeypatch):
     replies = [json.loads(line) for line in output.getvalue().splitlines()]
     assert replies[1] == {"ok": False, "code": "unsupported_action"}
     assert replies[2]["outcome"] == "performed" and performed == ["AXShowMenu"]
+
+
+def test_mac_host_disconnect_ends_idle_helper():
+    import socket
+    import subprocess
+    import sys
+    import pytest
+    if sys.platform == "win32":
+        pytest.skip("Unix descriptor inheritance")
+    host, peer = socket.socketpair()
+    with host, peer:
+        code = ("import socket,sys; from src.openclank.computer_control.macos_helper import watch_host; "
+                "print('ready', flush=True); watch_host(socket.socket(fileno=int(sys.argv[1])))")
+        child = subprocess.Popen([sys.executable, "-B", "-c", code, str(peer.fileno())],
+                                 pass_fds=(peer.fileno(),), stdout=subprocess.PIPE)
+        try:
+            assert child.stdout.readline() == b"ready\n"
+            assert child.poll() is None
+            host.shutdown(socket.SHUT_WR)
+            assert child.wait(timeout=3) == 0
+        finally:
+            child.kill()
+            child.wait()
+            child.stdout.close()

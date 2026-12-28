@@ -57,8 +57,13 @@ class _ToolReceipt:
     desktop_digest: str | None = None
     desktop_approval: object = None
     desktop_epoch: int | None = None
+    desktop_device: tuple = ()
     desktop_needs: tuple = ()
+    desktop_missing: tuple = ()
     desktop_decision: str | None = None
+    engine_review: bool = False
+    desktop_scope: dict = field(default_factory=dict)
+    desktop_grant_current: Callable[[], bool] | None = None
     question_id: str | None = None
     question_answered: bool | None = None
     optional_question: bool = False
@@ -241,10 +246,10 @@ class NativeO08Turn:
         self.review_messages.append(payload)
         self.review_changed.set()
 
-    def _host_review_decision(self, category):
+    def _host_review_decision(self, category, *, requested=False):
         from src.permission_mode import evaluate_review
 
-        return evaluate_review(self._review_owner, category, legacy_prompt=False, reusable_scope=False,
+        return evaluate_review(self._review_owner, category, legacy_prompt=requested, reusable_scope=True,
             fail_on_interaction=not self._review_interactive or self._detached)
 
     async def _review_host(self, category, detail, current, review=None):
@@ -262,7 +267,7 @@ class NativeO08Turn:
             root = root._parent
         try:
             approved = await self._review_callback(category, {
-                **detail, "review_reason": review.reason, "review_code": review.code,
+                **detail, "_child": self._parent is not None, "review_reason": review.reason, "review_code": review.code,
             }, current, root._emit_review)
         except (ValueError, RuntimeError, OSError):
             return None
@@ -353,7 +358,7 @@ class NativeO08Turn:
             if not await self._review_host("delegation", {
                 "tool": "actor", "action": operation["action"], "binding": receipt.arguments_sha256,
                 "actor": child_identity["actorID"], "tools": sorted(allowed_tools),
-            }, can_delegate):
+            }, can_delegate, self._host_review_decision("delegation", requested=receipt.engine_review)):
                 return None
         finally:
             self._delegation_reviewing.discard(call_id)
@@ -695,6 +700,28 @@ class NativeO08Turn:
                 return found
         return None
 
+    def permission_context(self, event):
+        """Find the admitted caller. Only defer tools that must reach reviewed() before dispatch."""
+        receipt = self._calls.get(event.get("tool_call_id"))
+        if receipt and receipt.receipt_id == event.get("receipt_id"):
+            from src.permission_mode import host_review_category, DESKTOP_REVIEW_CATEGORIES
+            tool = receipt.tool
+            # These intercepts always run their own host policy before execution.
+            # Only that gate has the resolved workspace, action and target.
+            local_review = (tool in {"bash", "write_file", "edit_file"}
+                            and getattr(self._host_tools.get(tool), "intercepts", None) is not None)
+            if self._review_owner and (local_review or tool == "actor" or (
+                    tool in self._host_tools and tool not in DESKTOP_REVIEW_CATEGORIES
+                    and tool != "manage_tokens" and host_review_category(tool, {}))):
+                receipt.engine_review = True
+            return receipt.engine_review, self._parent is not None, self._detached or (
+                bool(self._review_owner) and not self._review_interactive)
+        for child in tuple(self._children.values()):
+            context = child.permission_context(event)
+            if context:
+                return context
+        return None
+
     async def permission_current(self, event):
         tool, call = event.get("tool_name"), event.get("tool_call_id")
         receipt = self._calls.get(call)
@@ -954,18 +981,34 @@ class NativeO08Turn:
                 if not desktop.authorized_owner(owner, tool):
                     return denied
                 data = payload.get("arguments")
-                if type(data) is not str or len(data) > 64 * 1024 or hashlib.sha256(data.encode()).hexdigest() != digest:
+                if (type(data) is not str or (tool != "capture_desktop" and len(data) > 64 * 1024)
+                        or hashlib.sha256(data.encode()).hexdigest() != digest):
                     return denied
                 try:
                     args = json.loads(data, object_pairs_hook=_unique)
-                    inspect = tool == "inspect_desktop"
-                    call = protocol.parse_inspect(args) if inspect else protocol.parse_call(args)
-                    if not inspect and not protocol.REGISTRY.claim_sequence_step(owner, self.identity["innerTurnID"], call):
-                        return denied
-                    receipt.desktop_summary = protocol.inspect_summary(call) if inspect else protocol.approval_summary(call)
+                    if tool == "capture_desktop":
+                        from jsonschema import Draft7Validator
+                        if not Draft7Validator(self._host_tools[tool].descriptor()["parameters"]).is_valid(args):
+                            return denied
+                        call = args
+                        receipt.desktop_summary = desktop.capture_summary(call)
+                    elif tool == "inspect_desktop":
+                        call = protocol.parse_inspect(args)
+                        receipt.desktop_summary = protocol.inspect_summary(call)
+                    else:
+                        call = protocol.parse_call(args)
+                        if not protocol.REGISTRY.claim_sequence_step(owner, self.identity["innerTurnID"], call):
+                            return denied
+                        receipt.desktop_summary = protocol.approval_summary(call)
                     receipt.desktop_needs = desktop.required_settings(tool, call)
+                    enabled = desktop.settings(owner)
+                    receipt.desktop_missing = tuple(key for key in receipt.desktop_needs if not enabled.get(key))
+                    if "accessibility" in receipt.desktop_needs and not self._desktop_review_current("inspect_desktop"):
+                        return denied
+                    receipt.desktop_scope = desktop.approval_scope(tool, call)
                     receipt.desktop_digest = protocol.args_digest(args)
                     receipt.desktop_epoch = hoststate.STATE.epoch
+                    receipt.desktop_device = desktop.device_identity()
                     receipt.desktop_approval = protocol.ApprovalRegistry(per_session=1)
                 except (ValueError, TypeError):
                     return denied
@@ -1126,7 +1169,7 @@ class NativeO08Turn:
             if tool in desktop.TOOLS and tool in self._host_tools:
                 if binding.mode != "agent" or not binding.permission_name:
                     return denied
-                if self._desktop_worker is None:
+                if tool != "capture_desktop" and self._desktop_worker is None:
                     self._desktop_worker = desktop.NativeDesktopWorker(binding.owner, binding.account, self.identity,
                         lambda: self._current() and binding.current_owner())
 
@@ -1140,8 +1183,10 @@ class NativeO08Turn:
                     needs = existing.desktop_needs
                     def authorized():
                         return (existing.desktop_epoch == STATE.epoch
+                                and existing.desktop_device == desktop.device_identity()
                                 and desktop.authorized_owner(binding.owner, tool)
-                                and self._desktop_review_current(tool))
+                                and self._desktop_review_current(tool)
+                                and ("accessibility" not in needs or self._desktop_review_current("inspect_desktop")))
 
                     async def pending():
                         return (await live() and authorized() and self._review_interactive
@@ -1159,24 +1204,43 @@ class NativeO08Turn:
                             while root._parent is not None:
                                 root = root._parent
                             accepted = await self._review_callback(binding.permission_name,
-                                {"tool": tool, "summary": existing.desktop_summary}, pending, root._emit_review)
-                            existing.desktop_decision = "once" if accepted and await pending() else "reject"
-                        if existing.desktop_decision in ("once", "setting"):
+                                {"tool": tool, "summary": existing.desktop_summary, "_desktop_receipt": existing, "_child": self._parent is not None},
+                                pending, root._emit_review)
+                            if not accepted or not await pending():
+                                existing.desktop_decision = "reject"
+                            elif existing.desktop_decision != "grant":
+                                existing.desktop_decision = "once"
+                        if existing.desktop_decision in ("once", "setting", "grant"):
                             existing.desktop_approval.grant(binding.owner, existing.receipt_id, existing.desktop_digest)
 
-                    if needs and existing.desktop_decision not in ("once", "setting"):
+                    if needs and existing.desktop_decision not in ("once", "setting", "grant"):
                         return json.dumps({"exit_code": 1, "outcome": "approval_required",
                                            "reason": "desktop_request_rejected" if existing.desktop_decision == "reject"
                                            else "desktop_approval_unavailable"}), binding.current_owner
 
                     def consume(digest):
-                        return (authorized() and digest == existing.desktop_digest
+                        enabled = desktop.settings(binding.owner)
+                        if any(not enabled.get(key) and key not in existing.desktop_missing for key in needs):
+                            return False
+                        return (self._current() and binding.current_owner() and authorized() and digest == existing.desktop_digest
                                 and (existing.desktop_decision == "once"
-                                     or desktop.standing_consent(binding.owner, tool, needs))
+                                     or (existing.desktop_decision == "grant" and existing.desktop_grant_current
+                                         and existing.desktop_grant_current())
+                                     or (existing.desktop_decision == "setting" and desktop.standing_consent(binding.owner, tool, needs)))
                                 and existing.desktop_approval.consume(binding.owner, existing.receipt_id, digest))
 
+                    if tool == "capture_desktop":
+                        from src.desktop_capture import CAPTURE_APPROVAL
+                        async def approve_capture(owner, digest):
+                            return owner == binding.owner and await live() and consume(digest)
+                        token = CAPTURE_APPROVAL.set(approve_capture if needs else None)
+                        try:
+                            return await binding.invoke(arguments, turn_current=self._current, identity=self.identity)
+                        finally:
+                            CAPTURE_APPROVAL.reset(token)
                     value = await self._desktop_worker.invoke(tool, arguments, live, consume, binding.desktop_opener,
-                        once=needs if existing.desktop_decision == "once" else ())
+                        once=existing.desktop_missing if existing.desktop_decision in ("once", "grant") else (),
+                        approval_source=existing.desktop_decision)
                     if value is None:
                         return None
                     output = json.dumps(value, ensure_ascii=False, allow_nan=False)
@@ -1204,26 +1268,34 @@ class NativeO08Turn:
 
             # Desktop consent flows through its mandatory exact receipt or the OS capture prompt.
             category = host_review_category(tool, arguments) if self._review_owner and tool not in DESKTOP_REVIEW_CATEGORIES else None
+            if category and tool in {"grep", "search_code"}:
+                from src.openclank.routine_search import search_review_category
+                category = search_review_category(tool, arguments, workspace=getattr(binding, "workspace", "") or "")
             if category:
                 path = ""
                 detail = {"tool": tool, "binding": existing.arguments_sha256,
                           "actor": self.identity["actorID"]}
+                if getattr(binding, "paired", None) is not None:
+                    selection = binding.paired.selection
+                    detail["_device"] = (selection.binding, selection.policy, selection.origin)
+                    detail["target"] = selection.name
                 if category.startswith("file_"):
                     value = arguments.get("path") or arguments.get("file_path") or arguments.get("directory") or ""
                     if isinstance(value, str):
                         path = os.path.realpath(os.path.join(getattr(binding, "workspace", None) or "", value))
                         detail["source"] = path[:1024]
+                        detail["_canonical_path"] = path
                         if category == "file_read" and sensitive_file_path(path):
                             category = "file_sensitive"
                 if category == "mcp_call":
-                    detail.update(server=binding.server_id, tool=binding.tool)
+                    detail.update(server=binding.server_id, tool=binding.tool, _revision=binding.revision)
                 if category in {"network_read", "network_send"} and isinstance(arguments.get("url"), str):
                     try:
                         detail["destination"] = (urlsplit(arguments["url"]).hostname or "")[:253]
                     except ValueError:
                         pass
 
-                decision = self._host_review_decision(category)
+                decision = self._host_review_decision(category, requested=existing.engine_review)
                 if decision.action == "deny":
                     return denied
                 if decision.action == "allow":

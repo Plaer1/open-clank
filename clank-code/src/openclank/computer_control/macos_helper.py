@@ -414,7 +414,17 @@ def run_a11y():
             out(error('bus_unavailable'))
 
 
+def watch_host(connection):
+    """A lost or revoked host connection ends this helper, even while stdin is idle."""
+    import os
+    try:
+        connection.recv(1)
+    finally:
+        os._exit(0)
+
+
 def launch_proof():
+    import threading
     import re
     import socket
     try:
@@ -431,6 +441,8 @@ def launch_proof():
             sock.connect(path)
             sock.sendall((secret + '\n').encode('ascii'))
             if sock.recv(1) != b'1': return False
+            sock.settimeout(None)
+            threading.Thread(target=watch_host, args=(sock.dup(),), daemon=True).start()
         out({'ok': True, 'state': 'launch_proof_sent'})
         return True
     except (OSError, ValueError, TypeError, AttributeError):

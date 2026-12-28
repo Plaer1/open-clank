@@ -721,6 +721,18 @@ async def test_session_create_persists_stable_route_and_rejects_inline_key(
     monkeypatch.setattr("src.event_bus.fire_event", lambda *_args, **_kwargs: None)
     router = session_routes.setup_session_routes(Manager(), {})
     create = _endpoint(router, "/api/session", "POST")
+    with monkeypatch.context() as scoped:
+        scoped.setattr(session_routes, "allowed_model_ids", lambda *_: set())
+        params = dict(name="Blank", endpoint_url="", model="", rag=None, response_style="normal",
+                      skip_validation="true", incognito=None, api_key="", endpoint_id="")
+        await create(_request(), **params)
+        assert created["model"] == "" and not created["provider_model_route_id"]
+        params.update(endpoint_id="pcn_alice_api", model="gpt-test",
+                      endpoint_url=normalized.MANAGED_ENGINE_PUBLIC_URL)
+        with pytest.raises(HTTPException) as denied:
+            await create(_request(), **params)
+        assert denied.value.status_code == 403
+
     response = await create(
         _request(),
         name="Normalized",

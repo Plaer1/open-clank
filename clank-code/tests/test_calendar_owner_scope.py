@@ -70,6 +70,9 @@ class _Column:
     def is_(self, value):
         return _Expr("is", self.field, value)
 
+    def contains(self, value):
+        return _Expr("contains", self.field, value)
+
     def isnot(self, value):
         return _Expr("isnot", self.field, value)
 
@@ -92,6 +95,7 @@ class _CalendarEvent:
     uid = _Column("CalendarEvent.uid")
     status = _Column("CalendarEvent.status")
     rrule = _Column("CalendarEvent.rrule")
+    recurrence_exdates = _Column("CalendarEvent.recurrence_exdates")
     dtstart = _Column("CalendarEvent.dtstart")
     dtend = _Column("CalendarEvent.dtend")
     calendar_id = _Column("CalendarEvent.calendar_id")

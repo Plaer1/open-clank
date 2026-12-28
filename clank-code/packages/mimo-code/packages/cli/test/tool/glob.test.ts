@@ -41,13 +41,17 @@ describe("tool.glob", () => {
         yield* Effect.promise(() => Bun.write(path.join(dir, "b.txt"), "hello\n"))
         const info = yield* GlobTool
         const glob = yield* info.init()
+        let approvedPath: unknown
         const result = yield* glob.execute(
           {
             pattern: "*.ts",
             path: dir,
           },
-          ctx,
+          { ...ctx, ask: (request) => Effect.sync(() => {
+            if (request.permission === "glob") approvedPath = request.metadata.filepath
+          }) },
         )
+        expect(approvedPath).toBe(dir)
         expect(result.metadata.count).toBe(1)
         expect(result.output).toContain(path.join(dir, "a.ts"))
         expect(result.output).not.toContain(path.join(dir, "b.txt"))

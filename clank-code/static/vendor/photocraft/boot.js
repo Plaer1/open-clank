@@ -1,5 +1,5 @@
 // Runs in a trusted same-origin Orb document. Each iframe owns one editor session.
-import init from './image-loader.js';
+// Load inside the guarded startup so missing bindings also reach recovery.
 
 let unsaved = false, documents = 0;
 window.orbImageState = (dirty, count) => {
@@ -46,11 +46,17 @@ function readPalette() {
   ]);
 }
 let colors = readPalette();
+const applyChrome = () => {
+  document.body.style.backgroundColor = '#' + colors[0].toString(16).padStart(6, '0');
+  document.body.style.color = '#' + colors[1].toString(16).padStart(6, '0');
+};
+applyChrome();
 window.orbImageColors = () => colors;
 const changes = new MutationObserver(() => {
   const next = readPalette();
   if (next.every((color,i) => colors[i] === color)) return;
   colors = next;
+  applyChrome();
   window.dispatchEvent(new Event('orb-palette'));
 });
 for (const node of new Set([host, host.ownerDocument.body, host.ownerDocument.documentElement])) {
@@ -61,24 +67,81 @@ window.addEventListener('pagehide', () => changes.disconnect(), {once:true});
 let picker;
 window.orbPhotoBlobs = new Map();
 const canvas = document.getElementById('photocraft_canvas');
-function command(key, shiftKey = false) {
+function command(key, shiftKey = false, shortcut = key !== "Tab", altKey = false) {
   canvas.focus({preventScroll:true});
-  const shortcut = key !== "Tab";
   const metaKey = shortcut && /Mac|iPhone|iPad/.test(navigator.platform);
   for (const type of ['keydown','keyup']) {
     canvas.dispatchEvent(new KeyboardEvent(type, {
-      key, code:shortcut ? 'Key' + key.toUpperCase() : key, ctrlKey:shortcut && !metaKey, metaKey, shiftKey,
+      key, code:shortcut ? 'Key' + key.toUpperCase() : key, ctrlKey:shortcut && !metaKey, metaKey, shiftKey, altKey,
       bubbles:true, cancelable:true,
     }));
   }
 }
+
+// Keep common touch actions outside the canvas menus, whose hit targets are
+// designed for a mouse. The canvas still owns all image state and shortcuts.
+const touchTools = document.createElement('nav');
+touchTools.id = 'orb_touch_tools';
+touchTools.addEventListener('contextmenu', event => event.preventDefault());
+touchTools.setAttribute('aria-label', 'Image tools');
+for (const [label, key, shift, shortcut, description, alt] of [
+  ['Brush', 'b', false, false, 'Draw with the brush'],
+  ['Pan', 'h', false, false, 'Pan the canvas'],
+  ['−', '-', false, true, 'Zoom out'],
+  ['+', '+', false, true, 'Zoom in'],
+  ['Undo', 'z', false, true, 'Undo image edit'],
+  ['Redo', 'z', true, true, 'Redo image edit'],
+  ['Panels', null, false, false, 'Show or hide tools, layers and panels'],
+  ['Export', 'w', true, true, 'Export image', true],
+]) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.setAttribute('aria-label', description);
+  button.disabled = true;
+  button.addEventListener('click', () => {
+    if (['b', 'h', 'w'].includes(key) && document.body.classList.contains('orb-panels-open')) {
+      window.dispatchEvent(new Event('orb-image-panels'));
+    }
+    if (key) command(key, shift, shortcut, alt);
+    else window.dispatchEvent(new Event('orb-image-panels'));
+  });
+  touchTools.append(button);
+}
+document.body.append(touchTools);
+// The native dock needs a desktop-width canvas. In panel mode expose its
+// complete right edge, and give touch users explicit controls for either edge.
+// This changes the editor viewport only; document pixels and zoom stay native.
+const panelNavigation = document.createElement('nav');
+panelNavigation.id = 'orb_panel_navigation';
+panelNavigation.addEventListener('contextmenu', event => event.preventDefault());
+panelNavigation.setAttribute('aria-label', 'Image panels');
+for (const [label, action] of [
+  ['Tools', () => document.body.classList.add('orb-tools-open')],
+  ['Layers', () => document.body.classList.remove('orb-tools-open')],
+  ['Back to canvas', () => window.dispatchEvent(new Event('orb-image-panels'))],
+]) {
+  const button = document.createElement('button');
+  button.type = 'button';button.textContent = label;
+  button.addEventListener('click', action);
+  panelNavigation.append(button);
+}
+document.body.append(panelNavigation);
+const loadingChanges = new MutationObserver(() => {
+  if (document.getElementById('photocraft_loading')) return;
+  touchTools.querySelectorAll('button').forEach(button => {button.disabled = false;});
+  loadingChanges.disconnect();
+});
+loadingChanges.observe(document.body, {childList:true});
+canvas.addEventListener('contextmenu', event => event.preventDefault());
+window.addEventListener('pagehide', () => loadingChanges.disconnect(), {once:true});
 
 window.orbPhotoPicker = element => {
   if (element instanceof HTMLAnchorElement && element.download && element.href.startsWith('blob:')) {
     // Resolve the local object before the engine revokes its URL.
     const name = element.download;
     const blob = window.orbPhotoBlobs.get(element.href);
-    if (blob) window.dispatchEvent(new CustomEvent("orb-export", { detail:{name,blob} }));
+    if (blob) return !window.dispatchEvent(new CustomEvent("orb-export", { cancelable:true, detail:{name,blob} }));
   }
   if (!picker || !(element instanceof HTMLInputElement) || element.type !== 'file') return false;
   const request = picker;
@@ -95,6 +158,10 @@ window.orbPhotoPicker = element => {
 
 window.orbPhoto = {
   command,
+  panels(open) {
+    document.body.classList.toggle('orb-panels-open', open);
+    document.body.classList.remove('orb-tools-open');
+  },
   open(file) {
     if (picker) return Promise.reject(new Error('An image is already opening.'));
     return new Promise((resolve,reject) => {
@@ -125,6 +192,7 @@ window.orbPhoto = {
   dispose: () => changes.disconnect(),
 };
 try {
+  const {default:init} = await import('./image-loader.js');
   await init({ module_or_path: new URL('./image-loader.wasm', import.meta.url) });
 } catch (error) {
   const status = document.getElementById('photocraft_loading');

@@ -64,7 +64,7 @@ export function normalizeImageRecovery(value = {}) {
   });
 }
 
-function hasBlankIdentity(target) {
+export function hasBlankIdentity(target) {
   return target.sourceKey === null && target.sourceRevision === null && target.sourceDigest === null &&
     target.opaqueRef === null && target.projectId === null && target.projectRevision === null && target.draftId === null;
 }

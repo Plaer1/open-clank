@@ -75,6 +75,14 @@ _TEXT_PURPOSE_SETTING_CHAINS: Mapping[str, tuple[str, ...]] = {
 }
 
 
+class ConfiguredRouteUnavailable(ManagedOperationUnavailable):
+    """A safe selection failure, distinct from missing operation support."""
+
+    def __init__(self, message: str, *, reason: str) -> None:
+        super().__init__(message)
+        self.reason = reason
+
+
 def _configured_text_route(
     *,
     owner: str,
@@ -129,8 +137,9 @@ def _configured_text_route(
 
         if not endpoint_id or not model_id:
             if normalized:
-                raise ManagedOperationUnavailable(
-                    f"configured {prefix} model selection is incomplete"
+                raise ConfiguredRouteUnavailable(
+                    f"configured {prefix} model selection is incomplete",
+                    reason="selection_incomplete",
                 )
             # A partial historical selector cannot identify normalized
             # authority.  Let its migrated purpose binding remain canonical.
@@ -162,12 +171,14 @@ def _configured_text_route(
                         provider_store=store,
                     )
         except ChatRouteUnavailable as exc:
-            raise ManagedOperationUnavailable(
-                f"configured {prefix} model route is unavailable"
+            raise ConfiguredRouteUnavailable(
+                f"configured {prefix} model route is unavailable",
+                reason="route_unavailable",
             ) from exc
         if operation not in set(route.operations or ()):
-            raise ManagedOperationUnavailable(
-                f"configured {prefix} model does not support {operation}"
+            raise ConfiguredRouteUnavailable(
+                f"configured {prefix} model does not support {operation}",
+                reason="operation_unsupported",
             )
         return route
     return None
@@ -196,6 +207,7 @@ def managed_route_preflight(
         )
         result["configured"] = False
         result["selection_error"] = str(exc)
+        result["unconfigured_reason"] = getattr(exc, "reason", "route_unavailable")
         return result
     if selected is not None:
         return {

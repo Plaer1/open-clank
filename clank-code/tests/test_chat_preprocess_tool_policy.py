@@ -52,3 +52,43 @@ async def test_preprocess_can_skip_external_context_and_attachment_work(monkeypa
     assert text_ctx == enhanced
     assert youtube == []
     assert attachment_meta == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("capabilities, accepts", [
+    ({"modalities": {"input": ["text", "image"], "output": ["text"]}}, True),
+    ({"vision": True}, True),
+    ({"modalities": {"input": ["text"]}}, False),
+    ({"vision": False, "modalities": {"input": ["text", "image"]}}, False),
+    ({}, False),
+])
+async def test_preprocess_uses_admitted_image_modalities(tmp_path, monkeypatch, capabilities, accepts):
+    import base64
+    from PIL import Image
+
+    path = tmp_path / "photo.png"
+    Image.new("RGB", (2, 2), "red").save(path)
+    upload = {"id": "photo", "path": str(path), "name": "photo.png", "mime": "image/png"}
+    handler = ChatHandler(None, None, None, None, None, SimpleNamespace(
+        resolve_upload=lambda *_args, **_kwargs: upload,
+        _inside_upload_dir=lambda _path: True,
+        is_image_file=lambda *_: True,
+        is_audio_file=lambda *_: False,
+        is_document_file=lambda *_: False,
+    ))
+    monkeypatch.setattr("src.settings.get_user_setting", lambda _key, _owner, default=None: default)
+    seen = []
+    def resolve(**kwargs):
+        seen.append(kwargs)
+        return SimpleNamespace(capabilities=capabilities, operations=("chat.complete", "vision.describe"))
+    monkeypatch.setattr("src.chat_handler.resolve_chat_route", resolve)
+    monkeypatch.setattr("src.chat_handler.UPLOAD_DIR", str(tmp_path))
+    session = SimpleNamespace(model="alias", provider_model_route_id="exact-route", owner="alice", id="chat")
+    _enhanced, content, _text, _youtube, metadata = await handler.preprocess_message("Look", ["photo"], session)
+    assert seen == [{"owner": "alice", "endpoint_id": None, "model_id": "alias", "model_route_id": "exact-route"}]
+    images = [part for part in content if part.get("type") == "image_url"] if isinstance(content, list) else []
+    if accepts:
+        assert base64.b64decode(images[0]["image_url"]["url"].split(",", 1)[1]) == path.read_bytes()
+    else:
+        assert images == []
+        assert metadata[0]["native_status"] == "unsupported"

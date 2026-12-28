@@ -1,7 +1,8 @@
 export function createEditorDock({
   h, open, updateRoute, getEditor, featureFor, getWikiWorkspace, openConfiguredJournal,
-  openBlankImage, suspendGraph,
+  suspendGraph,
 }) {
+  let railSelection = 0;
   function createEditorActivityRail(editor) {
     const buttons = Object.fromEntries([['notes', 'Text', 'text'], ['graph', 'Graph', 'graph'], ['wiki', 'Wiki', 'puzzle']].map(([view, label, icon]) => [
       view, h('button', { type:'button', icon, class:view === 'notes' ? 'active' : '',
@@ -25,7 +26,7 @@ export function createEditorDock({
     });
     const images = h('button', { type:'button', icon:'image', title:'Images', 'aria-label':'Images',
       'data-editor-mode-button':'image', onclick:() => {
-        if (!featureFor('notes').focusOpenImage()) void openBlankImage().catch(error => editor.window.setStatus(error.message, true));
+        void open('notes', true, {imageLanding:true}).catch(error => editor.window.setStatus(error.message, true));
       },
     });
     const navigation = h('button', {type:'button', icon:'menu', title:'Toggle Editor sidebar',
@@ -37,6 +38,10 @@ export function createEditorDock({
     const rail = h('nav', { class:'copal-notes-ribbon copal-editor-activity-rail', 'aria-label':'Editor activity' },
       h('div', { class:'copal-editor-mode-buttons', role:'group', 'aria-label':'Editor modes' }, files, buttons.notes, journal, images, buttons.graph, buttons.wiki),
       navigation, documentControls);
+    // A slow initial Files open must yield to a newer choice in the rail.
+    rail.addEventListener('click', event => {
+      if (event.target.closest('.copal-editor-mode-buttons button')) railSelection++;
+    }, true);
     editor.activityRail = { rail, navigation, buttons:{ ...buttons, files, journal, image:images }, documentControls, journalVisible:false };
     editor.window.root.dataset.editorMode = editor.editorMode = 'notes';
     editor.window.body.prepend(rail);
@@ -120,8 +125,10 @@ export function createEditorDock({
   async function openFilesTab({ newTab = false, newWindow = false } = {}) {
     const editor = getEditor();
     if (!editor?.window.visible || editor.window.root.classList.contains('modal-minimized')) {
+      const selection = railSelection;
       filesWindowOpening ||= open('notes', false).finally(() => { filesWindowOpening = null; });
       await filesWindowOpening;
+      if (selection !== railSelection) return null;
     } else editor.window.show(document.activeElement);
     const current = getEditor();
     if (!current?.window.visible) return null;

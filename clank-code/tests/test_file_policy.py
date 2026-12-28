@@ -706,7 +706,9 @@ def test_operation_approval_scope_expiry_and_revocation_survive_reopen(tmp_path,
         assert _repository(tmp_path).get_binding(grant.id).status == "revoked"
 
 
-def test_authenticated_reset_api_previews_then_revokes_only_self_agent_state(tmp_path, monkeypatch):
+@pytest.mark.parametrize("foreground", ["primary", "guarded", "legacy"])
+def test_authenticated_reset_api_previews_then_revokes_only_self_agent_state(tmp_path, monkeypatch, foreground):
+    from types import SimpleNamespace
     from routes.file_policy_routes import setup_file_policy_routes
     import routes.file_policy_routes as policy_routes
 
@@ -735,12 +737,29 @@ def test_authenticated_reset_api_previews_then_revokes_only_self_agent_state(tmp
         capabilities=("read",),
     )
 
+    operation = repository.create_binding(
+        actor_subject_id=ALICE, subject_id=ALICE, binding_class="operation",
+        operation="exact:v1:web.search", resource_ref="exact:v1:" + "a" * 64,
+        capabilities=("execute",), approval_details=("web.search", "Domain", "a" * 12),
+    )
+    foreign = repository.create_binding(
+        actor_subject_id=BOB, subject_id=BOB, binding_class="operation",
+        operation="exact:v1:web.search", resource_ref="exact:v1:" + "b" * 64,
+        capabilities=("execute",), approval_details=("web.search", "Private destination", "b" * 12),
+    )
+
     class Auth:
+        admin = False
+        users = {"alice": {"account_id": ALICE}, "bob": {"account_id": BOB}}
+
+        def filesystem_access_eligible(self, username, account):
+            return self.admin
+
         def account_id(self, username):
             return {"alice": ALICE, "bob": BOB}.get(username)
 
         def is_admin(self, username):
-            return False
+            return self.admin
 
     app = FastAPI()
     app.state.auth_manager = Auth()
@@ -763,6 +782,15 @@ def test_authenticated_reset_api_previews_then_revokes_only_self_agent_state(tmp
             return 3
 
     runtime_invalidations = []
+    native_rejections = []
+
+    class Native:
+        def native_permission_handler_for(self, owner):
+            return self
+
+        async def reject_pending(self, **scope):
+            native_rejections.append(scope)
+            return 1
 
     class Supervisor:
         def permission_handler_for(self, owner):
@@ -775,9 +803,16 @@ def test_authenticated_reset_api_previews_then_revokes_only_self_agent_state(tmp
             runtime_invalidations.append(owner)
 
     app.state.mimo_supervisor = Supervisor()
+    if foreground == "guarded":
+        app.state.mimo_supervisor.guarded_native_foreground = SimpleNamespace(native=Native())
+    elif foreground == "legacy":
+        app.state.native_foreground_process = SimpleNamespace(supervisor=Native())
+    else:
+        app.state.mimo_supervisor.native_permission_handler_for = Native().native_permission_handler_for
 
     @app.middleware("http")
     async def authenticate(request: Request, call_next):
+        request.state.authenticated = True
         request.state.current_user = "alice"
         return await call_next(request)
 
@@ -790,9 +825,16 @@ def test_authenticated_reset_api_previews_then_revokes_only_self_agent_state(tmp
         assert state.status_code == 200
         payload = state.json()
         assert {row["id"] for row in payload["locations"]} == {alice_location.id}
-        assert {row["id"] for row in payload["bindings"]} == {alice_people.id, alice_agent.id}
+        assert {row["id"] for row in payload["bindings"]} == {alice_people.id, alice_agent.id, operation.id}
         assert bob_location.canonical_path not in state.text
         assert bob_agent.id not in state.text
+
+        app.state.auth_manager.admin = True
+        assert "Private destination" not in client.get("/api/file-policy/state").text
+        endpoint = f"/api/file-policy/operation-approvals/{foreign.id}"
+        assert client.patch(endpoint, json={"enabled": False}).status_code == 404
+        assert client.delete(endpoint).status_code == 404
+        app.state.auth_manager.admin = False
 
         foreign_location = client.post(
             "/api/file-policy/resets/preview",
@@ -804,41 +846,23 @@ def test_authenticated_reset_api_previews_then_revokes_only_self_agent_state(tmp
 
         preview = client.post("/api/file-policy/resets/preview", json={"scope": "all_agent"})
         assert preview.status_code == 200
-        assert preview.json()["matched"] == 1
-        assert preview.json()["compatibility_matched"] == 3
-        assert preview.json()["total_matched"] == 4
+        assert preview.json()["matched"] == 2
+        assert preview.json()["total_matched"] == 2
         assert preview.json()["people_preserved"] is True
         assert closed == []
 
         reset = client.post("/api/file-policy/resets", json={"scope": "all_agent"})
         assert reset.status_code == 200
-        assert reset.json()["matched"] == 1
-        assert reset.json()["compatibility_revoked"] == 3
-        assert reset.json()["total_revoked"] == 4
-        assert reset.json()["pending_rejected"] == 2
+        assert reset.json()["matched"] == 2
+        assert reset.json()["total_revoked"] == 2
+        assert reset.json()["pending_rejected"] == 3
+        assert native_rejections == [{"owner": "alice", "session_id": ""}]
         assert reset.json()["runtime_invalidated"] is True
         assert runtime_invalidations == ["alice"]
         assert pending == [{"all_pending": True}]
-        assert compatibility == [
-            ("preview", {
-                "owner": "alice",
-                "scope": "all_agent",
-                "chat_id": "",
-                "workspace_id": "",
-                "legacy_workspace": "",
-                "location_workspace_ids": (),
-                "legacy_location_path": "",
-            }),
-            ("reset", {
-                "owner": "alice",
-                "scope": "all_agent",
-                "chat_id": "",
-                "workspace_id": "",
-                "legacy_workspace": "",
-                "location_workspace_ids": (),
-                "legacy_location_path": "",
-            }),
-        ]
+        assert compatibility == []  # GrantStore now uses the same repository.
+        assert repository.get_binding(operation.id).status == "revoked"
+        assert repository.get_binding(foreign.id).status == "active"
         assert closed == [True]
         assert repository.get_binding(alice_agent.id).status == "revoked"
         assert repository.get_binding(alice_people.id).status == "active"

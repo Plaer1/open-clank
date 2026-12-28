@@ -168,6 +168,9 @@ def setup_file_policy_routes(
             include_inactive=bool(include_inactive),
         )
         if is_admin:
+            # Admins manage shared filesystem authority. Private operation
+            # approvals and their target descriptions belong to the approver.
+            bindings = [b for b in bindings if b.binding_class != "operation" or b.subject_id == subject_id]
             locations = policy.list_locations(include_disabled=bool(include_inactive))
             workspaces = policy.list_workspaces(include_archived=bool(include_inactive))
         else:
@@ -277,18 +280,32 @@ def setup_file_policy_routes(
         }
 
     def reset_workspace_ids(body: ResetRequest, subject_id: str):
-        if body.scope == "workspace":
+        if body.scope == "workspace" and body.workspace_id:
             workspace = policy.get_workspace(str(body.workspace_id or ""))
             if workspace.owner_subject_id != subject_id:
                 raise HTTPException(404, "Workspace was not found")
             return (workspace.id,)
-        if body.scope == "location":
-            return tuple(workspace.id for workspace in policy.list_workspaces(owner_subject_id=subject_id, include_archived=True) if workspace.location_id == body.location_id)
+        if body.scope == "location" and body.location_id:
+            ids = tuple(workspace.id for workspace in policy.list_workspaces(owner_subject_id=subject_id, include_archived=True) if workspace.location_id == body.location_id)
+            if not ids and not any(b.location_id == body.location_id for b in policy.list_bindings(subject_id=subject_id, include_inactive=True)):
+                raise FilePolicyError("Location was not found", code="location_not_found")
+            return ids
         return ()
 
     def raise_policy(error: FilePolicyError) -> None:
         status = 404 if error.code.endswith("_not_found") else 400
         raise HTTPException(status, detail={"code": error.code, "message": str(error)}) from error
+
+    async def reject_native_pending(state, owner, session_id="", workspace_id=""):
+        from src.openclank.foreground_admission import native_foreground_supervisor
+        supervisor = native_foreground_supervisor(state)
+        lookup = getattr(supervisor, "native_permission_handler_for", None)
+        handler = lookup(owner) if callable(lookup) else None
+        if handler is None:
+            return 0
+        if workspace_id:
+            return await handler.reject_pending(owner=owner, workspace_id=workspace_id)
+        return await handler.reject_pending(owner=owner, session_id=session_id)
 
     def raise_workspace(error: WorkspacePolicyServiceError, *, resolving: bool = False) -> None:
         if error.code == "workspace_denied":
@@ -736,6 +753,7 @@ def setup_file_policy_routes(
     async def preview_reset(body: ResetRequest, request: Request):
         subject_id, username, is_admin = principal(request)
         try:
+            reset_workspace_ids(body, subject_id)
             result = policy.preview_agent_reset(
                 subject_id=subject_id,
                 **reset_args(body),
@@ -748,8 +766,8 @@ def setup_file_policy_routes(
     @router.post("/resets")
     async def reset(body: ResetRequest, request: Request):
         subject_id, username, is_admin = principal(request)
-        location_workspace_ids = reset_workspace_ids(body, subject_id)
         try:
+            location_workspace_ids = reset_workspace_ids(body, subject_id)
             result = policy.reset_agent_permissions(
                 actor_subject_id=subject_id,
                 subject_id=subject_id,
@@ -758,6 +776,11 @@ def setup_file_policy_routes(
         except FilePolicyError as error:
             raise_policy(error)
         result["total_revoked"] = int(result["matched"])
+        supervisor = getattr(request.app.state, "mimo_supervisor", None)
+        pending_rejected = await reject_native_pending(
+            request.app.state, username, body.chat_id if body.scope == "chat" else "",
+            workspace_id=body.workspace_id if body.scope == "workspace" else "",
+        )
         task_cascade = {
             "selected": 0,
             "paused": 0,
@@ -784,21 +807,19 @@ def setup_file_policy_routes(
             # Compatibility Rust clients carry a generation-stamped scope and
             # must not survive a reset while the canonical projection lands.
             close_all_clients()
-        pending_rejected = 0
-        supervisor = getattr(getattr(request.app, "state", None), "mimo_supervisor", None)
         handler = supervisor.permission_handler_for(username) if supervisor and hasattr(supervisor, "permission_handler_for") else None
         if handler and hasattr(handler, "reject_scope"):
             if body.scope == "chat":
-                pending_rejected = handler.reject_scope(session_id=str(body.chat_id or ""))
+                pending_rejected += handler.reject_scope(session_id=str(body.chat_id or ""))
             elif body.scope == "workspace":
-                pending_rejected = handler.reject_scope(
+                pending_rejected += handler.reject_scope(
                     authority_workspace_id=str(body.workspace_id or "")
                 )
             else:
                 # Location/All-agent resets cover multiple Workspaces. Reject
                 # every compatibility prompt for this owner rather than risk a
                 # just-approved request landing after the policy generation.
-                pending_rejected = handler.reject_scope(all_pending=True)
+                pending_rejected += handler.reject_scope(all_pending=True)
         from src.agent_tools.filesystem_tools import reject_file_approval_scope
         from src.shell_policy import reject_shell_approval_scope
 
@@ -857,6 +878,7 @@ def setup_file_policy_routes(
         owner = policy.username_for_subject(workspace.owner_subject_id)
         supervisor = getattr(getattr(request.app, "state", None), "mimo_supervisor", None)
         if updated.archived and owner:
+            await reject_native_pending(request.app.state, owner, workspace_id=workspace.id)
             scheduler = getattr(getattr(request.app, "state", None), "task_scheduler", None)
             if scheduler and hasattr(scheduler, "reset_file_authority"):
                 await scheduler.reset_file_authority(owner, scope="workspace", workspace_id=workspace.id)
@@ -875,12 +897,12 @@ def setup_file_policy_routes(
             "archived": updated.archived, "generation": updated.generation, "revision": updated.revision}}
 
     def own_operation(binding_id, request):
-        subject_id, _username, is_admin = principal(request)
+        subject_id, _username, _is_admin = principal(request)
         try:
             binding = policy.get_binding(binding_id)
         except FilePolicyError as error:
             raise_policy(error)
-        if binding.binding_class != "operation" or (binding.subject_id != subject_id and not is_admin):
+        if binding.binding_class != "operation" or binding.subject_id != subject_id:
             raise HTTPException(404, "Operation approval was not found")
         return subject_id, binding
 

@@ -168,7 +168,9 @@ describe("tool.read external_directory permission", () => {
       const dir = yield* tmpdirScoped()
       yield* put(path.join(dir, "test.txt"), "hello world")
 
-      const result = yield* exec(dir, { file_path: path.join(dir, "test.txt") })
+      const { items, next } = asks()
+      const result = yield* exec(dir, { file_path: path.join(dir, "test.txt") }, next)
+      expect(items.find((item) => item.permission === "read")?.metadata.filepath).toBe(path.join(dir, "test.txt"))
       expect(result.output).toContain("hello world")
     }),
   )
@@ -467,8 +469,8 @@ describe("tool.read truncation", () => {
 
   it.live("does not attach an external image when read permission is declined", () =>
     Effect.gen(function* () {
-      const workspace = yield* tmpdirScoped()
-      const outside = yield* tmpdirScoped()
+      const workspace = yield* tmpdirScoped({ outsideGit: true })
+      const outside = yield* tmpdirScoped({ outsideGit: true })
       const file = path.join(outside, "image.png")
       yield* put(file, Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
       const permissions: string[] = []
@@ -476,6 +478,7 @@ describe("tool.read truncation", () => {
         ...ctx,
         ask: (request) => Effect.gen(function* () {
           permissions.push(request.permission)
+          if (request.permission === "read") expect(request.metadata.filepath).toBe(file)
           if (request.permission === "read") return yield* Effect.die(new Permission.RejectedError())
         }),
       }).pipe(Effect.exit)

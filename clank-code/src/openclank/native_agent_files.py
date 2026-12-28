@@ -47,6 +47,7 @@ def _review_context(scope, origin, current):
 
     return {"owner": scope.owner, "session_id": scope.chat, "workspace": scope.workspace,
             "authority_workspace_id": scope.workspace_id, "file_approval_authority": approval,
+            "approval_once_only": getattr(scope, "private", False),
             "progress_cb": progress, "interaction_policy": getattr(scope, "interaction_policy", "interactive")}
 
 
@@ -96,8 +97,9 @@ async def write_or_edit(scope, tool, arguments, *, origin, digest, repository, g
 
     category = "file_create" if create else "file_edit" if action == "edit" else "file_overwrite"
     try:
+        # Consent binds the action and canonical path. Commit still checks the unique write receipt.
         await _require_file_approval(category, ctx=_review_context(scope, origin, authorized),
-            owner=scope.owner, workspace=workspace, source=path, source_fingerprint=request_digest,
+            owner=scope.owner, workspace=workspace, source=path,
             legacy_prompt=False)
     except PermissionError as error:
         return {"error": str(error), "exit_code": 1}

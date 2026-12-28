@@ -3145,12 +3145,12 @@ async def internal_memery_tool(request: Request, body: Dict[str, object]):
         import re as _re
         from src.openclank.computer_control.protocol import REGISTRY as _CONTROL_APPROVALS
         _settings_op = name == "control_settings"
-        if _settings_op:
-            if type(arguments) is not dict or set(arguments) != {'identity'} or type(arguments['identity']) is not dict:
+        if _settings_op and type(arguments) is dict and set(arguments) == {'identity'}:
+            if type(arguments['identity']) is not dict:
                 raise HTTPException(status_code=400, detail="Invalid control settings request")
             arguments = {**arguments, 'toolName': 'control_desktop'}
         elif (type(arguments) is not dict or set(arguments) != {'identity','toolName','argsSHA256'} or type(arguments['identity']) is not dict
-            or arguments['toolName'] not in ('control_desktop', 'inspect_desktop') or type(arguments['argsSHA256']) is not str
+            or arguments['toolName'] not in ('control_desktop', 'inspect_desktop', 'capture_desktop') or type(arguments['argsSHA256']) is not str
             or not _re.fullmatch(r'[0-9a-f]{64}', arguments['argsSHA256'])):
             raise HTTPException(status_code=400, detail="Invalid control approval request")
         try:
@@ -3169,11 +3169,19 @@ async def internal_memery_tool(request: Request, body: Dict[str, object]):
                 control_on=bool(get_user_setting('desktop_control_enabled',owner,False))
                 access_on=bool(get_user_setting('desktop_accessibility_enabled',owner,False))
                 if _settings_op:
-                    return {'version':1,'identity':arguments['identity'],'control':control_on,'accessibility':access_on,
+                    once = _CONTROL_APPROVALS.temporary_settings(owner, arguments['identity']['sessionID'],
+                                                                arguments.get('argsSHA256', ''))
+                    return {'version':1,'identity':arguments['identity'],'control':control_on or 'control' in once,
+                            'accessibility':access_on or 'accessibility' in once,
                             'action_log':bool(get_user_setting('desktop_action_log_enabled',owner,False)),
                             'multi_agent':bool(get_user_setting('desktop_multi_agent_same_app_enabled',owner,False))}
                 enabled=access_on if arguments['toolName']=='inspect_desktop' else control_on
-                approved=_CONTROL_APPROVALS.consume(owner,arguments['identity']['sessionID'],arguments['argsSHA256'],enabled=enabled)
+                capability='accessibility' if arguments['toolName']=='inspect_desktop' else 'control'
+                if arguments['toolName']=='capture_desktop':
+                    capability='capture'
+                    enabled=bool(get_user_setting('desktop_capture_enabled',owner,False))
+                approved=_CONTROL_APPROVALS.consume(owner,arguments['identity']['sessionID'],arguments['argsSHA256'],
+                                                     enabled=enabled, capability=capability)
                 return {'version':1,'identity':arguments['identity'],'argsSHA256':arguments['argsSHA256'],'approved':approved}
         except Exception as exc:
             raise HTTPException(status_code=409, detail="Control approval unavailable") from exc
@@ -5162,7 +5170,8 @@ async def _startup_event(*, agent_backend: str | None = None):
                             await native.stop()
                         app.state.native_foreground_startup_error = "The native chat driver failed to start."
                         logger.exception("Guarded native chat startup failed")
-                logger.info("Open Clank agent supervisor started")
+                if not app.state.native_foreground_startup_error:
+                    logger.info("Open Clank agent supervisor started")
             except Exception as e:
                 logger.error("Open Clank managed engine failed to start: %s", e, exc_info=True)
                 app.state.mimo_supervisor = None

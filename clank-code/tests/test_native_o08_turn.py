@@ -237,7 +237,8 @@ async def test_o08_receipts_require_live_policy_exact_scope_and_complete_batch(l
 
 
 @pytest.mark.asyncio
-async def test_o08_calls_real_mcp_with_owner_catalog_and_connector_revision(tmp_path, monkeypatch):
+@pytest.mark.parametrize("answer_scope", ["once", "chat", "workspace", "always"])
+async def test_o08_calls_real_mcp_with_owner_catalog_and_connector_revision(tmp_path, monkeypatch, answer_scope):
     import asyncio
     import hashlib
     import sys
@@ -318,8 +319,24 @@ for line in sys.stdin:
         prefs_routes._save_for_user_unlocked("alice", {"permission_review": {
             "version": 1, "profile": "strict", "overrides": {},
         }})
-        handler = NativePermissionHandler(SimpleNamespace(owner="alice", is_alive=lambda owner: owner == "alice"))
-        browser_turn = SimpleNamespace(session=SimpleNamespace(session_id="chat"))
+        from src.openclank.file_policy import FilePolicyRepository
+        db_path = tmp_path / "authority.db"
+        auth_path = tmp_path / "accounts.json"
+        auth_path.write_text(json.dumps({"users": {"alice": {"account_id": "account-a", "is_admin": True}}}))
+        monkeypatch.setenv("OPEN_CLANK_AUTHORITY_AUTH_PATH", str(auth_path))
+        monkeypatch.setenv("OPEN_CLANK_AUTHORITY_DB_PATH", str(db_path))
+        repo = FilePolicyRepository(db_path)
+        location = repo.create_location(actor_subject_id="account-a", path=str(tmp_path), kind="directory",
+                                        capabilities=("read", "write"))
+        ws = repo.create_workspace(actor_subject_id="account-a", owner_subject_id="account-a",
+                                   location_id=location.id, name="MCP")
+        if answer_scope != "once":
+            prefs_routes._save_for_user_unlocked("alice", {"permission_review": {
+                "version": 1, "profile": "routine", "overrides": {},
+            }})
+        handler = NativePermissionHandler(SimpleNamespace(owner="alice", identity={"subject_id": "account-a"},
+                                                         is_alive=lambda owner: owner == "alice"))
+        browser_turn = SimpleNamespace(session=SimpleNamespace(session_id="chat", workspace_id=ws.id))
         turn.bind_review("alice", True, lambda category, detail, current, emit:
             handler.ask_host(browser_turn, category, detail, current, emit))
         args = '{"text":"guarded"}'
@@ -335,12 +352,15 @@ for line in sys.stdin:
         assert await turn.handle("invoke", invoke) == {"accepted": True, "pending": True}
         await asyncio.wait_for(turn.review_changed.wait(), 2)
         card = turn.review_messages.pop()
-        assert card["options"] == ["once", "reject"]
+        expected = ["once", "reject"] if answer_scope == "once" else ["once", "chat", "workspace", "always", "reject"]
+        assert card["options"] == expected
+        assert handler.pending_for("chat") == card
+        assert "_revision" not in card["detail"]
         assert card["detail"]["server"] == "local"
         assert card["detail"]["binding"] == hashlib.sha256(args.encode()).hexdigest()
-        for actor, option in (("bob", "once"), ("alice", "always")):
+        for actor, option in (("bob", "once"), ("alice", "always" if answer_scope == "once" else "invalid")):
             assert not await handler.resolve(card["request_id"], option, owner=actor, session_id="chat", current=lambda: True)
-        assert await handler.resolve(card["request_id"], "once", owner="alice", session_id="chat", current=lambda: True)
+        assert await handler.resolve(card["request_id"], answer_scope, owner="alice", session_id="chat", current=lambda: True)
         assert not await handler.resolve(card["request_id"], "once", owner="alice", session_id="chat", current=lambda: True)
         await asyncio.wait_for(turn.drain_invocations(), 2)
         answer = await turn.handle("status", json.dumps({**call, "receiptID": receipt}))
@@ -351,6 +371,18 @@ for line in sys.stdin:
             **call, "receiptID": receipt, "status": "completed", "outputSHA256": output_hash,
         })))["accepted"]
         batch = json.dumps([{"toolCallID": "fixture", "toolName": name, "receiptID": receipt, "outputSHA256": output_hash}])
+        if answer_scope != "once":
+            again = {**call, "toolCallID": "second"}
+            fresh_receipt = (await turn.handle("admit", json.dumps({
+                **again, "kind": "mcp_tool", "argumentsSHA256": hashlib.sha256(args.encode()).hexdigest(),
+            })))["receiptID"]
+            assert fresh_receipt != receipt
+            assert (await turn.handle("invoke", json.dumps({
+                **again, "receiptID": fresh_receipt, "arguments": args,
+            })))["pending"]
+            await asyncio.wait_for(turn.drain_invocations(), 3)
+            assert not turn.review_messages and not handler.pending_for("chat")
+            assert (await turn.handle("status", json.dumps({**again, "receiptID": fresh_receipt}))) == answer
         live_admin = False
         assert not await turn.consume_results(batch)
         live_admin = True
@@ -1075,6 +1107,34 @@ async def test_native_desktop_worker_scope_and_exact_permission(monkeypatch, tmp
             await invoke("inspect_desktop", "call_once_window", STATE, direct=True)
             controlled = await invoke("control_desktop", "call_once_click", CLICK_EL)
             assert controlled["outcome"] == "performed" and not desktop.settings("fixture")["control"]
+            grant_active = True
+            async def remembered(category, detail, current, emit):
+                receipt = detail["_desktop_receipt"]
+                assert receipt.desktop_scope["action"] == "desktop_observe"
+                receipt.desktop_decision = "grant"
+                receipt.desktop_grant_current = lambda: grant_active
+                return True
+            turn.bind_review("fixture", True, remembered)
+            remembered_read = await invoke("inspect_desktop", "call_saved", {"action": "list_apps"}, direct=True)
+            assert remembered_read["exit_code"] == 0
+            grant_active = False
+            revoked = await invoke("inspect_desktop", "call_revoked", {"action": "list_apps"}, direct=True)
+            assert revoked["outcome"] == "approval_required"
+            from src import desktop_capture, tool_execution
+            from src.openclank import native_files_read
+            monkeypatch.setattr(tool_execution, "_copal_account_id", lambda owner: (owner, "account", None))
+            monkeypatch.setattr(tool_execution, "_trusted_workspace_from_id", lambda *args, **kwargs: str(tmp_path))
+            monkeypatch.setattr(native_files_read, "_chat_workspace_current", lambda *args: True)
+            monkeypatch.setattr(desktop_capture, "host_files_importer", lambda **kwargs: object())
+            backend = AsyncMock(return_value={"state": "captured"})
+            monkeypatch.setattr(desktop_capture, "capture_desktop", backend)
+            monkeypatch.setattr(desktop_capture, "capture_enabled", lambda owner: False)
+            grant_active = True
+            captured = await invoke("capture_desktop", "call_capture", {"target": "portal"}, direct=True)
+            assert captured["state"] == "captured"
+            backend.assert_awaited_once()
+            assert backend.await_args.kwargs["_approved"] is True
+            assert desktop_capture.CAPTURE_APPROVAL.get() is None
             turn.bind_review("fixture", True, AsyncMock(return_value=False))
             rejected = await invoke("inspect_desktop", "call_declined", {"action": "list_apps"}, direct=True)
             assert rejected["outcome"] == "approval_required"

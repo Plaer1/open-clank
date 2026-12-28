@@ -6,7 +6,7 @@
 //   - Other allowed static assets (icons/fonts/libs/translations): network-first, offline fallback.
 //   - API / non-GET: never cached.
 // Bump CACHE_NAME whenever the precache list or SW logic changes.
-const CACHE_NAME = 'open-clank-v375-devices';
+const CACHE_NAME = 'open-clank-v390-outer-export';
 
 // Mirror of static/js/appletRoutes.js SHELL_PATHS + SHELL_PATH_PREFIXES.
 // The service worker cannot import the ES module, so keep this list in sync
@@ -212,6 +212,7 @@ const PRECACHE = [
   '/static/js/copal/graphSurface.js',
   '/static/js/copal/inputContext.js',
   '/static/js/copal/journalDocuments.js',
+  '/static/js/copal/journalTreeOrder.js',
   '/static/js/copal/journalSurface.js',
   '/static/js/copal/launcher.js',
   '/static/js/copal/markdownRenderer.js',

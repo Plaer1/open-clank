@@ -1,20 +1,20 @@
 """C1 — permission ask UX: durable grants + no-timeout prompt flow.
 
-e's rulings (2026-07-09): durable always-allow grants surviving restarts;
-file grants cover the directory subtree; ALL permission types route through
-safe-dirs -> stored grants -> prompt; the prompt waits forever (no 300s
-auto-reject). mimo's optionIds are exactly 'once' | 'always' | 'reject'
-(packages/cli/src/acp/agent.ts:147-150).
+Managed host consent is separate from the engine's single-use decision.
+New file approval cards describe a specific target. Legacy subtree grants
+are covered independently by the grant-store tests.
 """
 
 import asyncio
 import concurrent.futures
+import json
 import inspect
 import sqlite3
 from types import SimpleNamespace
 
 import pytest
 
+from src.openclank.file_policy import FilePolicyError
 from src.openclank.permission_grants import GrantStore, derive_pattern, grant_scope_for_lifetime
 from src.openclank.acp_bridge import PermissionHandler, PermissionRequest
 
@@ -43,41 +43,60 @@ def _route_handler(router, path, method):
 # ── GrantStore ──
 
 
-def test_grant_subtree_match_respects_dir_boundaries(tmp_path):
+@pytest.fixture
+def grants(tmp_path, monkeypatch):
+    auth = tmp_path / "auth.json"
+    auth.write_text(json.dumps({"users": {name: {"account_id": name + "-id"} for name in ("alice", "bob")}}))
+    monkeypatch.setenv("OPEN_CLANK_AUTHORITY_AUTH_PATH", str(auth))
     store = GrantStore(str(tmp_path / "app.db"))
-    store.add("external_directory", "/home/x/proj")
-    assert store.match("external_directory", filepath="/home/x/proj/sub/f.txt")
-    assert store.match("external_directory", filepath="/home/x/proj")
-    # /home/x/projother must NOT match a /home/x/proj grant (prefix != subtree)
-    assert not store.match("external_directory", filepath="/home/x/projother/f.txt")
-    assert not store.match("external_directory", filepath="/home/x/other/f.txt")
+    root = tmp_path / "files"
+    project = root / "proj"
+    project.mkdir(parents=True)
+    location = store.repository.create_location(actor_subject_id="admin-id", path=str(root),
+                                                kind="directory", capabilities=("read", "write"))
+    ws = store.repository.create_workspace(actor_subject_id="alice-id", owner_subject_id="alice-id",
+                                           location_id=location.id, name="Project")
+    return store, str(project), ws.id
 
 
-def test_grants_are_type_scoped(tmp_path):
-    store = GrantStore(str(tmp_path / "app.db"))
-    store.add("external_directory", "/home/x/proj")
-    assert not store.match("bash", filepath="/home/x/proj/f.txt")
+def test_grant_subtree_match_respects_dir_boundaries(grants):
+    store, path, _ = grants
+    store.add("read", path, owner="alice")
+    for suffix in ("", "/sub/f.txt"):
+        assert store.match("read", filepath=path + suffix, owner="alice")
+    for suffix in ("other/f.txt", "/../other/f.txt"):
+        assert not store.match("read", filepath=path + suffix, owner="alice")
 
 
-def test_wildcard_grant_covers_whole_type(tmp_path):
-    store = GrantStore(str(tmp_path / "app.db"))
-    store.add("bash", "*")
-    assert store.match("bash")
-    assert store.match("bash", filepath="/anything")
-    assert not store.match("webfetch")
+def test_grants_are_type_scoped(grants):
+    store, path, _ = grants
+    store.add("read", path, owner="alice")
+    assert not store.match("edit", filepath=path + "/f.txt", owner="alice")
+    with pytest.raises(ValueError):
+        store.add("read", path)
 
 
-def test_grants_persist_across_reopen(tmp_path):
-    db = str(tmp_path / "app.db")
-    GrantStore(db).add("external_directory", "/home/x/proj")
-    assert GrantStore(db).match("external_directory", filepath="/home/x/proj/a")
+def test_wildcard_requires_bound_authority(grants):
+    store, path, workspace = grants
+    with pytest.raises(ValueError):
+        store.add("bash", "*", owner="alice")
+    store.add("edit", "*", owner="alice", workspace_id=workspace)
+    assert store.match("edit", filepath=path, owner="alice", workspace_id=workspace)
+    assert not store.match("edit", filepath="/anything", owner="alice", workspace_id=workspace)
+    assert not store.match("read", filepath=path, owner="alice", workspace_id=workspace)
 
 
-def test_duplicate_add_is_idempotent(tmp_path):
-    store = GrantStore(str(tmp_path / "app.db"))
-    store.add("bash", "*")
-    store.add("bash", "*")
-    assert len(store.list()) == 1
+def test_grants_persist_across_reopen(grants, tmp_path):
+    store, path, _ = grants
+    store.add("read", path, owner="alice")
+    assert GrantStore(str(tmp_path / "app.db")).match("read", filepath=path + "/a", owner="alice")
+
+
+def test_duplicate_add_is_idempotent(grants):
+    store, path, _ = grants
+    for _ in range(2):
+        store.add("read", path, owner="alice")
+    assert len(store.list(owner="alice")) == 1
 
 
 def test_derive_pattern():
@@ -108,33 +127,22 @@ def test_grant_lifetime_dimensions_are_not_ambiguous():
     ) == ("", "", "")
 
 
-def test_stable_workspace_grants_do_not_follow_paths(tmp_path):
-    store = GrantStore(str(tmp_path / "app.db"))
-    store.add(
-        "edit",
-        "*",
-        owner="alice",
-        workspace_id="workspace-a",
-    )
-    assert store.match(
-        "edit", owner="alice", workspace="/same", workspace_id="workspace-a"
-    )
-    assert not store.match(
-        "edit", owner="alice", workspace="/same", workspace_id="workspace-b"
-    )
-    assert not store.match("edit", owner="alice", workspace="/same")
+def test_stable_workspace_grants_do_not_follow_paths(grants):
+    store, path, workspace = grants
+    store.add("edit", "*", owner="alice", workspace_id=workspace)
+    assert store.match("edit", owner="alice", workspace=path, workspace_id=workspace)
+    assert not store.match("edit", owner="alice", workspace=path, workspace_id="workspace-b")
+    assert not store.match("edit", owner="alice", workspace=path)
 
 
-def test_stable_caller_does_not_inherit_legacy_path_grant(tmp_path):
-    store = GrantStore(str(tmp_path / "app.db"))
-    store.add("edit", "*", owner="alice", workspace="/same")
-    assert store.match("edit", owner="alice", workspace="/same")
-    assert not store.match(
-        "edit", owner="alice", workspace="/same", workspace_id="workspace-new"
-    )
+def test_stable_caller_does_not_inherit_legacy_path_grant(grants):
+    store, path, workspace = grants
+    with pytest.raises(ValueError, match="immutable"):
+        store.add("edit", "*", owner="alice", workspace=path)
+    assert not store.match("edit", owner="alice", workspace=path, workspace_id=workspace)
 
 
-def test_workspace_id_schema_migration_is_no_broadening_and_idempotent(tmp_path):
+def test_old_grant_schema_is_refused_without_migration(tmp_path):
     db = tmp_path / "app.db"
     with sqlite3.connect(db) as connection:
         connection.executescript(
@@ -161,18 +169,11 @@ def test_workspace_id_schema_migration_is_no_broadening_and_idempotent(tmp_path)
                 (4,'alice','','edit','*','/revoked','','2026-01-01');
             """
         )
-    GrantStore(str(db))
-    GrantStore(str(db))
-    with sqlite3.connect(db) as connection:
-        rows = connection.execute(
-            "SELECT id,session_id,workspace,workspace_id,revoked_at "
-            "FROM permission_grants ORDER BY id"
-        ).fetchall()
-    assert rows[0][4] is not None  # raw Workspace lifetime is disabled
-    assert rows[1][4] is None  # legacy chat keeps its chat+path constraint
-    assert rows[2][4] is None  # account-wide Always stays account-wide
-    assert rows[3][4] == "2026-01-01"  # already revoked stays revoked
-    assert all(row[3] == "" for row in rows)
+    before = db.read_bytes()
+    for _ in range(2):
+        with pytest.raises(FilePolicyError, match="does not match this release"):
+            GrantStore(str(db))
+    assert db.read_bytes() == before
 
 
 def test_dual_workspace_dimensions_are_rejected(tmp_path):
@@ -210,18 +211,17 @@ def test_concurrent_schema_initialization_is_serialized(tmp_path):
             VALUES ('alice','chat-a','edit','*','/work');
             """
         )
+    def open_old(_):
+        with pytest.raises(FilePolicyError, match="does not match this release"):
+            GrantStore(db)
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
-        stores = list(executor.map(lambda _index: GrantStore(db), range(24)))
-    assert len(stores) == 24
+        list(executor.map(open_old, range(24)))
+        fresh = str(tmp_path / "current.db")
+        stores = list(executor.map(lambda _: GrantStore(fresh), range(24)))
+    assert all(store.list(owner="alice") == [] for store in stores)
     with sqlite3.connect(db) as connection:
-        columns = {
-            row[1]
-            for row in connection.execute(
-                "PRAGMA table_info(permission_grants)"
-            )
-        }
-    assert "workspace_id" in columns
-    assert GrantStore(db).list_records(owner="alice")[0]["session_id"] == "chat-a"
+        assert connection.execute("SELECT session_id FROM permission_grants").fetchall() == [("chat-a",)]
 
 
 async def test_reset_scope_rejects_pending_requests():
@@ -403,27 +403,22 @@ async def test_workspace_reset_hides_foreign_stable_id(monkeypatch):
     assert denied.value.status_code == 404
 
 
-def test_grants_are_owner_scoped_expirable_and_revocable(tmp_path):
-    store = GrantStore(str(tmp_path / "app.db"))
-    store.add("bash", "*", owner="alice", workspace="/work")
-    assert store.match("bash", owner="alice", workspace="/work")
-    assert not store.match("bash", owner="bob", workspace="/work")
+def test_grants_are_owner_scoped_expirable_and_revocable(grants):
+    store, path, _ = grants
+    store.add("read", path, owner="alice")
+    assert store.match("read", owner="alice", filepath=path)
+    assert not store.match("read", owner="bob", filepath=path)
     record = store.list_records(owner="alice")[0]
     assert store.revoke(record["id"], owner="alice")
-    assert not store.match("bash", owner="alice", workspace="/work")
-
-    store.add(
-        "edit",
-        "*",
-        owner="alice",
-        expires_at="2000-01-01T00:00:00+00:00",
-    )
-    assert not store.match("edit", owner="alice")
+    assert not store.match("read", owner="alice", filepath=path)
+    store.add("edit", path, owner="alice", expires_at="2000-01-01T00:00:00+00:00")
+    assert not store.match("edit", owner="alice", filepath=path)
 
 
 async def test_incognito_and_foreign_owner_permissions_fail_closed(tmp_path):
     store = GrantStore(str(tmp_path / "app.db"))
-    store.add("bash", "*", owner="alice", workspace="/work")
+    with pytest.raises(ValueError):
+        store.add("bash", "*", owner="alice", workspace="/work")
     handler = PermissionHandler(grant_store=store)
     contexts = {
         "incog": {"owner": "alice", "workspace": "/work", "incognito": True, "is_admin": True},
@@ -440,30 +435,14 @@ async def test_incognito_and_foreign_owner_permissions_fail_closed(tmp_path):
 # ── PermissionHandler flow ──
 
 
-async def test_stored_grant_auto_approves_without_prompting(tmp_path):
+async def test_safe_dirs_and_unbound_grants_cannot_auto_approve(tmp_path):
     store = GrantStore(str(tmp_path / "app.db"))
-    store.add("external_directory", "/home/x/proj")
-    surfaced = []
-
-    handler = PermissionHandler(grant_store=store)
-    handler.on_request(lambda req: surfaced.append(req))
-
-    result = await handler.handle(
-        _params(raw_input={"filepath": "/home/x/proj/notes.md"})
-    )
-    assert result == {"outcome": {"outcome": "selected", "optionId": "always"}}
-    assert not surfaced
+    with pytest.raises(ValueError):
+        store.add("external_directory", "/home/x/proj")
+    handler = PermissionHandler(safe_dirs=["/home/x/proj"], grant_store=store)
+    result = await handler.handle(_params(raw_input={"filepath": "/home/x/proj/notes.md"}))
+    assert result["outcome"]["optionId"] == "reject"
     assert not handler.pending_requests
-
-
-async def test_safe_dirs_still_auto_approve(tmp_path):
-    handler = PermissionHandler(
-        safe_dirs=["/home/x/safe"], grant_store=GrantStore(str(tmp_path / "a.db"))
-    )
-    result = await handler.handle(
-        _params(raw_input={"filepath": "/home/x/safe/f.txt"})
-    )
-    assert result["outcome"]["optionId"] == "always"
 
 
 async def test_selected_workspace_does_not_auto_approve_operation(tmp_path):
@@ -521,9 +500,9 @@ async def test_permission_request_offers_scoped_choices_and_resolves_once():
     )
     assert request.choices == [
         {"id": "once"},
-        {"id": "chat", "scope": "edit · /home/x/proj/**"},
-        {"id": "workspace", "scope": "edit · /home/x/proj/**"},
-        {"id": "always", "scope": "edit · /home/x/proj/**"},
+        {"id": "chat", "scope": "edit · /home/x/proj/f.txt"},
+        {"id": "workspace", "scope": "edit · /home/x/proj/f.txt"},
+        {"id": "always", "scope": "edit · /home/x/proj/f.txt"},
         {"id": "reject"},
     ]
     assert request.resolve("workspace")

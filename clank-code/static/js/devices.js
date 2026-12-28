@@ -176,9 +176,9 @@ function viewScreen(device) {
   void next();
 }
 
-export async function phoneExplanation(ticket, send) {
+export async function phoneExplanation(ticket, send, question = false) {
   if (!trusted) return;
-  const dialog = modal(t('Explain this'));
+  const dialog = modal(question ? t('Ask Clank') : t('Explain this'));
   const {signal, status, content, actions} = dialog;
   document.addEventListener('openclank:auth-context-changed', dialog.close, {signal});
   status.textContent = t('Reading text on your Open Clank host…');
@@ -189,17 +189,17 @@ export async function phoneExplanation(ticket, send) {
     field.style.width = '100%';
     field.maxLength = 2000;
     field.value = text.slice(0,2000);
-    field.setAttribute('aria-label', t('Recognized text'));
+    field.setAttribute('aria-label', question ? t('Question') : t('Recognized text'));
     content.append(field);
-    status.textContent = text.length > 2000 ? t('First 2,000 characters shown. Review before sending.') :
+    status.textContent = question ? t('Review your question. You can edit it again before sending.') : text.length > 2000 ? t('First 2,000 characters shown. Review before sending.') :
       t('Only this text will be sent to a new Buddy chat.');
-    const submit = button(t('Explain in new chat'), async () => {
+    const submit = button(question ? t('Open chat draft') : t('Explain in new chat'), async () => {
       const selection = field.value.trim();
       if (!selection || submit.disabled) return;
       submit.disabled = true;
       try {
         if (!await send(selection, dialog.close) && !signal.aborted) {
-          status.textContent = t('Send was not confirmed. Check the chat and selected model before retrying.');
+          status.textContent = question ? t('Could not open the draft. Finish your current chat first.') : t('Send was not confirmed. Check the chat and selected model before retrying.');
         }
       } catch {
         status.textContent = t('Could not start Buddy chat. Check the selected model and try again.');

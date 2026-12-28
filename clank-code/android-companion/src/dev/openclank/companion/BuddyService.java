@@ -59,6 +59,17 @@ public final class BuddyService extends Service {
         }
     }
 
+    private static boolean inVr;
+    static void immersive(boolean enabled) {
+        inVr = enabled;
+        if (active == null) return;
+        if (enabled) {
+            active.hidePopup();
+            active.mascot.snowfall.setVisibility(View.INVISIBLE);
+        }
+        active.mascot.setVisibility(enabled ? View.INVISIBLE : View.VISIBLE);
+    }
+
     static boolean isRunning() { return active != null; }
 
     static void stop(Context context) {
@@ -107,6 +118,7 @@ public final class BuddyService extends Service {
             startForeground(ID, notification("Buddy is on"));
             show();
             active = this;
+            immersive(inVr);
             registerReceiver(battery,new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             watching = true;
         } catch (WindowManager.BadTokenException | WindowManager.InvalidDisplayException | SecurityException denied) {
@@ -196,11 +208,39 @@ public final class BuddyService extends Service {
         showPopup(status, 4000, true);
     }
 
+    static void newChat(Context context) {
+        if (!BuddyCapture.unlocked(context)) return;
+        DeviceClient client = PhoneConnection.get(context).client;
+        String site = client.origin();
+        if (!client.confirmed() || !DeviceClient.validOrigin(site)) {
+            Toast.makeText(context, "Pair this phone in Companion first.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        // A new root navigation opens the empty composer using the browser's own login.
+        Intent chat = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(site + "/"))
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(android.provider.Browser.EXTRA_CREATE_NEW_TAB, true);
+        try { context.startActivity(chat); }
+        catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+            Toast.makeText(context, "Could not open your browser.", Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void showMenu() {
         LinearLayout menu = new LinearLayout(brand.context);
         menu.setBackground(brand.box(Brand.INK, Brand.SKY, 26));
         int pad = brand.dp(4);
         menu.setPadding(pad, pad, pad, pad);
+        menu.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout actions = new LinearLayout(brand.context);
+        LinearLayout controls = new LinearLayout(brand.context);
+        menu.addView(actions);
+        menu.addView(controls);
+        TextView chat = label("New chat", Brand.INK);
+        chat.setBackground(brand.box(Brand.SKY, Brand.INK, 22));
+        chat.setOnClickListener(v -> { hidePopup(); newChat(this); });
+        actions.addView(chat);
         TextView explain = label("Explain this", Brand.INK);
         explain.setBackground(brand.box(Brand.GOLD, Brand.INK, 22));
         explain.setOnClickListener(v -> {
@@ -210,15 +250,15 @@ public final class BuddyService extends Service {
             mascot.setVisibility(View.INVISIBLE);
             // Allow WindowManager to apply the hide before the screenshot request.
             main.postDelayed(() -> BuddyCapture.request(this), 100);
-            main.postDelayed(() -> mascot.setVisibility(View.VISIBLE), 1100);
+            main.postDelayed(() -> immersive(inVr), 1100);
         });
-        menu.addView(explain);
+        actions.addView(explain);
         TextView launch = label("Open app", Brand.SKY);
         launch.setOnClickListener(v -> { hidePopup(); startActivity(open()); });
-        menu.addView(launch);
+        controls.addView(launch);
         TextView close = label("Dismiss", Color.WHITE);
         close.setOnClickListener(v -> stopSelf());
-        menu.addView(close);
+        controls.addView(close);
         showPopup(menu, 6000, false);
     }
 

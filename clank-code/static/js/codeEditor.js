@@ -1370,6 +1370,7 @@ function mountCodeExplorer(entries = [], nextCursor = null, rootPath = state.roo
     getLabel: entry => entry.name,
     isBranch: entryIsDirectory,
     ariaLabel: 'Workspace files',
+    autoLoadMore: true,
     emptyLabel: state.root ? 'This folder is empty' : 'No user-visible folder has been assigned.',
     loadPage: (entry, { cursor, signal }) => listCodeDirectory(entry.resource_ref || entry.path, { cursor, signal, directory:entry.path }),
     loadRootPage: rootPath ? ({ cursor, signal }) => listCodeDirectory(state.rootResourceRef || rootPath, { cursor, signal }) : null,

@@ -460,6 +460,8 @@ class _NativeRuntime:
             native_turn_state, owner=self.owner, session_id=session_id, binding=session_binding, turn_id=turn_id,
         )
         turn = TurnBinding(session=session, run_id=turn_id, turn_id=turn_id)
+        self.permission_handler.bind_turn(turn, incognito=any(turn_envelope.get(key) for key in (
+            "incognito", "compare_mode", "auxiliary", "private_authority")))
         self.active_turns.setdefault(session_id, set()).add(turn_id)
         guarded_lifetime = AsyncExitStack()
         guarded_turn = None

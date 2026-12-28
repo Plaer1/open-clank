@@ -253,11 +253,18 @@ class ChatHandler:
                             sess, "provider_model_route_id", None
                         ),
                     )
-                    # Only the admitted route capability authorizes native
-                    # image input. The legacy vision.describe operation may
+                    # Admitted image modalities and explicit vision support
+                    # authorize native image input. The legacy vision.describe operation may
                     # represent an extraction/helper tool and is not proof
                     # that the selected chat transport accepts image bytes.
-                    main_is_vision = selected_route.capabilities.get("vision") is True
+                    capabilities = selected_route.capabilities
+                    modalities = capabilities.get("modalities")
+                    image_inputs = modalities.get("input") if isinstance(modalities, dict) else None
+                    main_is_vision = capabilities.get("vision") is True or (
+                        "vision" not in capabilities
+                        and isinstance(image_inputs, list)
+                        and "image" in image_inputs
+                    )
                 except ChatRouteUnavailable:
                     main_is_vision = False
 

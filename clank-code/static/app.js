@@ -3164,7 +3164,7 @@ function initializeEventListeners() {
       }
   }
 
-  const openBuddyChat = async (element, owner, selection, onAccepted) => {
+  const openBuddyChat = async (element, owner, selection, onAccepted, draftQuestion = false) => {
     const input = el('message');
     const sameAccount = () => (document.body?.dataset.accountId || window.currentAccountId) === owner;
     if (!sameAccount() || !input) return false;
@@ -3179,6 +3179,15 @@ function initializeEventListeners() {
     const navigation = sessionModule.getSessionNavigationToken();
     await _handleNewChatAction({preferModel:false,focus:false});
     if (!sameAccount() || sessionModule.getSessionNavigationToken() !== navigation+1 || sessionModule.getCurrentSessionId()) return false;
+    if (draftQuestion) {
+      if (input !== el('message') || input.value.trim() || fileHandlerModule.getPendingCount() || getPendingAssistantContext()) return false;
+      setChatMode('chat', {silent:true});
+      input.value = selection;
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+      onAccepted?.();
+      input.focus();
+      return true;
+    }
     let accepted = false;
     await chatModule.sendBuddyExplanation(element, selection, () => {
       accepted = true;
@@ -3189,7 +3198,7 @@ function initializeEventListeners() {
   bindBuddyLauncher([el('buddy-launcher'), el('rail-buddy')], openBuddyChat);
   let handoff = 0;
   async function checkPhoneExplanation() {
-    const match = /^#phone-explain=([A-Za-z0-9_-]{43})$/.exec(location.hash);
+    const match = /^#phone-(explain|question)=([A-Za-z0-9_-]{43})$/.exec(location.hash);
     if (!match) return;
     // Take the single-use ticket out of history before session routing runs.
     // init.js resolves the signed-in account asynchronously on a cold launch.
@@ -3209,7 +3218,9 @@ function initializeEventListeners() {
         uiModule.showToast(uiMessage('Sign in on the paired site, then select the text or area again.'));
         return;
       }
-      await devices.phoneExplanation(match[1], (text, accepted) => openBuddyChat('Selected text', owner, text, accepted));
+      const question = match[1] === 'question';
+      await devices.phoneExplanation(match[2], (text, accepted) =>
+        openBuddyChat('Selected text', owner, text, accepted, question), question);
     } catch {
       uiModule.showToast(uiMessage('Could not open the phone selection. Check the connection and select it again.'));
     }

@@ -18,6 +18,7 @@ import android.os.PowerManager;
 public final class AlarmPlayer extends Service {
     private static final String STOP = "dev.openclank.companion.STOP";
     private static volatile String ringing;
+    static boolean active(String id) { return id != null && id.equals(ringing); }
     private final Handler timer = new Handler(Looper.getMainLooper());
     private MediaPlayer player;
 
@@ -38,11 +39,17 @@ public final class AlarmPlayer extends Service {
         PendingIntent stop = PendingIntent.getService(this, 0, new Intent(this, AlarmPlayer.class)
                 .setAction(STOP).setData(Uri.parse("alarm:" + id)).putExtra("alarm", id),
                 PendingIntent.FLAG_IMMUTABLE);
-        Notification alert = new Notification.Builder(this, PhoneAlarms.CHANNEL)
+        PendingIntent screen = PendingIntent.getActivity(this, 0, new Intent(this, AlarmScreen.class)
+            .setData(Uri.parse("alarm:" + id)).putExtra("alarm",id), PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder builder = new Notification.Builder(this, PhoneAlarms.CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle("Companion alarm").setContentText(intent.getStringExtra("label"))
                 .setCategory(Notification.CATEGORY_ALARM).setOngoing(true).setDeleteIntent(stop)
-                .addAction(new Notification.Action.Builder(null, "Stop", stop).build()).build();
+                .addAction(new Notification.Action.Builder(null, "Stop", stop).build())
+            .setContentIntent(screen).setVisibility(Notification.VISIBILITY_PRIVATE);
+        if (android.os.Build.VERSION.SDK_INT < 34 || getSystemService(android.app.NotificationManager.class).canUseFullScreenIntent())
+            builder.setFullScreenIntent(screen,true);
+        Notification alert = builder.build();
         startForeground(704, alert);
         timer.postDelayed(() -> stopSelf(startId), 5 * 60 * 1000L);
         try {

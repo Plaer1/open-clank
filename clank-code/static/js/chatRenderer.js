@@ -5,7 +5,7 @@ import { createCapturedHtmlPreview } from './chatHtmlPreview.js';
 import { renderSkillUseReceipt, currentSkillSourceButton } from './skillUseReceipt.js';
 import { searchHitButtons } from './toolResultReceipt.js';
 import { capturedChangeButton, capturedTurnButton } from './historyView.js';
-import { approvalChoices, approvalReview, exactOperationDetails, verifiedOperationExplanation, hasAdditionalOperationDetails } from './operationExplanation.js';
+import { approvalChoices, approvalReview, exactOperationDetails, verifiedOperationExplanation } from './operationExplanation.js';
 import { uiIcon } from './uiIcons.js';
 import { fileIcon } from './langIcons.js';
 // static/js/chatRenderer.js
@@ -2853,15 +2853,15 @@ export function renderAskUserCard(payload, options) {
 
 /** Pure view model for the real-desktop control approval; null for every other permission type. */
 export function controlPermissionView(pq) {
-  const kind = /^lifetools_.+_(control|inspect)_desktop$/.exec(String(pq?.permission_type || ''));
+  const kind = /^lifetools_.+_(control|inspect|capture)_desktop$/.exec(String(pq?.permission_type || ''));
   if (!kind) return null;
-  const reading = kind[1] === 'inspect';
+  const reading = kind[1] !== 'control';
   const summary = typeof pq.detail?.summary === 'string' && pq.detail.summary ? pq.detail.summary : null;
   return {
-    title: reading ? 'Read an application window' : 'Desktop control',
+    title: kind[1] === 'capture' ? 'Capture desktop' : reading ? 'Read an application window' : 'Desktop control',
     summary: summary ?? 'Details unavailable',
     caution: reading ? 'This reads what that window shows. Secret-looking values are hidden, but the filter is not a guarantee.' : 'This acts on your real desktop. Effects are not verified automatically.',
-    // No remembered-choice options, and no Allow when the exact action cannot be shown.
+    // Old cards have no trusted reusable scope. Missing summaries permit only rejection.
     options: summary === null
       ? [{ id: 'reject', label: 'Reject' }]
       : [{ id: 'once', label: 'Allow once' }, { id: 'reject', label: 'Reject' }],
@@ -3001,12 +3001,16 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
   card.className = 'ask-user-card permission-card';
   card.setAttribute('role', 'group');
   card.dataset.requestId = pq.request_id;
+  card.permissionPayload = pq;
   card.dataset.sessionId = sessionId;
 
   const title = document.createElement('div');
   title.className = 'ask-user-question';
   const control = controlPermissionView(pq);
   const review = control ? null : approvalReview(pq);
+  const choices = control && (!pq.detail?.summary || typeof pq.detail.summary !== 'string' || !Array.isArray(pq.choices))
+    ? control.options
+    : approvalChoices(pq, review || {}, renderOptions.onceOrReject || pq.once_or_reject);
   if (control && typeof watchControlStop === 'function') watchControlStop();
   title.textContent = control?.title || review.title;
   card.setAttribute('aria-label', title.textContent);
@@ -3028,32 +3032,44 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
   };
   const { command, argv, cwd, workdir, ...targets } = d;
   const exactDetails = exactOperationDetails(targets, displayLine);
+  const requester = [pq.requested_by, pq.agent_name, pq.actor_name, d.requested_by, d.agent_name, d.actor_name]
+    .find(value => typeof value === 'string' && value.trim());
+  if (typeof d.tool === 'string' && d.tool) exactDetails.unshift(displayLine('Tool', d.tool));
+  if (requester) exactDetails.unshift(displayLine('Requested by', requester));
   if (review?.inputBytes) exactDetails.push(displayLine('Input size', `${review.inputBytes} bytes`));
   if (Array.isArray(d.patterns) && d.patterns.length && d.patterns.every(value => typeof value === 'string')) {
-    const target = document.createElement('bdi');
-    target.dataset.userContent = '';
-    target.textContent = d.patterns.join(', ');
-    exactDetails.push(target);
+    exactDetails.push(displayLine('Requested targets', d.patterns.join(', ')));
   }
-  if (control?.summary || exactDetails.length || review?.reason || review?.effects.length) {
+  {
     const detail = document.createElement('div');
     detail.className = 'permission-detail';
-    if (control) detail.textContent = control.summary;
-    else {
-      if (review.reason) {
-        const reason = document.createElement('div');
-        if (typeof d.review_code === 'string') reason.dataset.reviewCode = d.review_code;
-        reason.textContent = review.reason;
-        detail.appendChild(reason);
+    if (control) {
+      detail.textContent = control.summary;
+      const reason = pq.detail?.review_reason;
+      if (typeof reason === 'string' && reason.trim()) {
+        const explanation = document.createElement('div');
+        explanation.textContent = reason;
+        detail.appendChild(explanation);
       }
+    } else {
+      const reason = document.createElement('div');
+      if (typeof d.review_code === 'string') reason.dataset.reviewCode = d.review_code;
+      reason.textContent = review.reason || 'This operation requires review.';
+      detail.appendChild(reason);
       for (const effect of review.effects) {
-      const segment = document.createElement('span');
-      segment.textContent = effect.segment;
-      const line = displayLine(effect.actionLabel, effect.target || null, segment);
+        const segment = document.createElement('span');
+        segment.textContent = effect.segment;
+        const line = displayLine(effect.actionLabel, effect.target || null, segment);
         if (effect.reasonCode) line.dataset.effectReason = effect.reasonCode;
         detail.appendChild(line);
       }
       detail.append(...exactDetails);
+      if (choices.some(choice => choice.id === 'once') && !choices.some(choice => choice.lifetime)) {
+        const limit = document.createElement('div');
+        limit.textContent = typeof d.scope_reason === 'string' && d.scope_reason.trim()
+          ? d.scope_reason : 'Approval applies to this request only.';
+        detail.appendChild(limit);
+      }
     }
     card.appendChild(detail);
   }
@@ -3071,37 +3087,20 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
     card.appendChild(authentication);
   }
 
-  const execution = Object.fromEntries(Object.entries({ command, argv, cwd, workdir })
-    .filter(([, value]) => value != null && value !== ''));
+  const execution = Object.fromEntries(Object.entries({ command, cwd, workdir, argv })
+    .filter(([, value]) => (typeof value === 'string' && value.trim()) ||
+      (Array.isArray(value) && value.length && value.every(part => typeof part === 'string'))));
   const executionDetails = exactOperationDetails(execution, displayLine);
   if (review?.exact) executionDetails.push(displayLine('Approval binding', review.exact));
   if (executionDetails.length) {
     const disclosure = document.createElement('details');
     disclosure.className = 'permission-detail';
+    disclosure.open = Boolean(command || cwd || workdir);
     const summary = document.createElement('summary');
     summary.textContent = 'Exact operation details';
     disclosure.append(summary, ...executionDetails);
     card.appendChild(disclosure);
   }
-  const additionalDetails = { ...targets };
-  for (const key of ['tool', 'patterns', 'review_reason', 'review_code', 'binding', 'effects',
-    'action', 'source', 'destination', 'trash_target', 'trash_manifest', 'source_fingerprint',
-    'environment_class', 'containment', 'network', 'destructive_actions', 'target_facts']) delete additionalDetails[key];
-  if (review?.inputBytes) {
-    delete additionalDetails.input_sha256_binding;
-    delete additionalDetails.length;
-    delete additionalDetails.notice;
-  }
-  if (hasAdditionalOperationDetails(additionalDetails)) {
-    const extra = document.createElement('details');
-    extra.className = 'permission-detail';
-    const summary = document.createElement('summary');
-    summary.textContent = 'Additional request fields';
-    const description = document.createElement('p');
-    description.textContent = 'Additional fields are present; their effects are unknown.';
-    extra.append(summary, description); card.appendChild(extra);
-  }
-
   let submitting = false;
   let answered = false;
   if (!control) {
@@ -3126,7 +3125,7 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
   status.setAttribute('role', 'status');
   card.appendChild(status);
 
-  const finish = (message) => {
+  const finish = (message, submitted = false) => {
     if (answered) return;
     answered = true;
     if (control && card.popover === 'manual') {
@@ -3138,17 +3137,17 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
     list.remove();
     status.textContent = message;
     document.dispatchEvent(new CustomEvent('odysseus:interactive-resolved', {
-      detail: { sessionId, kind: 'permission', requestId: pq.request_id },
+      detail: { sessionId, kind: 'permission', requestId: pq.request_id, submitted },
     }));
   };
   card.dismissPermission = (message) => { if (!submitting) finish(message); };
 
-  const answer = async (optionId, label) => {
+  const answer = async ({ id: optionId, scope, lifetime }) => {
     if (submitting || answered || !card.isConnected || account !== document.body?.dataset.accountId) return;
     submitting = true;
     status.textContent = '';
     // An Allow on a control/read card starts (or restarts) the Stop watch with a long quiet window: the helper needs a moment to report active.
-    if (control && optionId === 'once' && typeof watchControlStop === 'function') watchControlStop(undefined, 15);
+    if (control && optionId !== 'reject' && typeof watchControlStop === 'function') watchControlStop(undefined, 15);
     const controls = list.querySelectorAll('button, input');
     controls.forEach(control => { control.disabled = true; });
     const body = new FormData();
@@ -3161,45 +3160,86 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
             method: 'POST', body, credentials: 'same-origin',
             signal: AbortSignal.timeout(30000),
           });
-      if (renderOptions.submitTaskWait && res.status === 503) {
+      if (res.status === 503) {
         let detail = {};
         try { detail = await res.json(); } catch (_) {}
-        if (detail.detail === 'Answer accepted; task wait bookkeeping is unavailable') {
-          finish('Answer accepted. Task wait bookkeeping is unavailable.');
+        if (detail.detail === 'Could not save this approval. The action is still waiting.') {
+          status.textContent = detail.detail;
+          return;
+        }
+        if (renderOptions.submitTaskWait && detail.detail === 'Answer accepted; task wait bookkeeping is unavailable') {
+          finish('Answer accepted. Task wait bookkeeping is unavailable.', true);
           return;
         }
       }
       if (res.ok) {
-        finish(`→ ${label}`);
+        const result = typeof res.json === 'function' ? await res.json().catch(() => ({})) : {};
+        if (account !== document.body?.dataset.accountId) return;
+        const savedScope = typeof result?.remembered_scope === 'string' ? result.remembered_scope.trim() : '';
+        if (savedScope) {
+          card.dataset.permissionReceipt = 'true';
+          finish('Approval saved.', true);
+          status.appendChild(displayLine('Saved scope', savedScope));
+        } else if (lifetime) {
+          finish('Answer accepted. Saving the approval has not been confirmed.', true);
+          status.appendChild(displayLine('Requested scope', scope));
+        } else {
+          finish(optionId === 'reject' ? 'Request denied.' : 'Answer accepted. Waiting for the operation result.', true);
+        }
+        if (lifetime || savedScope) {
+          const manage = document.createElement('button');
+          manage.type = 'button';
+          manage.textContent = 'Manage saved operation approvals and resets';
+          manage.addEventListener('click', () => window.settingsModule?.openSettings('file-access', { field: 'odysseus-permission-resets' }));
+          status.appendChild(manage);
+          if (savedScope && renderOptions.container) {
+            const dismiss = document.createElement('button');
+            dismiss.type = 'button';
+            dismiss.textContent = 'Dismiss';
+            dismiss.addEventListener('click', () => renderOptions.container.remove());
+            status.appendChild(dismiss);
+          }
+        }
       } else if ([400, 401, 403, 404, 409, 410, 422].includes(res.status)) {
         finish('This approval is unavailable. It may have been answered, cancelled or expired.');
       } else {
-        status.textContent = 'Could not confirm your answer. Try again.';
+        status.textContent = 'Could not confirm whether the operation ran or an approval was saved. Try again.';
       }
     } catch (e) {
       console.warn('permission resolve failed:', e);
       status.textContent = e.name === 'TimeoutError'
-        ? 'Timed out while confirming your answer. Try again.'
-        : 'Could not confirm your answer. Try again.';
+        ? 'The answer timed out. Operation and saved approval status are unknown.'
+        : 'Could not confirm whether the operation ran or an approval was saved. Try again.';
     } finally {
       submitting = false;
       if (!answered) controls.forEach(control => { control.disabled = false; });
     }
   };
 
+  choices.forEach((b) => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'ask-user-option';
+    row.dataset.optionId = b.id;
+    if (review?.elevated && b.id === 'once') row.classList.add('permission-elevation');
+    const labelText = document.createElement('span');
+    labelText.className = 'ask-user-option-label';
+    labelText.textContent = b.label;
+    row.appendChild(labelText);
+    if (b.lifetime) {
+      const descEl = document.createElement('span');
+      descEl.className = 'ask-user-option-desc';
+      const scope = document.createElement('bdi');
+      scope.dataset.userContent = '';
+      scope.textContent = b.scope;
+      descEl.append(scope, ' · ', b.lifetime);
+      row.appendChild(descEl);
+    }
+    row.addEventListener('click', () => answer(b));
+    list.appendChild(row);
+  });
+
   if (control) {
-    control.options.forEach((b) => {
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'ask-user-option';
-      row.dataset.optionId = b.id;
-      const labelText = document.createElement('span');
-      labelText.className = 'ask-user-option-label';
-      labelText.textContent = b.label;
-      row.appendChild(labelText);
-      row.addEventListener('click', () => answer(b.id, b.label));
-      list.appendChild(row);
-    });
     chatBox.appendChild(card);
     if (!renderOptions.container && card.showPopover && card.isConnected && chatBox.getClientRects().length
         && !document.querySelector('.permission-card[popover]')) {
@@ -3218,31 +3258,21 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
     return card;
   }
 
-  approvalChoices(pq, review, renderOptions.onceOrReject).forEach((b) => {
-    const row = document.createElement('button');
-    row.type = 'button';
-    row.className = 'ask-user-option';
-    row.dataset.optionId = b.id;
-    if (review.elevated && b.id === 'once') row.classList.add('permission-elevation');
-    const labelText = document.createElement('span');
-    labelText.className = 'ask-user-option-label';
-    labelText.textContent = b.label;
-    row.appendChild(labelText);
-    if (b.lifetime) {
-      const descEl = document.createElement('span');
-      descEl.className = 'ask-user-option-desc';
-      const scope = document.createElement('bdi');
-      scope.dataset.userContent = '';
-      scope.textContent = b.scope;
-      descEl.append(scope, ' · ', b.lifetime);
-      row.appendChild(descEl);
-    }
-    row.addEventListener('click', () => answer(b.id, b.label));
-    list.appendChild(row);
-  });
-
   chatBox.appendChild(card);
-  if (!renderOptions.restored) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const reviewCode = pq.detail?.review_code;
+  const categories = Array.isArray(pq.detail?.review_categories)
+    ? pq.detail.review_categories.filter(key => typeof key === 'string' && /^[a-z_]{1,32}$/.test(key))
+    : [];
+  if (account && ['legacy-review', 'routine-review', 'strict-review', 'override-ask',
+    'override-scoped', 'required-review'].includes(reviewCode)) {
+    document.dispatchEvent(new CustomEvent('openclank:permission-review-reason', {
+      detail: { accountId: account, code: reviewCode, categories },
+    }));
+  }
+  if (!renderOptions.restored) {
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (!renderOptions.container) list.querySelector('[data-option-id="reject"]')?.focus({ preventScroll: true });
+  }
   return card;
 }
 

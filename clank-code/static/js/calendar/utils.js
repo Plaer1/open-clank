@@ -141,10 +141,10 @@ export function _addDays(dateStr, n) {
 
 export function _shiftDT(iso, days) {
   if (typeof iso !== 'string' || !iso) return '';
-  const d = new Date(iso);
-  if (isNaN(d)) return '';
-  d.setDate(d.getDate() + days);
-  return _ds(d) + (iso.length > 10 ? 'T' + iso.slice(11) : '');
+  // Shift the written calendar day without converting the timestamp to the host zone.
+  if (isNaN(Date.parse(iso))) return '';
+  const date = _addDays(iso.slice(0, 10), days);
+  return date ? date + iso.slice(10) : '';
 }
 
 // Current user's UTC offset as `±HH:MM`. Used to stamp event payloads so

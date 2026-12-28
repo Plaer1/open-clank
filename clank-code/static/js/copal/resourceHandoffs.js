@@ -38,6 +38,11 @@ export function createResourceHandoffs({
   async function openPendingAttachment(file,isCurrent,provenance) {
     const scope=Object.freeze({...saveScope()});
     if (!scope.accountId || !scope.storageNamespace || typeof isCurrent!=='function' || !isCurrent()) throw new Error('Attachment Editor authority is unavailable.');
+    if (!provenance) {
+      const {prepareFile}=await import('./orbImageDrop.js');
+      provenance=(await prepareFile(file,scope)).initialProvenance;
+      if (!sameSaveScope(scope,saveScope()) || !isCurrent()) throw new Error('The originating attachment changed.');
+    }
     const opening=open('notes',false), ticket=navigationTicketForEditor(); await opening;
     if (!sameSaveScope(scope,saveScope()) || !editorHandoffCurrent(ticket) || !isCurrent()) throw new Error('The originating attachment changed.');
     return getNotesFeature().openPendingAttachment(file,isCurrent,provenance);

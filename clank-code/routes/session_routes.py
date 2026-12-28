@@ -481,7 +481,8 @@ def setup_session_routes(
 
         allowed = allowed_model_ids(request, user)
         if (
-            allowed is not None
+            not placeholder
+            and allowed is not None
             and model_to_use not in allowed
             and (
                 selected_route is None
@@ -780,6 +781,31 @@ def setup_session_routes(
             result["provider_model_route_id"] = selected_route.model_route_id
         return result
 
+    def _live_permission(request, owner, sid):
+        from src.openclank.native_browser_interaction import browser_native_interaction
+
+        if (getattr(request.state, "api_token", False)
+                or getattr(request.state, "internal_tool_authenticated", False)):
+            return None
+        native, current = browser_native_interaction(request, owner)
+        if native is not None and current():
+            handler = native.native_permission_handler_for(owner)
+            card = handler.pending_for(sid) if handler else None
+            if card:
+                return card
+
+        sup = getattr(request.app.state, "mimo_supervisor", None)
+        if hasattr(sup, "pending_permission_for"):
+            card = sup.pending_permission_for(sid, owner=owner)
+            if card:
+                return card
+
+        from src.agent_tools.filesystem_tools import pending_file_card
+        from src.shell_policy import pending_shell_card
+        auth = getattr(request.app.state, "auth_manager", None)
+        scope = dict(owner=owner, session_id=sid, account_id=auth.account_id(owner) if auth else "")
+        return pending_file_card(**scope) or pending_shell_card(**scope)
+
     @router.get("/session/{sid}/mimo-state")
     async def get_mimo_state(request: Request, sid: str, refresh: bool = False):
         """Return the owner-scoped negotiated Open Clank agent control-plane snapshot."""
@@ -789,8 +815,13 @@ def setup_session_routes(
         with SessionLocal() as db:
             row = db.query(DbSession.provider_model_route_id, DbSession.mimo_state).filter_by(id=sid, owner=owner).first()
         ghost = session_manager.sessions.get(sid) if row is None else None
+
+        def live():
+            return {"pending_permission": _live_permission(request, owner, sid)} if refresh else {}
+
         if not (row.provider_model_route_id if row else getattr(ghost, "provider_model_route_id", None)):
-            return {"available": False, "native_route_selected": False, "reason": "Session does not use Open Clank agent"}
+            return {"available": False, "native_route_selected": False, "reason": "Session does not use Open Clank agent",
+                    **live()}
 
         state = dict(row.mimo_state or {}) if row else {}
         if state.get("native_text_v1", {}).get("binding"):
@@ -809,8 +840,11 @@ def setup_session_routes(
             foreground = native_foreground_supervisor(request.app.state)
             if foreground is not None and foreground is not supervisor:
                 state.update(foreground.inspect_session_state(sid, owner=owner))
+        state.pop("pending_permission", None)
         if not state:
-            return {"available": False, "native_route_selected": True, "reason": "SESSION_NOT_READY", "retryable": True}
+            return {"available": False, "native_route_selected": True, "reason": "SESSION_NOT_READY", "retryable": True,
+                    **live()}
+        state.update(live())
         if isinstance(state.get("plan_state"), dict):
             state["plan_state"] = public_plan(state["plan_state"])
         return {"available": True, "native_route_selected": True, **state}

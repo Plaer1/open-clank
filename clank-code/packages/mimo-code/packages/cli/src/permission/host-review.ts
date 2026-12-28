@@ -1,4 +1,4 @@
-type HostAction = "ask" | "deny"
+type HostAction = "ask" | "scoped" | "deny"
 export type HostReview = Readonly<Record<string, HostAction>>
 let lookup: (sessionID: string) => HostReview | undefined = () => undefined
 
@@ -13,7 +13,7 @@ export function currentHostReview(sessionID: string, parentID?: string, actor?: 
   const rules: Record<string, HostAction> = Object.create(null)
   for (const authority of [actor, parent, current]) {
     for (const [category, action] of Object.entries(authority ?? {})) {
-      if (rules[category] !== "deny") rules[category] = action
+      if (rules[category] !== "deny" && (action !== "scoped" || !rules[category])) rules[category] = action
     }
   }
   return rules
@@ -23,7 +23,7 @@ export function parseHostReview(value: unknown): HostReview | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return
   const rules: Record<string, HostAction> = Object.create(null)
   for (const [category, action] of Object.entries(value)) {
-    if (!/^[a-z_]{1,32}$/.test(category) || (action !== "ask" && action !== "deny")) return
+    if (!/^[a-z_]{1,32}$/.test(category) || (action !== "ask" && action !== "scoped" && action !== "deny")) return
     rules[category] = action
   }
   return Object.keys(rules).length ? Object.freeze(rules) : undefined
@@ -49,7 +49,9 @@ export function hostReviewAction(
         .find((name) => permission.endsWith(`_${name}`))
     : permission
   const name = firstParty ?? permission
-  if (name === "read" || name === "read_file") {
+  if (/^lifetools_.+_(inspect|capture)_desktop$/.test(permission)) categories.push("desktop_observe")
+  else if (/^lifetools_.+_control_desktop$/.test(permission)) categories.push("desktop_input")
+  else if (name === "read" || name === "read_file") {
     categories.push(patterns.some((value) => sensitive.test(value)) ? "file_sensitive" : "file_read")
   } else if (name === "ls" || name === "list" || name === "glob") categories.push("file_list")
   else if (name === "grep" || name === "search_code") categories.push("file_sensitive")
@@ -64,7 +66,7 @@ export function hostReviewAction(
       ? "network_read" : "network_send",
   )
   else if (metadata?.openclankMcp === true || mcp.test(name)) categories.push("mcp_call")
-  for (const action of ["deny", "ask"] as const) {
+  for (const action of ["deny", "ask", "scoped"] as const) {
     const category = categories.find((item) => rules[item] === action)
     if (category) return { action, category }
   }

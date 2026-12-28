@@ -347,3 +347,16 @@
 .cs-debug-menu > summary { cursor:pointer; }
 .cs-debug-menu > button { margin-block:.5rem; }
 .cs-live-controls,.cs-badge-checks { display:grid; gap:.45rem; }
+
+/* Give pending decisions room in the control rail, including tiled windows. */
+.clankshop-body:has(.clankshop-card) {
+  grid-template-columns:minmax(0,auto) min(76%,20rem);
+}
+.clankshop-card .permission-card {
+  width:100%;
+  max-width:100%;
+  margin:0;
+  padding:6px;
+}
+.clankshop-card .ask-user-option { min-inline-size:0; overflow-wrap:anywhere; }
+.cs-live-controls { grid-template-columns:minmax(0,1fr); }

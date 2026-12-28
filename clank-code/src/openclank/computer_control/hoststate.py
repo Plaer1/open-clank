@@ -873,7 +873,7 @@ class LocalHandle:
         return {"ok": False, "code": "files_open_unavailable"}
 
 
-def handle_broker(state: ControlState, owner: str, identity: Mapping[str, Any], request: Mapping[str, Any], account: str = "", holder: Any = None, holder_current: Any = None) -> dict[str, Any]:
+def handle_broker(state: ControlState, owner: str, identity: Mapping[str, Any], request: Mapping[str, Any], account: str = "", holder: Any = None, holder_current: Any = None, *, checkbox_once: Optional[tuple] = None) -> dict[str, Any]:
     """The Host end of the `control_lease` broker op (owner comes from the authenticated request, never from the body)."""
     session, actor = str(identity.get("sessionID", "")), str(identity.get("actorID", ""))
     turn = (account, identity.get("rootOperationID"), identity.get("executionRevision"), identity.get("innerTurnID"))
@@ -930,7 +930,11 @@ def handle_broker(state: ControlState, owner: str, identity: Mapping[str, Any], 
     if op == "precheck" and isinstance(request.get("call"), dict):
         if request["call"].get("action") == "set_checkbox":
             from src.settings import get_user_setting
-            if not all(get_user_setting(key, owner, False) is True for key in ("desktop_control_enabled", "desktop_accessibility_enabled")):
+            if checkbox_once is None:
+                from src.openclank.computer_control.protocol import REGISTRY
+                checkbox_once = REGISTRY.checkbox_settings(owner, session, request["call"])
+            if not all(need in checkbox_once or get_user_setting(f"desktop_{need}_enabled", owner, False) is True
+                       for need in ("control", "accessibility")):
                 return {"code": "setting_off"}
         return {"code": state.precheck(owner, session, actor, request["call"], request.get("settings") if isinstance(request.get("settings"), dict) else None, scope=(owner,session,actor,*turn), holder=holder)}
     if op == "consume_observation" and isinstance(request.get("call"), dict):

@@ -77,7 +77,10 @@ impl Listener {
         {
             return Err("injected bind startup failure".into());
         }
-        guard.inner = Some(tokio::net::UnixListener::bind(socket)?);
+        guard.inner = Some(
+            tokio::net::UnixListener::bind(socket)
+                .map_err(|e| io::Error::new(e.kind(), format!("bind history socket: {e}")))?,
+        );
         if std::env::var("OPENCLANK_HISTORY_FAIL_STARTUP")
             .ok()
             .as_deref()
@@ -85,7 +88,9 @@ impl Listener {
         {
             return Err("injected chmod startup failure".into());
         }
-        std::fs::set_permissions(socket, std::fs::Permissions::from_mode(0o600))?;
+        std::fs::set_permissions(socket, std::fs::Permissions::from_mode(0o600)).map_err(|e| {
+            io::Error::new(e.kind(), format!("set history socket permissions: {e}"))
+        })?;
         Ok(guard)
     }
     pub async fn accept(&mut self) -> io::Result<Stream> {
@@ -304,7 +309,11 @@ mod windows {
         unsafe {
             LocalFree(descriptor);
         }
-        if ok == 0 { Err(error) } else { Ok(()) }
+        if ok == 0 {
+            Err(error)
+        } else {
+            Ok(())
+        }
     }
     pub fn available_bytes(path: &Path) -> Option<u64> {
         let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
@@ -357,7 +366,11 @@ mod windows {
         replace: bool,
     ) -> io::Result<()> {
         let source: Vec<u16> = source.as_os_str().encode_wide().chain(Some(0)).collect();
-        let destination: Vec<u16> = destination.as_os_str().encode_wide().chain(Some(0)).collect();
+        let destination: Vec<u16> = destination
+            .as_os_str()
+            .encode_wide()
+            .chain(Some(0))
+            .collect();
         // Same-volume move. WRITE_THROUGH requests durable completion and
         // REPLACE_EXISTING applies only to the active catalog.
         let flags = 0x8 | u32::from(replace);
@@ -395,11 +408,11 @@ mod windows {
     }
 }
 #[cfg(windows)]
-pub use windows::{
-    Listener, Stream, available_bytes, finish_publication, protect_private_directory, publish,
-};
-#[cfg(windows)]
 pub(crate) use windows::publish_catalog_upgrade;
+#[cfg(windows)]
+pub use windows::{
+    available_bytes, finish_publication, protect_private_directory, publish, Listener, Stream,
+};
 
 #[cfg(unix)]
 pub fn protect_private_directory(path: &Path) -> io::Result<()> {

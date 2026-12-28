@@ -41,6 +41,9 @@ export const GlobTool = Tool.define(
       execute: (params: { pattern: string; path?: string; cursor?: number; limit?: number }, ctx: Tool.Context) =>
         Effect.gen(function* () {
           const ins = yield* InstanceState.context
+          let search = params.path ?? SessionCwd.get(ctx.sessionID)
+          search = path.isAbsolute(search) ? search : path.resolve(SessionCwd.get(ctx.sessionID), search)
+          search = AppFileSystem.resolve(search)
           yield* ctx.ask({
             permission: "glob",
             patterns: [params.pattern],
@@ -48,12 +51,10 @@ export const GlobTool = Tool.define(
             metadata: {
               pattern: params.pattern,
               path: params.path,
+          filepath: search,
             },
           })
 
-          let search = params.path ?? SessionCwd.get(ctx.sessionID)
-          search = path.isAbsolute(search) ? search : path.resolve(SessionCwd.get(ctx.sessionID), search)
-          search = AppFileSystem.resolve(search)
           const info = yield* fs.stat(search).pipe(Effect.catch(() => Effect.succeed(undefined)))
           if (info?.type === "File") {
             throw new Error(`glob path must be a directory: ${search}`)

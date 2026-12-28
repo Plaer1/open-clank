@@ -526,6 +526,7 @@ def _sync_blocking(owner: str, url: str, username: str, password: str, account_i
 
 
 def _event_payload(ev) -> dict:
+    from src.calendar_time import recurrence_data
     return {
         "uid": ev.uid,
         "summary": ev.summary,
@@ -537,7 +538,7 @@ def _event_payload(ev) -> dict:
         "is_utc": ev.is_utc,
         "tzid": getattr(ev, "tzid", None),
         "rrule": ev.rrule or "",
-        "recurrence_exdates": json.loads(ev.recurrence_exdates or "[]") if getattr(ev, "recurrence_exdates", "") else [],
+        "recurrence_exdates": recurrence_data(ev).get("exdates", []),
     }
 
 

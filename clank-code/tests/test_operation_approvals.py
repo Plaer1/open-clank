@@ -9,6 +9,8 @@ resolvable, and degrade to the measured compatibility fallback otherwise.
 import hashlib
 import json
 import os
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -17,7 +19,11 @@ from src.openclank.operation_approvals import (
     ReadOnlyAuthSnapshot,
     approval_resource_ref,
     capability_for_permission,
+    exact_approval_choices,
+    exact_approval_digest,
+    match_exact_approval,
     match_operation_approval,
+    record_exact_approval,
     record_operation_approval,
 )
 
@@ -55,6 +61,102 @@ def authority(tmp_path):
     )
     auth = ReadOnlyAuthSnapshot(str(auth_path))
     return repository, location, workspace, auth, root
+
+
+def test_exact_approvals_recheck_account_action_scope_and_lifetime(authority):
+    repo, _, ws, auth, root = authority
+    context = dict(owner="alice", account_id="alice-id", session_id="chat1", workspace_id=ws.id,
+                   repository=repo, auth=auth)
+    assert exact_approval_choices(**context) == ("once", "chat", "workspace", "always", "reject")
+    assert exact_approval_choices(**dict(context, session_id="", workspace_id="")) == ("once", "always", "reject")
+    digest = exact_approval_digest("desktop.click", {"device": "abc", "target": "xyz"})
+    assert digest == exact_approval_digest("desktop.click", {"target": "xyz", "device": "abc"})
+    request = dict(context, action="desktop.click", digest=digest)
+    for changes in (dict(incognito=True), dict(account_id="bob-id"), dict(workspace_id="missing")):
+        assert exact_approval_choices(**dict(context, **changes)) == ("once", "reject")
+        assert not record_exact_approval(**dict(request, **changes), lifetime="always")
+    for lifetime in ("once", "reject", "other"):
+        assert not record_exact_approval(**request, lifetime=lifetime)
+    assert not record_exact_approval(**request, lifetime="chat", expires_at=int(time.time()*1000)-1)
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        assert all(pool.map(lambda _: record_exact_approval(**request, lifetime="chat", label="Click"), range(3)))
+    binding, = repo.list_bindings(binding_class="operation")
+    assert repo.approval_details(binding.id)["pattern"] == "Click"
+    request["repository"] = FilePolicyRepository(root.parent / "authority" / "app.db")
+    assert match_exact_approval(**request)
+    for changes in (dict(incognito=True), dict(account_id="bob-id"), dict(session_id="fork"),
+                    dict(workspace_id=""), dict(action="desktop.type"), dict(digest="a"*64)):
+        assert not match_exact_approval(**dict(request, **changes))
+    from src.openclank.permission_grants import GrantStore
+    store = GrantStore(str(root.parent / "authority" / "app.db"))
+    assert not store.revoke(binding.id, owner="bob")
+    assert store.revoke_scope(owner="alice", session_id="chat1") == 1
+    assert not match_exact_approval(**request)
+    assert record_exact_approval(**request, lifetime="workspace")
+    repo.update_workspace(ws.id, actor_subject_id="alice-id", name="New name")
+    assert match_exact_approval(**dict(request, session_id="other"))
+    assert not match_exact_approval(**dict(request, workspace_id=""))
+    assert record_exact_approval(**request, lifetime="always")
+    assert match_exact_approval(**dict(request, workspace_id="", session_id="other"))
+    assert not match_exact_approval(**dict(request, workspace_id="", owner="bob", account_id="bob-id"))
+
+
+def test_approval_details_rollback_and_chat_deletion(authority):
+    repo, _, _, auth, _ = authority
+    request = dict(owner="alice", session_id="chat1", repository=repo, auth=auth,
+                   action="web.search", digest=exact_approval_digest("web.search", {"domain": "abc"}))
+    with repo._connect() as conn:
+        conn.execute("""CREATE TRIGGER fail_details BEFORE INSERT ON file_policy_approval_details
+                        BEGIN SELECT RAISE(ABORT, 'write failure'); END""")
+    assert not record_exact_approval(**request, lifetime="chat")
+    assert not repo.list_bindings(binding_class="operation")
+    with repo._connect() as conn:
+        conn.execute("DROP TRIGGER fail_details")
+    assert record_exact_approval(**request, lifetime="chat")
+    assert record_exact_approval(**dict(request, owner="bob"), lifetime="chat")
+    with repo._connect() as conn:
+        repo._begin(conn)
+        assert repo.erase_chat_approvals(conn, subject_id="alice-id", chat_id="chat1") == 1
+        conn.commit()
+    assert not match_exact_approval(**request)
+    assert match_exact_approval(**dict(request, owner="bob"))
+
+
+def test_shell_consent_needs_an_exact_execution_tuple_without_location(authority):
+    repo, _, _, auth, root = authority
+    digest = hashlib.sha256(b"execution tuple").hexdigest()
+    request = dict(owner="alice", permission_type="native-shell-destructive",
+                   repository=repo, auth=auth, resource=digest)
+    assert record_operation_approval(**request, lifetime="always", target_path=str(root), pattern="*")
+    assert match_operation_approval(**request)
+    assert not match_operation_approval(**dict(request, resource="0"*64))
+
+
+def test_exact_expiry_and_reactivation_require_current_access(authority):
+    repo, _, ws, auth, _ = authority
+    request = dict(owner="alice", workspace_id=ws.id, repository=repo, auth=auth,
+                   action="web.search", digest=exact_approval_digest("web.search", {"domain": "abc"}))
+    assert record_exact_approval(**request, lifetime="workspace")
+    binding, = repo.list_bindings(binding_class="operation")
+    repo.update_binding(binding.id, actor_subject_id="alice-id", expires_unix_ms=int(time.time()*1000)-1)
+    assert not match_exact_approval(**request)
+    assert record_exact_approval(**request, lifetime="workspace")
+    repo.update_workspace(ws.id, actor_subject_id="alice-id", archived=True)
+    assert not match_exact_approval(**request)
+    assert not record_exact_approval(**request, lifetime="workspace")
+
+
+def test_grant_cannot_escape_through_path_alias(authority):
+    repo, _, _, auth, root = authority
+    approved = root / "approved"
+    approved.mkdir()
+    other = root / "other"
+    other.mkdir()
+    (approved / "outside").symlink_to(other, target_is_directory=True)
+    context = dict(owner="alice", permission_type="write", repository=repo, auth=auth)
+    assert record_operation_approval(**context, lifetime="always", pattern=str(approved), target_path=str(approved))
+    for alias in (approved / "outside", approved / ".." / "other"):
+        assert not match_operation_approval(**context, filepath=str(alias / "file"))
 
 
 def test_resource_ref_matches_migration_digest_scheme():

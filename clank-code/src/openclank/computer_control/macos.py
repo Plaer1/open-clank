@@ -373,8 +373,8 @@ def _process_command(pid):
     return executable, argv
 
 
-def open_verified_helper(pid: int, kind: str):
-    """Acquire an identity-bound Mach task port only for our exact helper."""
+def open_verified_helper(pid: int, kind: str, connection):
+    """Keep the authenticated peer connection as the lifetime handle."""
     import os
     if sys.platform != 'darwin' or kind not in ('control', 'a11y'): return None
     try:
@@ -384,17 +384,10 @@ def open_verified_helper(pid: int, kind: str):
         if (os.path.realpath(exe) != os.path.realpath(sys.executable) or len(args) != 4 or
             os.path.realpath(args[0]) != os.path.realpath(sys.executable) or
             args[1:] != ['-m', 'src.openclank.computer_control.macos_helper', kind]): return None
-        libc = ctypes.CDLL('/usr/lib/libSystem.B.dylib')
-        current = c_uint32.in_dll(libc, 'mach_task_self_').value
-        libc.task_for_pid.argtypes = [c_uint32, c_int, ctypes.POINTER(c_uint32)]; libc.task_for_pid.restype = c_int
-        libc.task_terminate.argtypes = [c_uint32]; libc.task_terminate.restype = c_int
-        libc.mach_port_deallocate.argtypes = [c_uint32, c_uint32]; libc.mach_port_deallocate.restype = c_int
-        port = c_uint32()
-        if libc.task_for_pid(current, pid, ctypes.byref(port)) != 0 or not port.value: return None
         if process_info(pid) != before:
-            libc.mach_port_deallocate(current, port.value); return None
+            return None
         return {'platform': 'macos', 'pid': pid, 'start': before['start'], 'kind': kind,
-                'port': port.value, 'mach': libc, 'current_task': current}
+                'connection': connection.dup()}
     except (OSError, AttributeError, ValueError, UnicodeError):
         return None
 
@@ -405,14 +398,22 @@ def helper_alive(entry):
 
 
 def terminate_helper(entry):
-    """A Mach task port identifies the original process; input release is unknown."""
-    try: return bool(helper_alive(entry) and entry['mach'].task_terminate(entry['port']) == 0)
-    except (OSError, KeyError, AttributeError): return False
+    """Only report success once the verified peer has actually exited."""
+    import socket, time
+    try:
+        entry['connection'].shutdown(socket.SHUT_WR)
+    except OSError:
+        pass
+    deadline = time.monotonic() + 1
+    while helper_alive(entry):
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.01)
+    return True
 
 
 def close_helper(entry):
-    try: entry['mach'].mach_port_deallocate(entry['current_task'], entry['port'])
-    except (OSError, KeyError, AttributeError): pass
+    entry['connection'].close()
 
 
 class LaunchSocket:
@@ -461,7 +462,7 @@ class LaunchSocket:
                     if b'\n' in received: break
                 except socket.timeout: continue
             if not hmac.compare_digest(bytes(received), (self.secret + '\n').encode('ascii')): return
-            entry = open_verified_helper(pid, self.kind)
+            entry = open_verified_helper(pid, self.kind, conn)
             if entry is None: return
             with self.lock:
                 if self.cancelled.is_set() or time.monotonic() >= self.deadline:

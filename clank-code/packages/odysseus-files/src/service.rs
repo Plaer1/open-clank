@@ -2523,8 +2523,10 @@ impl FileService {
                     return Err(ProtocolError::new(ProtocolErrorCode::Unsupported,
                         "search is bounded and nonresumable; nonzero cursors are unsupported", Some(audit_id.clone())));
                 }
-                if !matches!(args.mode.as_str(), "literal" | "filename" | "glob")
-                    || (operation == Operation::ContentSearch && args.mode != "literal") {
+                if !(match operation {
+                    Operation::ContentSearch => matches!(args.mode.as_str(), "literal" | "routine_literal"),
+                    _ => matches!(args.mode.as_str(), "literal" | "filename" | "glob"),
+                }) {
                     return Err(ProtocolError::new(ProtocolErrorCode::Unsupported,
                         "search mode is unsupported", Some(audit_id.clone())));
                 }
@@ -2860,6 +2862,7 @@ impl SearchOptionsWire {
         };
         let details = SearchDetails {
             excludes: self.exclude,
+            routine: self.mode == "routine_literal",
             deadline: self.deadline_ms.map(|ms| Instant::now() + Duration::from_millis(ms.clamp(1, 5000))),
             locations: self.locations,
         };

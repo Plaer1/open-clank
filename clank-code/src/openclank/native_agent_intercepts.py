@@ -30,6 +30,7 @@ class NativeAgentIntercepts:
     progress_messages: list = field(default_factory=list, repr=False)
     interaction_policy: str = "interactive"
     background_route: Any = None
+    private: bool = False
 
     def _workspace(self, repository):
         return resolve_owned_workspace(
@@ -41,7 +42,8 @@ class NativeAgentIntercepts:
                      retain_authority, current_sync=None, interaction_policy=None):
         if not await current():
             return None
-        scoped = replace(self, interaction_policy=interaction_policy) if interaction_policy else self
+        scoped = replace(self, interaction_policy=interaction_policy or self.interaction_policy,
+                         private=self.private or identity.get("actorID") != "main")
         async with self.barrier.admitted(self.owner):
             if tool == "theme_emoji_assets":
                 from routes.theme_emoji_routes import managed_theme_emoji_call
@@ -163,6 +165,11 @@ class NativeAgentIntercepts:
         if not await shell_current():
             return None
 
+        async def admin_current():
+            return (identity["actorID"] == "main" and self.interaction_policy == "interactive"
+                    and not self.private and self.auth.account_id(self.owner) == self.account
+                    and self.auth.is_admin(self.owner) is True and await shell_current())
+
         async def progress(payload):
             if "tail" in payload and payload.get("type") is None:
                 payload = {**payload, "type": "tool_progress", "tool": "bash", "id": call_id}
@@ -171,7 +178,7 @@ class NativeAgentIntercepts:
         context = {
             "owner": self.owner, "session_id": self.chat, "workspace": workspace,
             "authority_workspace_id": self.workspace_id, "approval_account_id": self.account,
-            "shell_foreground_only": not self.workspace_id,
+            "shell_foreground_only": not self.workspace_id, "approval_once_only": self.private,
             "approval_current": shell_current, "execution_current": shell_current,
             "progress_cb": progress, "run_id": identity["rootOperationID"],
             "interaction_policy": self.interaction_policy,
@@ -182,6 +189,10 @@ class NativeAgentIntercepts:
         token = _active_workspace.set(workspace)
         try:
             background, command = _split_bg_marker(arguments["command"])
+            if background or self.interaction_policy != "interactive":
+                from src.shell_policy import destructive_actions
+                if "privilege" in destructive_actions(command):
+                    return {"exit_code": 126, "error": "Administrator commands require an interactive foreground chat."}
             if background and command:
                 from src.agent_tools.bg_job_tools import ManageBgJobsTool, NATIVE_JOB_SOURCE, native_job_source
 
@@ -197,6 +208,7 @@ class NativeAgentIntercepts:
                 finally:
                     NATIVE_JOB_SOURCE.reset(job_token)
             if not background:
+                context["admin_current"] = admin_current
                 pool = getattr(self.state, "native_shell_pool", None)
                 if pool is not None:
                     context["native_shell_pool"] = pool

@@ -277,10 +277,18 @@ export function mountCodeMapWorkbench(options) {
   const listLabel=el('span',{'data-code-map-list-count':true});
   const previous=button('Previous',()=>{listPage=Math.max(0,listPage-1);paintList();});
   const next=button('Next',()=>{listPage++;paintList();});
-  const more=button('Load more',()=>loadBranchMore());
+  const continuation=el('span',{'data-code-map-continuation':true,'aria-hidden':'true',style:'display:block;height:1px'});
+  let sidebarKey=null,sidebarReads=0,sidebarPending=false,sidebarPage=null;
+  const sidebarObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+    if(!entries.some(entry=>entry.isIntersecting)||!sidebarPage||sidebarPending||!current()||!hostVisible||explorer.hidden||view!=='map'||!codeMapMayRead(index))return;
+    const {request,cursor}=sidebarPage;
+    if(model.pageFor(request)?.next_cursor!==cursor)return;
+    sidebarObserver.disconnect();sidebarPending=true;sidebarReads++;
+    void Promise.resolve(loadBranchMore()).finally(()=>{sidebarPending=false;if(current())paintList();});
+  },{rootMargin:'120px'}):null;
   const explorer=el('aside',{id:exploreToggle.getAttribute('aria-controls'),class:'code-map-explorer','aria-label':'Code map explorer',hidden:true},
     el('div',{class:'code-map-panel-heading'},el('strong',{text:'Folders & files'}),button('Close explorer',()=>togglePanel('explorer',false))),
-    list,listLabel,el('div',{class:'code-map-toolbar'},previous,next),more);
+    list,listLabel,el('div',{class:'code-map-toolbar'},previous,next),continuation);
   const inspectorTitle=el('strong',{text:'Select a folder, file or relationship'}),inspectorSummary=el('p');
   const drill=button('Show children',()=>selected&&toggleBranchChildren(selected));
   const neighbors=button('Connections',()=>selected&&connect(selected));
@@ -1497,7 +1505,7 @@ export function mountCodeMapWorkbench(options) {
             !roomForPage()?'The next page could exceed the loaded-node budget.':
             mapData.evicted||mapData.retainedBytes>=settings.cacheMiB*1048576?'Discovery reached the retention budget.':'';
           if(exhausted){
-            expansionNotice=`${exhausted} Expand a branch or choose Load more.`;
+            expansionNotice=`${exhausted} Expand a branch to continue within graph limits.`;
             progression=null;
             paint();
             return;
@@ -1578,7 +1586,7 @@ export function mountCodeMapWorkbench(options) {
       for(const child of children.slice().reverse())stack.push({id:child.id,depth:depth+1});
       updateScene();paint();
     }
-    if(ticket===expansionSerial)expansionNotice=limited?'Some branches have more data. Expand a branch or use Load more.':'Expanded folder context; choose a branch to explore further.';
+    if(ticket===expansionSerial)expansionNotice=limited?'Some branches have more data. Expand a branch or adjust graph limits.':'Expanded folder context; choose a branch to explore further.';
     return ticket===expansionSerial;
     }finally{if(ticket===expansionSerial){expansionBusy=false;updateScene();if(fromRoot&&scene?.snapshot().cameraMode==='default')scene.fit();paint();}}
   }
@@ -1714,7 +1722,7 @@ export function mountCodeMapWorkbench(options) {
       scene?.suspend();
     }
   }
-  function setVisible(value){if(disposed||hostVisible===(value===true))return;hostVisible=value===true;if(!hostVisible){expansionSerial++;expansionBusy=false;}release?.setVisible?.(hostVisible&&view==='map'&&!document.hidden);syncVisibility();}
+  function setVisible(value){if(disposed||hostVisible===(value===true))return;hostVisible=value===true;if(!hostVisible){sidebarObserver?.disconnect();sidebarPage=null;expansionSerial++;expansionBusy=false;}release?.setVisible?.(hostVisible&&view==='map'&&!document.hidden);syncVisibility();if(hostVisible)paintList();}
   function ensureEvidence(){
     if(legacy||!mountEvidence)return legacy;
     const panel=el('div');evidencePanel.append(panel);
@@ -1791,6 +1799,7 @@ export function mountCodeMapWorkbench(options) {
     itemTable.update(rows,projection.edges,selected);
   }
   function paintList(){
+    sidebarObserver?.disconnect();sidebarPage=null;
     if(explorer.hidden){paintTable();return;}
     const focused=list.contains(document.activeElement)?document.activeElement?.dataset.codeMapId:null;
     const visible=visibleMap(),byId=new Map(visible.nodes.map(n=>[n.id,n])),children=new Map();
@@ -1805,7 +1814,15 @@ export function mountCodeMapWorkbench(options) {
       if(target){for(const item of items)item.tabIndex=-1;target.tabIndex=0;target.focus();}}
     paintTable();
     listLabel.textContent=`${rows.length?start+1:0}–${Math.min(rows.length,start+settings.explorerRows)} of ${rows.length} loaded`;
-    previous.disabled=listPage===0;next.disabled=start+settings.explorerRows>=rows.length;const at=mapData.nodes.find(n=>n.id===selected),r=anchor?branchRequest(at?.id||anchor,['file','symbol'].includes(at?.kind)?'neighbors':'children'):null;more.disabled=mapData.status!=='ready'||!r||!model.pageFor(r)?.next_cursor;
+    previous.disabled=listPage===0;next.disabled=start+settings.explorerRows>=rows.length;
+    const at=mapData.nodes.find(n=>n.id===selected),r=anchor?branchRequest(at?.id||anchor,['file','symbol'].includes(at?.kind)?'neighbors':'children'):null;
+    const key=JSON.stringify([epoch,workspace,r?.operation,r?.root,r?.direction,mapData.authority]);
+    if(key!==sidebarKey){sidebarKey=key;sidebarReads=0;}
+    const cursor=r&&model.pageFor(r)?.next_cursor;
+    const limited=sidebarReads>=settings.autoReads||mapData.nodes.length>=Math.min(settings.autoNodes,settings.retainedNodes);
+    continuation.hidden=mapData.status!=='ready'||!codeMapMayRead(index)||!cursor||limited;
+    if(cursor&&limited)listLabel.textContent+=' · automatic read limit reached; select another branch or adjust graph limits';
+    if(!continuation.hidden&&!sidebarPending){sidebarPage={request:r,cursor};sidebarObserver?.observe(continuation);}
   }
   function territoryCounts(row){
     return `${row.source_files} source files · ${row.declarations} indexed declarations · ${row.observed_references} observed references`;
@@ -2084,7 +2101,6 @@ export function mountCodeMapWorkbench(options) {
       cmd('hide-territory','Hide selected territory','Graph',()=>hideTerritory(selected),!mapView||presentation==='map'||node?.kind!=='folder'?'Select a folder territory in Web or Gravity.':''),
       cmd('restore-territories','Restore all territories','Graph',restoreTerritories,!mapView||!soloRoot&&!hiddenTerritories.size?'All territories are shown.':''),
       cmd('deeper','Expand next level','Graph',()=>expandLevels(settings.expansionDepth),!mapView||expansionBusy||!anchor?'No current expandable graph.':''),
-      cmd('more','Load more for selected branch','Graph',()=>loadBranchMore(),more.disabled?'This branch has no available continuation.':''),
       ...(!mapView?[]:[control('connections','Connections for selected item','Graph',neighbors)]),
       ...(!mapView?[]:[control('inspect','Inspect selected evidence','Graph',inspectEvidence)]),
       ...(!mapView?[]:[control('open','Open selected source','File',evidenceActions[0])]),
@@ -2116,7 +2132,7 @@ export function mountCodeMapWorkbench(options) {
   }
   presentationSelect.value=presentation;applySettings();resize();paint();if(workspace)startIndex();
   if(options.settingsHost)showSettings(false);
-  function dispose(){if(disposed)return;resetProjectOverview();closeTaskContributions();clearDocumentEvidence();clearRecordedActivity();clearEvidence();stopProgression();projectionStart?.abort();stopFollowing();closeObservedWorker();stopBoundaries();releaseCanvasMenu();releaseTableMenu();itemTable?.dispose();releaseExplorerMenu();disposed=true;activityModel.clear();expansionSerial++;indexSerial++;folderSerial++;actionSerial++;preferenceSerial++;release?.();release=null;actionAborter.abort();capabilityAborter.abort();aborter.abort();settingsDispose?.();refreshSerial++;staging?.dispose();model.dispose();legacy?.dispose();scene.dispose();resizeObserver.disconnect();observer.disconnect();themeObserver.disconnect();subscribers.clear();}
+  function dispose(){if(disposed)return;sidebarObserver?.disconnect();sidebarPage=null;resetProjectOverview();closeTaskContributions();clearDocumentEvidence();clearRecordedActivity();clearEvidence();stopProgression();projectionStart?.abort();stopFollowing();closeObservedWorker();stopBoundaries();releaseCanvasMenu();releaseTableMenu();itemTable?.dispose();releaseExplorerMenu();disposed=true;activityModel.clear();expansionSerial++;indexSerial++;folderSerial++;actionSerial++;preferenceSerial++;release?.();release=null;actionAborter.abort();capabilityAborter.abort();aborter.abort();settingsDispose?.();refreshSerial++;staging?.dispose();model.dispose();legacy?.dispose();scene.dispose();resizeObserver.disconnect();observer.disconnect();themeObserver.disconnect();subscribers.clear();}
   return {applyQualifiedImpact,run:(operation,extra={})=>operation==='overview'?loadMap('overview'):evidence(operation,extra),selectWorkspace,isCurrent:current,isMounted:()=>!disposed&&element.isConnected,
     observeActivity,openFolder,publishedContext,openSettings:showSettings,snapshot:()=>view==='evidence'&&legacy?legacy.snapshot():model.snapshot(),camera:()=>scene.snapshot().camera,presentationStats:()=>scene.snapshot(),menuCapture,menuScopeCurrent,menuIsCurrent,menuCommands,setVisible,dispose};
 }

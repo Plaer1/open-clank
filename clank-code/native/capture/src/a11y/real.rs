@@ -161,16 +161,10 @@ impl A11yBus for Real {
         Ok((role, name))
     }
     async fn checkbox_state(&mut self, o: &ObjRef) -> Result<Option<bool>, BusErr> {
-        const CHECKED: u32 = 4;
-        const DEFUNCT: u32 = 6;
-        const STALE: u32 = 27;
-        const INDETERMINATE: u32 = 32;
-        const CHECKABLE: u32 = 41;
         let accessible = self.proxy(o, ACC).await?;
         let states: Vec<u32> = bounded(accessible.call("GetState", &())).await?;
-        let known = states.len() == 2 && has_state(&states, CHECKABLE)
-            && ![DEFUNCT, STALE, INDETERMINATE].iter().any(|&state| has_state(&states, state));
-        Ok(known.then(|| has_state(&states, CHECKED)))
+        let gtk = self.tk.get(&o.dest).is_some_and(|name| name.eq_ignore_ascii_case("gtk"));
+        Ok(checkbox_value(&states, gtk))
     }
     async fn set_text(&mut self, o: &ObjRef, text: &str) -> Result<bool, BusErr> {
         let e = self.proxy(o, "org.a11y.atspi.EditableText").await?;
@@ -217,9 +211,33 @@ pub async fn run() {
     core::serve(Real::new(), &mut rx, &mut out, &TERM).await;
 }
 
+// Core already bound the exact "check box" role and revalidates the object after dispatch.
+fn checkbox_value(states: &[u32], gtk: bool) -> Option<bool> {
+    const CHECKED: u32 = 4;
+    const DEFUNCT: u32 = 6;
+    const STALE: u32 = 27;
+    const INDETERMINATE: u32 = 32;
+    const CHECKABLE: u32 = 41;
+    if states.len() != 2 || [DEFUNCT, STALE, INDETERMINATE].iter().any(|&n| has_state(states, n)) {
+        return None;
+    }
+    // GTK3 check buttons may omit CHECKABLE even though CHECKED tracks the toggle.
+    let live_gtk = gtk && [8, 24, 25, 30].iter().all(|&n| has_state(states, n)); // enabled, sensitive, showing, visible
+    (has_state(states, CHECKABLE) || live_gtk).then(|| has_state(states, CHECKED))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn gtk_check_button_needs_live_unambiguous_state() {
+        let live = (1 << 8) | (1 << 24) | (1 << 25) | (1 << 30);
+        assert_eq!(checkbox_value(&[live, 0], true), Some(false));
+        assert_eq!(checkbox_value(&[live | (1 << 4), 0], true), Some(true));
+        assert_eq!(checkbox_value(&[live, 0], false), None);
+        for invalid in [[live, 1], [live | (1 << 6), 0], [live | (1 << 27), 0], [0, 0]] {
+            assert_eq!(checkbox_value(&invalid, true), None);
+        }
+    }
     #[test] fn state_bits_span_both_words() {
         let w = [(1 << 1) | (1 << 7), 0u32];
         assert!(has_state(&w, 1) && has_state(&w, 7) && !has_state(&w, 25) && !has_state(&[], 1));

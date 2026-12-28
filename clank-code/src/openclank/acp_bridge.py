@@ -461,14 +461,9 @@ def register_client_callbacks(
         line = params.get("line")
         limit = params.get("limit")
         try:
-            if not (
-                permission_handler is not None
-                and hasattr(permission_handler, "authorize_path")
-                and permission_handler.authorize_path(
-                    str(params.get("sessionId") or ""), path
-                )
-            ):
-                raise PermissionError("ACP file read is outside the active workspace")
+            if not (permission_handler is not None and hasattr(permission_handler, "review_path")
+                    and await permission_handler.review_path(str(params.get("sessionId") or ""), path, "read")):
+                raise PermissionError("ACP file read was not authorized")
             text = Path(path).read_text(encoding="utf-8", errors="replace")
             if line is not None:
                 lines = text.splitlines(keepends=True)
@@ -489,14 +484,9 @@ def register_client_callbacks(
         path = params.get("path", "")
         content = params.get("content", "")
         try:
-            if not (
-                permission_handler is not None
-                and hasattr(permission_handler, "authorize_path")
-                and permission_handler.authorize_path(
-                    str(params.get("sessionId") or ""), path
-                )
-            ):
-                raise PermissionError("ACP file write is outside the active workspace")
+            if not (permission_handler is not None and hasattr(permission_handler, "review_path")
+                    and await permission_handler.review_path(str(params.get("sessionId") or ""), path, "write")):
+                raise PermissionError("ACP file write was not authorized")
             p = Path(path)
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(content, encoding="utf-8")
@@ -853,9 +843,13 @@ class ACPBridge:
         )
         client.on_session_update(self._handle_session_update)
         if permission_handler is not None and hasattr(permission_handler, "set_context_resolver"):
-            permission_handler.set_context_resolver(
-                lambda session_id: dict(self._session_context.get(session_id) or {})
-            )
+            def permission_context(session_id):
+                context = dict(self._session_context.get(session_id) or {})
+                turn = self._turns.get(session_id)
+                if turn is not None:
+                    context["account_id"] = getattr(turn, "owner_account_id", None) or context.get("account_id")
+                return context
+            permission_handler.set_context_resolver(permission_context)
         self.question_handler.set_context_resolver(self._plan_question_context)
         self.question_handler.on_request(self._surface_question)
         self.question_handler.on_resolved(self._clear_question)
@@ -11965,29 +11959,7 @@ class ACPBridge:
             # turn's SSE stream so the UI can render an inline approval card.
             req = update.get("request")
             if req is not None:
-                from src.shell_policy import redact_text
-
-                detail = dict(req.raw_input) if isinstance(req.raw_input, dict) else {}
-                if isinstance(detail.get("command"), str):
-                    detail["command"] = redact_text(detail["command"])
-                if isinstance(detail.get("argv"), list) and all(isinstance(arg, str) for arg in detail["argv"]):
-                    detail["argv"] = [redact_text(arg) for arg in detail["argv"]]
-                payload = {
-                    "request_id": req.request_id,
-                    "session_id": req.odysseus_session_id,
-                    "turn_id": req.turn_id,
-                    "revision": req.revision,
-                    "permission_type": req.title,
-                    "detail": detail,
-                    "options": req.options,
-                    "choices": req.choices,
-                    "always_pattern": derive_pattern(detail),
-                }
-                from src.openclank.operation_explanation import explain_operation
-                explanation = explain_operation(request_id=req.request_id, session_id=req.odysseus_session_id,
-                    turn_id=req.turn_id, revision=req.revision, permission_type=req.title, detail=detail)
-                if explanation is not None:
-                    payload["explanation"] = explanation
+                payload = req.payload()
                 sses.append(f'data: {json.dumps({"type": "permission_request", "data": payload})}\n\n')
 
         elif update_type == "_question_request":
@@ -12829,7 +12801,7 @@ class PermissionRequest:
         "request_id", "tool_call", "raw_input", "options", "title",
         "session_id", "odysseus_session_id", "owner", "workspace",
         "authority_workspace_id",
-        "turn_id", "revision", "choices", "_future",
+        "turn_id", "revision", "choices", "_future", "settled", "cancelled",
     )
 
     def __init__(
@@ -12869,11 +12841,11 @@ class PermissionRequest:
             self.choices.insert(0, {"id": "once"})
         from src.openclank.operation_approvals import capability_for_permission
 
-        pattern = derive_pattern(raw_input)
-        if (remember and "always" in offered and capability_for_permission(title)
-                and os.path.isabs(pattern) and os.path.normpath(pattern) == pattern
-                and os.path.dirname(pattern) != pattern):
-            scope = f"{title} · {pattern}/**"
+        path = raw_input.get("filepath") if isinstance(raw_input, dict) else None
+        if (remember and "once" in offered and "always" in offered and capability_for_permission(title) in {"read", "write"}
+                and isinstance(path, str) and os.path.isabs(path) and os.path.realpath(path) == path
+                and os.path.dirname(path) != path):
+            scope = f"{title} · {path}"
             remembered = []
             if odysseus_session_id:
                 remembered.append({"id": "chat", "scope": scope})
@@ -12881,7 +12853,46 @@ class PermissionRequest:
                 remembered.append({"id": "workspace", "scope": scope})
             remembered.append({"id": "always", "scope": scope})
             self.choices[-1:-1] = remembered
+        # Managed tools supply their own server-bound choices. Only relay
+        # those options, never infer a directory from the command or path.
+        binding = raw_input.get("binding") if isinstance(raw_input, dict) else None
+        if (request_id.startswith(("shell_perm_", "file_perm_")) and not tool_call
+                and isinstance(binding, str) and re.fullmatch("[a-f0-9]{64}", binding)
+                and title.endswith(" · exact " + binding[:12])):
+            scope = ("Only this command in this working directory" if request_id.startswith("shell_perm_")
+                     else "Only this file operation on these exact paths")
+            self.choices = [{"id": option, **({"scope": scope} if option not in ("once", "reject") else {})}
+                            for option in ("once", "chat", "workspace", "always", "reject") if option in offered]
+        self.settled: asyncio.Future[str] | None = None
+        self.cancelled = False
         self._future: asyncio.Future[str] = asyncio.get_event_loop().create_future()
+
+    def payload(self) -> dict:
+        """Use the same card for the live stream and resumed chats."""
+        from src.shell_policy import redact_text
+
+        detail = dict(self.raw_input) if isinstance(self.raw_input, dict) else {}
+        if isinstance(detail.get("command"), str):
+            detail["command"] = redact_text(detail["command"])
+        if isinstance(detail.get("argv"), list) and all(isinstance(arg, str) for arg in detail["argv"]):
+            detail["argv"] = [redact_text(arg) for arg in detail["argv"]]
+        payload = {
+            "request_id": self.request_id,
+            "session_id": self.odysseus_session_id,
+            "turn_id": self.turn_id,
+            "revision": self.revision,
+            "permission_type": self.title,
+            "detail": detail,
+            "options": self.options,
+            "choices": self.choices,
+            "always_pattern": derive_pattern(detail),
+        }
+        from src.openclank.operation_explanation import explain_operation
+        explanation = explain_operation(request_id=self.request_id, session_id=self.odysseus_session_id,
+            turn_id=self.turn_id, revision=self.revision, permission_type=self.title, detail=detail)
+        if explanation is not None:
+            payload["explanation"] = explanation
+        return payload
 
     async def wait(self, timeout: Optional[float] = None) -> str:
         """Wait for the human's choice.
@@ -12905,13 +12916,10 @@ class PermissionRequest:
 
 
 class PermissionHandler:
-    """C4/C1: Real permission handler for ACP session/request_permission.
+    """Handle ACP session/request_permission.
 
-    Check order (e's rulings 2026-07-09): safe-dirs -> stored durable
-    grants -> surface a prompt to the UI and wait forever. 'Always allow'
-    answers persist a grant in the odysseus DB so they survive restarts
-    (mimo's own permission memory resets per launch). Requests that cannot
-    be surfaced to any UI fail safe to reject instead of hanging invisibly.
+    Check live policy and host approvals before asking. Return only a
+    single-use engine decision. Fail closed when the UI cannot be reached.
 
     Usage:
         handler = PermissionHandler(safe_dirs=[...], grant_store=GrantStore(db))
@@ -12950,6 +12958,17 @@ class PermissionHandler:
         except (OSError, ValueError):
             return False
 
+    async def review_path(self, session_id: str, path: str, operation: str) -> bool:
+        """Direct ACP filesystem callbacks carry no preceding tool receipt."""
+        if not isinstance(path, str) or not os.path.isabs(path) or not self.authorize_path(session_id, path):
+            return False
+        target = os.path.realpath(path)
+        reply = await self.handle({"sessionId": session_id,
+                                   "toolCall": {"title": operation, "rawInput": {"filepath": target}},
+                                   "options": ["once", "always", "reject"]})
+        return (reply["outcome"].get("optionId") == "once" and os.path.realpath(path) == target
+                and self.authorize_path(session_id, path))
+
     def on_request(self, callback: Callable[[PermissionRequest], Coroutine[Any, Any, None]]) -> None:
         """Register a callback invoked when a new permission request arrives.
 
@@ -12957,42 +12976,78 @@ class PermissionHandler:
         """
         self._on_request = callback
 
-    @staticmethod
-    def _approve(option_id: str = "always") -> dict:
-        return {"outcome": {"outcome": "selected", "optionId": option_id}}
-
     async def handle(self, params: dict) -> dict:
-        """Handle a session/request_permission call from mimo.
+        """Map ACP option kinds to host choices. Never return allow_always."""
+        ids = {}
+        kinds = {"allow_once": "once", "allow_always": "always", "reject_once": "reject"}
+        options = params.get("options", ["once", "reject"])
+        for item in options if isinstance(options, list) else ():
+            value = item.get("optionId") if isinstance(item, dict) else item
+            if not isinstance(value, str) or not value:
+                continue
+            key = value
+            if isinstance(item, dict) and "kind" in item:
+                if not isinstance(item["kind"], str):
+                    return {"outcome": {"outcome": "cancelled"}}
+                key = kinds.get(item["kind"])
+            if key in ("once", "always", "reject"):
+                if key in ids or value in ids.values():
+                    return {"outcome": {"outcome": "cancelled"}}
+                ids[key] = value
 
-        This is the async function passed to register_client_callbacks.
-        """
-        tool_call = params.get("toolCall", {})
-        title = tool_call.get("title", "unknown tool")
-        control = re.fullmatch(r"lifetools_.+_(control|inspect)_desktop", title) is not None
+        def selected(key="reject"):
+            value = ids.get(key, "reject")
+            if key == "reject" and value in (ids.get("once"), ids.get("always")):
+                return {"outcome": {"outcome": "cancelled"}}
+            return {"outcome": {"outcome": "selected", "optionId": value}}
+
+        tool_call = params.get("toolCall")
+        if not isinstance(tool_call, dict) or "once" not in ids:
+            return selected()
+        title = tool_call.get("title")
+        if not isinstance(title, str) or not title:
+            return selected()
+        control = re.fullmatch(r"lifetools_.+_(control|inspect|capture)_desktop", title) is not None
         inspect_tool = control and title.endswith("_inspect_desktop")
-        forced_ask = control or title in {"bash_delete", "bash_destructive"}
-        control_needs: tuple = ()
+        capture_tool = control and title.endswith("_capture_desktop")
+        forced_ask = title in {"bash_delete", "bash_destructive"}
         raw_input = tool_call.get("rawInput", {})
-        control_digest = ""
+        adapter_category = raw_input.get("openclankReviewCategory") if isinstance(raw_input, dict) else None
+        adapter_action = raw_input.get("openclankReviewAction") if isinstance(raw_input, dict) else None
+        upload = False
         if control:
-            # Desktop input: the prompt shows exactly what will happen, and the approval is bound to these exact args.
             from src.openclank.computer_control import protocol as control_protocol
-            try:
-                control_args = raw_input.get("args") if isinstance(raw_input, dict) else None
-                control_call = control_protocol.parse_inspect(control_args) if inspect_tool else control_protocol.parse_call(control_args)
-                control_digest = control_protocol.args_digest(control_args)
-                control_summary = control_protocol.inspect_summary(control_call) if inspect_tool else control_protocol.approval_summary(control_call)
-                raw_input = {"summary": control_summary, "args": control_args}
-                # Settings the call needs: reading and element actions need the accessibility opt-in, any acting needs the control opt-in.
-                control_needs = (("desktop_accessibility_enabled",) if inspect_tool else
-                                 ("desktop_control_enabled", "desktop_accessibility_enabled") if control_call["action"] in control_protocol.ELEMENT_ACTIONS + control_protocol.SEQUENCE_ACTIONS or (control_call["action"] == "hand_over_file" and control_call.get("direction") == "upload" and "expected_revision" in control_call) else ("desktop_control_enabled",))
-                params = {**params, "options": ["once", "reject"]}
-            except control_protocol.ProtocolError:
-                return self._approve("reject")
-        options = params.get("options", ["once", "chat", "workspace", "always", "reject"])
+            from src.openclank.computer_control.hoststate import STATE as control_state
+            from src.openclank import native_desktop_worker as desktop
+            epoch = control_state.epoch
+            device = desktop.device_identity()
+            control_args = raw_input.get("args") if isinstance(raw_input, dict) else None
+            if not isinstance(control_args, dict):
+                return selected()
+            if capture_tool:
+                from jsonschema import Draft7Validator
+                from src.tool_schemas import FUNCTION_TOOL_SCHEMAS
+                schema = next(t["function"]["parameters"] for t in FUNCTION_TOOL_SCHEMAS
+                              if t["function"]["name"] == "capture_desktop")
+                if not Draft7Validator(schema).is_valid(control_args):
+                    return selected()
+                desktop_tool = "capture_desktop"
+                control_call = control_args
+                control_summary = desktop.capture_summary(control_call)
+            else:
+                desktop_tool = "inspect_desktop" if inspect_tool else "control_desktop"
+                try:
+                    control_call = control_protocol.parse_inspect(control_args) if inspect_tool else control_protocol.parse_call(control_args)
+                    control_summary = control_protocol.inspect_summary(control_call) if inspect_tool else control_protocol.approval_summary(control_call)
+                except control_protocol.ProtocolError:
+                    return selected()
+            control_digest = control_protocol.args_digest(control_args)
+            raw_input = {"summary": control_summary, "args": control_args}
+            control_needs = desktop.required_settings(desktop_tool, control_call)
+            forced_ask = control_call.get("action") == "hand_over_file"
         session_id = params.get("sessionId", "")
         filepath = raw_input.get("filepath", "") if isinstance(raw_input, dict) else ""
-        context = self._context_resolver(session_id) if self._context_resolver else {}
+        context = dict(self._context_resolver(session_id) or {}) if self._context_resolver else {}
         owner = str(context.get("owner") or "")
         odysseus_session = str(context.get("odysseus_session_id") or "")
         workspace = str(context.get("workspace") or "")
@@ -13004,34 +13059,22 @@ class PermissionHandler:
         incognito = bool(context.get("incognito"))
         is_admin = bool(context.get("is_admin"))
 
-        if control and (not owner or incognito):
-            return self._approve("reject")
-        if control and not inspect_tool and not control_protocol.REGISTRY.claim_sequence_step(owner, session_id, control_call):
-            return self._approve("reject")
+        if (owner and not is_admin) or (control and (not owner or incognito)):
+            return selected()
         if control:
-            from src.permission_mode import evaluate_review
-
-            if evaluate_review(owner, "desktop_observe" if inspect_tool else "desktop_input",
-                               legacy_prompt=False).action == "deny":
-                return self._approve("reject")
-        if control and inspect_tool and control_call["action"] == "handshake":
-            return self._approve("once")      # readiness only: no window content, so no card; the tool answers with its typed reason
-        if control and owner:
-            from src.settings import get_user_setting
-            if not all(get_user_setting(key, owner, False) for key in control_needs):
-                return self._approve("reject")      # switched off in Settings: the human is not asked about something that cannot run
-            # A call that is already refused (no fresh observation, lease of another owner/session, a file dialog we cannot do) must not show a card:
-            # approve it WITHOUT recording a grant, so the tool runs, repeats the same check and answers the model with the typed reason.
-            from src.openclank.computer_control.hoststate import STATE as _CONTROL_STATE
-            upload = (control_call["action"] == "hand_over_file" and control_call.get("direction") == "upload"
-                      and "expected_revision" in control_call and sys.platform.startswith("linux"))
-            if (control_call["action"] == "hand_over_file" and not upload) or _CONTROL_STATE.precheck(owner, session_id, None, control_call,
-                    {"multi_agent": bool(get_user_setting("desktop_multi_agent_same_app_enabled", owner, False))}):
-                return self._approve("once")
-        if context.get("interaction_policy") == "fail_on_interaction":
-            return self._approve("reject")
-        if owner and not is_admin:
-            return self._approve("reject")
+            enabled = desktop.settings(owner)
+            missing = tuple(key for key in control_needs if not enabled.get(key))
+            if not inspect_tool and not capture_tool and not control_protocol.REGISTRY.claim_sequence_step(owner, session_id, control_call):
+                return selected()
+            if not capture_tool:
+                # Let the host return its precise refusal without issuing an approval.
+                from src.settings import get_user_setting
+                upload = (control_call["action"] == "hand_over_file" and control_call.get("direction") == "upload"
+                          and "expected_revision" in control_call and sys.platform.startswith("linux"))
+                def refused():
+                    return (control_call["action"] == "hand_over_file" and not upload) or control_state.precheck(
+                        owner, session_id, None, control_call,
+                        {"multi_agent": bool(get_user_setting("desktop_multi_agent_same_app_enabled", owner, False))})
 
         from src.permission_mode import REVIEW_CATEGORIES, evaluate_review, host_review_category, sensitive_file_path
 
@@ -13041,61 +13084,151 @@ class PermissionHandler:
             "bash_delete": "file_delete", "bash_destructive": "shell_execute",
         }.get(title) or host_review_category(title, raw_input if isinstance(raw_input, dict) else {}) or ""
         if control:
-            category = "desktop_observe" if inspect_tool else "desktop_input"
+            category = "desktop_observe" if inspect_tool or capture_tool else "desktop_input"
         elif title.startswith("lifetools_") and title.endswith("_manage_tokens"):
             category = "credential_change"
-        elif title.startswith("lifetools_") and title.endswith("_capture_desktop"):
-            category = "desktop_observe"
-        if category == "file_read":
-            # Some adapter requests carry no filepath. Only known workspace
-            # files qualify for Routine approval.
+        if title == "edit" and isinstance(raw_input, dict) and raw_input.get("openclankTool") == "write":
+            category = "file_overwrite"
+        from src.openclank import operation_approvals as approvals
+        target = {}
+        absolute = ""
+        if category in {"file_read", "file_list", "file_edit", "file_overwrite"}:
             try:
-                absolute = os.path.realpath(filepath)
-                if (not os.path.isabs(filepath) or not workspace or sensitive_file_path(absolute)
-                        or os.path.commonpath([absolute, os.path.realpath(workspace)]) != os.path.realpath(workspace)):
-                    category = "file_sensitive"
-            except (TypeError, ValueError, OSError):
+                if isinstance(filepath, str) and os.path.isabs(filepath) and workspace:
+                    path = os.path.realpath(filepath)
+                    root = os.path.realpath(workspace)
+                    if os.path.commonpath([path, root]) == root and not sensitive_file_path(path):
+                        absolute = path
+            except (ValueError, OSError):
+                pass
+            if absolute and not raw_input.get("files"):
+                target = {"path": absolute}
+                if title == "glob":
+                    pattern = raw_input.get("pattern")
+                    if isinstance(pattern, str) and pattern:
+                        target["pattern"] = pattern
+                    else:
+                        forced_ask = True
+            elif category == "file_read":
                 category = "file_sensitive"
-        if category in {"file_edit", "file_list"} and not filepath:
-            category = ""
-        adapter_category = raw_input.get("openclankReviewCategory") if isinstance(raw_input, dict) else None
+            elif category in {"file_edit", "file_list"}:
+                # A missing or ambiguous target must not qualify as a Routine
+                # workspace operation. Keep the original category for denies.
+                forced_ask = True
+        elif category in {"mcp_call", "network_read", "network_send", "delegation"} and isinstance(raw_input, dict):
+            if any(raw_input.get(k) for k in ("args", "url", "query", "destination", "recipient", "actor_id")):
+                target = raw_input
         host_review = isinstance(adapter_category, str) and adapter_category in REVIEW_CATEGORIES
-        categories = (category, adapter_category) if host_review else (category,)
+        if host_review and adapter_action != "scoped":
+            forced_ask = True
+        if isinstance(raw_input, dict) and raw_input.get("openclankMcp") is True:
+            category = "mcp_call"
+        if not category and host_review:
+            category = adapter_category
+        if category in {"mcp_call", "network_send", "network_read", "delegation"}:
+            bound = raw_input.get("openclankArgumentDigest") if isinstance(raw_input, dict) else None
+            if isinstance(bound, str) and re.fullmatch("[a-f0-9]{64}", bound):
+                target = {"arguments": bound}
+        categories = ((category, "desktop_observe") if control and not inspect_tool
+                      and "accessibility" in control_needs else (category,))
         if title in {"bash", "bash_delete", "bash_destructive"} and isinstance(raw_input, dict) and isinstance(raw_input.get("command"), str):
             from src.shell_policy import classify_shell_command, redact_text, shell_review_categories
 
-            categories += shell_review_categories(classify_shell_command(raw_input["command"]))
+            categories = shell_review_categories(classify_shell_command(raw_input["command"]))
+            if title == "bash_delete":
+                categories += ("file_delete",)
+            cwd = raw_input.get("workdir")
+            if raw_input["command"].strip() and isinstance(cwd, str) and os.path.isabs(cwd):
+                target = {"cwd": os.path.realpath(cwd), "input": raw_input}
             raw_input = {**raw_input, "command": redact_text(raw_input["command"])}
+        if host_review and adapter_category not in categories and not (
+                title == "bash" and adapter_action == "scoped" and adapter_category == "shell_execute"
+                and "shell_inspect" in categories):
+            categories += (adapter_category,)
+        identity = dict(owner=owner, session_id=odysseus_session, workspace_id=authority_workspace_id,
+                        account_id=str(context.get("account_id") or ""), incognito=incognito)
+        scope = {}
+        if ("always" in ids and owner and odysseus_session and not incognito and not forced_ask
+                and not set(categories).intersection({"shell_input", "elevation", "credential_change"})):
+            if control:
+                scope = desktop.approval_scope(desktop_tool, control_call)
+            elif target and category:
+                digest = approvals.exact_approval_digest(category, {"tool": title, "target": target})
+                label = title
+                if category in {"network_read", "network_send"} and isinstance(raw_input.get("url"), str):
+                    try:
+                        destination = urllib.parse.urlsplit(raw_input["url"]).hostname
+                        if destination:
+                            label += " · " + destination
+                    except ValueError:
+                        pass
+                if absolute:
+                    label = f"{title} · {absolute}"
+                    if title == "glob":
+                        label += " · " + target["pattern"]
+                else:
+                    label += f" · exact {digest[:12]}"
+                scope = {"action": category, "digest": digest, "label": label}
+        lifetimes = approvals.exact_approval_choices(**identity) if scope else ("once", "reject")
+        can_remember = "always" in lifetimes
+
         def review():
-            return evaluate_review(owner, categories, legacy_prompt=True, forced_review=forced_ask or host_review,
-                                   reusable_scope=False)
+            return evaluate_review(owner, categories, legacy_prompt=True, forced_review=forced_ask,
+                                   reusable_scope=can_remember)
+
+        def matches():
+            if not can_remember:
+                return False
+            if absolute:
+                return approvals.match_operation_approval(owner=owner, permission_type=title,
+                    filepath=absolute, resource=scope["digest"], session_id=odysseus_session,
+                    workspace_id=authority_workspace_id, workspace_path=workspace)
+            return approvals.match_exact_approval(**identity, action=scope["action"], digest=scope["digest"])
+
+        def context_current():
+            latest = self._context_resolver(session_id) if self._context_resolver else {}
+            return isinstance(latest, dict) and all(latest.get(key) == context.get(key) for key in (
+                "owner", "account_id", "odysseus_session_id", "workspace", "authority_workspace_id",
+                "is_admin", "incognito", "interaction_policy", "root_operation_id",
+            ))
+
+        def approve_once(source="human"):
+            if control:
+                def current():
+                    if control_state.epoch != epoch or device != desktop.device_identity() or not context_current() or (req is not None and req.cancelled):
+                        return False
+                    active = desktop.settings(owner)
+                    if any(not active.get(key) and key not in missing for key in control_needs):
+                        return False
+                    latest = review()
+                    if latest.action == "deny":
+                        return False
+                    if source == "standing":
+                        return desktop.standing_consent(owner, desktop_tool, control_needs)
+                    if source == "remembered":
+                        return (latest.action == "scoped" and desktop.approval_scope(desktop_tool, control_call) == scope
+                                and matches())
+                    return True
+                control_protocol.REGISTRY.grant(owner, session_id, control_digest, once=missing, current=current)
+            return selected("once")
+
+        req = None
         decision = review()
         if decision.action == "deny":
-            return self._approve("reject")
-
-        # Installation safe-directory hints are not a second consent store.
-        # Every reusable approval is checked in the canonical ledger below.
-        # ── stored durable grants ──
-        if not incognito and decision.action == "scoped":
-            try:
-                from src.openclank.operation_approvals import (
-                    match_operation_approval,
-                )
-
-                if match_operation_approval(
-                    owner=owner,
-                    permission_type=title,
-                    filepath=filepath or "",
-                    session_id=odysseus_session,
-                    workspace_id=authority_workspace_id,
-                    workspace_path=workspace,
-                ):
-                    logger.info("auto-approved %s: %s (canonical grant)", title, filepath or "*")
-                    return self._approve("once")
-            except Exception:
-                pass
-        if decision.action == "allow":
-            return self._approve("once")
+            return selected()
+        if capture_tool and control_call.get("action") == "frame" and missing:
+            # Managed frames require persistent capture access at publication.
+            return selected()
+        if control and (not control_needs or (not capture_tool and refused())):
+            return selected("once")
+        if control and not forced_ask and desktop.standing_consent(owner, desktop_tool, control_needs):
+            return approve_once("standing")
+        if decision.action == "scoped" and matches():
+            return approve_once("remembered")
+        if decision.action == "allow" and not control:
+            return selected("once")
+        if context.get("interaction_policy") == "fail_on_interaction":
+            return selected()
 
         selected_metadata = None
         async def selected_file_metadata():
@@ -13136,7 +13269,7 @@ class PermissionHandler:
             facade._provider_for_ref(files_context, control_call["resource_ref"], capability="download")
             return (account, generation, path, entry.size, dict(entry.revision), revision)
 
-        if control and control_call["action"] == "hand_over_file" and upload:
+        if upload:
             try:
                 selected_metadata = await selected_file_metadata()
                 selected_path = selected_metadata[2]
@@ -13146,25 +13279,31 @@ class PermissionHandler:
                     "Entry does not prove selection or opening.")
                 raw_input = {"summary": control_summary, "args": control_args}
             except Exception:
-                return self._approve("reject")
+                return selected()
 
         # ── surface to the UI and wait (forever) for the human ──
         if self._on_request is None:
             logger.warning("permission request for %s has no UI to surface to — rejecting", title)
-            return self._approve("reject")
+            return selected()
 
         projection = {}
         if not incognito and (owner or odysseus_session):
             from src.openclank.transcript_projection import get_projection
 
-            projection = get_projection(odysseus_session, owner=owner)
-            if not projection or projection.get("mimo_session_id") != session_id:
-                return self._approve("reject")
+            projection = dict(get_projection(odysseus_session, owner=owner) or {})
+            if (not projection.get("active_turn_id") or projection.get("mimo_session_id") != session_id
+                    or (context.get("root_operation_id") and context["root_operation_id"] != projection["active_turn_id"])):
+                return selected()
         request_id = "perm_" + hashlib.sha256(
             f"{session_id}\0{projection.get('active_turn_id')}\0{time.time_ns()}".encode()
         ).hexdigest()[:16]
         raw_input = {**(raw_input if isinstance(raw_input, dict) else {}),
-                     "review_reason": decision.reason, "review_code": decision.code}
+                     "review_reason": decision.reason, "review_code": decision.code,
+                     "review_categories": [name for name in categories if name]}
+        reusable = can_remember and decision.action == "scoped"
+        if decision.code in ("routine-review", "legacy-review", "override-scoped") and not can_remember:
+            raw_input["review_reason"] = ("This agent only offers one-time approval." if "always" not in ids
+                                          else "There is no stable target or account for a saved approval.")
         req = PermissionRequest(
             request_id=request_id,
             tool_call=tool_call,
@@ -13178,99 +13317,64 @@ class PermissionHandler:
             authority_workspace_id=authority_workspace_id,
             turn_id=str(projection.get("active_turn_id") or ""),
             revision=int(projection.get("transcript_revision") or 0),
-            remember=not (incognito or decision.action == "ask") and self._grant_store is not None,
         )
+        req.choices = [{"id": key, **({"scope": scope["label"]} if key not in ("once", "reject") else {})}
+                       for key in (lifetimes if reusable else ("once", "reject"))]
+        req.settled = asyncio.get_running_loop().create_future()
         self.pending_requests[request_id] = req
-
+        settled = ""
         try:
             try:
                 await self._on_request(req)
             except Exception as e:
                 logger.warning("failed to surface permission request (%s) — rejecting: %s", title, e)
-                return self._approve("reject")
+                return selected()
 
             option_id = await req.wait()
-            latest = self._context_resolver(session_id) if self._context_resolver else {}
-            if not isinstance(latest, dict) or any(latest.get(key) != context.get(key) for key in (
-                "owner", "odysseus_session_id", "workspace", "authority_workspace_id", "is_admin", "incognito",
-                "interaction_policy",
-            )):
-                return self._approve("reject")
+            if option_id == "reject":
+                return selected()
+            if selected_metadata is not None:
+                try:
+                    if await selected_file_metadata() != selected_metadata:
+                        return selected()
+                except Exception:
+                    return selected()
+            if req.cancelled or not context_current() or (absolute and os.path.realpath(filepath) != absolute):
+                return selected()
+            if projection:
+                latest = get_projection(odysseus_session, owner=owner)
+                if not latest or any(latest.get(key) != projection.get(key) for key in (
+                        "mimo_session_id", "active_turn_id", "transcript_revision")):
+                    return selected()
+            if control and (control_state.epoch != epoch or device != desktop.device_identity() or (not capture_tool and refused())
+                            or any(not desktop.settings(owner).get(k) and k not in missing for k in control_needs)):
+                return selected()
             latest_decision = review()
             if latest_decision.action == "deny":
-                return self._approve("reject")
-            if control:
-                # Only a plain allow-once counts, and it is recorded for the Host to consume once.
-                if option_id != "once" or incognito:
-                    return self._approve("reject")
-                if selected_metadata is not None:
-                    try:
-                        latest = self._context_resolver(session_id) if self._context_resolver else {}
-                        latest_projection = get_projection(odysseus_session, owner=owner)
-                        if (not isinstance(latest_projection, dict) or latest_projection.get("mimo_session_id") != session_id
-                            or latest_projection.get("active_turn_id") != projection.get("active_turn_id")
-                            or latest_projection.get("transcript_revision") != projection.get("transcript_revision")
-                            or not isinstance(latest, dict) or latest.get("owner") != owner
-                            or latest.get("workspace") != workspace or latest.get("authority_workspace_id") != context.get("authority_workspace_id")
-                            or await selected_file_metadata() != selected_metadata
-                            or _CONTROL_STATE.precheck(owner, session_id, None, control_call,
-                                {"multi_agent": bool(get_user_setting("desktop_multi_agent_same_app_enabled", owner, False))})):
-                            return self._approve("reject")
-                    except Exception:
-                        return self._approve("reject")
-                control_protocol.REGISTRY.grant(owner, session_id, control_digest)
-                return self._approve("once")
-            if (incognito or decision.action == "ask" or latest_decision.action == "ask") and option_id in {"chat", "workspace", "always"}:
-                option_id = "once"
-
-            if not incognito and option_id in {"chat", "workspace", "always"} and self._grant_store is not None:
-                from src.openclank.permission_grants import derive_pattern
-                from src.openclank.permission_grants import grant_scope_for_lifetime
-                pattern = derive_pattern(raw_input)
-                (
-                    grant_session,
-                    grant_workspace,
-                    grant_workspace_id,
-                ) = grant_scope_for_lifetime(
-                    option_id,
-                    session_id=odysseus_session,
-                    workspace=workspace,
-                    workspace_id=authority_workspace_id,
-                )
-                if (
-                    option_id == "always"
-                    or grant_session
-                    or grant_workspace
-                    or grant_workspace_id
-                ):
-                    from src.openclank.operation_approvals import (
-                        record_operation_approval,
-                    )
-
-                    persisted = record_operation_approval(
-                        owner=owner,
-                        permission_type=title,
-                        pattern=pattern,
-                        lifetime=option_id,
-                        session_id=grant_session,
-                        workspace_id=grant_workspace_id,
-                        target_path=filepath or workspace,
-                    )
-                    if not persisted:
-                        option_id = "once"
-                        logger.info("approval persistence unavailable; using Once")
-                    else:
-                        logger.info("stored canonical %s grant: (%s, %s)", option_id, title, pattern)
+                return selected()
+            if option_id != "once":
+                if option_id not in approvals.exact_approval_choices(**identity):
+                    return selected()
+                if control and desktop.approval_scope(desktop_tool, control_call) != scope:
+                    return selected()
+                if not reusable or latest_decision.action != "scoped" or option_id not in lifetimes:
+                    return selected()
+                if absolute:
+                    persisted = approvals.record_operation_approval(
+                        owner=owner, permission_type=title, target_path=absolute, pattern=absolute,
+                        resource=scope["digest"], lifetime=option_id, session_id=odysseus_session,
+                        workspace_id=authority_workspace_id if option_id == "workspace" else "")
                 else:
-                    # There is no stable scope to persist against; preserve
-                    # the safe Once semantics instead of minting an account-
-                    # wide approval under a misleading label.
-                    option_id = "once"
-
-            # Keep the managed engine from caching a second approval ledger.
-            # Reusable consent is resolved afresh by this bridge on each ask.
-            return self._approve("once" if option_id in {"chat", "workspace", "always"} else option_id)
+                    persisted = approvals.record_exact_approval(**identity, **scope, lifetime=option_id)
+                if not persisted:
+                    logger.warning("ACP approval could not be saved, rejecting the operation")
+                    return selected()
+            result = approve_once("human" if option_id == "once" else "remembered")
+            settled = option_id
+            return result
         finally:
+            if not req.settled.done():
+                req.settled.set_result(settled)
             self.pending_requests.pop(request_id, None)
 
     def resolve(self, request_id: str, option_id: str) -> bool:
@@ -13308,7 +13412,7 @@ class PermissionHandler:
             return 0
         rejected = 0
         for req in list(self.pending_requests.values()):
-            if req._future.done():
+            if req.cancelled:
                 continue
             if not all_pending and session_id and req.odysseus_session_id != session_id:
                 continue
@@ -13326,6 +13430,7 @@ class PermissionHandler:
                 and req.authority_workspace_id != authority_workspace_id
             ):
                 continue
+            req.cancelled = True
             req.resolve("reject")
             rejected += 1
         return rejected

@@ -522,6 +522,12 @@ def binder_owner(request: Request) -> tuple[str, str]:
     return username, account
 
 
+def _review_role(manager, user: str) -> str:
+    if user and getattr(manager, "login_theme_owner", lambda: None)() == user:
+        return "owner"
+    return "admin" if user and manager.is_admin(user) else "member"
+
+
 def _saved_permission_review(request: Request, user: str, prefs: dict) -> dict:
     from src.permission_mode import review_preference
 
@@ -529,10 +535,28 @@ def _saved_permission_review(request: Request, user: str, prefs: dict) -> dict:
     version = manager.users.get(user, {}).get("review_preference_version")
     try:
         return review_preference(
-            prefs, fresh_eligible=manager.is_admin(user) and type(version) is int and version == 1,
+            prefs, fresh_eligible=_review_role(manager, user) != "member" and type(version) is int and version == 1,
         )
     except ValueError as error:
         raise HTTPException(422, "Saved review preferences are unreadable") from error
+
+
+def _review_state(request: Request, user: str, account: str, prefs: dict) -> dict:
+    from src.permission_mode import legacy_mode
+
+    manager = request.app.state.auth_manager
+    value = _saved_permission_review(request, user, prefs)
+    if _PERMISSION_REVIEW_KEY in prefs:
+        origin = "saved"
+    elif "permission_mode" in prefs:
+        origin = "mode"
+    else:
+        origin = "inherited" if value["profile"] == "routine" else "legacy"
+    return {
+        "key": _PERMISSION_REVIEW_KEY, "account_id": account, "value": value, "origin": origin,
+        "legacy_mode": legacy_mode(prefs), "role": _review_role(manager, user),
+        "agent_enabled": getattr(manager, "get_privileges", lambda _: {})(user).get("can_use_agent") is True,
+    }
 
 
 def setup_prefs_routes():
@@ -883,7 +907,7 @@ def setup_prefs_routes():
         def preview(value: dict) -> dict:
             decision = shell_execution_review(user, classification, preferences=(value, mode))
             matched = []
-            if decision.code in {"override-ask", "override-deny", "override-allow"}:
+            if decision.code in {"override-ask", "override-deny", "override-allow", "override-scoped"}:
                 action = decision.code.removeprefix("override-")
                 matched = [REVIEW_CATEGORIES[key] for key in categories if value["overrides"].get(key) == action]
             return {"profile": value["profile"], "action": decision.action, "rule": decision.code,
@@ -924,14 +948,14 @@ def setup_prefs_routes():
             user, account = binder_owner(request)
             return {"key":key, "value":_load_for_user(user).get(key) is True, "account_id":account}
         if key == _PERMISSION_REVIEW_KEY:
-            from src.permission_mode import REVIEW_CATEGORIES, REVIEW_RECIPES, ROUTINE_CATEGORIES, legacy_mode
+            from src.permission_mode import ALLOW_CATEGORIES, REVIEW_CATEGORIES, REVIEW_RECIPES, SCOPED_CATEGORIES
 
             user, account = binder_owner(request)
             prefs = _load_for_user(user)
-            value = _saved_permission_review(request, user, prefs)
             return {
-                "key": key, "value": value, "account_id": account, "legacy_mode": legacy_mode(prefs),
-                "categories": REVIEW_CATEGORIES, "allow_categories": sorted(ROUTINE_CATEGORIES),
+                **_review_state(request, user, account, prefs),
+                "categories": REVIEW_CATEGORIES, "allow_categories": sorted(ALLOW_CATEGORIES),
+                "scoped_categories": sorted(SCOPED_CATEGORIES),
                 "recipes": REVIEW_RECIPES,
             }
         if key == "vibe_check_enabled":
@@ -963,7 +987,7 @@ def setup_prefs_routes():
             manager = getattr(request.app.state, "auth_manager", None)
             record = getattr(manager, "users", {}).get(user, {})
             version = record.get("review_preference_version")
-            fresh = record.get("is_admin") is True and type(version) is int and version == 1
+            fresh = type(version) is int and version == 1 and _review_role(manager, user) != "member"
             try:
                 profile = review_preference(prefs, fresh_eligible=fresh)["profile"]
             except ValueError:
@@ -984,21 +1008,30 @@ def setup_prefs_routes():
             from src.permission_mode import validate_review_preference
 
             user, account = binder_owner(request)
-            if set(body) != {"value", "expected_account_id"}:
+            if not {"value", "expected_account_id"} <= body.keys() <= {"value", "expected_account_id", "expected_review"}:
                 raise HTTPException(422, "Invalid permission review update")
             if body["expected_account_id"] != account:
                 raise HTTPException(409, "Authenticated account changed")
             try:
-                value = validate_review_preference(body["value"])
+                # Undo must restore inheritance when the prior profile had no saved override.
+                reset = body["value"] is None and isinstance(body.get("expected_review"), dict)
+                value = None if reset else validate_review_preference(body["value"])
             except ValueError as error:
                 raise HTTPException(422, str(error))
             with PREFERENCE_LOCK:
                 if binder_owner(request) != (user, account) or request.app.state.auth_manager.is_account_lifecycle_fenced(user):
                     raise HTTPException(409, "Authenticated account changed")
                 current = _load_for_user(user)
-                current[key] = value
+                if "expected_review" in body:
+                    previous = _review_state(request, user, account, current)
+                    if body["expected_review"] != {k: previous[k] for k in ("value", "origin", "legacy_mode")}:
+                        raise HTTPException(409, "Review settings changed. Reopen Permissions before saving.")
+                if reset:
+                    current.pop(key, None)
+                else:
+                    current[key] = value
                 _save_for_user_unlocked(user, current)
-            return {"key": key, "value": value, "account_id": account}
+            return _review_state(request, user, account, current)
         if key in {"theme", "custom-themes", _LOGIN_THEME_KEY}:
             user, account = binder_owner(request)
             allowed_fields = {"value", "expected_account_id"}

@@ -20,6 +20,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Sequence
 
+from src.openclank.live_approval import LiveApproval, pending_card
+
 
 class ShellContainmentError(RuntimeError):
     pass
@@ -308,6 +310,7 @@ class _PendingShellApproval:
     account_id: str = ""
     options: tuple[str, ...] = ("once", "chat", "workspace", "always", "reject")
     claimed: list[bool] = field(default_factory=lambda: [False], compare=False, repr=False)
+    live: LiveApproval = field(default_factory=LiveApproval, compare=False, repr=False)
 
 
 _PENDING_SHELL_APPROVALS: dict[str, _PendingShellApproval] = {}
@@ -737,7 +740,7 @@ def _literal_inspection(words: Sequence[str]) -> bool:
     from src.permission_mode import sensitive_file_path
 
     return all(
-        path.startswith("/") and _LOOKUP_NAME.fullmatch(path) and not sensitive_file_path(path)
+        path == "." or (path.startswith("/") and _LOOKUP_NAME.fullmatch(path) and not sensitive_file_path(path))
         for path in arguments
     )
 
@@ -934,6 +937,12 @@ def classify_shell_command(command: str, *, shell: str | None = None) -> ShellCl
     source = normalize_shell_command(command)
     shell_name = ntpath.basename(shell or ("cmd.exe" if _IS_WINDOWS else "bash"))
     effects: list[ShellEffect] = []
+    # Never use POSIX quote removal to prove a PowerShell command safe.
+    # Accept only complete literal inventory commands in this dialect.
+    if (shell_name.lower() in {"powershell", "powershell.exe", "pwsh", "pwsh.exe"}
+            and re.fullmatch(r"(?:Get-Volume|Get-PSDrive(?: +(?:-PSProvider +)?FileSystem)?"
+                             r"|Get-Command +[a-z0-9_][a-z0-9_.-]*)", source, re.I | re.ASCII)):
+        return ShellClassification((ShellEffect(1, None, "literal-shell-inspection", source.split()[0], "matched"),))
     if _active_dynamic_shell(source):
         effects.append(ShellEffect(None, "dynamic-shell", "shell-substitution", None, "uncertain"))
     try:
@@ -946,6 +955,14 @@ def classify_shell_command(command: str, *, shell: str | None = None) -> ShellCl
                 else ()
             )
             actions = _classify_simple_command(words, command_lookup=bool(names))
+            # A foreground OS dialog does not supersede a deny on the inner operation.
+            if ("privilege" in actions and executable in ("sudo", "/usr/bin/sudo", "pkexec", "/usr/bin/pkexec")):
+                inner = words[index + 1:]
+                if inner[:1] == ["--"]:
+                    inner = inner[1:]
+                if inner and not inner[0].startswith("-"):
+                    actions.update(_classify_simple_command(inner, command_lookup=False))
+                    words, index, executable = inner, 0, ntpath.basename(inner[0])
             if executable == "git" and len(words) > index + 1:
                 verb = words[index + 1]
                 if verb == "push":
@@ -1011,6 +1028,7 @@ def shell_execution_review(
     owner: str,
     classification: ShellClassification,
     *,
+    once_only: bool = False,
     fail_on_interaction: bool = False,
     preferences: tuple[dict, str] | None = None,
 ):
@@ -1020,7 +1038,7 @@ def shell_execution_review(
     return evaluate_review(owner, shell_review_categories(classification), legacy_prompt=bool(actions),
         forced_review="privilege" in actions,
         fail_on_interaction=fail_on_interaction,
-        reusable_scope=(not bool({"network", "privilege", "credential"} & actions)
+        reusable_scope=(not once_only and not bool({"network", "privilege", "credential"} & actions)
                         and all(effect.certainty == "matched" for effect in classification.effects)),
         preferences=preferences)
 
@@ -1446,7 +1464,7 @@ async def _require_shell_approval_grant(
     )
     def review():
         return shell_execution_review(
-            owner, classification,
+            owner, classification, once_only=bool(ctx.get("approval_once_only")),
             fail_on_interaction=ctx.get("interaction_policy") == "fail_on_interaction",
         )
     decision = review()
@@ -1457,7 +1475,7 @@ async def _require_shell_approval_grant(
 
     if not session_id or not workspace:
         raise ShellApprovalError(
-            "destructive shell commands require a trusted session and workspace"
+            "shell approval requires a trusted session and workspace"
         )
     active_cwd = os.path.realpath(cwd)
     try:
@@ -1466,7 +1484,7 @@ async def _require_shell_approval_grant(
         cwd_is_scoped = False
     if not cwd_is_scoped:
         raise ShellApprovalError(
-            "destructive shell approval cwd is outside the trusted workspace"
+            "shell approval cwd is outside the trusted workspace"
         )
 
     def audit(event: str) -> None:
@@ -1523,34 +1541,32 @@ async def _require_shell_approval_grant(
     )
     with _PENDING_SHELL_APPROVALS_LOCK:
         _PENDING_SHELL_APPROVALS[request_id] = pending
-    payload = {
-        "type": "permission_request",
-        "data": {
-            "request_id": request_id,
-            "session_id": session_id,
-            "permission_type": f"bash {'destructive command' if actions else 'command'} · exact {binding[:12]}",
-            "detail": {
-                "command": redact_text(normalize_shell_command(command)),
-                "workdir": active_cwd,
-                "environment_class": SHELL_ENVIRONMENT_CLASS,
-                "containment": containment,
-                "network": network_policy(network),
-                "destructive_actions": actions,
-                "target_facts": target_facts,
-                "review_reason": decision.reason,
-                "review_code": decision.code,
-                "binding": binding,
-                "effects": [
-                    {"stage": effect.stage, "action": effect.action, "reason": effect.reason,
-                     "target": redact_text(effect.target) if effect.target else None,
-                     "certainty": effect.certainty}
-                    for effect in classification.effects
-                ],
-            },
-            "options": list(pending.options),
-            "always_pattern": "*",
+    payload = pending.live.publish({
+        "request_id": request_id,
+        "session_id": session_id,
+        "permission_type": f"shell command · exact {binding[:12]}",
+        "detail": {
+            "command": redact_text(normalize_shell_command(command)),
+            "workdir": active_cwd,
+            "environment_class": SHELL_ENVIRONMENT_CLASS,
+            "containment": containment,
+            "network": network_policy(network),
+            "destructive_actions": actions,
+            "target_facts": target_facts,
+            "review_reason": decision.reason,
+            "review_code": decision.code,
+            "review_categories": list(shell_review_categories(classification)),
+            "binding": binding,
+            "effects": [
+                {"stage": effect.stage, "action": effect.action, "reason": effect.reason,
+                 "target": redact_text(effect.target) if effect.target else None,
+                 "certainty": effect.certainty}
+                for effect in classification.effects
+            ],
         },
-    }
+        "options": list(pending.options),
+        "always_pattern": "*",
+    }, "Only this command in this working directory")
     try:
         audit("approval_requested")
         await progress_cb(payload)
@@ -1561,7 +1577,7 @@ async def _require_shell_approval_grant(
         if option_id not in payload["data"]["options"]:
             raise ShellApprovalError("invalid shell approval option")
         if latest.action == "ask" and option_id in {"chat", "workspace", "always"}:
-            option_id = "once"
+            raise ShellApprovalError("Review policy changed before approval could be saved")
         current = ctx.get("approval_current")
         if current is not None:
             if not callable(current) or not await current():
@@ -1600,9 +1616,10 @@ async def _require_shell_approval_grant(
                         target_path=workspace,
                     )
                     if not persisted:
-                        option_id = "once"
+                        raise ValueError("Grant was not saved")
+                    pending.live.settled.set_result(option_id)
                 else:
-                    option_id = "once"
+                    raise ValueError("Missing approval scope")
             except Exception as exc:
                 raise ShellApprovalError(
                     "could not persist the bound shell approval"
@@ -1613,6 +1630,7 @@ async def _require_shell_approval_grant(
         audit("approval_granted")
         return binding
     finally:
+        pending.live.close()
         with _PENDING_SHELL_APPROVALS_LOCK:
             _PENDING_SHELL_APPROVALS.pop(request_id, None)
 
@@ -1644,14 +1662,15 @@ async def require_shell_stdin_approval(*, ctx: Mapping[str, object], binding: st
         options=('once','reject'))
     with _PENDING_SHELL_APPROVALS_LOCK: _PENDING_SHELL_APPROVALS[request_id]=pending
     try:
-        await callback({'type':'permission_request','data':{'request_id':request_id,'session_id':session_id,
+        await callback(pending.live.publish({'request_id':request_id,'session_id':session_id,
             'permission_type':f'shell input · exact {binding[:12]}','detail':{'input_sha256_binding':binding,'length':length,
             'review_reason':decision.reason,
             'review_code':decision.code,
-            'notice':'Non-secret text is sent to the existing shell input.'},'options':['once','reject']}})
+            'notice':'Non-secret text is sent to the existing shell input.'},'options':['once','reject']}, ''))
         choice=await future
         if choice!='once' or not await current() or review().action == "deny": raise ShellApprovalError('shell input approval unavailable')
     finally:
+        pending.live.close()
         with _PENDING_SHELL_APPROVALS_LOCK: _PENDING_SHELL_APPROVALS.pop(request_id,None)
 
 
@@ -1692,6 +1711,11 @@ def current_shell_approval(request_id: str, *, owner: str, session_id: str, acco
         return pending
 
 
+def pending_shell_card(*, owner: str, session_id: str, account_id: str):
+    return pending_card(_PENDING_SHELL_APPROVALS, _PENDING_SHELL_APPROVALS_LOCK,
+                        owner=owner, session_id=session_id, account_id=account_id)
+
+
 def resolve_shell_approval(
     request_id: str,
     option_id: str,
@@ -1700,6 +1724,7 @@ def resolve_shell_approval(
     session_id: str,
     account_id: str = "",
     expected_pending=None,
+    settlements=None,
 ) -> bool:
     """Resolve only an exact pending owner/session request."""
     if option_id not in {"once", "chat", "workspace", "always", "reject"}:
@@ -1719,6 +1744,8 @@ def resolve_shell_approval(
             return False
         future = pending.future
         pending.claimed[0] = True
+        if settlements is not None:
+            settlements.append(pending.live.settled)
 
     def finish() -> None:
         if not future.done():

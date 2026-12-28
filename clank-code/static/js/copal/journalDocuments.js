@@ -9,7 +9,7 @@ export function createJournalDocuments({ loadPage, render, isCurrent }) {
       return record;
     }
 
-    const page = { key, binder, docs:[], loading:false, error:null, cursor:null, snapshot:null, updates:new Map(), stale:false, more };
+    const page = { key, binder, docs:[], loading:false, error:null, cursor:null, snapshot:null, seenCursors:new Set(), updates:new Map(), stale:false, more };
     record = page;
     const current = () => record === page && isCurrent(page.binder);
 
@@ -19,19 +19,26 @@ export function createJournalDocuments({ loadPage, render, isCurrent }) {
       page.error = null;
       try {
         // A locally saved head invalidates server pagination. Rebuild the
-        // loaded prefix on the next explicit More, never on the save itself.
+        // loaded prefix on the next continuation, never on the save itself.
         const previousCount = page.stale ? page.docs.length : 0;
-        if (page.stale) { page.cursor = null; page.snapshot = null; page.stale = false; }
+        if (page.stale) { page.cursor = null; page.snapshot = null; page.seenCursors.clear(); page.stale = false; }
         do {
           const response = await loadPage(page.binder, { cursor:page.cursor, snapshot:page.snapshot, hidden, sort });
           if (!current()) return;
           if (response?.projection !== 'metadata' || !Array.isArray(response.docs) || !response.snapshot) {
             throw new Error('Journal page metadata is unavailable.');
           }
-          page.docs = page.cursor ? [...page.docs, ...response.docs] : response.docs;
-          page.cursor = response.next_cursor || null;
+          const next = response.next_cursor || null;
+          if (next && (next === page.cursor || page.seenCursors.has(next))) {
+            throw new Error('Journal pagination did not advance. Retry to refresh the list.');
+          }
+          if (page.cursor && response.snapshot !== page.snapshot) throw new Error('Journal listing changed. Retry to refresh the list.');
+          const rows = page.cursor ? [...page.docs, ...response.docs] : response.docs;
+          page.docs = [...new Map(rows.map(row => [row.id, row])).values()];
+          if (page.cursor) page.seenCursors.add(page.cursor);
+          page.cursor = next;
           page.snapshot = response.snapshot;
-          if (!response.docs.length) break;
+          if (!response.docs.length && page.cursor) throw new Error('Journal pagination returned an empty continuation. Retry to refresh the list.');
         } while (page.cursor && page.docs.length <= previousCount && page.docs.length);
         for (const row of page.docs) {
           const update = page.updates.get(row.id);
@@ -41,9 +48,10 @@ export function createJournalDocuments({ loadPage, render, isCurrent }) {
         page.updates.clear();
       } catch (error) {
         if (!current()) return;
-        if (error?.status === 409) {
+        if (error?.status === 409 || /pagination|listing changed/.test(error?.message || '')) {
           page.cursor = null;
           page.snapshot = null;
+          page.seenCursors.clear();
         }
         page.error = error;
       } finally {

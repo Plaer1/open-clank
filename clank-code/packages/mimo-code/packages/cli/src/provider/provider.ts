@@ -2591,6 +2591,8 @@ const layer: Layer.Layer<
           if (disabled.has(providerID)) continue
           const data = database[providerID]
           if (!data) {
+            // Optional headers apply only when this catalogue includes DevPass.
+            if (providerID === "llmgateway-devpass") continue
             log.error("Provider does not exist in model list " + providerID)
             continue
           }

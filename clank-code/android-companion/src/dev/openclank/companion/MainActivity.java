@@ -134,8 +134,9 @@ public final class MainActivity extends Activity {
         if (message.isEmpty() && client.binding().isEmpty()) { status.setText("Companion"); status.setTypeface(brand.bold); }
         status.setGravity(Gravity.CENTER);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        action("Assistant and device tools",Brand.LIME,() -> startActivity(new Intent(this, PhoneTools.class)));
         action("Linux and phone tools",BLUE,() -> LinuxTools.show(this));
-        action("My alarms",brand.panel,this::alarms);
+        action("My alarms",brand.panel,() -> AlarmEditor.open(this));
         if (client.binding().isEmpty()) {
             text("Pair this phone",24,PAPER);
             text("On your computer, sign in and open Settings → Devices → Pair a device.",16,PAPER);
@@ -230,57 +231,10 @@ public final class MainActivity extends Activity {
             .setNegativeButton("Cancel",null).show());
     }
 
-    private void showAlarmDialog(AlertDialog dialog, boolean privateLabels) {
-        if (privateLabels) dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        dialog.show();
-    }
-
-    private void alarms() {
-        if (!PhoneAlarms.ready(this)) { PhoneAlarms.request(this); return; }
-        try {
-            org.json.JSONArray rows = PhoneAlarms.perform(this,"alarms.list",new JSONObject()).getJSONArray("alarms");
-            String[] entries = new String[rows.length()+1];
-            entries[0] = "Add a one-time alarm";
-            for (int i=0; i<rows.length(); i++) {
-                JSONObject row = rows.getJSONObject(i);
-                entries[i+1] = row.getString("time") + " · " + row.getString("label")
-                    + (row.getBoolean("enabled") ? "" : " · Off");
-            }
-            showAlarmDialog(new AlertDialog.Builder(this).setTitle("Companion alarms").setItems(entries,(d,i) -> {
-                if (i==0) {
-                    java.time.LocalTime now = java.time.LocalTime.now().plusMinutes(25);
-                    new TimePickerDialog(this,(v,h,m) -> {
-                        try {
-                            changeAlarm("create",new JSONObject().put("label","Reminder").put("days",new org.json.JSONArray())
-                                .put("time",String.format(Locale.ROOT,"%02d:%02d",h,m)));
-                        } catch (org.json.JSONException ignored) { status.setText("Invalid time"); }
-                    }, now.getHour(),now.getMinute(),true).show();
-                } else {
-                    JSONObject row = rows.optJSONObject(i-1);
-                    boolean on = row.optBoolean("enabled");
-                    showAlarmDialog(new AlertDialog.Builder(this).setTitle(entries[i])
-                        .setPositiveButton(on?"Disable":"Enable",(dlg,k) -> changeAlarm(on?"disable":"enable",row))
-                        .setNeutralButton("Delete",(dlg,k) -> changeAlarm("delete",row))
-                        .setNegativeButton("Cancel",null).create(),true);
-                }
-            }).create(),rows.length()>0);
-        } catch (Exception failure) { status.setText("Check Companion alarm access and try again."); }
-    }
-
-    private void changeAlarm(String operation, JSONObject params) {
-        try {
-            PhoneAlarms.perform(this,"alarms."+operation,params);
-            alarms();
-        } catch (Exception error) { status.setText("Alarm changed or permission lost. Reopen My alarms."); }
-    }
-
     private boolean notifications() {
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
-                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},705);
-            return false;
-        }
-        return true;
+        if (getSystemService(NotificationManager.class).areNotificationsEnabled()) return true;
+        PhoneAlarms.openNotifications(this);
+        return false;
     }
 
     private void openBuddySettings(Intent intent, int step) {

@@ -31,10 +31,15 @@ import java.util.concurrent.TimeUnit;
 final class LinuxTools {
     private static final String TERMINAL = "com.android.virtualization.terminal";
     private static final String TOYBOX = "/system/bin/toybox";
-    private static final String[] CHECKS = {"Disk space", "Memory", "Uptime", "Kernel", "Identity"};
-    private static final String[] COMMANDS = {"df -h /data", "free -m", "uptime", "uname -r", "id"};
+    private static final String[] CHECKS = {"Disk space", "Memory", "Uptime", "Kernel", "Identity", "CPU count", "Page size", "Storage inodes"};
+    private static final String[] COMMANDS = {"df -h /data", "free -m", "uptime", "uname -r", "id", "nproc", "getconf PAGESIZE", "df -i /data"};
 
     private final Activity activity;
+    private final Brand brand;
+    private static final String[] ROOT_REPORTS = {
+        "/system/bin/dumpsys battery", "/system/bin/dumpsys thermalservice",
+        "/data/adb/magisk/busybox --list", "/data/adb/magisk/busybox df -h /data"
+    };
     private final LinearLayout body;
     private final TextView result;
     private final String busybox = executable("busybox");
@@ -72,11 +77,13 @@ final class LinuxTools {
 
     private LinuxTools(Activity activity) {
         this.activity = activity;
+        brand = new Brand(activity, PhoneConnection.get(activity).client.appearance());
         body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
         int padding = Math.round(20 * activity.getResources().getDisplayMetrics().density);
         body.setPadding(padding, 0, padding, padding);
         result = new TextView(activity);
+        result.setTextColor(brand.fg);
         result.setTypeface(Typeface.MONOSPACE);
         result.setTextIsSelectable(true);
     }
@@ -109,44 +116,33 @@ final class LinuxTools {
             text("On supported phones, enable Developer options by tapping Build number seven times in About phone. In Developer options, enable Linux development environment, then reopen this panel. If missing, check for a system update or use Termux separately.", 15);
             button("Developer options", v -> start(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)));
         } else {
-            button("Open Android Terminal", v -> start(launch));
-            button("Prepare a Linux session", v -> {
-                String command = "if command -v tmux >/dev/null; then tmux new-session -A -s clank; else echo 'Install tmux with sudo apt install tmux'; fi";
-                new AlertDialog.Builder(activity).setTitle("Resume a clank terminal")
-                    .setMessage("Paste this in Debian to create or resume a persistent session. It lasts while the VM runs.\n\n" + command)
-                    .setPositiveButton("Copy and open", (dlg,n) -> {
-                        activity.getSystemService(android.content.ClipboardManager.class)
-                            .setPrimaryClip(android.content.ClipData.newPlainText("Linux session", command));
-                        start(launch);
-                    }).setNegativeButton("Cancel", null).show();
-            });
+            terminalActions("Android Terminal", launch, "sudo apt install tmux");
         }
+        Intent termux = activity.getPackageManager().getLaunchIntentForPackage("com.termux");
+        if (termux != null) terminalActions("Termux", termux, "pkg install tmux");
         text("Android phone", 19);
-        text((busybox == null ? "No accessible BusyBox. Using Android Toybox." :
+        text((busybox == null ? "Regular checks use Android Toybox."
+                + (su == null ? "" : " For Magisk BusyBox, choose Root reports.") :
                 "BusyBox found at " + busybox + ". Unavailable applets fall back to Toybox for regular checks.")
                 + " Results from this panel stay on the phone. A separate permission controls paired reports.", 15);
-        Spinner choice = new Spinner(activity);
-        choice.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_spinner_dropdown_item, CHECKS));
+        boolean light = android.graphics.Color.luminance(brand.panel) > .3f;
+        Spinner choice = new Spinner(new android.view.ContextThemeWrapper(activity,
+            light ? android.R.style.Theme_Material_Light : android.R.style.Theme_Material));
+        choice.setAdapter(new ArrayAdapter<>(choice.getContext(), android.R.layout.simple_spinner_dropdown_item, CHECKS));
         body.addView(choice);
         button("Run as app", v -> run(choice.getSelectedItemPosition(), false));
         if (su != null) {
-            button("Review root check", v -> {
-                int index = choice.getSelectedItemPosition();
-                if (running || index < 0) return;
-                confirm = new AlertDialog.Builder(activity)
-                        .setTitle("Run one check as root?")
-                        .setMessage("This requests superuser access on the Android phone. Choose a one-time grant in your root manager.\n\n"
-                                + su + " -c '" + command(index) + "'")
-                        .setPositiveButton("Run once", (d, which) -> run(index, true))
-                        .setNegativeButton("Cancel", null).create();
-                confirm.show();
-                confirm.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-            });
+            button("Review root check", v -> review(choice.getSelectedItemPosition()));
+            button("Root reports…", v -> new AlertDialog.Builder(activity)
+                .setTitle("Choose a local report")
+                .setItems(new String[]{"Battery", "Thermal sensors", "Magisk BusyBox tools", "Magisk BusyBox storage"},
+                    (d, n) -> review(COMMANDS.length + n)).show());
         } else {
             text("No accessible su. Regular checks work without root.", 14);
         }
         body.addView(result);
         ScrollView scroll = new ScrollView(activity);
+        scroll.setBackgroundColor(brand.panel);
         scroll.addView(body);
         panel = new AlertDialog.Builder(activity).setTitle("Linux tools").setView(scroll)
                 .setNegativeButton("Close", null).create();
@@ -171,6 +167,38 @@ final class LinuxTools {
         activity.registerActivityLifecycleCallbacks(lifecycle);
     }
 
+    private void terminalActions(String name, Intent launch, String install) {
+        button("Open " + name, v -> start(launch));
+        button(name + " commands…", v -> {
+            String[] commands = {
+                "if command -v tmux >/dev/null; then tmux new-session -A -s clank; else echo 'Install tmux with " + install + "'; fi",
+                "tmux list-sessions", "uname -a && df -h . && free -m && uptime",
+                "command -v tmux busybox python3 git ssh"
+            };
+            new AlertDialog.Builder(activity).setTitle(name)
+                .setItems(new String[]{"Start or resume clank", "List sessions", "System report", "Find tools"},
+                    (dialog, n) -> new AlertDialog.Builder(activity).setTitle("Paste in " + name)
+                        .setMessage("Review the command. Paste it yourself to run it. Sessions last while the environment runs.\n\n" + commands[n])
+                        .setPositiveButton("Copy and open", (d, which) -> {
+                            activity.getSystemService(android.content.ClipboardManager.class)
+                                .setPrimaryClip(android.content.ClipData.newPlainText(name, commands[n]));
+                            start(launch);
+                        }).setNegativeButton("Cancel", null).show()).show();
+        });
+    }
+
+    private void review(int index) {
+        if (running || index < 0 || job.closed || su == null) return;
+        confirm = new AlertDialog.Builder(activity)
+            .setTitle("Run one check as root?")
+            .setMessage("Choose a one-time grant in your root manager. Results stay on this phone.\n\n"
+                + su + " -c '" + command(index) + "'")
+            .setPositiveButton("Run once", (d, which) -> run(index, true))
+            .setNegativeButton("Cancel", null).create();
+        confirm.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        confirm.show();
+    }
+
     private void start(Intent intent) {
         try { activity.startActivity(intent); }
         catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
@@ -180,6 +208,8 @@ final class LinuxTools {
 
     private void text(String content, int size) {
         TextView label = new TextView(activity);
+        label.setTextColor(brand.fg);
+        if (size > 16) label.setTypeface(brand.bold);
         label.setTextSize(size);
         label.setText(content);
         label.setPadding(0, 16, 0, 12);
@@ -189,26 +219,31 @@ final class LinuxTools {
     private void button(String label, View.OnClickListener action) {
         Button button = new Button(activity);
         button.setText(label);
+        brand.button(button, Brand.SKY);
         button.setOnClickListener(action);
         body.addView(button);
     }
 
     private String command(int index) {
+        if (index >= COMMANDS.length) return ROOT_REPORTS[index - COMMANDS.length];
         return (busybox == null ? TOYBOX : busybox) + " " + COMMANDS[index];
     }
 
     private void run(int index, boolean root) {
         if (root) panel.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        if (index < 0 || index >= COMMANDS.length || running || job.closed || activity.isFinishing()) return;
+        if (index < 0 || index >= COMMANDS.length + (root && su != null ? ROOT_REPORTS.length : 0) || running || job.closed || activity.isFinishing()) return;
         running = true;
         result.setText(root ? "Waiting for your root manager…" : "Checking…");
         new Thread(() -> {
             String output;
             try {
-                output = (root ? "# " : "$ ") + command(index) + "\n"
-                        + job.execute(command(index), root ? su : null);
+                String cmd = command(index);
+                String report = job.execute(cmd, root ? su : null);
+                String heading = root && cmd.equals(ROOT_REPORTS[2])
+                        ? "Magisk BusyBox · " + report.trim().split("\\s+").length + " tools\n" : "";
+                output = heading + (root ? "# " : "$ ") + cmd + "\n" + report;
             } catch (IOException | SecurityException failure) {
-                output = root ? "Root check denied or unavailable." : "Check unavailable on this Android build.";
+                output = (root ? "Root check · " : "Phone check · ") + failure.getMessage();
                 if (!root && busybox != null && !job.closed) {
                     try {
                         String fallback = TOYBOX + " " + COMMANDS[index];
@@ -220,7 +255,10 @@ final class LinuxTools {
             String message = output;
             activity.runOnUiThread(() -> {
                 running = false;
-                if (!job.closed) result.setText(message);
+                if (!job.closed) {
+                    result.setText(message);
+                    result.post(() -> result.requestRectangleOnScreen(new android.graphics.Rect(0, 0, 1, 64)));
+                }
             });
         }, "phone-diagnostic").start();
     }
@@ -231,22 +269,46 @@ final class LinuxTools {
 
         private String execute(String command, String su) throws IOException {
             if (closed) throw new IOException();
-            String[] args = su != null ? new String[]{su, "-c", command} : command.split(" ");
+            String[] args = su != null ? new String[]{su, "-c", "echo OC_REPORT_STARTED; " + command} : command.split(" ");
             Process child = new ProcessBuilder(args).redirectErrorStream(true).start();
             process = child;
             try (InputStream stream = child.getInputStream()) {
                 child.getOutputStream().close();
-                if (closed || !child.waitFor(su != null ? 30 : 5, TimeUnit.SECONDS) || child.exitValue() != 0)
-                    throw new IOException();
-                byte[] bytes = new byte[8192];
-                int count = 0;
-                while (count < bytes.length && stream.available() > 0) {
-                    int n = stream.read(bytes, count, bytes.length - count);
-                    if (n <= 0) break;
-                    count += n;
+                // Drain concurrently so a full pipe cannot block exit. Keep only the first 8 KiB.
+                java.util.concurrent.FutureTask<String> read = new java.util.concurrent.FutureTask<>(() -> {
+                    byte[] bytes = new byte[8192];
+                    int count = 0;
+                    while (count < bytes.length) {
+                        int n = stream.read(bytes, count, bytes.length - count);
+                        if (n <= 0) break;
+                        count += n;
+                    }
+
+                    String output = new String(bytes, 0, count, StandardCharsets.UTF_8);
+                    if (count == bytes.length && stream.read() != -1) {
+                        while (stream.read(bytes) != -1) { /* drain */ }
+                        output += "\n[First 8 KiB shown]";
+                    }
+                    return output;
+                });
+                new Thread(read, "phone-report-reader").start();
+                if (closed) throw new IOException("Panel closed.");
+                if (!child.waitFor(su != null ? 30 : 5, TimeUnit.SECONDS))
+                    throw new IOException(su != null ? "Timed out waiting for the root manager or report." : "Report timed out.");
+                String output = read.get(2, TimeUnit.SECONDS);
+                boolean started = output.contains("OC_REPORT_STARTED\n");
+                if (su != null) output = output.replace("OC_REPORT_STARTED\n", "");
+                if (child.exitValue() != 0 || output.isBlank() || (su != null && !started)) {
+                    String stage = su != null && !started
+                        ? "Superuser did not start the check. Review Companion in your root manager."
+                        : "Report failed: " + command;
+                    if (output.isBlank()) output = "No diagnostic output.";
+                    throw new IOException(stage + " (exit " + child.exitValue() + ")\n"
+                        + output.substring(0, Math.min(400,output.length())));
                 }
-                if (count == 0) throw new IOException();
-                return new String(bytes, 0, count, StandardCharsets.UTF_8);
+                return output;
+            } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException failure) {
+                throw new IOException(failure);
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
                 throw new IOException(interrupted);

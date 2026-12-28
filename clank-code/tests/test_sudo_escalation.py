@@ -94,3 +94,57 @@ def test_approved_background_command_keeps_argv_and_discards_old_credential_env(
         assert "SUDO_ASKPASS" not in env
         assert "OPEN_CLANK_SUDO_SECRET" not in env
     assert Path(record["log_path"]).read_text(encoding="utf-8").strip() == "-n true|unset|unset"
+
+
+@pytest.mark.parametrize("cmd", ["sudo -S id", "sudo id; id", "sudo ./local", "sudo sudo id",
+                                 "sudo id | cat", "sudo id > result", "sudo id $(whoami)"])
+def test_dialog_refuses_shell_operators_and_untrusted_programs(cmd):
+    from src.openclank.os_authorization import dialog_argv
+    with pytest.raises(shell_policy.ShellApprovalError):
+        dialog_argv(cmd, "/tmp")
+
+
+def test_admin_review_keeps_file_and_remote_denies():
+    for command, denied in [("sudo rm test", "file_delete"), ("sudo git push", "git_remote")]:
+        decision = shell_policy.shell_execution_review(
+            "admin", shell_policy.classify_shell_command(command),
+            preferences=({"profile": "routine", "overrides": {denied: "deny"}}, "manual"))
+        assert decision.action == "deny"
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(not Path("/usr/bin/id").exists(), reason="needs a POSIX host")
+async def test_dialog_rechecks_approval_and_never_uses_jobs(tmp_path, monkeypatch):
+    from src.agent_tools.subprocess_tools import BashTool
+    from src.openclank import os_authorization
+    from unittest.mock import AsyncMock
+    monkeypatch.setattr("src.tool_execution.agent_cwd", lambda: str(tmp_path))
+    monkeypatch.setattr("src.constants.DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("OPEN_CLANK_SHELL_SANDBOX", "off")
+    monkeypatch.setattr("src.permission_mode._load_review", lambda _: ({"profile":"legacy","overrides":{}}, "yolo"))
+    proc = AsyncMock(returncode=0)
+    proc.stdout.read.side_effect = [b"0\n", b""]
+    proc.wait.return_value = 0
+    launch = AsyncMock(return_value=proc)
+    monkeypatch.setattr(os_authorization.asyncio, "create_subprocess_exec", launch)
+    prompts = []
+
+    async def progress(event):
+        card = event["data"]
+        prompts.append(card)
+        assert card["options"] == ["once", "reject"]
+        assert shell_policy.resolve_shell_approval(card["request_id"], "once", owner="alice", session_id="a")
+
+    ctx = dict(owner="alice", session_id="a", workspace=str(tmp_path), progress_cb=progress)
+    cmd = "sudo /usr/bin/id -u"
+    assert (await BashTool().execute(cmd, ctx))["exit_code"] == 126
+    assert not prompts
+    ctx["admin_current"] = AsyncMock(side_effect=[True,False,True,True])
+    assert (await BashTool().execute(cmd, ctx))["exit_code"] == 126
+    launch.assert_not_called()
+    assert (await BashTool().execute(cmd, ctx))["exit_code"] == 0
+    assert len(prompts) == 2
+    launch.assert_awaited_once()
+    assert launch.await_args.args[-2:] == ("/usr/bin/id", "-u")
+    assert launch.await_args.kwargs["stdin"] == asyncio.subprocess.DEVNULL
+    assert set(launch.await_args.kwargs["env"]) == {"PATH", "LANG"}

@@ -440,9 +440,11 @@ async def _note_capture_observation(result: Any, identity: Any) -> Any:
         return result
 
 
-async def _control_settings(identity: Any) -> dict | None:
+async def _control_settings(identity: Any, tool=None, arguments=None) -> dict | None:
     """The owner's desktop opt-ins as the Host sees them: {'control': bool, 'accessibility': bool}, or None when unavailable."""
-    result = await _broker_control('control_settings', identity, {})
+    from src.openclank.computer_control.protocol import args_digest
+    extra = {"toolName": tool, "argsSHA256": args_digest(arguments)} if tool else {}
+    result = await _broker_control('control_settings', identity, extra)
     if result is None or type(result.get('control')) is not bool or type(result.get('accessibility')) is not bool: return None
     return {'control': result['control'], 'accessibility': result['accessibility'], 'action_log': result.get('action_log') is True, 'multi_agent': result.get('multi_agent') is True}
 
@@ -720,13 +722,15 @@ async def call_tool(
             async def approve(digest: str) -> bool:
                 return await _consume_control_approval(payload, digest, name)
             # The owner's settings decide first, with a typed reason; None (broker unavailable) leaves the consume check to refuse.
-            allow = await _control_settings(payload)
+            allow = await _control_settings(payload, name, arguments)
             handle = _RemoteHandle(payload) if type(payload) is dict else None
             if name == "inspect_desktop":
                 from src.openclank.computer_control import a11y_client
                 result = await a11y_client.inspect_action(arguments, approve, allow, handle)
             else:
                 result = await control.control_action(arguments, approve, allow, handle)
+            from src.openclank.native_desktop_worker import with_guidance
+            result = with_guidance(result)
         return [TextContent(type="text", text=json.dumps(result))]
 
     from src.tool_execution import execute_tool_block
@@ -766,7 +770,13 @@ async def call_tool(
             if isinstance(requested, dict):
                 from src.agent_tools.code_tools import begin_source_outline_request
                 outline_holder, outline_token = begin_source_outline_request(requested)
-        frame_context_token=None
+        frame_context_token = capture_token = None
+        if name == "capture_desktop" and not in_process:
+            from src.desktop_capture import CAPTURE_APPROVAL
+            capture_identity = (getattr(server.request_context.meta, "model_extra", None) or {}).get("com.xiaomi.mimo/turn-lifecycle")
+            async def approve_capture(owner, digest):
+                return owner == _OWNER and await _consume_control_approval(capture_identity, digest, name)
+            capture_token = CAPTURE_APPROVAL.set(approve_capture)
         if name == "capture_desktop" and sys.platform.startswith("linux"):
             from src.desktop_capture import CONTROL_FRAME_CAPTURE
             if in_process:
@@ -789,6 +799,8 @@ async def call_tool(
                 root_operation_id=scope.root_operation_id,
             )
         finally:
+            if capture_token is not None:
+                CAPTURE_APPROVAL.reset(capture_token)
             if frame_context_token is not None:
                 CONTROL_FRAME_CAPTURE.reset(frame_context_token)
             if publish_token is not None:

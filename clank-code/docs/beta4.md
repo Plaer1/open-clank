@@ -30,3 +30,11 @@ Find the Beta 4.20 entry on [GitHub Releases](https://github.com/Plaer1/open-cla
 | Apple Silicon | `Open-Clank-Beta-4.20-macos-arm64-no-emoji-Setup.dmg` | `Open-Clank-Beta-4.20-macos-arm64-with-emoji-Setup.dmg` |
 
 [Setup](setup.md) · [Upgrading](upgrading.md) · [Backup and restore](backup-restore.md) · [Known limits](known-limits.md) · [Minimal on Linux](minimal.md)
+
+## Maintenance credits
+
+Thanks to [@quackadoodlegpt](https://github.com/quackadoodlegpt) for the Beta 4.20 bug reports, reproductions and fixes across search, contacts, calendar, chat, compaction and startup, including the work to make CSV imports and exports round-trip correctly.
+
+## Companion 0.21 (unreleased)
+
+Thanks to [@quackadoodlegpt](https://github.com/quackadoodlegpt) for the typed assistant and Android controls in [PR #18](https://github.com/Plaer1/open-clank/pull/18). The next Companion build adds shortcuts for Internet and system volume and lets you review special access after setup. See [Android Companion](android-companion.md).

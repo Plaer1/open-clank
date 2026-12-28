@@ -1,0 +1,5 @@
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sessionService="dev.openclank.companion.AssistSessions"
+    android:recognitionService="dev.openclank.companion.AssistantSpeech"
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="false"/>

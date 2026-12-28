@@ -3,6 +3,7 @@ import DESCRIPTION from "./task.txt"
 import z from "zod"
 import { Effect } from "effect"
 import { TaskRegistry } from "@/task/registry"
+import { ManagedProvider } from "@/acp/managed-provider"
 import { directChatO08Tools } from "@/openclank-runtime/turn-scope"
 import type { SessionID } from "../session/schema"
 
@@ -113,13 +114,15 @@ export const TaskTool = Tool.define<typeof parameters, Metadata, TaskRegistry.Se
       const op = input.operation
       const caller = ctx.actorID ?? ctx.agent
       const sessionID = (op.session_id || ctx.sessionID) as SessionID
-      if (directChatO08Tools(ctx.sessionID)) {
+      // A checklist in this Chat needs no approval. Mutating another
+      // actor's task still goes through the delegation policy on both routes.
+      if (directChatO08Tools(ctx.sessionID) || ManagedProvider.enabled()) {
         if (sessionID !== ctx.sessionID) throw new Error("Task session is outside this Chat")
         const target = op.action === "create" ? op.parent_id : "id" in op && op.action !== "get" ? op.id : undefined
         if (target) {
           const task = yield* reg.get({ session_id: sessionID, id: target })
           if (task && task.owner !== caller) {
-            yield* ctx.ask({ permission: id, patterns: [op.action], always: [], metadata: {} })
+            yield* ctx.ask({ permission: id, patterns: [op.action], always: [], metadata: { actor_id: task.owner, task_id: target, action: op.action } })
           }
         }
       }

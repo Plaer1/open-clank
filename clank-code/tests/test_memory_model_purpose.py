@@ -109,3 +109,20 @@ def test_explicit_memory_ai_default_overrides_utility(monkeypatch):
     selected = _configured_text_route(owner="alice", purpose="memory")
 
     assert selected.selected_model == "memory-model"
+
+
+def test_photo_preflight_preserves_typed_selection_failure(monkeypatch):
+    from src.openclank import modality_facade as facade
+
+    router = SimpleNamespace(route_preflight=lambda **_: {
+        "configured": True, "selected_model_route_id": "inherited-route",
+        "binding_revision": 1, "eligible_routes": [],
+    })
+    monkeypatch.setattr(facade, "get_operation_router", lambda: router)
+    for reason in ("operation_unsupported", "selection_incomplete", "route_unavailable"):
+        def selected(**_):
+            raise facade.ConfiguredRouteUnavailable("safe selection failure", reason=reason)
+        monkeypatch.setattr(facade, "_configured_text_route", selected)
+        result = facade.managed_route_preflight(owner="alice", purpose="memory", operation="vision.describe")
+        assert result["configured"] is False
+        assert result["unconfigured_reason"] == reason

@@ -5134,10 +5134,20 @@ def setup_memory_routes(
             if isinstance(detail, dict):
                 detail = dict(detail)
                 detail["code"] = "MEMORY_PHOTO_ROUTE_UNCONFIGURED"
-                detail["message"] = (
-                    "Photo Memory import needs the selected Memory model to support image input. "
-                    "Choose an image-aware Memory model and retry."
-                )
+                reason = route.get("unconfigured_reason", "route_unavailable")
+                detail["reason"] = reason
+                if reason == "operation_unsupported":
+                    detail["message"] = (
+                        "The selected Memory model route does not advertise photo description support. "
+                        "Choose a Memory model with photo support, or refresh its provider models if "
+                        "this model accepts images."
+                    )
+                else:
+                    detail["message"] = (
+                        "Photo Memory import has no available selected model route. "
+                        "Check Memory or Utility under AI Defaults and the provider connection, "
+                        "then retry."
+                    )
             raise HTTPException(status_code=409, detail=detail)
         from src.openclank.modality_facade import describe_memory_photo
 

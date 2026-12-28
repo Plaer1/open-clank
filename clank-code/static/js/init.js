@@ -478,30 +478,6 @@ mountDesktopWidgets();
       }
     });
   }
-
-  // Fade welcome screen when mobile keyboard opens (input focus/blur)
-  if ('ontouchstart' in window) {
-    document.addEventListener('DOMContentLoaded', function() {
-      var _msgInput = document.getElementById('message');
-      if (!_msgInput) return;
-      _msgInput.addEventListener('focus', function() {
-        var welcome = document.getElementById('welcome-screen');
-        if (welcome && !welcome.classList.contains('hidden')) {
-          welcome.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
-          welcome.style.opacity = '0';
-          welcome.style.transform = 'translate(-50%, -50%) scale(0.92)';
-        }
-      });
-      _msgInput.addEventListener('blur', function() {
-        var welcome = document.getElementById('welcome-screen');
-        if (welcome && !welcome.classList.contains('hidden')) {
-          welcome.style.transition = 'opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)';
-          welcome.style.opacity = '';
-          welcome.style.transform = '';
-        }
-      });
-    });
-  }
 }
 
 /* ── Release welcome-screen entrance animations once the page is settled ──

@@ -29,6 +29,7 @@ def test_reported_mount_inventory_keeps_only_lookup_evidence():
         "grep --fixed-strings 'folder name' | head -n 5",
         "grep -E '^/media(/disk|/usb)' | head --lines=3",
         "df --human-readable /run/media /mnt",
+        "df -h . | head -1; command -v sh",
     ],
 )
 def test_literal_inventory_variations_are_shell_inspection(command):
@@ -44,6 +45,8 @@ def test_literal_inventory_variations_are_shell_inspection(command):
         "grep -E '^secret' .env",
         "head -n 10 .env",
         "df -h /home/.ssh",
+        "df -h ..",
+        "df -h . ./.ssh",
         "df -h \"$TARGET\"",
     ],
 )
@@ -171,3 +174,14 @@ async def test_inventory_and_mixed_effects_through_profile_gate(
         assert request["detail"]["binding"] == binding
         if profile == "strict" or suffix != "; rm ./fixture":
             assert request["options"] == ["once", "reject"]
+
+
+@pytest.mark.parametrize("shell", ["powershell.exe", "pwsh", r"C:\Program Files\PowerShell\7\pwsh.exe"])
+def test_powershell_inventory_requires_a_complete_known_statement(shell):
+    def categories(command):
+        return shell_policy.shell_review_categories(shell_policy.classify_shell_command(command, shell=shell))
+
+    for cmd in ["Get-PSDrive -PSProvider FileSystem", "Get-Volume", "Get-Command rsync"]:
+        assert categories(cmd) == ("shell_inspect",)
+    for suffix in ["; Remove-Item foo", " > destination", " $(Get-Content .env)", " | Invoke-WebRequest"]:
+        assert "shell_inspect" not in categories("Get-Volume" + suffix)

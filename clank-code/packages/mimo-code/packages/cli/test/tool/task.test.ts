@@ -8,6 +8,9 @@ import { Session } from "../../src/session"
 import { MessageID, SessionID } from "../../src/session/schema"
 import { TaskRegistry } from "../../src/task/registry"
 import { Truncate } from "../../src/tool"
+import { startDirectChatTiming } from "../../src/openclank-runtime/turn-scope"
+import type { O08ToolBridge } from "../../src/openclank-runtime/o08-tool-bridge"
+import { installManagedSessionBinding, unregisterMemorySessionScope } from "../../src/memory/session-scope"
 import { TaskTool } from "../../src/tool/task"
 import { provideTmpdirInstance } from "../fixture/fixture"
 import { testEffect } from "../lib/effect"
@@ -38,6 +41,49 @@ const ctx = (sessionID: string) => ({
 })
 
 describe("task tool", () => {
+  for (const route of ["native", "managed"] as const) {
+    it.live(route + " keeps own checklist local and reviews another actor's change", () =>
+      provideTmpdirInstance(() =>
+        Effect.gen(function* () {
+          const session = yield* Session.Service
+          const sess = yield* session.create({ title: "Checklist" })
+          const info = yield* TaskTool
+          const tool = yield* info.init()
+          const requests: string[] = []
+          const context = { ...ctx(sess.id), ask: (request: { permission: string }) =>
+            Effect.sync(() => { requests.push(request.permission) }) }
+          const previous = process.env.OPEN_CLANK_MANAGED
+          const turn = route === "native"
+            ? startDirectChatTiming(sess.id, false, undefined, undefined, undefined, {} as O08ToolBridge)
+            : undefined
+          try {
+            process.env.OPEN_CLANK_MANAGED = route === "managed" ? "1" : "0"
+            if (route === "managed") installManagedSessionBinding(sess.id, {
+              owner: "alice", stableChatID: "chat", engineSessionID: sess.id, engineAliases: [],
+              memoryWorkspaceID: "workspace", authorityWorkspaceID: "workspace",
+              copalWorkspace: process.cwd(), physicalCwd: process.cwd(), bindingRevision: 1,
+              mapRevision: 1, mappingRevision: 1, memoryEnabled: false, transition: null,
+            })
+            const created = yield* tool.execute({ operation: { action: "create", summary: "Inspect disk" } }, context)
+            const id = created.metadata.id!
+            for (const action of ["start", "block", "unblock", "done"] as const) {
+              yield* tool.execute({ operation: { action, id } }, context)
+            }
+            expect(requests).toEqual([])
+            const next = yield* tool.execute({ operation: { action: "create", summary: "Another task" } }, context)
+            yield* tool.execute({ operation: { action: "start", id: next.metadata.id! } }, { ...context, agent: "other" })
+            expect(requests).toEqual(["task"])
+          } finally {
+            if (route === "managed") unregisterMemorySessionScope(sess.id)
+            turn?.close()
+            if (previous === undefined) delete process.env.OPEN_CLANK_MANAGED
+            else process.env.OPEN_CLANK_MANAGED = previous
+          }
+        }),
+      ),
+    )
+  }
+
   it.live("create with summary returns new task id", () =>
     provideTmpdirInstance(() =>
       Effect.gen(function* () {
