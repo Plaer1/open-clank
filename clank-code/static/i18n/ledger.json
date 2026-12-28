@@ -1,8 +1,8 @@
 {
   "version": 2,
   "source_count": 22919,
-  "current_source_count": 16657,
-  "compatibility_count": 6262,
+  "current_source_count": 16654,
+  "compatibility_count": 6265,
   "source_hash": "56eeeff03e599ccdede4170b2f5dae1d52f7d563fdcdced4e09438c34b0ad54d",
   "roots": {
     "html": [
@@ -2348,7 +2348,7 @@
         "static/js/contextualHelp.js:31",
         "static/js/contextualHelp.js:509",
         "static/js/copal.js:34",
-        "static/js/copal/clankshop.js:1534"
+        "static/js/copal/clankshop.js:1903"
       ],
       "status": "live"
     },
@@ -5312,7 +5312,7 @@
       "source": "a chat",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1147"
+        "static/js/copal/clankshop.js:1459"
       ],
       "status": "live"
     },
@@ -8307,7 +8307,7 @@
       "source": "Activity presentation",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1389"
+        "static/js/copal/clankshop.js:1750"
       ],
       "status": "live"
     },
@@ -8537,11 +8537,10 @@
     {
       "key": "ui.actor.value.revision.value",
       "source": "Actor: {5} · revision {6}",
-      "kind": "js-template-html-text",
-      "locations": [
-        "static/js/copal/clankshop.js:681"
-      ],
-      "status": "live"
+      "kind": "compatibility",
+      "locations": [],
+      "status": "compatibility",
+      "reason": "retained catalog key absent from current first-party census"
     },
     {
       "key": "ui.actor.value.revision.value.530e71a2",
@@ -17355,7 +17354,7 @@
       "source": "Audio settings",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1469"
+        "static/js/copal/clankshop.js:1836"
       ],
       "status": "live"
     },
@@ -17364,7 +17363,7 @@
       "source": "Audio settings…",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1545"
+        "static/js/copal/clankshop.js:1915"
       ],
       "status": "live"
     },
@@ -26611,7 +26610,7 @@
       "source": "Chat to open",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1427"
+        "static/js/copal/clankshop.js:1788"
       ],
       "status": "live"
     },
@@ -28849,7 +28848,7 @@
       "source": "Choose a folder for the profile card",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1485"
+        "static/js/copal/clankshop.js:1852"
       ],
       "status": "live"
     },
@@ -29936,7 +29935,7 @@
       "source": "Choose a writable Host folder with a current revision.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1486",
+        "static/js/copal/clankshop.js:1853",
         "static/js/copal/codeGraphView.js:95",
         "static/js/copal/notesFeature.js:6212",
         "static/js/copal/notesFeature.js:6585"
@@ -30383,7 +30382,7 @@
       "source": "Choose an observed actor",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:687"
+        "static/js/copal/clankshop.js:839"
       ],
       "status": "live"
     },
@@ -31767,7 +31766,7 @@
       "source": "Clanks and what they are doing",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1425"
+        "static/js/copal/clankshop.js:1786"
       ],
       "status": "live"
     },
@@ -31780,7 +31779,9 @@
         "static/js/contextualHelp.js:210",
         "static/js/contextualHelp.js:408",
         "static/js/contextualHelp.js:590",
-        "static/js/copal/clankshop.js:1534",
+        "static/js/copal/clankshop.js:1872",
+        "static/js/copal/clankshop.js:1903",
+        "static/js/copal/clankshop.js:2002",
         "static/js/workbenchMenu.js:260"
       ],
       "status": "live"
@@ -31790,7 +31791,7 @@
       "source": "Clankshop controls and activity",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1519"
+        "static/js/copal/clankshop.js:1886"
       ],
       "status": "live"
     },
@@ -31799,7 +31800,7 @@
       "source": "Daily aggregates only. No individual events are replayed.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:27"
+        "static/js/copal/clankshopHistory.js:29"
       ],
       "status": "live"
     },
@@ -31808,7 +31809,7 @@
       "source": "Daily summary playback",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:26"
+        "static/js/copal/clankshopHistory.js:28"
       ],
       "status": "live"
     },
@@ -31835,7 +31836,7 @@
       "source": "Clankshop milestones · {0}",
       "kind": "js-template",
       "locations": [
-        "static/js/copal/clankshop.js:647"
+        "static/js/copal/clankshop.js:794"
       ],
       "status": "live"
     },
@@ -31844,7 +31845,7 @@
       "source": "Return to live",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:23"
+        "static/js/copal/clankshopHistory.js:25"
       ],
       "status": "live"
     },
@@ -31853,7 +31854,7 @@
       "source": "Summary date",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:28"
+        "static/js/copal/clankshopHistory.js:30"
       ],
       "status": "live"
     },
@@ -31889,7 +31890,7 @@
       "source": "Automatic steering",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:860"
+        "static/js/copal/clankshop.js:970"
       ],
       "status": "live"
     },
@@ -31916,7 +31917,7 @@
       "source": "Centre",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:938"
+        "static/js/copal/clankshop.js:1089"
       ],
       "status": "live"
     },
@@ -31925,7 +31926,7 @@
       "source": "Centre lane",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:859"
+        "static/js/copal/clankshop.js:969"
       ],
       "status": "live"
     },
@@ -31980,7 +31981,7 @@
       "source": "Drift controls",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:815"
+        "static/js/copal/clankshop.js:913"
       ],
       "status": "live"
     },
@@ -32025,7 +32026,7 @@
       "source": "Game points",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:875",
+        "static/js/copal/clankshop.js:991",
         "static/js/copal/clankshopIdle.js:78"
       ],
       "status": "live"
@@ -32035,7 +32036,7 @@
       "source": "Good",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1052"
+        "static/js/copal/clankshop.js:1243"
       ],
       "status": "live"
     },
@@ -32044,8 +32045,8 @@
       "source": "Human actions",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:16",
-        "static/js/copal/clankshopHistory.js:65",
+        "static/js/copal/clankshopHistory.js:18",
+        "static/js/copal/clankshopHistory.js:67",
         "static/js/copal/clankshopRollup.js:117"
       ],
       "status": "live"
@@ -32064,7 +32065,7 @@
       "source": "Left lane",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:859"
+        "static/js/copal/clankshop.js:969"
       ],
       "status": "live"
     },
@@ -32073,7 +32074,7 @@
       "source": "Miss",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1052"
+        "static/js/copal/clankshop.js:1243"
       ],
       "status": "live"
     },
@@ -32082,7 +32083,7 @@
       "source": "Next lane",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:876"
+        "static/js/copal/clankshop.js:992"
       ],
       "status": "live"
     },
@@ -32172,7 +32173,7 @@
       "source": "Perfect",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1052"
+        "static/js/copal/clankshop.js:1243"
       ],
       "status": "live"
     },
@@ -32235,7 +32236,7 @@
       "source": "Right lane",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:859"
+        "static/js/copal/clankshop.js:969"
       ],
       "status": "live"
     },
@@ -32352,7 +32353,7 @@
       "source": "{0} reported tokens",
       "kind": "js-template",
       "locations": [
-        "static/js/copal/clankshop.js:998",
+        "static/js/copal/clankshop.js:1149",
         "static/js/copal/clankshopWorkshop.js:38"
       ],
       "status": "live"
@@ -32380,7 +32381,7 @@
       "source": "30 days",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:9"
+        "static/js/copal/clankshopHistory.js:11"
       ],
       "status": "live"
     },
@@ -32389,7 +32390,7 @@
       "source": "7 days",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:9"
+        "static/js/copal/clankshopHistory.js:11"
       ],
       "status": "live"
     },
@@ -32398,7 +32399,7 @@
       "source": "90 days",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:9"
+        "static/js/copal/clankshopHistory.js:11"
       ],
       "status": "live"
     },
@@ -32407,7 +32408,7 @@
       "source": "Human actions cover the account. Completed and failed calls follow the selected worker.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:34"
+        "static/js/copal/clankshopHistory.js:36"
       ],
       "status": "live"
     },
@@ -32425,7 +32426,7 @@
       "source": "All workers",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:146"
+        "static/js/copal/clankshopHistory.js:150"
       ],
       "status": "live"
     },
@@ -32470,7 +32471,7 @@
       "source": "Calendar days",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:32"
+        "static/js/copal/clankshopHistory.js:34"
       ],
       "status": "live"
     },
@@ -32542,9 +32543,9 @@
       "source": "Daily activity (UTC)",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:15",
-        "static/js/copal/clankshopHistory.js:31",
-        "static/js/copal/clankshopHistory.js:36"
+        "static/js/copal/clankshopHistory.js:17",
+        "static/js/copal/clankshopHistory.js:33",
+        "static/js/copal/clankshopHistory.js:38"
       ],
       "status": "live"
     },
@@ -32581,7 +32582,7 @@
       "source": "Hit",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1153"
+        "static/js/copal/clankshop.js:1243"
       ],
       "status": "live"
     },
@@ -32653,7 +32654,7 @@
       "source": "Missing dates are unknown. Today is incomplete.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:35"
+        "static/js/copal/clankshopHistory.js:37"
       ],
       "status": "live"
     },
@@ -32662,7 +32663,7 @@
       "source": "Needs attention",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:564",
+        "static/js/copal/clankshop.js:598",
         "static/js/copal/clankshopWorkshop.js:11"
       ],
       "status": "live"
@@ -32690,7 +32691,7 @@
       "source": "Open parent chat",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:638"
+        "static/js/copal/clankshop.js:671"
       ],
       "status": "live"
     },
@@ -32699,7 +32700,7 @@
       "source": "Partial tool coverage",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:108"
+        "static/js/copal/clankshopHistory.js:112"
       ],
       "status": "live"
     },
@@ -32717,7 +32718,7 @@
       "source": "Positive values delay pickups. Use this if you hear the beat late.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:964"
+        "static/js/copal/clankshop.js:1007"
       ],
       "status": "live"
     },
@@ -32735,7 +32736,7 @@
       "source": "Reset timing",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:953"
+        "static/js/copal/clankshop.js:996"
       ],
       "status": "live"
     },
@@ -32798,7 +32799,7 @@
       "source": "Start a chat and enable Live, or use Debug to preview workers.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:664"
+        "static/js/copal/clankshop.js:697"
       ],
       "status": "live"
     },
@@ -32834,7 +32835,7 @@
       "source": "Timing calibration",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:963"
+        "static/js/copal/clankshop.js:1006"
       ],
       "status": "live"
     },
@@ -32843,8 +32844,8 @@
       "source": "Timing offset",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:952",
-        "static/js/copal/clankshop.js:965"
+        "static/js/copal/clankshop.js:995",
+        "static/js/copal/clankshop.js:1008"
       ],
       "status": "live"
     },
@@ -32889,7 +32890,7 @@
       "source": "Worker",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:33"
+        "static/js/copal/clankshopHistory.js:35"
       ],
       "status": "live"
     },
@@ -37703,7 +37704,7 @@
       "locations": [
         "static/js/chatWorkspacePanel.js:23",
         "static/js/chatWorkspacePanel.js:26",
-        "static/js/copal/clankshop.js:1207",
+        "static/js/copal/clankshop.js:1531",
         "static/js/files.js:2690",
         "static/js/files.js:2769",
         "static/js/tasks.js:3003",
@@ -43779,7 +43780,7 @@
       "source": "Could not change live observation.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1359"
+        "static/js/copal/clankshop.js:1713"
       ],
       "status": "live"
     },
@@ -44214,8 +44215,11 @@
       "source": "Could not open that chat.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1423",
-        "static/js/copal/clankshop.js:1431"
+        "static/js/copal/clankshop.js:648",
+        "static/js/copal/clankshop.js:663",
+        "static/js/copal/clankshop.js:721",
+        "static/js/copal/clankshop.js:1729",
+        "static/js/copal/clankshop.js:1784"
       ],
       "status": "live"
     },
@@ -46724,7 +46728,7 @@
       "source": "Cue worker",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:438"
+        "static/js/copal/clankshop.js:508"
       ],
       "status": "live"
     },
@@ -47500,7 +47504,8 @@
       "source": "curviness",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:846"
+        "static/js/copal/clankshop.js:993",
+        "static/js/copal/clankshop.js:1102"
       ],
       "status": "live"
     },
@@ -48029,7 +48034,7 @@
       "kind": "mixed",
       "locations": [
         "static/index.html:592",
-        "static/js/copal/clankshop.js:1471"
+        "static/js/copal/clankshop.js:1838"
       ],
       "status": "live"
     },
@@ -48613,7 +48618,7 @@
       "source": "Debug",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1403"
+        "static/js/copal/clankshop.js:1764"
       ],
       "status": "live"
     },
@@ -48631,8 +48636,8 @@
       "source": "Debug preview",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1543",
-        "static/js/copal/clankshop.js:461"
+        "static/js/copal/clankshop.js:531",
+        "static/js/copal/clankshop.js:1913"
       ],
       "status": "live"
     },
@@ -48641,7 +48646,7 @@
       "source": "Debug settings",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1522"
+        "static/js/copal/clankshop.js:1889"
       ],
       "status": "live"
     },
@@ -52095,7 +52100,12 @@
         "static/js/chatRenderer.js:3096",
         "static/js/chatRenderer.js:3259",
         "static/js/chatWorkspace.js:148",
-        "static/js/copal/clankshop.js:1522",
+        "static/js/copal/clankshop.js:1005",
+        "static/js/copal/clankshop.js:1835",
+        "static/js/copal/clankshop.js:1836",
+        "static/js/copal/clankshop.js:1874",
+        "static/js/copal/clankshop.js:1876",
+        "static/js/copal/clankshop.js:1889",
         "static/js/copal/codeMapWorkbench.js:253",
         "static/js/copal/codeSummaryBatch.js:3",
         "static/js/copal/documentMapScene.js:101",
@@ -55069,7 +55079,8 @@
       "source": "dodges",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:841"
+        "static/js/copal/clankshop.js:993",
+        "static/js/copal/clankshop.js:1097"
       ],
       "status": "live"
     },
@@ -56338,7 +56349,7 @@
       "source": "Draft a chat message",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1509"
+        "static/js/copal/clankshop.js:1876"
       ],
       "status": "live"
     },
@@ -56896,7 +56907,7 @@
       "source": "Drift course",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:394"
+        "static/js/copal/clankshop.js:464"
       ],
       "status": "live"
     },
@@ -56971,7 +56982,8 @@
       "source": "drifts",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:844"
+        "static/js/copal/clankshop.js:993",
+        "static/js/copal/clankshop.js:1100"
       ],
       "status": "live"
     },
@@ -57814,7 +57826,7 @@
       "source": "Earned badges to include, up to three",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1472"
+        "static/js/copal/clankshop.js:1839"
       ],
       "status": "live"
     },
@@ -57831,7 +57843,7 @@
       "source": "Earned · {2}",
       "kind": "js-template-html-text",
       "locations": [
-        "static/js/copal/clankshop.js:680"
+        "static/js/copal/clankshop.js:832"
       ],
       "status": "live"
     },
@@ -60472,8 +60484,8 @@
       "source": "Enable audio",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1411",
-        "static/js/copal/clankshop.js:151"
+        "static/js/copal/clankshop.js:206",
+        "static/js/copal/clankshop.js:1772"
       ],
       "status": "live"
     },
@@ -66953,8 +66965,8 @@
         "static/js/copal/baseFeature.js:782",
         "static/js/copal/baseFeature.js:784",
         "static/js/copal/baseFeature.js:797",
-        "static/js/copal/clankshop.js:1207",
-        "static/js/copal/clankshop.js:333",
+        "static/js/copal/clankshop.js:403",
+        "static/js/copal/clankshop.js:1531",
         "static/js/copal/clankshopArt.js:90",
         "static/js/copal/clankshopModel.js:77",
         "static/js/copal/codeGraphView.js:323",
@@ -69744,7 +69756,10 @@
       "source": "failure",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1207"
+        "static/js/copal/clankshop.js:511",
+        "static/js/copal/clankshop.js:1503",
+        "static/js/copal/clankshop.js:1523",
+        "static/js/copal/clankshop.js:1531"
       ],
       "status": "live"
     },
@@ -76449,7 +76464,7 @@
       "source": "generic",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1182",
+        "static/js/copal/clankshop.js:1506",
         "static/js/skills.js:406"
       ],
       "status": "live"
@@ -78595,7 +78610,7 @@
       "source": "H360",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:928"
+        "static/js/copal/clankshop.js:1213"
       ],
       "status": "live"
     },
@@ -78848,7 +78863,7 @@
       "source": "Hazard avoided",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1042"
+        "static/js/copal/clankshop.js:1361"
       ],
       "status": "live"
     },
@@ -80991,7 +81006,7 @@
       "kind": "js-string",
       "locations": [
         "static/js/calendar.js:3267",
-        "static/js/copal/clankshop.js:1026",
+        "static/js/copal/clankshop.js:1342",
         "static/js/editor/dom-identity.js:25"
       ],
       "status": "live"
@@ -81525,7 +81540,7 @@
       "kind": "js-string",
       "locations": [
         "static/js/chatWorkspacePanel.js:22",
-        "static/js/copal/clankshop.js:801"
+        "static/js/copal/clankshop.js:1028"
       ],
       "status": "live"
     },
@@ -85487,7 +85502,7 @@
       "source": "Input rate",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:375"
+        "static/js/copal/clankshop.js:445"
       ],
       "status": "live"
     },
@@ -91367,7 +91382,7 @@
       "source": "L{0} 640",
       "kind": "js-template",
       "locations": [
-        "static/js/copal/clankshop.js:934"
+        "static/js/copal/clankshop.js:1216"
       ],
       "status": "live"
     },
@@ -93263,7 +93278,7 @@
       "locations": [
         "static/index.html:1667",
         "static/index.html:593",
-        "static/js/copal/clankshop.js:1471",
+        "static/js/copal/clankshop.js:1838",
         "static/js/theme/tokens.js:55"
       ],
       "status": "live"
@@ -96752,7 +96767,7 @@
       "source": "Look at the chats again",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1414"
+        "static/js/copal/clankshop.js:1775"
       ],
       "status": "live"
     },
@@ -98128,7 +98143,8 @@
       "source": "maneuver",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:842"
+        "static/js/copal/clankshop.js:994",
+        "static/js/copal/clankshop.js:1098"
       ],
       "status": "live"
     },
@@ -100022,7 +100038,7 @@
       "source": "Mega Highway",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:781"
+        "static/js/copal/clankshop.js:990"
       ],
       "status": "live"
     },
@@ -101640,7 +101656,7 @@
       "source": "Message for the chat…",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1428"
+        "static/js/copal/clankshop.js:1789"
       ],
       "status": "live"
     },
@@ -101833,7 +101849,7 @@
       "source": "Message text",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1428"
+        "static/js/copal/clankshop.js:1789"
       ],
       "status": "live"
     },
@@ -102015,7 +102031,9 @@
       "source": "meter",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:812"
+        "static/js/copal/clankshop.js:993",
+        "static/js/copal/clankshop.js:1016",
+        "static/js/copal/clankshop.js:1040"
       ],
       "status": "live"
     },
@@ -102156,8 +102174,8 @@
       "source": "middle",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:585",
-        "static/js/copal/clankshop.js:589",
+        "static/js/copal/clankshop.js:729",
+        "static/js/copal/clankshop.js:733",
         "static/js/graphics/drift-sprites.js:65",
         "static/js/graphics/lcars-scanner.js:271",
         "static/js/memory.js:3187",
@@ -105852,7 +105870,7 @@
       "source": "Mute audio",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:151"
+        "static/js/copal/clankshop.js:206"
       ],
       "status": "live"
     },
@@ -116245,7 +116263,7 @@
       "kind": "js-string",
       "locations": [
         "static/js/chatWorkspacePanel.js:672",
-        "static/js/copal/clankshop.js:557"
+        "static/js/copal/clankshop.js:697"
       ],
       "status": "live"
     },
@@ -117597,18 +117615,17 @@
     {
       "key": "ui.now",
       "source": "Now",
-      "kind": "js-string",
-      "locations": [
-        "static/js/copal/clankshop.js:1520"
-      ],
-      "status": "live"
+      "kind": "compatibility",
+      "locations": [],
+      "status": "compatibility",
+      "reason": "retained catalog key absent from current first-party census"
     },
     {
       "key": "ui.now.covers.loaded.root.sessions.only",
       "source": "Now covers loaded root sessions only.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:650"
+        "static/js/copal/clankshop.js:797"
       ],
       "status": "live"
     },
@@ -118118,7 +118135,7 @@
       "source": "Observed actor for profile",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1470"
+        "static/js/copal/clankshop.js:1837"
       ],
       "status": "live"
     },
@@ -118161,7 +118178,7 @@
       "source": "Observed Clank profile",
       "kind": "js-template-html-attribute",
       "locations": [
-        "static/js/copal/clankshop.js:681"
+        "static/js/copal/clankshop.js:833"
       ],
       "status": "live"
     },
@@ -119708,7 +119725,10 @@
       "source": "opacity",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:948",
+        "static/js/copal/clankshop.js:1069",
+        "static/js/copal/clankshop.js:1234",
+        "static/js/copal/clankshop.js:1250",
+        "static/js/copal/clankshop.js:1262",
         "static/js/copal/staticFunctionOverlay.js:26"
       ],
       "status": "live"
@@ -120196,7 +120216,7 @@
       "source": "Open achievements",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1500"
+        "static/js/copal/clankshop.js:1867"
       ],
       "status": "live"
     },
@@ -120571,8 +120591,10 @@
       "source": "Open chat",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1420",
-        "static/js/copal/clankshop.js:547",
+        "static/js/copal/clankshop.js:652",
+        "static/js/copal/clankshop.js:683",
+        "static/js/copal/clankshop.js:750",
+        "static/js/copal/clankshop.js:1781",
         "static/js/copal/clankshopRollup.js:51"
       ],
       "status": "live"
@@ -120582,7 +120604,7 @@
       "source": "Open chat permission",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:547"
+        "static/js/copal/clankshop.js:683"
       ],
       "status": "live"
     },
@@ -120591,7 +120613,7 @@
       "source": "Open chat with this text",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1430"
+        "static/js/copal/clankshop.js:1791"
       ],
       "status": "live"
     },
@@ -121525,7 +121547,7 @@
       "source": "Open Clank robo-eye",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:796"
+        "static/js/copal/clankshop.js:1023"
       ],
       "status": "live"
     },
@@ -122941,7 +122963,7 @@
       "source": "Open question",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:547",
+        "static/js/copal/clankshop.js:683",
         "static/js/workAttention.js:24"
       ],
       "status": "live"
@@ -126724,7 +126746,7 @@
       "source": "Output rate",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:375"
+        "static/js/copal/clankshop.js:445"
       ],
       "status": "live"
     },
@@ -127260,7 +127282,9 @@
       "source": "pace",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:478"
+        "static/js/copal/clankshop.js:467",
+        "static/js/copal/clankshop.js:473",
+        "static/js/copal/clankshop.js:548"
       ],
       "status": "live"
     },
@@ -128796,8 +128820,8 @@
       "source": "Pause",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:446",
-        "static/js/copal/clankshop.js:500",
+        "static/js/copal/clankshop.js:516",
+        "static/js/copal/clankshop.js:570",
         "static/js/editor/audioPlayer.js:103",
         "static/js/goals.js:171",
         "static/js/taskNotices.js:267",
@@ -129321,7 +129345,7 @@
       "source": "Per-worker tool activity",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:435"
+        "static/js/copal/clankshop.js:505"
       ],
       "status": "live"
     },
@@ -129435,7 +129459,14 @@
       "source": "permission",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:547",
+        "static/js/copal/clankshop.js:403",
+        "static/js/copal/clankshop.js:511",
+        "static/js/copal/clankshop.js:683",
+        "static/js/copal/clankshop.js:1114",
+        "static/js/copal/clankshop.js:1626",
+        "static/js/copal/clankshop.js:1627",
+        "static/js/copal/clankshop.js:1999",
+        "static/js/copal/clankshop.js:2000",
         "static/js/copal/sheetView.js:233"
       ],
       "status": "live"
@@ -129445,7 +129476,8 @@
       "source": "Permission",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1275"
+        "static/js/copal/clankshop.js:511",
+        "static/js/copal/clankshop.js:1627"
       ],
       "status": "live"
     },
@@ -130401,7 +130433,7 @@
       "source": "No matching workers.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:555"
+        "static/js/copal/clankshop.js:694"
       ],
       "status": "live"
     },
@@ -130781,7 +130813,7 @@
       "source": "Search current workers",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1510"
+        "static/js/copal/clankshop.js:1877"
       ],
       "status": "live"
     },
@@ -131024,7 +131056,7 @@
       "source": "This saved chat is unavailable.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1516"
+        "static/js/copal/clankshop.js:1883"
       ],
       "status": "live"
     },
@@ -131772,7 +131804,7 @@
       "source": "Pick a chat and type a message first.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1370"
+        "static/js/copal/clankshop.js:1724"
       ],
       "status": "live"
     },
@@ -131946,7 +131978,10 @@
       "source": "pickup",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:961",
+        "static/js/copal/clankshop.js:113",
+        "static/js/copal/clankshop.js:1273",
+        "static/js/copal/clankshop.js:1279",
+        "static/js/copal/clankshop.js:1362",
         "static/js/copal/clankshopAudio.js:10"
       ],
       "status": "live"
@@ -131956,7 +131991,7 @@
       "source": "Pickup collected",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1043"
+        "static/js/copal/clankshop.js:1362"
       ],
       "status": "live"
     },
@@ -131973,7 +132008,8 @@
       "source": "pickups",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:840"
+        "static/js/copal/clankshop.js:993",
+        "static/js/copal/clankshop.js:1096"
       ],
       "status": "live"
     },
@@ -134741,7 +134777,7 @@
         "static/index.html:1599",
         "static/index.html:290",
         "static/js/chatContextInspector.js:170",
-        "static/js/copal/clankshop.js:294",
+        "static/js/copal/clankshop.js:354",
         "static/js/copal/codeSummaryPanel.js:26",
         "static/js/copal/journalManager.js:254",
         "static/js/document.js:2210",
@@ -134920,7 +134956,7 @@
       "source": "Preview cue",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:440"
+        "static/js/copal/clankshop.js:510"
       ],
       "status": "live"
     },
@@ -136136,7 +136172,7 @@
       "source": "Profile card",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1507"
+        "static/js/copal/clankshop.js:1874"
       ],
       "status": "live"
     },
@@ -136145,7 +136181,7 @@
       "source": "Profile card saved to the selected folder.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1495"
+        "static/js/copal/clankshop.js:1862"
       ],
       "status": "live"
     },
@@ -136154,7 +136190,7 @@
       "source": "Profile export preview",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1473"
+        "static/js/copal/clankshop.js:1840"
       ],
       "status": "live"
     },
@@ -136163,7 +136199,7 @@
       "source": "Profile mascot unavailable.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:705"
+        "static/js/copal/clankshop.js:857"
       ],
       "status": "live"
     },
@@ -136206,7 +136242,7 @@
       "source": "Profile theme",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1471"
+        "static/js/copal/clankshop.js:1838"
       ],
       "status": "live"
     },
@@ -139248,7 +139284,8 @@
       "source": "Question",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1272"
+        "static/js/copal/clankshop.js:511",
+        "static/js/copal/clankshop.js:1624"
       ],
       "status": "live"
     },
@@ -140305,7 +140342,8 @@
       "source": "rails",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:929"
+        "static/js/copal/clankshop.js:948",
+        "static/js/copal/clankshop.js:1214"
       ],
       "status": "live"
     },
@@ -144162,7 +144200,7 @@
         "static/js/chatWorkspacePanel.js:896",
         "static/js/codeEditor.js:2472",
         "static/js/cookbookServe.js:4118",
-        "static/js/copal/clankshop.js:1414",
+        "static/js/copal/clankshop.js:1775",
         "static/js/deviceControllers.js:65",
         "static/js/emailLibrary.js:2334",
         "static/js/generalHexLibrary.js:54",
@@ -144310,7 +144348,7 @@
       "source": "Refresh failed. Showing the last available totals.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:106"
+        "static/js/copal/clankshop.js:153"
       ],
       "status": "live"
     },
@@ -149024,7 +149062,7 @@
       "source": "Reset preview",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:454"
+        "static/js/copal/clankshop.js:524"
       ],
       "status": "live"
     },
@@ -150671,7 +150709,7 @@
       "source": "Resume",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:500",
+        "static/js/copal/clankshop.js:570",
         "static/js/goals.js:169",
         "static/js/taskNotices.js:267",
         "static/js/tasks.js:867"
@@ -154102,7 +154140,7 @@
       "source": "Robot factory with intake, assembly, calibration, workbench and service bays. Select workers in the controls panel.",
       "kind": "js-template-html-attribute",
       "locations": [
-        "static/js/copal/clankshop.js:1386"
+        "static/js/copal/clankshop.js:1747"
       ],
       "status": "live"
     },
@@ -155827,7 +155865,7 @@
       "source": "Running · No current tool reported",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:52"
+        "static/js/copal/clankshop.js:64"
       ],
       "status": "live"
     },
@@ -157339,7 +157377,7 @@
       "source": "Save profile card",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1476"
+        "static/js/copal/clankshop.js:1843"
       ],
       "status": "live"
     },
@@ -160332,7 +160370,7 @@
         "static/js/copal.js:1266",
         "static/js/copal.js:1297",
         "static/js/copal.js:1318",
-        "static/js/copal/clankshop.js:1510",
+        "static/js/copal/clankshop.js:1877",
         "static/js/copal/clankshopRollup.js:14",
         "static/js/copal/codeGraphModel.js:152",
         "static/js/copal/codeGraphModel.js:155",
@@ -162154,7 +162192,7 @@
       "source": "Select a current observed actor to preview.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:705"
+        "static/js/copal/clankshop.js:857"
       ],
       "status": "live"
     },
@@ -166047,11 +166085,10 @@
     {
       "key": "ui.session.value",
       "source": "Session: {8}",
-      "kind": "js-template-html-text",
-      "locations": [
-        "static/js/copal/clankshop.js:681"
-      ],
-      "status": "live"
+      "kind": "compatibility",
+      "locations": [],
+      "status": "compatibility",
+      "reason": "retained catalog key absent from current first-party census"
     },
     {
       "key": "ui.session.value.36c004ff",
@@ -168846,7 +168883,7 @@
       "source": "Show cue",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:444"
+        "static/js/copal/clankshop.js:514"
       ],
       "status": "live"
     },
@@ -169561,7 +169598,7 @@
       "source": "Showing {0} workers from the loaded pages.",
       "kind": "js-template",
       "locations": [
-        "static/js/copal/clankshop.js:556"
+        "static/js/copal/clankshop.js:695"
       ],
       "status": "live"
     },
@@ -170260,7 +170297,7 @@
       "source": "Simulated",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1409"
+        "static/js/copal/clankshop.js:1770"
       ],
       "status": "live"
     },
@@ -170269,7 +170306,7 @@
       "source": "Simulated activity stays in this window.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:461"
+        "static/js/copal/clankshop.js:531"
       ],
       "status": "live"
     },
@@ -170278,7 +170315,7 @@
       "source": "Simulated Clankshop controls",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:372"
+        "static/js/copal/clankshop.js:442"
       ],
       "status": "live"
     },
@@ -170287,7 +170324,7 @@
       "source": "Simulated · Paused",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:649"
+        "static/js/copal/clankshop.js:796"
       ],
       "status": "live"
     },
@@ -170296,7 +170333,7 @@
       "source": "Simulated · Playing",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:649"
+        "static/js/copal/clankshop.js:796"
       ],
       "status": "live"
     },
@@ -172202,7 +172239,7 @@
       "source": "Some older revisions exceed the animation coverage window.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:652"
+        "static/js/copal/clankshop.js:799"
       ],
       "status": "live"
     },
@@ -173472,7 +173509,8 @@
       "source": "speed",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:839"
+        "static/js/copal/clankshop.js:993",
+        "static/js/copal/clankshop.js:1095"
       ],
       "status": "live"
     },
@@ -176474,7 +176512,11 @@
         "static/js/chat.js:844",
         "static/js/chatContextInspector.js:128",
         "static/js/copal.js:165",
-        "static/js/copal/clankshop.js:1183",
+        "static/js/copal/clankshop.js:821",
+        "static/js/copal/clankshop.js:1491",
+        "static/js/copal/clankshop.js:1507",
+        "static/js/copal/clankshop.js:1509",
+        "static/js/copal/clankshop.js:1991",
         "static/js/copal/codeActivityModel.js:6",
         "static/js/copal/codeGraphWorkbench.js:317",
         "static/js/copal/codeMapWorkbench.js:44",
@@ -177787,7 +177829,13 @@
         "static/js/chatWorkspace.js:149",
         "static/js/chatWorkspacePanel.js:791",
         "static/js/chatWorkspacePanel.js:798",
-        "static/js/copal/clankshop.js:1522",
+        "static/js/copal/clankshop.js:1006",
+        "static/js/copal/clankshop.js:1835",
+        "static/js/copal/clankshop.js:1836",
+        "static/js/copal/clankshop.js:1874",
+        "static/js/copal/clankshop.js:1876",
+        "static/js/copal/clankshop.js:1889",
+        "static/js/copal/clankshop.js:1901",
         "static/js/copal/codeGraphView.js:319",
         "static/js/copal/codeMapWorkbench.js:253",
         "static/js/copal/codeSummaryBatch.js:4",
@@ -180771,7 +180819,9 @@
         "static/js/copal.js:486",
         "static/js/copal/baseFeature.js:220",
         "static/js/copal/baseFeature.js:222",
-        "static/js/copal/clankshop.js:586",
+        "static/js/copal/clankshop.js:67",
+        "static/js/copal/clankshop.js:725",
+        "static/js/copal/clankshop.js:730",
         "static/js/copal/codeGraphWorkbench.js:726",
         "static/js/copal/codeMapWorkbench.js:930",
         "static/js/copal/editorDock.js:11",
@@ -181784,7 +181834,7 @@
       "source": "The chat is open with your text in its message box. Nothing is sent until you press Send there.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1375"
+        "static/js/copal/clankshop.js:1735"
       ],
       "status": "live"
     },
@@ -181801,7 +181851,7 @@
       "source": "The chat message box is not available.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1373"
+        "static/js/copal/clankshop.js:1733"
       ],
       "status": "live"
     },
@@ -183726,7 +183776,7 @@
       "source": "The observed actor changed; refresh and preview again.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1491"
+        "static/js/copal/clankshop.js:1858"
       ],
       "status": "live"
     },
@@ -183735,7 +183785,7 @@
       "source": "The observed actor is unavailable; refresh and preview again.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1492"
+        "static/js/copal/clankshop.js:1859"
       ],
       "status": "live"
     },
@@ -184796,7 +184846,7 @@
       "source": "The recorded request is no longer visible in that chat.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:735"
+        "static/js/copal/clankshop.js:887"
       ],
       "status": "live"
     },
@@ -189590,7 +189640,7 @@
         "static/js/chatPrint.js:41",
         "static/js/codeEditor.js:2420",
         "static/js/codeEditor.js:2430",
-        "static/js/copal/clankshop.js:579",
+        "static/js/copal/clankshop.js:723",
         "static/js/desktopWidgets.js:60",
         "static/js/editor/workbookEmbed.js:70"
       ],
@@ -190171,7 +190221,7 @@
       "source": "Toggle simulated activity",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1403"
+        "static/js/copal/clankshop.js:1764"
       ],
       "status": "live"
     },
@@ -190692,9 +190742,9 @@
       "source": "Tool:",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1183",
-        "static/js/copal/clankshop.js:292",
-        "static/js/copal/clankshop.js:316"
+        "static/js/copal/clankshop.js:352",
+        "static/js/copal/clankshop.js:386",
+        "static/js/copal/clankshop.js:1507"
       ],
       "status": "live"
     },
@@ -190703,7 +190753,7 @@
       "source": "Tool action",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1182"
+        "static/js/copal/clankshop.js:1506"
       ],
       "status": "live"
     },
@@ -191178,7 +191228,9 @@
       "source": "totals",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:894"
+        "static/js/copal/clankshop.js:1030",
+        "static/js/copal/clankshop.js:1143",
+        "static/js/copal/clankshop.js:1150"
       ],
       "status": "live"
     },
@@ -191454,7 +191506,8 @@
       "source": "track",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:928",
+        "static/js/copal/clankshop.js:948",
+        "static/js/copal/clankshop.js:1213",
         "static/js/copal/planning.js:1439",
         "static/js/copal/sourceGraphView.js:115"
       ],
@@ -191901,11 +191954,13 @@
       "source": "transform",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1023",
-        "static/js/copal/clankshop.js:600",
-        "static/js/copal/clankshop.js:939",
-        "static/js/copal/clankshop.js:947",
-        "static/js/copal/clankshop.js:965",
+        "static/js/copal/clankshop.js:745",
+        "static/js/copal/clankshop.js:1229",
+        "static/js/copal/clankshop.js:1249",
+        "static/js/copal/clankshop.js:1253",
+        "static/js/copal/clankshop.js:1265",
+        "static/js/copal/clankshop.js:1283",
+        "static/js/copal/clankshop.js:1338",
         "static/js/copal/codeGraphWorkbench.js:715",
         "static/js/copal/codeGraphWorkbench.js:722",
         "static/js/copal/staticFunctionOverlay.js:26"
@@ -194047,7 +194102,8 @@
       "kind": "mixed",
       "locations": [
         "static/js/chatRenderer.js:3910",
-        "static/js/copal/clankshop.js:876",
+        "static/js/copal/clankshop.js:1019",
+        "static/js/copal/clankshop.js:1132",
         "static/js/memory.js:4125",
         "static/js/nativeAgentSettings.js:212",
         "static/js/providerControl.js:1711",
@@ -197638,7 +197694,7 @@
       "source": "Untitled chat",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:660",
+        "static/js/copal/clankshop.js:807",
         "static/js/copal/clankshopModel.js:89",
         "static/js/skills.js:2543"
       ],
@@ -200748,7 +200804,7 @@
       "source": "{0} BPM",
       "kind": "js-template",
       "locations": [
-        "static/js/copal/clankshop.js:813"
+        "static/js/copal/clankshop.js:1041"
       ],
       "status": "live"
     },
@@ -200802,7 +200858,7 @@
       "source": "{0} calls per second",
       "kind": "js-template",
       "locations": [
-        "static/js/copal/clankshop.js:417"
+        "static/js/copal/clankshop.js:487"
       ],
       "status": "live"
     },
@@ -200811,7 +200867,7 @@
       "source": "{0} calls/s",
       "kind": "js-template",
       "locations": [
-        "static/js/copal/clankshop.js:493"
+        "static/js/copal/clankshop.js:563"
       ],
       "status": "live"
     },
@@ -200820,7 +200876,7 @@
       "source": "{0} calls/s combined",
       "kind": "js-template",
       "locations": [
-        "static/js/copal/clankshop.js:497"
+        "static/js/copal/clankshop.js:567"
       ],
       "status": "live"
     },
@@ -201585,7 +201641,7 @@
       "source": "{0} earned achievements available",
       "kind": "js-template",
       "locations": [
-        "static/js/copal/clankshop.js:647"
+        "static/js/copal/clankshop.js:794"
       ],
       "status": "live"
     },
@@ -203131,7 +203187,7 @@
       "source": "{0} of {1} calls/s active",
       "kind": "js-template",
       "locations": [
-        "static/js/copal/clankshop.js:497"
+        "static/js/copal/clankshop.js:567"
       ],
       "status": "live"
     },
@@ -204984,7 +205040,7 @@
       "source": "{0} tool category",
       "kind": "js-template",
       "locations": [
-        "static/js/copal/clankshop.js:415"
+        "static/js/copal/clankshop.js:485"
       ],
       "status": "live"
     },
@@ -205733,7 +205789,7 @@
       "source": "{0} · {1} play points in loaded snapshots",
       "kind": "js-template",
       "locations": [
-        "static/js/copal/clankshop.js:894"
+        "static/js/copal/clankshop.js:1150"
       ],
       "status": "live"
     },
@@ -206733,10 +206789,10 @@
         "static/js/annotatorTargets.js:26",
         "static/js/copal/baseFeature.js:287",
         "static/js/copal/baseFeature.js:299",
-        "static/js/copal/clankshop.js:1540",
-        "static/js/copal/clankshop.js:1543",
-        "static/js/copal/clankshop.js:1544",
-        "static/js/copal/clankshop.js:1545",
+        "static/js/copal/clankshop.js:1910",
+        "static/js/copal/clankshop.js:1913",
+        "static/js/copal/clankshop.js:1914",
+        "static/js/copal/clankshop.js:1915",
         "static/js/copal/graphSurface.js:650",
         "static/js/copal/graphSurface.js:656",
         "static/js/copal/graphSurface.js:671",
@@ -206857,7 +206913,7 @@
       "source": "View mode",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1392"
+        "static/js/copal/clankshop.js:1753"
       ],
       "status": "live"
     },
@@ -206939,7 +206995,7 @@
       "source": "View settings",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1468"
+        "static/js/copal/clankshop.js:1835"
       ],
       "status": "live"
     },
@@ -206948,7 +207004,7 @@
       "source": "View settings…",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1544"
+        "static/js/copal/clankshop.js:1914"
       ],
       "status": "live"
     },
@@ -207945,7 +208001,7 @@
       "source": "Waiting in {0}",
       "kind": "js-template",
       "locations": [
-        "static/js/copal/clankshop.js:1147"
+        "static/js/copal/clankshop.js:1459"
       ],
       "status": "live"
     },
@@ -210497,8 +210553,8 @@
       "source": "Workers",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:1520",
-        "static/js/copal/clankshop.js:374"
+        "static/js/copal/clankshop.js:444",
+        "static/js/copal/clankshop.js:1887"
       ],
       "status": "live"
     },
@@ -210724,8 +210780,15 @@
       "source": "working",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshop.js:292",
-        "static/js/copal/clankshop.js:51",
+        "static/js/copal/clankshop.js:63",
+        "static/js/copal/clankshop.js:297",
+        "static/js/copal/clankshop.js:303",
+        "static/js/copal/clankshop.js:351",
+        "static/js/copal/clankshop.js:352",
+        "static/js/copal/clankshop.js:739",
+        "static/js/copal/clankshop.js:765",
+        "static/js/copal/clankshop.js:1114",
+        "static/js/copal/clankshop.js:1530",
         "static/js/copal/clankshopModel.js:36"
       ],
       "status": "live"

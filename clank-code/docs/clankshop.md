@@ -44,7 +44,9 @@ Counts arrive in batches about every four seconds. The browser retries pending b
 2. Under the table, choose **Play** to step through the daily totals from oldest to newest. **Playback speed** defaults to one day per second. Choose 0.5× or 2× to slow down or speed up.
 3. Choose **Pause** to inspect a day, or move the **Summary date** slider to jump to it. **Return to live** closes the snapshot. Changing the date range or worker also ends playback.
 
-**Daily summary playback** uses a snapshot of the table. It cannot reconstruct individual events or their timing. Reviewing a day never repeats approvals or notifications, changes audio settings, earns credits or adds to live counts.
+**Daily summary playback** uses a snapshot of the table. The three Workshop gauges show human actions, completed calls and failures in that order. A dashed gauge with a dash inside means the count is unknown. An empty solid gauge means zero. The numbers below the gauges give the exact reported counts.
+
+Daily totals cannot reconstruct individual events or their timing. Reviewing a day never repeats approvals or notifications, changes audio settings, earns credits or adds to live counts.
 
 ## Unlock parts in Idle
 

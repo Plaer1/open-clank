@@ -39,6 +39,34 @@ const stationArt = [
 ];
 
 const stages = ['Inspection', 'Assembly', 'Calibration', 'Workbench'];
+
+// Replay borrows the factory machinery, never the live workers or their signals.
+// All interpolation here is static artwork or a validated numeric gauge width.
+export function dailyWorkshopScene(row, activityMax, toolMax) {
+  const gauges = [
+    ['human', 3, gold, activityMax, 'M-5 5v-1a5 4 0 0 1 10 0v1M0-1a2.5 2.5 0 1 0 0-5 2.5 2.5 0 1 0 0 5'],
+    ['completed', 1, 'var(--color-success,#49bc87)', toolMax, 'M-5 0l3 4 7-8'],
+    ['failed', 2, coral, toolMax, 'M-4-4l8 8M4-4l-8 8'],
+  ];
+  return `<svg viewBox="0 0 270 76" aria-hidden="true" focusable="false">
+    <rect width="270" height="76" rx="8" fill="${well}"/>
+    ${gauges.map(([key, station, color, max, icon], i) => {
+      const value = row[key];
+      const known = Number.isSafeInteger(value) && value >= 0 && Number.isFinite(max) && max > 0;
+      const width = known ? 47 * Math.min(1, value / max) : 0;
+      return `<g transform="translate(${4 + i * 89} 4)" data-gauge="${key}" data-state="${known ? 'known' : 'unknown'}">
+        <rect width="84" height="68" rx="5" fill="${panel}" stroke="${edge}"/>
+        <g transform="translate(2 1) scale(.4)" opacity="${known ? 1 : .45}">${stationArt[station]}</g>
+        <path d="M6 39h72" stroke="${edge}" stroke-width="2"/>
+        <path d="${icon}" transform="translate(14 52)" stroke="${paper}" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <rect x="26" y="46" width="51" height="12" rx="3" fill="${well}" stroke="${edge}" ${known ? '' : 'stroke-dasharray="3 3"'}/>
+        ${known
+          ? `<rect x="28" y="48" width="${width}" height="8" rx="2" fill="${color}"/>`
+          : `<path d="M46 52h11" stroke="${paper}" stroke-width="2"/>`}
+      </g>`;
+    }).join('')}
+  </svg>`;
+}
 const bays = [
   ['Dispatch', 'M2 14h31m-11-9 11 9-11 9'],
   ['Attention', 'M18 2v15m0 5v3'],

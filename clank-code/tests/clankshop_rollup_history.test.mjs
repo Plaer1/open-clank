@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createShopRollup } from '../static/js/copal/clankshopRollup.js';
+import { dailyWorkshopScene } from '../static/js/copal/clankshopScenes.js';
 
 // The rollup accepts an element factory. Keep its tree and event listeners observable.
 function el(tag, attrs, ...children) {
@@ -239,18 +240,31 @@ function playback() {
   return { ...view, get, scrub, summary:get('summary') };
 }
 
+test('daily workshop gauges share tool scale, leave gaps unfilled and render a known zero', () => {
+  const scene = dailyWorkshopScene({human:0, completed:3, failed:null}, 5, 6);
+  assert.match(scene, /data-gauge="human" data-state="known"[\s\S]+x="28" y="48" width="0"/);
+  assert.match(scene, /data-gauge="completed" data-state="known"[\s\S]+x="28" y="48" width="23.5"/);
+  const gap = scene.slice(scene.indexOf('data-gauge="failed"'));
+  assert.match(gap, /data-state="unknown"/);
+  assert.doesNotMatch(gap, /x="28" y="48"/);
+  assert.doesNotMatch(scene, /<animate|cs-worker|<script|NaN|Infinity/);
+});
+
 test('scrubbing daily aggregates leaves lifetime figures alone and clears on return to live or account reset', () => {
   const { node, get, scrub, summary, update } = playback();
   assert.equal(summary.hidden, true);
   scrub(5);
   assert.equal(summary.hidden, false);
+  assert.match(summary.find('cs-history-scene').innerHTML, /data-gauge="completed" data-state="known"/);
   assert.match(summary.textContent, /2026-12-21.*8.*4.*2/);
   assert.equal(node.find('cs-lifetime-human').textContent, '18');
   assert.equal(node.find('cs-lifetime-tools').textContent, '7');
   scrub(0);
+  assert.equal(summary.find('cs-history-scene').innerHTML.match(/data-state="unknown"/g).length, 3);
   assert.match(summary.textContent, /2026-12-16/);
   get('live').listeners.click();
   assert.equal(summary.hidden, true);
+  assert.equal(summary.find('cs-history-scene'), undefined);
   scrub(5);
   update(null);
   assert.equal(summary.hidden, true);

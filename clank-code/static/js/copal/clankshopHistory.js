@@ -1,3 +1,5 @@
+import { dailyWorkshopScene } from './clankshopScenes.js';
+
 const DAY = 86400000;
 const utcDate = ms => new Date(ms).toISOString().slice(0, 10);
 const byDate = rows => new Map(rows?.map(day => [day.date, day]));
@@ -63,7 +65,9 @@ export function createShopHistory(el, now) {
     markDate(row.date);
     summary.hidden = live.disabled = false;
     const labels = ['Human actions', 'Completed', 'Failed'];
-    summary.replaceChildren(el('table', {class:'cs-history-table'},
+    const scene = el('div', {class:'cs-history-scene', 'aria-hidden':'true'});
+    scene.innerHTML = dailyWorkshopScene(row, snapshot.activityMax, snapshot.toolMax);
+    summary.replaceChildren(scene, el('table', {class:'cs-history-table'},
       el('caption', {}, el('time', {datetime:row.date, text:row.date})),
       el('tbody', {}, ...snapshot.cells(row).map((cell, i) =>
         el('tr', {}, el('th', {scope:'row', text:labels[i]}), cell)))));
@@ -123,7 +127,7 @@ export function createShopHistory(el, now) {
       };
       return [cell('human', activityMax), cell('completed', toolMax), cell('failed', toolMax)];
     }
-    current = {rows, cells};
+    current = {rows, cells, activityMax, toolMax};
     body.replaceChildren(...rows.map(row => el('tr', {},
       el('th', {scope:'row'}, el('time', {datetime:row.date, text:row.date})), ...cells(row))));
     if (!snapshot) returnLive();

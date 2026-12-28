@@ -166,3 +166,10 @@
 .cs-history-summary caption { padding: .35rem; }
 .cs-history-summary .cs-history-table th:first-child { inline-size: 56%; padding-inline-start: .35rem; }
 .cs-history-summary .cs-history-table td { padding-inline-end: .35rem; }
+.cs-history-scene { padding: .3rem .3rem 0; pointer-events: none; }
+.cs-history-scene > svg { display: block; inline-size: 100%; block-size: auto; }
+@media (max-width: 480px) and (max-height: 760px) {
+  .cs-history-scene > svg { max-block-size: 3.25rem; }
+  .cs-history-summary caption { padding-block: .1rem; }
+  .cs-history-summary :is(th, td) { padding-block: .12rem; }
+}
