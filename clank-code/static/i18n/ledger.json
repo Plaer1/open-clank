@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "source_count": 22857,
-  "current_source_count": 16596,
-  "compatibility_count": 6261,
-  "source_hash": "15581b37f0dc999ffbbc8aec39191990eceb2789842b5bc2de1714e6fde614be",
+  "source_count": 22915,
+  "current_source_count": 16653,
+  "compatibility_count": 6262,
+  "source_hash": "98285991d420dea7b73024bb08207b55efe82a8a838ede424d78bc9ce1b48d60",
   "roots": {
     "html": [
       "static/index.html",
@@ -32334,6 +32334,534 @@
       "kind": "js-string",
       "locations": [
         "static/js/copal/clankshopIdle.js:80"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.30.days",
+      "source": "30 days",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHistory.js:9"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.7.days",
+      "source": "7 days",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHistory.js:9"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.90.days",
+      "source": "90 days",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHistory.js:9"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.activity.scope",
+      "source": "Human actions cover the account. Completed and failed calls follow the selected worker.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHistory.js:22"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.all.time.chat.calls",
+      "source": "All time · chat calls",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopWorkshop.js:55"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.all.workers",
+      "source": "All workers",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHistory.js:70"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.approval.choices.are.unavailable.reload.to.check.the",
+      "source": "Approval choices are unavailable. Reload to check the request, or stop the turn in chat.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/chatRenderer.js:3146"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.approval.offer.changed",
+      "source": "This offer changed. Review the latest request in chat.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/chatRenderer.js:3183"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.aurora",
+      "source": "Aurora",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdle.js:6"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.boost.duration",
+      "source": "Boost duration",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdle.js:86"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.calendar.days",
+      "source": "Calendar days",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHistory.js:20"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.clankshop.help",
+      "source": "Clankshop help",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHelp.js:3"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.clear.human.counts",
+      "source": "Clear human counts",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:17"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.clear.saved.human.counts.tool.history.and.earned",
+      "source": "Clear saved human counts? Tool history and earned upgrades stay.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:21"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.compact.monitor",
+      "source": "Compact monitor",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopViews.js:20"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.confirm.clear",
+      "source": "Confirm clear",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:18"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.counts.typing.clicks.navigation.and.new.notes.only",
+      "source": "Counts typing, clicks, navigation and new notes. Only aggregate counts are saved. Private sessions, sensitive fields and game controls are excluded.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:23"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.credits.remaining",
+      "source": "Credits remaining",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdle.js:76"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.daily.activity.utc",
+      "source": "Daily activity (UTC)",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHistory.js:15",
+        "static/js/copal/clankshopHistory.js:19",
+        "static/js/copal/clankshopHistory.js:24"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.enable.tracking",
+      "source": "Enable tracking",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:16",
+        "static/js/copal/clankshopRollup.js:30"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.glacier",
+      "source": "Glacier",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdle.js:6"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.gold",
+      "source": "Gold",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopWorkshop.js:64"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.hit",
+      "source": "Hit",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:1153"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.human.counts.cleared",
+      "source": "Human counts cleared.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:74"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.human.tracking.starts.off.pause.to.keep.counts",
+      "source": "Human tracking starts off. Pause to keep counts or clear them to keep only tool history and earned upgrades.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHelp.js:5"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.last.activity",
+      "source": "Last activity",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopWorkshop.js:54"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.lifetime",
+      "source": "Lifetime",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdle.js:133"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.lilac",
+      "source": "Lilac",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopWorkshop.js:64"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.main.worker",
+      "source": "Main worker",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopWorkshop.js:49"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.milestones",
+      "source": "Milestones",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdle.js:139"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.missing.dates.are.unknown.today.is.incomplete",
+      "source": "Missing dates are unknown. Today is incomplete.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHistory.js:23"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.needs.attention",
+      "source": "Needs attention",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:564",
+        "static/js/copal/clankshopWorkshop.js:11"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.one.completed.call.or.20.tracked.actions.earns",
+      "source": "One completed call or 20 tracked actions earns one credit. Boost only adds game points.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHelp.js:6"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.open.a.worker.s.chat.to.review.its",
+      "source": "Open a worker’s chat to review its work. Partial totals omit missing history.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHelp.js:4"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.open.parent.chat",
+      "source": "Open parent chat",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:638"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.partial.tool.coverage",
+      "source": "Partial tool coverage",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHistory.js:39"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.pause.tracking",
+      "source": "Pause tracking",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:30"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.positive.values.delay.pickups.use.this.if.you",
+      "source": "Positive values delay pickups. Use this if you hear the beat late.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:964"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.preview.is.separate.choose.reduced.motion.in.view",
+      "source": "Preview is separate. Choose reduced motion in View settings. Audio starts muted.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHelp.js:8"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.reset.timing",
+      "source": "Reset timing",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:953"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.restore.window",
+      "source": "Restore window",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopViews.js:20"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.review.requests",
+      "source": "Review requests",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopViews.js:70"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.save.failed",
+      "source": "Could not save. Refresh and try again.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:76"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.session.score",
+      "source": "Session score",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdle.js:130"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.session.worker",
+      "source": "Session worker",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopWorkshop.js:49"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.settings.changed",
+      "source": "Settings changed elsewhere. Review and try again.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:73"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.start.a.chat.and.enable.live.or.use",
+      "source": "Start a chat and enable Live, or use Debug to preview workers.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:664"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.steer.with.press.for.auto.adjust.timing.if",
+      "source": "Steer with ← ↑ →. Press ↓ for Auto. Adjust timing if the beat sounds late or early.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHelp.js:7"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.these.approximate.counts.affect.gameplay.only.tool.upgrades",
+      "source": "These approximate counts affect gameplay only. Tool upgrades work with tracking off.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:24"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.this.request.is.no.longer.pending",
+      "source": "This request is no longer pending.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/chat.js:731"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.timing.calibration",
+      "source": "Timing calibration",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:963"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.timing.offset",
+      "source": "Timing offset",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:952",
+        "static/js/copal/clankshop.js:965"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.tracking.is.off",
+      "source": "Tracking is off",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:29"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.tracking.is.on",
+      "source": "Tracking is on",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:29"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.tracking.unavailable",
+      "source": "Tracking unavailable",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:13",
+        "static/js/copal/clankshopRollup.js:29"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.view.history",
+      "source": "View history",
+      "kind": "compatibility",
+      "locations": [],
+      "status": "compatibility",
+      "reason": "Retained label for Clankshop history."
+    },
+    {
+      "key": "ui.clankshop.worker",
+      "source": "Worker",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHistory.js:21"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.worker.color",
+      "source": "Worker color",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopWorkshop.js:63",
+        "static/js/copal/clankshopWorkshop.js:77"
       ],
       "status": "live"
     },

@@ -6,29 +6,41 @@ Use the **View** menu to switch between Workshop, Idle and Drift. All three use 
 
 Select a worker to see what it is doing. Use the **↗** beside its name to open the source chat. If a worker is waiting for a reply, use **Open question**. For a permission request, review the proposed action and choose from the options offered on the card.
 
+**Needs attention** groups questions, permission requests and failures. A worker’s **Completed** and **Failed** counts cover the observed run. **All time · chat calls** covers the entire linked chat, which can include other workers. Avoid adding that figure across workers who share a chat. When Workshop can identify a single live parent, you can open the parent chat for context.
+
 Expand **All time** to compare completed calls across workers or search saved chats and actors. The live view follows a limited number of chats, so its worker list can be shorter than the historical roster. Adjust **Followed chats** in **View → View settings**.
 
-**Partial coverage** means some history is missing. **Unavailable** means Clankshop cannot show a count. A zero means it has a count and found no matching activity.
+**Partial coverage** means some history is missing. **Unavailable** or a dash means Clankshop cannot show a count. A zero means it has a count and found no matching activity.
 
 ## See what counts
 
-Under **All time**, expand **Daily human activity (UTC)** to review the latest 90 active UTC days. Lifetime totals include older days. The human counters cover work across Open Clank, even when Clankshop is closed.
+**Human activity tracking starts off for each account.** Tool calls still earn upgrades. Choose **Enable tracking** under **All time** to include actions across Open Clank, even when Clankshop is closed. These counts are approximate gameplay inputs and cannot verify productivity.
+
+Expand **Daily human activity (UTC)** to review the latest 90 active UTC days. Lifetime totals include older days. To compare calls and human actions, open **Daily activity (UTC)** and choose 7, 30 or 90 calendar days. **Worker** filters completed and failed calls. Human actions always cover the whole account. Today is still in progress.
 
 - Typing counts edits such as inserting text or deleting a character. Pasting is excluded.
 - Opening a chat or following a link counts as navigation. That same action does not also count as a click.
 - Other eligible clicks have their own counter. Creating a note counts when the new note is saved.
 
-Clankshop records aggregate counts for the account. The human counters omit typed text, key names, note contents and destinations. Private sessions, password fields, synthetic events and Clankshop controls are excluded. Counts arrive in batches, so recent activity may take a moment to appear. The browser retries pending batches for up to three minutes. The server remembers the latest 512 batch receipts to prevent duplicate credit. A prolonged outage can leave gaps.
+The counters store totals by category. They omit typed text, key names, clipboard data, note titles, URLs and paths. Private sessions, password and one-time code fields, synthetic events and Clankshop controls are excluded.
+
+**Pause tracking** keeps your saved counts. Choose **Clear human counts → Confirm clear** to erase your human totals and daily counts. **Clearing leaves your tracking setting unchanged.** Pause first if you also want to stop counting. Both actions discard pending counts.
+
+Tool history and earned upgrades remain. Idle remembers the highest earned upgrade threshold. For example, if you clear at 12 credits with eight completed calls, you keep the ten-credit Flywheel. Your next two calls bring your call total to ten. Your displayed credits start growing again once your work exceeds that threshold.
+
+Counts arrive in batches about every four seconds. The browser retries pending batches for up to three minutes. The server remembers the latest 512 batch receipts to prevent duplicate credit. A prolonged outage or closing a tab before delivery can leave gaps.
 
 ## Unlock parts in Idle
 
-Each completed tool call earns one **work credit**. Every 20 human actions earn one more. For example, eight completed calls and 40 human actions give you ten credits and install the Flywheel. Open **Upgrades** to see all 16 parts and the threshold for each. Parts install automatically as you reach each threshold. Your earlier station upgrades still count.
+Each completed tool call earns one **work credit**. Every 20 tracked human actions earn one more. For example, eight completed calls and 40 tracked actions give you ten credits and install the Flywheel. Open **Upgrades** to see all 16 parts and the threshold for each. Parts install automatically as you reach each threshold. Your earlier station upgrades still count.
 
-**Game points** rise while Idle runs. Select **Boost** for extra points. Installed parts multiply the score. Boosts and time bonuses reset when you reload. Neither points nor time spent watching can buy parts or increase your account totals.
+**Game points** rise while Idle runs. Select **Boost** for extra points and a brief burst of double speed. The Flywheel extends the burst to two seconds. Twin pistons increase the points per tap. Boosts and time bonuses reset when you reload. Neither points nor time spent watching can buy parts or increase your account totals.
 
 ## Drive in Drift
 
 Leave **Auto** on to watch the ride. Work activity brings pickups onto the road. To take over, tap a lane or focus the driving controls and use **←** for left, **↑** for centre or **→** for right. Line up with a pickup as it reaches the timing line. Press **↓** or choose **Auto** to hand steering back. Manual hits earn 50 points or 100 for a timed hit. Every five consecutive hits raise the multiplier by one, up to 5×. Auto can collect pickups without earning manual points. The car can coast through quiet periods without creating work.
+
+If the beat sounds late through headphones, increase **Timing calibration** to delay the pickups. Use a negative value if it sounds early. Try a small change first. The range is ±300 ms. Choose **Reset timing** to return to zero. You can also play muted using the timing line.
 
 ## Adjust sound and motion
 
@@ -37,3 +49,5 @@ Open **View → Audio settings → Track** to choose one of three original track
 Choose **Enable audio** to listen or **Mute audio** to return to silence. Picking a track leaves the mute setting alone. **Audio settings** also controls music, effects and master volume. Background audio defaults to silent.
 
 For less movement, open **View → View settings** and set **Motion** to **reduced**. Choose **system** to follow your device preference.
+
+Use **View → Compact monitor** to keep an eye on workers beside your chat. **Review requests** jumps to pending decisions. Choose **Fullscreen** for a larger scene. To return, use **Restore window** or **Exit fullscreen**. You can also press **Esc** when focus is on the scene controls.
