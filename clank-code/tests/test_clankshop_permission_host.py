@@ -1,0 +1,137 @@
+"""Two permission consumers, one public ACP handler and one isolated ledger.
+
+The authenticated identity and turn projection are fixtures. No provider runs.
+The consumer appends a single marker to a disposable file on approval.
+"""
+import asyncio
+import json
+from types import SimpleNamespace
+
+import httpx
+import pytest
+from fastapi import FastAPI
+
+from routes import chat_routes
+from src import permission_mode
+from src.openclank import operation_approvals, transcript_projection
+from src.openclank.acp_bridge import PermissionHandler
+from src.openclank.permission_grants import GrantStore
+
+
+@pytest.fixture
+def host(tmp_path, monkeypatch):
+    db = tmp_path / "policy.db"
+    auth = tmp_path / "auth.json"
+    auth.write_text(json.dumps({"users": {"tester": {"account_id": "tester-id", "is_admin": True}}}))
+    monkeypatch.setattr(operation_approvals, "_authority_paths", lambda: (str(db), str(auth)))
+    store = GrantStore(str(db))
+    repo = store.repository
+    contexts, projections = {}, {}
+    for chat in ("first", "second"):
+        folder = tmp_path / chat
+        folder.mkdir()
+        location = repo.create_location(actor_subject_id="tester-id", path=str(folder),
+                                        kind="directory", capabilities=("read", "write"))
+        workspace = repo.create_workspace(actor_subject_id="tester-id", owner_subject_id="tester-id",
+                                          location_id=location.id, name=chat)
+        contexts[chat] = dict(owner="tester", odysseus_session_id=chat, is_admin=True,
+                              workspace=str(folder), authority_workspace_id=workspace.id)
+        projections[chat] = dict(mimo_session_id=chat, active_turn_id="turn", transcript_revision=1)
+
+    monkeypatch.setattr(transcript_projection, "get_projection", lambda chat, owner: projections[chat])
+    monkeypatch.setattr(permission_mode, "_load_review", lambda owner: ({"profile": "legacy", "overrides": {}}, "ask"))
+    monkeypatch.setattr(chat_routes, "effective_user", lambda request: "tester")
+    monkeypatch.setattr(chat_routes, "_verify_session_owner", lambda request, session_id: "tester")
+    monkeypatch.setattr(chat_routes, "FilePolicyRepository", lambda: repo)
+    handler = PermissionHandler(grant_store=store)
+    handler.set_context_resolver(contexts.get)
+    app = FastAPI()
+    app.state.auth_manager = operation_approvals.ReadOnlyAuthSnapshot(str(auth))
+    app.state.mimo_supervisor = SimpleNamespace(
+        permission_handler_for=lambda owner, **kw: handler, grant_store_for=lambda owner: store)
+    app.include_router(chat_routes.setup_chat_routes(None, None, None, None, None, None))
+    return SimpleNamespace(app=app, handler=handler, store=store, root=tmp_path,
+                           contexts=contexts, projections=projections)
+
+
+async def request_edit(host, chat):
+    target = host.root / chat / "sample.txt"
+    surfaced = asyncio.Queue()
+    host.handler.on_request(surfaced.put)
+
+    async def consumer():
+        response = await host.handler.handle({
+            "sessionId": chat, "options": ["once", "always", "reject"],
+            "toolCall": {"toolCallId": chat, "title": "edit", "rawInput": {"filepath": str(target)}},
+        })
+        if response["outcome"]["optionId"] == "once":
+            with target.open("a", encoding="utf-8") as stream:
+                stream.write("approved\n")
+
+    task = asyncio.create_task(consumer())
+    request = await asyncio.wait_for(surfaced.get(), timeout=5)
+    return request.request_id, task, target
+
+
+async def answer(client, chat, request, choice):
+    return await client.post(f"/api/session/{chat}/permission",
+                             data={"request_id": request, "option_id": choice})
+
+
+@pytest.mark.parametrize("scenario", ["once", "reject", "cancel", "stale"])
+def test_single_decision(host, scenario):
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=host.app), base_url="http://test") as client:
+            request, task, target = await request_edit(host, "first")
+            assert (await answer(client, "second", request, "once")).status_code == 409
+            if scenario in ("once", "reject"):
+                response = await answer(client, "first", request, scenario)
+                assert response.json() == {"ok": True}
+            else:
+                if scenario == "stale":
+                    host.projections["first"]["transcript_revision"] += 1
+                    assert (await answer(client, "first", request, "workspace")).status_code == 409
+                task.cancel()
+            assert (await answer(client, "first", request, "workspace")).status_code == 409
+            if scenario in ("cancel", "stale"):
+                with pytest.raises(asyncio.CancelledError):
+                    await task
+            else:
+                await asyncio.wait_for(task, timeout=5)
+            assert not host.handler.pending_requests
+            assert (await answer(client, "first", request, "once")).status_code == 409
+            assert host.store.list_records(owner="tester") == []
+            assert (target.read_text() if target.exists() else "") == ("approved\n" if scenario == "once" else "")
+
+    asyncio.run(run())
+
+
+def test_workspace_reset_preserves_unrelated_pending_and_grant(host):
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=host.app), base_url="http://test") as client:
+            first, pending, target = await request_edit(host, "first")
+            second, other, sample = await request_edit(host, "second")
+
+            async def reset():
+                return await client.post("/api/mimo/permission-grants/reset", json={
+                    "scope": "workspace", "workspace_id": host.contexts["first"]["authority_workspace_id"]})
+
+            assert (await reset()).json()["pending_rejected"] == 1
+            await asyncio.wait_for(pending, timeout=5)
+            assert not target.exists()
+            assert (await answer(client, "first", first, "workspace")).status_code == 409
+            assert not other.done()
+            assert (await answer(client, "second", second, "workspace")).status_code == 200
+            await asyncio.wait_for(other, timeout=5)
+            assert sample.read_text() == "approved\n"
+            assert (await reset()).json()["revoked"] == 0
+            grants = host.store.list_records(owner="tester")
+            assert [g["workspace_id"] for g in grants] == [host.contexts["second"]["authority_workspace_id"]]
+            url = f"/api/mimo/permission-grants/{grants[0]['id']}"
+            assert (await client.delete(url)).status_code == 200
+            assert (await client.delete(url)).status_code == 404
+            assert (await answer(client, "second", second, "workspace")).status_code == 409
+            assert host.store.list_records(owner="tester") == []
+            assert sample.read_text() == "approved\n"
+
+    asyncio.run(run())
