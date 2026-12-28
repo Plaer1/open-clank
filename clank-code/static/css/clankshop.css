@@ -400,6 +400,17 @@
 
 /* Keep frame changes reversible without writing window preferences. */
 @layer oc-applet-frame {
+  /* Between Copal phone and desktop breakpoints the shared sheet defaults
+     to auto height. A size-contained applet needs a definite height. */
+  @media (600px < width < 769px) {
+    #copal-clankshop-modal > .copal-workspace {
+      height:100dvh !important;
+      max-height:100dvh !important;
+    }
+    #copal-clankshop-modal > .copal-workspace:not([data-_tile-zone]) {
+      max-width:100% !important;
+    }
+  }
   #copal-clankshop-modal > .copal-workspace:not([data-_tile-zone]):has(.clankshop[data-shop-view="compact"]) {
     max-width:min(25rem,100%) !important;
     max-height:min(31rem,100%) !important;
@@ -413,6 +424,9 @@
     max-height:none !important;
     transform:none !important;
   }
+}
+@media (600px < width < 769px) {
+  .clankshop-body { --cs-controls-width:clamp(14rem,36cqw,18rem); }
 }
 .clankshop[data-shop-view="full"] .clankshop-body {
   --cs-controls-width:clamp(15rem,28cqw,27rem);
