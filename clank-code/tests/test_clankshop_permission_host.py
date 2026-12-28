@@ -135,3 +135,49 @@ def test_workspace_reset_preserves_unrelated_pending_and_grant(host):
             assert sample.read_text() == "approved\n"
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("choice", ["chat", "workspace", "always"])
+@pytest.mark.parametrize("persist", [True, False])
+def test_receipt_requires_confirmed_storage(host, choice, persist, monkeypatch):
+    if not persist:
+        monkeypatch.setattr(operation_approvals, "record_operation_approval", lambda **kw: False)
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=host.app), base_url="http://test") as client:
+            request, task, target = await request_edit(host, "first")
+            wrong = await answer(client, "second", request, choice)
+            assert wrong.status_code == 409
+            responses = await asyncio.gather(*(answer(client, "first", request, choice) for _ in range(2)))
+            assert sorted(r.status_code for r in responses) == [200, 409]
+            accepted = next(r.json() for r in responses if r.status_code == 200)
+            assert accepted == ({"ok": True, "remembered_scope": choice} if persist else {"ok": True})
+            records = host.store.list_records(owner="tester")
+            assert len(records) == int(persist)
+            if persist:
+                expected_workspace = host.contexts["first"]["authority_workspace_id"] if choice in ("chat", "workspace") else ""
+                assert records[0]["workspace_id"] == expected_workspace
+                assert records[0]["session_id"] == ("first" if choice == "chat" else "")
+            await asyncio.wait_for(task, timeout=5)
+            assert target.read_text() == "approved\n"
+            assert not host.handler.pending_requests
+
+    asyncio.run(run())
+
+
+def test_explicit_wait_deadline_rejects_late_grant(host, monkeypatch):
+    from src.openclank.acp_bridge import PermissionRequest
+
+    wait = PermissionRequest.wait
+    monkeypatch.setattr(PermissionRequest, "wait", lambda req: wait(req, timeout=0.05))
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=host.app), base_url="http://test") as client:
+            request, task, target = await request_edit(host, "first")
+            await asyncio.wait_for(task, timeout=5)
+            assert not host.handler.pending_requests
+            assert (await answer(client, "first", request, "always")).status_code == 409
+            assert not target.exists()
+            assert not host.store.list_records(owner="tester")
+
+    asyncio.run(run())

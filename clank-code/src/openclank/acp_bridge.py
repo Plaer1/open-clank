@@ -12829,7 +12829,7 @@ class PermissionRequest:
         "request_id", "tool_call", "raw_input", "options", "title",
         "session_id", "odysseus_session_id", "owner", "workspace",
         "authority_workspace_id",
-        "turn_id", "revision", "choices", "_future",
+        "turn_id", "revision", "choices", "_future", "_receipt",
     )
 
     def __init__(
@@ -12882,6 +12882,7 @@ class PermissionRequest:
             remembered.append({"id": "always", "scope": scope})
             self.choices[-1:-1] = remembered
         self._future: asyncio.Future[str] = asyncio.get_event_loop().create_future()
+        self._receipt: asyncio.Future[str | None] | None = None
 
     async def wait(self, timeout: Optional[float] = None) -> str:
         """Wait for the human's choice.
@@ -13260,6 +13261,8 @@ class PermissionHandler:
                         option_id = "once"
                         logger.info("approval persistence unavailable; using Once")
                     else:
+                        if req._receipt is not None and not req._receipt.done():
+                            req._receipt.set_result(option_id)
                         logger.info("stored canonical %s grant: (%s, %s)", option_id, title, pattern)
                 else:
                     # There is no stable scope to persist against; preserve
@@ -13271,7 +13274,26 @@ class PermissionHandler:
             # Reusable consent is resolved afresh by this bridge on each ask.
             return self._approve("once" if option_id in {"chat", "workspace", "always"} else option_id)
         finally:
+            if req._receipt is not None and not req._receipt.done():
+                req._receipt.set_result(None)
             self.pending_requests.pop(request_id, None)
+
+    async def resolve_for_with_receipt(
+        self, request_id: str, option_id: str, *, owner: str, session_id: str,
+    ) -> tuple[bool, str | None]:
+        """Wait for the exact accepted request to persist, never for tool execution."""
+        req = self.pending_requests.get(request_id)
+        if req is None or not self.resolve_for(request_id, option_id, owner=owner, session_id=session_id):
+            return False, None
+        if option_id not in {"chat", "workspace", "always"}:
+            return True, None
+        # resolve_for wakes the consumer on this loop. Register before yielding.
+        req._receipt = asyncio.get_running_loop().create_future()
+        try:
+            return True, await asyncio.wait_for(req._receipt, timeout=2)
+        except asyncio.TimeoutError:
+            # Delivery succeeded. A late save cannot be confirmed to this caller.
+            return True, None
 
     def resolve(self, request_id: str, option_id: str) -> bool:
         """Resolve a pending permission request.

@@ -4180,7 +4180,13 @@ def setup_chat_routes(
             handler = getattr(sup, "permission_handler", None) if sup else None
         resolved = False
         if handler is not None:
-            if hasattr(handler, "resolve_for"):
+            if callable(getattr(type(handler), "resolve_for_with_receipt", None)):
+                resolved, saved = await handler.resolve_for_with_receipt(
+                    request_id, option_id, owner=owner, session_id=session_id,
+                )
+                if resolved and saved:
+                    return {"ok": True, "remembered_scope": saved}
+            elif hasattr(handler, "resolve_for"):
                 resolved = handler.resolve_for(
                     request_id,
                     option_id,
