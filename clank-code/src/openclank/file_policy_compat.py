@@ -257,8 +257,19 @@ class CanonicalCompatibility:
                         if not inside:
                             continue
                 pattern = row['pattern']
-                if pattern != '*' and not (filepath and (filepath == pattern or filepath.startswith(pattern.rstrip('/') + '/'))):
-                    continue
+                if pattern != '*':
+                    if not filepath:
+                        continue
+                    if os.name == 'nt' and row['location_id'] and os.path.isabs(pattern):
+                        # ACP stores native absolute directory names. Require both
+                        # the supplied path and the resolved target in that tree.
+                        # Preserve case so case-sensitive folders stay distinct.
+                        prefix = pattern.rstrip(os.sep) + os.sep
+                        if not all(path == pattern or path.startswith(prefix)
+                                   for path in (os.path.normpath(filepath), target)):
+                            continue
+                    elif not (filepath == pattern or filepath.startswith(pattern.rstrip('/') + '/')):
+                        continue
                 if row['lifetime'] == 'once':
                     if row['remaining_uses'] != 1:
                         continue

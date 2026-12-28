@@ -181,3 +181,56 @@ def test_explicit_wait_deadline_rejects_late_grant(host, monkeypatch):
             assert not host.store.list_records(owner="tester")
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("choice", ["chat", "workspace", "always"])
+def test_saved_scope_after_reopen_and_revoke(host, choice):
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=host.app), base_url="http://test") as client:
+            request, task, target = await request_edit(host, "first")
+            result = await answer(client, "first", request, choice)
+            assert result.json() == {"ok": True, "remembered_scope": choice}
+            await asyncio.wait_for(task, timeout=5)
+            store = GrantStore(str(host.root / "policy.db"))
+            scope = dict(owner="tester", session_id="first",
+                         workspace_id=host.contexts["first"]["authority_workspace_id"])
+            child = target.parent / "sub" / "case.txt"
+            child.parent.mkdir()
+            child.touch()
+
+            def matches(path=child, **overrides):
+                return store.match("edit", filepath=str(path), **{**scope, **overrides})
+
+            assert matches()
+            assert not matches(host.root / "second" / "case.txt")
+            assert not matches(host.root / "first-other" / "case.txt")
+            assert not matches(owner="foreign")
+            assert not store.match("read", filepath=str(child), **scope)
+            assert matches(session_id="another") == (choice != "chat")
+            if choice != "always":
+                assert not matches(workspace_id=host.contexts["second"]["authority_workspace_id"])
+                assert not matches(workspace_id="")
+
+            handler = PermissionHandler(grant_store=store)
+            handler.set_context_resolver(host.contexts.get)
+            surfaced = []
+
+            async def deny_new_request(req):
+                surfaced.append(req.request_id)
+                assert req.resolve("reject")
+
+            handler.on_request(deny_new_request)
+            params = {"sessionId": "first", "options": ["once", "always", "reject"],
+                      "toolCall": {"toolCallId": "next", "title": "edit", "rawInput": {"filepath": str(child)}}}
+            assert (await handler.handle(params))["outcome"]["optionId"] == "once"
+            assert not surfaced
+            grant, = store.list_records(owner="tester")
+            assert not store.revoke(grant["id"], owner="foreign")
+            assert matches()
+            assert (await client.delete(f"/api/mimo/permission-grants/{grant['id']}")).status_code == 200
+            assert not matches()
+            assert (await handler.handle(params))["outcome"]["optionId"] == "reject"
+            assert len(surfaced) == 1
+            assert not handler.pending_requests
+
+    asyncio.run(run())
