@@ -1,0 +1,68 @@
+/* One continuous instrument above the live rate meters. The parts list
+   expands in the existing scroll area, including in narrow portrait. */
+.cs-idle-gallery {
+  --idle-gold:var(--accent-primary,var(--accent,#f6be48));
+  --idle-line:var(--border,#686868);
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:.38rem;
+  margin-block:.35rem .65rem;
+  font-variant-numeric:tabular-nums;
+  line-height:1.35;
+}
+.cs-idle-gallery p { margin:.2rem 0; }
+.cs-idle-counter,.cs-idle-credits {
+  display:flex;
+  flex-wrap:wrap;
+  gap:.35rem;
+  align-items:center;
+  justify-content:space-between;
+}
+.cs-idle-counter {
+  padding:.6rem;
+  border-inline-start:3px solid var(--idle-gold);
+  background:color-mix(in srgb,var(--idle-gold) 11%,transparent);
+}
+.cs-idle-counter button { min-block-size:2.5rem; white-space:normal; }
+.cs-idle-score { display:block; font-size:1.45rem; font-weight:800; line-height:1.2; }
+.cs-idle-goal {
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:.15rem .5rem;
+  align-items:center;
+}
+.cs-idle-goal strong { text-align:end; }
+.cs-idle-goal progress { width:100%; min-width:0; height:.6rem; accent-color:var(--idle-gold); }
+.cs-idle-strip { display:flex; gap:3px; }
+.cs-idle-strip i {
+  flex:1;
+  height:.55rem;
+  border:1px solid var(--idle-line);
+  border-radius:2px;
+}
+.cs-idle-strip .installed { background:var(--idle-gold); }
+.cs-idle-strip .next { outline:1px solid currentColor; }
+.cs-idle-gallery summary { font-weight:700; }
+.cs-idle-gallery ol { margin:.4rem 0 0; padding:0; }
+.cs-idle-gallery li {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  gap:0 .45rem;
+  align-items:center;
+  border-block-start:1px solid var(--idle-line);
+  padding:.38rem .2rem;
+}
+.cs-idle-gallery li > b {
+  grid-row:span 2;
+  padding:.25rem;
+  border-radius:.35rem;
+  border:1px solid var(--idle-line);
+}
+.cs-idle-gallery li > :nth-child(odd):not(b) { text-align:end; }
+.cs-idle-gallery li.installed > b {
+  background:color-mix(in srgb,var(--idle-gold) 24%,transparent);
+}
+.cs-idle-gallery li.next { background:color-mix(in srgb,currentColor 8%,transparent); }
+.clankshop:not(.cs-reduced) .cs-machine[data-idle-boost] .cs-idle-eye {
+  filter:drop-shadow(0 0 8px var(--accent-primary,#f6be48));
+}

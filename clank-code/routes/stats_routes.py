@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import json
 import time
 import threading
 import hashlib
@@ -168,7 +169,7 @@ def setup_stats_routes(*, session_factory=SessionLocal) -> APIRouter:
     @router.post("/clankshop")
     async def clankshop(request: Request, body: dict = Body(...)):
         from routes.prefs_routes import binder_owner
-        from services.stats.clankshop import shop_progression, shop_tool_totals
+        from services.stats.clankshop import human_activity, shop_progression, shop_tool_totals
 
         user, account = binder_owner(request)
         owner = _owner(request)
@@ -189,6 +190,9 @@ def setup_stats_routes(*, session_factory=SessionLocal) -> APIRouter:
             report["progression"] = shop_progression(request, owner, account, report["tools"])
             if report["progression"] is None:
                 raise HTTPException(409, "The authenticated account changed")
+            report["human"] = human_activity(request, owner, account)
+            if report["human"] is None:
+                raise HTTPException(409, "The authenticated account changed")
             report["account_id"] = account
             report["usage"] = {key: usage[key] for key in ("totals", "coverage", "operation_counts", "freshness")}
             return report
@@ -197,6 +201,43 @@ def setup_stats_routes(*, session_factory=SessionLocal) -> APIRouter:
             return JSONResponse(await _run_bounded(run), headers={"Cache-Control": "no-store"})
         except TimeoutError as exc:
             raise HTTPException(504, str(exc)) from exc
+
+    @router.post("/clankshop/human")
+    async def clankshop_human(request: Request):
+        """Accept aggregate counters only from the signed-in browser account."""
+        from routes.prefs_routes import binder_owner
+        from services.stats.clankshop import human_activity
+
+        user, account = binder_owner(request)
+        owner = _owner(request)
+        # Bound input before parsing it and never echo rejected input in validation errors.
+        if request.headers.get("content-type", "").partition(";")[0].strip().lower() != "application/json":
+            raise HTTPException(415, "Expected JSON")
+        payload = bytearray()
+        async for chunk in request.stream():
+            if len(payload) + len(chunk) > 1024:
+                raise HTTPException(413, "Activity batch is too large")
+            payload.extend(chunk)
+        try:
+            body = json.loads(payload)
+        except (ValueError, RecursionError):
+            raise HTTPException(422, "Invalid activity batch") from None
+        if (not isinstance(body, dict) or set(body) != {"expected_account_id", "batch_id", "counts"}
+                or not isinstance(body["batch_id"], str) or not isinstance(body["counts"], dict)):
+            raise HTTPException(422, "Invalid activity batch")
+        if user != owner or body["expected_account_id"] != account:
+            raise HTTPException(409, "The authenticated account changed")
+
+        def run():
+            try:
+                return human_activity(request, owner, account, batch_id=body["batch_id"], counts=body["counts"])
+            except ValueError:
+                raise HTTPException(422, "Invalid activity batch") from None
+
+        result = await _run_bounded(run)
+        if result is None:
+            raise HTTPException(409, "The authenticated account changed")
+        return JSONResponse({"account_id": account, "human": result}, headers={"Cache-Control": "no-store"})
 
     @router.get("/export.csv")
     async def export(request: Request, period: str = "7d", timezone: str = "UTC",

@@ -1,0 +1,71 @@
+/* Drift keeps the touch targets inside the road's safe area. */
+.clankshop .cs-course {
+  position:relative;
+  --drive-gold:var(--accent-primary,#f6be48);
+  --drive-sky:var(--clanker-sky,#62c7e8);
+  --drive-ink:var(--clanker-well,var(--bg,#191a1e));
+}
+.cs-drive-pads {
+  position:absolute;
+  inset:auto 8% 1.1%;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:4px;
+}
+.cs-course .cs-drive-auto {
+  position:absolute;
+  inset:6px 6px auto auto;
+  padding:3px 10px;
+  max-width:90%;
+  font-size:.8rem;
+}
+.clankshop .cs-course button {
+  touch-action:manipulation;
+  cursor:pointer;
+  border-radius:8px;
+  border:1px solid var(--drive-sky);
+  background:color-mix(in srgb,var(--drive-ink) 90%,transparent);
+  color:var(--fg,#fff4d6);
+  min-block-size:clamp(27px,7.2cqh,44px);
+  font-weight:750;
+  line-height:1;
+}
+.clankshop .cs-drive-pads button { padding:0; min-width:0; font-size:1.12rem; }
+.clankshop .cs-course button[aria-pressed="true"] {
+  background:color-mix(in srgb,var(--drive-gold) 22%,var(--drive-ink));
+  border-color:var(--drive-gold);
+  box-shadow:inset 0 -3px var(--drive-gold);
+}
+.clankshop .cs-course button:hover { border-color:currentColor; }
+.clankshop .cs-course button:disabled { opacity:.65; cursor:default; }
+.cs-drive-result:not(:empty) {
+  position:absolute;
+  inset:6px auto auto 6px;
+  padding:4px 8px;
+  border-radius:6px;
+  background:var(--drive-ink);
+  color:var(--fg,#fff4d6);
+  font-weight:800;
+  max-width:48%;
+  overflow-wrap:anywhere;
+  pointer-events:none;
+}
+.cs-strike-line { stroke:var(--drive-sky); stroke-width:3; opacity:.55; }
+.cs-receptor {
+  stroke:var(--fg,#fff4d6);
+  stroke-width:3;
+  fill:var(--drive-ink);
+  opacity:.45;
+}
+.cs-receptor path { fill:none; stroke-linejoin:round; stroke-width:5; }
+.cs-receptor.cs-aim { opacity:1; stroke:var(--drive-gold); }
+.cs-receptor.cs-ready ellipse { fill:var(--drive-gold); }
+.cs-receptor.cs-ready path { stroke:var(--drive-ink); }
+.cs-strike-flare { stroke:var(--drive-gold); stroke-width:5; }
+.cs-strike-flare ellipse { stroke:var(--drive-sky); stroke-width:2; }
+.cs-note-tail {
+  stroke:var(--drive-sky);
+  stroke-linecap:round;
+  stroke-width:6;
+  opacity:.68;
+}

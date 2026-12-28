@@ -1,6 +1,9 @@
 """Bounded account rollup for Clankshop's measured activity."""
 
 from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from hashlib import blake2s
+from uuid import UUID
 
 from core.database import Session as DbSession
 from services.stats.activity import _handle, _tool_usage_links
@@ -12,6 +15,9 @@ from services.stats.tool_evidence import cohort, load_evidence
 PROGRESSION_VERSION = 1
 UPGRADES = ((25, "Bench lighting"), (100, "Station trim"), (500, "Workshop finish"))
 ROSTER_LIMIT = 1000
+HUMAN_FIELDS = ("notes", "typing", "clicks", "navigation")
+HISTORY_DAYS = 90
+RETRY_WINDOW = 512
 
 
 def _token_totals(events):
@@ -100,6 +106,69 @@ def shop_tool_totals(db, scope, admitted, *, cancel_event, deadline):
     }
 
 
+def _account_state(prefs, key, account):
+    state = prefs.get(key)
+    if (isinstance(state, dict) and state.get("account_id") == account
+            and state.get("version") == PROGRESSION_VERSION):
+        return state
+    return {"account_id": account, "version": PROGRESSION_VERSION, "tier": 0}
+
+
+def _batch_receipt(batch_id, counts):
+    if (not isinstance(batch_id, str) or len(batch_id) != 36
+            or not isinstance(counts, dict) or not counts.keys() <= set(HUMAN_FIELDS)
+            or any(type(n) is not int or not 0 <= n <= 10000 for n in counts.values())
+            or not any(counts.values())):
+        raise ValueError("Invalid activity batch")
+    batch = UUID(batch_id)
+    if batch.version != 4 or str(batch) != batch_id.lower():
+        raise ValueError("Invalid activity identifier")
+    # Keep a bounded retry filter, never a log of browser-supplied identifiers.
+    return blake2s(batch.bytes, digest_size=12).hexdigest()
+
+
+def _human_row(values):
+    counts = {key: values.get(key, 0) for key in HUMAN_FIELDS}
+    return {**counts, "total": sum(counts.values())}
+
+
+_READ = object()
+
+
+def human_activity(request, owner, account, *, batch_id=_READ, counts=_READ):
+    """Return lifetime totals and recent active UTC days, optionally merging a batch."""
+    from routes.prefs_routes import (
+        PREFERENCE_LOCK, _CLANKSHOP_PROGRESSION, _load_for_user, _save_for_user_unlocked,
+    )
+
+    reading = batch_id is _READ and counts is _READ
+    receipt = None if reading else _batch_receipt(batch_id, counts)
+    manager = request.app.state.auth_manager
+    with PREFERENCE_LOCK:
+        if manager.is_account_lifecycle_fenced(owner) or manager.account_id(owner) != account:
+            return None
+        prefs = _load_for_user(owner)
+        state = _account_state(prefs, _CLANKSHOP_PROGRESSION, account)
+        human = state.get("human", {})
+        totals = human.get("totals", {})
+        days = human.get("days", {})
+        receipts = human.get("receipts", [])
+        if receipt and receipt not in receipts:
+            today = datetime.now(timezone.utc).date().isoformat()
+            for target in (totals, days.setdefault(today, {})):
+                for field, delta in counts.items():
+                    target[field] = target.get(field, 0) + delta
+            while len(days) > HISTORY_DAYS:
+                del days[min(days)]
+            state["human"] = {
+                "totals": totals, "days": days, "receipts": (receipts + [receipt])[-RETRY_WINDOW:],
+            }
+            prefs[_CLANKSHOP_PROGRESSION] = state
+            _save_for_user_unlocked(owner, prefs)
+        history = [{"date": day, **_human_row(days[day])} for day in sorted(days, reverse=True)]
+        return {**_human_row(totals), "history": history}
+
+
 def shop_progression(request, owner, account, tools):
     # Use the existing account preference lock and lifecycle fence so an
     # overlapping refresh or an account deletion cannot recreate old progress.
@@ -108,24 +177,20 @@ def shop_progression(request, owner, account, tools):
     )
 
     manager = request.app.state.auth_manager
-    derived = 0
-    if tools["coverage"]["state"] != "unavailable":
-        derived = sum(tools["completed_calls"] >= threshold for threshold, _ in UPGRADES)
+    measured = tools["completed_calls"] if tools["coverage"]["state"] != "unavailable" else 0
     with PREFERENCE_LOCK:
         if manager.is_account_lifecycle_fenced(owner) or manager.account_id(owner) != account:
             return None
         prefs = _load_for_user(owner)
-        previous = prefs.get(_CLANKSHOP_PROGRESSION)
-        persisted = (
-            isinstance(previous, dict)
-            and previous.get("account_id") == account
-            and previous.get("version") == PROGRESSION_VERSION
-        )
-        previous_tier = previous.get("tier", 0) if persisted else 0
+        previous = _account_state(prefs, _CLANKSHOP_PROGRESSION, account)
+        previous_tier = previous.get("tier", 0)
         previous_tier = max(0, min(len(UPGRADES), previous_tier)) if type(previous_tier) is int else 0
-        tier = max(previous_tier, derived)
-        if tier > previous_tier:
-            prefs[_CLANKSHOP_PROGRESSION] = {"account_id": account, "version": PROGRESSION_VERSION, "tier": tier}
+        previous_peak = previous.get("peak_completed_calls", 0)
+        previous_peak = max(0, previous_peak) if type(previous_peak) is int else 0
+        peak = max(previous_peak, measured)
+        tier = max(previous_tier, sum(peak >= threshold for threshold, _ in UPGRADES))
+        if tier > previous_tier or peak > previous_peak:
+            prefs[_CLANKSHOP_PROGRESSION] = {**previous, "tier": tier, "peak_completed_calls": peak}
             _save_for_user_unlocked(owner, prefs)
-    return {"version": PROGRESSION_VERSION, "tier": tier,
+    return {"version": PROGRESSION_VERSION, "tier": tier, "peak_completed_calls": peak,
             "upgrades": [{"threshold": threshold, "label": label} for threshold, label in UPGRADES]}

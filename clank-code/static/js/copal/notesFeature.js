@@ -1,4 +1,5 @@
 import { createOrbImageDrop } from './orbImageDrop.js';
+import { beginNoteCreation } from '../humanActivity.js';
 import { hostRasterMime, hostRasterTrail, hostRasterFingerprint, writeHostRaster } from '../editor/hostRasterOriginal.js';
 import { CANVAS_MAX_IMPORT_BYTES, readBoundedImportBlob } from '../editor/clipboard-and-drop.js';
 import { extractDocumentReferences, mountInlinePreviewHydration } from './markdownResources.js';
@@ -2815,9 +2816,10 @@ export function createNotesFeature({
     draw(); dialog.showModal(); search.focus();
   }
 
-  async function createDatabaseNote(name, content = '', properties = {}) {
+  async function createDatabaseNote(name, content = '', properties = {}, onCreated) {
     const relations = databaseRelations(content, state.docs, { name });
     const result = await api('/documents', { method:'POST', body:JSON.stringify({ name, kind:'note', content, properties, relations }) });
+    if (result.doc?.id) onCreated?.();
     await loadDocuments(false);
     open(result.doc.id, { intent:'newTab' });
     return result.doc;
@@ -3248,7 +3250,7 @@ export function createNotesFeature({
       });
       return;
     }
-    showForm(editorNewPageLabel(workspace, folder), [['name', 'Name', initial || 'Untitled'], ['content', 'Starting text', '', 'textarea']], async ({ name, content }) => {
+    showForm(editorNewPageLabel(workspace, folder), [['name', 'Name', initial || 'Untitled'], ['content', 'Starting text', '', 'textarea']], async ({ name, content }, onCreated) => {
       if (!isContextCurrent()) throw new Error('The captured Editor target changed. Reopen New.');
       const binder = workspace.left.binderContext;
       const prefix = binder?.descriptor.source.root.join('/') || '';
@@ -3257,8 +3259,8 @@ export function createNotesFeature({
         const result = await api('/documents', {method:'POST',body:JSON.stringify({name:target,corpus:'wiki',kind:'wiki',content})});
         await loadDocuments(false);
         open(result.doc.id,{intent:'newTab'});
-      } else await createDatabaseNote(target,content);
-    });
+      } else await createDatabaseNote(target, content, {}, onCreated);
+    }, { createsNote: workspace.left.binderContext?.descriptor.source.corpus !== 'wiki' });
   }
 
   function journalFolderState(workspace) {
@@ -3343,7 +3345,7 @@ export function createNotesFeature({
     return `${now.getFullYear()}-${part(now.getMonth() + 1)}-${part(now.getDate())}`;
   }
 
-  async function openDailyNote() {
+  async function openDailyNote(gesture) {
     const now = new Date();
     const date = localDate(now);
     const name = `Daily/${date}`;
@@ -3354,7 +3356,7 @@ export function createNotesFeature({
     const template = templateDocuments().find((doc) => configured && doc.id === configured)
       || templateDocuments().find((doc) => doc.properties?.daily === true || doc.properties?.daily === 'true');
     const expanded = template ? expandTemplate(template.text, { title:name, now, timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone }) : { text:'', diagnostics:[] };
-    await createDatabaseNote(name, expanded.text, { type:'daily', date });
+    await createDatabaseNote(name, expanded.text, { type:'daily', date }, beginNoteCreation(gesture));
     if (expanded.diagnostics.length) context()?.window?.setStatus(expanded.diagnostics.join(' '), true);
   }
 
@@ -3369,17 +3371,17 @@ export function createNotesFeature({
     showChooser({ title:label, docs:templates, allowCreate:false, choose:(template) => {
       if (!isContextCurrent()) throw new Error('The captured Editor target changed. Reopen New from template.');
       const initial = `${displayName(template)} copy`;
-      showForm(label, [['name', 'Name', initial]], async ({ name }) => {
+      showForm(label, [['name', 'Name', initial]], async ({ name }, onCreated) => {
         if (!isContextCurrent()) throw new Error('The captured Editor target changed. Reopen New from template.');
         const properties = copyTemplateProperties(template.properties);
         const expanded = expandTemplate(template.text, { title:name, now:new Date(), timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone });
         const accountId = achievementOwner(), workspaceId = state.workspace;
-        const created = await createDatabaseNote(name, expanded.text, properties);
+        const created = await createDatabaseNote(name, expanded.text, properties, onCreated);
         if (created?.id && created?.head) await recordPresentation('template.document.created', {
           templateId:template.id, documentId:created.id, revisionId:String(created.head), committed:true,
         }, { accountId, workspaceId, kind:'R', occurrenceId:`${created.id}:${created.head}` });
         if (expanded.diagnostics.length) context()?.window?.setStatus(expanded.diagnostics.join(' '), true);
-      });
+      }, { createsNote: true });
     } });
   }
 
@@ -3776,6 +3778,7 @@ export function createNotesFeature({
     const recentCommands = context().noteRecentCommands ||= [];
     const dialog = h('dialog', { class:'copal-dialog copal-command-palette' }, h('h2', { text:'Editor commands' }));
     const search = h('input', { type:'search', placeholder:'Run a command…', 'aria-label':'Command palette', autocomplete:'off' });
+    const dailyCommands = new WeakMap();
     const list = h('div', { class:'copal-switcher-results', role:'listbox' });
     let buttons = []; let active = 0;
     const select = (index) => { active = Math.max(0, Math.min(buttons.length - 1, index)); buttons.forEach((button, position) => button.classList.toggle('active', position === active)); buttons[active]?.scrollIntoView({ block:'nearest' }); };
@@ -3785,10 +3788,19 @@ export function createNotesFeature({
       buttons = actions.map(([label, shortcut, run]) => ({ label, shortcut, run, score:fuzzyScore(`${label} ${shortcut}`, query), recent:recentCommands.indexOf(label) }))
         .filter((item) => item.score >= 0).sort((a, b) => b.score - a.score || (a.recent < 0 ? 999 : a.recent) - (b.recent < 0 ? 999 : b.recent))
         .map((item) => {
-          const button = h('button', { class:'copal-command-row', role:'option', type:'button', onclick:() => {
+          const daily = item.run === openDailyNote;
+          const execute = event => {
             context().noteRecentCommands = [item.label, ...recentCommands.filter((label) => label !== item.label)].slice(0, 12);
-            dialog.close(); item.run();
-          } }, h('span', { text:item.label }), h('kbd', { text:item.shortcut }));
+            dialog.close();
+            if (daily) item.run(event);
+            else item.run();
+          };
+          const button = h('button', { class:'copal-command-row', role:'option', type:'button', onclick:execute },
+            h('span', { text:item.label }), h('kbd', { text:item.shortcut }));
+          if (daily) {
+            dailyCommands.set(button, execute);
+            button.dataset.humanNoteCreate = 'true';
+          }
           list.append(button); return button;
         });
       select(0);
@@ -3797,7 +3809,12 @@ export function createNotesFeature({
     search.addEventListener('keydown', (event) => {
       if (event.key === 'ArrowDown') { event.preventDefault(); select(active + 1); }
       else if (event.key === 'ArrowUp') { event.preventDefault(); select(active - 1); }
-      else if (event.key === 'Enter') { event.preventDefault(); buttons[active]?.click(); }
+      else if (event.key === 'Enter') {
+        event.preventDefault();
+        const daily = dailyCommands.get(buttons[active]);
+        if (daily) daily(event);
+        else buttons[active]?.click();
+      }
     });
     dialog.append(search, list); wireDialog(dialog); document.body.append(dialog);
     draw(); dialog.showModal(); search.focus();
@@ -4210,7 +4227,7 @@ export function createNotesFeature({
               return true;
             }
             if (command === 'copal-folder-new-note' && captured.canCreateNote) {
-              showForm(editorNewPageLabel(workspace), [['name', 'Name', `${full}/Untitled`], ['content', 'Starting text', '', 'textarea']], async ({ name, content }) => {
+              showForm(editorNewPageLabel(workspace), [['name', 'Name', `${full}/Untitled`], ['content', 'Starting text', '', 'textarea']], async ({ name, content }, onCreated) => {
                 const liveContext = context();
                 const liveDescendants = descendantsForFolder();
                 const liveSignature = JSON.stringify(liveDescendants.map((doc) => [doc.id, doc.name, String(doc.head || '')]).sort((a, b) => a[0].localeCompare(b[0])));
@@ -4218,8 +4235,8 @@ export function createNotesFeature({
                   || liveSignature !== captured.descendantSignature || workspace.left.folderWorkspaceRoot || workspace.left.resourceRoot?.provider === 'host') {
                   throw new Error('This folder changed. Reopen its menu and try again.');
                 }
-                await createDatabaseNote(name, content);
-              });
+                await createDatabaseNote(name, content, {}, onCreated);
+              }, { createsNote: true });
               return true;
             }
             if (command === 'copal-folder-hide-tutorials' && captured.hasTutorials) {

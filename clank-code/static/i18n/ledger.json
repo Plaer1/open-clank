@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "source_count": 22801,
-  "current_source_count": 16540,
+  "source_count": 22857,
+  "current_source_count": 16596,
   "compatibility_count": 6261,
-  "source_hash": "f0aee866ecec425d71f2d0ab658d4ac8f4dccdf45860d023b2b0523490bc2ad1",
+  "source_hash": "15581b37f0dc999ffbbc8aec39191990eceb2789842b5bc2de1714e6fde614be",
   "roots": {
     "html": [
       "static/index.html",
@@ -31827,6 +31827,513 @@
       "kind": "js-string",
       "locations": [
         "static/js/contextualHelp.js:36"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.answer.needed",
+      "source": "Answer needed",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopWorkshop.js:4"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.approval.needed",
+      "source": "Approval needed",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopWorkshop.js:4"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.automatic.steering",
+      "source": "Automatic steering",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:860"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.boost",
+      "source": "Boost",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdle.js:64"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.calls.unavailable",
+      "source": "Calls unavailable",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopWorkshop.js:37"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.centre",
+      "source": "Centre",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:938"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.centre.lane",
+      "source": "Centre lane",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:859"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.completed.calls",
+      "source": "Completed calls",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:16"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.cooling.fins",
+      "source": "Cooling fins",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:12"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.copper.coil",
+      "source": "Copper coil",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:4"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.crystal.lens",
+      "source": "Crystal lens",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:11"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.daily.human.activity.utc",
+      "source": "Daily human activity (UTC)",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:19",
+        "static/js/copal/clankshopRollup.js:21"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.drift.controls",
+      "source": "Drift controls",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:815"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.dynamo",
+      "source": "Dynamo",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:10"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.each.completed.tool.or.20.human.actions.earns.one.credit.upgrades.install.au",
+      "source": "Each completed tool or 20 human actions earns one credit. Upgrades install automatically. Points never buy upgrades.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdle.js:83"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.flux.ring",
+      "source": "Flux ring",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:14"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.flywheel",
+      "source": "Flywheel",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:6"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.game.points",
+      "source": "Game points",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:875",
+        "static/js/copal/clankshopIdle.js:78"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.good",
+      "source": "Good",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:1052"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.human.actions",
+      "source": "Human actions",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:17"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.ion.drive",
+      "source": "Ion drive",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:16"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.left.lane",
+      "source": "Left lane",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:859"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.miss",
+      "source": "Miss",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:1052"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.next.lane",
+      "source": "Next lane",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:876"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.next.upgrade",
+      "source": "Next upgrade",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdle.js:45"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.one.action",
+      "source": "1 action",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:55"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.one.click",
+      "source": "1 click",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:41"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.one.navigation",
+      "source": "1 navigation",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:42"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.one.note.created",
+      "source": "1 note created",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:43"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.orbital.crown",
+      "source": "Orbital crown",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:19"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.partial",
+      "source": "(partial)",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:122"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.partial.coverage",
+      "source": "Partial coverage",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdle.js:36"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.per.second",
+      "source": "per second",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdle.js:79"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.perfect",
+      "source": "Perfect",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:1052"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.pressure.gauge",
+      "source": "Pressure gauge",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:9"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.preview.only",
+      "source": "Preview only",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdle.js:35"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.prism.core",
+      "source": "Prism core",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:17"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.pulse.motor",
+      "source": "Pulse motor",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:13"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.relay.bank",
+      "source": "Relay bank",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:7"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.resting",
+      "source": "Resting",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopWorkshop.js:5"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.right.lane",
+      "source": "Right lane",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshop.js:859"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.solar.array",
+      "source": "Solar array",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:15"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.spark.plug",
+      "source": "Spark plug",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:5"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.star.forge",
+      "source": "Star forge",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:18"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.tokens.unavailable",
+      "source": "Tokens unavailable",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopWorkshop.js:38"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.twin.pistons",
+      "source": "Twin pistons",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdleModel.js:8"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.upgrades",
+      "source": "Upgrades",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdle.js:82"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.value.actions",
+      "source": "{0} actions",
+      "kind": "js-template",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:55"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.value.calls.seen",
+      "source": "{0} calls seen",
+      "kind": "js-template",
+      "locations": [
+        "static/js/copal/clankshopWorkshop.js:37"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.value.clicks",
+      "source": "{0} clicks",
+      "kind": "js-template",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:41"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.value.navigations",
+      "source": "{0} navigations",
+      "kind": "js-template",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:42"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.value.notes.created",
+      "source": "{0} notes created",
+      "kind": "js-template",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:43"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.value.percent.of.recorded.calls",
+      "source": "{0}% of recorded calls",
+      "kind": "js-template",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:94"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.value.reported.tokens",
+      "source": "{0} reported tokens",
+      "kind": "js-template",
+      "locations": [
+        "static/js/copal/clankshop.js:998",
+        "static/js/copal/clankshopWorkshop.js:38"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.value.typing",
+      "source": "{0} typing",
+      "kind": "js-template",
+      "locations": [
+        "static/js/copal/clankshopRollup.js:40"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.work.credits",
+      "source": "Work credits",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopIdle.js:80"
       ],
       "status": "live"
     },

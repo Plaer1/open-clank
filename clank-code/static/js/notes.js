@@ -4,6 +4,7 @@
  */
 
 import uiModule from './ui.js';
+import { beginNoteCreation } from './humanActivity.js';
 import { placeProductTip } from './buddyTip.js';
 import { spawnConfetti } from './compare/vote.js';
 import * as Modals from './modalManager.js';
@@ -3651,7 +3652,7 @@ function _buildForm(note = null) {
   form.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && (e.shiftKey || e.ctrlKey || e.metaKey)) {
       e.preventDefault();
-      form.querySelector('.note-form-save')?.click();
+      if (!_saveBtnEl0.disabled) saveFromGesture(e);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
@@ -3666,7 +3667,8 @@ function _buildForm(note = null) {
   // still letting the click fire.
   const _saveBtnEl0 = form.querySelector('.note-form-save');
   _saveBtnEl0.addEventListener('mousedown', (e) => e.preventDefault());
-  _saveBtnEl0.addEventListener('click', async () => {
+  _saveBtnEl0.addEventListener('click', saveFromGesture);
+  async function saveFromGesture(event) {
     // Guard against spam-clicks: the drawing save AWAITS a canvas upload before
     // the optimistic re-render removes the form, so without this a slow upload
     // let repeated clicks create duplicate notes.
@@ -3681,6 +3683,7 @@ function _buildForm(note = null) {
       _archiveNoteById(note?.id);
       return;
     }
+    const created = !isEdit && beginNoteCreation(event);
     _saveBtn._saving = true; _saveBtn.disabled = true; _saveBtn.style.opacity = '0.5';
     try {
     const title = form.querySelector('.note-form-title').value.trim();
@@ -3756,6 +3759,7 @@ function _buildForm(note = null) {
     // Background save
     _saveNote(payload).then(saved => {
       if (!isEdit && saved && saved.id) {
+        created();
         // Replace temp ID with real one from server. AND re-render — the
         // existing card's `data-note-id="tmp_xxx"` is stale after Object.assign
         // bumps the in-memory id, so all subsequent clicks (edit, done, copy,
@@ -3773,7 +3777,7 @@ function _buildForm(note = null) {
       // the optimistic re-render, so re-enabling the detached button is a no-op.
       _saveBtn._saving = false; _saveBtn.disabled = false; _saveBtn.style.opacity = '';
     }
-  });
+  }
 
   // Mobile-only: when editing an existing note, the Update (✓) button starts in
   // archive-mode (visually + behaviorally) and flips to Update on the first

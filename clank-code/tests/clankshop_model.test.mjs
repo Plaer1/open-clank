@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { colourFor, BODY_COLOURS, chooseChats, chatUnits, sceneUnits, placeUnits, unitState, MAX_CLANKS, liveLine } from '../static/js/copal/clankshopModel.js';
 import { sceneSvg, unitsSvg } from '../static/js/copal/clankshopArt.js';
+import { createPresentation } from '../static/js/copal/clankshopModes.js';
 
 const chat = (id, extra = {}) => ({ id, name: `Chat ${id}`, updated_at: `2026-11-${String(10 + Number(id.slice(1)) % 18).padStart(2, '0')}`, ...extra });
 const actor = (id, status, outcome, label) => ({ sourceRef: { kind: 'native_actor', sessionId: 's', executionRevision: 1, nativeId: id }, nativeStatus: status, ...(outcome ? { nativeOutcome: outcome } : {}), title: label || id, ...(label ? { actorDisplay: { label } } : {}) });
@@ -64,4 +65,64 @@ test('scene text: names are escaped and the off-state line says where to turn li
   assert.ok(!svg.includes('<img') && svg.includes('&lt;img'));
   assert.ok(sceneSvg([], { extra: 3 }).includes('+3 listed'));
   assert.match(liveLine({ enabled: false, loaded: false, failures: 0 }), /Turn it on to load worker states/);
+});
+
+function drive(panel, seconds) {
+  for (let i = 0; i < Math.ceil(seconds / .016); i++) panel.advance(.016, 'normal', true);
+}
+
+test('Drift only queues fresh activity and drops pending pickups on suspension', () => {
+  const panel = createPresentation();
+  const { road } = panel;
+  const event = { chatId: 'c1', sessionId: 's', actorId: 'a', executionRevision: 1, callId: 'tool1' };
+  for (const invalid of [0, -1, 1.5, Infinity, '1']) assert.equal(panel.human(invalid), false);
+  drive(panel, 10);
+  assert.equal(road.gates.length, 0);
+  assert.equal(road.pickups, 0);
+  panel.apply([event], 1);
+  assert.equal(road.gates.length, 1);
+  const first = road.gates[0].remaining;
+  panel.apply([event, { ...event, cue: 'completion' }], 1);
+  assert.equal(road.gates.length, 1);
+  for (let i = 0; i < 20; i++) panel.human(10000);
+  assert.equal(road.gates.length, 8);
+  assert.equal(road.gates[0].remaining, first);
+  assert.equal(road.actions, 1);
+  panel.suspend();
+  panel.apply([event], 1);
+  drive(panel, 10);
+  assert.equal(road.gates.length, 0);
+  assert.equal(road.pickups, 0);
+  assert.equal(road.actions, 1);
+});
+
+test('Drift scores a timed tap once, breaks streaks on a miss and keeps game points separate', () => {
+  const panel = createPresentation();
+  const { road } = panel;
+  const usage = panel.reading().usage;
+  panel.human(2);
+  const [first, second] = road.gates;
+  drive(panel, first.remaining - .08);
+  panel.steer(first.pickup);
+  panel.steer(first.pickup);
+  drive(panel, .1);
+  assert.equal(road.judgement, 'perfect');
+  assert.equal(road.streak, 1);
+  assert.equal(road.pickups, 1);
+  const score = road.score;
+  assert.ok(score > 0);
+  panel.steer((second.pickup + 1) % 3);
+  drive(panel, second.remaining + .2);
+  assert.equal(road.judgement, 'miss');
+  assert.equal(road.streak, 0);
+  assert.equal(road.pickups, 1);
+  panel.steer(null);
+  panel.human(1);
+  drive(panel, road.gates[0].remaining + .2);
+  assert.equal(road.judgement, 'auto');
+  assert.equal(road.pickups, 2);
+  assert.equal(road.score, score);
+  assert.equal(road.actions, 0);
+  assert.equal(panel.tracks.size, 0);
+  assert.deepEqual(panel.reading().usage, usage);
 });

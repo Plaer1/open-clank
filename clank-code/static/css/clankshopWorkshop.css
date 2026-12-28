@@ -1,0 +1,81 @@
+/* Workshop keeps the current run beside its chat. The observer's recent
+   receipts have a different scope from the account history below the list. */
+.clankshop[data-clankshop-mode="workshop"] .clankshop-list {
+  flex: none;
+  max-block-size: max(12rem, 42vh);
+  min-block-size: 0;
+  padding: 3px;
+  gap: 6px;
+}
+.clankshop[data-clankshop-mode="workshop"] .clankshop-list li {
+  --worker-tint: var(--border);
+  flex: none;
+  height: auto;
+  min-block-size: max-content;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--worker-tint);
+  background: color-mix(in srgb, var(--worker-tint) 6%, var(--panel));
+  border-radius: .55rem;
+  padding: 1px;
+}
+.clankshop .clankshop-list li:is([data-state="permission"],[data-state="question"]) {
+  --worker-tint: var(--orb-accent, var(--accent));
+}
+.clankshop .clankshop-list li[data-state="failed"] {
+  --worker-tint: var(--clanker-coral, var(--color-error));
+}
+.clankshop .clankshop-list li[data-state="working"] {
+  --worker-tint: var(--clanker-sky, var(--accent));
+}
+.clankshop .clankshop-list li[data-state="done"] {
+  --worker-tint: var(--clanker-lime, var(--accent));
+}
+.clankshop[data-clankshop-mode="workshop"] .cs-worker-button {
+  height: auto;
+  min-block-size: max-content;
+  white-space: normal;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 6px;
+  padding: 6px;
+  font: inherit;
+  line-height: 1.35;
+}
+.cs-worker-name:has(.cs-worker-status) {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 6px;
+  font-weight: 650;
+}
+.cs-worker-status {
+  background: color-mix(in srgb, var(--worker-tint) 23%, var(--panel));
+  border-radius: .3em;
+  padding: 1px 5px;
+  font-size: .88em;
+}
+.cs-worker-counts {
+  grid-column: 2;
+  font-size: .92em;
+  font-variant-numeric: tabular-nums;
+}
+.clankshop .cs-follow-worker {
+  cursor: pointer;
+  font-size: 1.1rem;
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: .4rem;
+  background: var(--panel);
+  min-inline-size: 2.25rem;
+  min-block-size: 2.25rem;
+  margin-inline-end: 4px;
+}
+.clankshop .cs-follow-worker:hover,
+.clankshop[data-clankshop-mode="workshop"] .cs-worker-button:is(:hover, [aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel));
+  border-color: var(--accent);
+}

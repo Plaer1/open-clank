@@ -347,3 +347,36 @@
 .cs-debug-menu > summary { cursor:pointer; }
 .cs-debug-menu > button { margin-block:.5rem; }
 .cs-live-controls,.cs-badge-checks { display:grid; gap:.45rem; }
+
+/* Long chat names and translated controls must fit the rail, even in a tile. */
+.cs-live-controls,.clankshop-options,.cs-preview { grid-template-columns:minmax(0,1fr); }
+.clankshop :is(.clankshop-bar label,.clankshop-options label,select,input,textarea,.copal-btn) {
+  min-inline-size:0;
+  max-inline-size:100%;
+  box-sizing:border-box;
+}
+.clankshop .copal-btn { white-space:normal; overflow-wrap:anywhere; }
+.clankshop-side { scroll-padding-block:.5rem; }
+
+/* Keep the Orb 3:2 split. Scroll the workers with the lower pane instead
+   of collapsing the roster to a nested one-row scrolling viewport. */
+@container clankshop (max-width:480px) and (orientation:portrait) {
+  /* Clankshop can load independently from Orb's theme stylesheet. */
+  .clankshop .clankshop-body {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,3fr) minmax(0,2fr);
+  }
+  .clankshop .clankshop-visual { width:100%; box-sizing:border-box; }
+  .clankshop .clankshop-side { border-block-start:2px solid var(--orb-accent,var(--accent)); }
+  .clankshop[data-clankshop-mode] .clankshop-side > .clankshop-list {
+    flex:none;
+    min-block-size:0;
+    max-block-size:none;
+    overflow:visible;
+  }
+  .clankshop-side :is(summary,.copal-btn,select,input[type="search"]),
+  .clankshop-bar :is(.copal-btn,select,label) {
+    min-block-size:2.25rem;
+  }
+  .clankshop-side summary { align-content:center; }
+}

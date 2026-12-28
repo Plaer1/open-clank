@@ -34,6 +34,7 @@ import { makeWindowDraggable } from './js/windowDrag.js';
 import markdownModule from './js/markdown.js';
 import chatRenderer from './js/chatRenderer.js';
 import sessionModule from './js/sessions.js';
+import { installHumanActivity } from './js/humanActivity.js';
 import memoryModule from './js/memory.js?v=20260722memoryloading1';
 import voiceRecorderModule from './js/voiceRecorder.js';
 import censorModule from './js/censor.js';
@@ -82,6 +83,19 @@ import chatWorkspaceModule from './js/chatWorkspace.js';
 const API_BASE = window.location.origin;
 window.themeModule = themeModule;
 window.sessionModule = sessionModule;
+// Observe the whole authenticated harness, even with Clankshop closed.
+installHumanActivity({
+  isPrivate(target) {
+    if (sessionModule.isCurrentSessionIncognito()) return true;
+    // A restored private chat may lack this tab's sessionStorage marker.
+    // During navigation the target can also precede the session change.
+    const current = sessionModule.getCurrentSessionId();
+    const incoming = target?.closest?.('[data-session-id]')?.dataset.sessionId;
+    return sessionModule.getSessions().some(row =>
+      ((current && row.id === current) || (incoming && row.id === incoming))
+      && (row.incognito || row.is_incognito));
+  },
+});
 window.uiModule = uiModule;
 window.adminModule = adminModule;
 window.cookbookModule = cookbookModule;

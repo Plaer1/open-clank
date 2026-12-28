@@ -2995,9 +2995,14 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
   // Live events and session restore can deliver the same request to this view.
   const existing = Array.from(chatBox.querySelectorAll('.permission-card[data-request-id]')).find(
     item => item.dataset.requestId === pq.request_id && item.dataset.sessionId === sessionId);
-  if (existing) return existing;
+  const offer = JSON.stringify([pq.revision, pq.choices, pq.options, pq.once_or_reject, !!renderOptions.onceOrReject]);
+  if (existing) {
+    if (existing.dataset.permissionReceipt === 'true' || existing.permissionOffer === offer) return existing;
+    existing.remove();
+  }
 
   const card = document.createElement('div');
+  card.permissionOffer = offer;
   card.className = 'ask-user-card permission-card';
   card.setAttribute('role', 'group');
   card.dataset.requestId = pq.request_id;
@@ -3008,9 +3013,10 @@ export function renderPermissionCard(payload, sessionId, renderOptions = {}) {
   title.className = 'ask-user-question';
   const control = controlPermissionView(pq);
   const review = control ? null : approvalReview(pq);
+  const offered = approvalChoices(pq, review || {}, renderOptions.onceOrReject || pq.once_or_reject);
   const choices = control && (!pq.detail?.summary || typeof pq.detail.summary !== 'string' || !Array.isArray(pq.choices))
-    ? control.options
-    : approvalChoices(pq, review || {}, renderOptions.onceOrReject || pq.once_or_reject);
+    ? control.options.filter(option => offered.some(choice => choice.id === option.id))
+    : offered;
   if (control && typeof watchControlStop === 'function') watchControlStop();
   title.textContent = control?.title || review.title;
   card.setAttribute('aria-label', title.textContent);

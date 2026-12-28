@@ -20,6 +20,8 @@ import { frameClock } from '../graphics/scene-owner.js';
 import { createResourcePicker } from './resourcePicker.js';
 import { createStatsRefreshLifecycle } from '../statsLifecycle.js';
 import { createShopRollup } from './clankshopRollup.js';
+import { createIdleGallery } from './clankshopIdle.js';
+import { workerStatus, workshopCalls, workshopContribution, workshopTarget } from './clankshopWorkshop.js';
 const CUE_LEVELS = Object.freeze({
   activity_volume:'Activity music layer', pickup_volume:'Pickup voices', drift_volume:'Drift screech',
   dodge_volume:'Hazard dodges', tool_volume:'Tool sounds', alert_volume:'Alerts and completion',
@@ -27,6 +29,11 @@ const CUE_LEVELS = Object.freeze({
 const DEFAULT_SETTINGS = Object.freeze({version:1,drift_meter:'adaptive',drift_pickup_scale:'major',drift_style:'rally-house',
   ...Object.fromEntries(Object.keys(CUE_LEVELS).map(key=>[key,1])),mode:'workshop',motion:'system',intensity:'normal',drawn_actor_limit:8,followed_chat_limit:8,effects_budget:12,audio_enabled:false,music_enabled:true,hits_enabled:true,master_volume:.15,music_volume:.55,effects_volume:.8,background_audio:'silent',pause_in_background:false,completion_cue:true});
 
+const TRACK_TITLES = Object.freeze({
+  workshop:['Copper Relay', 'Glass Lathe', 'Rivet Shift'],
+  idle:['Lantern Glass', 'Pocket Dynamo', 'Cloud Spool'],
+  drift:['Slipstream', 'Night Relay', 'Tunnel Glass'],
+});
 const REFRESH_MS = 10000;
 const BACKGROUND_FRAME_MS = 250;
 const AUDIO_OPTIONS=new Set(['effects_budget','master_volume','music_volume','effects_volume',
@@ -66,6 +73,7 @@ export function createClankshopFeature() {
   let root = null, win = null, stage = null, unitsLayer = null, listEl = null, lineEl = null, cardsEl = null, sendChat = null, sendText = null, sendNote = null, liveBox = null;
   let timer = null, abort = null, epoch = 0, observer = null, bound = [], toy = null, modeSelect = null, audioButton = null, audio = null, audioArmed = false, selectedDetail = null;
   let audioStatus=null, audioIssue='', audioAttempt=null, audioView=null, mixerSettings=null, mixerArmed=null, mixerScene=null;
+  let trackSelect=null, tracksByScene={};
   let preferenceWrites=Promise.resolve();
   const trafficByPanel=new WeakMap();
   let driftLayout={...DRIFT_DEFAULT};
@@ -78,6 +86,9 @@ export function createClankshopFeature() {
   let settings = {...DEFAULT_SETTINGS}, controls = new Map(), profilePicker = null, earnedLine = null;
   let profileActor = null, profileTheme = null, profilePreview = null, saveProfile = null, mascotData = null;
   let rollup = null, totals = null, statsLifecycle = null, workerSearch = null;
+  const gallery = createIdleGallery({onBoost:()=>{
+    if (audioArmed && viewVisible()) audio?.hit({kind:'pickup'});
+  }});
   const model = { live: false, account: '', loaded: false, failures: 0, units: [], more: 0, permissions: new Map(), activity: new Map(), usage: new Map(), achievements: new Map(), chats: [] };
 
   const minimized = () => !!win?.root?.classList.contains('modal-minimized');
@@ -85,6 +96,14 @@ export function createClankshopFeature() {
   const active = () => !!root?.isConnected && (!!win?.visible || minimized())
     && (!viewPreferences().pause_in_background || (viewVisible() && document.hasFocus()));
 
+  function acceptHuman(human) {
+    const previous = totals?.human;
+    if (!Number.isSafeInteger(human?.total) || human.total < (previous?.total ?? 0)) return previous;
+    if (previous && human.total > previous.total && !preview && viewVisible() && viewMode() === 'drift') {
+      if (livePresentation.human(human.total - previous.total)) syncAnimation();
+    }
+    return human;
+  }
   async function refreshTotals({signal}) {
     const account = model.account, mounted = root;
     const current = () => root === mounted && model.account === account && !signal.aborted;
@@ -97,8 +116,9 @@ export function createClankshopFeature() {
       const value = await response.json();
       if (!current() || value.account_id !== account) return;
       const previousTier = totals?.progression.tier;
-      totals = value;
+      totals = {...value, human:acceptHuman(value.human)};
       rollup.update(totals);
+      gallery.update(totals, !!preview, !!preview?.paused);
       root.dataset.shopTier = String(totals.progression.tier);
       if (previousTier !== undefined && previousTier < totals.progression.tier && viewVisible() && !preview && !reduced())
         root.querySelector('.clankshop-visual').animate([{borderColor:'var(--accent,#f6be48)'}, {}], 850);
@@ -108,6 +128,7 @@ export function createClankshopFeature() {
   }
 
   function stopAudio() {
+    tracksByScene={};
     audioAttempt=null;
     audio?.close();
     audio=createClankshopAudio({onTiming:renderAudioTiming});
@@ -135,7 +156,14 @@ export function createClankshopFeature() {
         syncAudio();
       });
     }
-    if (mixerScene!==scene) { audio.setScene?.(scene); mixerScene=scene; }
+    if (mixerScene!==scene) {
+      audio.setScene?.(scene);
+      mixerScene=scene;
+      trackSelect.replaceChildren(...TRACK_TITLES[scene].map((text, value)=>el('option',{text,value})));
+    }
+    const selectedTrack=(preview?.tracksByScene ?? tracksByScene)[scene] ?? 0;
+    if (trackSelect.value!==String(selectedTrack)) trackSelect.value=String(selectedTrack);
+    if (audio.track?.()!==selectedTrack) audio.setTrack?.(selectedTrack);
     if (mixerSettings!==prefs || mixerArmed!==enabled) {
       audio.configure({...prefs,audio_enabled:enabled});
       mixerSettings=prefs;
@@ -304,6 +332,7 @@ export function createClankshopFeature() {
     clearSelection();
     resetAudioActivity();
     preview = {...previewSetup(),drift:{...driftLayout},mode:activeMode(settings.mode),savedAudioArmed:audioArmed,audioIssue:'',viewSettings:{...settings}};
+    preview.tracksByScene={...tracksByScene};
     syncPreviewUnits();
     draw();
     syncTimer();
@@ -515,11 +544,14 @@ export function createClankshopFeature() {
 
   function drawWorkers() {
     const {drawn, extra, all} = sceneUnits(displayUnits(), viewPreferences().drawn_actor_limit);
+    const workshop = viewMode() === 'workshop';
+    const calls = workshop && !preview ? workshopCalls(model.activity) : new Map();
     placed = placeUnits(drawn, placed);
     if (!all.some(unit => unit.id === selectedUnitId)) selectedUnitId = null;
     const keep = new Set();
     const priority=new Set(drawn.map(unit=>unit.id));
     const query = workerSearch.value.trim().toLocaleLowerCase();
+    const focusedWorker = listEl.contains(document.activeElement) ? document.activeElement : null;
     const listed=[...drawn,...all.filter(unit=>!priority.has(unit.id))]
       .filter(unit=>`${unit.name} ${unit.chatTitle}`.toLocaleLowerCase().includes(query)).slice(0,128);
     for (const unit of listed) {
@@ -530,18 +562,42 @@ export function createClankshopFeature() {
         button.addEventListener('click',()=>selectUnit(id));
         unitButtons.set(id,button);
       }
-      const caption = `${name} · ${ROOM_LABELS[stationFor(unit)]} · ${visibleAction(unit)}`;
-      if (button.title !== caption) {
-        button.title=caption;
-        button.setAttribute('aria-label', [name, chatTitle===name ? null : chatTitle, ROOM_LABELS[stationFor(unit)], visibleAction(unit)].filter(Boolean).join(' · '));
-        button.replaceChildren(swatch(colour),el('span',{text:name}),el('small',{text:visibleAction(unit)}));
-      }
       button.setAttribute('aria-pressed',String(id===selectedUnitId));
       const row = button.parentElement || el('li',{},button);
+      const detail = workshop ? workshopContribution(unit,model.activity.get(unit.chatId),calls) : '';
+      const status = workshop ? workerStatus[unit.state] : '';
+      const caption = [name, chatTitle===name ? null : chatTitle, status, ROOM_LABELS[stationFor(unit)],
+        visibleAction(unit), detail].filter(Boolean).join(' · ');
+      if (button.dataset.caption !== caption) {
+        button.dataset.caption = button.title = caption;
+        button.setAttribute('aria-label',caption);
+        const label = el('span',{class:'cs-worker-name'},el('bdi',{'data-user-content':'',text:name}));
+        if (status) label.append(el('span',{class:'cs-worker-status',text:status}));
+        button.replaceChildren(swatch(colour),label);
+        if (detail) button.append(el('span',{class:'cs-worker-counts',text:detail}));
+        button.append(el('small',{text:visibleAction(unit)}));
+      }
+      row.dataset.state = unit.state;
+      let follow = row.querySelector('.cs-follow-worker');
+      if (workshop && !preview && model.account && model.chats.some(chat=>chat.id===unit.chatId)) {
+        if (!follow) {
+          follow=el('button',{type:'button',class:'cs-follow-worker',text:'↗'});
+          follow.addEventListener('click',()=>{
+            const current=workshopTarget(model,id,preview);
+            if (current) void openUnit(current).catch(()=>{ if (sendNote) sendNote.textContent='Could not open that chat.'; });
+          });
+          row.append(follow);
+        }
+        follow.title = ['Open chat',name,chatTitle===name ? null : chatTitle].filter(Boolean).join(' · ');
+        follow.setAttribute('aria-label',follow.title);
+      } else follow?.remove();
       if (listEl.children[keep.size] !== row) listEl.insertBefore(row,listEl.children[keep.size] || null);
       keep.add(id);
     }
     for (const [id,button] of unitButtons) if (!keep.has(id)) { button.parentElement?.remove(); unitButtons.delete(id); }
+    if (focusedWorker && document.activeElement !== focusedWorker) {
+      (focusedWorker.isConnected ? focusedWorker : workerSearch).focus({preventScroll:true});
+    }
     const selected = all.find(unit => unit.id === selectedUnitId);
     selectedOpen.hidden = !selected || !!preview;
     selectedOpen.textContent = selected?.requestRef ? 'Open question' : selected?.state === 'permission' ? 'Open chat permission' : 'Open chat';
@@ -623,7 +679,9 @@ export function createClankshopFeature() {
             : phase === 'settled' ? (track.releases ? `Last stamp · ${track.batch} calls` : 'Settled')
             : `${{stamp:'Stamping',landing:'Part landing',settling:'Settling'}[phase]} · ${track.batch} calls`;
         }
-        workerReadout(unit.id, `${ROOM_LABELS[unit.room]} · ${detail}`);
+        // Keep the actual action visible even while a stamp animation runs.
+        const action = unit.currentAction && detail !== unit.currentAction ? unit.currentAction : null;
+        workerReadout(unit.id, [ROOM_LABELS[unit.room], action, detail].filter(Boolean).join(' · '));
       }
     }
   }
@@ -742,6 +800,7 @@ export function createClankshopFeature() {
 
   function mountMode(mode) {
     if (toy.dataset.mode === mode) return;
+    if (toy.dataset.mode === 'idle') gallery.unmount();
     toy.dataset.mode = mode;
     fields = new Map();
     if (mode === 'workshop') {
@@ -757,8 +816,8 @@ export function createClankshopFeature() {
     const stat = (label, key, initial) => el('div', {class:'cs-stat'}, el('small', {text:label}), value(key, initial));
     if (mode === 'drift') {
       fields.set('gate-nodes',new Map());
-      const course = el('div', {class:'cs-course','aria-hidden':'true'});
-      course.innerHTML = `<svg viewBox="-18 0 396 640" focusable="false">
+      const course = el('div', {class:'cs-course',role:'group','aria-label':'Drift controls'});
+      course.innerHTML = `<svg viewBox="-18 0 396 640" focusable="false" aria-hidden="true">
         <defs><linearGradient id="cs-drift-road-fill" x2="0" y2="1">
           <stop stop-color="var(--clanker-raised,var(--panel,#34373e))"/>
           <stop offset="1" stop-color="var(--clanker-well,var(--bg,#191a1e))"/>
@@ -773,12 +832,52 @@ export function createClankshopFeature() {
           <path d="M-31 30q-3 24-16 40m78-40q-3 24-16 40"/>
         </g>
         <g class="cs-storefronts">${driftStorefronts()}</g>
+        <g class="cs-strike" transform="translate(180 541)">
+          <path class="cs-strike-line" d="M-153 0H153"/>
+          ${[-108,0,108].map(x => `<g transform="translate(${x})" class="cs-receptor">
+            <ellipse rx="43" ry="19"/>
+            <path d="M-19 -4L0 4L19 -4"/>
+          </g>`).join('')}
+        </g>
         <g class="cs-encounters"/>
         <g class="cs-drift-car-svg"><g transform="scale(.94)">${driftCar()}</g></g>
+        <g class="cs-strike-flare" fill="none" stroke-linecap="round">
+          <path d="M-50 0h-8m11-21 -6-5m23-13 -4-8m84 47h8m-11-21 6-5m-23-13 4-8"/>
+          <ellipse rx="51" ry="33"/>
+        </g>
       </svg>`;
-      for (const key of ['track','rails','lanes','encounters','car-trails','drift-car-svg','traffic-strips','storefronts','drift-city','drift-industrial'])
+      for (const key of ['track','rails','lanes','encounters','car-trails','drift-car-svg','traffic-strips','storefronts','drift-city','drift-industrial','strike','strike-flare'])
         fields.set(key,course.querySelector('.cs-'+key));
+      const steer = lane => {
+        if (viewMode() !== 'drift' || preview?.paused || !course.isConnected) return;
+        presentation().steer(lane);
+        updateMode(performance.now(),true);
+        syncAnimation();
+      };
+      const drive = (lane,text,label) => {
+        const button = el('button',{type:'button',text,'aria-label':label,title:label});
+        button.addEventListener('click',()=>steer(lane));
+        fields.set('drive-'+lane,button);
+        return button;
+      };
+      const pads = el('div',{class:'cs-drive-pads'},drive(0,'←','Left lane'),drive(1,'↑','Centre lane'),drive(2,'→','Right lane'));
+      const auto = drive(null,'Auto','Automatic steering');
+      auto.className='cs-drive-auto';
+      const judgement=value('drift-result','');
+      judgement.className='cs-drive-result';
+      judgement.setAttribute('aria-hidden','true');
+      course.append(auto,pads,judgement);
+      course.addEventListener('keydown',event=>{
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const lane = ['ArrowLeft','ArrowUp','ArrowRight'].indexOf(event.key);
+        if (lane<0 && event.key!=='ArrowDown') return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) steer(lane<0 ? null : lane);
+      });
       const stats = el('div',{class:'cs-drift-stats'},el('h3',{text:'Mega Highway'}),
+        stat('Game points','drift-score','0'),stat('Streak','drift-streak','0'),
+        stat('Next lane','drift-next','—'),
         stat('Course speed','speed','0 / 100'),stat('Pickups','pickups','0'),stat('Hazards avoided','dodges','0'),stat('Drifts','drifts','0'),stat('Curviness','curviness','0%'),stat('Total tool calls','worker-calls','0'),stat('Time signature','meter','—'),stat('Tempo','music-bpm','—'),
         el('p',{class:'cs-maneuver'},value('maneuver','Parked')));
       toy.replaceChildren(course);
@@ -801,6 +900,7 @@ export function createClankshopFeature() {
     playStatus.replaceChildren(el('h3',{text:'Idle'}),el('div',{class:'cs-meter-panel'},
       meter('tools','Tool calls / s',14),meter('input','Input tokens / s',1300),meter('output','Output tokens / s',1300)),
       el('p',{class:'cs-mode-summary'},value('totals','Usage unavailable')));
+    gallery.mount(playStatus, machine);
   }
 
   function setText(key, value) {
@@ -825,6 +925,7 @@ export function createClankshopFeature() {
     root.classList.toggle('cs-reduced', still);
     root.classList.toggle('cs-full', viewPreferences().motion === 'full');
     mountMode(mode);
+    if (mode === 'idle') gallery.update(totals, simulated, !!preview?.paused);
     if (still && mode === 'idle') fields.get('machine').querySelector('.cs-idle-eye').style.translate = '';
     const panel = presentation();
     const reading = panel.reading();
@@ -836,6 +937,14 @@ export function createClankshopFeature() {
     if (mode === 'drift') {
       const road = panel.road;
       if (lightFrame) {
+        setText('drift-score',road.score.toLocaleString());
+        setText('drift-streak',String(road.streak));
+        setText('drift-next',['Left','Centre','Right'][road.gates[0]?.pickup] ?? '—');
+        for (const lane of [null,0,1,2]) {
+          const button=fields.get('drive-'+lane);
+          button.setAttribute('aria-pressed',String(lane===(road.manual ? road.targetLane : null)));
+          button.disabled=!!preview?.paused;
+        }
         setText('speed', `${Math.round((road.speed / .75) * 100)} / 100`);
         setText('pickups', String(road.pickups));
         setText('dodges', String(road.dodges));
@@ -913,12 +1022,12 @@ export function createClankshopFeature() {
 
   function paintRoad(panel,still) {
     const {road}=panel;
-    const distance = road.distance + (preview || still ? 0 : cruise);
+    const distance = still ? 0 : road.distance + (preview ? 0 : cruise);
     const turn = preview || still ? 0 : steering;
     const x = (ahead, lane) => {
       const depth = 1 - ahead / 1.23;
       const bend = 16*depth + 32*Math.sin(Math.PI*depth);
-      return 180 + driftCourse(distance + ahead)*road.curviness*bend + turn*bend*.16 + (46 + 111*depth)*lane;
+      return 180 + driftCourse(distance + ahead)*(still ? .4 : road.curviness)*bend + turn*bend*.16 + (46 + 111*depth)*lane;
     };
     const y = ahead => 541 - (ahead / 1.23) * 387;
     const laneX = (ahead, lane) => x(ahead,(lane - 1) * .69);
@@ -935,22 +1044,38 @@ export function createClankshopFeature() {
     lanes.setAttribute('stroke-dashoffset', String(-Math.round(distance * 95) % 17));
     paintRoadside({x,y,vertices,distance});
     const car = fields.get('drift-car-svg');
-    const posture = `translate(${laneX(0,road.lane)} ${y(0)}) rotate(${still ? 0 : road.yaw + turn})`;
+    const carX = laneX(0,still ? road.targetLane : road.lane);
+    const posture = `translate(${carX} ${y(0)}) rotate(${still ? 0 : road.yaw + turn})`;
     car.setAttribute('transform',posture);
     const crew=Array.from(trafficByPanel.get(panel)?.values() || []);
     const energy=crew.reduce((sum,member)=>sum+trafficRate(member),0);
     car.style.setProperty('--cs-exhaust',String(still ? 0 : Math.min(.9,energy/12)));
     const livery=crew.length ? crew[road.pickups % crew.length].unit.colour : '#75d8dc';
     car.style.setProperty('--cs-livery',livery);
-    car.classList.toggle('cs-car-glint', road.glint > 0);
+    car.classList.toggle('cs-car-glint', !still && road.glint > 0 && road.judgement!=='miss');
+    const result={perfect:'Perfect',good:'Good',miss:'Miss'}[road.judgement];
+    setText('drift-result',road.glint>0 && result ? result : '');
     const trails = fields.get('car-trails');
     trails.setAttribute('transform',posture);
     trails.setAttribute('opacity',still ? '0' : String(road.driftTime>0 ? .85 : Math.min(.28,Math.abs(road.yaw)/65)));
     const visible = road.gates.filter(gate => !gate.passed && gate.at - road.distance <= 1.23);
+    const strike=fields.get('strike'), flare=fields.get('strike-flare');
+    strike.setAttribute('transform',`translate(${x(0,0)} ${y(0)})`);
+    for (let lane=0;lane<3;lane++) {
+      const next=visible[0];
+      const receptor=strike.children[lane+1];
+      receptor.classList.toggle('cs-aim',next?.pickup===lane);
+      receptor.classList.toggle('cs-ready',next?.pickup===lane && next.ready);
+    }
+    const flash=still || road.judgement==='miss' ? 0 : Math.min(1,road.glint/.55);
+    flare.setAttribute('opacity',String(flash));
+    if (flash) flare.setAttribute('transform',`translate(${carX} ${y(0)}) scale(${1.55-.55*flash})`);
     const spots = fields.get('encounters'), nodes=fields.get('gate-nodes');
     const keep=new Set();
     for (const gate of visible) {
-      const ahead=gate.at-road.distance;
+      // Keep a discrete, stable next-lane cue when motion is reduced.
+      if (still && gate!==visible[0]) continue;
+      const ahead=still ? .42 : gate.at-road.distance;
       const scale=.38+.62*Math.max(0,1-ahead/1.23);
       for (const [lane,art,kind] of [[gate.pickup,driftPickup,'pickup'],[gate.hazard,driftHazard,'hazard']]) {
         if (lane===null) continue;
@@ -958,7 +1083,7 @@ export function createClankshopFeature() {
         let group=nodes.get(key);
         if (!group) {
           group=document.createElementNS(SVG_NS,'g');
-          group.innerHTML=kind==='pickup' ? art(gate.kind) : art();
+          group.innerHTML=kind==='pickup' ? `<path class="cs-note-tail" d="M0 -17V-41m0 -10v-6"/>${art(gate.kind)}` : art();
           spots.append(group);
           nodes.set(key,group);
         }
@@ -1037,6 +1162,7 @@ export function createClankshopFeature() {
     if (preview || driftShown) advanceTraffic(panel,dt);
     const cues=panel.cues(), ambient=panel.ambientCues();
     if (!paint) return;
+    if (viewMode() === 'idle') gallery.advance(dt, !!preview);
     if (!driftShown) cues.push(...ambient);
     if (driftShown) {
       if (panel.road.dodges>dodges) cues.unshift({kind:'dodge',label:'Hazard avoided'});
@@ -1060,6 +1186,7 @@ export function createClankshopFeature() {
       paintRoad(livePresentation, false);
     } else {
       phase += dt * .82;
+      gallery.advance(dt);
       fields.get('machine').querySelector('.cs-idle-eye').style.translate =
         `${Math.sin(phase) * 3}% ${Math.cos(phase * 2) * 1.5}%`;
     }
@@ -1067,7 +1194,8 @@ export function createClankshopFeature() {
   function needsFrame() {
     const simulatedWork = preview && (preview.pending.length > 0
       || preview.workers.slice(0,preview.config.actors).some(worker=>!worker.state && worker.rate>0));
-    return active() && !preview?.paused && (simulatedWork || presentation().active() || resting());
+    return active() && !preview?.paused && (simulatedWork || presentation().active() || resting()
+      || (viewMode() === 'idle' && viewVisible()));
   }
 
   function stopAnimationFrame() {
@@ -1141,7 +1269,7 @@ export function createClankshopFeature() {
     for (const [chatId, payload] of model.permissions) {
       const chat=model.chats.find(row=>row.id===chatId);
       if (!chat) continue;
-      const key=JSON.stringify([chatId,payload.request_id,payload.revision,payload.choices]);
+      const key=JSON.stringify([chatId,payload.request_id,payload.revision,payload.choices,payload.options,payload.once_or_reject]);
       let holder=permissionCards.get(key);
       if (!holder) {
         holder=el('div',{class:'clankshop-card'},el('strong',{text:`Waiting in ${chat.name || 'a chat'}`}));
@@ -1391,7 +1519,13 @@ export function createClankshopFeature() {
     if (preview) return;
     const id = sendChat.value, text = sendText.value;
     if (!id || !text.trim()) { sendNote.textContent = 'Pick a chat and type a message first.'; return; }
-    await sessionModule.selectSession(id, { preserveComposer: false });
+    const revision = scopeRevision;
+    const opened = await sessionModule.selectSession(id, { preserveComposer: false }).catch(() => false);
+    if (revision !== scopeRevision || preview) return;
+    if (!opened || sessionModule.getCurrentSessionId() !== id) {
+      sendNote.textContent = 'Could not open that chat.';
+      return;
+    }
     const box = document.getElementById('message');
     if (!box) { sendNote.textContent = 'The chat message box is not available.'; return; }
     box.value = text; box.dispatchEvent(new Event('input', { bubbles: true })); box.focus();
@@ -1451,9 +1585,15 @@ export function createClankshopFeature() {
     sendText = el('textarea', { placeholder: 'Message for the chat…', 'aria-label': 'Message text' });
     sendNote = el('p', { class: 'clankshop-line', role: 'status' });
     const sendBtn = el('button', { type: 'button', class: 'copal-btn', text: 'Open chat with this text' });
-    sendBtn.addEventListener('click', () => { openChatWithText().catch(() => { sendNote.textContent = 'Could not open that chat.'; }); });
+    sendBtn.addEventListener('click', () => { void openChatWithText(); });
     controls = new Map();
     const options = el('div', {class:'clankshop-options'}), audioOptions=el('div',{class:'clankshop-options'});
+    trackSelect=el('select',{'aria-label':'Track'});
+    audioOptions.append(el('label',{},'Track',' ',trackSelect));
+    trackSelect.addEventListener('change',()=>{
+      (preview?.tracksByScene ?? tracksByScene)[viewMode()]=Number(trackSelect.value);
+      syncAudio();
+    });
     function setting(key, label, choices, kind='select', names={}) {
       let control;
       if (kind === 'select') { control=el('select',{'aria-label':label}); for (const value of choices) control.append(el('option',{value,text:names[value] || String(value)})); }
@@ -1540,8 +1680,8 @@ export function createClankshopFeature() {
       }}}));
     }});
     const side=el('section',{class:'clankshop-side',tabIndex:0,'aria-label':'Clankshop controls and activity'},
-      el('h3',{text:'Now'}),lineEl,audioStatus,playStatus,el('h3',{text:'Workers'}),
-      workerSearch,listEl,selectedDetail,selectedOpen,sendNote,rollup.node,liveOnly);
+      el('h3',{text:'Now'}),lineEl,audioStatus,playStatus,rollup.node,el('h3',{text:'Workers'}),
+      workerSearch,listEl,selectedDetail,selectedOpen,sendNote,liveOnly);
     const debugMenu=el('details',{class:'cs-debug-menu',id:'clankshop-debug-settings'},el('summary',{text:'Debug settings'}),advanced,soundSettings,previewPanel);
     const visual=el('div',{class:'clankshop-visual'},stage,toy);
     const bar=el('div',{class:'clankshop-bar'},el('label',{},'View ',modeSelect),debugButton,previewTag,
@@ -1578,9 +1718,20 @@ export function createClankshopFeature() {
     }
     draw();
 
+    listen(document, 'openclank:human-activity', ({detail}) => {
+      if (!model.account || detail?.account_id !== model.account || !totals) return;
+      const human = acceptHuman(detail.human);
+      if (!human || human === totals.human) return;
+      totals = {...totals, human};
+      rollup.updateHuman(human);
+      if (viewMode() === 'idle') gallery.update(totals, !!preview, !!preview?.paused);
+    });
     listen(document, 'openclank:auth-context-changed', () => {
       epoch++; scopeRevision++; abort?.abort(); profilePicker?.destroy(); profilePicker=null;
       statsLifecycle?.stop(); statsLifecycle=null; totals=null; rollup.update(null);
+      workerSearch.value = sendText.value = sendNote.textContent = '';
+      sendChat.replaceChildren();
+      gallery.reset();
       delete root.dataset.shopTier;
       permissionCards.clear(); cruise=steering=phase=0; preview=null; livePresentation=createPresentation(); clearSelection(); invalidateActivity(); badgeSelection.clear();
       stopAudio(); settings={...DEFAULT_SETTINGS}; model.permissions.clear(); model.achievements.clear();
@@ -1631,6 +1782,8 @@ export function createClankshopFeature() {
     if (timer) { clearInterval(timer); timer = null; }
     statsLifecycle?.stop(); statsLifecycle=null;
     rollup=totals=workerSearch=null;
+    gallery.unmount();
+    gallery.reset();
     stopAnimationFrame();
     arrival=0; lastObservation=null; wasActive=wasVisible=null;
     cruise=steering=phase=0; preview=null; livePresentation=createPresentation(); driftLayout={...DRIFT_DEFAULT}; fields.clear(); placed=[]; clearSelection();
@@ -1641,6 +1794,7 @@ export function createClankshopFeature() {
     profilePicker?.destroy(); profilePicker=null;
     profileActor=profileTheme=profilePreview=saveProfile=null; mascotData=null;
     audioAttempt=null; audioIssue=''; audioStatus=null; preferenceWrites=Promise.resolve();
+    trackSelect=null; tracksByScene={};
     audioView=mixerSettings=mixerArmed=mixerScene=null;
     audio?.close(); audio = null; audioArmed = false;
     for (const off of bound) off();

@@ -1,4 +1,7 @@
-// This mixer plays the packaged loops and cues through one gesture-opened context.
+// Scores, packaged rhythm sections and cues share one gesture-opened context.
+import { workshopScore } from './workshopScore.js';
+import { driftScore } from './driftScore.js';
+import { idleScore } from './idleScore.js';
 import { DRIFT_TRACK, DRIFT_VOICE_NOTES, driftPickupNote, driftVoiceNote } from './driftHarmony.js';
 import { createDriftTransport, driftMeter, driftStyle } from './driftTransport.js';
 
@@ -16,6 +19,7 @@ export const CLANKSHOP_CUE_VOLUMES = {
 const quietAfter = 45_000, stopAfter = 240_000;
 const soundPath = '/static/audio/clankshop/';
 const maxVoices = 10;
+const scores = {workshop:workshopScore,drift:driftScore,idle:idleScore};
 
 export function createClankshopAudio({
   Context = globalThis.AudioContext || globalThis.webkitAudioContext,
@@ -32,6 +36,8 @@ export function createClankshopAudio({
   const cueBuses = new Map(), driftKits=new Map(), kitRequests=new Map();
   let requested=null, failedRequest=null, ready=null, enableVersion=0, effectVersion=0;
   const clips=new Map(), failedAt=new Map(), primed=new Set(), voices=new Set(), lastHits=new Map();
+  const tracks={workshop:0,idle:0,drift:0}, notes=new Set();
+  let scoreTimer=null, lastPulse=-Infinity, driftStep=0, accentAt=-Infinity;
 
   const beat = () => 60 / SCENES[scene].bpm;
   const tempoProgress = () => 1-Math.exp(-actionTotal/64);
@@ -117,9 +123,68 @@ export function createClankshopAudio({
 
   function resetWork() {
     actionTotal=0;
+    accentAt=-Infinity;
+  }
+
+  function stopScore() {
+    if (scoreTimer!=null) clearInterval(scoreTimer);
+    scoreTimer=null;
+    for (const {tone,level} of notes) {
+      tone.onended=null;
+      try { tone.stop(); } catch {}
+      tone.disconnect();
+      level.disconnect();
+    }
+    notes.clear();
+    lastPulse=-Infinity;
+    driftStep=0;
+  }
+
+  function soundNote({midi,beats,wave,gain},start,quarter,rate) {
+    if (notes.size>=16) return;
+    const tone=ctx.createOscillator(), level=ctx.createGain();
+    const duration=beats*quarter;
+    tone.type=wave;
+    tone.frequency.value=440*2**((midi-69)/12)*rate;
+    level.gain.setValueAtTime(0,start);
+    level.gain.linearRampToValueAtTime(gain,start+Math.min(.018,duration*.2));
+    level.gain.linearRampToValueAtTime(gain*.42,start+duration*.4);
+    level.gain.linearRampToValueAtTime(0,start+duration);
+    tone.connect(level);
+    level.connect(music);
+    const voice={tone,level};
+    notes.add(voice);
+    tone.onended=()=>{
+      notes.delete(voice);
+      tone.disconnect();
+      level.disconnect();
+    };
+    tone.start(start);
+    tone.stop(start+duration);
+  }
+
+  // Read the backing track's grid each tick. A throttled tab skips missed
+  // pulses, and a tempo change cannot drift away from the backing audio.
+  function scheduleScore() {
+    if (!playing || !musicAllowed() || !setting('music_volume',.55)) return;
+    const time=ctx.currentTime, horizon=time+.075;
+    const timing=playing.transport?.position(horizon);
+    const eighth=timing ? 30/timing.bpm : loopBeat()/2;
+    const origin=timing?.origin ?? loopOrigin(horizon);
+    const index=Math.floor((horizon-origin)/eighth);
+    const start=origin+index*eighth;
+    if (index<0 || start<time || start-lastPulse<eighth*.5 || (timing && start>=timing.end)) return;
+    lastPulse=start;
+    const accent=Math.max(0,1-(now()-accentAt)/1800);
+    const energy=Math.max(activity,accent)*setting('activity_volume',1);
+    const detail=timing ? playing.transport.position(start+.00001) : playing.duration>4;
+    if (scene==='drift' && !timing) return; // The legacy fallback has its own melody.
+    const sequence=scores[scene](tracks[scene],timing ? driftStep++ : index,energy,detail);
+    for (const note of sequence) soundNote(note,start,eighth*2,playing.rate ?? 1);
   }
 
   function stopMusic(reset=false) {
+    stopScore();
     if (timer!=null) clearInterval(timer);
     timer=null;
     if (musicClang) {
@@ -131,6 +196,7 @@ export function createClankshopAudio({
       playing=null;
       if (transport) driftBar=transport.stop();
       else {
+        current.backing.disconnect();
         offset=loopPosition(current,ctx.currentTime)%duration;
         for (const node of [bed,layer]) {
           try { node.stop(); } catch {}
@@ -154,6 +220,10 @@ export function createClankshopAudio({
   }
 
   function watchMusic() {
+    if (ctx.createOscillator) {
+      scheduleScore();
+      scoreTimer=setInterval(scheduleScore,32);
+    }
     timer=setInterval(()=>{
       if (!musicAllowed()) stopMusic(age()>=stopAfter);
       else {
@@ -238,7 +308,10 @@ export function createClankshopAudio({
     bed.buffer=bedClip; layer.buffer=layerClip;
     bed.loop=layer.loop=true;
     activityGain.gain.value=0;
-    bed.connect(music);
+    const backing=ctx.createGain();
+    backing.gain.value=scene==='drift' ? 1 : .48;
+    bed.connect(backing);
+    backing.connect(music);
     layer.connect(activityGain);
     activityGain.connect(music);
     const start=ctx.currentTime+.012;
@@ -247,7 +320,7 @@ export function createClankshopAudio({
     bed.playbackRate.value=layer.playbackRate.value=rate;
     beatOrigin=start-offset/rate;
     nextClang=start+beat()*9/rate;
-    playing={bed,layer,activityGain,duration,fileOffset:offset,positionAt:start,rate};
+    playing={bed,layer,backing,activityGain,duration,fileOffset:offset,positionAt:start,rate};
     apply();
     bed.start(start,offset);
     layer.start(start,offset);
@@ -350,6 +423,7 @@ export function createClankshopAudio({
     const received=now();
     if (received-(lastHits.get(gate) ?? -Infinity)<gap) return;
     lastHits.set(gate,received);
+    if (action) accentAt=received;
     wake();
     const opened=ctx, version=effectVersion;
     const pickup=scene==='drift' && kind==='pickup'
@@ -465,10 +539,16 @@ export function createClankshopAudio({
     setScene(mode) {
       if (!Object.hasOwn(SCENES,mode) || mode===scene) return;
       stopMusic(true); stopEffects();
-      scene=mode; activityRate=activity=0;
+      scene=mode; activityRate=activity=0; accentAt=-Infinity;
       driftRetryAt=-Infinity;
       requested=null; failedRequest=null;
       if (admitted) wake();
+    },
+    track:()=>tracks[scene],
+    setTrack(index) {
+      if (!Number.isInteger(index) || index<0 || index>2 || tracks[scene]===index) return;
+      tracks[scene]=index;
+      if (admitted && gain()) wake();
     },
     resetWork,
     setActivity(rate,total=actionTotal) {

@@ -1,0 +1,47 @@
+.cs-history {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.cs-history > :not(summary) { margin-block-start: .6rem; }
+.cs-history input { box-sizing: border-box; inline-size: 100%; }
+.cs-lifetime {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  gap: .45rem;
+  margin-block-start: .4rem;
+}
+.cs-lifetime > span {
+  padding: .35rem .5rem;
+  border-inline-start: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  font-size: .86em;
+}
+.cs-lifetime strong { display: block; font-size: 1.24em; }
+.cs-human-counts, .cs-human-days p { margin: 0; }
+.cs-human-days {
+  max-block-size: 15rem;
+  overflow: auto;
+  margin: .35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cs-human-days:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cs-human-days li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .2rem .6rem;
+  padding-block: .4rem;
+  border-block-start: 1px solid var(--border);
+}
+.cs-human-days p { flex-basis: 100%; font-size: .9em; }
+.cs-actor-share {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  font-weight: 600;
+}
+.cs-actor-share meter { flex: 1 1 4rem; min-inline-size: 0; }
+.cs-actor-share meter::-webkit-meter-optimum-value { background: var(--accent); }
+.cs-actor-share meter::-moz-meter-bar { background: var(--accent); }

@@ -34,7 +34,7 @@ TreeHouse groups topics by category. Search by name and expand a topic to follow
 
 ## Make the workspace yours
 
-Tile chat beside your editor. Point **Buddy** at a control or select a word to ask what it means. Choose **Clanker Starfield** in Appearance for animated streaks with dots, emoji or ASCII characters. Open **Clankshop** to watch tool activity move a factory or drive a car in Drift.
+Tile chat beside your editor. Point **Buddy** at a control or select a word to ask what it means. Choose **Clanker Starfield** in Appearance for animated streaks with dots, emoji or ASCII characters. Open [**Clankshop**](clank-code/docs/clankshop.md) to follow a worker into chat, unlock machine parts in Idle or steer through pickups in Drift.
 
 ![Six Open Clank backgrounds: Signal Routes, Kene-inspired Signal Weave, Signal Loom, Emoji Drift, Matrix Rain, and Emoji Rain.](clank-code/docs/assets/backgrounds.webp)
 

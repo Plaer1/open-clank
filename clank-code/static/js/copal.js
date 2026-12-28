@@ -1,4 +1,5 @@
 import { createCopalAccountScope } from './copal/accountScope.js';
+import { beginNoteCreation } from './humanActivity.js';
 import { createCopalLauncher } from './copal/launcher.js';
 import { createCopalSourceEvents } from './copal/sourceEvents.js';
 import { createJournalSurface } from './copal/journalSurface.js';
@@ -1161,21 +1162,31 @@ async function renderClankshop() {
   return clankshop.render(owner.window.body, owner.window);
 }
 
-function showForm(title, fields, submit) {
+function showForm(title, fields, submit, { createsNote = false } = {}) {
   const dialog = h('dialog', { class: 'copal-dialog' }, h('h2', { text: title })); const controls = {};
   for (const [name, label, value, type = 'text'] of fields) { const control = h(type === 'textarea' ? 'textarea' : 'input', { name, value: type === 'textarea' ? null : value }); if (type === 'textarea') control.value = value; controls[name] = control; dialog.append(h('label', { text: label }), control); }
   const cancel = h('button', { type: 'button', class: 'copal-btn', text: 'Cancel', onclick: () => dialog.close() });
-  const save = h('button', { type: 'button', class: 'copal-btn primary', text: 'Save', onclick: async () => { const values = Object.fromEntries(Object.entries(controls).map(([key, control]) => [key, control.value.trim()])); save.disabled = true; try { await submit(values); dialog.close(); } catch (error) { setStatus(error.message, true); save.disabled = false; } } });
+  const save = h('button', { type: 'button', class: 'copal-btn primary', text: 'Save', onclick: async event => {
+    const values = Object.fromEntries(Object.entries(controls).map(([key, control]) => [key, control.value.trim()]));
+    save.disabled = true;
+    try {
+      if (createsNote) await submit(values, beginNoteCreation(event));
+      else await submit(values);
+      dialog.close();
+    } catch (error) { setStatus(error.message, true); save.disabled = false; }
+  } });
+  if (createsNote) save.dataset.humanNoteCreate = 'true';
   dialog.append(h('div', { class: 'copal-dialog-actions' }, cancel, save)); wireDialog(dialog); document.body.append(dialog); dialog.showModal(); controls[fields[0][0]]?.focus();
 }
 
 function createDocument() {
   const defaultKind = state.view === 'wiki' ? 'wiki' : 'note';
-  showForm('New document', [['name', 'Name', 'Untitled'], ['content', 'Starting text', '', 'textarea']], async ({ name, content }) => {
+  showForm('New document', [['name', 'Name', 'Untitled'], ['content', 'Starting text', '', 'textarea']], async ({ name, content }, created) => {
     const result = await api('/documents', { method: 'POST', body: JSON.stringify({ name, kind: defaultKind, content }) });
+    if (result.doc?.id) created?.();
     invalidateJournalDocuments();
     state.selected = result.doc.id; await loadDocuments();
-  });
+  }, { createsNote: defaultKind === 'note' });
 }
 
 function importVault() {

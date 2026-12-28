@@ -100,7 +100,7 @@ export function approvalReview(payload, { showMatches = false } = {}) {
 
 export function approvalChoices(payload, review, onceOrReject = false) {
   const entries = Array.isArray(payload.choices) ? payload.choices : payload.options;
-  const byId = new Map((Array.isArray(entries) ? entries : ['once', 'reject']).map(entry =>
+  const byId = new Map((Array.isArray(entries) ? entries : []).map(entry =>
     [typeof entry === 'string' ? entry : entry?.id ?? entry?.optionId, entry]));
   return [
     { id: 'once', label: 'Yes once', lifetime: '' },
