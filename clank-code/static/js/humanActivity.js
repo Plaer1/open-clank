@@ -15,6 +15,7 @@ const excluded = [
   '.code-editor-window', 'input[name*="otp" i]', 'input[name*="code" i]', 'input[id*="code" i]',
 ].join(',');
 const navigation = '.session-item,.list-item[data-session-id],.icon-rail-btn,a[href],[role="tab"],[data-copal-view],.note-card[data-note-id]';
+const sessionControl = '.item-drag-handle,.session-fav,.hamburger,.session-rename-input,.session-select-cb';
 
 function newBatchId() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -38,6 +39,12 @@ function validBatch(item, generation) {
 export function beginNoteCreation(event) {
   const doc = event?.target?.ownerDocument || globalThis.document;
   return collectors.get(doc)?.beginNote(event) || (() => {});
+}
+
+// Session-list shortcuts select a row directly. Only the session handler
+// knows whether a navigation took place. The collector never inspects keys.
+export function recordSessionNavigation(event, destination) {
+  collectors.get(event?.target?.ownerDocument)?.navigate(event, destination);
 }
 
 export function installHumanActivity({ doc = document, win = window, send = fetch, isPrivate } = {}) {
@@ -80,6 +87,13 @@ export function installHumanActivity({ doc = document, win = window, send = fetc
       record('notes');
     };
   }
+  function navigate(event, destination) {
+    if (event.type !== 'keydown' || seen.has(event) || !allowed(event) ||
+        event.target.closest(sessionControl) || !destination?.closest || destination.closest(excluded) ||
+        isPrivate(destination) !== false) return;
+    seen.add(event);
+    record('navigation');
+  }
   function capture(event) {
     if (!allowed(event) || seen.has(event)) return;
     seen.add(event);
@@ -89,7 +103,9 @@ export function installHumanActivity({ doc = document, win = window, send = fetc
       // Browser activation forwards the label click to its control.
       const label = target.closest('label');
       if (label?.control && !label.control.contains(target)) return;
-      record(target.closest(navigation) ? 'navigation' : 'clicks');
+      const row = target.closest('.session-item,.list-item[data-session-id]');
+      const rowAction = row && (target.closest(sessionControl) || row.querySelector?.('.session-select-cb'));
+      record(!rowAction && target.closest(navigation) ? 'navigation' : 'clicks');
     } else if (event.type === 'compositionend') {
       // Canceled IME sessions commit nothing. Never retain the composition.
       if (event.data) record('typing');
@@ -217,7 +233,7 @@ export function installHumanActivity({ doc = document, win = window, send = fetc
     target.addEventListener(type, fn, true);
     listeners.push(() => target.removeEventListener(type, fn, true));
   }
-  const collector = { beginNote, flush, get ready() { return ready; }, dispose() {
+  const collector = { beginNote, navigate, flush, get ready() { return ready; }, dispose() {
     listeners.forEach(remove => remove());
     channel?.close();
     seal();

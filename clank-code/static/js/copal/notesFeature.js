@@ -2938,7 +2938,7 @@ export function createNotesFeature({
     }
     const selection = target.editor.getSelectedText?.() || '';
     const source = selection || target.editor.getValue?.() || '';
-    showForm('Create template from Editor', [['name', 'Template name', `${displayName(activeDoc())} template`]], async ({ name }) => {
+    showForm('Create template from Editor', [['name', 'Template name', `${displayName(activeDoc())} template`]], async ({ name }, onCreated) => {
       const properties = { type:'template', sourceDocumentId:target.docId };
       const requested = templatePath(String(name || 'Untitled template'));
       if (target.sourceKind === 'host') {
@@ -3001,8 +3001,8 @@ export function createNotesFeature({
           ? `Created ${markdownName}; History completion is unavailable.` : `Created ${markdownName} in the Host template folder.`);
         return;
       }
-      await createDatabaseNote(folder && !requested.startsWith(`${folder}/`) ? `${folder}/${requested}` : requested, source, properties);
-    });
+      await createDatabaseNote(folder && !requested.startsWith(`${folder}/`) ? `${folder}/${requested}` : requested, source, properties, onCreated);
+    }, { createsNote: target.sourceKind !== 'host' });
   }
 
   function createBlankImageFromEditor() {

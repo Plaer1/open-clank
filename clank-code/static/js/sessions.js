@@ -1,4 +1,5 @@
 import { ChatPrintError } from './chatPrint.js';
+import { recordSessionNavigation } from './humanActivity.js';
 import { bindCardActionMenu } from './cardActionMenu.js';
 import { uiIcon } from './uiIcons.js';
 import { catalogHasModelChoice } from './modelCatalog.js';
@@ -2492,7 +2493,10 @@ async function _onSessionListKeydown(e) {
     if (next) {
       next.focus();
       const sid = next.dataset.sessionId;
-      if (sid) selectSession(sid);
+      if (sid) {
+        if (!_isIncognitoSession(sid)) recordSessionNavigation(e, next);
+        selectSession(sid);
+      }
     }
     return;
   }
@@ -2521,7 +2525,10 @@ async function _onSessionListKeydown(e) {
   if (e.key === 'Enter') {
     e.preventDefault();
     const sid = item.dataset.sessionId;
-    if (sid) selectSession(sid);
+    if (sid) {
+      if (!_isIncognitoSession(sid)) recordSessionNavigation(e, item);
+      selectSession(sid);
+    }
     return;
   }
 }

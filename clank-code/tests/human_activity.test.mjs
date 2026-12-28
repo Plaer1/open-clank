@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { installHumanActivity, beginNoteCreation } from '../static/js/humanActivity.js';
+import { installHumanActivity, beginNoteCreation, recordSessionNavigation } from '../static/js/humanActivity.js';
 
 // Dispatch directly to the registered listeners so we can model the browser's
 // read-only isTrusted flag, including repeat delivery of the very same event.
@@ -35,7 +35,7 @@ async function tab(t, { storage = new Map(), offline = false, enabled = true, ge
   const statuses = [];
   const human = { enabled, generation };
   const settings = {
-    doc, win, isPrivate: () => doc.private === true,
+    doc, win, isPrivate: target => doc.private === true || target?.private === true,
     async send(url, init) {
       const body = JSON.parse(init.body);
       if (body.action === 'status') {
@@ -86,6 +86,27 @@ test('one trusted action per event, with no typed content or key identity in the
     expected_account_id: 'alice', generation: 1, batch_id: body.batch_id,
     counts: { typing: 1, clicks: 1, navigation: 1, notes: 0 },
   });
+});
+
+test('direct session navigation counts once without reading keys or admitting private destinations', async t => {
+  const { fire, doc, collector, requests } = await tab(t);
+  const destination = { closest: () => null };
+  const event = fire('keydown', '.session-item');
+  Object.defineProperty(event, 'key', { get() { throw new Error('key access'); } });
+  recordSessionNavigation(event, destination);
+  recordSessionNavigation(event, destination);
+  recordSessionNavigation(fire('keydown', '.session-item'), { ...destination, private: true });
+  recordSessionNavigation(fire('keydown', '.session-item', { isTrusted: false }), destination);
+  doc.private = true;
+  recordSessionNavigation(fire('keydown', '.session-item'), destination);
+  doc.private = false;
+  const action = { ownerDocument: doc, closest(css) {
+    return css.split(',').some(s => s === '.session-item' || s === '.hamburger') ? this : null;
+  } };
+  fire('click', '', { target: action });
+  fire('click', '.session-item', {}, { querySelector: () => ({}) });
+  await collector.flush();
+  assert.deepEqual(requests[0].body.counts, { typing: 0, clicks: 2, navigation: 1, notes: 0 });
 });
 
 test('private, hidden, automated, sensitive and game inputs never fund upgrades', async t => {
