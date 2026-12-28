@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Mipangilio imebadilishwa kwingine. Ikague na ujaribu tena.",
   "ui.clankshop.save.failed": "Imeshindwa kuhifadhi. Pakia upya na ujaribu tena.",
   "ui.clankshop.human.counts.cleared": "Hesabu za vitendo vya binadamu zimefutwa.",
-  "ui.clankshop.approval.offer.changed": "Chaguo zimebadilika. Kagua ombi la karibuni kwenye gumzo."
+  "ui.clankshop.approval.offer.changed": "Chaguo zimebadilika. Kagua ombi la karibuni kwenye gumzo.",
+  "ui.clankshop.daily.summary.playback": "Cheza muhtasari wa kila siku",
+  "ui.clankshop.return.to.live": "Rudi kwenye mwonekano wa moja kwa moja",
+  "ui.clankshop.summary.date": "Tarehe ya muhtasari",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Jumla za kila siku pekee. Matukio mahususi hayaonyeshwi tena."
 }

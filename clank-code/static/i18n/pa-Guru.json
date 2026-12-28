@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "ਸੈਟਿੰਗਾਂ ਕਿਤੇ ਹੋਰ ਬਦਲੀਆਂ ਹਨ। ਜਾਂਚ ਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   "ui.clankshop.save.failed": "ਸੇਵ ਨਹੀਂ ਹੋਇਆ। ਰਿਫ੍ਰੈਸ਼ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   "ui.clankshop.human.counts.cleared": "ਮਨੁੱਖੀ ਕਾਰਵਾਈਆਂ ਦੀ ਗਿਣਤੀ ਮਿਟਾ ਦਿੱਤੀ ਗਈ ਹੈ।",
-  "ui.clankshop.approval.offer.changed": "ਵਿਕਲਪ ਬਦਲ ਗਏ ਹਨ। ਚੈਟ ਵਿੱਚ ਸਭ ਤੋਂ ਨਵੀਂ ਬੇਨਤੀ ਦੇਖੋ।"
+  "ui.clankshop.approval.offer.changed": "ਵਿਕਲਪ ਬਦਲ ਗਏ ਹਨ। ਚੈਟ ਵਿੱਚ ਸਭ ਤੋਂ ਨਵੀਂ ਬੇਨਤੀ ਦੇਖੋ।",
+  "ui.clankshop.daily.summary.playback": "ਰੋਜ਼ਾਨਾ ਸਾਰ ਦਾ ਪਲੇਬੈਕ",
+  "ui.clankshop.return.to.live": "ਲਾਈਵ ’ਤੇ ਵਾਪਸ ਜਾਓ",
+  "ui.clankshop.summary.date": "ਸਾਰ ਦੀ ਤਾਰੀਖ",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "ਸਿਰਫ਼ ਦਿਨ ਭਰ ਦੇ ਕੁੱਲ ਅੰਕੜੇ ਦਿਖਾਏ ਜਾਂਦੇ ਹਨ। ਵੱਖ-ਵੱਖ ਘਟਨਾਵਾਂ ਮੁੜ ਨਹੀਂ ਦਿਖਾਈਆਂ ਜਾਂਦੀਆਂ।"
 }

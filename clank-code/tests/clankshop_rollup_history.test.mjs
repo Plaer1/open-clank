@@ -7,13 +7,14 @@ function el(tag, attrs, ...children) {
   return {
     tag, attrs, value: attrs.value ?? '', hidden: !!attrs.hidden, listeners: {},
     childNodes: attrs.text == null ? children : [attrs.text],
+    setAttribute(key, value) { this.attrs[key] = String(value); },
     addEventListener(type, handler) { this.listeners[type] = handler; },
     append(...items) { this.childNodes.push(...items); },
     replaceChildren(...items) { this.childNodes = items; },
     set textContent(text) { this.replaceChildren(text); },
     get textContent() { return this.childNodes.map(child => child.textContent ?? child).join(''); },
     find(key) {
-      if (this.tag === key || this.attrs.class?.split(' ').includes(key)) return this;
+      if (this.tag === key || this.attrs.type === key || this.attrs.class?.split(' ').includes(key)) return this;
       for (const child of this.childNodes) {
         const match = child.find?.(key);
         if (match) return match;
@@ -62,7 +63,7 @@ test('refresh restores focus by actor identity and falls back to search if remov
   update({...report, actors:[{...report.actors[0], key:'other'}, ...report.actors]});
   assert.equal(ownerDocument.activeElement, node.find('cs-history-roster').childNodes[1].find('button'));
   update({...report, actors:[]});
-  assert.equal(ownerDocument.activeElement, node.find('input'));
+  assert.equal(ownerDocument.activeElement, node.find('search'));
 });
 
 test('daily activity refresh replaces rows and keeps human and completed totals independent', () => {
@@ -85,9 +86,9 @@ test('account reset clears search, roster, dates and totals, distinguishing unav
   const { node, update } = createShopRollup({ el });
   update(report);
   node.open = node.find('cs-human-history').open = true;
-  node.find('input').value = 'Sprockets';
+  node.find('search').value = 'Sprockets';
   update(null);
-  assert.equal(node.find('input').value, '');
+  assert.equal(node.find('search').value, '');
   assert.equal(node.open, false);
   assert.equal(node.find('cs-human-history').open, false);
   assert.doesNotMatch(node.textContent, /Sprockets|2026-12-21|13 typing/);
@@ -223,4 +224,74 @@ test('UTC chart shows calendar gaps and filters tool history by identity across 
   assert.equal(worker.value, '');
   assert.equal(range.value, '7');
   assert.doesNotMatch(worker.textContent, /Sprockets/);
+});
+
+function playback() {
+  const view = createShopRollup({ el, now:() => Date.UTC(2026, 11, 22, 0, 1) });
+  const history = [{ date:day.date, completed_calls:4, failures:2 }];
+  view.update({ ...account, tools:{ ...account.tools, history } });
+  const get = key => view.node.find('cs-history-' + key);
+  view.node.open = get('chart').open = true;
+  function scrub(index) {
+    get('scrub').value = String(index);
+    get('scrub').listeners.input();
+  }
+  return { ...view, get, scrub, summary:get('summary') };
+}
+
+test('scrubbing daily aggregates leaves lifetime figures alone and clears on return to live or account reset', () => {
+  const { node, get, scrub, summary, update } = playback();
+  assert.equal(summary.hidden, true);
+  scrub(5);
+  assert.equal(summary.hidden, false);
+  assert.match(summary.textContent, /2026-12-21.*8.*4.*2/);
+  assert.equal(node.find('cs-lifetime-human').textContent, '18');
+  assert.equal(node.find('cs-lifetime-tools').textContent, '7');
+  scrub(0);
+  assert.match(summary.textContent, /2026-12-16/);
+  get('live').listeners.click();
+  assert.equal(summary.hidden, true);
+  scrub(5);
+  update(null);
+  assert.equal(summary.hidden, true);
+  assert.doesNotMatch(node.textContent, /2026-12-21/);
+});
+
+test('daily playback holds a snapshot during live refresh but drops it when consent changes', () => {
+  const { node, scrub, summary, updateHuman } = playback();
+  scrub(5);
+  updateHuman({ ...account.human, total:19, history:[{ ...day, total:9 }] });
+  assert.equal(node.find('cs-lifetime-human').textContent, '19');
+  assert.equal(summary.find('cs-day-human').textContent, '8');
+  assert.equal(node.find('cs-history-table').find('tbody').childNodes[1].find('cs-day-human').textContent, '9');
+  updateHuman({ generation:2, enabled:false, total:0, history:[] });
+  assert.equal(summary.hidden, true);
+  assert.equal(summary.textContent, '');
+  scrub(5);
+  assert.equal(summary.find('cs-day-human').textContent, '—');
+});
+
+test('daily playback respects speed, stops on return to live, and cancels on account reset', t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const { get, summary, update } = playback();
+  const date = () => get('scrub').attrs['aria-valuetext'];
+  for (const speed of [0.5, 1, 2]) {
+    get('speed').value = String(speed);
+    get('speed').listeners.change();
+    get('play').listeners.click();
+    assert.match(date(), /2026-12-16/);
+    t.mock.timers.tick(1000 / speed - 1);
+    assert.match(date(), /2026-12-16/);
+    t.mock.timers.tick(1);
+    assert.match(date(), /2026-12-17/);
+    get('live').listeners.click();
+    t.mock.timers.tick(3000);
+    assert.equal(summary.hidden, true);
+    assert.equal(Number(get('scrub').value), 6);
+  }
+  get('play').listeners.click();
+  update(null);
+  t.mock.timers.tick(3000);
+  assert.equal(summary.hidden, true);
+  assert.doesNotMatch(summary.textContent, /2026-12-/);
 });

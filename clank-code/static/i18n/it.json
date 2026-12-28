@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Le impostazioni sono state modificate altrove. Controllale e riprova.",
   "ui.clankshop.save.failed": "Salvataggio non riuscito. Aggiorna la pagina e riprova.",
   "ui.clankshop.human.counts.cleared": "Conteggi delle azioni umane cancellati.",
-  "ui.clankshop.approval.offer.changed": "Le opzioni sono cambiate. Controlla l’ultima richiesta nella chat."
+  "ui.clankshop.approval.offer.changed": "Le opzioni sono cambiate. Controlla l’ultima richiesta nella chat.",
+  "ui.clankshop.daily.summary.playback": "Riproduzione del riepilogo giornaliero",
+  "ui.clankshop.return.to.live": "Torna alla diretta",
+  "ui.clankshop.summary.date": "Data del riepilogo",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Vengono mostrati solo i totali giornalieri. I singoli eventi non vengono riprodotti."
 }

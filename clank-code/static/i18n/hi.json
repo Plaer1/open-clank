@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "सेटिंग कहीं और बदली गई हैं। जाँचकर फिर कोशिश करें।",
   "ui.clankshop.save.failed": "सेव नहीं हो सका। रीफ़्रेश करके फिर कोशिश करें।",
   "ui.clankshop.human.counts.cleared": "मानवीय गतिविधियों की गिनती मिटा दी गई है।",
-  "ui.clankshop.approval.offer.changed": "विकल्प बदल गए हैं। चैट में सबसे नया अनुरोध देखें।"
+  "ui.clankshop.approval.offer.changed": "विकल्प बदल गए हैं। चैट में सबसे नया अनुरोध देखें।",
+  "ui.clankshop.daily.summary.playback": "दैनिक सारांश का प्लेबैक",
+  "ui.clankshop.return.to.live": "लाइव पर लौटें",
+  "ui.clankshop.summary.date": "सारांश की तारीख",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "सिर्फ़ दिन भर के कुल आँकड़े दिखते हैं। अलग-अलग घटनाएँ दोबारा नहीं दिखाई जातीं।"
 }

@@ -51,7 +51,7 @@
   border-block: 1px solid var(--border);
 }
 .cs-tracking p, .cs-history-chart p { margin-block: .35em; }
-.cs-tracking button {
+:is(.cs-tracking, .cs-history-playback) button {
   max-inline-size: 100%;
   min-block-size: 2.4rem;
   margin-inline-end: .35rem;
@@ -67,8 +67,8 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.cs-tracking button:disabled { cursor: default; opacity: .65; }
-.cs-tracking button:enabled:hover, .cs-tracking .cs-tracking-toggle {
+:is(.cs-tracking, .cs-history-playback) button:disabled { cursor: default; opacity: .65; }
+:is(.cs-tracking, .cs-history-playback) button:enabled:hover, .cs-tracking .cs-tracking-toggle {
   background: color-mix(in srgb, var(--accent) 15%, transparent);
   border-color: var(--accent);
 }
@@ -128,3 +128,41 @@
 .cs-day-failed { --bar-color: var(--color-error, var(--accent)); }
 .cs-history-table meter::-webkit-meter-optimum-value { background: var(--bar-color); }
 .cs-history-table meter::-moz-meter-bar { background: var(--bar-color); }
+
+/* The same rail can be narrow even in a wide desktop window. */
+.cs-history-playback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  padding-block: .6rem;
+  margin-block: .5rem;
+  border-block: 1px solid var(--border);
+}
+.cs-history-playback > * { flex: 1 1 100%; min-inline-size: 0; }
+.cs-history-playback > button { flex-basis: 6rem; margin: 0; }
+.cs-history-date {
+  margin-inline-start: auto;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-weight: 700;
+}
+.cs-history-playback .cs-history-scrub {
+  flex: 1 1 100%;
+  min-block-size: 2rem;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.cs-history-playback :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cs-history-playback:has(.cs-history-summary:not([hidden])) .cs-history-live {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+}
+.cs-history-summary {
+  border-inline-start: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.cs-history-summary caption { padding: .35rem; }
+.cs-history-summary .cs-history-table th:first-child { inline-size: 56%; padding-inline-start: .35rem; }
+.cs-history-summary .cs-history-table td { padding-inline-end: .35rem; }

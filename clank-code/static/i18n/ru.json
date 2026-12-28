@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Настройки изменены в другом месте. Проверьте их и повторите попытку.",
   "ui.clankshop.save.failed": "Не удалось сохранить. Обновите страницу и повторите попытку.",
   "ui.clankshop.human.counts.cleared": "Счётчики действий человека очищены.",
-  "ui.clankshop.approval.offer.changed": "Варианты изменились. Проверьте последний запрос в чате."
+  "ui.clankshop.approval.offer.changed": "Варианты изменились. Проверьте последний запрос в чате.",
+  "ui.clankshop.daily.summary.playback": "Воспроизведение сводок по дням",
+  "ui.clankshop.return.to.live": "Вернуться к прямому эфиру",
+  "ui.clankshop.summary.date": "Дата сводки",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Показаны только итоги за день. Отдельные события не воспроизводятся."
 }

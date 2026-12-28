@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Настройките са променени другаде. Прегледайте ги и опитайте отново.",
   "ui.clankshop.save.failed": "Записването не бе успешно. Опреснете и опитайте отново.",
   "ui.clankshop.human.counts.cleared": "Броячите за човешка дейност са изчистени.",
-  "ui.clankshop.approval.offer.changed": "Предложението е променено. Прегледайте последната заявка в чата."
+  "ui.clankshop.approval.offer.changed": "Предложението е променено. Прегледайте последната заявка в чата.",
+  "ui.clankshop.daily.summary.playback": "Възпроизвеждане на дневните обобщения",
+  "ui.clankshop.return.to.live": "Връщане към режима на живо",
+  "ui.clankshop.summary.date": "Дата на обобщението",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Показват се само общите данни за деня. Отделни събития не се възпроизвеждат."
 }

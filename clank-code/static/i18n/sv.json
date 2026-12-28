@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Inställningarna har ändrats på annat håll. Granska och försök igen.",
   "ui.clankshop.save.failed": "Det gick inte att spara. Uppdatera och försök igen.",
   "ui.clankshop.human.counts.cleared": "Räknarna för mänskliga åtgärder har nollställts.",
-  "ui.clankshop.approval.offer.changed": "Alternativen har ändrats. Granska den senaste begäran i chatten."
+  "ui.clankshop.approval.offer.changed": "Alternativen har ändrats. Granska den senaste begäran i chatten.",
+  "ui.clankshop.daily.summary.playback": "Spela upp dagsöversikt",
+  "ui.clankshop.return.to.live": "Tillbaka till livevyn",
+  "ui.clankshop.summary.date": "Datum för översikt",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Endast dagssummor visas. Enskilda händelser spelas inte upp."
 }

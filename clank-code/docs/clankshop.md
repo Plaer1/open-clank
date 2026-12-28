@@ -16,7 +16,7 @@ Expand **All time** to compare completed calls across workers or search saved ch
 
 **Human activity tracking starts off for each account.** Tool calls still earn upgrades. Choose **Enable tracking** under **All time** to include actions across Open Clank, even when Clankshop is closed. These counts are approximate gameplay inputs and cannot verify productivity.
 
-Expand **Daily human activity (UTC)** to review the latest 90 active UTC days. Lifetime totals include older days. To compare calls and human actions, open **Daily activity (UTC)** and choose 7, 30 or 90 calendar days. **Worker** filters completed and failed calls. Human actions always cover the whole account. Today is still in progress.
+Expand **Daily human activity (UTC)** to review the latest 90 active UTC days. Lifetime totals include older days.
 
 - Typing counts edits such as inserting text or deleting a character. Pasting is excluded.
 - Opening a chat or following a link counts as navigation. That same action does not also count as a click.
@@ -29,6 +29,14 @@ The counters store totals by category. They omit typed text, key names, clipboar
 Tool history and earned upgrades remain. Idle remembers the highest earned upgrade threshold. For example, if you clear at 12 credits with eight completed calls, you keep the ten-credit Flywheel. Your next two calls bring your call total to ten. Your displayed credits start growing again once your work exceeds that threshold.
 
 Counts arrive in batches about every four seconds. The browser retries pending batches for up to three minutes. The server remembers the latest 512 batch receipts to prevent duplicate credit. A prolonged outage or closing a tab before delivery can leave gaps.
+
+## Review daily summaries
+
+1. Open **All time → Daily activity (UTC)**. Choose 7, 30 or 90 calendar days. **Worker** filters completed and failed calls. Human actions always cover the whole account. A dash means the count is unknown. Today is still in progress.
+2. Under the table, choose **Play** to step through the daily totals from oldest to newest. **Playback speed** defaults to one day per second. Choose 0.5× or 2× to slow down or speed up.
+3. Choose **Pause** to inspect a day, or move the **Summary date** slider to jump to it. **Return to live** closes the snapshot. Changing the date range or worker also ends playback.
+
+**Daily summary playback** uses a snapshot of the table. It cannot reconstruct individual events or their timing. Reviewing a day never repeats approvals or notifications, changes audio settings, earns credits or adds to live counts.
 
 ## Unlock parts in Idle
 

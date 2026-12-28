@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "ترتیبات کہیں اور تبدیل ہوئیں۔ جائزہ لے کر دوبارہ کوشش کریں۔",
   "ui.clankshop.save.failed": "محفوظ نہیں کیا جا سکا۔ ریفریش کر کے دوبارہ کوشش کریں۔",
   "ui.clankshop.human.counts.cleared": "انسانی سرگرمیوں کی گنتی مٹا دی گئی۔",
-  "ui.clankshop.approval.offer.changed": "اختیارات تبدیل ہو گئے ہیں۔ چیٹ میں تازہ ترین درخواست دیکھیں۔"
+  "ui.clankshop.approval.offer.changed": "اختیارات تبدیل ہو گئے ہیں۔ چیٹ میں تازہ ترین درخواست دیکھیں۔",
+  "ui.clankshop.daily.summary.playback": "روزانہ کے خلاصے کا پلے بیک",
+  "ui.clankshop.return.to.live": "لائیو منظر پر واپس جائیں",
+  "ui.clankshop.summary.date": "خلاصے کی تاریخ",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "صرف روزانہ کے مجموعے دکھائے جاتے ہیں۔ انفرادی واقعات دوبارہ نہیں دکھائے جاتے۔"
 }

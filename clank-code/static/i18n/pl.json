@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Ustawienia zmieniono w innym miejscu. Sprawdź je i spróbuj ponownie.",
   "ui.clankshop.save.failed": "Nie udało się zapisać. Odśwież i spróbuj ponownie.",
   "ui.clankshop.human.counts.cleared": "Wyczyszczono liczniki działań człowieka.",
-  "ui.clankshop.approval.offer.changed": "Opcje się zmieniły. Sprawdź najnowszą prośbę na czacie."
+  "ui.clankshop.approval.offer.changed": "Opcje się zmieniły. Sprawdź najnowszą prośbę na czacie.",
+  "ui.clankshop.daily.summary.playback": "Odtwarzanie dziennych podsumowań",
+  "ui.clankshop.return.to.live": "Wróć do podglądu na żywo",
+  "ui.clankshop.summary.date": "Data podsumowania",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Widoczne są tylko dzienne podsumowania. Poszczególne zdarzenia nie są odtwarzane."
 }

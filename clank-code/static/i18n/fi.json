@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Asetuksia muutettiin muualla. Tarkista ne ja yritä uudelleen.",
   "ui.clankshop.save.failed": "Tallennus epäonnistui. Päivitä ja yritä uudelleen.",
   "ui.clankshop.human.counts.cleared": "Ihmisen toimien laskurit tyhjennettiin.",
-  "ui.clankshop.approval.offer.changed": "Vaihtoehdot muuttuivat. Tarkista uusin pyyntö keskustelussa."
+  "ui.clankshop.approval.offer.changed": "Vaihtoehdot muuttuivat. Tarkista uusin pyyntö keskustelussa.",
+  "ui.clankshop.daily.summary.playback": "Päiväyhteenvedon toisto",
+  "ui.clankshop.return.to.live": "Palaa reaaliaikanäkymään",
+  "ui.clankshop.summary.date": "Yhteenvedon päivämäärä",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Vain päiväkohtaiset summat näytetään. Yksittäisiä tapahtumia ei toisteta."
 }

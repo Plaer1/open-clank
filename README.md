@@ -36,7 +36,7 @@ TreeHouse groups topics by category. Search by name and expand a topic to follow
 
 Tile chat beside your editor. Point **Buddy** at a control or select a word to ask what it means. Choose **Clanker Starfield** in Appearance for animated streaks with dots, emoji or ASCII characters. Open [**Clankshop**](clank-code/docs/clankshop.md) to follow a worker into chat, unlock machine parts in Idle or steer through pickups in Drift.
 
-Completed tool calls unlock parts automatically. [Human activity tracking](clank-code/docs/clankshop.md#see-what-counts) is optional and starts off for each account. You can pause tracking or clear its counts while keeping earned upgrades.
+Use [daily summary playback](clank-code/docs/clankshop.md#review-daily-summaries) to compare a worker’s completed and failed calls over time. Completed tool calls unlock parts automatically. [Human activity tracking](clank-code/docs/clankshop.md#see-what-counts) is optional and starts off for each account. You can pause tracking or clear its counts while keeping earned upgrades.
 
 ![Six Open Clank backgrounds: Signal Routes, Kene-inspired Signal Weave, Signal Loom, Emoji Drift, Matrix Rain, and Emoji Rain.](clank-code/docs/assets/backgrounds.webp)
 

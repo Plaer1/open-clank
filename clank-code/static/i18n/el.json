@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Οι ρυθμίσεις άλλαξαν αλλού. Ελέγξτε τις και δοκιμάστε ξανά.",
   "ui.clankshop.save.failed": "Η αποθήκευση απέτυχε. Ανανεώστε και δοκιμάστε ξανά.",
   "ui.clankshop.human.counts.cleared": "Οι μετρητές ανθρώπινων ενεργειών μηδενίστηκαν.",
-  "ui.clankshop.approval.offer.changed": "Οι επιλογές άλλαξαν. Ελέγξτε το τελευταίο αίτημα στη συνομιλία."
+  "ui.clankshop.approval.offer.changed": "Οι επιλογές άλλαξαν. Ελέγξτε το τελευταίο αίτημα στη συνομιλία.",
+  "ui.clankshop.daily.summary.playback": "Αναπαραγωγή ημερήσιας σύνοψης",
+  "ui.clankshop.return.to.live": "Επιστροφή στη ζωντανή προβολή",
+  "ui.clankshop.summary.date": "Ημερομηνία σύνοψης",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Εμφανίζονται μόνο ημερήσια σύνολα. Δεν αναπαράγονται μεμονωμένα συμβάντα."
 }

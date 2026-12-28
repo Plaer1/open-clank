@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "source_count": 22915,
-  "current_source_count": 16653,
+  "source_count": 22919,
+  "current_source_count": 16657,
   "compatibility_count": 6262,
-  "source_hash": "98285991d420dea7b73024bb08207b55efe82a8a838ede424d78bc9ce1b48d60",
+  "source_hash": "56eeeff03e599ccdede4170b2f5dae1d52f7d563fdcdced4e09438c34b0ad54d",
   "roots": {
     "html": [
       "static/index.html",
@@ -31795,6 +31795,24 @@
       "status": "live"
     },
     {
+      "key": "ui.clankshop.daily.aggregates.only.no.individual.events",
+      "source": "Daily aggregates only. No individual events are replayed.",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHistory.js:27"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.daily.summary.playback",
+      "source": "Daily summary playback",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHistory.js:26"
+      ],
+      "status": "live"
+    },
+    {
       "key": "ui.clankshop.drift",
       "source": "Clankshop Drift",
       "kind": "js-string",
@@ -31818,6 +31836,24 @@
       "kind": "js-template",
       "locations": [
         "static/js/copal/clankshop.js:647"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.return.to.live",
+      "source": "Return to live",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHistory.js:23"
+      ],
+      "status": "live"
+    },
+    {
+      "key": "ui.clankshop.summary.date",
+      "source": "Summary date",
+      "kind": "js-string",
+      "locations": [
+        "static/js/copal/clankshopHistory.js:28"
       ],
       "status": "live"
     },
@@ -32008,7 +32044,9 @@
       "source": "Human actions",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopRollup.js:17"
+        "static/js/copal/clankshopHistory.js:16",
+        "static/js/copal/clankshopHistory.js:65",
+        "static/js/copal/clankshopRollup.js:117"
       ],
       "status": "live"
     },
@@ -32369,7 +32407,7 @@
       "source": "Human actions cover the account. Completed and failed calls follow the selected worker.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:22"
+        "static/js/copal/clankshopHistory.js:34"
       ],
       "status": "live"
     },
@@ -32387,7 +32425,7 @@
       "source": "All workers",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:70"
+        "static/js/copal/clankshopHistory.js:146"
       ],
       "status": "live"
     },
@@ -32432,7 +32470,7 @@
       "source": "Calendar days",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:20"
+        "static/js/copal/clankshopHistory.js:32"
       ],
       "status": "live"
     },
@@ -32505,8 +32543,8 @@
       "kind": "js-string",
       "locations": [
         "static/js/copal/clankshopHistory.js:15",
-        "static/js/copal/clankshopHistory.js:19",
-        "static/js/copal/clankshopHistory.js:24"
+        "static/js/copal/clankshopHistory.js:31",
+        "static/js/copal/clankshopHistory.js:36"
       ],
       "status": "live"
     },
@@ -32615,7 +32653,7 @@
       "source": "Missing dates are unknown. Today is incomplete.",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:23"
+        "static/js/copal/clankshopHistory.js:35"
       ],
       "status": "live"
     },
@@ -32661,7 +32699,7 @@
       "source": "Partial tool coverage",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:39"
+        "static/js/copal/clankshopHistory.js:108"
       ],
       "status": "live"
     },
@@ -32851,7 +32889,7 @@
       "source": "Worker",
       "kind": "js-string",
       "locations": [
-        "static/js/copal/clankshopHistory.js:21"
+        "static/js/copal/clankshopHistory.js:33"
       ],
       "status": "live"
     },

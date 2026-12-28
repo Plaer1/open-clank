@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "มีการเปลี่ยนการตั้งค่าจากที่อื่น โปรดตรวจสอบแล้วลองอีกครั้ง",
   "ui.clankshop.save.failed": "บันทึกไม่ได้ โปรดรีเฟรชแล้วลองอีกครั้ง",
   "ui.clankshop.human.counts.cleared": "ล้างจำนวนการกระทำของมนุษย์แล้ว",
-  "ui.clankshop.approval.offer.changed": "ตัวเลือกเปลี่ยนแปลงแล้ว ตรวจสอบคำขอล่าสุดในแชต"
+  "ui.clankshop.approval.offer.changed": "ตัวเลือกเปลี่ยนแปลงแล้ว ตรวจสอบคำขอล่าสุดในแชต",
+  "ui.clankshop.daily.summary.playback": "เล่นสรุปรายวันย้อนหลัง",
+  "ui.clankshop.return.to.live": "กลับไปดูแบบสด",
+  "ui.clankshop.summary.date": "วันที่สรุป",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "แสดงเฉพาะยอดรวมรายวัน ไม่มีการเล่นซ้ำทีละเหตุการณ์"
 }

@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Innstillingene er endret et annet sted. Sjekk dem og prøv igjen.",
   "ui.clankshop.save.failed": "Kunne ikke lagre. Oppdater og prøv igjen.",
   "ui.clankshop.human.counts.cleared": "Tellerne for menneskelige handlinger er nullstilt.",
-  "ui.clankshop.approval.offer.changed": "Alternativene er endret. Se gjennom den nyeste forespørselen i chatten."
+  "ui.clankshop.approval.offer.changed": "Alternativene er endret. Se gjennom den nyeste forespørselen i chatten.",
+  "ui.clankshop.daily.summary.playback": "Spill av dagsoversikt",
+  "ui.clankshop.return.to.live": "Tilbake til sanntidsvisning",
+  "ui.clankshop.summary.date": "Dato for oversikt",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Bare daglige summer vises. Enkelthendelser spilles ikke av."
 }

@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "设置已在其他位置更改。请检查后重试。",
   "ui.clankshop.save.failed": "无法保存。请刷新后重试。",
   "ui.clankshop.human.counts.cleared": "已清除人工操作计数。",
-  "ui.clankshop.approval.offer.changed": "选项已更改。请查看聊天中的最新请求。"
+  "ui.clankshop.approval.offer.changed": "选项已更改。请查看聊天中的最新请求。",
+  "ui.clankshop.daily.summary.playback": "每日汇总回放",
+  "ui.clankshop.return.to.live": "返回实时模式",
+  "ui.clankshop.summary.date": "汇总日期",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "仅显示每日汇总数据，不回放单个事件。"
 }

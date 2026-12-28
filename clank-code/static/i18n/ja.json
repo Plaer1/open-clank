@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "別の場所で設定が変更されました。確認して再試行してください。",
   "ui.clankshop.save.failed": "保存できませんでした。再読み込みして再試行してください。",
   "ui.clankshop.human.counts.cleared": "人の操作回数を消去しました。",
-  "ui.clankshop.approval.offer.changed": "選択肢が変わりました。チャットで最新のリクエストを確認してください。"
+  "ui.clankshop.approval.offer.changed": "選択肢が変わりました。チャットで最新のリクエストを確認してください。",
+  "ui.clankshop.daily.summary.playback": "日別サマリーの再生",
+  "ui.clankshop.return.to.live": "ライブ表示に戻る",
+  "ui.clankshop.summary.date": "集計日",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "日別の集計のみを表示します。個別のイベントは再生されません。"
 }

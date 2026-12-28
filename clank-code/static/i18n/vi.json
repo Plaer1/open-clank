@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Cài đặt đã thay đổi ở nơi khác. Hãy kiểm tra rồi thử lại.",
   "ui.clankshop.save.failed": "Không thể lưu. Hãy tải lại rồi thử lại.",
   "ui.clankshop.human.counts.cleared": "Đã xóa số đếm hoạt động của con người.",
-  "ui.clankshop.approval.offer.changed": "Các lựa chọn đã thay đổi. Kiểm tra yêu cầu mới nhất trong cuộc trò chuyện."
+  "ui.clankshop.approval.offer.changed": "Các lựa chọn đã thay đổi. Kiểm tra yêu cầu mới nhất trong cuộc trò chuyện.",
+  "ui.clankshop.daily.summary.playback": "Phát lại tóm tắt hằng ngày",
+  "ui.clankshop.return.to.live": "Quay lại chế độ trực tiếp",
+  "ui.clankshop.summary.date": "Ngày tổng hợp",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Chỉ hiển thị số liệu tổng hợp theo ngày. Không phát lại từng sự kiện."
 }

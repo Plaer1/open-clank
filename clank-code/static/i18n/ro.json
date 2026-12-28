@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Setările s-au schimbat în altă parte. Verifică și încearcă din nou.",
   "ui.clankshop.save.failed": "Salvarea a eșuat. Reîmprospătează și încearcă din nou.",
   "ui.clankshop.human.counts.cleared": "Contoarele acțiunilor umane au fost șterse.",
-  "ui.clankshop.approval.offer.changed": "Opțiunile s-au schimbat. Verifică ultima solicitare din chat."
+  "ui.clankshop.approval.offer.changed": "Opțiunile s-au schimbat. Verifică ultima solicitare din chat.",
+  "ui.clankshop.daily.summary.playback": "Redarea rezumatului zilnic",
+  "ui.clankshop.return.to.live": "Revino la modul în direct",
+  "ui.clankshop.summary.date": "Data rezumatului",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Se afișează doar totalurile zilnice. Evenimentele individuale nu sunt redate."
 }

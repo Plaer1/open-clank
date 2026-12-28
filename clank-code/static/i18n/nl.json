@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "De instellingen zijn elders gewijzigd. Controleer ze en probeer het opnieuw.",
   "ui.clankshop.save.failed": "Opslaan mislukt. Vernieuw de pagina en probeer het opnieuw.",
   "ui.clankshop.human.counts.cleared": "Tellers voor menselijke acties gewist.",
-  "ui.clankshop.approval.offer.changed": "De opties zijn gewijzigd. Controleer het nieuwste verzoek in de chat."
+  "ui.clankshop.approval.offer.changed": "De opties zijn gewijzigd. Controleer het nieuwste verzoek in de chat.",
+  "ui.clankshop.daily.summary.playback": "Dagoverzicht afspelen",
+  "ui.clankshop.return.to.live": "Terug naar live",
+  "ui.clankshop.summary.date": "Datum van het overzicht",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Alleen dagtotalen. Afzonderlijke gebeurtenissen worden niet afgespeeld."
 }

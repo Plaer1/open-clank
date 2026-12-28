@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Les paramètres ont changé ailleurs. Vérifiez-les et réessayez.",
   "ui.clankshop.save.failed": "Enregistrement impossible. Actualisez la page et réessayez.",
   "ui.clankshop.human.counts.cleared": "Les compteurs d’actions humaines ont été effacés.",
-  "ui.clankshop.approval.offer.changed": "Les options ont changé. Vérifiez la dernière demande dans la discussion."
+  "ui.clankshop.approval.offer.changed": "Les options ont changé. Vérifiez la dernière demande dans la discussion.",
+  "ui.clankshop.daily.summary.playback": "Lecture du résumé quotidien",
+  "ui.clankshop.return.to.live": "Retour au direct",
+  "ui.clankshop.summary.date": "Date du résumé",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Seuls les totaux quotidiens sont affichés. Aucun événement individuel n’est rejoué."
 }

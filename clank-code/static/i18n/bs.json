@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Postavke su promijenjene drugdje. Pregledajte ih i pokušajte ponovo.",
   "ui.clankshop.save.failed": "Spremanje nije uspjelo. Osvježite i pokušajte ponovo.",
   "ui.clankshop.human.counts.cleared": "Brojači ljudskih radnji su obrisani.",
-  "ui.clankshop.approval.offer.changed": "Ponuda je izmijenjena. Pregledajte najnoviji zahtjev u chatu."
+  "ui.clankshop.approval.offer.changed": "Ponuda je izmijenjena. Pregledajte najnoviji zahtjev u chatu.",
+  "ui.clankshop.daily.summary.playback": "Reprodukcija dnevnog sažetka",
+  "ui.clankshop.return.to.live": "Povratak na prikaz uživo",
+  "ui.clankshop.summary.date": "Datum sažetka",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Prikazuju se samo dnevni zbirovi. Pojedinačni događaji se ne reproduciraju."
 }

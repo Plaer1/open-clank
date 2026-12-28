@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "تنظیمات در جای دیگری تغییر کرده است. بررسی کنید و دوباره تلاش کنید.",
   "ui.clankshop.save.failed": "ذخیره نشد. صفحه را تازه کنید و دوباره تلاش کنید.",
   "ui.clankshop.human.counts.cleared": "شمارنده‌های فعالیت انسانی پاک شدند.",
-  "ui.clankshop.approval.offer.changed": "گزینه‌ها تغییر کردند. آخرین درخواست را در گفتگو بررسی کنید."
+  "ui.clankshop.approval.offer.changed": "گزینه‌ها تغییر کردند. آخرین درخواست را در گفتگو بررسی کنید.",
+  "ui.clankshop.daily.summary.playback": "پخش خلاصهٔ روزانه",
+  "ui.clankshop.return.to.live": "بازگشت به نمایش زنده",
+  "ui.clankshop.summary.date": "تاریخ خلاصه",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "فقط آمار تجمیعی روزانه نمایش داده می‌شود. رویدادها به‌صورت جداگانه بازپخش نمی‌شوند."
 }

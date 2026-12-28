@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "تغيّرت الإعدادات في مكان آخر. راجعها وحاول مجددًا.",
   "ui.clankshop.save.failed": "تعذّر الحفظ. حدّث الصفحة وحاول مجددًا.",
   "ui.clankshop.human.counts.cleared": "مُسحت عدادات النشاط البشري.",
-  "ui.clankshop.approval.offer.changed": "تغيّرت خيارات الموافقة. راجع أحدث طلب في الدردشة."
+  "ui.clankshop.approval.offer.changed": "تغيّرت خيارات الموافقة. راجع أحدث طلب في الدردشة.",
+  "ui.clankshop.daily.summary.playback": "تشغيل الملخص اليومي",
+  "ui.clankshop.return.to.live": "العودة إلى العرض المباشر",
+  "ui.clankshop.summary.date": "تاريخ الملخص",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "تُعرض المجاميع اليومية فقط. لا يُعاد تشغيل الأحداث المنفردة."
 }

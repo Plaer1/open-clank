@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Nastavení se změnilo jinde. Zkontrolujte je a zkuste to znovu.",
   "ui.clankshop.save.failed": "Uložení se nezdařilo. Obnovte stránku a zkuste to znovu.",
   "ui.clankshop.human.counts.cleared": "Počty lidských akcí byly vymazány.",
-  "ui.clankshop.approval.offer.changed": "Nabídka se změnila. Zkontrolujte nejnovější žádost v chatu."
+  "ui.clankshop.approval.offer.changed": "Nabídka se změnila. Zkontrolujte nejnovější žádost v chatu.",
+  "ui.clankshop.daily.summary.playback": "Přehrávání denních souhrnů",
+  "ui.clankshop.return.to.live": "Zpět k živému sledování",
+  "ui.clankshop.summary.date": "Datum souhrnu",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Zobrazují se jen denní souhrny. Jednotlivé události se nepřehrávají."
 }

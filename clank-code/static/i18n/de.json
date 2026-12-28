@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Einstellungen wurden anderswo geändert. Bitte prüfen und erneut versuchen.",
   "ui.clankshop.save.failed": "Speichern fehlgeschlagen. Bitte aktualisieren und erneut versuchen.",
   "ui.clankshop.human.counts.cleared": "Zähler für menschliche Aktionen gelöscht.",
-  "ui.clankshop.approval.offer.changed": "Die Optionen haben sich geändert. Prüfe die neueste Anfrage im Chat."
+  "ui.clankshop.approval.offer.changed": "Die Optionen haben sich geändert. Prüfe die neueste Anfrage im Chat.",
+  "ui.clankshop.daily.summary.playback": "Wiedergabe der Tagesübersicht",
+  "ui.clankshop.return.to.live": "Zurück zur Live-Ansicht",
+  "ui.clankshop.summary.date": "Datum der Übersicht",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Nur Tagessummen. Einzelne Ereignisse werden nicht wiedergegeben."
 }

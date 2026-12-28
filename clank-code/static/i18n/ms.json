@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Tetapan diubah di tempat lain. Semak dan cuba lagi.",
   "ui.clankshop.save.failed": "Gagal menyimpan. Muat semula dan cuba lagi.",
   "ui.clankshop.human.counts.cleared": "Kiraan tindakan manusia dipadam.",
-  "ui.clankshop.approval.offer.changed": "Pilihan telah berubah. Semak permintaan terkini dalam sembang."
+  "ui.clankshop.approval.offer.changed": "Pilihan telah berubah. Semak permintaan terkini dalam sembang.",
+  "ui.clankshop.daily.summary.playback": "Main balik ringkasan harian",
+  "ui.clankshop.return.to.live": "Kembali ke paparan langsung",
+  "ui.clankshop.summary.date": "Tarikh ringkasan",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Hanya jumlah harian dipaparkan. Peristiwa individu tidak dimainkan semula."
 }

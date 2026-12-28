@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "A beállítások máshol módosultak. Ellenőrizze őket, majd próbálja újra.",
   "ui.clankshop.save.failed": "Nem sikerült menteni. Frissítse az oldalt, majd próbálja újra.",
   "ui.clankshop.human.counts.cleared": "Az emberi műveletek számlálói törölve.",
-  "ui.clankshop.approval.offer.changed": "A lehetőségek megváltoztak. Ellenőrizze a legújabb kérést a csevegésben."
+  "ui.clankshop.approval.offer.changed": "A lehetőségek megváltoztak. Ellenőrizze a legújabb kérést a csevegésben.",
+  "ui.clankshop.daily.summary.playback": "Napi összefoglaló lejátszása",
+  "ui.clankshop.return.to.live": "Vissza az élő nézethez",
+  "ui.clankshop.summary.date": "Összefoglaló dátuma",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Csak a napi összesítések láthatók. Az egyes események nem játszhatók vissza."
 }

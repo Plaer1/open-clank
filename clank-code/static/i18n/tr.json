@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Ayarlar başka bir yerde değişti. Gözden geçirip tekrar deneyin.",
   "ui.clankshop.save.failed": "Kaydedilemedi. Yenileyip tekrar deneyin.",
   "ui.clankshop.human.counts.cleared": "İnsan eylemi sayaçları temizlendi.",
-  "ui.clankshop.approval.offer.changed": "Seçenekler değişti. Sohbetteki son isteği inceleyin."
+  "ui.clankshop.approval.offer.changed": "Seçenekler değişti. Sohbetteki son isteği inceleyin.",
+  "ui.clankshop.daily.summary.playback": "Günlük özeti oynat",
+  "ui.clankshop.return.to.live": "Canlı görünüme dön",
+  "ui.clankshop.summary.date": "Özet tarihi",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Yalnızca günlük toplamlar gösterilir. Tek tek olaylar yeniden oynatılmaz."
 }

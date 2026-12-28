@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Налаштування змінено в іншому місці. Перевірте їх і повторіть спробу.",
   "ui.clankshop.save.failed": "Не вдалося зберегти. Оновіть сторінку й повторіть спробу.",
   "ui.clankshop.human.counts.cleared": "Лічильники дій людини очищено.",
-  "ui.clankshop.approval.offer.changed": "Варіанти змінилися. Перевірте останній запит у чаті."
+  "ui.clankshop.approval.offer.changed": "Варіанти змінилися. Перевірте останній запит у чаті.",
+  "ui.clankshop.daily.summary.playback": "Відтворення щоденних зведень",
+  "ui.clankshop.return.to.live": "Повернутися до прямого ефіру",
+  "ui.clankshop.summary.date": "Дата зведення",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Показано лише підсумки за день. Окремі події не відтворюються."
 }

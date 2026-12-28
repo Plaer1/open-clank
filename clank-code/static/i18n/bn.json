@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "অন্য কোথাও সেটিংস বদলেছে। দেখে আবার চেষ্টা করুন।",
   "ui.clankshop.save.failed": "সংরক্ষণ করা যায়নি। রিফ্রেশ করে আবার চেষ্টা করুন।",
   "ui.clankshop.human.counts.cleared": "মানুষের কাজের গণনা মুছে ফেলা হয়েছে।",
-  "ui.clankshop.approval.offer.changed": "প্রস্তাবটি বদলেছে। চ্যাটে সর্বশেষ অনুরোধটি দেখুন।"
+  "ui.clankshop.approval.offer.changed": "প্রস্তাবটি বদলেছে। চ্যাটে সর্বশেষ অনুরোধটি দেখুন।",
+  "ui.clankshop.daily.summary.playback": "দৈনিক সারাংশের প্লেব্যাক",
+  "ui.clankshop.return.to.live": "লাইভে ফিরুন",
+  "ui.clankshop.summary.date": "সারাংশের তারিখ",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "শুধু দৈনিক মোট হিসাব দেখানো হয়। আলাদা কোনো ঘটনা আবার দেখানো হয় না।"
 }

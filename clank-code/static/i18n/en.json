@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Settings changed elsewhere. Review and try again.",
   "ui.clankshop.save.failed": "Could not save. Refresh and try again.",
   "ui.clankshop.human.counts.cleared": "Human counts cleared.",
-  "ui.clankshop.approval.offer.changed": "This offer changed. Review the latest request in chat."
+  "ui.clankshop.approval.offer.changed": "This offer changed. Review the latest request in chat.",
+  "ui.clankshop.daily.summary.playback": "Daily summary playback",
+  "ui.clankshop.return.to.live": "Return to live",
+  "ui.clankshop.summary.date": "Summary date",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Daily aggregates only. No individual events are replayed."
 }

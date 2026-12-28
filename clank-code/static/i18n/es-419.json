@@ -22913,5 +22913,9 @@
   "ui.clankshop.settings.changed": "Los ajustes cambiaron en otro lugar. Revísalos e inténtalo de nuevo.",
   "ui.clankshop.save.failed": "No se pudo guardar. Actualiza la página e inténtalo de nuevo.",
   "ui.clankshop.human.counts.cleared": "Se borraron los recuentos de acciones humanas.",
-  "ui.clankshop.approval.offer.changed": "Las opciones cambiaron. Revisa la última solicitud en el chat."
+  "ui.clankshop.approval.offer.changed": "Las opciones cambiaron. Revisa la última solicitud en el chat.",
+  "ui.clankshop.daily.summary.playback": "Reproducción del resumen diario",
+  "ui.clankshop.return.to.live": "Volver al modo en tiempo real",
+  "ui.clankshop.summary.date": "Fecha del resumen",
+  "ui.clankshop.daily.aggregates.only.no.individual.events": "Solo se muestran totales diarios. No se reproducen eventos individuales."
 }
