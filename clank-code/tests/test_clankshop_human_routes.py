@@ -117,6 +117,34 @@ def test_revoked_session_after_middleware_cannot_submit_or_clear(shop):
     save.assert_not_called()
 
 
+@pytest.mark.parametrize("path,body", [
+    (URL, control("status")),
+    ("/api/stats/v1/clankshop", {"expected_account_id": ACCOUNT}),
+])
+@pytest.mark.parametrize("change", ["logout", "recreated", "fenced"])
+def test_delayed_read_discards_private_result_after_auth_change(shop, monkeypatch, path, body, change):
+    client, _, save = shop
+    manager = client.app.state.auth_manager
+
+    async def delayed_result(run):
+        # Simulate a worker that finished its read immediately before revocation.
+        payload = {"history": ["private-sample"]}
+        if change == "logout":
+            manager.get_username_for_token = lambda token: None
+        elif change == "recreated":
+            manager.account_id = lambda owner: "replacement"
+        else:
+            manager.is_account_lifecycle_fenced = lambda owner: True
+        return payload
+
+    monkeypatch.setattr(stats_routes, "_run_bounded", delayed_result)
+    response = client.post(path, json=body)
+    assert response.status_code == 409
+    assert response.headers["cache-control"] == "no-store"
+    assert "private-sample" not in response.text
+    save.assert_not_called()
+
+
 def test_submission_limit_maps_to_http_429(shop, monkeypatch):
     from services.stats import clankshop
 

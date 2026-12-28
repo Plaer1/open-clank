@@ -115,6 +115,22 @@ def _owner(request: Request) -> str:
     return owner
 
 
+async def _clankshop_response(request: Request, owner: str, account: str, payload: dict):
+    # A queued query can finish after logout or account recreation. Recheck the
+    # original browser session after the worker returns, outside preference locks.
+    response = JSONResponse(payload, headers={"Cache-Control": "no-store"})
+    manager = request.app.state.auth_manager
+    token = request.cookies.get("open_clank_session")
+
+    def still_current():
+        return (token and manager.get_username_for_token(token) == owner
+                and manager.account_id(owner) == account and not manager.is_account_lifecycle_fenced(owner))
+
+    if not await asyncio.to_thread(still_current):
+        raise HTTPException(409, "The authenticated account changed", headers={"Cache-Control": "no-store"})
+    return response
+
+
 def setup_stats_routes(*, session_factory=SessionLocal) -> APIRouter:
     router = APIRouter(prefix="/api/stats/v1", tags=["stats"])
 
@@ -198,7 +214,8 @@ def setup_stats_routes(*, session_factory=SessionLocal) -> APIRouter:
             return report
 
         try:
-            return JSONResponse(await _run_bounded(run), headers={"Cache-Control": "no-store"})
+            report = await _run_bounded(run)
+            return await _clankshop_response(request, owner, account, report)
         except TimeoutError as exc:
             raise HTTPException(504, str(exc)) from exc
 
@@ -249,7 +266,7 @@ def setup_stats_routes(*, session_factory=SessionLocal) -> APIRouter:
         result = await _run_bounded(run)
         if result is None:
             raise HTTPException(409, "Account or activity settings changed")
-        return JSONResponse({"account_id": account, "human": result}, headers={"Cache-Control": "no-store"})
+        return await _clankshop_response(request, owner, account, {"account_id": account, "human": result})
 
     @router.get("/export.csv")
     async def export(request: Request, period: str = "7d", timezone: str = "UTC",

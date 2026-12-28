@@ -45,6 +45,12 @@ def _tool_history(days, partial):
             "history_partial": partial}
 
 
+def _session_label(handle):
+    # Account-wide history can span confidential workspaces. Keep the full
+    # opaque handle for navigation and show only its stable suffix.
+    return f"Chat · {handle[-10:]}" if handle else "Unattributed work"
+
+
 def shop_tool_totals(db, scope, admitted, *, cancel_event, deadline):
     projection, truncated = admitted
     evidence = load_evidence(scope.owner, cancel_event=cancel_event, deadline=deadline)
@@ -108,26 +114,27 @@ def shop_tool_totals(db, scope, admitted, *, cancel_event, deadline):
 
     raw = _install_progress_handler(db, cancel_event, deadline)
     try:
-        sessions = db.query(DbSession.id, DbSession.name).filter(DbSession.owner == scope.owner).order_by(
+        sessions = db.query(DbSession.id).filter(DbSession.owner == scope.owner).order_by(
             DbSession.updated_at.desc(), DbSession.id
         ).limit(ROSTER_LIMIT + 1).all()
     finally:
         if raw is not None:
             raw.set_progress_handler(None, 0)
-    names = {session: name for session, name in sessions[:ROSTER_LIMIT]}
+    openable = {row[0] for row in sessions[:ROSTER_LIMIT]}
     tools_per_session = Counter()
     for (session, _, _), count in calls.items():
         tools_per_session[session] += count
-    session_keys = sorted(set(session_events) | set(tools_per_session) | set(names),
-                          key=lambda session: (session not in names, session or ""))
+    session_keys = sorted(set(session_events) | set(tools_per_session) | openable,
+                          key=lambda session: (session not in openable, session or ""))
     actor_rows = []
     for (session, generation, actor), count in calls.most_common(ROSTER_LIMIT):
         if not (session and generation and actor):
             continue
+        session_handle = handle(session)
         actor_rows.append({
             "key": _handle(scope.owner, "actor", repr((session, generation, actor))),
-            "session": handle(session),
-            "scope": (names.get(session) or "Saved conversation")[:120],
+            "session": session_handle,
+            "scope": _session_label(session_handle),
             "main": actor == "main",
             "tools": count,
             "completed_tools": completed[(session, generation, actor)],
@@ -138,10 +145,11 @@ def shop_tool_totals(db, scope, admitted, *, cancel_event, deadline):
         })
     session_rows = []
     for session in session_keys[:ROSTER_LIMIT]:
+        session_handle = handle(session)
         session_rows.append({
-            "key": handle(session),
-            "label": (names.get(session) or ("Saved conversation" if session else "Unattributed work"))[:120],
-            "openable": session in names,
+            "key": session_handle,
+            "label": _session_label(session_handle),
+            "openable": session in openable,
             "tools": tools_per_session[session],
             "tokens": _token_totals(session_events[session]),
         })
