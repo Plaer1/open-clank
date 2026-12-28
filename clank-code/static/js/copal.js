@@ -1167,13 +1167,27 @@ function showForm(title, fields, submit, { createsNote = false } = {}) {
   for (const [name, label, value, type = 'text'] of fields) { const control = h(type === 'textarea' ? 'textarea' : 'input', { name, value: type === 'textarea' ? null : value }); if (type === 'textarea') control.value = value; controls[name] = control; dialog.append(h('label', { text: label }), control); }
   const cancel = h('button', { type: 'button', class: 'copal-btn', text: 'Cancel', onclick: () => dialog.close() });
   const save = h('button', { type: 'button', class: 'copal-btn primary', text: 'Save', onclick: async event => {
+    if (save.disabled) return;
     const values = Object.fromEntries(Object.entries(controls).map(([key, control]) => [key, control.value.trim()]));
     save.disabled = true;
+    let committed = false;
     try {
-      if (createsNote) await submit(values, beginNoteCreation(event));
-      else await submit(values);
+      if (createsNote) {
+        const credit = beginNoteCreation(event);
+        await submit(values, () => {
+          if (committed) return;
+          committed = true;
+          credit();
+        });
+      } else await submit(values);
       dialog.close();
-    } catch (error) { setStatus(error.message, true); save.disabled = false; }
+    } catch (error) {
+      // A refresh can fail after the server confirmed the new note. Only
+      // offer another create attempt while the original save is unconfirmed.
+      if (committed) dialog.close();
+      else save.disabled = false;
+      setStatus(error.message, true);
+    }
   } });
   if (createsNote) save.dataset.humanNoteCreate = 'true';
   dialog.append(h('div', { class: 'copal-dialog-actions' }, cancel, save)); wireDialog(dialog); document.body.append(dialog); dialog.showModal(); controls[fields[0][0]]?.focus();

@@ -204,9 +204,9 @@ def setup_stats_routes(*, session_factory=SessionLocal) -> APIRouter:
 
     @router.post("/clankshop/human")
     async def clankshop_human(request: Request):
-        """Accept aggregate counters only from the signed-in browser account."""
+        """Inspect consent, update it or merge one generation-bound aggregate batch."""
         from routes.prefs_routes import binder_owner
-        from services.stats.clankshop import human_activity
+        from services.stats.clankshop import ActivityRateLimited, human_activity
 
         user, account = binder_owner(request)
         owner = _owner(request)
@@ -222,21 +222,33 @@ def setup_stats_routes(*, session_factory=SessionLocal) -> APIRouter:
             body = json.loads(payload)
         except (ValueError, RecursionError):
             raise HTTPException(422, "Invalid activity batch") from None
-        if (not isinstance(body, dict) or set(body) != {"expected_account_id", "batch_id", "counts"}
-                or not isinstance(body["batch_id"], str) or not isinstance(body["counts"], dict)):
+        if not isinstance(body, dict) or "expected_account_id" not in body:
             raise HTTPException(422, "Invalid activity batch")
-        if user != owner or body["expected_account_id"] != account:
+        if user != owner or body.pop("expected_account_id") != account:
             raise HTTPException(409, "The authenticated account changed")
+
+        if body == {"action": "status"}:
+            body = {}
+        else:
+            # A delayed request cannot re-enable tracking or restore cleared data.
+            generation = body.get("generation")
+            control = set(body) == {"generation", "action"} and body["action"] in ("enable", "pause", "clear")
+            batch = (set(body) == {"generation", "batch_id", "counts"}
+                     and isinstance(body["batch_id"], str) and isinstance(body["counts"], dict))
+            if type(generation) is not int or generation < 0 or not (control or batch):
+                raise HTTPException(422, "Invalid activity batch")
 
         def run():
             try:
-                return human_activity(request, owner, account, batch_id=body["batch_id"], counts=body["counts"])
+                return human_activity(request, owner, account, **body)
+            except ActivityRateLimited:
+                raise HTTPException(429, "Activity submission limit reached") from None
             except ValueError:
                 raise HTTPException(422, "Invalid activity batch") from None
 
         result = await _run_bounded(run)
         if result is None:
-            raise HTTPException(409, "The authenticated account changed")
+            raise HTTPException(409, "Account or activity settings changed")
         return JSONResponse({"account_id": account, "human": result}, headers={"Cache-Control": "no-store"})
 
     @router.get("/export.csv")

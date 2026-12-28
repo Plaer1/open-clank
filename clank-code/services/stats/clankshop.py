@@ -1,7 +1,7 @@
 """Bounded account rollup for Clankshop's measured activity."""
 
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from hashlib import blake2s
 from uuid import UUID
 
@@ -18,6 +18,19 @@ ROSTER_LIMIT = 1000
 HUMAN_FIELDS = ("notes", "typing", "clicks", "navigation")
 HISTORY_DAYS = 90
 RETRY_WINDOW = 512
+# Mirror the automatic parts in clankshopIdleModel.js. Clear keeps the
+# highest installed part, never the number of actions that purchased it.
+IDLE_THRESHOLDS = (1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000,
+                   10000, 25000, 50000, 100000, 250000)
+MAX_BATCH_ACTIONS = 200
+MAX_MINUTE_ACTIONS = 2400
+# Three minutes can overlap four UTC minute buckets. At most 480 batches
+# can therefore land during a retry window, below the 512-receipt bound.
+MAX_MINUTE_BATCHES = 120
+
+
+class ActivityRateLimited(Exception):
+    """New activity exceeded the account's write or action budget."""
 
 
 def _token_totals(events):
@@ -27,6 +40,11 @@ def _token_totals(events):
     }
 
 
+def _tool_history(days, partial):
+    return {"history": [days[day] for day in sorted(days, reverse=True)],
+            "history_partial": partial}
+
+
 def shop_tool_totals(db, scope, admitted, *, cancel_event, deadline):
     projection, truncated = admitted
     evidence = load_evidence(scope.owner, cancel_event=cancel_event, deadline=deadline)
@@ -34,7 +52,14 @@ def shop_tool_totals(db, scope, admitted, *, cancel_event, deadline):
     links = _tool_usage_links(db, scope.owner, scope, projection, truncated,
                               cancel_event=cancel_event, deadline=deadline, retain_events=True).get("events", {})
     completed = Counter()
+    failed = Counter()
     calls = Counter()
+    today = datetime.now(timezone.utc).date()
+    first_day = today - timedelta(days=HISTORY_DAYS - 1)
+    by_actor = defaultdict(dict)
+    all_days = {}
+    undated = set()
+    partial = evidence["coverage"].get("state") in {"unavailable", "partial"}
     candidates = defaultdict(set)
     attributed_events = {}
     for fact in facts:
@@ -42,8 +67,29 @@ def shop_tool_totals(db, scope, admitted, *, cancel_event, deadline):
         # runtime generation. A display name or a root rollup is not identity.
         key = (fact.get("session_id"), fact.get("runtime_generation"), fact.get("actor_id"))
         calls[key] += 1
-        if fact.get("terminal") and fact.get("status") == "completed":
+        terminal = bool(fact.get("terminal"))
+        success = terminal and fact.get("status") == "completed"
+        failure = terminal and fact.get("status") in {"failed", "error"}
+        if success:
             completed[key] += 1
+        if failure:
+            failed[key] += 1
+        # Date coalesced operations by the archive's last canonical update.
+        # Missing dates affect calendar coverage but not lifetime counts.
+        stamp = fact.get("event_time_ms")
+        if type(stamp) not in (int, float) or not 0 < stamp < 253402300799000:
+            undated.add(key)
+        else:
+            day = date(1970, 1, 1) + timedelta(days=int(stamp) // 86_400_000)
+            if day > today:
+                undated.add(key)
+            elif day >= first_day:
+                for days in (all_days, by_actor[key]):
+                    row = days.setdefault(day, {"date": day.isoformat(), "calls": 0,
+                                                "completed_calls": 0, "failures": 0})
+                    row["calls"] += 1
+                    row["completed_calls"] += int(success)
+                    row["failures"] += int(failure)
         join = (fact.get("qualified_tool") or {}).get("join_handle")
         event = links.get(join)
         if event is not None and all(key):
@@ -85,6 +131,9 @@ def shop_tool_totals(db, scope, admitted, *, cancel_event, deadline):
             "main": actor == "main",
             "tools": count,
             "completed_tools": completed[(session, generation, actor)],
+            "failed_tools": failed[(session, generation, actor)],
+            **_tool_history(by_actor[(session, generation, actor)],
+                            partial or (session, generation, actor) in undated),
             "attributed_tokens": _token_totals(actor_events[(session, generation, actor)]),
         })
     session_rows = []
@@ -97,7 +146,8 @@ def shop_tool_totals(db, scope, admitted, *, cancel_event, deadline):
             "tokens": _token_totals(session_events[session]),
         })
     return {
-        "tools": {**cohort(facts, evidence["coverage"]), "completed_calls": sum(completed.values())},
+        "tools": {**cohort(facts, evidence["coverage"]), "completed_calls": sum(completed.values()),
+                  **_tool_history(all_days, partial or bool(undated))},
         "sessions": session_rows,
         "actors": actor_rows,
         "unattributed_tools": sum(count for (session, generation, actor), count in calls.items()
@@ -117,8 +167,8 @@ def _account_state(prefs, key, account):
 def _batch_receipt(batch_id, counts):
     if (not isinstance(batch_id, str) or len(batch_id) != 36
             or not isinstance(counts, dict) or not counts.keys() <= set(HUMAN_FIELDS)
-            or any(type(n) is not int or not 0 <= n <= 10000 for n in counts.values())
-            or not any(counts.values())):
+            or any(type(n) is not int or n < 0 for n in counts.values())
+            or not 0 < sum(counts.values()) <= MAX_BATCH_ACTIONS):
         raise ValueError("Invalid activity batch")
     batch = UUID(batch_id)
     if batch.version != 4 or str(batch) != batch_id.lower():
@@ -132,17 +182,51 @@ def _human_row(values):
     return {**counts, "total": sum(counts.values())}
 
 
+def _retained_credits(state, human):
+    tier = state.get("tier", 0)
+    legacy = UPGRADES[tier - 1][0] if type(tier) is int and 1 <= tier <= len(UPGRADES) else 0
+    peak = state.get("peak_completed_calls", 0)
+    best = max(legacy, peak if type(peak) is int else 0)
+    earned = best + _human_row(human.get("totals", {}))["total"] // 20
+    unlocked = max((cost for cost in IDLE_THRESHOLDS if cost <= earned), default=0)
+    return max(unlocked, human.get("retained_credits", 0))
+
+
+def _merge_batch(human, receipt, counts):
+    now = datetime.now(timezone.utc)
+    minute = int(now.timestamp()) // 60
+    budget = human.get("budget", {})
+    if budget.get("minute") != minute:
+        budget = {"minute": minute, "batches": 0, "actions": 0}
+    actions = budget["actions"] + sum(counts.values())
+    if budget["batches"] >= MAX_MINUTE_BATCHES or actions > MAX_MINUTE_ACTIONS:
+        raise ActivityRateLimited
+    human["budget"] = {"minute": minute, "batches": budget["batches"] + 1, "actions": actions}
+    days = human.setdefault("days", {})
+    for target in (human.setdefault("totals", {}), days.setdefault(now.date().isoformat(), {})):
+        for field, delta in counts.items():
+            target[field] = target.get(field, 0) + delta
+    while len(days) > HISTORY_DAYS:
+        del days[min(days)]
+    human["receipts"] = (human.get("receipts", []) + [receipt])[-RETRY_WINDOW:]
+
+
 _READ = object()
 
 
-def human_activity(request, owner, account, *, batch_id=_READ, counts=_READ):
-    """Return lifetime totals and recent active UTC days, optionally merging a batch."""
+def human_activity(request, owner, account, *, generation=_READ, action=_READ, batch_id=_READ, counts=_READ):
+    """Read totals, apply a consent transition or merge one browser batch."""
     from routes.prefs_routes import (
         PREFERENCE_LOCK, _CLANKSHOP_PROGRESSION, _load_for_user, _save_for_user_unlocked,
     )
 
-    reading = batch_id is _READ and counts is _READ
-    receipt = None if reading else _batch_receipt(batch_id, counts)
+    reading = action is _READ and batch_id is _READ and counts is _READ and generation is _READ
+    if not reading and (type(generation) is not int or generation < 0):
+        raise ValueError("Invalid consent generation")
+    if action is not _READ and (action not in ("enable", "pause", "clear")
+                                or batch_id is not _READ or counts is not _READ):
+        raise ValueError("Invalid activity control")
+    receipt = _batch_receipt(batch_id, counts) if not reading and action is _READ else None
     manager = request.app.state.auth_manager
     with PREFERENCE_LOCK:
         if manager.is_account_lifecycle_fenced(owner) or manager.account_id(owner) != account:
@@ -150,23 +234,29 @@ def human_activity(request, owner, account, *, batch_id=_READ, counts=_READ):
         prefs = _load_for_user(owner)
         state = _account_state(prefs, _CLANKSHOP_PROGRESSION, account)
         human = state.get("human", {})
-        totals = human.get("totals", {})
-        days = human.get("days", {})
-        receipts = human.get("receipts", [])
-        if receipt and receipt not in receipts:
-            today = datetime.now(timezone.utc).date().isoformat()
-            for target in (totals, days.setdefault(today, {})):
-                for field, delta in counts.items():
-                    target[field] = target.get(field, 0) + delta
-            while len(days) > HISTORY_DAYS:
-                del days[min(days)]
-            state["human"] = {
-                "totals": totals, "days": days, "receipts": (receipts + [receipt])[-RETRY_WINDOW:],
-            }
+        enabled = human.get("enabled") is True
+        if not reading and (generation != human.get("generation", 0) or (receipt and not enabled)):
+            return None
+        # Recheck the browser session after waiting on file I/O and while
+        # holding the same lock as account preference writes, even for retries.
+        if not reading and manager.get_username_for_token(request.cookies.get("open_clank_session")) != owner:
+            return None
+        if not reading and receipt not in human.get("receipts", []):
+            if action == "clear":
+                human = {"enabled": enabled, "generation": generation + 1,
+                         "retained_credits": _retained_credits(state, human)}
+            elif action is not _READ:
+                human.update(enabled=action == "enable", generation=generation + 1)
+            else:
+                _merge_batch(human, receipt, counts)
+            state["human"] = human
             prefs[_CLANKSHOP_PROGRESSION] = state
             _save_for_user_unlocked(owner, prefs)
+        days = human.get("days", {})
         history = [{"date": day, **_human_row(days[day])} for day in sorted(days, reverse=True)]
-        return {**_human_row(totals), "history": history}
+        return {**_human_row(human.get("totals", {})), "history": history,
+                "enabled": human.get("enabled") is True, "generation": human.get("generation", 0),
+                "retained_credits": human.get("retained_credits", 0)}
 
 
 def shop_progression(request, owner, account, tools):

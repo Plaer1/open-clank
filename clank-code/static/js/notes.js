@@ -3749,11 +3749,12 @@ function _buildForm(note = null) {
     // Optimistic update — update local state first, render, then save in background
     _editingId = null;
     _clearDraft(isEdit ? note.id : '__new__');  // saved → discard the draft
+    const pendingId = isEdit ? null : 'tmp_' + _uid();
     if (isEdit) {
       const idx = _notes.findIndex(n => n.id === note.id);
       if (idx >= 0) _notes[idx] = { ..._notes[idx], ...payload };
     } else {
-      _notes.unshift({ ...payload, id: 'tmp_' + _uid(), created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+      _notes.unshift({ ...payload, id: pendingId, created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
     }
     _renderNotes();
     // Background save
@@ -3764,7 +3765,7 @@ function _buildForm(note = null) {
         // existing card's `data-note-id="tmp_xxx"` is stale after Object.assign
         // bumps the in-memory id, so all subsequent clicks (edit, done, copy,
         // archive, delete) silently fail to find the note in `_notes`.
-        const tmp = _notes.find(n => n.id.startsWith('tmp_'));
+        const tmp = _notes.find(n => n.id === pendingId);
         if (tmp) Object.assign(tmp, saved);
         _renderNotes();
       }
