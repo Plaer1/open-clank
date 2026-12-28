@@ -60,7 +60,7 @@ export function approvalReview(payload, { showMatches = false } = {}) {
   const elevated = actions.has('privilege');
   const indirect = ['dynamic-shell', 'dynamic-code', 'indirect-command'].some(action => actions.has(action));
   const uncertain = effects.some(effect => effect?.certainty === 'uncertain');
-  let title = `Agent requests permission: ${type}`;
+  let title = 'Review a requested operation';
   if (shellInput) title = 'Send text to a running shell';
   else if (elevated) title = 'Approve elevated command';
   else if (shell && ['network', 'remote-control', 'git-force'].some(action => actions.has(action))) {
@@ -68,7 +68,14 @@ export function approvalReview(payload, { showMatches = false } = {}) {
   } else if (shell && indirect) title = 'Review indirect command';
   else if (shell && uncertain) title = 'Review command with uncertain effects';
   else if (shell) title = 'Review shell command';
-  else if (file && typeof detail.action === 'string') title = `Review file operation: ${detail.action}`;
+  else if (type === 'edit') title = 'Review a file edit';
+  else if (type === 'skill') title = 'Review a skill request';
+  else if (file) {
+    const fileActions = { delete: 'Delete a file or folder', trash: 'Move a file or folder to Trash',
+      restore: 'Restore a file or folder', move: 'Move a file or folder', copy: 'Copy a file or folder',
+      overwrite: 'Overwrite a file', rename: 'Rename a file or folder' };
+    title = Object.hasOwn(fileActions, detail.action) ? fileActions[detail.action] : 'Review a file operation';
+  }
   return {
     title,
     exact,
@@ -93,30 +100,22 @@ export function approvalReview(payload, { showMatches = false } = {}) {
 
 export function approvalChoices(payload, review, onceOrReject = false) {
   const entries = Array.isArray(payload.choices) ? payload.choices : payload.options;
-  const rememberedSkill = typeof payload.remember_skill === 'string' &&
-    payload.permission_type === 'skill' && typeof payload.approval_account === 'string';
-  const legacyIds = rememberedSkill ? ['once', 'always', 'reject'] : ['once', 'reject'];
-  const byId = new Map((Array.isArray(entries) ? entries : legacyIds).map(entry =>
+  const byId = new Map((Array.isArray(entries) ? entries : ['once', 'reject']).map(entry =>
     [typeof entry === 'string' ? entry : entry?.id ?? entry?.optionId, entry]));
-  const pattern = typeof payload.always_pattern === 'string' && payload.always_pattern !== '*'
-    ? payload.always_pattern : '';
-  const scope = rememberedSkill
-    ? `${payload.approval_account} · skill · ${payload.remember_skill}`
-    : review.exact ? `Exact operation · ${review.exact.slice(0, 12)}`
-      : pattern ? `${payload.permission_type} · ${pattern}/**` : '';
   return [
-    { id: 'once', label: review.elevated ? 'Approve elevated command once' : 'Allow once', lifetime: '' },
-    { id: 'chat', label: 'Allow in this chat', lifetime: 'Until this chat is reset or the grant is revoked' },
-    { id: 'workspace', label: 'Allow in this workspace', lifetime: 'Across chats in this workspace until revoked' },
-    { id: 'always', label: 'Always allow', lifetime: 'Across this account until revoked' },
-    { id: 'reject', label: 'Reject', lifetime: '' },
-  ].filter(({id, lifetime}) => byId.has(id) && (!lifetime ||
-    (!onceOrReject && !review.elevated && (!payload.once_or_reject || (rememberedSkill && id === 'always')))))
-    .flatMap(({id, label, lifetime}) => {
-      const entryScope = byId.get(id)?.scope;
-      const exactScope = typeof entryScope === 'string' && entryScope ? entryScope : scope;
-    return !lifetime || exactScope ? [{ id, label, scope: exactScope, lifetime }] : [];
-    });
+    { id: 'once', label: 'Yes once', lifetime: '' },
+    { id: 'chat', label: 'Yes for this chat', lifetime: 'Until this chat is reset or the grant is revoked' },
+    { id: 'workspace', label: 'Yes for this workspace', lifetime: 'Across chats in this workspace until revoked' },
+    { id: 'always', label: 'Yes forever', lifetime: 'Across this account until revoked' },
+    { id: 'reject', label: 'No', lifetime: '' },
+  ].flatMap(choice => {
+    const entry = byId.get(choice.id);
+    if (!entry) return [];
+    if (!choice.lifetime) return [choice];
+    if (onceOrReject || review.elevated) return [];
+    const scope = typeof entry.scope === 'string' ? entry.scope.trim() : '';
+    return scope ? [{ ...choice, scope }] : [];
+  });
 }
 
 export function exactOperationDetails(detail, formatLine = (label, value) => label + ': ' + value) {

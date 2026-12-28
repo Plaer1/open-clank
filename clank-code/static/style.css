@@ -40813,6 +40813,22 @@ body.theme-frosted .modal {
   background: color-mix(in srgb, var(--accent, var(--red)) 10%, var(--panel));
 }
 .ask-user-option:disabled { cursor: default; }
+.permission-card > .ask-user-options {
+  flex-flow: row wrap;
+}
+.permission-card .ask-user-option {
+  flex: 1 1 9rem;
+  width: auto;
+  text-align: start;
+}
+.permission-card .ask-user-option-desc {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+.permission-card .ask-user-option:focus-visible {
+  outline: 2px solid var(--accent, var(--red));
+  outline-offset: 2px;
+}
 .permission-detail,
 .permission-status {
   margin: 0 0 8px;

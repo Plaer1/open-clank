@@ -52,3 +52,63 @@
 }
 .orb-timeline-notice + .copal-timeline-scroll .copal-timeline-v2 { min-height:100%; }
 .copal-timeline-controls :is(input,select,button) { max-width:100%; min-width:0; }
+
+/* Shared Orb palette. Keep these on the surface root: the embedded Image
+   Editor reads the same resolved tokens, including on a cold first entry. */
+:is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) {
+  --orb-accent:var(--accent,var(--red));
+  --orb-paper:var(--bg);
+  --orb-rail:color-mix(in srgb,var(--panel) 86%,var(--bg));
+  --orb-toolbar:color-mix(in srgb,var(--panel) 64%,var(--bg));
+  --orb-divider:color-mix(in srgb,var(--fg) 30%,var(--panel));
+  --orb-muted:color-mix(in srgb,var(--fg) 76%,var(--bg));
+  --orb-selection:color-mix(in srgb,var(--orb-accent) 16%,var(--orb-toolbar));
+  --orb-success:var(--color-success,var(--green));
+  --orb-error:var(--color-error,#ff776e);
+  color:var(--fg);
+  font-family:var(--font-family,system-ui,sans-serif);
+  scrollbar-color:var(--orb-divider) transparent;
+}
+body.theme-clanker-dark :is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) {
+  --orb-accent:var(--clanker-sky);
+  --orb-success:var(--clanker-lime);
+  --orb-error:var(--clanker-coral);
+}
+body.theme-clanker-light :is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) {
+  --orb-accent:var(--clanker-accent-ink,#0e3b7a);
+  --orb-paper:#fffdf7;
+  --orb-rail:var(--sidebar-bg,#edf3fa);
+  --orb-toolbar:color-mix(in srgb,var(--orb-rail) 55%,white);
+  --orb-divider:color-mix(in srgb,var(--fg) 36%,var(--orb-rail));
+  --orb-muted:var(--color-muted,#53626e);
+  --orb-selection:var(--clanker-raised,#dceaf0);
+  --orb-success:var(--color-success,#2e7031);
+  --orb-error:var(--clanker-error-ink,#b02a37);
+}
+
+/* Bridge older component variables without changing the surrounding chat.
+   Resolve palette sources above before mapping component backgrounds here. */
+body :is(.copal-view-window, .copal-event-editor-window, .files-window) > .copal-workspace,
+body :is(.copal-view-window, .copal-event-editor-window, .files-window, .copal-dialog) :is(.copal-notes-workspace, .files-shell) {
+  --bg:var(--orb-paper);
+  --panel:var(--orb-toolbar);
+  --border:var(--orb-divider);
+  --border-color:var(--orb-divider);
+  --input-bg:var(--orb-paper);
+  --input-border:var(--orb-divider);
+  --accent:var(--orb-accent);
+  --accent-primary:var(--orb-accent);
+  --accent-color:var(--orb-accent);
+  --accent-focus:var(--orb-accent);
+  --hover-bg:var(--orb-selection);
+  --error-color:var(--orb-error);
+}
+
+@container clankshop (max-width:480px) and (orientation:portrait) {
+  .copal-view-window .clankshop-body {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,3fr) minmax(0,2fr);
+  }
+  .copal-view-window .clankshop-visual { width:100%; box-sizing:border-box; }
+  .copal-view-window .clankshop-side { border-block-start:2px solid var(--orb-accent); }
+}
