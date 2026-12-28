@@ -380,3 +380,56 @@
   }
   .clankshop-side summary { align-content:center; }
 }
+
+.cs-view-buttons { display:flex; gap:3px; }
+.clankshop .cs-view-buttons button {
+  min-inline-size:2.1rem;
+  font:1.125rem/1 system-ui,sans-serif;
+  padding-inline:4px;
+}
+.clankshop[data-shop-view="compact"] .cs-view-buttons button:first-child,
+.clankshop[data-shop-view="full"] .cs-view-buttons button:last-child {
+  box-shadow:inset 0 -3px var(--accent-primary,var(--accent));
+}
+.clankshop .cs-review-requests { display:none; }
+.clankshop:has(.cs-live-controls:not([hidden]) .cs-requests .permission-card:not([data-permission-receipt="true"])) .cs-review-requests {
+  display:inline-flex;
+  border-color:var(--accent-primary,var(--accent));
+}
+.cs-requests .permission-card:focus { outline:2px solid var(--accent-primary,var(--accent)); }
+
+/* Keep frame changes reversible without writing window preferences. */
+@layer oc-applet-frame {
+  #copal-clankshop-modal > .copal-workspace:not([data-_tile-zone]):has(.clankshop[data-shop-view="compact"]) {
+    max-width:min(25rem,100%) !important;
+    max-height:min(31rem,100%) !important;
+  }
+  #copal-clankshop-modal > .copal-workspace:has(.clankshop[data-shop-view="full"]) {
+    position:fixed !important;
+    inset:0 !important;
+    width:100% !important;
+    height:100% !important;
+    max-width:none !important;
+    max-height:none !important;
+    transform:none !important;
+  }
+}
+.clankshop[data-shop-view="full"] .clankshop-body {
+  --cs-controls-width:clamp(15rem,28cqw,27rem);
+}
+.clankshop[data-shop-view="compact"] .clankshop-side { gap:3px; }
+/* A wrapping mobile title bar can leave a portrait monitor slightly wider
+   than tall. Keep its controls full width in that case as well. */
+@container clankshop (max-width:480px) and (orientation:landscape) {
+  .clankshop[data-shop-view="compact"] .clankshop-body {
+    grid-template:minmax(0,3fr) minmax(0,2fr) / minmax(0,1fr);
+  }
+  .clankshop[data-shop-view="compact"] .clankshop-visual { width:100%; box-sizing:border-box; }
+}
+.clankshop[data-shop-view="compact"][data-clankshop-mode="workshop"] .clankshop-body {
+  grid-template:minmax(0,1fr) / minmax(0,1fr);
+}
+.clankshop[data-shop-view="compact"][data-clankshop-mode="workshop"] .clankshop-visual {
+  display:none;
+}
+.clankshop[data-shop-view="compact"] .clankshop-list { flex:none; }

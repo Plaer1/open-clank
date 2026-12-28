@@ -6,7 +6,7 @@
 //   - Other allowed static assets (icons/fonts/libs/translations): network-first, offline fallback.
 //   - API / non-GET: never cached.
 // Bump CACHE_NAME whenever the precache list or SW logic changes.
-const CACHE_NAME = 'open-clank-v376-clankshop';
+const CACHE_NAME = 'open-clank-v377-clankshop';
 
 // Mirror of static/js/appletRoutes.js SHELL_PATHS + SHELL_PATH_PREFIXES.
 // The service worker cannot import the ES module, so keep this list in sync
@@ -140,6 +140,7 @@ const PRECACHE = [
   '/static/css/clankshopIdle.css',
   '/static/css/clankshopRollup.css',
   '/static/css/clankshopWorkshop.css',
+  '/static/css/clankshopWorkshopArt.css',
   '/static/css/comic-clank.css',
   '/static/css/desktopWidgets.css',
   '/static/css/editorRichComments.css',
@@ -466,7 +467,8 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.map(async key => {
-    if (key !== CACHE_NAME) return caches.delete(key);
+    // Other applications on this origin can own independent caches.
+    if (key !== CACHE_NAME) return /^open-clank-v\d+(?:-|$)/.test(key) && caches.delete(key);
     const cache = await caches.open(key);
     // Purge shells/private resources even if they were placed in this cache
     // by an older worker or a partially completed installation.
@@ -497,7 +499,7 @@ self.addEventListener('fetch', (e) => {
     }
     return response;
   }).catch(async () => {
-    const cached = await caches.match(e.request);
+    const cached = await caches.match(e.request, { cacheName: CACHE_NAME });
     return safeAssetResponse(cached) ? cached : Response.error();
   }));
 });

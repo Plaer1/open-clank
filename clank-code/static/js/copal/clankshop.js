@@ -20,8 +20,11 @@ import { frameClock } from '../graphics/scene-owner.js';
 import { createResourcePicker } from './resourcePicker.js';
 import { createStatsRefreshLifecycle } from '../statsLifecycle.js';
 import { createShopRollup } from './clankshopRollup.js';
+import { mountShopViews } from './clankshopViews.js';
+import { createClankshopHelp } from './clankshopHelp.js';
 import { createIdleGallery } from './clankshopIdle.js';
-import { workerStatus, workshopCalls, workshopContribution, workshopTarget } from './clankshopWorkshop.js';
+import { workerStatus, workshopCalls, workshopContribution, workshopTarget, workshopParent,
+  workshopGroup, workshopDetails, workerColour } from './clankshopWorkshop.js';
 const CUE_LEVELS = Object.freeze({
   activity_volume:'Activity music layer', pickup_volume:'Pickup voices', drift_volume:'Drift screech',
   dodge_volume:'Hazard dodges', tool_volume:'Tool sounds', alert_volume:'Alerts and completion',
@@ -93,13 +96,17 @@ export function createClankshopFeature() {
 
   const minimized = () => !!win?.root?.classList.contains('modal-minimized');
   const viewVisible = () => !!root?.isConnected && !!win?.visible && !minimized() && !document.hidden;
-  const active = () => !!root?.isConnected && (!!win?.visible || minimized())
-    && (!viewPreferences().pause_in_background || (viewVisible() && document.hasFocus()));
+  // Hidden surfaces always sleep. Visible windows keep running unless the
+  // account explicitly requested pause on focus loss.
+  const active = () => viewVisible() && (!viewPreferences().pause_in_background || document.hasFocus());
 
-  function acceptHuman(human) {
+  function acceptHuman(human, fresh = false) {
     const previous = totals?.human;
-    if (!Number.isSafeInteger(human?.total) || human.total < (previous?.total ?? 0)) return previous;
-    if (previous && human.total > previous.total && !preview && viewVisible() && viewMode() === 'drift') {
+    if (!Number.isSafeInteger(human?.total) || human.total < 0) return previous;
+    if (previous && human.generation < previous.generation) return previous;
+    if (previous && human.generation === previous.generation && human.total < previous.total) return previous;
+    if (fresh && previous?.enabled && human.enabled && human.generation === previous.generation
+        && human.total > previous.total && !preview && viewVisible() && viewMode() === 'drift') {
       if (livePresentation.human(human.total - previous.total)) syncAnimation();
     }
     return human;
@@ -553,9 +560,15 @@ export function createClankshopFeature() {
     const query = workerSearch.value.trim().toLocaleLowerCase();
     const focusedWorker = listEl.contains(document.activeElement) ? document.activeElement : null;
     const listed=[...drawn,...all.filter(unit=>!priority.has(unit.id))]
-      .filter(unit=>`${unit.name} ${unit.chatTitle}`.toLocaleLowerCase().includes(query)).slice(0,128);
+      .filter(unit=>[unit.name,unit.chatTitle,unit.task,workerStatus[unit.state]].join(' ').toLocaleLowerCase().includes(query));
+    const groups = ['Needs attention','Active','Inactive'];
+    if (workshop) listed.sort((a,b)=>groups.indexOf(workshopGroup(a))-groups.indexOf(workshopGroup(b)));
+    listed.splice(128);
+    let lastGroup;
     for (const unit of listed) {
-      const {id,name,chatTitle,colour} = unit;
+      const {id,name,chatTitle} = unit;
+      const colour = workshop ? workerColour(root,unit) : unit.colour;
+      const parent = workshop && !preview && unit.parentRef ? workshopParent(unit,all) : null;
       let button = unitButtons.get(id);
       if (!button) {
         button = el('button',{type:'button',class:'cs-worker-button'});
@@ -564,17 +577,32 @@ export function createClankshopFeature() {
       }
       button.setAttribute('aria-pressed',String(id===selectedUnitId));
       const row = button.parentElement || el('li',{},button);
+      const group = workshop ? workshopGroup(unit) : '';
+      let heading = row.querySelector('.cs-worker-group');
+      if (group && group !== lastGroup) {
+        if (!heading) {
+          heading = el('span',{class:'cs-worker-group',role:'heading','aria-level':'4'});
+          row.prepend(heading);
+        }
+        if (heading.dataset.group !== group) heading.dataset.group = heading.textContent = group;
+      } else heading?.remove();
+      lastGroup = group;
       const detail = workshop ? workshopContribution(unit,model.activity.get(unit.chatId),calls) : '';
       const status = workshop ? workerStatus[unit.state] : '';
       const caption = [name, chatTitle===name ? null : chatTitle, status, ROOM_LABELS[stationFor(unit)],
-        visibleAction(unit), detail].filter(Boolean).join(' · ');
-      if (button.dataset.caption !== caption) {
+        workshop && unit.task, visibleAction(unit), detail].filter(Boolean).join(' · ');
+      if (button.dataset.caption !== caption || button.dataset.colour !== colour) {
+        button.dataset.colour = colour;
         button.dataset.caption = button.title = caption;
         button.setAttribute('aria-label',caption);
         const label = el('span',{class:'cs-worker-name'},el('bdi',{'data-user-content':'',text:name}));
         if (status) label.append(el('span',{class:'cs-worker-status',text:status}));
         button.replaceChildren(swatch(colour),label);
-        if (detail) button.append(el('span',{class:'cs-worker-counts',text:detail}));
+        if (workshop && !preview && chatTitle !== name)
+          button.append(el('bdi',{class:'cs-worker-context','data-user-content':'',text:chatTitle}));
+        if (workshop && unit.task) button.append(el('bdi',{class:'cs-worker-context','data-user-content':'',text:unit.task}));
+        if (detail) button.append(el('span',{class:'cs-worker-counts'},
+          ...detail.split(' · ').map(text=>el('span',{text}))));
         button.append(el('small',{text:visibleAction(unit)}));
       }
       row.dataset.state = unit.state;
@@ -591,6 +619,25 @@ export function createClankshopFeature() {
         follow.title = ['Open chat',name,chatTitle===name ? null : chatTitle].filter(Boolean).join(' · ');
         follow.setAttribute('aria-label',follow.title);
       } else follow?.remove();
+      let parentLink = row.querySelector('.cs-worker-parent');
+      if (parent) {
+        if (!parentLink) {
+          parentLink = el('button',{type:'button',class:'cs-worker-parent'});
+          parentLink.addEventListener('click',()=>{
+            const current = workshopTarget(model,id,preview);
+            const target = workshopParent(current,model.units);
+            if (target && workshopTarget(model,target.id,preview)) void openUnit(target).catch(()=>{
+              if (sendNote) sendNote.textContent='Could not open that chat.';
+            });
+          });
+          row.append(parentLink);
+        }
+        const context = [parent.name,parent.chatTitle].join(' · ');
+        if (parentLink.dataset.context !== context) {
+          parentLink.dataset.context = context;
+          parentLink.replaceChildren(el('span',{text:'Open parent chat'}),' ↗ ',el('bdi',{'data-user-content':'',text:context}));
+        }
+      } else parentLink?.remove();
       if (listEl.children[keep.size] !== row) listEl.insertBefore(row,listEl.children[keep.size] || null);
       keep.add(id);
     }
@@ -601,7 +648,10 @@ export function createClankshopFeature() {
     const selected = all.find(unit => unit.id === selectedUnitId);
     selectedOpen.hidden = !selected || !!preview;
     selectedOpen.textContent = selected?.requestRef ? 'Open question' : selected?.state === 'permission' ? 'Open chat permission' : 'Open chat';
-    if (selected) {
+    if (workshop && selected?.live && !preview) {
+      workshopDetails({el,root,node:selectedDetail,unit:selected,snapshot:model.activity.get(selected.chatId),
+        totals,calls,redraw:()=>selectUnit(selected.id)});
+    } else if (selected) {
       const chosenRoom = stationFor(selected);
       const parent = selected.parentRef && all.find(unit => unit.sessionId===selected.parentRef.sessionId && unit.actorId===selected.parentRef.nativeId);
       const parts = [selected.name, ROOM_LABELS[chosenRoom], visibleAction(selected),
@@ -610,7 +660,8 @@ export function createClankshopFeature() {
       selectedDetail.textContent=parts.filter(Boolean).join(' · ');
     } else if (query && !listed.length) selectedDetail.textContent='No matching workers.';
     else if (!query && all.length>listed.length) selectedDetail.textContent=`Showing ${listed.length} workers from the loaded pages.`;
-    else selectedDetail.textContent = all.length ? '' : 'No workers observed.';
+    else selectedDetail.textContent = all.length ? '' : workshop && !preview
+      ? 'Start a chat and enable Live, or use Debug to preview workers.' : 'No workers observed.';
     const badge = stage.querySelector('#cs-badge');
     const markup = badgeSvg(extra);
     if (badge.dataset.rendered !== markup) { badge.dataset.rendered=markup; badge.innerHTML=markup; }
@@ -631,7 +682,11 @@ export function createClankshopFeature() {
         node=document.createElementNS(SVG_NS,'g');
         node.dataset.unitId=unit.id;
         node.classList.add('cs-worker-sprite');
-        node.addEventListener('click',()=>selectUnit(unit.id));
+        node.addEventListener('click',()=>{
+          const current = workshopTarget(model,unit.id,preview);
+          selectUnit(unit.id);
+          if (current) void openUnit(current).catch(()=>{ if (sendNote) sendNote.textContent='Could not open that chat.'; });
+        });
         const title = document.createElementNS(SVG_NS,'title');
         const body = document.createElementNS(SVG_NS,'g');
         const signal = document.createElementNS(SVG_NS,'text');
@@ -650,15 +705,16 @@ export function createClankshopFeature() {
       const track=panel.tracks.get(actorRunKey(unit));
       const phase = unit.state === 'working' ? (unit.currentAction ? pressPhase(track) : 'waiting') : unit.state;
       const [title, body, signal, label] = node.children;
-      const artwork = JSON.stringify([unit.room,unit.state,phase,unit.colour,track?.charge,scale]);
+      const colour = workerColour(root,unit);
+      const artwork = JSON.stringify([unit.room,unit.state,phase,colour,track?.charge,scale]);
       if (node.dataset.rendered !== artwork) {
         node.dataset.rendered=artwork;
         body.setAttribute('transform',`scale(${scale})`);
-        body.innerHTML=factoryRobot({colour:unit.colour,phase,room:unit.room,state:unit.state,charge:track?.charge || 0});
+        body.innerHTML=factoryRobot({colour,phase,room:unit.room,state:unit.state,charge:track?.charge || 0});
         node.dataset.workerState=phase;
         signal.textContent=({permission:'!',question:'?',failed:'!',waiting:'···',unavailable:'–',starting:'›',done:'✓'})[phase] || '';
       }
-      const detail=`${unit.name} · ${ROOM_LABELS[unit.room]} · ${visibleAction(unit)}`;
+      const detail=[!preview && 'Open chat',unit.name,unit.chatTitle,unit.task,ROOM_LABELS[unit.room],visibleAction(unit)].filter(Boolean).join(' · ');
       if (title.textContent!==detail) title.textContent=detail;
       const letters=Array.from(unit.name);
       const caption=letters.length>8 ? letters.slice(0,7).join('')+'…' : unit.name;
@@ -850,25 +906,38 @@ export function createClankshopFeature() {
         fields.set(key,course.querySelector('.cs-'+key));
       const steer = lane => {
         if (viewMode() !== 'drift' || preview?.paused || !course.isConnected) return;
-        presentation().steer(lane);
+        presentation().steer(lane,audio?.driftTimeline?.());
         updateMode(performance.now(),true);
         syncAnimation();
       };
       const drive = (lane,text,label) => {
         const button = el('button',{type:'button',text,'aria-label':label,title:label});
-        button.addEventListener('click',()=>steer(lane));
+        // Judge at contact, independent of how long the finger or key is held.
+        // Keep the native click path for assistive technology and older clients.
+        button.addEventListener('pointerdown',event=>{
+          if (event.isPrimary && event.button===0) steer(lane);
+        });
+        button.addEventListener('click',event=>{
+          if (!event.detail || !window.PointerEvent) steer(lane);
+        });
         fields.set('drive-'+lane,button);
         return button;
       };
       const pads = el('div',{class:'cs-drive-pads'},drive(0,'←','Left lane'),drive(1,'↑','Centre lane'),drive(2,'→','Right lane'));
       const auto = drive(null,'Auto','Automatic steering');
       auto.className='cs-drive-auto';
-      const judgement=value('drift-result','');
-      judgement.className='cs-drive-result';
-      judgement.setAttribute('aria-hidden','true');
+      const judgement=el('div',{class:'cs-drive-result','aria-hidden':'true'},
+        value('drift-result',''),value('drift-chain',''));
+      fields.set('judgement',judgement);
       course.append(auto,pads,judgement);
       course.addEventListener('keydown',event=>{
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key===' ' || event.key==='Enter') {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!event.repeat) event.target.click();
+          return;
+        }
         const lane = ['ArrowLeft','ArrowUp','ArrowRight'].indexOf(event.key);
         if (lane<0 && event.key!=='ArrowDown') return;
         event.preventDefault();
@@ -880,8 +949,22 @@ export function createClankshopFeature() {
         stat('Next lane','drift-next','—'),
         stat('Course speed','speed','0 / 100'),stat('Pickups','pickups','0'),stat('Hazards avoided','dodges','0'),stat('Drifts','drifts','0'),stat('Curviness','curviness','0%'),stat('Total tool calls','worker-calls','0'),stat('Time signature','meter','—'),stat('Tempo','music-bpm','—'),
         el('p',{class:'cs-maneuver'},value('maneuver','Parked')));
+      const offset=el('input',{type:'range',min:-300,max:300,step:5,dir:'ltr','aria-label':'Timing offset'});
+      const reset=el('button',{type:'button',text:'Reset timing'});
+      const calibrate=ms=>{
+        if (viewMode()!=='drift' || !course.isConnected) return;
+        presentation().calibrate(ms);
+        updateMode(performance.now(),true);
+      };
+      offset.addEventListener('input',()=>calibrate(offset.valueAsNumber));
+      reset.addEventListener('click',()=>calibrate(0));
+      fields.set('timing-slider',offset);
+      const calibration=el('details',{class:'cs-calibration'},
+        el('summary',{text:'Timing calibration'}),
+        el('p',{text:'Positive values delay pickups. Use this if you hear the beat late.'}),
+        el('label',{},el('span',{text:'Timing offset'}),value('timing-offset','0 ms'),offset),reset);
       toy.replaceChildren(course);
-      playStatus.replaceChildren(stats);
+      playStatus.replaceChildren(stats,calibration);
       return;
     }
     const meter = (key, label, ceiling) => {
@@ -936,7 +1019,21 @@ export function createClankshopFeature() {
     if (mode === 'workshop') { paintWorkshop(lightFrame); return; }
     if (mode === 'drift') {
       const road = panel.road;
-      if (lightFrame) {
+      // Still mode needs every timing boundary, but no scenery interpolation.
+      const gate=road.gates[0];
+      const cue=[gate?.id,gate?.ready,road.glint>0,road.judgement,road.streak,road.targetLane].join('/');
+      const changed=fields.get('drift-cue')!==cue;
+      if (changed) fields.set('drift-cue',cue);
+      if (lightFrame || changed) {
+        const slider=fields.get('timing-slider');
+        const ms=road.calibrationMs;
+        if (fields.get('calibration-ms')!==ms) {
+          fields.set('calibration-ms',ms);
+          if (slider.valueAsNumber!==ms) slider.value=String(ms);
+          const display=(ms>0 ? '+' : '')+ms+' ms';
+          slider.setAttribute('aria-valuetext',display);
+          setText('timing-offset',display);
+        }
         setText('drift-score',road.score.toLocaleString());
         setText('drift-streak',String(road.streak));
         setText('drift-next',['Left','Centre','Right'][road.gates[0]?.pickup] ?? '—');
@@ -951,10 +1048,10 @@ export function createClankshopFeature() {
         setText('maneuver', road.maneuver);
         setText('worker-calls',road.actions.toLocaleString());
         setText('drifts',String(road.driftCount));
-        renderAudioTiming({meter:audio?.driftMeter(),bpm:audio?.driftBpm()});
+        renderAudioTiming({meter:audio?.driftMeter(),bpm:road.bpm});
         setText('curviness',Math.round(road.curviness/1.25*100)+'%');
       }
-      if (!still || lightFrame) paintRoad(panel,still);
+      if (!still || changed || force) paintRoad(panel,still);
     } else {
       const burst = reading.pace > 0 && !reading.coasting
         ? (still ? .34 : Math.max(0, 1 - reading.age / .8)) : 0;
@@ -1053,8 +1150,10 @@ export function createClankshopFeature() {
     const livery=crew.length ? crew[road.pickups % crew.length].unit.colour : '#75d8dc';
     car.style.setProperty('--cs-livery',livery);
     car.classList.toggle('cs-car-glint', !still && road.glint > 0 && road.judgement!=='miss');
-    const result={perfect:'Perfect',good:'Good',miss:'Miss'}[road.judgement];
-    setText('drift-result',road.glint>0 && result ? result : '');
+    const result={perfect:'Perfect',good:'Good',miss:'Miss',auto:'Hit'}[road.judgement];
+    fields.get('judgement').hidden=!(road.glint>0 && result);
+    setText('drift-result',result || '');
+    setText('drift-chain',road.streak ? ' ×'+road.streak : '');
     const trails = fields.get('car-trails');
     trails.setAttribute('transform',posture);
     trails.setAttribute('opacity',still ? '0' : String(road.driftTime>0 ? .85 : Math.min(.28,Math.abs(road.yaw)/65)));
@@ -1158,7 +1257,7 @@ export function createClankshopFeature() {
     if (!preview) steering *= Math.exp(-dt * 3);
     if (preview) previewClock(dt, paint);
     const multiplier=driftConfig().pace;
-    panel.advance(dt,viewPreferences().intensity,!!preview || driftShown,multiplier);
+    panel.advance(dt,viewPreferences().intensity,!!preview || driftShown,multiplier,driftShown ? audio?.driftTimeline?.() : undefined);
     if (preview || driftShown) advanceTraffic(panel,dt);
     const cues=panel.cues(), ambient=panel.ambientCues();
     if (!paint) return;
@@ -1224,7 +1323,7 @@ export function createClankshopFeature() {
   function tick(now) {
     animation=null;
     if (!active() || preview?.paused) { frameTime=0; return; }
-    const paint=viewVisible(), staticMode=reduced(), elapsed=now-frameTime;
+    const paint=viewVisible(), staticMode=reduced() && viewMode()!=='drift', elapsed=now-frameTime;
     if (resting()) {
       if (elapsed >= 50) {
         coast(Math.min(.1, elapsed / 1000));
@@ -1269,14 +1368,14 @@ export function createClankshopFeature() {
     for (const [chatId, payload] of model.permissions) {
       const chat=model.chats.find(row=>row.id===chatId);
       if (!chat) continue;
-      const key=JSON.stringify([chatId,payload.request_id,payload.revision,payload.choices,payload.options,payload.once_or_reject]);
+      const key=JSON.stringify([chatId,payload.request_id]);
       let holder=permissionCards.get(key);
       if (!holder) {
         holder=el('div',{class:'clankshop-card'},el('strong',{text:`Waiting in ${chat.name || 'a chat'}`}));
         holder.dataset.chatId=chatId;
-        renderPermissionCard(payload,chatId,{container:holder,restored:true});
         permissionCards.set(key,holder);
       }
+      renderPermissionCard(payload,chatId,{container:holder,restored:true});
       if (cardsEl.children[keep.size]!==holder) cardsEl.insertBefore(holder,cardsEl.children[keep.size] || null);
       keep.add(key);
     }
@@ -1681,7 +1780,7 @@ export function createClankshopFeature() {
     }});
     const side=el('section',{class:'clankshop-side',tabIndex:0,'aria-label':'Clankshop controls and activity'},
       el('h3',{text:'Now'}),lineEl,audioStatus,playStatus,rollup.node,el('h3',{text:'Workers'}),
-      workerSearch,listEl,selectedDetail,selectedOpen,sendNote,liveOnly);
+      workerSearch,listEl,selectedDetail,selectedOpen,sendNote,liveOnly,createClankshopHelp(el));
     const debugMenu=el('details',{class:'cs-debug-menu',id:'clankshop-debug-settings'},el('summary',{text:'Debug settings'}),advanced,soundSettings,previewPanel);
     const visual=el('div',{class:'clankshop-visual'},stage,toy);
     const bar=el('div',{class:'clankshop-bar'},el('label',{},'View ',modeSelect),debugButton,previewTag,
@@ -1689,6 +1788,8 @@ export function createClankshopFeature() {
     const chrome=el('header',{},bar);
     root.append(chrome,el('div',{class:'clankshop-scroll'},el('div',{class:'clankshop-body'},visual,side),debugMenu));
     body.replaceChildren(root);
+    const shopViews=mountShopViews({root,bar,side,cardsEl,el});
+    bound.push(shopViews.dispose);
     const showSettings=section=>{
       debugMenu.open=true;
       section.open=true;
@@ -1699,6 +1800,7 @@ export function createClankshopFeature() {
         capture:()=>({root,revision:scopeRevision,preview}),
         isCurrent:captured=>captured.root===root && captured.revision===scopeRevision && captured.preview===preview,
         commands:()=>[
+          ...shopViews.commands(),
           ...Array.from(modeSelect.options,option=>({
             id:'clankshop.scene-'+option.value,label:option.textContent,menu:'View',
             checked:option.value===viewMode(),run:()=>switchScene(option.value),
@@ -1720,13 +1822,14 @@ export function createClankshopFeature() {
 
     listen(document, 'openclank:human-activity', ({detail}) => {
       if (!model.account || detail?.account_id !== model.account || !totals) return;
-      const human = acceptHuman(detail.human);
+      const human = acceptHuman(detail.human, true);
       if (!human || human === totals.human) return;
       totals = {...totals, human};
       rollup.updateHuman(human);
       if (viewMode() === 'idle') gallery.update(totals, !!preview, !!preview?.paused);
     });
     listen(document, 'openclank:auth-context-changed', () => {
+      shopViews.reset();
       epoch++; scopeRevision++; abort?.abort(); profilePicker?.destroy(); profilePicker=null;
       statsLifecycle?.stop(); statsLifecycle=null; totals=null; rollup.update(null);
       workerSearch.value = sendText.value = sendNote.textContent = '';
@@ -1741,6 +1844,7 @@ export function createClankshopFeature() {
     });
     listen(window,'workspace-change',()=>{
       if (!root) return;
+      shopViews.reset();
       epoch++; scopeRevision++; abort?.abort(); profilePicker?.destroy(); profilePicker=null;
       permissionCards.clear();
       stopAudio();
@@ -1749,6 +1853,7 @@ export function createClankshopFeature() {
       if (active()) void refresh().catch(()=>{});
     });
     listen(document,'odysseus:session-selected',(event)=>{
+      if (event.detail?.sessionId) shopViews.reset();
       if (preview) releasePreview();
       const id=event.detail?.sessionId;
       if (id && (incognitoIds().includes(id) || sessionModule.getSessions?.()?.some(chat=>chat.id===id && chat.incognito))) {
@@ -1781,6 +1886,7 @@ export function createClankshopFeature() {
     abort?.abort(); abort = null;
     if (timer) { clearInterval(timer); timer = null; }
     statsLifecycle?.stop(); statsLifecycle=null;
+    rollup?.update(null);
     rollup=totals=workerSearch=null;
     gallery.unmount();
     gallery.reset();
