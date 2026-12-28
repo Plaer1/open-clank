@@ -4,6 +4,7 @@ import { driftScore } from './driftScore.js';
 import { idleScore } from './idleScore.js';
 import { DRIFT_TRACK, DRIFT_VOICE_NOTES, driftPickupNote, driftVoiceNote } from './driftHarmony.js';
 import { createDriftTransport, driftMeter, driftStyle } from './driftTransport.js';
+import { createDriftTimeline } from './driftTimeline.js';
 
 const SCENES = {
   workshop:{bpm:84,tempoRange:12,musicLevel:.54,cues:['quiet-clang','recharge-buzz'],legacyCue:'workshop-light'},
@@ -42,6 +43,7 @@ export function createClankshopAudio({
   const beat = () => 60 / SCENES[scene].bpm;
   const tempoProgress = () => 1-Math.exp(-actionTotal/64);
   const driftBpm = () => 104+44*tempoProgress();
+  const timeline=createDriftTimeline({now,bpm:driftBpm()});
   const loopPosition = (track,time) => track.fileOffset+Math.max(0,time-track.positionAt)*track.rate;
   const loopBeat = () => beat()/(playing?.rate ?? 1);
   const setting = (key,fallback) => {
@@ -51,7 +53,8 @@ export function createClankshopAudio({
   const gain = () => admitted && prefs.audio_enabled && !hidden
     ? setting('master_volume',.15)*(visible || prefs.background_audio==='full' ? 1 : prefs.background_audio==='quarter' ? .25 : 0) : 0;
   const age = () => last===null ? Infinity : now()-last;
-  const musicAllowed = () => gain()>0 && prefs.music_enabled && ctx?.state==='running' && age()<stopAfter;
+  const musicAllowed = () => gain()>0 && prefs.music_enabled && setting('music_volume',.55)>0
+    && ctx?.state==='running' && age()<stopAfter;
 
   function apply() {
     if (!ctx) return;
@@ -123,6 +126,7 @@ export function createClankshopAudio({
 
   function resetWork() {
     actionTotal=0;
+    timeline.setTempo(driftBpm());
     accentAt=-Infinity;
   }
 
@@ -193,6 +197,7 @@ export function createClankshopAudio({
     }
     if (playing) {
       const current=playing, {bed,layer,activityGain,duration,transport}=current;
+      if (scene==='drift') timeline.disconnect();
       playing=null;
       if (transport) driftBar=transport.stop();
       else {
@@ -291,12 +296,19 @@ export function createClankshopAudio({
     const activityGain=ctx.createGain();
     activityGain.gain.value=0;
     activityGain.connect(music);
+    const {beat}=timeline.read(), bpm=driftBpm();
+    const downbeat=Math.ceil(beat+.055*bpm/60);
+    const anchor={time:ctx.currentTime+(downbeat-beat)*60/bpm,beat:downbeat};
     const transport=createDriftTransport(ctx,driftKits,[music,activityGain],(meter,currentStyle)=>{
       const style=driftStyle(prefs.drift_style);
       return {meter:driftMeter(prefs.drift_meter,activityRate,meter), bpm:driftBpm(),
         palette:prefs.drift_pickup_scale, style:driftKits.has(style) ? style : currentStyle ?? driftKits.keys().next().value};
-    },driftBar);
+    },driftBar,anchor);
     playing={activityGain,transport};
+    timeline.connect(()=>{
+      const {quarterBeat,bpm}=transport.position();
+      return {beat:quarterBeat,bpm};
+    });
     onTiming(transport.position());
     apply();
     watchMusic();
@@ -316,6 +328,10 @@ export function createClankshopAudio({
     activityGain.connect(music);
     const start=ctx.currentTime+.012;
     const duration=bedClip.duration, rate=targetLoopRate();
+    // A missing percussion kit falls back to the packaged four-four loop.
+    // Seek to the road's current phase and retain the absolute cycle count.
+    if (scene==='drift') offset=timeline.read().beat*beat()+.012*rate;
+    const cycles=offset-offset%duration;
     offset%=duration;
     bed.playbackRate.value=layer.playbackRate.value=rate;
     beatOrigin=start-offset/rate;
@@ -324,7 +340,13 @@ export function createClankshopAudio({
     apply();
     bed.start(start,offset);
     layer.start(start,offset);
-    if (scene==='drift') onTiming(driftTiming());
+    if (scene==='drift') {
+      timeline.connect(()=>({
+        beat:(cycles+playing.fileOffset+(ctx.currentTime-playing.positionAt)*playing.rate)/beat(),
+        bpm:DRIFT_TRACK.bpm*playing.rate,
+      }));
+      onTiming(driftTiming());
+    }
     watchMusic();
   }
 
@@ -342,7 +364,7 @@ export function createClankshopAudio({
 
   function prepare() {
     if (!admitted || !prefs.audio_enabled) return;
-    const wantsMusic=prefs.music_enabled && (ready || musicAllowed());
+    const wantsMusic=prefs.music_enabled && setting('music_volume',.55)>0 && (ready || musicAllowed());
     const style=driftStyle(prefs.drift_style);
     if (wantsMusic && playing) {
       if (scene==='drift' && (!playing.transport || !driftKits.has(style)) && now()>=driftRetryAt) {
@@ -525,7 +547,7 @@ export function createClankshopAudio({
       if (prefs.drift_style!==value.drift_style) driftRetryAt=-Infinity;
       prefs=value;
       if (!gain()) { stopMusic(); stopEffects(); }
-      else if (!prefs.music_enabled) stopMusic();
+      else if (!prefs.music_enabled || !setting('music_volume',.55)) stopMusic();
       if (!prefs.audio_enabled) {
         requested=null; failedRequest=null;
         enableVersion++;
@@ -554,16 +576,18 @@ export function createClankshopAudio({
     setActivity(rate,total=actionTotal) {
       const newActions=Number.isSafeInteger(total) && total>actionTotal;
       if (Number.isSafeInteger(total) && total>=0) actionTotal=total;
+      timeline.setTempo(driftBpm());
       activityRate=Math.max(0,Number(rate)||0);
       activity=Math.min(1,activityRate/12);
       if ((activity>0 || newActions) && admitted) wake();
       else apply();
     },
     beatPhase() {
-      const position=playing?.transport?.position();
-      const phase=position?.beat ?? (playing ? loopPosition(playing,ctx.currentTime) : now()/1000)/beat();
+      const phase=scene==='drift' ? timeline.read().beat
+        : (playing ? loopPosition(playing,ctx.currentTime) : now()/1000)/beat();
       return (phase%1+1)%1;
     },
+    driftTimeline:timeline.read,
     driftMeter:() => driftTiming()?.meter ?? null,
     driftBpm:() => driftTiming()?.bpm ?? null,
     hit,

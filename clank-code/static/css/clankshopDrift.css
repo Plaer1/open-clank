@@ -6,6 +6,8 @@
   --drive-ink:var(--clanker-well,var(--bg,#191a1e));
 }
 .cs-drive-pads {
+  /* Physical lanes keep their positions in right-to-left locales. */
+  direction:ltr;
   position:absolute;
   inset:auto 8% 1.1%;
   display:grid;
@@ -38,7 +40,7 @@
 }
 .clankshop .cs-course button:hover { border-color:currentColor; }
 .clankshop .cs-course button:disabled { opacity:.65; cursor:default; }
-.cs-drive-result:not(:empty) {
+.cs-drive-result {
   position:absolute;
   inset:6px auto auto 6px;
   padding:4px 8px;
@@ -50,6 +52,26 @@
   overflow-wrap:anywhere;
   pointer-events:none;
 }
+.cs-drive-result span + span { color:var(--drive-sky); font-variant-numeric:tabular-nums; }
+.clankshop .cs-calibration { margin-block-start:.5rem; font-size:.84rem; }
+.cs-calibration p { margin-block:.5rem; line-height:1.45; }
+.cs-calibration label {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:.25rem;
+  align-items:baseline;
+  overflow-wrap:anywhere;
+}
+.cs-calibration label span + span { font-variant-numeric:tabular-nums; direction:ltr; }
+.cs-calibration input[type="range"] {
+  grid-column:1/-1;
+  margin:0;
+  min-inline-size:0;
+  inline-size:100%;
+  min-block-size:32px;
+  accent-color:var(--accent-primary,#f6be48);
+}
+.cs-calibration button { max-inline-size:100%; white-space:normal; overflow-wrap:anywhere; }
 .cs-strike-line { stroke:var(--drive-sky); stroke-width:3; opacity:.55; }
 .cs-receptor {
   stroke:var(--fg,#fff4d6);
