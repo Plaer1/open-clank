@@ -42,7 +42,7 @@ def payload(doc, action="save-a", content="saved A"):
 
 def snapshot_path(bridge, response):
     doc = response["doc"]
-    return bridge._history_dir(bridge._vault("fixture", "default"), doc) / f"{doc['head']}.json"
+    return bridge._history_path(bridge._vault("fixture", "default"), doc, doc["head"])
 
 
 def test_original_receipt_replay_after_later_edit_and_payload_scope_binding(journey):

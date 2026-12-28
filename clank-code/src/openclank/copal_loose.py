@@ -1255,6 +1255,19 @@ class LooseCopalRepository:
     def _history_dir(vault: Path, record: dict[str, Any]) -> Path:
         return vault / ".copal" / "history" / str(record["id"])
 
+    @classmethod
+    def _history_path(cls, vault: Path, record: dict[str, Any], commit: str) -> Path:
+        """Keep revision IDs intact while avoiding NTFS stream separators."""
+        directory = cls._history_dir(vault, record)
+        if re.fullmatch(r"sha256:[0-9a-f]{64}:[0-9]+", commit):
+            portable = directory / (commit.replace(":", "-") + ".json")
+            # Retain existing POSIX history and support a vault moved from Windows.
+            if os.name == "nt" or portable.exists():
+                return portable
+        elif os.name == "nt" and ":" in commit:
+            raise CopalBridgeError("invalid history commit")
+        return directory / f"{commit}.json"
+
     def _history_changes(self, vault: Path, record: dict[str, Any]) -> list[dict[str, Any]]:
         changes: list[dict[str, Any]] = [{
             "commit": str(record.get("head") or ""),
@@ -1294,11 +1307,13 @@ class LooseCopalRepository:
             return {"commit": commit, "name": record.get("name"),
                     "content": self._record_doc(vault, record, include_body=True).get("text", "")}
         try:
-            snapshot = json.loads((self._history_dir(vault, record) / f"{commit}.json").read_text(encoding="utf-8"))
+            snapshot = json.loads(self._history_path(vault, record, commit).read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise CopalBridgeError("history commit was not found") from exc
         if not isinstance(snapshot, dict) or not isinstance(snapshot.get("content"), str):
             raise CopalBridgeError("history commit has no text content")
+        if snapshot.get("commit", commit) != commit:
+            raise CopalBridgeError("history commit was not found")
         return snapshot
 
     def _write_record(self, vault: Path, manifest: dict[str, Any], record: dict[str, Any], content: str, *, operation: str, action_id: str | None = None) -> dict[str, Any]:
@@ -1307,10 +1322,9 @@ class LooseCopalRepository:
             raise CopalBridgeError("document is read-only")
         path = vault / str(record["path"])
         previous = record.get("head")
-        history_dir = self._history_dir(vault, record)
         if previous and path.exists():
             self._atomic_write(
-                history_dir / f"{previous}.json",
+                self._history_path(vault, record, previous),
                 json.dumps({"head": previous, "commit": previous, "content": self._read_content(path), "name": record.get("name"), "ts": time.time(), "message": None}, ensure_ascii=False, separators=(",", ":")),
             )
         self._atomic_write(path, content)

@@ -172,13 +172,13 @@ class GuardedCommitCoordinator:
             if not isinstance(document, dict) or not head or "/" in head or "\\" in head:
                 raise ValueError("receipt revision is unavailable")
             vault = repo._vault(str(resource["owner"]), str(resource["workspace_id"]))
-            snapshot = json.loads((repo._history_dir(vault, document) / f"{head}.json").read_text(encoding="utf-8"))
+            snapshot = json.loads(repo._history_path(vault, document, head).read_text(encoding="utf-8"))
             if not isinstance(snapshot, dict):
                 raise ValueError("receipt snapshot is not an object")
             content = snapshot["content"]
             if not isinstance(content, str) or repo._fingerprint(content) != head:
                 raise ValueError("receipt revision does not match its snapshot")
-        except (KeyError, ValueError, OSError, UnicodeDecodeError) as exc:
+        except (KeyError, ValueError, OSError, UnicodeDecodeError, CopalBridgeError) as exc:
             return {"outcome": "receipt_unavailable", "resource": resource, "reason": str(exc)}
         return {**receipt, "outcome": "committed", "guarded_receipt": dict(receipt), "doc": {**document, "text": content}}
 
@@ -190,7 +190,7 @@ class GuardedCommitCoordinator:
             resource = receipt["resource"]
             vault = repo._vault(str(resource["owner"]), str(resource["workspace_id"]))
             head = revision["value"]
-            snapshot_path = repo._history_dir(vault, document) / f"{head}.json"
+            snapshot_path = repo._history_path(vault, document, head)
             # The body belongs in the existing per-document revision store,
             # once per revision, rather than every shared action receipt.
             if not snapshot_path.exists():

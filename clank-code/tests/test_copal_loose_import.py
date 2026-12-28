@@ -126,7 +126,7 @@ def test_update_preserves_history_and_restore_guards(tmp_path):
     assert call(bridge,"get",id="restored-id")["text"] == before["text"]
     changed = call(bridge,"import_vault",path=str(archive),note_kind="note",restore_ids=identity,expected_heads={"restored-id":before["head"]})
     assert changed["entries"][0]["status"] == "updated"
-    history = bridge._history_dir(bridge._vault("alice","home"),before) / (before["head"] + '.json')
+    history = bridge._history_path(bridge._vault("alice", "home"), before, before["head"])
     assert json.loads(history.read_text())["content"] == before["text"]
     with pytest.raises(CopalBridgeError, match="outside"):
         bridge._call_sync("import_vault",{**SCOPE,"owner":"bob","path":str(archive),"note_kind":"note","restore_ids":identity})
