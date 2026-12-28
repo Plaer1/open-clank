@@ -286,6 +286,22 @@ def test_unresolvable_contexts_fall_back_without_writing(authority):
     assert repository.list_bindings(binding_class="operation") == []
 
 
+def test_unresolved_execution_workspace_does_not_create_unbound_grant(authority):
+    repository, _, workspace, auth, _ = authority
+    for workspace_id in (workspace.id, "missing-workspace"):
+        assert not record_operation_approval(
+            owner="alice",
+            permission_type="native-shell-destructive",
+            pattern="*",
+            resource="binding-shell",
+            lifetime="workspace",
+            workspace_id=workspace_id,
+            repository=repository,
+            auth=auth,
+        )
+    assert not repository.list_bindings(subject_id="alice-id", binding_class="operation")
+
+
 def test_shell_approval_requires_execute_capability(authority):
     repository, _, _, auth, root = authority
     # The fixture Location grants read/write only; a shell approval must

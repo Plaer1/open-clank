@@ -286,7 +286,9 @@ def record_operation_approval(
             workspace_id=stable_workspace,
             target_path=target_path,
         )
-        if location is None and capability != "execute":
+        # A failed lookup for a supplied target must never become a
+        # location-independent approval. Keep unscoped execution distinct.
+        if location is None and (capability != "execute" or target_path or stable_workspace):
             return False
         if stable_workspace:
             stable_workspace = repo.legacy_target("workspace", subject_id + ":" + stable_workspace, fallback=stable_workspace)
