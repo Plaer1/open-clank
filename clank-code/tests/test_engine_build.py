@@ -1,5 +1,6 @@
 import hashlib
 import json
+import sys
 import threading
 from pathlib import Path
 
@@ -22,7 +23,8 @@ def _fixture_install(tmp_path: Path) -> tuple[Path, Path]:
     artifact = install / "1.0.2" / target / ("a" * 16)
     artifact.mkdir(parents=True)
     binary = artifact / ("openclank-engine.exe" if target.startswith("windows-") else "openclank-engine")
-    binary.write_bytes(b"fixture-managed-engine")
+    # Verification checks PE architecture even when smoke execution is off.
+    binary.write_bytes(Path(sys.executable).read_bytes() if target == "windows-x64" else b"fixture-managed-engine")
     binary.chmod(0o755)
     provenance = {
         "schema_version": 1,
@@ -151,13 +153,18 @@ def test_supported_launchers_enter_the_pre_app_bootstrap():
     expected = {
         "start-macos.sh": 'scripts/openclank_bootstrap.py serve --host "$HOST" --port "$PORT"',
         "launch-windows.ps1": "scripts/openclank_bootstrap.py serve --host $BindHost --port $Port",
-        "build-macos-app.sh": "scripts/openclank_bootstrap.py serve --host 127.0.0.1",
+        "build-macos-app.sh": "scripts/macos_package.py build",
+        "scripts/macos_package.py": 'ROOT / "scripts/macos_entry.py"',
+        "scripts/macos_entry.py": "from scripts.openclank_bootstrap import verify_portable_payload",
         "open-clank.service": "scripts/openclank_bootstrap.py serve",
     }
     for filename, command in expected.items():
         source = (ROOT / filename).read_text(encoding="utf-8")
         assert command in source, filename
         assert "uvicorn app:app" not in source, filename
+    frozen = (ROOT / "scripts/macos_entry.py").read_text(encoding="utf-8")
+    assert frozen.index("verify_portable_payload()") < frozen.index("manager = LocalServerManager(")
+    assert 'ClientProfile.create("macos-app", f"http://127.0.0.1:' in frozen
 
 
 @pytest.mark.skip(reason="Docker is unsupported; legacy container qualification is disabled")
@@ -183,6 +190,31 @@ def test_ci_covers_every_tier_one_target_twice_and_signs_release_payloads():
     assert "build --skip-dependencies" in workflow
     assert "openclank-engine-${{ matrix.target }}-signed" in workflow
     assert "cosign sign-blob --yes" in workflow
+
+
+@pytest.mark.parametrize("relative,target", engine_build._WINDOWS_VENDOR_LINKS.items())
+def test_windows_git_link_representation_requires_exact_path_and_bytes(tmp_path, monkeypatch, relative, target):
+    source = tmp_path / "vendor"
+    path = source / relative
+    path.parent.mkdir(parents=True)
+    path.write_bytes(target)
+    prefix = relative.encode() + b"\0"
+    linked = hashlib.sha256(prefix + b"symlink\0" + target + b"\0").hexdigest()
+    monkeypatch.setattr(engine_build.sys, "platform", "win32")
+    assert engine_build.source_fingerprint(source) == linked
+    for changed in (target + b"\n", target[:-1], target + b"X" * 4096):
+        path.write_bytes(changed)
+        expected = hashlib.sha256(prefix + b"file\0" + changed + b"\0").hexdigest()
+        assert engine_build.source_fingerprint(source) == expected
+    path.write_bytes(target)
+    monkeypatch.setattr(engine_build.sys, "platform", "linux")
+    assert engine_build.source_fingerprint(source) != linked
+    monkeypatch.setattr(engine_build.sys, "platform", "win32")
+    path.rename(path.with_name("other.svg"))
+    other = (path.parent / "other.svg").relative_to(source).as_posix()
+    assert engine_build.source_fingerprint(source) == hashlib.sha256(
+        other.encode() + b"\0file\0" + target + b"\0"
+    ).hexdigest()
 
 
 def test_source_fingerprint_ignores_local_and_generated_state(tmp_path):

@@ -481,6 +481,17 @@ def load_vendor_manifest(repo_root: Path | str | None = None) -> dict[str, Any]:
     return manifest
 
 
+# Git core.symlinks=false stores a link as its exact target bytes. Only these
+# four non-executable assets in the pinned vendor tree have that representation
+# among admitted sources. Never treat arbitrary path-like content as a link.
+_WINDOWS_VENDOR_LINKS = {
+    "packages/extensions/zed/LICENSE": b"../../../LICENSE",
+    "sdks/vscode/images/button-dark.svg": b"../../../packages/identity/mark.svg",
+    "sdks/vscode/images/button-light.svg": b"../../../packages/identity/mark-light.svg",
+    "sdks/vscode/images/icon.png": b"../../../packages/identity/mark-512x512.png",
+}
+
+
 def source_fingerprint(vendor_root: Path | str) -> str:
     """Hash admitted portable source while excluding declared incidental state.
 
@@ -524,6 +535,18 @@ def source_fingerprint(vendor_root: Path | str) -> str:
                 if sys.platform == "win32":
                     target = target.replace("\\", "/")
                 digest.update(target.encode("utf-8"))
+            elif sys.platform == "win32" and relative_text in _WINDOWS_VENDOR_LINKS and path.is_file():
+                target = _WINDOWS_VENDOR_LINKS[relative_text]
+                with path.open("rb") as handle:
+                    prefix = handle.read(len(target) + 1)
+                    if prefix == target:
+                        digest.update(b"symlink\0")
+                        digest.update(target)
+                    else:
+                        digest.update(b"file\0")
+                        digest.update(prefix)
+                        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                            digest.update(chunk)
             elif path.is_file():
                 digest.update(b"file\0")
                 with path.open("rb") as handle:
