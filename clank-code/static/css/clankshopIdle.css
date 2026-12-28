@@ -82,6 +82,16 @@
 .cs-machine[data-idle-skin="copper"] { --cs-copper:1; }
 .cs-machine[data-idle-skin="glacier"] { --cs-glacier:1; }
 .cs-machine[data-idle-skin="aurora"] { --cs-aurora:1; }
+/* Keep the decorative gaze independent of the work meters and score. */
+@keyframes cs-idle-gaze {
+  0%,100% { translate: 0 1.5%; }
+  25% { translate: 3% -1.5%; }
+  50% { translate: 0 1.5%; }
+  75% { translate: -3% -1.5%; }
+}
+.clankshop:not(.cs-still,.cs-reduced,[data-clankshop-preview]) .cs-idle-eye {
+  animation: cs-idle-gaze 7.66s ease-in-out infinite;
+}
 .clankshop:not(.cs-reduced) .cs-machine[data-idle-boost] .cs-idle-eye {
   filter:drop-shadow(0 0 8px var(--accent-primary,#f6be48));
 }

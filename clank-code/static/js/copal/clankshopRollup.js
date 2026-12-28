@@ -1,11 +1,14 @@
 import { createShopHistory } from './clankshopHistory.js';
 
-const format = value => Number.isFinite(value) ? value.toLocaleString() : 'Unavailable';
+// The shared DOM translator localizes the outer template, preserving its slots.
+// Translate only known account status and upgrade labels inside those slots.
+const local = text => globalThis.openClankI18n?.t?.(text) ?? text;
+const format = value => Number.isFinite(value) ? value.toLocaleString() : local('Unavailable');
 const hasTools = tools => !!tools && tools.state !== 'unavailable' && tools.coverage?.state !== 'unavailable';
 const tokens = metric => {
   const amount = metric?.exact ?? metric?.value;
-  if (amount == null) return 'Unavailable';
-  return metric.state === 'reported' ? amount.toLocaleString() : `${amount.toLocaleString()} (${metric.state})`;
+  if (amount == null) return local('Unavailable');
+  return metric.state === 'reported' ? amount.toLocaleString() : `${amount.toLocaleString()} (${local(metric.state ?? 'unavailable')})`;
 };
 
 function createTrackingControls(el) {
@@ -234,18 +237,19 @@ export function createShopRollup({ el, openChat, now = Date.now }) {
       }
       const { usage, tools, progression: upgrades } = report;
       const pending = upgrades?.upgrades?.[upgrades.tier];
-      const unlocked = upgrades?.upgrades?.slice(0, upgrades.tier).map(upgrade => upgrade.label) || [];
+      const unlocked = upgrades?.upgrades?.slice(0, upgrades.tier).map(upgrade => local(upgrade.label)) || [];
       const measuredTools = !hasTools(tools) ? ['Tool counts unavailable']
         : [`${format(tools.calls)} tool calls`, `${format(tools.completed_calls)} completed`,
           `${format(report.unattributed_tools)} unattributed`];
       parts(summary, [
         `${format(usage?.operation_counts?.logical_operations)} operations`, ...measuredTools,
         `${tokens(usage?.totals?.input_tokens)} input tokens`, `${tokens(usage?.totals?.output_tokens)} output tokens`,
-        `Token coverage: ${usage?.coverage?.state ?? 'unavailable'}`, `Tool coverage: ${tools?.coverage?.state ?? 'unavailable'}`, state,
+        `Token coverage: ${local(usage?.coverage?.state ?? 'unavailable')}`,
+        `Tool coverage: ${local(tools?.coverage?.state ?? 'unavailable')}`, state,
       ]);
       parts(progression, [
-        unlocked.length ? `Unlocked: ${unlocked.join(', ')}` : '',
-        pending ? `Next: ${pending.label}` : upgrades?.upgrades?.length ? 'All station upgrades unlocked' : 'Progress unavailable',
+        unlocked.length ? `Unlocked: ${globalThis.openClankI18n?.formatList?.(unlocked) ?? unlocked.join(', ')}` : '',
+        pending ? `Next: ${local(pending.label)}` : upgrades?.upgrades?.length ? 'All station upgrades unlocked' : 'Progress unavailable',
         pending && (!hasTools(tools) ? 'Progress unavailable'
           : `${format(tools.completed_calls)} / ${format(pending.threshold)} completed tools`),
       ]);

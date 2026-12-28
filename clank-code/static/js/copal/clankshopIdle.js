@@ -28,18 +28,33 @@ export function createIdleGallery({ onBoost } = {}) {
   const game = () => preview ? demo : live;
 
   function paintScore(progress) {
-    const boosted = game().boostUntil > game().seconds;
+    const state = game();
+    const boosted = state.boostUntil > state.seconds;
     setNumber(ui.score, progress.sessionPoints);
-    setNumber(ui.points, progress.points);
-    const rate = '+' + format(progress.rate * (boosted ? 2 : 1));
-    if (ui.rate.textContent !== rate) ui.rate.textContent = rate;
-    ui.machine.toggleAttribute('data-idle-boost', boosted);
-    lastPaint = game().seconds;
+    ui.totalPoints = progress.points;
+    if (ui.details.open) setNumber(ui.points, progress.points);
+    const rate = progress.rate * (boosted ? 2 : 1);
+    if (ui.displayRate !== rate) {
+      ui.displayRate = rate;
+      ui.rate.textContent = '+' + format(rate);
+    }
+    if (ui.boosted !== boosted) {
+      ui.boosted = boosted;
+      ui.machine.toggleAttribute('data-idle-boost', boosted);
+    }
+    // At low rates several readouts show the same integer. Skip the model
+    // and locale formatting until the next whole point can be visible.
+    const elapsed = state.seconds + state.bonusSeconds;
+    ui.nextPoint = (Math.floor(elapsed * progress.rate) + 1) / progress.rate;
+    lastPaint = state.seconds;
   }
 
   function paintFinishes(credits) {
     const available = finishes.filter(([threshold]) => threshold <= (credits ?? 0));
     const skin = available.find(([, key]) => key === game().skin) ?? available.at(-1);
+    if (ui.available === available.length && ui.skin === skin) return;
+    ui.available = available.length;
+    ui.skin = skin;
     ui.machine.dataset.idleSkin = skin[1];
     ui.finishes.forEach((button, i) => {
       button.disabled = i >= available.length;
@@ -56,16 +71,9 @@ export function createIdleGallery({ onBoost } = {}) {
     const signature = [preview, credits, partial, level].join(':');
     if (signature === ui.signature) return;
     ui.signature = signature;
-    ui.machine.dataset.idleLevel = String(level);
-    ui.machine.style.setProperty('--cs-idle-level', level);
-    ui.bonus.textContent = '+' + format(progress.bonus);
-    ui.duration.textContent = format(progress.boostDuration);
-    ui.count.textContent = `${level} / ${upgrades.length}`;
     ui.credit.textContent = credits == null ? '—' : format(credits);
     ui.notice.textContent = preview ? 'Preview only' : credits == null
       ? 'Progress unavailable' : partial ? 'Partial coverage' : '';
-    ui.track.replaceChildren(...upgrades.map(item =>
-      node('i', item.unlocked ? 'installed' : item === next ? 'next' : '')));
     ui.goal.replaceChildren();
     if (next && credits != null) {
       const meter = node('progress');
@@ -76,6 +84,16 @@ export function createIdleGallery({ onBoost } = {}) {
         node('span', '', 'Credits remaining'), node('strong', '', format(progress.remaining)),
         meter, node('span', '', format(credits) + ' / ' + format(next.threshold)));
     }
+    // A new credit changes the goal. Only a new tier changes the parts.
+    if (ui.level === level) return;
+    ui.level = level;
+    ui.machine.dataset.idleLevel = String(level);
+    ui.machine.style.setProperty('--cs-idle-level', level);
+    ui.bonus.textContent = '+' + format(progress.bonus);
+    ui.duration.textContent = format(progress.boostDuration);
+    ui.count.textContent = `${level} / ${upgrades.length}`;
+    ui.track.replaceChildren(...upgrades.map(item =>
+      node('i', item.unlocked ? 'installed' : item === next ? 'next' : '')));
     ui.list.replaceChildren(...upgrades.map((item, index) => {
       const row = node('li', item.unlocked ? 'installed' : item === next ? 'next' : '',
         node('b', '', String(index + 1).padStart(2, '0')),
@@ -125,20 +143,25 @@ export function createIdleGallery({ onBoost } = {}) {
       paintScore(progress);
       onBoost?.();
     });
+    const details = node('details', '', node('summary', '', node('span', '', 'Upgrades'), ' ', count),
+      node('p', '', 'Each completed tool or 20 human actions earns one credit. Upgrades install automatically. Points never buy upgrades.'),
+      node('div', 'cs-idle-credits', node('span', '', 'Game points'), points),
+      node('p', '', node('span', '', 'Boost'), ' ×2 · ', duration, ' ', node('span', '', 'seconds')),
+      node('div', 'cs-idle-credits', node('span', '', 'Milestones'), earned),
+      node('div', 'cs-idle-finishes', ...choices), list);
+    details.addEventListener('toggle', () => {
+      if (ui?.details !== details) return;
+      if (details.open) setNumber(points, ui.totalPoints);
+      else points.textContent = '';
+    });
     const gallery = node('section', 'cs-idle-gallery',
       node('div', 'cs-idle-counter',
         node('div', '', node('span', '', 'Session score'), score,
           rate, ' ', node('span', '', 'per second')), boost),
       node('div', 'cs-idle-credits',
         node('span', '', node('span', '', 'Lifetime'), ' · ', node('span', '', 'Work credits')), credit),
-      notice, goal, track,
-      node('details', '', node('summary', '', node('span', '', 'Upgrades'), ' ', count),
-        node('p', '', 'Each completed tool or 20 human actions earns one credit. Upgrades install automatically. Points never buy upgrades.'),
-        node('div', 'cs-idle-credits', node('span', '', 'Game points'), points),
-        node('p', '', node('span', '', 'Boost'), ' ×2 · ', duration, ' ', node('span', '', 'seconds')),
-        node('div', 'cs-idle-credits', node('span', '', 'Milestones'), earned),
-        node('div', 'cs-idle-finishes', ...choices), list));
-    ui = { machine, score, points, duration, earned, finishes:choices, rate, bonus, credit, count,
+      notice, goal, track, details);
+    ui = { machine, score, points, details, duration, earned, finishes:choices, rate, bonus, credit, count,
       notice, goal, track, list, gallery, boost };
     status.querySelector('h3')?.after(gallery);
     render();
@@ -161,7 +184,8 @@ export function createIdleGallery({ onBoost } = {}) {
     const boostLeft = Math.max(0, state.boostUntil - state.seconds);
     state.bonusSeconds += Math.min(dt, boostLeft);
     state.seconds += dt;
-    if ((boostLeft > 0 && dt >= boostLeft) || state.seconds - lastPaint >= .2)
+    if ((boostLeft > 0 && dt >= boostLeft) ||
+        (state.seconds - lastPaint >= .2 && state.seconds + state.bonusSeconds >= ui.nextPoint))
       paintScore(idleProgress(report, state));
   }
 

@@ -38,7 +38,8 @@ const TRACK_TITLES = Object.freeze({
   drift:['Slipstream', 'Night Relay', 'Tunnel Glass'],
 });
 const REFRESH_MS = 10000;
-const BACKGROUND_FRAME_MS = 250;
+const translatedLabel = text => globalThis.openClankI18n?.t?.(text) ?? text;
+
 const AUDIO_OPTIONS=new Set(['effects_budget','master_volume','music_volume','effects_volume',
   'background_audio','music_enabled','hits_enabled','completion_cue','drift_meter','drift_pickup_scale','drift_style',
   'activity_volume',...Object.values(CLANKSHOP_CUE_VOLUMES)]);
@@ -515,7 +516,7 @@ export function createClankshopFeature() {
       }
       for (const [key,{input,detail,unit}] of sliders) {
         input.value=String(preview.config[key]);
-        detail.textContent=`${input.value} ${unit}`;
+        detail.textContent=unit==='workers' ? input.value : `${input.value} ${unit}`;
       }
       let total=0, configured=0;
       actorRows.forEach(({row,category,rate,value},i)=>{
@@ -999,17 +1000,17 @@ export function createClankshopFeature() {
   function updateMode(now, force = false) {
     if (!stage || !toy) return;
     const mode = viewMode(), simulated = !!preview;
-    root.dataset.clankshopMode = mode;
+    if (root.dataset.clankshopMode !== mode) root.dataset.clankshopMode = mode;
     root.toggleAttribute('data-clankshop-preview', simulated);
     root.toggleAttribute('data-preview-paused', !!preview?.paused);
-    toy.hidden = mode === 'workshop';
-    stage.hidden = mode !== 'workshop';
+    if (toy.hidden !== (mode === 'workshop')) toy.hidden = mode === 'workshop';
+    if (stage.hidden !== (mode !== 'workshop')) stage.hidden = mode !== 'workshop';
     const still = reduced();
     root.classList.toggle('cs-reduced', still);
     root.classList.toggle('cs-full', viewPreferences().motion === 'full');
     mountMode(mode);
     if (mode === 'idle') gallery.update(totals, simulated, !!preview?.paused);
-    if (still && mode === 'idle') fields.get('machine').querySelector('.cs-idle-eye').style.translate = '';
+
     const panel = presentation();
     const reading = panel.reading();
     const pulse = panel.active() && !still ? (audio?.beatPhase() || 0) : 1;
@@ -1095,7 +1096,7 @@ export function createClankshopFeature() {
         const usage = [...model.usage.values()].flatMap(snapshot => snapshot.items || []);
         const events=[...model.activity.values()].flatMap(snapshot=>[...snapshot.events.values()]);
         const play=derivePlay(events,usage);
-        const tokens=play.tokens===null ? 'Reported token totals unavailable' :
+        const tokens=play.tokens===null ? translatedLabel('Reported token totals unavailable') :
           `${play.tokens.toLocaleString()} reported tokens · ${play.unassignedTokens.toLocaleString()} unassigned`;
         setText('totals',`${tokens} · ${play.points} play points in loaded snapshots`);
       }
@@ -1103,7 +1104,7 @@ export function createClankshopFeature() {
     if (lightFrame) {
       if (mode === 'drift') {
         for (const car of visibleTraffic(panel)) {
-          workerReadout(car.unit.id,`${car.total} calls · ${trafficRate(car)>0 ? 'Driving' : 'Quiet'}`);
+          workerReadout(car.unit.id,`${car.total} calls · ${translatedLabel(trafficRate(car)>0 ? 'Driving' : 'Quiet')}`);
         }
       } else {
         for (const unit of displayUnits()) {
@@ -1121,25 +1122,58 @@ export function createClankshopFeature() {
     const {road}=panel;
     const distance = still ? 0 : road.distance + (preview ? 0 : cruise);
     const turn = preview || still ? 0 : steering;
+    const curve = still ? .4 : road.curviness;
+    const config = driftConfig();
+    const y = ahead => 541 - (ahead / ROAD_HORIZON) * 387;
+    // A single projected centre serves the track, rails, dividers and branches.
+    // Keep fixed projection data scoped to the mounted course.
+    let mesh=fields.get('road-mesh');
+    if (!mesh) {
+      const vertices=Array.from({length:18},(_,i)=>{
+        const ahead=ROAD_HORIZON-i*ROAD_HORIZON/17;
+        const depth=1-ahead/ROAD_HORIZON;
+        return {ahead, width:46+111*depth, bend:16*depth+32*Math.sin(Math.PI*depth),
+          row:' '+y(ahead).toFixed(1), centre:180};
+      });
+      mesh={vertices,branches:vertices.filter(point=>point.ahead>=.27)};
+      fields.set('road-mesh',mesh);
+    }
     const x = (ahead, lane) => {
-      const depth = 1 - ahead / 1.23;
+      const depth = 1 - ahead / ROAD_HORIZON;
       const bend = 16*depth + 32*Math.sin(Math.PI*depth);
-      return 180 + driftCourse(distance + ahead)*(still ? .4 : road.curviness)*bend + turn*bend*.16 + (46 + 111*depth)*lane;
+      return 180 + driftCourse(distance + ahead)*curve*bend + turn*bend*.16 + (46 + 111*depth)*lane;
     };
-    const y = ahead => 541 - (ahead / 1.23) * 387;
     const laneX = (ahead, lane) => x(ahead,(lane - 1) * .69);
-    const vertices = Array.from({length:18}, (_, i) => 1.23 - i * 1.23 / 17);
-    const path = lane => vertices.map((ahead, i) => `${i ? 'L' : 'M'}${x(ahead,lane).toFixed(1)} ${y(ahead).toFixed(1)}`).join('');
-    const left = path(-1) + 'L0 640', right = path(1) + 'L360 640';
-    fields.get('track').setAttribute('d', left + 'H360' + [...vertices].reverse().map(ahead => `L${x(ahead,1).toFixed(1)} ${y(ahead).toFixed(1)}`).join('') + 'Z');
-    fields.get('rails').setAttribute('d', left + right);
-    const spaghetti = driftConfig().route === 'spaghetti';
-    fields.get('drift-city').toggleAttribute('hidden',spaghetti);
-    fields.get('drift-industrial').toggleAttribute('hidden',!spaghetti);
-    const lanes = fields.get('lanes');
-    lanes.setAttribute('d', path(-.34) + `L${x(0,-.34)-15} 640` + path(.34) + `L${x(0,.34)+15} 640`);
-    lanes.setAttribute('stroke-dashoffset', String(-Math.round(distance * 95) % 17));
-    paintRoadside({x,y,vertices,distance});
+    // A lane input, judgement or reduced-motion cue needn't repaint scenery.
+    if (distance!==mesh.distance || curve!==mesh.curve || turn!==mesh.turn ||
+        config.route!==mesh.route || config.density!==mesh.density || config.separation!==mesh.separation) {
+      let left='',right='',back='',innerLeft='',innerRight='';
+      for (const point of mesh.vertices) {
+        const {ahead,bend,width,row}=point;
+        const centre=180+driftCourse(distance+ahead)*curve*bend+turn*bend*.16;
+        point.centre=centre;
+        const command=left ? 'L' : 'M';
+        const outerRight=(centre+width).toFixed(1)+row;
+        left+=command+(centre-width).toFixed(1)+row;
+        right+=command+outerRight;
+        back='L'+outerRight+back;
+        innerLeft+=command+(centre-width*.34).toFixed(1)+row;
+        innerRight+=command+(centre+width*.34).toFixed(1)+row;
+      }
+      left+='L0 640';
+      fields.get('track').setAttribute('d',left+'H360'+back+'Z');
+      fields.get('rails').setAttribute('d',left+right+'L360 640');
+      const lanes=fields.get('lanes');
+      lanes.setAttribute('d',innerLeft+`L${x(0,-.34)-15} 640`+innerRight+`L${x(0,.34)+15} 640`);
+      const dash=-Math.round(distance*95)%17;
+      if (dash!==mesh.dash) lanes.setAttribute('stroke-dashoffset',String(dash));
+      if (config.route!==mesh.route) {
+        fields.get('drift-city').toggleAttribute('hidden',config.route==='spaghetti');
+        fields.get('drift-industrial').toggleAttribute('hidden',config.route!=='spaghetti');
+      }
+      paintRoadside({x,y,mesh,distance,config});
+      Object.assign(mesh,{distance,curve,turn,dash,route:config.route,density:config.density,separation:config.separation});
+    }
     const car = fields.get('drift-car-svg');
     const carX = laneX(0,still ? road.targetLane : road.lane);
     const posture = `translate(${carX} ${y(0)}) rotate(${still ? 0 : road.yaw + turn})`;
@@ -1151,7 +1185,8 @@ export function createClankshopFeature() {
     car.style.setProperty('--cs-livery',livery);
     car.classList.toggle('cs-car-glint', !still && road.glint > 0 && road.judgement!=='miss');
     const result={perfect:'Perfect',good:'Good',miss:'Miss',auto:'Hit'}[road.judgement];
-    fields.get('judgement').hidden=!(road.glint>0 && result);
+    const judgement=fields.get('judgement'), hide=!(road.glint>0 && result);
+    if (judgement.hidden!==hide) judgement.hidden=hide;
     setText('drift-result',result || '');
     setText('drift-chain',road.streak ? ' ×'+road.streak : '');
     const trails = fields.get('car-trails');
@@ -1167,7 +1202,10 @@ export function createClankshopFeature() {
       receptor.classList.toggle('cs-ready',next?.pickup===lane && next.ready);
     }
     const flash=still || road.judgement==='miss' ? 0 : Math.min(1,road.glint/.55);
-    flare.setAttribute('opacity',String(flash));
+    if (mesh.flash!==flash) {
+      flare.setAttribute('opacity',String(flash));
+      mesh.flash=flash;
+    }
     if (flash) flare.setAttribute('transform',`translate(${carX} ${y(0)}) scale(${1.55-.55*flash})`);
     const spots = fields.get('encounters'), nodes=fields.get('gate-nodes');
     const keep=new Set();
@@ -1193,15 +1231,13 @@ export function createClankshopFeature() {
     for (const [key,group] of nodes) if (!keep.has(key)) { group.remove(); nodes.delete(key); }
   }
 
-  function paintRoadside({x,y,vertices,distance}) {
-    const {route,density,separation}=driftConfig();
+  function paintRoadside({x,y,mesh,distance,config}) {
+    const {route,density,separation}=config;
     const spaghetti=route==='spaghetti', spread=separation/100;
     const branchCount=2;
     const stripLayer=fields.get('traffic-strips');
-    const roadX=(ahead,side,branch)=>{
-      const centre=x(ahead,0);
-      if (!spaghetti) return centre;
-      const rail=x(ahead,side);
+    const roadX=({ahead,centre,width},side,branch)=>{
+      const rail=centre+width*side;
       const margin=Math.max(0,side<0 ? rail-9 : 351-rail);
       const share=branch===0 ? .40-.25*spread : .61+.30*spread;
       const d=clampTraffic((ROAD_HORIZON-ahead)/.43,0,1), join=d*d*(3-2*d);
@@ -1210,8 +1246,7 @@ export function createClankshopFeature() {
     };
     const paths=[];
     for (const side of spaghetti ? [-1,1] : []) for (let branch=0; branch<branchCount; branch++) {
-      const samples=vertices.filter(ahead=>ahead>=.27);
-      paths.push(samples.map((ahead,i)=>`${i?'L':'M'}${roadX(ahead,side,branch).toFixed(1)} ${y(ahead).toFixed(1)}`).join(''));
+      paths.push(mesh.branches.map((point,i)=>`${i?'L':'M'}${roadX(point,side,branch).toFixed(1)}${point.row}`).join(''));
     }
     if (stripLayer.dataset.route!==route) {
       stripLayer.dataset.route=route;
@@ -1230,14 +1265,14 @@ export function createClankshopFeature() {
       strip.lastElementChild.setAttribute('stroke-dashoffset',String(-Math.round(distance*73)%17));
     }
     const storefronts=fields.get('storefronts');
-    storefronts.toggleAttribute('hidden',spaghetti);
+    if (mesh.route!==route) storefronts.toggleAttribute('hidden',spaghetti);
     if (spaghetti) return;
     const count=4+Math.round(density*.05);
     // Project repeated roadside billboards in depth order. Mirror the building
     // geometry on the left so each lit street face points toward the roadway.
     for (let i=0;i<storefronts.children.length-1;i++) {
       const node=storefronts.children[i+1], pair=Math.floor(i/2), side=i%2 ? 1 : -1;
-      node.toggleAttribute('hidden',pair>=count);
+      if (mesh.count!==count) node.toggleAttribute('hidden',pair>=count);
       if (pair>=count) continue;
       const travel=distance*3.2+(side>0 ? .33 : 0);
       const depth=(pair+travel%1)/count;
@@ -1245,10 +1280,13 @@ export function createClankshopFeature() {
       const scale=.11+depth*depth*.99;
       const base=x(ahead,side)+side*(3+5*depth);
       node.setAttribute('transform',`translate(${base.toFixed(1)} ${y(ahead).toFixed(1)}) scale(${(side*scale).toFixed(3)} ${scale.toFixed(3)})`);
-      const variant=((Math.floor(travel)-pair)%4+4)%4;
-      const href='#cs-facade-'+variant;
-      if (node.getAttribute('href')!==href) node.setAttribute('href',href);
+      if (mesh.count!==count || mesh.route!==route ||
+          Math.floor(travel)!==Math.floor(mesh.distance*3.2+(side>0 ? .33 : 0))) {
+        const variant=((Math.floor(travel)-pair)%4+4)%4;
+        node.setAttribute('href','#cs-facade-'+variant);
+      }
     }
+    mesh.count=count;
   }
 
   function warmFrame(dt, frameNow, paint) {
@@ -1273,7 +1311,7 @@ export function createClankshopFeature() {
   }
 
   // Only the scenery moves while waiting. Keep gates on the scored course.
-  let cruise = 0, steering = 0, phase = 0;
+  let cruise = 0, steering = 0;
   function resting() {
     return !preview && !livePresentation.active() && viewVisible() && !reduced()
       && ['idle','drift'].includes(viewMode());
@@ -1284,10 +1322,7 @@ export function createClankshopFeature() {
       steering = Math.sin(cruise * 3) * 1.6;
       paintRoad(livePresentation, false);
     } else {
-      phase += dt * .82;
       gallery.advance(dt);
-      fields.get('machine').querySelector('.cs-idle-eye').style.translate =
-        `${Math.sin(phase) * 3}% ${Math.cos(phase * 2) * 1.5}%`;
     }
   }
   function needsFrame() {
@@ -1298,50 +1333,44 @@ export function createClankshopFeature() {
   }
 
   function stopAnimationFrame() {
-    if (animation?.background) clearTimeout(animation.id);
-    else if (animation) frameClock(window).cancel(animation.id);
+    if (animation) frameClock(window).cancel(animation.id);
     animation=null;
     frameTime=0;
   }
 
-  function enqueueFrame(background) {
-    // Visible: the window's one frame clock. Hidden: no frame arrives, so the
-    // simulation alone advances on a slow timer (see tick).
-    const id=background ? setTimeout(()=>tick(performance.now()),BACKGROUND_FRAME_MS) : frameClock(window).request(tick);
-    animation={id,background};
+  // The shared clock sleeps between quiet score updates. Active Drift still
+  // samples every frame, including reduced-motion timing boundaries.
+  function frameInterval() {
+    if (resting()) return viewMode()==='idle' ? 200 : 50;
+    return reduced() && viewMode()!=='drift' ? 150 : 0;
+  }
+
+  function enqueueFrame(interval) {
+    const due = interval ? frameTime + interval : 0;
+    animation={id:frameClock(window).request(tick,due),interval};
   }
 
   function syncAnimation() {
-    const needs=needsFrame(), background=!viewVisible();
-    if (animation && (!needs || animation.background!==background)) stopAnimationFrame();
-    if (needs && !animation) {
-      frameTime=performance.now();
-      enqueueFrame(background);
+    if (!needsFrame()) {
+      stopAnimationFrame();
+      return;
     }
+    const interval=frameInterval();
+    if (animation && animation.interval===interval) return;
+    if (animation) frameClock(window).cancel(animation.id);
+    if (!frameTime) frameTime=performance.now();
+    enqueueFrame(interval);
   }
 
   function tick(now) {
     animation=null;
     if (!active() || preview?.paused) { frameTime=0; return; }
-    const paint=viewVisible(), staticMode=reduced() && viewMode()!=='drift', elapsed=now-frameTime;
-    if (resting()) {
-      if (elapsed >= 50) {
-        coast(Math.min(.1, elapsed / 1000));
-        frameTime = now;
-      }
-    } else if (!paint || !staticMode || elapsed>=150) {
-      frameTime=now;
-      if (paint) warmFrame(Math.min(staticMode ? .22 : .07,elapsed/1000),now,true);
-      else {
-        // Hidden tabs stop delivering animation frames. Advance the same
-        // simulation on a slower timer, with bounded steps after throttling.
-        const dt=Math.min(1,elapsed/1000);
-        const steps=Math.max(1,Math.ceil(dt/.07));
-        for (let step=0;step<steps;step++) warmFrame(dt/steps,now,false);
-      }
-    }
-    if (needsFrame()) enqueueFrame(!paint);
-    else { frameTime=0; if (paint) updateMode(now,true); }
+    const dt=Math.max(0,(now-frameTime)/1000);
+    frameTime=now;
+    if (resting()) coast(Math.min(viewMode()==='idle' ? .4 : .1,dt));
+    else warmFrame(Math.min(reduced() && viewMode()!=='drift' ? .22 : .07,dt),now,true);
+    if (needsFrame()) enqueueFrame(frameInterval());
+    else { frameTime=0; updateMode(now,true); }
   }
 
   async function saveSettings(patch) {
@@ -1724,7 +1753,7 @@ export function createClankshopFeature() {
     setting('drift_meter','Drift time signature',['adaptive',...DRIFT_METERS],'select',{adaptive:'Adaptive to tool calls'});
     setting('drift_pickup_scale','Drift scale',Object.keys(DRIFT_PALETTES),'select',
       Object.fromEntries(Object.entries(DRIFT_PALETTES).map(([key,scale])=>[key,scale.name])));
-    for (const [key,label] of Object.entries(CUE_LEVELS)) setting(key,label+' volume',[0,1,.05],'range');
+    for (const [key,label] of Object.entries(CUE_LEVELS)) setting(key,label,[0,1,.05],'range');
     setting('background_audio','Background audio',['full','quarter','silent']); setting('music_enabled','Music',null,'checkbox');
     setting('hits_enabled','Action sounds',null,'checkbox'); setting('completion_cue','Completion cue',null,'checkbox');
     const advanced=el('details',{},el('summary',{text:'View settings'}),options);
@@ -1743,7 +1772,7 @@ export function createClankshopFeature() {
       const current=()=>!preview && root===mounted && mounted?.isConnected && model.account===account && scopeRevision===stamp && !!text && !!selected && !!chat && profileCard()===text && !!account;
       if (!current()) return;
       profilePicker?.destroy();
-      const picker=createResourcePicker({client:filesFacadeClient,purpose:'folder',accountScope:account,originWindow:win,
+      const picker=createResourcePicker({client:filesFacadeClient,purpose:'folder',accountScope:account,originWindow:win,mount:root,
         getAccountScope:()=>model.account,isOriginCurrent:current,rootLabel:'Choose a folder for the profile card',
         isCompatible:(row)=>row.provider==='host' && (row.capabilities.create || row.capabilities.write) && row.revision?.kind==='hostDirectoryRevision' ? '' : 'Choose a writable Host folder with a current revision.',
         onSelect:async(row)=>{ if (!current()) return false;
@@ -1779,7 +1808,7 @@ export function createClankshopFeature() {
       }}}));
     }});
     const side=el('section',{class:'clankshop-side',tabIndex:0,'aria-label':'Clankshop controls and activity'},
-      el('h3',{text:'Now'}),lineEl,audioStatus,playStatus,rollup.node,el('h3',{text:'Workers'}),
+      el('h3',{text:'Activity'}),lineEl,audioStatus,playStatus,rollup.node,el('h3',{text:'Workers'}),
       workerSearch,listEl,selectedDetail,selectedOpen,sendNote,liveOnly,createClankshopHelp(el));
     const debugMenu=el('details',{class:'cs-debug-menu',id:'clankshop-debug-settings'},el('summary',{text:'Debug settings'}),advanced,soundSettings,previewPanel);
     const visual=el('div',{class:'clankshop-visual'},stage,toy);
@@ -1820,6 +1849,10 @@ export function createClankshopFeature() {
     }
     draw();
 
+    listen(document,'openclank:languagechange',()=>{
+      rollup?.update(totals);
+      if (viewVisible()) updateMode(performance.now(),true);
+    });
     listen(document, 'openclank:human-activity', ({detail}) => {
       if (!model.account || detail?.account_id !== model.account || !totals) return;
       const human = acceptHuman(detail.human, true);
@@ -1836,7 +1869,7 @@ export function createClankshopFeature() {
       sendChat.replaceChildren();
       gallery.reset();
       delete root.dataset.shopTier;
-      permissionCards.clear(); cruise=steering=phase=0; preview=null; livePresentation=createPresentation(); clearSelection(); invalidateActivity(); badgeSelection.clear();
+      permissionCards.clear(); cruise=steering=0; preview=null; livePresentation=createPresentation(); clearSelection(); invalidateActivity(); badgeSelection.clear();
       stopAudio(); settings={...DEFAULT_SETTINGS}; model.permissions.clear(); model.achievements.clear();
       Object.assign(model, { account: '', live: false, loaded: false, units: [], chats: [], more: 0, failures: 0 });
       draw();
@@ -1848,7 +1881,7 @@ export function createClankshopFeature() {
       epoch++; scopeRevision++; abort?.abort(); profilePicker?.destroy(); profilePicker=null;
       permissionCards.clear();
       stopAudio();
-      cruise=steering=phase=0; preview=null; livePresentation=createPresentation(); invalidateActivity(); clearSelection();
+      cruise=steering=0; preview=null; livePresentation=createPresentation(); invalidateActivity(); clearSelection();
       model.units=[]; model.permissions.clear(); model.achievements.clear(); badgeSelection.clear(); draw(); syncTimer();
       if (active()) void refresh().catch(()=>{});
     });
@@ -1892,7 +1925,7 @@ export function createClankshopFeature() {
     gallery.reset();
     stopAnimationFrame();
     arrival=0; lastObservation=null; wasActive=wasVisible=null;
-    cruise=steering=phase=0; preview=null; livePresentation=createPresentation(); driftLayout={...DRIFT_DEFAULT}; fields.clear(); placed=[]; clearSelection();
+    cruise=steering=0; preview=null; livePresentation=createPresentation(); driftLayout={...DRIFT_DEFAULT}; fields.clear(); placed=[]; clearSelection();
     previewPanel=updatePreviewControls=debugButton=previewTag=selectedOpen=playStatus=liveOnly=refreshBtn=null;
     profileBadges=galleryButton=null; badgeSelection.clear();
     observer?.disconnect(); observer = null;
