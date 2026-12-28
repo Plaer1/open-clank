@@ -17,7 +17,7 @@ import tempfile
 import time
 import unicodedata
 import uuid
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path, PurePosixPath
 
 from src.openclank.copal_errors import CopalBridgeError
@@ -51,6 +51,31 @@ def _parts(value):
 def _parent(root, relative, *, create=False):
     """Pin each parent without following source/destination symlink swaps."""
     parts = _parts(relative)
+    if os.name == "nt":
+        from src.openclank.windows_history_io import ancestors, pinned
+
+        # Windows has no dir_fd traversal. Hold every directory open without
+        # delete sharing, including the root's ancestors, through publication.
+        for part in parts:
+            if (part.endswith((" ", ".")) or any(ord(c) < 32 or c in '<>:"|?*' for c in part)
+                    or Path(part).is_reserved()):
+                raise CopalBridgeError("invalid import relative path")
+        with ExitStack() as stack:
+            try:
+                directory = stack.enter_context(ancestors(str(root)))
+                stack.enter_context(pinned(str(directory), directory=True))
+                for part in parts[:-1]:
+                    directory /= part
+                    if create:
+                        try:
+                            directory.mkdir()
+                        except FileExistsError:
+                            pass
+                    stack.enter_context(pinned(str(directory), directory=True))
+            except ValueError as exc:
+                raise CopalBridgeError("unsafe import directory") from exc
+            yield directory, parts[-1]
+        return
     fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | getattr(os, "O_NOFOLLOW", 0))
     try:
         for part in parts[:-1]:
@@ -71,6 +96,18 @@ def _parent(root, relative, *, create=False):
 @contextmanager
 def _regular(root, relative):
     with _parent(root, relative) as (parent, name):
+        if os.name == "nt":
+            from src.openclank.windows_history_io import pinned
+            with ExitStack() as stack:
+                try:
+                    fd = stack.enter_context(pinned(str(parent / name), directory=False))
+                except ValueError as exc:
+                    raise CopalBridgeError("import paths must be regular files") from exc
+                if not stat.S_ISREG(os.fstat(fd).st_mode):
+                    raise CopalBridgeError("import paths must be regular files")
+                with os.fdopen(fd, "rb", closefd=False) as stream:
+                    yield stream
+            return
         fd = os.open(name, os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0), dir_fd=parent)
     with os.fdopen(fd, "rb") as stream:
         if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
@@ -126,8 +163,11 @@ def _install(repo, source, relative, expected):
                     raise CopalBridgeError("import staging fingerprint changed")
                 destination.flush()
                 os.fsync(destination.fileno())
-            os.replace(temporary, name, dst_dir_fd=parent)
-            os.fsync(parent)
+            if os.name == "nt":
+                os.replace(temporary, parent / name)
+            else:
+                os.replace(temporary, name, dst_dir_fd=parent)
+                os.fsync(parent)
         finally:
             try:
                 temporary.unlink()
@@ -138,6 +178,19 @@ def _install(repo, source, relative, expected):
 def _cleanup(repo, directory):
     if directory.parent != repo.data_dir or not re.fullmatch(r"\.copal-import-[A-Za-z0-9_-]+", directory.name) or directory.is_symlink():
         raise CopalBridgeError("invalid import transaction directory")
+    with ExitStack() as stack:
+        if os.name == "nt":
+            from src.openclank.windows_history_io import ancestors, pinned
+            from src.openclank.windows_import_stage import is_private_stage
+            target = stack.enter_context(ancestors(str(directory)))
+            stack.enter_context(pinned(str(target), directory=True))
+            if not is_private_stage(directory):
+                raise CopalBridgeError("unsafe import transaction directory")
+        _remove_payloads(directory)
+    directory.rmdir()
+
+
+def _remove_payloads(directory):
     # This is solely the exact private staging directory created by this import.
     # Leave the durable marker until every payload is gone. A process crash
     # during reclamation must not strand an unrecognizable private partial tree.
@@ -149,7 +202,6 @@ def _cleanup(repo, directory):
         else:
             child.unlink()
     (directory / "owner.json").unlink(missing_ok=True)
-    directory.rmdir()
 
 
 def recover_import(repo):
@@ -167,6 +219,10 @@ def recover_import(repo):
     if not re.fullmatch(r"\.copal-import-[A-Za-z0-9_-]+", transaction) or journal.get("version") != 1:
         raise CopalBridgeError("invalid Copal import journal")
     directory = repo.data_dir / transaction
+    if os.name == "nt":
+        from src.openclank.windows_import_stage import is_private_stage
+        if not is_private_stage(directory):
+            raise CopalBridgeError("unsafe import recovery staging")
     if directory.is_symlink() or not directory.is_dir():
         raise CopalBridgeError("Copal import recovery staging is unavailable")
     writes = journal.get("writes")
@@ -203,8 +259,11 @@ def recover_import(repo):
                 _install(repo, directory / "before" / str(index), item["path"], item["before"])
             else:
                 with _parent(repo.data_dir, item["path"]) as (parent, name):
-                    os.unlink(name, dir_fd=parent)
-                    os.fsync(parent)
+                    if os.name == "nt":
+                        (parent / name).unlink()
+                    else:
+                        os.unlink(name, dir_fd=parent)
+                        os.fsync(parent)
     # A committed manifest is the authority. Later external document edits must
     # not be mistaken for a failed import and restored over by startup recovery.
     path.unlink()
@@ -224,7 +283,13 @@ def _reclaim_orphans(repo):
         if not re.fullmatch(r"\.copal-import-[A-Za-z0-9_-]+", directory.name):
             continue
         info = directory.lstat()
-        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        if not stat.S_ISDIR(info.st_mode):
+            continue
+        if os.name == "nt":
+            from src.openclank.windows_import_stage import is_private_stage
+            if not is_private_stage(directory):
+                continue
+        elif info.st_uid != os.getuid() or info.st_mode & 0o077:
             continue
         if not any(directory.iterdir()):
             directory.rmdir()
@@ -244,7 +309,8 @@ def _reclaim_orphans(repo):
 
 def _collect(root):
     root_meta = root.lstat()
-    if not stat.S_ISDIR(root_meta.st_mode) or stat.S_ISLNK(root_meta.st_mode):
+    if (not stat.S_ISDIR(root_meta.st_mode) or stat.S_ISLNK(root_meta.st_mode)
+            or getattr(root_meta, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
         raise CopalBridgeError("import root must be a real directory")
     files, total, portable, directories = [], 0, set(), 0
     def visit(directory):
@@ -254,7 +320,8 @@ def _collect(root):
             raise CopalBridgeError("import directory enumeration exceeds limits")
         for path in sorted(directory.iterdir()):
             info = path.lstat()
-            if stat.S_ISLNK(info.st_mode) or not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)):
+            if (stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+                    or not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode))):
                 raise CopalBridgeError("symbolic links and special files are not permitted in imports")
             if stat.S_ISDIR(info.st_mode):
                 visit(path)
@@ -389,7 +456,11 @@ def _import_vault(repo, args):
         record = documents.get(identifier)
         if not record or record.get("trashed") or not isinstance(head, str) or not record.get("path") or _fingerprint(repo.data_dir, prefix + record["path"]) != head:
             raise CopalBridgeError("stale or missing restore head")
-    directory = Path(tempfile.mkdtemp(prefix=".copal-import-", dir=repo.data_dir))
+    if os.name == "nt":
+        from src.openclank.windows_import_stage import create_stage
+        directory = create_stage(repo.data_dir)
+    else:
+        directory = Path(tempfile.mkdtemp(prefix=".copal-import-", dir=repo.data_dir))
     repo._atomic_write(directory / "owner.json", _json({"version":1,"transaction":directory.name}))
     repo._fsync_directory(repo.data_dir)
     (directory / "source").mkdir(mode=0o700)
@@ -424,7 +495,7 @@ def _import_vault(repo, args):
                 raise CopalBridgeError("import target changed while preserving preimage")
         reserve(source.stat().st_size, publication=source.stat().st_size)
         shutil.copyfile(source, directory / "after" / str(index))
-        with (directory / "after" / str(index)).open("rb") as stream:
+        with (directory / "after" / str(index)).open("r+b") as stream:
             os.fsync(stream.fileno())
         writes.append({"path":relative, "before":before, "after":after})
     try:
@@ -499,7 +570,8 @@ def _import_vault(repo, args):
                     if preserved != old_head:
                         raise CopalBridgeError("stale import target changed while capturing history")
                 if old_head is not None and kind in {"asset","compatibility"}:
-                    add_write(f".copal/history/{record['id']}/{old_head}.bin", prior, old_head)
+                    filename = old_head.replace(":", "-") if os.name == "nt" else old_head
+                    add_write(f".copal/history/{record['id']}/{filename}.bin", prior, old_head)
                 elif old_head is not None:
                     history = directory / f"history-{index}"
                     previous = prior.read_text(encoding="utf-8")

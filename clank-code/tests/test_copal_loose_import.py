@@ -464,7 +464,8 @@ def test_updated_binary_assets_keep_history_and_repeat_unchanged(tmp_path):
     record = next(iter(bridge._load(bridge._vault('alice','home'))['documents'].values()))
     write(archive,'image.bin',b'\x00after')
     assert call(bridge,'import_vault',path=str(archive))['assets'] == 1
-    history = bridge._vault('alice','home')/'.copal/history'/record['id']/(record['head']+'.bin')
+    filename = record['head'].replace(':', '-') if os.name == 'nt' else record['head']
+    history = bridge._vault('alice','home')/'.copal/history'/record['id']/(filename+'.bin')
     assert history.read_bytes() == b'\x00before'
     assert call(bridge,'import_vault',path=str(archive))['unchanged'] == 1
 
