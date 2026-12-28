@@ -8,7 +8,15 @@ Select a worker to see what it is doing. Use the **↗** beside its name to open
 
 **Needs attention** groups questions, permission requests and failures. A worker’s **Completed** and **Failed** counts cover the observed run. **All time · chat calls** covers the entire linked chat, which can include other workers. Avoid adding that figure across workers who share a chat. When Workshop can identify a single live parent, you can open the parent chat for context.
 
-Expand **All time** to compare completed calls across workers or search saved chats and actors. The live view follows a limited number of chats, so its worker list can be shorter than the historical roster. Adjust **Followed chats** in **View → View settings**.
+Expand **All time** to compare completed calls across workers or search the historical labels. The live view follows a limited number of chats, so its worker list can be shorter than the historical roster. Adjust **Followed chats** in **View → View settings**.
+
+### Working with confidential matters
+
+History combines activity across the account. It uses stable chat codes in place of saved titles, so you can recognize the same chat without displaying a client or matter name. The codes can still link activity over time. Opening a chat shows its contents.
+
+Live worker names, task descriptions, questions and approval cards can contain confidential details. Check what is visible before sharing your screen. For a demonstration, use **Debug preview** and confirm the preview label. A saved profile card includes the worker's display name and selected badges. Review the preview before saving it to a shared folder.
+
+Human activity tracking is optional. Pausing retains earlier counts. Clearing human counts leaves tool history and earned upgrades intact. Neither action deletes the underlying chats, files or backups.
 
 **Partial coverage** means some history is missing. **Unavailable** or a dash means Clankshop cannot show a count. A zero means it has a count and found no matching activity.
 

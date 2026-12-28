@@ -15,6 +15,14 @@ test('colour is stable per id and comes from the palette', () => {
   assert.ok(new Set(Array.from({ length: 40 }, (_, i) => colourFor(`id-${i}`))).size > 1);
 });
 
+test('private chats never occupy a followed slot or increment the overflow count', () => {
+  const rows = [chat('private', {is_incognito: true, is_important: true}),
+    chat('legacy', {incognito: true}), chat('hidden'), chat('visible')];
+  const {shown, more} = chooseChats(rows, {limit: 1, incognitoIds: ['hidden']});
+  assert.deepEqual(shown.map(row => row.id), ['visible']);
+  assert.equal(more, 0);
+});
+
 test('chats: private, archived, assistant and nameless-incognito chats never appear; favourites first; cap of 8', () => {
   const rows = [chat('c1'), chat('c2', { archived: true }), chat('c3', { incognito: true }), chat('c4', { folder: 'Assistant' }), chat('c5', { name: 'Incognito' }),
     chat('c6'), chat('c7', { is_important: true }), chat('c8'), chat('c9'), chat('c10'), chat('c11'), chat('c12'), chat('c13'), chat('c14'), chat('c15'), { id: '' }, null];

@@ -3,6 +3,7 @@
 // The mounted applet owns and tears down its refresh, animation, audio, picker and listeners.
 import { mountWorkbenchMenu } from '../workbenchMenu.js';
 import sessionModule from '../sessions.js';
+import { getWorkspaceId } from '../workspace.js';
 import { renderPermissionCard } from '../chatRenderer.js';
 import { MAX_CLANKS, STATE_TEXT, ROOM_LABELS, chooseChats, chatUnits, sceneUnits, placeUnits, liveLine, colourFor,
   stationFor, toolStation } from './clankshopModel.js';
@@ -87,6 +88,24 @@ export function createClankshopFeature() {
   let selectedUnitId=null, liveOnly=null, unitButtons=new Map(), refreshBtn=null;
   let profileBadges=null, badgeSelection=new Set(), galleryButton=null, scopeRevision=0;
   const permissionCards = new Map();
+  const streamOffers = new Map();
+  const previousSessions = new WeakSet();
+  let workspaceId = '';
+  function clearChatSurface() {
+    cardsEl.replaceChildren();
+    permissionCards.clear();
+    streamOffers.clear();
+    model.permissions.clear();
+    model.chats = [];
+    model.units = [];
+    model.loaded = false;
+    unitsLayer.replaceChildren();
+    workerSearch.value = sendText.value = sendNote.textContent = '';
+    sendChat.replaceChildren();
+    profileActor.replaceChildren();
+    profilePreview.replaceChildren();
+    clearSelection();
+  }
   let settings = {...DEFAULT_SETTINGS}, controls = new Map(), profilePicker = null, earnedLine = null;
   let profileActor = null, profileTheme = null, profilePreview = null, saveProfile = null, mascotData = null;
   let rollup = null, totals = null, statsLifecycle = null, workerSearch = null;
@@ -113,8 +132,8 @@ export function createClankshopFeature() {
     return human;
   }
   async function refreshTotals({signal}) {
-    const account = model.account, mounted = root;
-    const current = () => root === mounted && model.account === account && !signal.aborted;
+    const account = model.account, mounted = root, scope = scopeRevision;
+    const current = () => root === mounted && scope === scopeRevision && model.account === account && !signal.aborted;
     try {
       const response = await fetch('/api/stats/v1/clankshop', {
         method:'POST', credentials:'same-origin', signal, headers:{'Content-Type':'application/json'},
@@ -125,13 +144,13 @@ export function createClankshopFeature() {
       if (!current() || value.account_id !== account) return;
       const previousTier = totals?.progression.tier;
       totals = {...value, human:acceptHuman(value.human)};
-      rollup.update(totals);
+      if (!preview) rollup.update(totals);
       gallery.update(totals, !!preview, !!preview?.paused);
       root.dataset.shopTier = String(totals.progression.tier);
       if (previousTier !== undefined && previousTier < totals.progression.tier && viewVisible() && !preview && !reduced())
         root.querySelector('.clankshop-visual').animate([{borderColor:'var(--accent,#f6be48)'}, {}], 850);
     } catch {
-      if (current()) rollup.update(totals, totals ? 'Refresh failed. Showing the last available totals.' : 'Account totals unavailable');
+      if (current() && !preview) rollup.update(totals, totals ? 'Refresh failed. Showing the last available totals.' : 'Account totals unavailable');
     }
   }
 
@@ -303,11 +322,16 @@ export function createClankshopFeature() {
   function releasePreview() {
     if (!preview) return;
     const armed=preview.savedAudioArmed;
+    const draft=preview.draft;
     preview = null;
+    workerSearch.value='';
+    sendText.value=draft.text;
     audioArmed=armed;
     resetAudioActivity();
     invalidateActivity();
     draw();
+    if (model.chats.some(chat=>chat.id===draft.chat)) sendChat.value=draft.chat;
+    rollup.update(totals);
     syncTimer();
     if (!totals) void statsLifecycle?.request('preview-ended');
     if (active()) void refresh().catch(() => {});
@@ -340,6 +364,15 @@ export function createClankshopFeature() {
     clearSelection();
     resetAudioActivity();
     preview = {...previewSetup(),drift:{...driftLayout},mode:activeMode(settings.mode),savedAudioArmed:audioArmed,audioIssue:'',viewSettings:{...settings}};
+    preview.draft={text:sendText.value,chat:sendChat.value};
+    workerSearch.value=sendText.value=sendNote.textContent='';
+    sendChat.replaceChildren();
+    unitsLayer.replaceChildren();
+    profileActor.replaceChildren();
+    profilePreview.replaceChildren();
+    rollup.update(null);
+    model.permissions.clear();
+    streamOffers.clear();
     preview.tracksByScene={...tracksByScene};
     syncPreviewUnits();
     draw();
@@ -561,7 +594,7 @@ export function createClankshopFeature() {
     const query = workerSearch.value.trim().toLocaleLowerCase();
     const focusedWorker = listEl.contains(document.activeElement) ? document.activeElement : null;
     const listed=[...drawn,...all.filter(unit=>!priority.has(unit.id))]
-      .filter(unit=>[unit.name,unit.chatTitle,unit.task,workerStatus[unit.state]].join(' ').toLocaleLowerCase().includes(query));
+      .filter(unit=>[unit.name,unit.chatTitle,workerStatus[unit.state]].join(' ').toLocaleLowerCase().includes(query));
     const groups = ['Needs attention','Active','Inactive'];
     if (workshop) listed.sort((a,b)=>groups.indexOf(workshopGroup(a))-groups.indexOf(workshopGroup(b)));
     listed.splice(128);
@@ -591,7 +624,7 @@ export function createClankshopFeature() {
       const detail = workshop ? workshopContribution(unit,model.activity.get(unit.chatId),calls) : '';
       const status = workshop ? workerStatus[unit.state] : '';
       const caption = [name, chatTitle===name ? null : chatTitle, status, ROOM_LABELS[stationFor(unit)],
-        workshop && unit.task, visibleAction(unit), detail].filter(Boolean).join(' · ');
+        visibleAction(unit), detail].filter(Boolean).join(' · ');
       if (button.dataset.caption !== caption || button.dataset.colour !== colour) {
         button.dataset.colour = colour;
         button.dataset.caption = button.title = caption;
@@ -601,7 +634,6 @@ export function createClankshopFeature() {
         button.replaceChildren(swatch(colour),label);
         if (workshop && !preview && chatTitle !== name)
           button.append(el('bdi',{class:'cs-worker-context','data-user-content':'',text:chatTitle}));
-        if (workshop && unit.task) button.append(el('bdi',{class:'cs-worker-context','data-user-content':'',text:unit.task}));
         if (detail) button.append(el('span',{class:'cs-worker-counts'},
           ...detail.split(' · ').map(text=>el('span',{text}))));
         button.append(el('small',{text:visibleAction(unit)}));
@@ -715,7 +747,7 @@ export function createClankshopFeature() {
         node.dataset.workerState=phase;
         signal.textContent=({permission:'!',question:'?',failed:'!',waiting:'···',unavailable:'–',starting:'›',done:'✓'})[phase] || '';
       }
-      const detail=[!preview && 'Open chat',unit.name,unit.chatTitle,unit.task,ROOM_LABELS[unit.room],visibleAction(unit)].filter(Boolean).join(' · ');
+      const detail=[!preview && 'Open chat',unit.name,unit.chatTitle,ROOM_LABELS[unit.room],visibleAction(unit)].filter(Boolean).join(' · ');
       if (title.textContent!==detail) title.textContent=detail;
       const letters=Array.from(unit.name);
       const caption=letters.length>8 ? letters.slice(0,7).join('')+'…' : unit.name;
@@ -775,7 +807,12 @@ export function createClankshopFeature() {
       sendChat.replaceChildren(...model.chats.map(chat=>el('option',{value:chat.id,text:chat.name || 'Untitled chat'})));
       if (model.chats.some(chat=>chat.id===chosen)) sendChat.value=chosen;
       drawCards(); drawProfile();
-    } else cardsEl.replaceChildren();
+    } else {
+      cardsEl.replaceChildren();
+      for (const [key, holder] of permissionCards) {
+        if (!holder.querySelector('[data-permission-receipt="true"]')) permissionCards.delete(key);
+      }
+    }
     syncAnimation();
   }
 
@@ -793,12 +830,12 @@ export function createClankshopFeature() {
     const unit=matches[0], dark=profileTheme?.value === 'dark', bg=dark?'#191A1E':'#F4EAD2', ink=dark?'#F4EAD2':'#191A1E';
     const badges=earnedIds().filter(id=>badgeSelection.has(id)).slice(0,3);
     const badgeLabels=badges.map((id,i)=>`<text x="200" y="${183+i*14}" fill="${ink}" font-family="sans-serif" font-size="10">Earned · ${xml(MILESTONES[id] || id)}</text>`).join('');
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="Observed Clank profile"><rect width="480" height="240" rx="18" fill="${bg}"/><image x="40" y="45" width="130" height="130" href="${mascotData}"/><text x="200" y="115" fill="${ink}" font-family="sans-serif" font-size="24">${xml(unit.name)}</text><text x="200" y="145" fill="${ink}" font-family="sans-serif" font-size="12" textLength="240" lengthAdjust="spacingAndGlyphs">Actor: ${xml(unit.actorId)} · revision ${unit.executionRevision}</text><text x="200" y="165" fill="${ink}" font-family="sans-serif" font-size="12" textLength="240" lengthAdjust="spacingAndGlyphs">Session: ${xml(unit.sessionId)}</text>${badgeLabels}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="Observed Clank profile"><rect width="480" height="240" rx="18" fill="${bg}"/><image x="40" y="45" width="130" height="130" href="${mascotData}"/><text x="200" y="115" fill="${ink}" font-family="sans-serif" font-size="24">${xml(unit.name===unit.actorId || unit.name===unit.sessionId ? "Clank" : unit.name)}</text>${badgeLabels}</svg>`;
   }
   function drawProfile() {
     if (!profileActor || !profilePreview || !saveProfile) return;
     const selected=profileActor.value;
-    const actors=model.account && model.live ? model.units.filter((unit)=>unit.live && Number.isSafeInteger(unit.executionRevision)) : [];
+    const actors=!preview && model.account && model.live ? model.units.filter((unit)=>unit.live && Number.isSafeInteger(unit.executionRevision)) : [];
     profileActor.replaceChildren(el('option',{value:'',text:'Choose an observed actor'}),...actors.map((unit)=>el('option',{value:profileKey(unit),text:`${unit.name} — ${unit.chatTitle}`})));
     profileActor.value=actors.filter((unit)=>profileKey(unit)===selected).length===1 ? selected : '';
     const ids=earnedIds(), chipMarkup=JSON.stringify(ids);
@@ -1430,9 +1467,10 @@ export function createClankshopFeature() {
     for (const [key,holder] of permissionCards) {
       if (keep.has(key)) continue;
       const chatId=holder.dataset.chatId;
-      if (holder.isConnected && holder.querySelector('[data-permission-receipt="true"]') &&
+      if (holder.querySelector('[data-permission-receipt="true"]') &&
           model.chats.some(chat=>chat.id===chatId) && !model.permissions.has(chatId)) {
         holder.querySelector('strong')?.remove();
+        if (!cardsEl.contains(holder)) cardsEl.append(holder);
         continue;
       }
       holder.remove();
@@ -1514,11 +1552,24 @@ export function createClankshopFeature() {
     return old?.binding === binding && elapsed <= 25 ? sampleUsage(old.items,snapshot.items,elapsed) : null;
   }
 
+  function visibleChats() {
+    const rows=sessionModule.getSessions?.();
+    // The shell replaces the session list asynchronously after authentication.
+    // selectSession clears the workspace while it resolves a saved binding.
+    // Do not briefly display the unbound roster during that lookup.
+    const current=sessionModule.getCurrentSessionId?.();
+    const resolving=!workspaceId && current && Array.isArray(rows) &&
+      rows.some(row=>row?.id===current && row.workspace_id);
+    const scoped = !model.account || resolving || !Array.isArray(rows) || previousSessions.has(rows) ? [] :
+      rows.filter(row=>(row?.workspace_id || '')===workspaceId);
+    return chooseChats(scoped,
+      {incognitoIds:incognitoIds(),limit:settings.followed_chat_limit});
+  }
+
   async function refresh() {
     if (!root || preview || !active()) return;
     abort?.abort(); abort = new AbortController();
     const mine=++epoch, signal=abort.signal, account=model.account;
-    const visibleChats=()=>chooseChats(sessionModule.getSessions?.() || [],{incognitoIds:incognitoIds(),limit:settings.followed_chat_limit});
     const {shown,more}=visibleChats();
     if (account) {
       const observed = await Promise.allSettled(shown.map(chat =>
@@ -1526,9 +1577,12 @@ export function createClankshopFeature() {
       if (mine!==epoch || !active() || preview || model.account!==account) return;
       shown.forEach((chat, index) => {
         const state = observed[index].status === 'fulfilled' ? observed[index].value : null;
-        if (!state || !Object.hasOwn(state, 'pending_permission')) return;
-        const payload = state.pending_permission;
-        if (payload?.request_id && payload.session_id === chat.id) model.permissions.set(chat.id, payload);
+        // Older hosts publish a prompt over the active chat stream only.
+        // Explicit null, failed reads and unavailable sessions retire it.
+        const fallback = state?.available === true && !Object.hasOwn(state, 'pending_permission');
+        if (!fallback) streamOffers.delete(chat.id);
+        const payload = fallback ? streamOffers.get(chat.id) : state?.available === false ? null : state?.pending_permission;
+        if (payload?.request_id && payload.session_id === chat.id && !payload.sudo_password) model.permissions.set(chat.id, payload);
         else model.permissions.delete(chat.id);
       });
     }
@@ -1541,13 +1595,13 @@ export function createClankshopFeature() {
       if (preference?.value !== true || String(preference.account_id || '')!==account) {
         if (preference) model.live = false;
         if (!preference || String(preference.account_id || '')!==account) model.loaded=false;
-        model.units=[]; model.permissions.clear(); invalidateActivity(); model.achievements.clear();
+        clearChatSurface(); invalidateActivity(); model.achievements.clear();
         draw();
         return;
       }
       const latestIds=new Set(visibleChats().shown.map(chat=>chat.id));
       if (shown.some(chat=>!latestIds.has(chat.id))) {
-        model.units=[]; model.permissions.clear(); invalidateActivity(); model.achievements.clear(); draw(); return;
+        clearChatSurface(); invalidateActivity(); model.achievements.clear(); draw(); return;
       }
       const now=performance.now()/1000, elapsed=lastObservation===null ? 0 : Math.max(.5,now-lastObservation);
       const liveEvents=[], usageSamples=[];
@@ -1587,10 +1641,12 @@ export function createClankshopFeature() {
       livePresentation.forget(new Set(units.filter(unit=>unit.live).map(actorRunKey)));
       lastObservation=now;
     } else {
+      const latestIds=new Set(visibleChats().shown.map(chat=>chat.id));
+      if (shown.some(chat=>!latestIds.has(chat.id))) { clearChatSurface(); draw(); return; }
       units=shown.flatMap(chat=>chatUnits(chat,{permission:model.permissions.get(chat.id)||null,account}));
     }
     const keep=new Set(shown.map(chat=>chat.id));
-    for (const source of [model.activity,model.usage,model.achievements,model.permissions]) for (const id of source.keys()) if (!keep.has(id)) source.delete(id);
+    for (const source of [model.activity,model.usage,model.achievements,model.permissions,streamOffers]) for (const id of source.keys()) if (!keep.has(id)) source.delete(id);
     Object.assign(model,{units,more,failures,loaded:true,chats:shown});
     draw();
   }
@@ -1644,17 +1700,17 @@ export function createClankshopFeature() {
     }
   }
   async function setLive(value) {
-    const account=model.account, mounted=root;
+    const account=model.account, mounted=root, scope=scopeRevision;
     if (preview || !account) { draw(); return; }
     try {
       const response=await fetch('/api/prefs/companion_enabled',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({value,expected_account_id:account})});
       if (!response.ok) throw new Error();
-      if (root!==mounted || model.account!==account) return;
+      if (root!==mounted || model.account!==account || scopeRevision!==scope || preview) return;
       model.live=value;
       if (!value) { resetAudioActivity(); invalidateActivity(); model.achievements.clear(); model.permissions.clear(); syncAudio(); }
     } catch (_) {
-      if (root===mounted) { lineEl.textContent='Could not change live observation.'; liveBox.checked=model.live; }
+      if (root===mounted && scopeRevision===scope && !preview) { lineEl.textContent='Could not change live observation.'; liveBox.checked=model.live; }
       return;
     }
     await refresh();
@@ -1683,6 +1739,7 @@ export function createClankshopFeature() {
   function render(body, windowApi) {
     if (root?.isConnected && body.contains(root)) { syncTimer(); return; }
     destroy();
+    workspaceId=getWorkspaceId();
     win = windowApi || null;
     root = el('div', { class: 'clankshop cs-still' });
     stage = el('div', { class: 'clankshop-stage' });
@@ -1877,38 +1934,47 @@ export function createClankshopFeature() {
       const human = acceptHuman(detail.human, true);
       if (!human || human === totals.human) return;
       totals = {...totals, human};
-      rollup.updateHuman(human);
+      if (!preview) rollup.updateHuman(human);
       if (viewMode() === 'idle') gallery.update(totals, !!preview, !!preview?.paused);
     });
-    listen(document, 'openclank:auth-context-changed', () => {
+    listen(document, 'openclank:auth-context-changed', event => {
       shopViews.reset();
+      const rows=sessionModule.getSessions?.();
+      if (model.account && model.account!==event.detail?.accountId && Array.isArray(rows)) previousSessions.add(rows);
+      workspaceId=getWorkspaceId();
       epoch++; scopeRevision++; abort?.abort(); profilePicker?.destroy(); profilePicker=null;
       statsLifecycle?.stop(); statsLifecycle=null; totals=null; rollup.update(null);
-      workerSearch.value = sendText.value = sendNote.textContent = '';
-      sendChat.replaceChildren();
+      clearChatSurface();
       gallery.reset();
       delete root.dataset.shopTier;
-      permissionCards.clear(); cruise=steering=0; preview=null; livePresentation=createPresentation(); clearSelection(); invalidateActivity(); badgeSelection.clear();
+      cruise=steering=0; preview=null; livePresentation=createPresentation(); invalidateActivity(); badgeSelection.clear();
       stopAudio(); settings={...DEFAULT_SETTINGS}; model.permissions.clear(); model.achievements.clear();
       Object.assign(model, { account: '', live: false, loaded: false, units: [], chats: [], more: 0, failures: 0 });
       draw();
       loadPreference().then(()=>refresh()).then(syncTimer).catch(()=>{});
     });
-    listen(window,'workspace-change',()=>{
+    listen(window,'workspace-change',event=>{
       if (!root) return;
+      workspaceId=event.detail?.workspaceId ?? getWorkspaceId();
       shopViews.reset();
       epoch++; scopeRevision++; abort?.abort(); profilePicker?.destroy(); profilePicker=null;
-      permissionCards.clear();
+      clearChatSurface();
+      rollup.update(null);
+      rollup.update(totals);
       stopAudio();
       cruise=steering=0; preview=null; livePresentation=createPresentation(); invalidateActivity(); clearSelection();
       model.units=[]; model.permissions.clear(); model.achievements.clear(); badgeSelection.clear(); draw(); syncTimer();
-      if (active()) void refresh().catch(()=>{});
+      if (!statsLifecycle) void loadPreference().then(()=>refresh()).then(syncTimer).catch(()=>{});
+      else if (active()) {
+        void statsLifecycle.request('workspace-change');
+        void refresh().catch(()=>{});
+      }
     });
     listen(document,'odysseus:session-selected',(event)=>{
       if (event.detail?.sessionId) shopViews.reset();
       if (preview) releasePreview();
       const id=event.detail?.sessionId;
-      if (id && (incognitoIds().includes(id) || sessionModule.getSessions?.()?.some(chat=>chat.id===id && chat.incognito))) {
+      if (id && (incognitoIds().includes(id) || sessionModule.getSessions?.()?.some(chat=>chat.id===id && (chat.incognito || chat.is_incognito)))) {
         stopAudio();
         syncAudio();
       }
@@ -1922,10 +1988,15 @@ export function createClankshopFeature() {
     }
     listen(document, 'odysseus:permission-pending', (event) => {
       const { sessionId, payload } = event.detail || {};
-      if (!preview && model.account && typeof sessionId === 'string' && payload && payload.request_id && !payload.sudo_password) { model.permissions.set(sessionId, payload); if (root) refresh().catch(() => {}); }
+      if (!preview && model.account && typeof sessionId === 'string' && payload?.request_id && !payload.sudo_password) {
+        if (payload.session_id!==sessionId || !visibleChats().shown.some(chat=>chat.id===sessionId)) return;
+        streamOffers.set(sessionId,payload);
+        if (root) refresh().catch(() => {});
+      }
     });
     listen(document, 'odysseus:interactive-resolved', (event) => {
       const d = event.detail || {};
+      if (d.kind === 'permission' && streamOffers.get(d.sessionId)?.request_id === d.requestId) streamOffers.delete(d.sessionId);
       if (d.kind === 'permission' && model.permissions.get(d.sessionId)?.request_id === d.requestId) { model.permissions.delete(d.sessionId); if (root) refresh().catch(() => {}); }
     });
     loadPreference().then(() => { if (root && model.account) acknowledgeVisible(root,'surface.visited',{surface:'clankshop',visited:true},{accountId:model.account}); return refresh(); }).then(syncTimer).catch(() => {});
@@ -1934,7 +2005,7 @@ export function createClankshopFeature() {
 
   function destroy() {
     menu?.dispose();menu=null;
-    epoch++; scopeRevision++; permissionCards.clear();
+    epoch++; scopeRevision++; permissionCards.clear(); streamOffers.clear();
     abort?.abort(); abort = null;
     if (timer) { clearInterval(timer); timer = null; }
     statsLifecycle?.stop(); statsLifecycle=null;
